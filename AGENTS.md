@@ -667,6 +667,10 @@ src/
   services/
     optimization/       interface OptimizationService, MockOptimizationService, worker; mock xếp kệ theo vùng điểm giao (`shelf-packer.ts`,
                         `shelf-walls.ts`); ba phương án ứng viên một job (`mock-candidates.ts`, `candidate-layouts.ts`, `mock-plan.ts`)
+  embed/                bản nhúng cho app mobile (WebView), dựng riêng: `pnpm build:embed` (`vite.embed.config.ts` → `dist-embed/`, đúng hai file
+                        tên cố định, không mạng, không biến `VITE_*`). `position/`: khung 3D kho (`PositionViewer showVehicle`) — app gửi lệnh qua
+                        `window.__lmEmbed` (DTO thô, `embed-command.ts`), bản nhúng báo `ready` / `shown` / `select` / `unavailable` qua
+                        `ReactNativeWebView.postMessage` (`embed-events.ts`); scene dựng bằng chính hàm của web (`embed-view.ts`)
   test/                 setup và dữ liệu test dùng chung (setup-dom.ts, spec-13.ts, placements.ts, engine-plans.ts; `intersection-observer.ts`,
                         `match-media.ts` giả hai API trình duyệt cho test chuyển động)
 tests/                  unit test của viewer3d (Vitest)
