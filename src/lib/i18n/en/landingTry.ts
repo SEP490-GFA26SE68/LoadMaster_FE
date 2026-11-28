@@ -26,7 +26,8 @@ export const landingTry = {
     hint: 'For example: “5-tonne truck, body 6 × 2.3 × 2.4 m. 200 cartons 40 × 30 × 30 cm, 12 kg each, to stop 1; 20 crates 120 × 100 × 150 cm, 80 kg, to stop 2.”',
     count: '{count} / {max} characters',
     submit: 'Fill it in for me',
-    disclosure: 'When you press “Fill it in for me”, this description is sent to the LoadMaster server and to Anthropic — the AI model provider — to fill in the form. Lumo is an AI assistant and can misread: check the figures before you run.',
+    disclosure: 'When you press “Fill it in for me”, Lumo Assistant — LoadMaster’s AI assistant — helps fill in the form from this description. Check the figures before you run.',
+    empty: 'Type a description of your cargo in this box first.',
     reading: 'Lumo is reading your description…',
     filled: {
       one: 'Filled in the truck body and {count} carton type. Check them, then press “{run}”.',
