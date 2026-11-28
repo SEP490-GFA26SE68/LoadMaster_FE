@@ -6,7 +6,7 @@ import { FALLBACK_TOPICS, STARTER_TOPICS, topicOf, type AssistantContext, type T
 import type { AssistantEntry } from './assistant-session'
 import { useAssistantSurface } from './assistant-surface'
 import { AdvisorAsk, AdvisorResult } from './AssistantAdvisor'
-import { AiAnswer, DegradedNote } from './AssistantAiAnswer'
+import { AiAnswer } from './AssistantAiAnswer'
 import { TopicAnswer } from './AssistantAnswer'
 import { AssistantAvatar } from './AssistantAvatar'
 import { BriefingAnswer } from './AssistantBriefing'
@@ -131,7 +131,6 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
         return (
           <div key={entry.id} className="contents">
             <LumoBubble who={says}>
-              {entry.degraded ? <DegradedNote /> : null}
               <TopicAnswer topicId={entry.topicId} context={context} onNavigate={onNavigate} />
               {advisorAsk ? <AdvisorAsk onRuns={runs} disabled={pending} /> : null}
             </LumoBubble>
@@ -160,7 +159,6 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
         return (
           <div key={entry.id} className="contents">
             <LumoBubble who={says}>
-              {entry.degraded ? <DegradedNote /> : null}
               <p className="m-0">{t('assistant.fallback')}</p>
               {guest ? <HandoffButton strong onHandoff={onHandoff} /> : null}
             </LumoBubble>

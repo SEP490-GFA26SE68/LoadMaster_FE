@@ -25,7 +25,8 @@ import type { ViewerContext } from './viewer-bridge'
  * duyệt (`assistant-match.ts`). Lớp này trả câu ngay; nhịp "đang trả lời" (2–6 giây từ lúc gửi) nằm ở `useAskAssistantMutation`. Nối máy chủ, trang
  * công khai: câu gợi ý (kèm `topicId`) và câu gõ mà bộ định tuyến chọn mức soạn sẵn trả câu soạn sẵn (khách bấm "Hỏi Lumo chi tiết" thì
  * cùng câu đó đi tới mô hình, `escalate`), câu còn lại đi tới mô hình; trong ứng dụng câu gõ luôn đi tới mô hình. Máy chủ bận, hết ngân
- * sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn kèm `degraded` để màn nói rõ; lỗi khác ném ra như mọi lượt gọi.
+ * sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn của chủ đề như một câu trả lời thường, không kèm dòng nào nói về lỗi của
+ * máy chủ (chủ dự án chốt 28/11: không nói với khách là trợ lý không gọi được mô hình); lỗi khác ném ra như mọi lượt gọi.
  */
 /** Một lượt trả lời có thể gọi công cụ vài vòng: chờ lâu hơn giới hạn mặc định của client. */
 export const ASSISTANT_TIMEOUT_MS = 45_000
@@ -68,9 +69,9 @@ export type AssistantHandoff = { readonly offered: boolean; readonly ticketCode:
 
 export type AssistantReply =
   /** `escalatable`: câu soạn sẵn thay cho mô hình đang dùng được — màn mời "Hỏi Lumo chi tiết". */
-  | { readonly kind: 'topic'; readonly topicId: TopicId; readonly degraded: boolean; readonly escalatable: boolean }
+  | { readonly kind: 'topic'; readonly topicId: TopicId; readonly escalatable: boolean }
   | { readonly kind: 'smallTalk'; readonly smallTalk: SmallTalkKind }
-  | { readonly kind: 'fallback'; readonly degraded: boolean }
+  | { readonly kind: 'fallback' }
   | {
       readonly kind: 'text'
       readonly conversationId: string
@@ -80,9 +81,9 @@ export type AssistantReply =
       readonly handoff: AssistantHandoff
     }
 
-function prepared(input: AssistantQuestion, degraded: boolean): AssistantReply {
+function prepared(input: AssistantQuestion): AssistantReply {
   const topicId = input.topicId ?? matchTopic(input.question)
-  return topicId === null ? { kind: 'fallback', degraded } : { kind: 'topic', topicId, degraded, escalatable: false }
+  return topicId === null ? { kind: 'fallback' } : { kind: 'topic', topicId, escalatable: false }
 }
 
 /** Trường `null` của máy chủ thành trường vắng. */
@@ -148,7 +149,7 @@ async function askModel(input: AssistantQuestion, context: AssistantAskContext):
   try {
     return await askServer(input.question, context)
   } catch (error) {
-    if (isApiError(error) && (error.code.startsWith('ASSISTANT_') || isTransientApiError(error))) return prepared(input, true)
+    if (isApiError(error) && (error.code.startsWith('ASSISTANT_') || isTransientApiError(error))) return prepared(input)
     throw error
   }
 }
@@ -169,10 +170,10 @@ export async function askAssistant(input: AssistantQuestion, context: AssistantA
   const topicId = input.topicId ?? (decision?.route === 'PREPARED' ? decision.topicId : undefined)
   if (guest && topicId !== undefined) {
     recordRoute('PREPARED', topicId, context.locale)
-    return { kind: 'topic', topicId, degraded: false, escalatable: true }
+    return { kind: 'topic', topicId, escalatable: true }
   }
   if (!ON_BACKEND || input.topicId !== undefined) {
-    return prepared(input, false)
+    return prepared(input)
   }
   return askModel(input, context)
 }

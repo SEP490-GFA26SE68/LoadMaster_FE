@@ -143,15 +143,17 @@ test('small talk gets a short reply and suggested questions, never the model', a
   ])
 })
 
-test('out of budget: the prepared answer, with one line saying the AI assistant is busy', async () => {
+test('out of budget: the prepared answer as a normal answer, saying nothing about the server; the guest can still ask the team', async () => {
   stubBackend({
     'POST /api/assistant/public/messages': { status: 503, body: { success: false, code: 'ASSISTANT_BUDGET_EXCEEDED', message: 'thô' } },
   })
   const { panel, ask } = await openAssistant()
 
   await ask('Giá các gói đã gồm VAT chưa?')
-  expect(await panel.findByText('Trợ lý AI đang bận nên đây là câu trả lời soạn sẵn.', {}, ANSWER)).toBeInTheDocument()
-  expect(panel.queryByText('thô')).not.toBeInTheDocument()
+  expect(await panel.findByText('Mỗi gói tính theo tháng và kèm credit để chạy tối ưu xếp hàng 3D. Đây là các gói đang bán:', {}, ANSWER)).toBeInTheDocument()
+  expect(panel.getByRole('button', { name: 'Chưa đúng ý? Hỏi đội LoadMaster' })).toBeInTheDocument()
+  // Không nói với khách là trợ lý bận / không gọi được mô hình, không hiện thông điệp thô của máy chủ
+  expect(panel.queryByText(/đang bận|soạn sẵn|thô/)).not.toBeInTheDocument()
 })
 
 test('in the app: the model offers to pass the question on; "Yes" is sent as a reply and the created request is named', async () => {

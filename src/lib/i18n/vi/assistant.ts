@@ -187,7 +187,6 @@ export const assistant = {
     handoffYesMessage: 'Có, chuyển cho đội hỗ trợ.',
     handoffNoMessage: 'Không cần chuyển.',
     ticket: 'Đã tạo yêu cầu hỗ trợ {code}. Đội hỗ trợ trả lời ở mục “Yêu cầu hỗ trợ” của menu tài khoản.',
-    degraded: 'Trợ lý AI đang bận nên đây là câu trả lời soạn sẵn.',
   },
   /**
    * Bản tin "Tóm tắt hôm nay" của điều phối viên và quản lý công ty (`AssistantBriefing`, GET /api/assistant/briefing): số do máy chủ đếm,
