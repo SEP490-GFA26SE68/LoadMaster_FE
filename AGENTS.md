@@ -307,7 +307,16 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   ngân sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn của chủ đề như câu trả lời thường: không dòng nào nói trợ lý bận hay không gọi được mô hình (chủ dự án chốt 28/11), không hiện thông điệp thô.
   Câu trả lời của mô hình vẽ bằng phần tử thường (`assistant-text.ts`: đoạn, gạch đầu dòng, bước — bỏ dấu Markdown, không bao giờ đưa HTML vào
   trang); liên kết máy chủ gợi ý chỉ giữ đường dẫn trong app mà người xem mở được (`openableLinks` + `canOpenRoute` của `app/route-access.ts`,
-  tối đa ba). Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
+  tối đa ba). **Lumo tự mở màn** (chỉ khi người dùng vừa bảo mở — "mở trang đội xe giúp tôi"; không bao giờ tự mở khung chat hay tự đưa người dùng đi nơi họ không
+  nhờ): câu trả lời mang thêm `navigate` (một liên kết, cùng đích với liên kết dưới câu trả lời — liên kết đó luôn còn) và màn mở **đúng một lần**, lúc câu trả lời vừa về (`useAskAssistantMutation` gọi `onNavigate`; mở lại khung chat hay dựng lại lịch sử không mở lại), qua `pageToOpen`
+  (`assistant-navigate.ts`, thuần). Chỉ mở khi mọi chốt cùng qua: đường dẫn trong app mà vai trò mở được (`openableLinks` + `canOpenRoute`); người dùng vẫn
+  ở màn lúc hỏi (`askedAt`; đã đi sang màn khác trong lúc chờ thì không kéo về); khung chat còn dựng và còn mở; Planner không đang Chỉnh sửa
+  (`viewerEditing`); chưa ở đúng màn đó. Một chốt không qua thì không mở gì và không toast — liên kết dưới câu trả lời là đường mở bằng tay. Mở thì
+  `navigate(to)`: trang đang có dữ liệu chưa lưu vẫn hiện hộp "Rời trang" của nó (`useBlocker`); khung chat từ 768 px vẫn mở, dưới 768 px (tờ phủ cả
+  màn) đóng trước, không trả focus về nút mở. **Liên kết tới màn đang mở** (`AnswerLinks`, dùng chung cho câu trả lời và bản tin "Tóm tắt hôm nay"):
+  so `link.to` với `useLocation().pathname`; bằng nhau thì không vẽ chip bấm — bấm cũng không đi đâu — mà vẽ dòng chữ "Bạn đang ở màn {label}"
+  (`assistant.ai.linkHere`, biểu tượng `MapPin` `aria-hidden`, `aria-current="page"`, cùng chiều cao chip, không viền / bóng), và quay lại thành liên kết khi người dùng đi
+  màn khác; liên kết có `?` hay `#` luôn là liên kết thường. Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
   lượt trả lời, máy chủ tạo yêu cầu hỗ trợ và màn nêu mã; lối "Hỏi đội LoadMaster" sang form liên hệ chỉ có ở trang công khai. Lớp mạng
   → `useAskAssistantMutation`. **Trong ứng dụng** (`AppAssistant`): nút "Trợ lý AI" 36 px trên **thanh điều hướng**, ngay sau Tìm
   nhanh (ảnh Lumo `wink` trong vòng gradient, tên ở `aria-label` / `title`) — không nổi đè lên bảng như nút góc dưới phải —, **chỉ khi nhóm

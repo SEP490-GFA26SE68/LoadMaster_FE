@@ -1,5 +1,5 @@
-import { ArrowRight } from 'lucide-react'
-import { Link } from 'react-router'
+import { ArrowRight, MapPin } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
 import { canOpenRoute } from '@/app/route-access'
 import { Button } from '@/components/ui/Button'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
@@ -16,6 +16,9 @@ type AiEntry = Extract<AssistantEntry, { kind: 'ai' }>
 
 const ACTION = cn('pointer-coarse:h-12 in-[.assistant-touch]:h-14', CHAT_TOUCH)
 
+/** Dòng "Bạn đang ở màn …" thay chip của màn đang mở: cùng chiều cao và cỡ chữ với chip để hàng không nhảy, nhưng không viền, không bóng — không giống nút bấm. */
+const HERE = cn('inline-flex min-h-8 items-center gap-2 px-3 text-small font-medium text-ink-3 [&_svg]:size-4 [&_svg]:shrink-0', 'pointer-coarse:min-h-12 in-[.assistant-touch]:min-h-14', CHAT_TOUCH)
+
 function Block({ block }: { block: AnswerBlock }) {
   if (block.kind === 'paragraph') return <p className="m-0 whitespace-pre-line">{block.text}</p>
   const List = block.kind === 'bullets' ? 'ul' : 'ol'
@@ -28,16 +31,24 @@ function Block({ block }: { block: AnswerBlock }) {
 
 /**
  * Liên kết máy chủ gợi ý dưới một câu trả lời (của mô hình hay bản tin): chỉ giữ đường dẫn trong app mà người xem mở được (bảng route thật
- * và quyền của vai trò — `openableLinks`, `canOpenRoute`); không còn liên kết nào thì không vẽ gì.
+ * và quyền của vai trò — `openableLinks`, `canOpenRoute`); không còn liên kết nào thì không vẽ gì. Liên kết tới đúng màn đang mở (`to` bằng
+ * đường dẫn bây giờ) không phải liên kết — bấm vào cũng không đi đâu — mà là dòng chữ "Bạn đang ở màn …" mang `aria-current="page"`.
+ * Liên kết có query hay neo (`?`, `#`) không bao giờ bằng đường dẫn nên luôn là liên kết thường. Câu trả lời của mô hình và bản tin dùng chung.
  */
 export function AnswerLinks({ links, onNavigate }: { links: readonly AssistantLink[]; onNavigate?: () => void }) {
   const t = useT()
   const role = useAuthSafe()?.user?.role
+  const { pathname } = useLocation()
   const openable = openableLinks(links, (to) => canOpenRoute(to, (permission) => can(role, permission)))
   if (openable.length === 0) return null
   return (
     <div role="group" aria-label={t('assistant.ai.links')} className="flex flex-wrap gap-2 pt-1">
-      {openable.map((link) => (
+      {openable.map((link) => link.to === pathname ? (
+        <span key={link.to} aria-current="page" className={HERE}>
+          <MapPin aria-hidden />
+          {t('assistant.ai.linkHere', { label: link.label })}
+        </span>
+      ) : (
         <Button key={link.to} asChild variant="secondary" size="sm" className={ACTION}>
           <Link to={link.to} onClick={onNavigate}>
             {link.label}

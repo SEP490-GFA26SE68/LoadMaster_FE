@@ -107,6 +107,28 @@ test('opening the panel does not ask for the briefing; pressing the button asks 
   expect(panel.queryByRole('button', { name: 'Tóm tắt hôm nay' })).not.toBeInTheDocument()
 })
 
+/** Bản tin dùng chung `AnswerLinks` với câu trả lời: liên kết tới màn đang mở (ở đây `/chuyen`) là dòng chữ "Bạn đang ở màn …", không phải liên kết. */
+test('a briefing link to the screen you are on says so instead of being a link', async () => {
+  const { clicker, panel } = await openPanel(person('US-0002', 'dispatcher'), {
+    [BRIEFING]: {
+      body: envelope({
+        generatedAt: '2026-11-21T01:15:00Z',
+        bullets: ['Có 3 chuyến đang xếp hàng.'],
+        links: [{ label: 'Chuyến hàng', to: '/chuyen' }, { label: 'Giám sát', to: '/giam-sat' }],
+      }),
+    },
+  })
+  await clicker.click(panel.getByRole('button', { name: 'Tóm tắt hôm nay' }))
+  const log = within(panel.getByRole('log'))
+  expect(await log.findByText('Có 3 chuyến đang xếp hàng.', {}, ANSWER)).toBeInTheDocument()
+
+  const here = log.getByText('Bạn đang ở màn Chuyến hàng')
+  expect(here).toHaveAttribute('aria-current', 'page')
+  expect(here.closest('a')).toBeNull()
+  const links = within(log.getByRole('group', { name: 'Mở màn liên quan' }))
+  expect(links.getAllByRole('link').map((link) => link.getAttribute('href'))).toStrictEqual(['/giam-sat'])
+})
+
 test('a company manager gets the button; a quiet day is one sentence', async () => {
   const { calls, clicker, panel } = await openPanel(person('US-0003', 'companyManager'), {
     [BRIEFING]: { body: envelope({ generatedAt: '2026-11-21T01:15:00Z', bullets: ['Hôm nay không có việc cần chú ý.'], links: [] }) },

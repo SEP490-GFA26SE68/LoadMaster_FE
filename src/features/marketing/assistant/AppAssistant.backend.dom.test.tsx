@@ -158,10 +158,13 @@ function UnsavedForm() {
   return <TripFormLeaveDialog open={blocker.state === 'blocked'} onStay={() => blocker.reset?.()} onLeave={() => blocker.proceed?.()} />
 }
 
-async function askToOpen(role: Role, at: string, extra?: ReactNode) {
+type Link = { label: string; to: string }
+
+/** Hỏi một câu và giữ câu trả lời của máy chủ giả tới `release()`; mặc định máy chủ bảo mở màn Đội xe (lệnh `navigate` kèm liên kết cùng đích). */
+async function askToOpen(role: Role, at: string, extra?: ReactNode, answer: { links: Link[]; navigate: Link | null } = { links: [FLEET], navigate: FLEET }) {
   stubBackend({
     'POST /api/assistant/messages': {
-      body: envelope({ conversationId: 'c-1', reply: OPENING, uiActions: [], links: [FLEET], navigate: FLEET, handoff: { offered: false, ticketCode: null } }),
+      body: envelope({ conversationId: 'c-1', reply: OPENING, uiActions: [], ...answer, handoff: { offered: false, ticketCode: null } }),
     },
   })
   const respond = globalThis.fetch
@@ -201,7 +204,9 @@ test('opens the screen Lumo was told to open, keeps the panel open and the link 
 
   await waitFor(() => expect(pathOf(router)).toBe('/doi-xe'), ANSWER)
   expect(screen.getByRole('dialog', { name: 'Lumo' })).toBeInTheDocument()
-  expect(panel.getByRole('link', { name: 'Đội xe' })).toHaveAttribute('href', '/doi-xe')
+  // Liên kết dưới câu trả lời vẫn còn, nhưng giờ người dùng đã ở đó nên nói "đang ở màn này" thay vì một liên kết bấm không ăn.
+  expect(await panel.findByText('Bạn đang ở màn Đội xe', {}, ANSWER)).toHaveAttribute('aria-current', 'page')
+  expect(panel.queryByRole('link', { name: 'Đội xe' })).not.toBeInTheDocument()
 })
 
 test('does not pull the user away after they moved to another screen', async () => {
@@ -273,4 +278,41 @@ test('closes the sheet on a phone before navigating', async () => {
   await waitFor(() => expect(pathOf(router)).toBe('/doi-xe'), ANSWER)
   expect(screen.queryByRole('dialog', { name: 'Lumo' })).not.toBeInTheDocument()
   expect(assistantSession.get().open).toBe(false)
+})
+
+/**
+ * Liên kết tới màn đang mở không còn là nút bấm không ăn: là dòng chữ "Bạn đang ở màn …" (`aria-current="page"`), các liên kết khác vẫn là
+ * liên kết; đi sang màn khác thì liên kết quay lại. Liên kết có query hay neo luôn là liên kết thường.
+ */
+const TRIPS = { label: 'Chuyến hàng', to: '/chuyen' }
+const linksOf = (panel: ReturnType<typeof within>) =>
+  within(panel.getByRole('group', { name: 'Mở màn liên quan' })).queryAllByRole('link').map((link) => link.textContent)
+
+test('a link to the screen you are on says so instead of being a link, and comes back as a link once you leave', async () => {
+  const { panel, router, release } = await askToOpen('dispatcher', '/chuyen', undefined, { links: [TRIPS, FLEET], navigate: null })
+  release()
+  await settled()
+
+  const here = panel.getByText('Bạn đang ở màn Chuyến hàng')
+  expect(here).toHaveAttribute('aria-current', 'page')
+  expect(here.closest('a')).toBeNull()
+  expect(linksOf(panel)).toStrictEqual(['Đội xe'])
+  expect(pathOf(router)).toBe('/chuyen')
+
+  await act(() => router.navigate('/doi-xe'))
+  expect(linksOf(panel)).toStrictEqual(['Chuyến hàng'])
+  expect(panel.getByText('Bạn đang ở màn Đội xe')).toHaveAttribute('aria-current', 'page')
+  expect(panel.queryByText('Bạn đang ở màn Chuyến hàng')).not.toBeInTheDocument()
+})
+
+test('a link that carries a query or an anchor stays a link even on the same screen', async () => {
+  const query = { label: 'Chuyến đang xếp', to: '/chuyen?trangThai=dang-xep' }
+  const anchor = { label: 'Bộ lọc chuyến', to: '/chuyen#loc' }
+  const { panel, release } = await askToOpen('dispatcher', '/chuyen', undefined, { links: [query, anchor, TRIPS], navigate: null })
+  release()
+  await settled()
+
+  expect(linksOf(panel)).toStrictEqual(['Chuyến đang xếp', 'Bộ lọc chuyến'])
+  expect(panel.getAllByText(/^Bạn đang ở màn /)).toHaveLength(1)
+  expect(panel.getByText('Bạn đang ở màn Chuyến hàng')).toHaveAttribute('aria-current', 'page')
 })

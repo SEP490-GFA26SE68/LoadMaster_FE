@@ -180,6 +180,8 @@ export const assistant = {
   /** Câu trả lời của mô hình khi nhóm `assistant` nối máy chủ (`AssistantAiAnswer`). */
   ai: {
     links: 'Mở màn liên quan',
+    /** Thay liên kết tới đúng màn đang mở: chữ thường, không phải liên kết. */
+    linkHere: 'Bạn đang ở màn {label}',
     handoffQuestion: 'Chuyển câu hỏi cho đội hỗ trợ?',
     handoffYes: 'Có, chuyển cho đội hỗ trợ',
     handoffNo: 'Không cần',
