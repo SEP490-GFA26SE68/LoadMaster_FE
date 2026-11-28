@@ -25,7 +25,6 @@ export const pricing = {
     OPTIMIZATION_3D: 'Tối ưu xếp hàng 3D, ba phương án mỗi lần chạy',
     ROUTE_OPTIMIZATION: 'Tối ưu tuyến giao hàng',
     ADVANCED_ALGORITHM: 'Hạng thuật toán nâng cao',
-    UNLIMITED_CREDITS: 'Không giới hạn số lần chạy tối ưu',
   },
   /** Nút của thẻ gói: chữ hiện ra, rồi tên gói chỉ cho trình đọc màn hình — tên truy cập "Liên hệ tư vấn gói Pro". */
   contactPlan: 'Liên hệ tư vấn',

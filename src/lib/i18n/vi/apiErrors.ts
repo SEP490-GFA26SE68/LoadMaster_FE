@@ -113,6 +113,8 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   PAYROLL_INVALID_DRIVER_ASSIGNMENT: 'Phân công tài xế nhận lương năng suất không hợp lệ.',
   PAYROLL_INVALID_AMOUNT: 'Khối lượng, quãng đường và đơn giá phải là số không âm.',
   PAYROLL_INVALID_OVERTIME_DAYS: 'Số ngày tăng ca phải từ 0 đến số ngày của tháng lương.',
+  PAYROLL_PENALTY_NOTE_REQUIRED: 'Có tiền phạt thì phải ghi lý do phạt.',
+  PAYROLL_PENALTY_EXCEEDS_SALARY: 'Tiền phạt không được lớn hơn tổng lương tháng của tài xế này.',
   DELIVERY_REQUIREMENT_NOT_FOUND: 'Không tìm thấy yêu cầu giao.',
   DELIVERY_REQUIREMENT_NOT_PENDING: 'Chỉ xoá được yêu cầu còn chờ xếp chuyến và chưa giữ kiện nào.',
   INVALID_DELIVERY_REQUIREMENT_TRANSITION: 'Yêu cầu giao không chuyển được sang trạng thái này.',

@@ -63,7 +63,7 @@ test('only the plans on sale are listed, each with its provisional tag, price, c
   expect(contact).not.toHaveAttribute('aria-label')
 
   const ultimate = screen.getByRole('group', { name: 'Ultimate' })
-  expect(within(ultimate).getByText('Credit mỗi tháng').nextElementSibling).toHaveTextContent('Không giới hạn')
+  expect(within(ultimate).getByText('Credit mỗi tháng').nextElementSibling).toHaveTextContent('30.000')
   expect(within(ultimate).getByText('Hạng thuật toán').nextElementSibling).toHaveTextContent('Nâng cao')
 
   // Lời của khách: không tên thuật toán, không "mock"

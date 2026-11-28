@@ -37,12 +37,13 @@ test('giờ của backend: LocalDateTime là giờ Việt Nam, Instant giữ mú
   expect(fromBackendLocalDateTime('không phải ngày')).toBeNull()
 })
 
-test('gói: Ultimate không giới hạn theo hạng, tính năng đọc mảng JSON hoặc danh sách, giá BigDecimal thành số nguyên', () => {
+test('gói: credit tháng của mọi hạng (kể cả Ultimate) là số máy chủ gửi, tính năng đọc mảng JSON hoặc danh sách, giá BigDecimal thành số nguyên', () => {
   expect(planFromDto(PRO)).toStrictEqual({
     id: '2', name: 'Pro', tier: 'PRO', priceVnd: 1490000, monthlyCredits: 500, algorithmTier: 'EP_DBLF_GA',
     features: ['OPTIMIZATION_3D', 'ROUTE_OPTIMIZATION', 'ADVANCED_ALGORITHM'], active: true, provisional: false,
   })
-  expect(planFromDto({ ...ULTIMATE, monthlyCredits: 9999 })).toMatchObject({ monthlyCredits: null, features: ['OPTIMIZATION_3D', 'ROUTE_OPTIMIZATION', 'ADVANCED_ALGORITHM', 'UNLIMITED_CREDITS'] })
+  // Ultimate trừ credit như mọi gói: số credit tháng là số máy chủ gửi, không còn 'không giới hạn'.
+  expect(planFromDto({ ...ULTIMATE, monthlyCredits: 30000 })).toMatchObject({ monthlyCredits: 30000, features: ['OPTIMIZATION_3D', 'ROUTE_OPTIMIZATION', 'ADVANCED_ALGORITHM'] })
   expect(planFromDto(BASIC)).toMatchObject({ priceVnd: 490000, algorithmTier: 'EP_DBLF', features: ['OPTIMIZATION_3D', 'ROUTE_OPTIMIZATION'] })
 })
 

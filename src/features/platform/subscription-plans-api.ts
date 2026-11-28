@@ -9,7 +9,7 @@
 
 import { usesBackend } from '@/lib/backend-config'
 import { api } from '@/lib/api-client'
-import { getPlanDto, listAllPlanDtos, planFromDto, PLANS_PATH, UNLIMITED_TIER, withBusinessCode, type PlanDto } from '@/lib/billing-backend-api'
+import { getPlanDto, listAllPlanDtos, planFromDto, PLANS_PATH, withBusinessCode, type PlanDto } from '@/lib/billing-backend-api'
 import { getMockDb, type PlanInput, type PlanPatch, type PlanTier, type SubscriptionPlan } from '@/lib/mock-db'
 import { TIER_ALGORITHM, TIER_FEATURES } from '@/lib/mock-db/billing-model'
 
@@ -19,11 +19,12 @@ const ON_BACKEND = usesBackend('billing')
 export type PlanRow = { readonly plan: SubscriptionPlan; readonly companies: number; readonly code: string }
 
 /**
- * Việc danh mục làm khác nhau theo nguồn dữ liệu: backend lưu hạng Ultimate luôn không giới hạn credit (không có công tắc). Công tắc bán và
- * luật mỗi hạng một gói đang bán (409 `SUBSCRIPTION_TIER_ALREADY_EXISTS`) giống kho mẫu.
+ * Việc danh mục làm khác nhau theo nguồn dữ liệu: backend không có gói không giới hạn — mọi hạng, kể cả Ultimate, bắt buộc có credit tháng
+ * dương và trừ credit như nhau (không có công tắc "không giới hạn"). Công tắc bán và luật mỗi hạng một gói đang bán (409
+ * `SUBSCRIPTION_TIER_ALREADY_EXISTS`) giống kho mẫu.
  */
 export const PLAN_CATALOG_CAPABILITIES = {
-  unlimitedByTier: ON_BACKEND,
+  creditsRequired: ON_BACKEND,
 } as const
 
 /** Body của `SubscriptionPlanRequest`. Backend ghi đè `features` bằng giá trị gửi lên nên PUT luôn gửi lại đủ. */
@@ -71,7 +72,7 @@ export async function createSubscriptionPlan(input: PlanInput): Promise<Subscrip
     name: input.name,
     priceVnd: input.priceVnd,
     tier: input.tier,
-    monthlyCredits: input.tier === UNLIMITED_TIER ? null : input.monthlyCredits,
+    monthlyCredits: input.monthlyCredits,
     algorithmTier: TIER_ALGORITHM[input.tier],
     features: JSON.stringify(TIER_FEATURES[input.tier]),
     billingCycle: 'MONTHLY',
@@ -94,10 +95,10 @@ async function putPlan(planId: string, changes: (dto: PlanDto) => Partial<PlanRe
 // PUT /api/subscription/plans/{id}
 export function updateSubscriptionPlan(planId: string, patch: PlanPatch): Promise<SubscriptionPlan> {
   if (!ON_BACKEND) return getMockDb().updateSubscriptionPlan(planId, patch)
-  return putPlan(planId, (dto) => ({
+  return putPlan(planId, () => ({
     ...(patch.name === undefined ? {} : { name: patch.name }),
     ...(patch.priceVnd === undefined ? {} : { priceVnd: patch.priceVnd }),
-    ...(patch.monthlyCredits === undefined || dto.tier === UNLIMITED_TIER ? {} : { monthlyCredits: patch.monthlyCredits }),
+    ...(patch.monthlyCredits === undefined ? {} : { monthlyCredits: patch.monthlyCredits }),
     ...(patch.features === undefined ? {} : { features: JSON.stringify(patch.features) }),
   }))
 }

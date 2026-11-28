@@ -54,7 +54,6 @@ export const platform = {
     price: 'Price per month',
     credits: 'Credits per month',
     unlimited: 'Unlimited credits',
-    unlimitedByTier: 'The Ultimate tier always has unlimited credits.',
     onSale: 'Put on sale now',
     onSaleHint: 'Each tier has only one plan on sale.',
     renewalNote: 'The new price and credits apply from each company’s next renewal. The current period stays as it is.',

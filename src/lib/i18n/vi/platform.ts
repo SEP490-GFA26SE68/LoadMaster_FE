@@ -57,7 +57,6 @@ export const platform = {
     price: 'Giá mỗi tháng',
     credits: 'Credit mỗi tháng',
     unlimited: 'Không giới hạn credit',
-    unlimitedByTier: 'Hạng Ultimate luôn không giới hạn credit.',
     onSale: 'Mở bán ngay',
     onSaleHint: 'Mỗi hạng chỉ có một gói đang bán.',
     renewalNote: 'Giá và credit mới áp dụng từ kỳ gia hạn kế tiếp của từng công ty. Kỳ đang chạy giữ nguyên.',

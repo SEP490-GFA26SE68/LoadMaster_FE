@@ -19,7 +19,6 @@ export const pricing = {
     OPTIMIZATION_3D: '3D load optimization, three plans per run',
     ROUTE_OPTIMIZATION: 'Delivery route optimization',
     ADVANCED_ALGORITHM: 'Advanced algorithm tier',
-    UNLIMITED_CREDITS: 'Unlimited optimization runs',
   },
   contactPlan: 'Talk to us',
   contactPlanName: 'about the {name} plan',

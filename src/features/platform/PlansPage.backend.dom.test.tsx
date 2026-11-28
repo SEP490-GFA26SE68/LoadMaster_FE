@@ -69,7 +69,7 @@ test('putting a stopped plan on sale while its tier has one: the server refuses 
   expect(backend.calls.find((call) => call.method === 'PUT')?.body).toMatchObject({ planCode: 'PRO-OLD', active: true })
 })
 
-test('adding a plan to a taken tier with the on-sale switch off sends it stopped; Ultimate credits locked as unlimited', async () => {
+test('adding a plan to a taken tier with the on-sale switch off sends it stopped; Ultimate needs monthly credits like every tier', async () => {
   const user = userEvent.setup()
   backend.routes[LIST] = listOf(BASIC, PRO)
   backend.routes['POST /api/subscription/plans'] = { ...PRO, id: 9, planCode: 'PRO-X', name: 'Pro 2', active: false }
@@ -80,8 +80,10 @@ test('adding a plan to a taken tier with the on-sale switch off sends it stopped
   const tier = within(dialog).getByRole('combobox', { name: 'Hạng' })
   expect(tier).toHaveTextContent('Ultimate')
   const credits = within(dialog).getByRole('spinbutton', { name: 'Credit mỗi tháng' })
-  expect(credits).toBeDisabled()
-  expect(credits).toHaveAccessibleDescription('Hạng Ultimate luôn không giới hạn credit.')
+  // Backend không có gói không giới hạn: ô credit của Ultimate mở và bắt buộc, không có công tắc "Không giới hạn".
+  expect(credits).toBeEnabled()
+  expect(credits).toBeRequired()
+  expect(within(dialog).queryByRole('switch', { name: 'Không giới hạn credit' })).toBeNull()
   await user.click(tier)
   await user.click(await screen.findByRole('option', { name: 'Pro' }))
   expect(credits).toBeEnabled()

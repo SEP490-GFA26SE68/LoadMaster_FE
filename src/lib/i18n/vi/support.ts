@@ -52,6 +52,12 @@ export const support = {
     readFailed: 'Không đọc được ảnh. Vui lòng thử lại.',
     preview: 'Ảnh đính kèm {index}',
     remove: 'Xóa ảnh {index}',
+    list: 'Ảnh đính kèm',
+    open: 'Xem ảnh {index} cỡ lớn',
+    previous: 'Ảnh trước',
+    next: 'Ảnh sau',
+    counter: '{index}/{total}',
+    close: 'Đóng',
   },
   thread: {
     body: 'Nội dung yêu cầu',

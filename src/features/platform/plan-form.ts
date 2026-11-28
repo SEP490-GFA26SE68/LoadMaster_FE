@@ -1,12 +1,11 @@
 import { z } from 'zod'
-import { UNLIMITED_TIER } from '@/lib/billing-backend-api'
 import type { MessageKey } from '@/lib/i18n'
 import { PLAN_TIERS, type PlanInput, type PlanPatch, type PlanTier, type SubscriptionPlan } from '@/lib/mock-db'
 
 /**
  * Form gói cước (FE-8-02). Message của schema là key từ điển nên lỗi đổi theo ngôn ngữ. Giá là đồng nguyên, không âm; credit tháng là
  * số nguyên dương hoặc "không giới hạn" (công tắc `unlimited`, kho lưu `null`). Ô số đọc bằng `valueAsNumber`: ô trống là `NaN`.
- * Nối backend thì không có công tắc: hạng Ultimate luôn không giới hạn, hạng khác bắt buộc có số (`unlimitedByTier`).
+ * Nối backend thì không có gói không giới hạn: mọi hạng, kể cả Ultimate, bắt buộc có số dương, không có công tắc (`creditsRequired`).
  */
 export const PLAN_NAME_MAX = 60
 export const NAME_REQUIRED = 'platform.form.errors.nameRequired' satisfies MessageKey
@@ -16,8 +15,8 @@ export const PRICE_INVALID = 'platform.form.errors.price' satisfies MessageKey
 export const CREDITS_INVALID = 'platform.form.errors.credits' satisfies MessageKey
 export const CREDITS_POSITIVE = 'platform.form.errors.creditsPositive' satisfies MessageKey
 
-/** Luật credit của form theo nguồn dữ liệu (`PLAN_CATALOG_CAPABILITIES.unlimitedByTier`). */
-export type PlanFormRules = { readonly unlimitedByTier: boolean }
+/** Luật credit của form theo nguồn dữ liệu (`PLAN_CATALOG_CAPABILITIES.creditsRequired`). */
+export type PlanFormRules = { readonly creditsRequired: boolean }
 
 const planFormBase = z.object({
   name: z.string().trim().min(1, NAME_REQUIRED).max(PLAN_NAME_MAX, NAME_TOO_LONG),
@@ -28,20 +27,20 @@ const planFormBase = z.object({
   active: z.boolean(),
 })
 
-/** Gói không giới hạn credit: theo công tắc, hoặc theo hạng khi `unlimitedByTier`. */
-export function isUnlimitedForm(values: { readonly tier: PlanTier; readonly unlimited: boolean }, rules: PlanFormRules): boolean {
-  return rules.unlimitedByTier ? values.tier === UNLIMITED_TIER : values.unlimited
+/** Gói không giới hạn credit: chỉ ở kho mẫu, theo công tắc; nối backend thì không bao giờ (`creditsRequired`). */
+export function isUnlimitedForm(values: { readonly unlimited: boolean }, rules: PlanFormRules): boolean {
+  return rules.creditsRequired ? false : values.unlimited
 }
 
 export function planFormSchemaFor(rules: PlanFormRules) {
   return planFormBase.superRefine((values, ctx) => {
     if (!isUnlimitedForm(values, rules) && !(Number.isInteger(values.monthlyCredits) && values.monthlyCredits > 0)) {
-      ctx.addIssue({ code: 'custom', path: ['monthlyCredits'], message: rules.unlimitedByTier ? CREDITS_POSITIVE : CREDITS_INVALID })
+      ctx.addIssue({ code: 'custom', path: ['monthlyCredits'], message: rules.creditsRequired ? CREDITS_POSITIVE : CREDITS_INVALID })
     }
   })
 }
 
-export const planFormSchema = planFormSchemaFor({ unlimitedByTier: false })
+export const planFormSchema = planFormSchemaFor({ creditsRequired: false })
 
 export type PlanFormInput = z.input<typeof planFormSchema>
 export type PlanFormValues = z.output<typeof planFormSchema>
@@ -73,11 +72,11 @@ export function toPlanForm(plan: SubscriptionPlan): PlanFormInput {
 
 const creditsOf = (values: PlanFormValues, rules: PlanFormRules) => (isUnlimitedForm(values, rules) ? null : values.monthlyCredits)
 
-export function toPlanInput(values: PlanFormValues, rules: PlanFormRules = { unlimitedByTier: false }): PlanInput {
+export function toPlanInput(values: PlanFormValues, rules: PlanFormRules = { creditsRequired: false }): PlanInput {
   return { name: values.name, tier: values.tier, priceVnd: values.priceVnd, monthlyCredits: creditsOf(values, rules), active: values.active }
 }
 
 /** Sửa gói: hạng và cờ đang bán không đổi qua form (cờ bán là công tắc ở danh sách). */
-export function toPlanPatch(values: PlanFormValues, rules: PlanFormRules = { unlimitedByTier: false }): PlanPatch {
+export function toPlanPatch(values: PlanFormValues, rules: PlanFormRules = { creditsRequired: false }): PlanPatch {
   return { name: values.name, priceVnd: values.priceVnd, monthlyCredits: creditsOf(values, rules) }
 }
