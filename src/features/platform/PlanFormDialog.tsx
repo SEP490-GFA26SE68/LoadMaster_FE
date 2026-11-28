@@ -30,27 +30,26 @@ import {
 const NUMERIC = { type: 'number', numeric: true, inputMode: 'numeric', step: 1 } as const
 
 /**
- * Ô credit tắt khi gói không giới hạn — theo công tắc, hoặc theo hạng khi `unlimitedByTier` (không có công tắc). Đọc công tắc và hạng bằng
- * `useWatch` ở component con để thân form không vẽ lại theo từng phím.
+ * Ô credit tắt khi gói không giới hạn — chỉ ở kho mẫu, theo công tắc. Nối backend (`creditsRequired`) thì không có công tắc: mọi hạng,
+ * kể cả Ultimate, bắt buộc có credit tháng dương. Đọc công tắc bằng `useWatch` ở component con để thân form không vẽ lại theo từng phím.
  */
 function CreditsField({ form, error, rules }: { form: UseFormReturn<PlanFormInput, unknown, PlanFormValues>; error: boolean; rules: PlanFormRules }) {
   const t = useT()
   const { control, register } = form
-  const [unlimitedSwitch, tier] = useWatch({ control, name: ['unlimited', 'tier'] })
-  const unlimited = isUnlimitedForm({ tier, unlimited: unlimitedSwitch }, rules)
-  const message = rules.unlimitedByTier ? CREDITS_POSITIVE : CREDITS_INVALID
+  const unlimitedSwitch = useWatch({ control, name: 'unlimited' })
+  const unlimited = isUnlimitedForm({ unlimited: unlimitedSwitch }, rules)
+  const message = rules.creditsRequired ? CREDITS_POSITIVE : CREDITS_INVALID
   return (
     <div className="flex flex-col gap-3">
       <Input
         label={t('platform.form.credits')}
         required={!unlimited}
         disabled={unlimited}
-        hint={rules.unlimitedByTier && unlimited ? t('platform.form.unlimitedByTier') : undefined}
         error={error && !unlimited ? t(message) : undefined}
         {...NUMERIC}
         {...register('monthlyCredits', { valueAsNumber: true })}
       />
-      {rules.unlimitedByTier ? null : (
+      {rules.creditsRequired ? null : (
         <Controller
           control={control}
           name="unlimited"
@@ -63,7 +62,7 @@ function CreditsField({ form, error, rules }: { form: UseFormReturn<PlanFormInpu
 
 /**
  * Thêm / sửa gói cước (FE-8-02, D-90). `plan` vắng là thêm gói: chọn hạng (mở sẵn hạng chưa có gói đang bán — `defaultTier`), có
- * công tắc "Mở bán ngay"; `rules` chọn công tắc "không giới hạn" hay credit theo hạng. Có `plan` là sửa: hạng chỉ đọc (đổi hạng làm lệch thuật toán và
+ * công tắc "Mở bán ngay"; `rules` chọn có công tắc "không giới hạn" (kho mẫu) hay bắt buộc credit (backend). Có `plan` là sửa: hạng chỉ đọc (đổi hạng làm lệch thuật toán và
  * tính năng của công ty đang dùng), cờ bán là công tắc ở danh sách. Form nói rõ giá và credit mới áp dụng từ kỳ gia hạn kế tiếp. Kho
  * kiểm lại — `PLAN_TIER_TAKEN`, `PLAN_INVALID` hiện qua toast của màn. `code` là mã hiện ở tiêu đề khi sửa.
  */

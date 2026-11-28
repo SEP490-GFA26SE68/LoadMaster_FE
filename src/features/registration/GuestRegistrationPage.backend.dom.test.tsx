@@ -180,6 +180,11 @@ test('completes full 4-step registration and executes payment with BE BillingCyc
 
   // Step 4: Choose 1 year cycle and submit payment
   const oneYearBtn = await screen.findByRole('button', { name: /Thanh toán 1 năm/i })
+  // Credit tháng của từng gói, số có dấu chấm ngăn nghìn; Ultimate có số như mọi gói, không còn "không giới hạn".
+  expect(screen.getByText('3.000 credits/tháng')).toBeInTheDocument()
+  expect(screen.getByText('10.000 credits/tháng')).toBeInTheDocument()
+  expect(screen.getByText('30.000 credits/tháng')).toBeInTheDocument()
+  expect(screen.queryByText('Không giới hạn credit')).not.toBeInTheDocument()
   await user.click(oneYearBtn)
   await user.click(screen.getByRole('button', { name: /Thanh toán qua VNPay/i }))
 

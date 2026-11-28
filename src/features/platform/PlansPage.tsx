@@ -26,7 +26,7 @@ import {
  * Danh mục gói cước `/nen-tang/goi` (FE-8-02, D-90) — màn chính của quản lý nền tảng (`subscriptionPlans.manage`). Bảng gói: hạng, giá,
  * credit mỗi tháng, thuật toán, số công ty đang dùng, công tắc đang bán; gói chưa được nhóm chốt giá mang nhãn "Giá trị tạm — chờ chốt"
  * cho tới khi được sửa. Thêm / sửa ở `PlanFormDialog`, xoá gói chỉ khi không còn công ty dùng (mục Xoá mờ kèm lý do). Một nút chính: Thêm gói.
- * Nối backend: cùng công tắc bán và luật mỗi hạng một gói đang bán; hạng Ultimate luôn không giới hạn credit (`PLAN_CATALOG_CAPABILITIES`).
+ * Nối backend: cùng công tắc bán và luật mỗi hạng một gói đang bán; mọi hạng, kể cả Ultimate, bắt buộc có credit tháng (`PLAN_CATALOG_CAPABILITIES`).
  */
 export function PlansPage() {
   const t = useT()

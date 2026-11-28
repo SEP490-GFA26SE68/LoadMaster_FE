@@ -14,7 +14,7 @@ import { contactPath } from './contact-form'
 import { PUBLIC_TOUCH, PUBLIC_TOUCH_TAG } from './public-chrome'
 
 /** Mã tính năng của gói có câu ở `pricing.features`; mã lạ (gói tạo sau, chưa có câu) không hiện thay vì hiện mã thô. */
-const FEATURES = ['OPTIMIZATION_3D', 'ROUTE_OPTIMIZATION', 'ADVANCED_ALGORITHM', 'UNLIMITED_CREDITS'] as const
+const FEATURES = ['OPTIMIZATION_3D', 'ROUTE_OPTIMIZATION', 'ADVANCED_ALGORITHM'] as const
 type KnownFeature = (typeof FEATURES)[number]
 const isKnownFeature = (code: string): code is KnownFeature => (FEATURES as readonly string[]).includes(code)
 

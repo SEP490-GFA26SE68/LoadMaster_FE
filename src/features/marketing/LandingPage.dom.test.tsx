@@ -119,7 +119,7 @@ test('every number on the page has a source: code constants, the plan catalogue 
 
   const plans = within(screen.getByRole('region', { name: 'Gói cước' }))
   expect(await plans.findByRole('group', { name: 'Pro' }, SLOW)).toHaveTextContent('10.000 credit mỗi tháng')
-  expect(plans.getByRole('group', { name: 'Ultimate' })).toHaveTextContent('Không giới hạn')
+  expect(plans.getByRole('group', { name: 'Ultimate' })).toHaveTextContent('30.000 credit mỗi tháng')
   // Một câu dưới tiêu đề thay ba nhãn "Giá trị tạm" trên từng thẻ
   expect(plans.getByText('Giá và credit của gói Basic, Pro và Ultimate là giá trị tạm, chờ chốt.')).toBeInTheDocument()
   expect(plans.queryByText('Giá trị tạm — chờ chốt')).not.toBeInTheDocument()

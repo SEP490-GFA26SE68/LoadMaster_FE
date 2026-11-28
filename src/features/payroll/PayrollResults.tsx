@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import { nextMonthPeriod, type PayrollDriverStatement, type PayrollPeriod } from './payroll-api'
+import { DriverPenaltyDialog } from './DriverPenaltyDialog'
 import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } from './payroll-dialog-pager'
 import { useSetDriverBaseSalaryMutation } from './usePayrollQueries'
 
@@ -28,6 +29,8 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
   const format = useFormat()
   const total = period.drivers.reduce((sum, driver) => sum + driver.totalSalaryVnd, 0)
   const page = usePagedPayrollItems(period.drivers, PAYROLL_TABLE_PAGE_SIZE)
+  const [penaltyDriverId, setPenaltyDriverId] = useState<number | null>(null)
+  const penaltyDriver = period.status === 'LOCKED' ? undefined : period.drivers.find((driver) => driver.driverId === penaltyDriverId)
 
   useEffect(() => {
     if (selectedDriverId === null) return
@@ -61,6 +64,7 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
                   <th className="px-3 py-2 text-right">{t('payroll.results.kgAmount')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.results.handling')}</th>
                   {hasKpi ? <th className="px-3 py-2 text-right">{t('payroll.results.kpiBonus')}</th> : null}
+                  <th className="px-3 py-2 text-right">{t('payroll.results.penalty')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.results.total')}</th>
                 </tr></thead>
                 <tbody>
@@ -86,6 +90,16 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
                             : <span className="text-ink-3">{t('payroll.results.kpiMissed')}</span>}
                         </td>
                       ) : null}
+                      <td className="px-3 py-2 text-right">
+                        <PenaltyCell
+                          locked={period.status === 'LOCKED'}
+                          amount={format.currency(driver.penaltyVnd ?? 0)}
+                          hasPenalty={(driver.penaltyVnd ?? 0) > 0}
+                          note={driver.penaltyNote ?? null}
+                          editLabel={t('payroll.results.penaltyEdit', { name: driver.driverName, amount: format.currency(driver.penaltyVnd ?? 0) })}
+                          onEdit={() => setPenaltyDriverId(driver.driverId)}
+                        />
+                      </td>
                       <td className="px-3 py-2 text-right font-semibold">{format.currency(driver.totalSalaryVnd)}</td>
                     </tr>
                   ))}
@@ -106,6 +120,10 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
           )}
         </CardBody>
       </Card>
+
+      {penaltyDriver ? (
+        <DriverPenaltyDialog period={period.period} driver={penaltyDriver} onClose={() => setPenaltyDriverId(null)} />
+      ) : null}
 
       <Dialog open={selectedDriverId !== null} onOpenChange={(open) => { if (!open) onSelectDriver(null) }}>
         {selectedDriverId === null ? null : (
@@ -128,8 +146,14 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
                     <Metric label={t('payroll.statement.commissionRate')} value={`${statement.commissionPercent}%`} />
                     <Metric label={t('payroll.statement.handlingRate')} value={`${format.currency(statement.handlingFeeVndPerKg)} ${t('payroll.rate.perKgUnit')} · ${statement.handlingDriverPercent}%`} />
                     <Metric label={t('payroll.statement.handlingAmount')} value={format.currency(statement.handlingAmountVnd)} />
+                    {(statement.penaltyVnd ?? 0) > 0 ? (
+                      <Metric label={t('payroll.statement.penalty')} value={`−${format.currency(statement.penaltyVnd ?? 0)}`} />
+                    ) : null}
                     <Metric label={t('payroll.statement.totalSalary')} value={format.currency(statement.totalSalaryVnd)} />
                   </div>
+                  {(statement.penaltyVnd ?? 0) > 0 && statement.penaltyNote ? (
+                    <p className="m-0 text-small text-ink-2">{t('payroll.statement.penaltyNote', { note: statement.penaltyNote })}</p>
+                  ) : null}
                   <DriverBaseSalaryAdjustment period={statement.period} driverId={statement.driverId} currentBaseSalary={statement.baseSalaryVnd} />
                   {statement.trips.map((trip) => (
                     <PayrollTripSummary key={trip.tripId} trip={trip} driverName={statement.driverName} />
@@ -257,6 +281,30 @@ function DriverBaseSalaryAdjustment({
       {saved ? <p className="mt-2 text-small text-cyan-800">{t('payroll.statement.baseSalarySaved')}</p> : null}
       {mutation.error ? <p role="alert" className="mt-2 text-small text-danger">{dataErrorMessage(mutation.error, t)}</p> : null}
     </section>
+  )
+}
+
+/** Ô tiền phạt của một dòng: bảng nháp là nút mở hộp nhập (tên đọc được nói rõ của ai), bảng chốt chỉ là số. Lý do hiện khi rê chuột. */
+function PenaltyCell({ locked, amount, hasPenalty, note, editLabel, onEdit }: {
+  locked: boolean
+  amount: string
+  hasPenalty: boolean
+  note: string | null
+  editLabel: string
+  onEdit: () => void
+}) {
+  const text = <span className={hasPenalty ? 'text-danger' : 'text-ink-3'}>{amount}</span>
+  if (locked) return <span title={note ?? undefined}>{text}</span>
+  return (
+    <button
+      type="button"
+      aria-label={editLabel}
+      title={note ?? undefined}
+      onClick={onEdit}
+      className="rounded-sm underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {text}
+    </button>
   )
 }
 

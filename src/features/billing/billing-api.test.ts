@@ -140,8 +140,8 @@ test('gói đã hết hạn chỉ còn trạng thái: không có gói, nói là 
 })
 
 test('gói đang bán: danh sách của backend theo thứ tự hạng', async () => {
-  backend.replies = [[{ ...PRO, id: 3, tier: 'ULTIMATE', name: 'Ultimate', monthlyCredits: null }, PRO]]
-  expect((await listPlansOnSale()).map((plan) => [plan.id, plan.monthlyCredits])).toStrictEqual([['2', 500], ['3', null]])
+  backend.replies = [[{ ...PRO, id: 3, tier: 'ULTIMATE', name: 'Ultimate', monthlyCredits: 30000 }, PRO]]
+  expect((await listPlansOnSale()).map((plan) => [plan.id, plan.monthlyCredits])).toStrictEqual([['2', 500], ['3', 30000]])
 })
 
 test('đăng ký: gửi mã gói dạng số qua cổng VNPAY, chuyển hướng sang cổng thanh toán', async () => {

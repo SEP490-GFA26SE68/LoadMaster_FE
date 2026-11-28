@@ -374,9 +374,26 @@ describe('credit of an optimization run', () => {
     await expect(db.topUpCredits(50)).rejects.toMatchObject({ code: 'SUBSCRIPTION_EXPIRED' })
   })
 
+  test('the seeded Ultimate plan is like every plan: 30.000 credits a month, a run costs 2', async () => {
+    const session = open(PHUONG_NAM_DISPATCHER)
+    const { db } = session
+    await switchPlan(session, PHUONG_NAM_ADMIN, ULTIMATE)
+    db.restoreSession(PHUONG_NAM_DISPATCHER)
+    expect(await db.getCreditBalance()).toStrictEqual({ balance: 30_000, unlimited: false })
+    expect((await db.reserveOptimizationCredit('TRIP-PN-001')).cost).toBe(2)
+    expect(await balanceOf(db)).toBe(29_998)
+  })
+
+  /** Kho mẫu vẫn cho quản lý nền tảng đặt một gói là không giới hạn (công tắc ở danh mục gói); backend thì không. */
+  async function makeUltimateUnlimited(db: MockDb) {
+    db.restoreSession(PLATFORM_MANAGER)
+    await db.updateSubscriptionPlan(ULTIMATE, { monthlyCredits: null })
+  }
+
   test('an expired unlimited plan is no longer unlimited: each run costs the usual credit', async () => {
     const session = open(PHUONG_NAM_DISPATCHER)
     const { db, jump } = session
+    await makeUltimateUnlimited(db)
     await switchPlan(session, PHUONG_NAM_ADMIN, ULTIMATE)
     db.restoreSession(PHUONG_NAM_ADMIN)
     await db.cancelSubscription()
@@ -394,6 +411,7 @@ describe('credit of an optimization run', () => {
   test('the unlimited plan records 0 credits for a run and for its refund, and reports an unlimited balance', async () => {
     const session = open(PHUONG_NAM_DISPATCHER)
     const { db } = session
+    await makeUltimateUnlimited(db)
     await switchPlan(session, PHUONG_NAM_ADMIN, ULTIMATE)
     db.restoreSession(PHUONG_NAM_DISPATCHER)
     expect(await db.getCreditBalance()).toStrictEqual({ balance: 2, unlimited: true })
