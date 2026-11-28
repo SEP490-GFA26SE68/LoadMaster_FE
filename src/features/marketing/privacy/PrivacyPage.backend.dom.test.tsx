@@ -14,7 +14,7 @@ vi.mock('@/lib/backend-config', () => ({
 
 /**
  * Liên hệ của khách và trợ lý AI đi tới máy chủ: trang nói đúng các vai trò máy chủ cho đọc (cả quản lý nền tảng), việc trả lời qua Brevo và
- * việc câu hỏi cho trợ lý đi tới Anthropic.
+ * việc câu hỏi cho trợ lý đi tới nhà cung cấp mô hình AI — không nêu tên nhà cung cấp.
  */
 function renderPrivacy() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -58,16 +58,17 @@ test('signed in through the server, the policy names Keycloak and the trial dead
   expect(retention).toHaveTextContent('LoadMaster chưa ấn định thời hạn lưu')
 })
 
-test('with the AI assistant on the server, the policy says questions go through the server to Anthropic and lists Anthropic as a recipient', () => {
+test('with the AI assistant on the server, the policy says questions go through the server to the AI model provider and lists it as a recipient, without naming it', () => {
   renderPrivacy()
   const assistant = screen.getByRole('region', { name: 'Bản thử trên trang giới thiệu và trợ lý' })
-  expect(assistant).toHaveTextContent('máy chủ lưu câu đó cùng cuộc trò chuyện và gửi nó, cùng các lượt trước của cuộc trò chuyện, tới Anthropic')
+  expect(assistant).toHaveTextContent('máy chủ lưu câu đó cùng cuộc trò chuyện và gửi nó, cùng các lượt trước của cuộc trò chuyện, tới nhà cung cấp mô hình AI của Lumo')
   // Câu cơ bản trả lời ở trình duyệt: máy chủ chỉ đếm mức và chủ đề, không nhận câu hỏi
   expect(assistant).toHaveTextContent('trang chỉ báo máy chủ đếm một lượt gồm mức trả lời')
   expect(assistant).toHaveTextContent('không kèm câu hỏi, mã cuộc trò chuyện hay tài khoản')
   expect(assistant).not.toHaveTextContent('câu bạn gõ không được gửi đi và mất khi tải lại trang')
-  // Ô "Mô tả hàng bằng lời" của bản thử cũng gửi mô tả qua máy chủ tới Anthropic
-  expect(assistant).toHaveTextContent('mô tả bạn gõ đi tới máy chủ của LoadMaster, và máy chủ gửi nó tới Anthropic để đọc ra số điền vào form')
+  // Ô "Mô tả hàng bằng lời" của bản thử cũng gửi mô tả qua máy chủ tới nhà cung cấp mô hình AI
+  expect(assistant).toHaveTextContent('mô tả bạn gõ đi tới máy chủ của LoadMaster, và máy chủ gửi nó tới nhà cung cấp mô hình AI của trợ lý để đọc ra số điền vào form')
   const recipients = screen.getByRole('region', { name: 'Bên thứ ba nhận dữ liệu' })
-  expect(recipients).toHaveTextContent('Anthropic — mô hình AI soạn câu trả lời của trợ lý Lumo và đọc mô tả hàng của bản thử')
+  expect(recipients).toHaveTextContent('Nhà cung cấp mô hình AI của trợ lý Lumo — soạn câu trả lời và đọc mô tả hàng của bản thử')
+  expect(document.body).not.toHaveTextContent('Anthropic')
 })

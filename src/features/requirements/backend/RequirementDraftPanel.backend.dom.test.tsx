@@ -74,7 +74,8 @@ test('đọc tin nhắn của khách điền điểm đến, hạn, ưu tiên, s
 
   const dialog = within(await screen.findByRole('dialog'))
   const panel = within(dialog.getByRole('region', { name: 'Điền nhanh từ tin nhắn của khách' }))
-  expect(panel.getByText(/rồi tới Anthropic/)).toBeInTheDocument()
+  expect(panel.getByText(/^Lumo Assistant — trợ lý AI của LoadMaster — sẽ đọc nội dung bạn dán để soạn bản nháp\./)).toBeInTheDocument()
+  expect(panel.queryByText(/Anthropic/)).not.toBeInTheDocument()
   await dialog.findByRole('combobox', { name: 'Khách hàng / Chủ hàng' })
 
   await user.click(panel.getByRole('textbox', { name: 'Nội dung khách gửi' }))
