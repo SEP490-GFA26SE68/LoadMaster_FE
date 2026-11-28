@@ -1,11 +1,12 @@
 import { api, createApiClient, isApiError, isTransientApiError, type ApiClient } from '@/lib/api-client'
 import { backendConfig, usesBackend } from '@/lib/backend-config'
 import type { Locale } from '@/lib/i18n'
-import type {
-  AssistantMessageRequestDto,
-  AssistantPublicMessageRequestDto,
-  AssistantReplyDto,
-  AssistantRouteEventDto,
+import {
+  ASSISTANT_SUPPORTS,
+  type AssistantMessageRequestDto,
+  type AssistantPublicMessageRequestDto,
+  type AssistantReplyDto,
+  type AssistantRouteEventDto,
 } from './assistant-dto'
 import type { TopicId } from './assistant-kb'
 import { matchTopic } from './assistant-match'
@@ -121,7 +122,7 @@ async function post(question: string, context: AssistantAskContext, conversation
   const continued = conversationId === null ? {} : { conversationId }
   if (context.surface === 'public') {
     if (context.guestKey === null) throw new Error('Trang công khai gọi trợ lý mà thiếu mã khách')
-    const body: AssistantPublicMessageRequestDto = { ...continued, message: question, locale: context.locale, guestKey: context.guestKey }
+    const body: AssistantPublicMessageRequestDto = { ...continued, message: question, locale: context.locale, guestKey: context.guestKey, supports: ASSISTANT_SUPPORTS }
     return replyOf(await api().post<AssistantReplyDto>('/api/assistant/public/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }))
   }
   const body: AssistantMessageRequestDto = {
@@ -130,6 +131,7 @@ async function post(question: string, context: AssistantAskContext, conversation
     locale: context.locale,
     ...(context.page ? { page: context.page } : {}),
     ...(context.viewer ? { viewer: context.viewer } : {}),
+    supports: ASSISTANT_SUPPORTS,
   }
   return replyOf(await api().post<AssistantReplyDto>('/api/assistant/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }))
 }

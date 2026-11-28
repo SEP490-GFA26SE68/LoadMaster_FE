@@ -3,6 +3,13 @@
  * `assistant-api.ts` import file này; kiểu của app nằm ở đó.
  */
 
+/**
+ * Điều bản web này làm được — gửi trong **cả hai** yêu cầu (một hằng chung). `open_page`: màn tự mở màn người dùng bảo mở (`navigate` của
+ * câu trả lời, `pageToOpen`). Máy chủ chỉ đưa công cụ tương ứng cho mô hình khi yêu cầu nói vậy (Mobile và bản web cũ thì không); máy chủ
+ * cũ bỏ qua trường lạ.
+ */
+export const ASSISTANT_SUPPORTS: readonly string[] = ['open_page']
+
 /** Màn đang mở: chỉ là gợi ý cho máy chủ, máy chủ không đưa tiêu đề cho mô hình. `path` chỉ có đường dẫn, không có query. */
 export type AssistantPageDto = { readonly path: string; readonly title: string }
 
@@ -15,6 +22,7 @@ export type AssistantMessageRequestDto = {
   readonly locale: string
   readonly page?: AssistantPageDto
   readonly viewer?: AssistantViewerDto
+  readonly supports: readonly string[]
 }
 
 /** `guestKey`: mã ngẫu nhiên của phiên trình duyệt (`^[A-Za-z0-9_-]{16,64}$`), hội thoại của khách chỉ đọc tiếp được với đúng mã đó. */
@@ -23,6 +31,7 @@ export type AssistantPublicMessageRequestDto = {
   readonly message: string
   readonly locale: string
   readonly guestKey: string
+  readonly supports: readonly string[]
 }
 
 /** Lệnh giao diện cho màn 3D; trường không dùng vắng. */
