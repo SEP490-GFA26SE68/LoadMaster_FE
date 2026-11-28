@@ -1,12 +1,15 @@
 /**
  * Trợ lý "Hỏi Lumo" của hai trang công khai `/gioi-thieu`, `/bang-gia` (`features/marketing/assistant`). Lumo trả lời từ bộ câu trả lời
- * soạn sẵn (`assistant-kb.ts`), không phải AI và không phải nhân viên — dòng nhỏ dưới ô gõ (`disclaimer`) nói rõ điều đó. Tên Lumo là tên riêng, không vào từ
+ * soạn sẵn (`assistant-kb.ts`), không phải AI và không phải nhân viên — dòng nhỏ dưới ô gõ (`disclaimer`) nói rõ điều đó. Khi nhóm
+ * `assistant` nối máy chủ, câu gõ do mô hình trả lời: dòng đó thành `disclaimerAi` / `disclaimerAiApp` (Lumo là trợ lý AI, có thể nhầm). Tên Lumo là tên riêng, không vào từ
  * điển: câu nói về Lumo nhận tham số `{name}`. Mỗi câu trả lời tối đa ba câu ngắn; số (credit, số luật, số mục tiêu) đi qua tham số từ
  * hằng của code, giá gói đọc từ danh mục gói.
  */
 export const assistant = {
   launcher: {
     label: 'Hỏi {name}',
+    /** Tên nút trong ứng dụng (nhóm `assistant` nối máy chủ). */
+    labelApp: 'Trợ lý AI',
   },
   panel: {
     subtitle: 'Hỏi đáp về LoadMaster',
@@ -14,9 +17,33 @@ export const assistant = {
     restart: 'Bắt đầu lại',
     expand: 'Phóng to khung chat',
     shrink: 'Thu nhỏ khung chat',
+    /** Tay nắm ở đầu khung chat (từ 768 px): kéo, hay mũi tên / Shift + mũi tên / Home. */
+    move: 'Di chuyển khung chat',
+    moveHint: 'Kéo để di chuyển, hoặc dùng phím mũi tên; Home về chỗ mặc định',
+    resetPosition: 'Về chỗ mặc định',
+    /** Câu cho trình đọc màn hình sau khi dời khung bằng phím. */
+    moved: 'Khung chat cách mép {x} {dx} px, mép {y} {dy} px.',
+    positionReset: 'Khung chat đã về chỗ mặc định.',
+    edges: { left: 'trái', right: 'phải', top: 'trên', bottom: 'dưới' },
     log: 'Cuộc trò chuyện với {name}',
     /** Dòng nhỏ dưới ô gõ, cũng là mô tả của khung chat cho trình đọc màn hình. */
     disclaimer: '{name} trả lời từ tài liệu của LoadMaster — không phải nhân viên tư vấn.',
+    /** Hai câu thay `disclaimer` khi nhóm `assistant` nối máy chủ: Lumo là trợ lý AI và có thể nhầm. */
+    disclaimerAi: '{name} là trợ lý AI, trả lời từ tài liệu của LoadMaster và có thể nhầm — việc quan trọng hãy hỏi đội LoadMaster.',
+    disclaimerAiApp: '{name} là trợ lý AI, trả lời từ tài liệu và dữ liệu bạn được xem, và có thể nhầm — kiểm lại trước khi làm việc quan trọng.',
+    introHintApp: 'Hỏi mình về màn đang mở hay dữ liệu bạn được xem trong LoadMaster.',
+    /** Câu hỏi gợi ý của màn chào trong ứng dụng (`app-starters.ts`): mỗi vai trò chỉ thấy câu máy chủ trả lời được cho họ. */
+    appStarters: {
+      page: 'Màn này dùng để làm gì?',
+      trips: 'Có chuyến nào đang vận chuyển?',
+      myTrips: 'Hôm nay tôi chạy chuyến nào, điểm giao kế tiếp ở đâu?',
+      warehouseTasks: 'Hôm nay kho có chuyến nào chờ soạn, chờ xếp?',
+      packageLookup: 'Tra giúp tôi một kiện theo mã',
+      credit: 'Công ty còn bao nhiêu credit?',
+      payroll: 'Phiếu lương tháng này của tôi thế nào?',
+      tickets: 'Yêu cầu hỗ trợ của tôi tới đâu rồi?',
+      plans: 'Các gói cước khác nhau thế nào?',
+    },
     /** Màn chào khi chưa hỏi gì. */
     greeting: 'Chào bạn, mình là {name}.',
     introHint: 'Hỏi mình về gói cước, credit, cách LoadMaster xếp hàng hay cách dùng thử.',
@@ -150,7 +177,36 @@ export const assistant = {
     registerNow: 'Đăng ký dùng ngay',
     requestTrial: 'Gửi yêu cầu dùng thử',
   },
+  /** Câu trả lời của mô hình khi nhóm `assistant` nối máy chủ (`AssistantAiAnswer`). */
+  ai: {
+    links: 'Mở màn liên quan',
+    handoffQuestion: 'Chuyển câu hỏi cho đội hỗ trợ?',
+    handoffYes: 'Có, chuyển cho đội hỗ trợ',
+    handoffNo: 'Không cần',
+    /** Câu gửi đi khi bấm hai nút trên — trợ lý đọc như người dùng tự gõ. */
+    handoffYesMessage: 'Có, chuyển cho đội hỗ trợ.',
+    handoffNoMessage: 'Không cần chuyển.',
+    ticket: 'Đã tạo yêu cầu hỗ trợ {code}. Đội hỗ trợ trả lời ở mục “Yêu cầu hỗ trợ” của menu tài khoản.',
+    degraded: 'Trợ lý AI đang bận nên đây là câu trả lời soạn sẵn.',
+  },
+  /**
+   * Bản tin "Tóm tắt hôm nay" của điều phối viên và quản lý công ty (`AssistantBriefing`, GET /api/assistant/briefing): số do máy chủ đếm,
+   * mô hình chỉ viết câu. Lỗi nói bằng câu của `apiErrors`.
+   */
+  briefing: {
+    button: 'Tóm tắt hôm nay',
+    generatedAt: 'Số liệu lúc {time}.',
+  },
   fallback: 'Mình chưa có câu trả lời cho câu này trong tài liệu của LoadMaster. Bạn chọn một câu hỏi bên dưới, hoặc gửi câu hỏi cho đội LoadMaster.',
+  /** Câu xã giao (bộ định tuyến `assistant-route.ts`): chào, cảm ơn, tạm biệt, "ok" — trả ngay, không gọi mô hình. */
+  smallTalk: {
+    GREETING: 'Chào bạn! Mình là {name}. Bạn cần hỏi gì về LoadMaster cứ nhắn nhé.',
+    THANKS: 'Không có gì! Bạn còn thắc mắc gì cứ hỏi mình nhé.',
+    BYE: 'Chào bạn, hẹn gặp lại! Khi cần, bạn cứ mở {name} để hỏi tiếp.',
+    ACK: 'Vâng! Bạn muốn tìm hiểu thêm điều gì nữa không?',
+  },
+  /** Dưới câu soạn sẵn khi trợ lý nối máy chủ: gửi lại đúng câu đó cho {name} trả lời chi tiết. */
+  escalate: 'Chưa đúng ý? Hỏi {name} chi tiết',
   handoff: {
     ask: 'Gửi câu hỏi cho đội LoadMaster',
     notRight: 'Chưa đúng ý? Hỏi đội LoadMaster',

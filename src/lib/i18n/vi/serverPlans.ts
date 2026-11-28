@@ -122,6 +122,19 @@ export const serverPlans = {
     OBSTACLE_OVERLAP: 'Kiện chồng lấn vật cản cố định trong thùng.',
     MULTI_DROP_LIFO_VIOLATION: 'Thứ tự xếp chặn lối dỡ theo điểm giao.',
     PINNED_PLACEMENT_UNSUPPORTED: 'Lần chạy này không giữ được kiện đã ghim.',
+    STACK_PRESSURE_EXCEEDED: 'Hàng đè lên kiện vượt sức chịu nén mặt trên đã khai của kiện (kiện dễ vỡ không chịu đè).',
+    FLOOR_LOAD_EXCEEDED: 'Kiện và hàng đè lên nó nặng hơn tải trọng sàn (kg/m²) của loại xe trên diện tích đáy kiện.',
+    LIFO_BLOCKED: 'Không có thứ tự dỡ thẳng ra cửa theo thứ tự điểm giao.',
+    MUST_LOAD_UNPLACED: 'Kiện bắt buộc xếp không xếp được, nên cả phương án không hợp lệ.',
+    STACKING_WEIGHT_EXCEEDED: 'Hàng đè lên kiện vượt tải đè cho phép của kiện bên dưới.',
+    NON_BEARING_SUPPORT: 'Kiện tựa lên vật cản không chịu tải.',
+    INVALID_STACKING_DATA: 'Số liệu xếp chồng của kiện (sức chịu nén mặt trên, tải đè) không hợp lệ.',
+    DOOR_CONFIG_MISSING: 'Loại xe chưa khai kích thước cửa thùng.',
+    DOOR_CONFIG_INVALID: 'Kích thước cửa thùng của loại xe không hợp lệ.',
+    INVALID_PACKAGE_PARTITION: 'Danh sách kiện của phương án bị trùng hoặc có kiện không thuộc chuyến.',
+    INVALID_UNLOAD_DATA: 'Thiếu số liệu để kiểm thứ tự dỡ: kích thước thùng, cửa hoặc điểm giao của kiện.',
+    UNLOAD_SEARCH_LIMIT_REACHED: 'Đã xét hết số lượt cho phép mà chưa tìm được thứ tự dỡ hợp lệ.',
+    UNLOAD_TIME_LIMIT_REACHED: 'Hết thời gian kiểm thứ tự dỡ trước khi có kết luận.',
     UNKNOWN: 'Ràng buộc {code} đã chặn xếp hàng.',
   },
   compare: {
@@ -140,6 +153,58 @@ export const serverPlans = {
       computation: 'Thời gian tính',
       planAlgorithm: 'Thuật toán tạo phương án',
     },
+  },
+  /**
+   * Điểm J của từng phương án ở So sánh theo lần chạy (từ vựng thuật toán được phép) và phần "Tính thế nào?" của nó. Tên hồ sơ, tên khoản
+   * dịch theo mã, không theo chữ máy chủ gửi; khoản lạ bị bỏ, hồ sơ lạ hiện nguyên mã.
+   */
+  score: {
+    label: 'Điểm phương án',
+    profile: 'theo hồ sơ {name}',
+    subject: 'Điểm phương án {label}',
+    noBest: 'Mỗi phương án được chấm theo hồ sơ ưu tiên của chính nó (A theo hồ sơ A…), nên điểm của các phương án không so trực tiếp được và không có "Tốt nhất".',
+    assumedWeights: 'Trọng số là số tạm, chưa chốt.',
+    formula: {
+      label: 'Công thức',
+      text: 'J = 100 × (w_vol × U_vol + w_n × U_n − Σ wₖ × Sₖ), mỗi Sₖ chặn trong khoảng 0–1.',
+    },
+    volume: { label: 'Thể tích (U_vol)', text: 'Lấp đầy {ratio} × trọng số {weight} → cộng {points} điểm.' },
+    count: { label: 'Số kiện (U_n)', text: 'Kiện xếp được {ratio} × trọng số {weight} → cộng {points} điểm.' },
+    component: '{code} · {name}',
+    penalty: 'Giá trị {value} × trọng số {weight} → trừ {points} điểm.',
+    notComputed: {
+      axle: 'Không tính: xe chưa khai đủ dữ liệu trục.',
+      pending: 'Không tính: dịch vụ tối ưu chưa tính khoản này.',
+      other: 'Không tính: máy chủ không tính khoản này cho phương án này.',
+    },
+    profiles: { default: 'Mặc định', A: 'Chở nhiều', B: 'An toàn tải', C: 'Dỡ nhanh' },
+    components: {
+      S1: 'Dỡ-xếp lại',
+      S2: 'Lệch trọng tâm ngang',
+      S3: 'Mất cân bằng hai trục',
+      S4: 'Trọng tâm cao',
+      S5: 'Kiện cùng nhóm bị tách',
+      S6: 'Ưu tiên vị trí',
+      S7: 'Nguy cơ lật khi phanh / cua',
+      S8: 'Khe hở dọc thùng',
+    },
+  },
+  /** "Vì sao đặt ở đây" của thẻ kiện đang chọn trong Planner (phương án máy chủ): lý do đặt theo mã và số đo của chỗ xếp. */
+  why: {
+    title: 'Vì sao đặt ở đây',
+    reasons: {
+      PINNED: 'Kiện đã ghim nên giữ nguyên chỗ',
+      MUST_LOAD: 'Kiện bắt buộc xếp nên được xếp trước',
+      ZONE_STOP: 'Trong vùng của điểm {stop}',
+      OUT_OF_ZONE_NO_SPACE: 'Ngoài vùng của điểm mình — vùng đã hết chỗ',
+      BOTTOM_HIGH_CAPACITY: 'Kiện chịu tải tốt nên đặt dưới cùng',
+      HEAVY_LOW: 'Kiện nặng nên đặt thấp',
+    },
+    pressure: 'Áp lực đè {pressure} kg/m²',
+    capacity: 'sức chịu {capacity} kg/m²',
+    noTopLoad: 'không nhận tải trên mặt',
+    support: 'Được đỡ {value}',
+    door: 'Cách cửa {distance}',
   },
   /**
    * Tên thuật toán máy chủ ghi: `plan` là thuật toán đã tạo ra một phương án, `run` là thuật toán của lần chạy — hạng của gói. Chỉ màn So

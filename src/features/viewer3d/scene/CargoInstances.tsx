@@ -10,8 +10,10 @@ import { useCargoMatrices } from './useCargoMatrices'
 import type { AnimationQuality } from '../usePerformanceFlags'
 import { useCargoColors } from './useCargoColors'
 import type { SceneSemantics } from '../operations/scene-semantics'
-import { applyCargoSurface, createCargoSurface } from './cargo-surface'
+import { applyCargoSurface, CARGO_SURFACE_KEY, createCargoSurface } from './cargo-surface'
+import { cargoSurfaceIndex } from './cargo-marks'
 import { CargoFeedback } from './CargoFeedback'
+import type { CargoInterior } from './cargo-entry'
 import { animated, useSpring } from '@react-spring/three'
 
 type Props = {
@@ -34,13 +36,15 @@ type Props = {
   warningSignal?: number
   /** Viền trắng dày quanh kiện nằm ngoài vùng của điểm giao mình (FE-5b-07); giữ cả ở tier `low`, nhường chỗ khi đang xem kiện chắn lối dỡ. */
   zoneMarks?: boolean
+  /** Lòng thùng: có thì bước phát lại ở chất lượng `full` đưa kiện vào từ cửa sau (`cargo-entry.ts`). */
+  entry?: CargoInterior | null
 }
 
 /** Three cargo draws at most: solid, ghost, inverted hull (general outlines, unload blockers and out-of-zone marks share it). One selected outline. */
 export function CargoInstances({
   placements, colorMode, colorContext, sliceCm, step, selectedId, onSelect, onFocus,
   outlines, outlineColor, reducedMotion, animationQuality = 'full', hiddenId, semantics, xraySelection = false, surfaceDetail = false, warningSignal = 0,
-  zoneMarks = false,
+  zoneMarks = false, entry = null,
 }: Props) {
   const opaque = useRef<InstancedMesh>(null)
   const dim = useRef<InstancedMesh>(null)
@@ -57,7 +61,7 @@ export function CargoInstances({
   const geometry = useMemo(() => new BoxGeometry(1, 1, 1), [])
   useLayoutEffect(() => {
     geometry.setAttribute('packageSurface', new InstancedBufferAttribute(new Float32Array(layout.instanceToPlacementId.map((id) =>
-      ({ carton: 0, pallet: 1, crate: 2 })[layout.placementById.get(id)!.packaging])), 1))
+      cargoSurfaceIndex(layout.placementById.get(id)!))), 1))
   }, [geometry, layout])
   const surface = useMemo(() => surfaceDetail ? createCargoSurface() : null, [surfaceDetail])
   useEffect(() => () => surface?.dispose(), [surface])
@@ -72,7 +76,7 @@ export function CargoInstances({
   const markZones = zoneMarks && !semantics?.inspectionId
   const showHull = outlines || Boolean(semantics?.blockers.length) || (markZones && placements.some((p) => p.outOfZone))
 
-  useCargoMatrices({ meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, markZones })
+  useCargoMatrices({ meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, markZones, entry })
   useCargoColors(meshes, layout, colorMode, colorContext, outlineColor, showHull, semantics, markZones)
 
   useEffect(() => () => {
@@ -116,7 +120,7 @@ export function CargoInstances({
         onPointerOver={handleOver}
         onPointerOut={handleOut}
       >
-        {surfaceDetail ? <meshStandardMaterial map={surface} onBeforeCompile={applyCargoSurface} customProgramCacheKey={() => 'cargo-surface-atlas-v1'} roughness={0.86} metalness={0.02} /> : <meshLambertMaterial />}
+        {surfaceDetail ? <meshStandardMaterial map={surface} onBeforeCompile={applyCargoSurface} customProgramCacheKey={() => CARGO_SURFACE_KEY} roughness={0.86} metalness={0.02} /> : <meshLambertMaterial />}
       </instancedMesh>
       <instancedMesh
         name="cargo-dim"
@@ -147,11 +151,11 @@ export function CargoInstances({
           <animated.meshBasicMaterial side={BackSide} toneMapped={false} transparent opacity={warningSpring.opacity} />
         </instancedMesh>
       ) : null}
-      {visible(selected) && selected?.id !== current?.id ? <CargoFeedback key={`selected-${selected!.id}`} placement={selected!} role="selected" reducedMotion={reducedMotion} xray={xraySelection} /> : null}
-      {visible(current) ? <CargoFeedback key={`current-${current!.id}`} placement={current!} role="current" reducedMotion={reducedMotion}
+      {visible(selected) && selected?.id !== current?.id ? <CargoFeedback key="feedback-selected" placement={selected!} role="selected" reducedMotion={reducedMotion} xray={xraySelection} /> : null}
+      {visible(current) ? <CargoFeedback key="feedback-current" placement={current!} role="current" reducedMotion={reducedMotion}
         xray={xraySelection || Boolean(semantics?.blockers.length && semantics.inspectionId === current!.id)} /> : null}
-      {visible(next) && next?.id !== selected?.id ? <CargoFeedback key={`next-${next!.id}`} placement={next!} role="next" reducedMotion={reducedMotion} /> : null}
-      {visible(hover) && hover?.id !== selectedId && hover?.id !== current?.id && hover?.id !== next?.id ? <CargoFeedback key={`hover-${hover!.id}`} placement={hover!} role="hover" reducedMotion /> : null}
+      {visible(next) && next?.id !== selected?.id ? <CargoFeedback key="feedback-next" placement={next!} role="next" reducedMotion={reducedMotion} /> : null}
+      {visible(hover) && hover?.id !== selectedId && hover?.id !== current?.id && hover?.id !== next?.id ? <CargoFeedback key="feedback-hover" placement={hover!} role="hover" reducedMotion /> : null}
     </group>
   )
 }

@@ -93,7 +93,7 @@ test('panel chi tiết: bấm dòng mở đúng người, quyền của vai trò
   await waitFor(() => expect(info.getAllByRole('definition').map((value) => value.textContent)).toStrictEqual([
     'US-0001', '0901 234 567', 'Công ty TNHH Vận tải Long Bình', 'Kho Long Bình', expect.stringMatching(/^07:50 \d{2}\/\d{2}\/\d{4}$/),
   ]), SLOW)
-  // 23 quyền của điều phối viên theo thứ tự dòng của ma trận (payroll.viewOwn + PRD v2, FE-0-01, FE-0-07)
+  // 21 quyền của điều phối viên theo thứ tự dòng của ma trận (payroll.viewOwn + PRD v2, FE-0-01, FE-0-07)
   const chips = within(within(panel).getByRole('region', { name: 'Công việc được phép' })).getAllByRole('listitem')
   expect(chips.map((chip) => chip.textContent)).toStrictEqual([
     'Xem phiếu lương của mình',
@@ -101,7 +101,6 @@ test('panel chi tiết: bấm dòng mở đúng người, quyền của vai trò
     'Tra cứu kiện bằng mã QR', 'In nhãn QR', 'Xem chuyến hàng', 'Tạo, sửa, huỷ chuyến', 'Tối ưu tuyến', 'Chạy tối ưu',
     'Chỉnh sửa và duyệt phương án', 'Duyệt kiện xác nhận tay', 'Xem phương án 3D và so sánh', 'Xem giám sát chuyến đang chạy', 'Xem đội xe',
     'Thêm, sửa, xoá xe và bảo dưỡng', 'Thêm, sửa, xoá loại xe', 'Báo sự cố chuyến', 'Xử lý sự cố chuyến',
-    'Tạo yêu cầu nhận hàng dọc đường', 'Duyệt yêu cầu nhận hàng dọc đường',
   ])
   // Panel mở: cột Điện thoại và cột Công ty nhường chỗ — cả hai đã nằm trong panel
   expect(columnHeaders()).toStrictEqual(['Người dùng', 'Vai trò', 'Kho / chi nhánh', 'Hoạt động gần nhất', 'Trạng thái', 'Thao tác'])
@@ -163,11 +162,12 @@ test('thao tác từ panel: cùng luật chặn với menu; nhân sự công ty 
   expect(own.getByRole('button', { name: 'Xoá tài khoản' })).toBeDisabled()
   expect(own.getByRole('button', { name: 'Sửa thông tin' })).toBeEnabled()
   expect(own.getAllByText('Không áp dụng cho tài khoản bạn đang đăng nhập')).toHaveLength(1)
-  // Quản trị hệ thống là người của nền tảng (FE-0-01, FE-0-03): không thuộc công ty hay kho nào, năm quyền và không quyền vận hành nào
+  // Quản trị hệ thống là người của nền tảng (FE-0-01, FE-0-03): không thuộc công ty hay kho nào, sáu quyền và không quyền vận hành nào
   expect(within(own.getByRole('region', { name: 'Thông tin cá nhân' })).getAllByRole('definition').slice(2, 4).map((value) => value.textContent))
     .toStrictEqual(['Nền tảng', 'Không thuộc kho nào'])
   expect(within(own.getByRole('region', { name: 'Công việc được phép' })).getAllByRole('listitem').map((chip) => chip.textContent))
-    .toStrictEqual(['Tạo và quản lý công ty khách hàng', 'Quản lý người dùng', 'Xem nhật ký hệ thống', 'Xử lý yêu cầu liên hệ của khách', 'Duyệt yêu cầu dùng thử'])
+    .toStrictEqual(['Tạo và quản lý công ty khách hàng', 'Quản lý người dùng', 'Xem nhật ký hệ thống', 'Xử lý yêu cầu liên hệ của khách', 'Duyệt yêu cầu dùng thử',
+      'Xem số đếm xu hướng của trợ lý Lumo'])
 
   await user.click(within(await rowOf('Ngô Văn Bảo')).getByRole('button', { name: 'Ngô Văn Bảo' }))
   const panel = within(screen.getByRole('complementary', { name: 'Chi tiết tài khoản Ngô Văn Bảo' }))

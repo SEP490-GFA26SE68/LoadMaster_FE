@@ -4,7 +4,7 @@ import type { Role } from '@/types/user'
  * Quyền của FE giả lập (D-41): chặn route, ẩn mục nav và ẩn nút ghi. Backend thật phải kiểm lại ở server — đây chỉ là lớp giao diện.
  * Một hằng số dùng chung cho route, nav, nút và màn "Ma trận quyền" (LM-092). Thứ tự là thứ tự dòng của ma trận, theo PRD v2 mục 5.2
  * (FE-0-01): nền tảng và công ty trước, rồi các luồng vận hành. Quyền của màn chưa làm (tối ưu tuyến, giám
- * sát, sự cố, nhận hàng dọc đường, gói cước, hỗ trợ) đã có tên ở đây nhưng chưa gắn route hay nút nào — hiện chỉ có ở Ma trận quyền.
+ * sát, sự cố, gói cước, hỗ trợ) đã có tên ở đây nhưng chưa gắn route hay nút nào — hiện chỉ có ở Ma trận quyền.
  */
 
 /**
@@ -28,6 +28,7 @@ export const PERMISSIONS = [
   'support.handle',
   'contacts.handle',
   'trialRequests.manage',
+  'assistantStats.view',
   'dashboard.view',
   'reports.export',
   'requirements.view',
@@ -50,8 +51,6 @@ export const PERMISSIONS = [
   'exceptions.report',
   'exceptions.resolve',
   'deadlines.renegotiate',
-  'pickups.create',
-  'pickups.approve',
   'companyWarehouses.manage',
   'warehouse.operate',
   'driver.operate',
@@ -80,11 +79,14 @@ export type Permission = (typeof PERMISSIONS)[number]
  * `contacts.handle` mở `/lien-he-khach` — yêu cầu liên hệ của khách chưa có tài khoản, gửi từ trang giới thiệu công khai — cho Hỗ trợ
  * khách hàng và Quản trị hệ thống; gửi yêu cầu không cần quyền. `trialRequests.manage` mở Đơn dùng thử `/nen-tang/yeu-cau-dung-thu` cho
  * Quản lý nền tảng và Quản trị hệ thống, như `TrialAccountRequestController` của backend; Hỗ trợ khách hàng chỉ chuyển đơn sang đó.
+ *
+ * `assistantStats.view` mở số đếm xu hướng của trợ lý Lumo ở trang công khai `/nen-tang/tro-ly-lumo` cho Quản trị hệ thống và Quản lý
+ * nền tảng, như `GET /api/assistant/route-stats` của backend; màn chỉ có khi nhóm `assistant` nối máy chủ.
  */
 
 export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
-  systemAdmin: ['companies.manage', 'users.manage', 'audit.view', 'contacts.handle', 'trialRequests.manage'],
-  systemManager: ['companies.manage', 'subscriptionPlans.manage', 'trialRequests.manage'],
+  systemAdmin: ['companies.manage', 'users.manage', 'audit.view', 'contacts.handle', 'trialRequests.manage', 'assistantStats.view'],
+  systemManager: ['companies.manage', 'subscriptionPlans.manage', 'trialRequests.manage', 'assistantStats.view'],
   systemSupporter: ['support.handle', 'contacts.handle'],
   companyAdmin: ['companyProfile.manage', 'users.manage', 'audit.view', 'billing.manage', 'support.create'],
 
@@ -125,11 +127,10 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'vehicleTypes.edit',
     'exceptions.report',
     'exceptions.resolve',
-    'pickups.create',
-    'pickups.approve',
   ],
 
   warehouse: [
+    'payroll.viewOwn',
     'support.create',
     'packages.view',
     'packages.manage',
@@ -141,7 +142,6 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
   driver: [
     'support.create',
     'exceptions.report',
-    'pickups.create',
     'driver.operate',
   ],
 }

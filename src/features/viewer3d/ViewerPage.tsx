@@ -3,10 +3,16 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/Button'
 import { TRIPS_CAPABILITIES } from '@/features/trips/trips-capabilities'
+import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQuery'
 import { useT } from '@/lib/i18n'
-import { benchmarkCountFromSearch, benchmarkStopCountFromSearch, createBenchmarkInput, type BenchmarkCount, type BenchmarkStopCount } from './benchmark.mock'
+import type { TruckBodyStyle } from '@/types/vehicle-body-style'
+import {
+  benchmarkBodyStyleFromSearch, benchmarkCountFromSearch, benchmarkStopCountFromSearch, createBenchmarkInput, type BenchmarkCount,
+  type BenchmarkStopCount,
+} from './benchmark.mock'
 import { benchmarkObstacleCountFromSearch, withBenchmarkObstacles, type BenchmarkObstacleCount } from './benchmark-obstacles.mock'
 import { BackendResultSession } from './BackendPlannerSession'
+import { PlannerErrorBoundary } from './PlannerErrorBoundary'
 import { adaptResult } from './scene-input'
 import { usePlanSourceQuery } from './usePlanSourceQuery'
 import type { PlanSource } from './viewer-api'
@@ -23,16 +29,28 @@ export function ViewerPage() {
   const count = benchmarkCountFromSearch(searchParams.toString())
   const obstacles = benchmarkObstacleCountFromSearch(searchParams.toString()) ?? 0
   const stops = benchmarkStopCountFromSearch(searchParams.toString())
-  return count ? <BenchmarkSession count={count} obstacles={obstacles} stops={stops} /> : TRIPS_CAPABILITIES.backend ? <BackendResultSession /> : <ResultSession />
+  const body = benchmarkBodyStyleFromSearch(searchParams.toString())
+  const { tripId = '' } = useParams()
+  // Lỗi lúc vẽ chỉ làm hỏng phiên đang xem: đổi chuyến hay phương án (`?revision=`) là thử vẽ lại
+  return <PlannerErrorBoundary key={`${tripId}:${searchParams.get('revision') ?? ''}`} tripId={tripId}>
+    {count
+      ? <BenchmarkSession count={count} obstacles={obstacles} stops={stops} body={body} />
+      : TRIPS_CAPABILITIES.backend ? <BackendResultSession /> : <ResultSession />}
+  </PlannerErrorBoundary>
 }
 
-/** `?debug&packages=N[&obstacles=0|1|20][&stops=1|4|8]`: fixture renderer, không đọc kho; `stops` thêm vùng theo điểm giao (FE-5b-07). */
-function BenchmarkSession({ count, obstacles, stops }: { count: BenchmarkCount; obstacles: BenchmarkObstacleCount; stops?: BenchmarkStopCount }) {
+/**
+ * `?debug&packages=N[&obstacles=0|1|20][&stops=1|4|8][&body=TRUCK_…]`: fixture renderer, không đọc kho; `stops` thêm vùng theo điểm
+ * giao (FE-5b-07), `body` vẽ xe với kiểu thân xe tải đó.
+ */
+function BenchmarkSession({ count, obstacles, stops, body }: {
+  count: BenchmarkCount; obstacles: BenchmarkObstacleCount; stops?: BenchmarkStopCount; body?: TruckBodyStyle
+}) {
   const model = useMemo(() => {
     const input = withBenchmarkObstacles(createBenchmarkInput(count, stops), obstacles)
     return adaptResult({ trip: input.trip, revision: input })
   }, [count, obstacles, stops])
-  return <ViewerSession key={`${model.tripId}:${obstacles}`} model={model} />
+  return <ViewerSession key={`${model.tripId}:${obstacles}`} model={model} vehicleBodyStyle={body} />
 }
 
 /** Phương án đã lưu của chuyến: revision đã duyệt mới nhất, hoặc `?revision=<jobId>`. */
@@ -66,5 +84,11 @@ function ResultSession() {
 /** Pha chuyến đọc lại mỗi lần kho trả chuyến (kho bắt đầu xếp là khoá ngay), không thuộc snapshot của revision. */
 function LoadedResult({ source }: { source: PlanSource }) {
   const model = useMemo(() => adaptResult(source), [source])
-  return <ViewerSession model={model} phase={source.trip.phase} source={source} />
+  // Kiểu thân xe đọc theo loại đang gắn với xe lúc này, không theo revision: đổi kiểu ở loại xe là Planner vẽ lại ngay. Chờ lần đọc
+  // đầu để khung 3D không dựng xe theo dáng tự chọn rồi đổi dáng ngay sau đó.
+  const body = useVehicleBodyStyle(model.vehicle.id)
+  if (!body.settled) {
+    return <div className="relative h-dvh bg-canvas-1"><ViewerSkeleton packageCount={model.placements.length} stopCount={model.stops.length} /></div>
+  }
+  return <ViewerSession model={model} phase={source.trip.phase} source={source} vehicleBodyStyle={body.bodyStyle} />
 }

@@ -1,7 +1,7 @@
 /**
  * Planner khi nhóm `trips` nối backend. Hàm → endpoint:
  *   fetchBackendPlanSource  → GET /api/trips?search= · GET /api/trips/{id}/detail · GET /api/trips/{id}/vehicle-config ·
- *                             GET /api/trips/{id}/load-plans
+ *                             GET /api/trips/{id}/load-plans · GET /api/vehicles/{id}/config (xe của phương án, khi khác xe hiện tại)
  *   approveBackendLoadPlan  → POST /api/load-plans/{id}/approve
  *   approveBackendEdits     → POST /api/load-plans/{id}/approve-edits
  *   pinBackendPlacement     → POST /api/load-plans/{id}/pin
@@ -16,6 +16,7 @@ import { fetchTripLoadPlans } from '@/features/optimization/load-plans-backend-a
 import { fetchBackendTripDetail, resolveBackendTripId, type TripDetailApiResponse } from '@/features/trips/trips-api'
 import { api } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
+import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
 import type { BackendSceneStop } from './backend-plan-scene'
 
 export type BackendPlanSource = {
@@ -23,7 +24,18 @@ export type BackendPlanSource = {
   readonly tripId: string
   readonly tripName: string
   readonly status: TripDetailApiResponse['status']
+  /** Xe hiện tại của chuyến. */
   readonly vehicle: VehicleConfig
+  /**
+   * Xe mà phương án được tính cho, khi khác xe hiện tại (chuyến đổi xe sau lần chạy): Planner vẽ phương án trong xe đó. `null` khi cùng
+   * xe, máy chủ không biết xe của phương án, hoặc đọc xe đó không được — Planner dùng lối dự phòng `planShownOn`.
+   */
+  readonly planVehicle: VehicleConfig | null
+  /**
+   * Kiểu thân của loại đang gắn với xe Planner vẽ (`planVehicle` khi có, không thì xe hiện tại), đọc trong chính cấu hình xe của máy chủ;
+   * vắng là khung 3D tự chọn dáng theo kích thước. Chỉ đổi hình xe: không vào `vehicle`, request tối ưu hay luật lỗi thời.
+   */
+  readonly vehicleBodyStyle: VehicleBodyStyle | undefined
   readonly stops: readonly BackendSceneStop[]
   /** Phương án đang xem; `null` khi chuyến chưa có phương án nào (hoặc mã trên URL không thuộc chuyến). */
   readonly plan: LoadPlan | null
@@ -33,7 +45,7 @@ export type BackendPlanSource = {
  * Phương án của chuyến cho Planner: `planId` (tham số `?revision=` trên URL) nếu có, không thì phương án đã duyệt, không nữa thì phương
  * án mới nhất.
  */
-// GET /api/trips/{id}/detail · GET /api/trips/{id}/vehicle-config · GET /api/trips/{id}/load-plans
+// GET /api/trips/{id}/detail · GET /api/trips/{id}/vehicle-config · GET /api/trips/{id}/load-plans · GET /api/vehicles/{id}/config
 export async function fetchBackendPlanSource(tripCode: string, planId?: string): Promise<BackendPlanSource> {
   const tripId = await resolveBackendTripId(tripCode)
   const [detail, config, plans] = await Promise.all([
@@ -43,11 +55,15 @@ export async function fetchBackendPlanSource(tripCode: string, planId?: string):
   ])
   const wanted = planId ?? plans.approvedPlanId
   const plan = (wanted === null ? undefined : plans.plans.find((item) => item.id === wanted)) ?? (planId ? undefined : plans.plans.at(-1))
+  const vehicle = configVehicleOf(config)
+  const planConfig = plan ? await planVehicleConfigOf(plan, vehicle) : null
   return {
     tripId,
     tripName: detail.trip.tripName,
     status: detail.trip.status,
-    vehicle: configVehicleOf(config),
+    vehicle,
+    planVehicle: planConfig ? configVehicleOf(planConfig) : null,
+    vehicleBodyStyle: parseVehicleBodyStyle((planConfig ?? config).bodyStyle),
     stops: detail.stops.map((stop) => ({
       id: String(stop.id),
       sequence: stop.stopSequence,
@@ -56,6 +72,16 @@ export async function fetchBackendPlanSource(tripCode: string, planId?: string):
       plannedArrival: stop.plannedArrival ? isoFromBackend(stop.plannedArrival) : null,
     })),
     plan: plan ?? null,
+  }
+}
+
+/** Cấu hình xe của phương án khi khác xe hiện tại; đọc lỗi (xe đã xoá, mất quyền, mạng) thì `null` để Planner dùng lối dự phòng. */
+async function planVehicleConfigOf(plan: LoadPlan, current: VehicleConfig): Promise<BackendVehicleConfig | null> {
+  if (!plan.vehicleId || plan.vehicleId === current.id) return null
+  try {
+    return await api().get<BackendVehicleConfig>(`/api/vehicles/${encodeURIComponent(plan.vehicleId)}/config`)
+  } catch {
+    return null
   }
 }
 

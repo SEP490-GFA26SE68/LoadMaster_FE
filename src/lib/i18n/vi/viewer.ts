@@ -49,7 +49,7 @@ export const viewer = {
       errors: { one: '{count} lỗi ràng buộc', other: '{count} lỗi ràng buộc' },
     },
     blockedStale: 'Chưa duyệt được: kết quả lỗi thời.',
-    /** Nút phụ "Đổi xe" ở góc dưới phải khung 3D của Planner (FE-5b-08), cạnh "Chi tiết / Hiển thị". */
+    /** Nút phụ "Đổi xe" ở chân bảng thông số xe — thẻ xe ở góc dưới phải khung 3D của Planner mở bảng đó (FE-5b-08). */
     changeVehicle: 'Đổi xe',
     metricsTab: 'Chỉ số',
     metrics: {
@@ -308,8 +308,8 @@ export const viewer = {
     tabs: { operations: 'Vận hành', package: 'Kiện', display: 'Hiển thị', packages: 'Danh sách' },
     selectPackage: 'Chọn kiện',
     layers: 'Lớp hiển thị',
-    showMass: 'Hiện tâm khối lượng hàng',
-    hideMass: 'Ẩn tâm khối lượng hàng',
+    showMass: 'Hiện trọng tâm hàng (G)',
+    hideMass: 'Ẩn trọng tâm hàng (G)',
     showZones: 'Hiện dải vùng điểm giao',
     hideZones: 'Ẩn dải vùng điểm giao',
     zonesHint: 'Dải vùng nằm trên sàn thùng theo màu điểm giao, kèm tên điểm và tỷ lệ thể tích; hàng có thể che dải. Kiện nằm ngoài vùng của điểm mình có viền trắng dày.',
@@ -406,7 +406,6 @@ export const viewer = {
   },
   cues: {
     rearDoor: 'Cửa sau · Hướng dỡ',
-    centerOfMass: 'Tâm khối lượng hàng',
   },
   /** Nhãn đường kích thước trên mô hình ở form xe (`VehicleSpecMarks`): số là số đang nhập. */
   spec: {
@@ -423,6 +422,27 @@ export const viewer = {
     unsaved: 'Duyệt bản chỉnh để lưu ghim trước khi chạy lại.',
     tag: 'Đã ghim',
   },
+  /** Thẻ xe ở góc dưới phải khung 3D của Planner và bảng thông số xe nó mở; dưới 768 px là mục "Xe của chuyến" của hộp Hiển thị. */
+  vehicleCard: {
+    label: 'Xe của chuyến: {name}',
+    title: 'Xe của chuyến',
+    close: 'Đóng thông số xe',
+    description: 'Thông số của xe mà phương án này xếp hàng vào.',
+    interior: 'Lòng thùng',
+    door: 'Cửa sau',
+    clearance: 'Khoảng hở',
+    payload: 'Tải trọng tối đa',
+    axles: 'Trục',
+    axleCount: { one: '{count} trục', other: '{count} trục' },
+    axlesMissing: 'Chưa khai trục',
+    frontLimit: 'Giới hạn trục trước',
+    rearLimit: 'Giới hạn trục sau',
+    limitMissing: 'Chưa khai',
+    obstacles: 'Vật cản',
+    noObstacles: 'Không có',
+    obstacleCount: '{type} × {count}',
+    bodyStyle: 'Kiểu thân xe',
+  },
   /** HUD trên khung 3D của Planner. */
   hud: {
     stopsTitle: 'Điểm giao · thứ tự dỡ',
@@ -435,11 +455,13 @@ export const viewer = {
     overview: 'Xem toàn xe',
     backToTarget: 'Quay lại kiện cần dỡ',
     skipStep: 'Bỏ qua bước trong mô phỏng',
-    lateralOffset: 'Lệch ngang {value}',
     selectPackage: 'Chọn kiện',
     focus: 'Tập trung vào kiện',
     edit: 'Chỉnh sửa kiện',
     detailsLabel: 'Chi tiết / Hiển thị',
+    /** Nút công tắc ở góc dưới phải khung 3D: camera quay đúng một vòng rồi dừng */
+    spin: 'Xoay một vòng',
+    stopSpin: 'Dừng xoay',
   },
   /** Chỉnh sửa thủ công (LM-034, LM-035). */
   editor: {

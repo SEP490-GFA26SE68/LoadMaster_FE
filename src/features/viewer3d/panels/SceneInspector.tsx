@@ -1,4 +1,5 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { useCallback } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/Dialog'
@@ -6,15 +7,18 @@ import type { ConstraintIssue } from '@/domain/constraints'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import type { LoadPlanViewerState } from '../useLoadPlanViewer'
+import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
+import type { LeftTab, LoadPlanViewerState } from '../useLoadPlanViewer'
 import type { OperationsState } from '../operations/useOperations'
-import { MassCard, OperationsPanel, UnloadingPanel } from '../operations/OperationsPanel'
+import { MassCard } from '../operations/GravityCards'
+import { OperationsPanel, UnloadingPanel } from '../operations/OperationsPanel'
 import { SelectedPackagePanel, type PinAction } from './SelectedPackagePanel'
 import { PackageListPanel } from './PackageListPanel'
 import { PlanMetricsPanel } from './PlanMetricsPanel'
 import { SlicePanel } from '../overlays/SlicePanel'
 import { StopLegend } from '../overlays/StopLegend'
 import { ObstacleLegend } from '../overlays/ObstacleLegend'
+import { VehicleSection } from '../vehicle/VehicleSection'
 import { COLOR_MODES } from '../viewer-options'
 import type { ColorContext } from '../colors'
 import type { InspectorTab } from './WorkspaceToolbar'
@@ -29,6 +33,10 @@ type InspectorProps = {
   /** Ghim / bỏ ghim kiện đang chọn ở chế độ Xem (Planner bản máy chủ); vắng thì thẻ kiện không có nút ghim. */
   pin?: PinAction
   tab: InspectorTab | null; onTab: (tab: InspectorTab) => void; onClose: () => void
+  /** Khối của tab Danh sách cần cuộn tới (trợ lý của Planner bản máy chủ, `openTab`); vắng thì danh sách mở ở đầu. */
+  listSection?: LeftTab
+  /** Kiểu thân xe của loại đang gắn với xe: dòng "Kiểu thân xe" của mục xe dưới 768 px; vắng là dáng tự chọn. */
+  vehicleBodyStyle?: VehicleBodyStyle
 }
 
 /**
@@ -48,20 +56,23 @@ export function SceneInspector(props: InspectorProps) {
 function FloatingColumn({ state, operations, tripId, issues, onEdit, pin, onFocus, onSelect, onTab }: InspectorProps) {
   const selected = state.selected
   const editBlocker = onEdit ? (p: ScenePlacement) => { state.select(p.id); onEdit() } : undefined
-  return <div className={cn('pointer-events-none absolute top-3 right-3 bottom-16 z-10 hidden w-83 flex-col gap-3 xl:flex', DARK_SCOPE)}>
-    <MassCard state={state} operations={operations} />
+  // Tham chiếu giữ nguyên qua bước phát lại: thẻ kiện (memo) không vẽ lại khi kiện đang chọn không đổi
+  const handlePick = useCallback(() => onTab('package'), [onTab])
+  return <div data-scene-inspector className={cn('pointer-events-none absolute top-3 right-3 bottom-16 z-10 hidden w-83 flex-col gap-3 xl:flex', DARK_SCOPE)}>
+    <MassCard cargo={operations.cargo} showMass={operations.showMass} vehicle={state.sceneModel.vehicle} />
     {operations.kind === 'loading' ? (
       <SelectedPackagePanel className={cn('pointer-events-auto', GLASS_PANEL)} placement={selected} placements={state.placements}
         totalSteps={state.totalSteps} stops={state.sceneModel.stops} zones={state.sceneModel.zones} tripId={tripId} issues={issues}
         orientationRules={selected ? state.sceneModel.orientationRulesById.get(selected.id) : undefined}
-        onPick={() => onTab('package')} onEdit={onEdit} pin={pin} onFocus={onFocus} />
+        onPick={handlePick} onEdit={onEdit} pin={pin} onFocus={onFocus} />
     ) : (
       <div className="pointer-events-auto flex min-h-0"><UnloadingPanel state={state} operations={operations} onSelect={onSelect} onEdit={editBlocker} /></div>
     )}
   </div>
 }
 
-function InspectorDialog({ state, operations, tripId, colorContext, issues, onEdit, pin, onFocus, onSelect, tab, onTab, onClose }: InspectorProps) {
+function InspectorDialog({ state, operations, tripId, colorContext, issues, onEdit, pin, onFocus, onSelect, tab, onTab, onClose, listSection,
+  vehicleBodyStyle }: InspectorProps) {
   const t = useT()
   const metrics = state.sceneModel.metrics
   const tabs: { value: InspectorTab; label: string }[] = [
@@ -112,12 +123,14 @@ function InspectorDialog({ state, operations, tripId, colorContext, issues, onEd
               value={state.colorMode} onChange={state.setColorMode} className="flex-col" itemClassName="xl:min-h-9" />
             <StopLegend stops={[...state.sceneModel.stops]} colorMode={state.colorMode} colorContext={colorContext} />
             <ObstacleLegend obstacles={state.sceneModel.vehicle.obstacles} />
+            {/* Dưới 768 px hàng góc dưới phải không có thẻ xe (không đủ chỗ cạnh thanh kiện): xe của phương án đọc ở đây */}
+            <VehicleSection vehicle={state.sceneModel.vehicle} bodyStyle={vehicleBodyStyle} className="md:hidden" />
             <SlicePanel sliceCm={state.sliceCm} maxCm={state.sceneModel.vehicle.innerLengthCm} onChange={state.setSliceCm} />
             <p className={MUTED}>{t('viewer.inspector.shortcuts')}</p>
           </div> : null}
           {tab === 'packages' ? <PackageListPanel unplaced={state.sceneModel.unplaced} pinned={state.placements.filter((p) => p.pinned)}
             placements={state.placements} vehicle={state.sceneModel.vehicle} selectedId={state.selectedId}
-            onSelect={(id) => { state.select(id); onTab('package') }} stops={state.sceneModel.stops} issues={issues} tripId={tripId} /> : null}
+            onSelect={(id) => { state.select(id); onTab('package') }} stops={state.sceneModel.stops} issues={issues} tripId={tripId} section={listSection} /> : null}
           {tab === 'metrics' && metrics ? <PlanMetricsPanel metrics={metrics} /> : null}
         </div>
       </DialogPrimitive.Content>

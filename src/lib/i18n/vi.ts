@@ -13,8 +13,11 @@ import { issues } from './vi/issues'
 import { optimization } from './vi/optimization'
 import { trips } from './vi/trips'
 import { tripClaims } from './vi/tripClaims'
+import { assistantStats } from './vi/assistantStats'
 import { warehouse } from './vi/warehouse'
 import { viewer } from './vi/viewer'
+import { plannerRecovery } from './vi/plannerRecovery'
+import { plannerPhysics } from './vi/plannerPhysics'
 import { fields } from './vi/fields'
 import { admin } from './vi/admin'
 import { designSystem } from './vi/designSystem'
@@ -36,7 +39,6 @@ import { runs } from './vi/runs'
 import { lookup } from './vi/lookup'
 import { map } from './vi/map'
 import { monitoring } from './vi/monitoring'
-import { pickups } from './vi/pickups'
 import { platform } from './vi/platform'
 import { billing } from './vi/billing'
 import { payroll } from './vi/payroll'
@@ -65,6 +67,7 @@ import { seo } from './vi/seo'
 import { warehouseCustomers } from './vi/warehouseCustomers'
 import { backendTripRoute } from './vi/backendTripRoute'
 import { serverPlans } from './vi/serverPlans'
+import { serverRun } from './vi/serverRun'
 import { companyWarehouses } from './vi/companyWarehouses'
 import { tripWarehouse } from './vi/tripWarehouse'
 import { packageStatus } from './vi/packageStatus'
@@ -72,6 +75,7 @@ import { serverAudit } from './vi/serverAudit'
 import { serverWarehouse } from './vi/serverWarehouse'
 import { trialRegistration } from './vi/trialRegistration'
 import { guestRegistration } from './vi/guestRegistration'
+import { physicalData } from './vi/physicalData'
 import { assistant } from './vi/assistant'
 
 /**
@@ -98,8 +102,11 @@ export const vi = {
   optimization,
   trips,
   tripClaims,
+  assistantStats,
   warehouse,
   viewer,
+  plannerRecovery,
+  plannerPhysics,
   fields,
   admin,
   designSystem,
@@ -121,7 +128,6 @@ export const vi = {
   lookup,
   map,
   monitoring,
-  pickups,
   platform,
   billing,
   payroll,
@@ -150,6 +156,7 @@ export const vi = {
   warehouseCustomers,
   backendTripRoute,
   serverPlans,
+  serverRun,
   companyWarehouses,
   tripWarehouse,
   packageStatus,
@@ -158,6 +165,7 @@ export const vi = {
   trialRegistration,
   guestRegistration,
   transfers,
+  physicalData,
 
   assistant,
 } as const

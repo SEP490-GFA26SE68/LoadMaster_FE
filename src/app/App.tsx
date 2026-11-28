@@ -58,9 +58,10 @@ const SupportPage = lazy(() => import('@/features/support/SupportPage').then((m)
 const PlansPage = lazy(() => import('@/features/platform/PlansPage').then((m) => ({ default: m.PlansPage })))
 const SubscriptionHistoryPage = lazy(() => import('@/features/platform/SubscriptionHistoryPage').then((m) => ({ default: m.SubscriptionHistoryPage })))
 const TrialRequestsPage = lazy(() => import('@/features/platform/TrialRequestsPage').then((m) => ({ default: m.TrialRequestsPage })))
+const AssistantStatsPage = lazy(() => import('@/features/platform/assistant-stats/AssistantStatsPage').then((m) => ({ default: m.AssistantStatsPage })))
 const BillingPage = lazy(() => import('@/features/billing/BillingPage').then((m) => ({ default: m.BillingPage })))
 const PayrollPage = lazy(() => import('@/features/payroll/PayrollPage').then((m) => ({ default: m.PayrollPage })))
-const DispatcherPayslipPage = lazy(() => import('@/features/payroll/DispatcherPayslipPage').then((m) => ({ default: m.DispatcherPayslipPage })))
+const PayslipPage = lazy(() => import('@/features/payroll/PayslipPage').then((m) => ({ default: m.PayslipPage })))
 const PaymentSimulationPage = lazy(() => import('@/features/billing/PaymentSimulationPage').then((m) => ({ default: m.PaymentSimulationPage })))
 const PaymentResultPage = lazy(() => import('@/features/billing/PaymentResultPage').then((m) => ({ default: m.PaymentResultPage })))
 // Trang công khai (giới thiệu, bảng giá, chính sách bảo mật, điều khoản sử dụng) và màn liên hệ của khách gửi từ trang giới thiệu
@@ -240,19 +241,21 @@ export const routes: RouteObject[] = [
                   ]),
                   // Đơn yêu cầu tạo tài khoản dùng thử
                   guarded('trialRequests.manage', [{ path: '/nen-tang/yeu-cau-dung-thu', element: <TrialRequestsPage />, handle: titled((t) => t('titles.trialRequests')) }]),
+                  // Số đếm xu hướng của trợ lý Lumo ở trang công khai: hai vai trò nền tảng, chỉ khi nhóm `assistant` nối máy chủ (kho mẫu về màn chính)
+                  guarded('assistantStats.view', [{ path: '/nen-tang/tro-ly-lumo', element: <AssistantStatsPage />, handle: titled((t) => t('titles.assistantStats')) }]),
                   // Gói cước và credit của công ty, thanh toán giả lập (FE-8-03, FE-8-04): quản trị công ty
                   guarded('billing.manage', [
                     { path: '/goi-cuoc', element: <BillingPage />, handle: titled((t) => t('titles.billing')) },
                     { path: '/thanh-toan/gia-lap', element: <PaymentSimulationPage />, handle: titled((t) => t('titles.payment')) },
                     { path: '/thanh-toan/ket-qua', element: <PaymentResultPage />, handle: titled((t) => t('titles.paymentResult')) },
                   ]),
-                  // Bảng lương tài xế và điều phối: quản lý công ty
+                  // Bảng lương tài xế, điều phối và kho: quản lý công ty
                   guarded('payroll.manage', [
                     { path: '/bang-luong', element: <PayrollPage />, handle: titled((t) => t('titles.payroll')) },
                   ]),
-                  // Phiếu lương điều phối: điều phối viên xem của mình
+                  // Phiếu lương: điều phối viên và nhân viên kho xem của mình
                   guarded('payroll.viewOwn', [
-                    { path: '/phieu-luong', element: <DispatcherPayslipPage />, handle: titled((t) => t('titles.dispatcherPayroll')) },
+                    { path: '/phieu-luong', element: <PayslipPage />, handle: titled((t) => t('titles.dispatcherPayroll')) },
                   ]),
                   // Hồ sơ cá nhân (LM-096): mọi người đã đăng nhập, không cần quyền riêng.
                   { path: '/ho-so', element: <ProfilePage />, handle: titled((t) => t('titles.profile')) },

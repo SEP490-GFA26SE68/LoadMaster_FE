@@ -43,7 +43,7 @@ export const dataErrors = {
   PACKAGES_REQUIRED: 'Pick at least one package.',
   QR_UNKNOWN: 'Code {token} does not match any package.',
   STOP_NOT_FOUND: 'Trip {tripId} has no stop {stopId}.',
-  VEHICLE_TYPE_INVALID: 'The vehicle type is not valid: it needs a name, cargo dimensions and a payload above 0; axle limits, when given, above 0; a center of gravity offset above 0 and at most 50%.',
+  VEHICLE_TYPE_INVALID: 'The vehicle type is not valid: it needs a name, cargo dimensions and a payload above 0; axle limits, when given, above 0; a center of gravity offset above 0 and at most 50%; a body style left automatic or one from the list.',
   VEHICLE_TYPE_IN_USE: 'Vehicle type {vehicleTypeId} is still set on vehicles {vehicleIds}, so it cannot be deleted.',
   PACKAGE_NOT_IN_TRIP: 'Code {token} is not part of trip {tripId}.',
   WRONG_PACKAGE_SCANNED: 'Scanned package {scanned}; this step needs package {expected}.',
@@ -81,14 +81,9 @@ export const dataErrors = {
   EXCEPTION_INVALID: 'The incident is not valid: it needs a type, a description and a delay within range; a new deadline needs a delivery requirement of the trip and a readable time.',
   EXCEPTION_STATUS_INVALID: 'Incident {exceptionId} is no longer in a state that allows this. Reload to see its current state.',
   REROUTE_UNAVAILABLE: 'No other route can be found for trip {tripId}: the vehicle has no position, or no stop is left that it has not reached.',
-  // En-route pickup requests (FE-7-01)
-  PICKUP_INVALID: 'The pickup request is not valid: it needs a name, address and coordinates for the pickup and delivery points, a readable deadline (if any), and a code, dimensions, weight and handling class for every package.',
-  INVALID_PICKUP_STATUS_TRANSITION: 'Pickup request {pickupId} cannot move to that status from its current one. Reload to see its latest status.',
-  PICKUP_ROUTE_UNAVAILABLE: 'Stop {stopNumbers} of the trip has no coordinates, so the pickup request cannot be checked yet.',
   // Reordering stops while the vehicle is on the road (FE-BL-03)
   STOP_ORDER_INVALID: 'The stop order is not valid: it must contain exactly the stops of trip {tripId} and differ from the current order.',
   STOP_NOT_MOVABLE: 'Stop {stopIds} is completed or the vehicle has arrived there, so it cannot move.',
-  PICKUP_AFTER_DELIVERY: 'Pickup stop {pickupStopId} must come before delivery stop {deliveryStopId} of the same request.',
   STOP_ORDER_BLOCKS_CARGO: 'In this order, package {packages} is fully blocked by cargo delivered later and could not be unloaded. The stop order stays as it is.',
   UNSUPPORTED_FILE_TYPE: 'This file cannot be read. Only .csv or .xlsx files are accepted.',
   EMPTY_FILE: 'The file has no data rows.',

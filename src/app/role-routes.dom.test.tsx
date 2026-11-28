@@ -4,7 +4,7 @@ import { isValidElement } from 'react'
 import { createMemoryRouter, matchRoutes, RouterProvider, type RouteObject } from 'react-router'
 import { beforeEach, expect, test } from 'vitest'
 import { ROLE_HOME } from '@/features/auth/landing'
-import { can, type Permission } from '@/features/auth/permissions'
+import { can } from '@/features/auth/permissions'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { SEARCH_GROUPS, searchGroupsFor, searchSources, type SearchSources } from '@/features/search/quick-search'
 import { createTranslator } from '@/lib/i18n'
@@ -14,6 +14,7 @@ import { ROLES, type Role } from '@/types/user'
 import { routes } from './App'
 import { logoPath, NAV_ITEMS, NAV_SCREENS, navItemsFor } from './nav-items'
 import { Providers } from './providers'
+import { canOpenRoute, routeAccess } from './route-access'
 import { routeHandle } from './route-title'
 
 /**
@@ -22,20 +23,9 @@ import { routeHandle } from './route-title'
  * một route hay một quyền mà quên thanh điều hướng, màn chính là test đỏ.
  */
 
-/** Route khớp `path` trong bảng route: có tồn tại không (không rơi vào route bắt mọi đường dẫn lạ) và các quyền `guarded()` đòi. */
-function routeAccess(path: string): { exists: boolean; permissions: Permission[] } {
-  const matches = matchRoutes(routes, path) ?? []
-  const leaf = matches.at(-1)?.route
-  return {
-    exists: leaf !== undefined && leaf.path !== '*',
-    permissions: matches.flatMap(({ route }) => routeHandle(route.handle).permission ?? []),
-  }
-}
-
 /** Vai trò mở được `path`: route có thật và vai trò giữ mọi quyền route đòi — không phải màn 404, không phải màn 403. */
 function canOpen(role: Role, path: string): boolean {
-  const { exists, permissions } = routeAccess(path)
-  return exists && permissions.every((permission) => can(role, permission))
+  return canOpenRoute(path, (permission) => can(role, permission))
 }
 
 /** Route lá (màn thật) của bảng route, kèm đường dẫn để báo lỗi; route con `index` mang đường dẫn của cha. */
@@ -49,7 +39,7 @@ function leafRoutes(list: readonly RouteObject[], parentPath = ''): { path: stri
 test('the route table is what these checks think it is: known screens exist, removed and future screens do not', () => {
   expect([
     '/', '/chuyen', '/chuyen/TRIP-001/phuong-an', '/phieu-xin-chuyen', '/ho-so', '/kho', '/tai-xe/diem-giao', '/yeu-cau-giao', '/giam-sat', '/nen-tang/goi', '/nen-tang/cong-ty',
-    '/cong-ty', '/ho-tro', '/lien-he-khach', '/gioi-thieu', '/bang-gia', '/chinh-sach-bao-mat', '/phuong-an-mau', '/nen-tang/yeu-cau-dung-thu',
+    '/cong-ty', '/ho-tro', '/lien-he-khach', '/gioi-thieu', '/bang-gia', '/chinh-sach-bao-mat', '/phuong-an-mau', '/nen-tang/yeu-cau-dung-thu', '/nen-tang/tro-ly-lumo',
   ].filter((path) => !routeAccess(path).exists)).toStrictEqual([])
   expect(['/duyet', '/lo-hang', '/nhan-hang'].filter((path) => routeAccess(path).exists))
     .toStrictEqual([])
@@ -64,6 +54,8 @@ test('the route table is what these checks think it is: known screens exist, rem
   expect(routeAccess('/nen-tang/goi').permissions).toStrictEqual(['subscriptionPlans.manage'])
   // Đơn yêu cầu dùng thử (FE-8-08): quản lý nền tảng
   expect(routeAccess('/nen-tang/yeu-cau-dung-thu').permissions).toStrictEqual(['trialRequests.manage'])
+  // Số đếm xu hướng của trợ lý Lumo: quản trị hệ thống, quản lý nền tảng (chỉ khi nối máy chủ)
+  expect(routeAccess('/nen-tang/tro-ly-lumo').permissions).toStrictEqual(['assistantStats.view'])
   // Công ty (FE-8-06): quản trị hệ thống
   expect(routeAccess('/nen-tang/cong-ty').permissions).toStrictEqual(['companies.manage'])
   // Thông tin công ty của chính mình: quản trị công ty

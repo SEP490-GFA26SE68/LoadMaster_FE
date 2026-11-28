@@ -1,58 +1,100 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { ExtrudeGeometry, InstancedMesh, Object3D, Shape } from 'three'
 import type { VehicleConfig } from '@/domain/models'
+import { splitVehicleName } from '@/lib/vehicle-name'
+import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 import type { SceneMaterials } from './materials'
 import { containerSize } from './units'
-import { truckDetails, truckWheel } from './truck-geometry'
-import { CAB_X, truckLayout, WHEEL_RADIUS, WHEEL_Y } from './truck-layout'
+import type { VehicleDetail } from '../usePerformanceFlags'
+import { LicensePlate } from './LicensePlate'
+import { truckDetails, truckSimpleDetails, truckWheel, truckWheelSimple } from './truck-geometry'
+import { truckLayout, type TruckLayout } from './truck-layout'
+import { useDisposeOnChange } from './useDisposeOnChange'
+import { vanDetails, vanSimpleDetails } from './van-details'
 
 /**
- * Xe minh hoạ quanh thùng: cabin, chi tiết thân và khung gầm gộp một draw (`truckDetails`), mọi bánh một InstancedMesh.
- * Vị trí trục theo `vehicle.axles` khi có (`truckLayout`), vẫn không phải dữ liệu trục có thẩm quyền và không tính tải trục.
+ * Thân cabin: đùn mặt cắt cạnh của hạng theo bề rộng cabin, vát mép nhẹ. Van: `bevelOffset` âm để phần giữa nằm đúng mặt cắt (mũi liền
+ * nóc thân, mặt bên trùng mặt ngoài vách) — chỉ hai nắp lùi vào một mép vát.
  */
-export function TruckCab({ vehicle, materials, shadows }: {
-  vehicle: VehicleConfig; materials: SceneMaterials; shadows: boolean
+function cabBody({ cab }: TruckLayout) {
+  const shape = new Shape()
+  cab.profile.forEach(([x, y], i) => (i === 0 ? shape.moveTo(x, y) : shape.lineTo(x, y)))
+  shape.closePath()
+  const bevel = 0.04
+  return new ExtrudeGeometry(shape, { depth: cab.z[1] - cab.z[0] - bevel * 2 - 0.02, bevelEnabled: true, bevelSegments: 1,
+    steps: 1, bevelSize: bevel, bevelThickness: 0.025, bevelOffset: cab.kind === 'van' ? -bevel : 0 }).translate(0, 0, cab.z[0] + bevel + 0.01)
+}
+
+/** Kính chắn gió: tấm mỏng nằm trên cạnh kính của mặt cắt, nhô ra ngoài thân một chút. */
+function windshieldPose({ cab }: TruckLayout) {
+  const [[x0, y0], [x1, y1]] = cab.windshield
+  const dx = x1 - x0, dy = y1 - y0, slant = Math.hypot(dx, dy)
+  const van = cab.kind === 'van'
+  const out = van ? 0.01 : 0.02
+  return {
+    position: [(x0 + x1) / 2 - (dy / slant) * out, (y0 + y1) / 2 + (dx / slant) * out, (cab.z[0] + cab.z[1]) / 2] as const,
+    rotation: [0, 0, -Math.atan2(dx, dy)] as const,
+    size: [0.018, slant * 0.84, cab.z[1] - cab.z[0] - (van ? 0.2 : 0.36)] as const,
+  }
+}
+
+/**
+ * Xe minh hoạ quanh thùng theo hạng (`truckLayout` → `vehicleClassOf`: van, tải nhẹ, tải trung, tải nặng): thân cabin, kính, chi tiết
+ * thân + khung gầm gộp một draw (`truckDetails`), mọi bánh một InstancedMesh; tên xe có biển số thì thêm tấm biển (một draw, chỉ bản
+ * đủ). `detail="simple"` (tier low): cùng bốn draw call, chi tiết gộp chỉ còn gầm thùng + khung sườn + cản, bánh trơn — vẫn đúng tỉ lệ
+ * cabin, cỡ bánh, chiều cao sàn của hạng. Vị trí trục theo `vehicle.axles` khi có, vẫn không phải dữ liệu trục có thẩm quyền.
+ *
+ * Van (`bodyStyle` hoặc hạng suy từ số): mũi liền khối của dáng `van-shape.ts`, chi tiết gộp là `vanDetails` (thân dưới có hốc bánh, cản
+ * liền thân, kính cửa trước, đèn hậu dựng đứng, gầm riêng của van) — cùng tên mesh, cùng số draw call với xe tải.
+ */
+export function TruckCab({ vehicle, materials, shadows, detail: level = 'full', bodyStyle }: {
+  vehicle: VehicleConfig; materials: SceneMaterials; shadows: boolean; detail?: VehicleDetail; bodyStyle?: VehicleBodyStyle
 }) {
-  const { length: L, width: W } = containerSize(vehicle)
+  const { length: L, width: W, height: H } = containerSize(vehicle)
   const wheels = useRef<InstancedMesh>(null)
-  const layout = useMemo(() => truckLayout(L, W, vehicle.axles), [L, W, vehicle.axles])
-  const detail = useMemo(() => truckDetails(L, W, layout, materials), [L, W, layout, materials])
-  const wheel = useMemo(() => truckWheel(materials), [materials])
-  const body = useMemo(() => {
-    const profile = new Shape()
-    profile.moveTo(-0.75, 0.35); profile.lineTo(0.75, 0.35)
-    profile.lineTo(0.75, 2.3); profile.lineTo(-0.46, 2.3)
-    profile.lineTo(-0.75, 1.35); profile.closePath()
-    return new ExtrudeGeometry(profile, { depth: W - 0.12, bevelEnabled: true, bevelSegments: 1,
-      steps: 1, bevelSize: 0.04, bevelThickness: 0.025 }).translate(CAB_X, 0, 0.06)
-  }, [W])
+  const { innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles } = vehicle
+  const layout = useMemo(() => truckLayout({ innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles }, bodyStyle),
+    [innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles, bodyStyle])
+  const simple = level === 'simple'
+  const detail = useMemo(() => {
+    if (layout.van) return simple ? vanSimpleDetails(L, W, layout, materials) : vanDetails(L, W, H, layout, materials)
+    return (simple ? truckSimpleDetails : truckDetails)(L, W, layout, materials)
+  }, [simple, L, W, H, layout, materials])
+  const wheel = useMemo(() => (simple ? truckWheelSimple : truckWheel)(layout, materials), [simple, layout, materials])
+  const body = useMemo(() => cabBody(layout), [layout])
+  const glass = windshieldPose(layout)
+  const plate = simple ? null : splitVehicleName(vehicle.name).plate
   useLayoutEffect(() => {
     if (!wheels.current) return
     const dummy = new Object3D()
     layout.wheels.forEach(({ x, z }, i) => {
-      dummy.position.set(x, WHEEL_Y, z); dummy.rotation.set(Math.PI / 2, 0, 0); dummy.updateMatrix()
+      dummy.position.set(x, layout.wheelY, z); dummy.rotation.set(Math.PI / 2, 0, 0); dummy.updateMatrix()
       wheels.current!.setMatrixAt(i, dummy.matrix)
     })
     wheels.current.instanceMatrix.needsUpdate = true
     wheels.current.computeBoundingSphere()
-  }, [layout])
-  useEffect(() => () => { detail.dispose(); wheel.dispose(); body.dispose() }, [detail, wheel, body])
+  }, [layout, wheel])
+  // Mỗi geometry tự giải phóng khi chính nó đổi: đổi xe làm `detail` (và `body` khi đổi hạng) dựng lại mà `wheel` vẫn đang vẽ
+  useDisposeOnChange(detail)
+  useDisposeOnChange(wheel)
+  useDisposeOnChange(body)
   return <group name="vehicle-decoration">
     <mesh geometry={body} castShadow={shadows}>
       <meshStandardMaterial color={materials.cab} roughness={0.45} metalness={0.18} />
     </mesh>
-    <mesh position={[CAB_X - 0.616, 1.8, W / 2]} rotation={[0, 0, -0.297]}>
-      <boxGeometry args={[0.018, 0.78, W - 0.45]} />
+    <mesh position={glass.position} rotation={glass.rotation}>
+      <boxGeometry args={glass.size} />
       <meshStandardMaterial color={materials.windshield} roughness={0.18} metalness={0.45} />
     </mesh>
     <mesh name="vehicle-details" geometry={detail} castShadow={shadows}>
       <meshStandardMaterial vertexColors roughness={0.56} metalness={0.3} />
     </mesh>
     {/* Số bánh đổi theo cấu hình trục: đổi key để dựng lại InstancedMesh đúng sức chứa. */}
-    <instancedMesh key={layout.wheels.length} name="vehicle-wheels" ref={wheels} args={[wheel, undefined, layout.wheels.length]} castShadow={shadows}>
+    <instancedMesh key={`${layout.wheels.length}:${level}`} name="vehicle-wheels" ref={wheels} args={[wheel, undefined, layout.wheels.length]} castShadow={shadows}>
       <meshStandardMaterial vertexColors roughness={0.78} metalness={0.12} />
     </instancedMesh>
-    {shadows ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[L / 2, WHEEL_Y - WHEEL_RADIUS - 0.01, W / 2]} receiveShadow>
+    {plate ? <LicensePlate plate={plate} layout={layout} length={L} width={W} materials={materials} /> : null}
+    {shadows ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[L / 2, layout.groundY - 0.01, W / 2]} receiveShadow>
       <planeGeometry args={[60, 60]} /><shadowMaterial transparent opacity={0.2} />
     </mesh> : null}
   </group>

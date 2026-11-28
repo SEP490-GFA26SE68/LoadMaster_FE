@@ -4,7 +4,9 @@ import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
-import { useFormat, useT, type MessageKey } from '@/lib/i18n'
+import { SelectField } from '@/components/ui/SelectField'
+import { useT, type MessageKey } from '@/lib/i18n'
+import { parseVehicleBodyStyle } from '@/types/vehicle-body-style'
 import {
   useFieldArray,
   useForm,
@@ -23,10 +25,12 @@ import type {
   VehicleType,
   VehicleTypeInput,
 } from './vehicle-types-api'
+import { VehiclePhysicalLimitsFields } from './VehiclePhysicalLimitsFields'
+import { BODY_STYLE_AUTO, BODY_STYLE_CHOICES } from '../vehicle-type-form'
 import {
-  COG_RANGE,
+  CANNOT_CLEAR,
+  clearedPhysicalLimits,
   EMPTY_VEHICLE_TYPE,
-  MAX_COG_OFFSET_PERCENT,
   NAME_MAX,
   POSITIVE,
   toVehicleTypeForm,
@@ -87,7 +91,6 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
   onSubmit: (input: VehicleTypeInput) => void
 }) {
   const t = useT()
-  const format = useFormat()
   const form = useForm<
     VehicleTypeFormInput,
     unknown,
@@ -137,14 +140,28 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
     setHighlightedObstacleId(null)
   }, [open, type, reset])
 
+  function handleValid(values: VehicleTypeFormValues) {
+    const cleared = clearedPhysicalLimits(type, values)
+    if (cleared.length > 0) {
+      cleared.forEach((field, index) => form.setError(field, { message: CANNOT_CLEAR }, { shouldFocus: index === 0 }))
+      return
+    }
+    onSubmit(toVehicleTypeInput(values))
+  }
+
   const nameError = errors.name?.message === 'vehicleTypes.form.errors.nameTooLong'
     ? t('vehicleTypes.form.errors.nameTooLong', { max: NAME_MAX })
     : errors.name ? t('vehicleTypes.form.errors.nameRequired') : undefined
+  // Cùng lựa chọn và nhãn với form kho mẫu; kiểu đang chọn vẽ ngay ở xem trước 3D
+  const bodyStyleOptions = BODY_STYLE_CHOICES.map((choice) => ({
+    value: choice,
+    label: choice === BODY_STYLE_AUTO ? t('vehicleTypes.form.bodyStyleAuto') : t(`common.vehicleBodyStyles.${choice}`),
+  }))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="!w-[min(98vw,1500px)] !max-w-none">
-        <form noValidate onSubmit={form.handleSubmit((values) => onSubmit(toVehicleTypeInput(values)))}>
+        <form noValidate onSubmit={form.handleSubmit(handleValid)}>
           <DialogHeader
             icon={Container}
             title={type ? t('vehicleTypes.form.editTitle', { id: type.id }) : t('vehicleTypes.form.createTitle')}
@@ -247,17 +264,7 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
                   />
                 ))}
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                <Input
-                  label={t('vehicleTypes.form.maxCogOffset')}
-                  suffix="%"
-                  required
-                  error={errors.maxCogOffsetPercent ? t(COG_RANGE, { max: format.integer(MAX_COG_OFFSET_PERCENT) }) : undefined}
-                  {...NUMERIC}
-                  {...form.register('maxCogOffsetPercent', { valueAsNumber: true })}
-                />
-              </div>
-              <p className="-mt-2 text-fine text-ink-3">{t('vehicleTypes.form.maxCogOffsetHint')}</p>
+              <VehiclePhysicalLimitsFields form={form} />
               <label className="flex items-center gap-2 text-body text-ink-1">
                 <input
                   type="checkbox"
@@ -268,6 +275,14 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
                   {t('vehicleTypes.form.hazardousCapable')}
                 </span>
               </label>
+              <SelectField
+                control={form.control}
+                name="bodyStyle"
+                label={t('vehicleTypes.form.bodyStyle')}
+                options={bodyStyleOptions}
+                hint={t('vehicleTypes.form.bodyStyleHint')}
+                className="max-w-80"
+              />
               <div className="border-t border-border pt-4">
 
                 <div className="mb-3 flex items-center justify-between">
@@ -495,6 +510,7 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
                           toolbarHost={toolbarHost}
                           highlightedObstacleId={highlightedObstacleId}
                           onObstacleSelect={setHighlightedObstacleId}
+                          vehicleBodyStyle={parseVehicleBodyStyle(values.bodyStyle)}
                         />
                       </Suspense>
                     ) : (

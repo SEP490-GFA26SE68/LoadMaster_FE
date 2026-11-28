@@ -29,11 +29,12 @@ function renderRail(role: Role, route = '/') {
   )
 }
 
-/** LM-053 (D-20): nút Cài đặt chưa mở màn nào nên không hiển thị. */
-test('nav rail không có nút Cài đặt', () => {
+/** LM-053 (D-20): nút Cài đặt chưa mở màn nào nên không hiển thị. Kho mẫu chưa có trợ lý AI nên thanh cũng không có nút "Trợ lý AI". */
+test('nav rail không có nút Cài đặt, không có nút Trợ lý AI ở kho mẫu', () => {
   renderRail('dispatcher')
   expect(screen.getByRole('link', { name: 'Chuyến hàng' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Cài đặt' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Trợ lý AI' })).not.toBeInTheDocument()
 })
 
 /** Mục đang mở phải nhận ra được bằng trình đọc màn hình (aria-current) và mỗi mục có nhãn chữ nhìn thấy được. */
@@ -51,9 +52,10 @@ test('nav rail đánh dấu mục đang mở và hiện nhãn chữ cho từng m
  * Nhận hàng (FE-0-06).
  */
 test.each<[Role, string[]]>([
-  ['dispatcher', ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển']],
+  // "Phiếu xin chuyến" chỉ hiện khi web nối backend (nhóm `trips`); test chạy dữ liệu mẫu nên không có. "Phiếu lương" là lương của chính họ.
+  ['dispatcher', ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển', 'Phiếu lương']],
   ['companyManager', ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe', 'Kho bãi', 'Bảng lương']],
-  ['warehouse', ['Kho', 'Xe trong kho', 'Kho kiện', 'Khách hàng']],
+  ['warehouse', ['Kho', 'Xe trong kho', 'Kho kiện', 'Khách hàng', 'Phiếu lương']],
   ['driver', ['Tài xế']],
   ['systemManager', ['Gói cước', 'Lịch sử gói cước', 'Công ty', 'Đơn dùng thử']],
   ['systemSupporter', ['Hỗ trợ', 'Liên hệ của khách']],

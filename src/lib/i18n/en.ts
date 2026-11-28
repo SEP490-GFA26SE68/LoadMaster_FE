@@ -15,8 +15,11 @@ import { issues } from './en/issues'
 import { optimization } from './en/optimization'
 import { trips } from './en/trips'
 import { tripClaims } from './en/tripClaims'
+import { assistantStats } from './en/assistantStats'
 import { warehouse } from './en/warehouse'
 import { viewer } from './en/viewer'
+import { plannerRecovery } from './en/plannerRecovery'
+import { plannerPhysics } from './en/plannerPhysics'
 import { fields } from './en/fields'
 import { admin } from './en/admin'
 import { designSystem } from './en/designSystem'
@@ -38,7 +41,6 @@ import { runs } from './en/runs'
 import { lookup } from './en/lookup'
 import { map } from './en/map'
 import { monitoring } from './en/monitoring'
-import { pickups } from './en/pickups'
 import { platform } from './en/platform'
 import { billing } from './en/billing'
 import { payroll } from './en/payroll'
@@ -67,6 +69,7 @@ import { seo } from './en/seo'
 import { warehouseCustomers } from './en/warehouseCustomers'
 import { backendTripRoute } from './en/backendTripRoute'
 import { serverPlans } from './en/serverPlans'
+import { serverRun } from './en/serverRun'
 import { companyWarehouses } from './en/companyWarehouses'
 import { tripWarehouse } from './en/tripWarehouse'
 import { packageStatus } from './en/packageStatus'
@@ -74,6 +77,7 @@ import { serverAudit } from './en/serverAudit'
 import { serverWarehouse } from './en/serverWarehouse'
 import { trialRegistration } from './en/trialRegistration'
 import { guestRegistration } from './en/guestRegistration'
+import { physicalData } from './en/physicalData'
 import { assistant } from './en/assistant'
 
 /** Bản tiếng Anh: mỗi nhánh một file trong `en/`, kiểm thiếu/thừa key theo nhánh nguồn `vi/`. */
@@ -92,8 +96,11 @@ export const en = {
   optimization,
   trips,
   tripClaims,
+  assistantStats,
   warehouse,
   viewer,
+  plannerRecovery,
+  plannerPhysics,
   fields,
   admin,
   designSystem,
@@ -115,7 +122,6 @@ export const en = {
   lookup,
   map,
   monitoring,
-  pickups,
   platform,
   billing,
   payroll,
@@ -144,6 +150,7 @@ export const en = {
   warehouseCustomers,
   backendTripRoute,
   serverPlans,
+  serverRun,
   companyWarehouses,
   tripWarehouse,
   packageStatus,
@@ -152,6 +159,7 @@ export const en = {
   trialRegistration,
   guestRegistration,
   transfers,
+  physicalData,
 
   assistant,
 } satisfies Dictionary<typeof vi>

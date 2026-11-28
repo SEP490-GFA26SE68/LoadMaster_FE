@@ -45,3 +45,40 @@ test('deleting a type with vehicles keeps the business code', async () => {
   await expect(deleteVehicleType('7')).rejects.toMatchObject({ code: 'VEHICLE_TYPE_IN_USE' })
   await expect(deleteVehicleType('8')).resolves.toBeUndefined()
 })
+
+test('lệch trọng tâm ngang và tải trọng sàn: gửi khi có, null khi trống; đọc BigDecimal dạng chuỗi, máy chủ cũ không trả là null', async () => {
+  const { calls } = stubBackend({
+    'POST /api/vehicle-types': { body: envelope({ ...SAVED, maxCogOffsetRatioY: '0.1250', floorLoadCapacityKgM2: '1500.00' }) },
+    'PUT /api/vehicle-types/7': { body: envelope(SAVED) },
+  })
+  const created = await saveVehicleType({ ...INPUT, maxCogOffsetRatioY: 0.125, floorLoadCapacityKgM2: 1500 })
+  const updated = await saveVehicleType(INPUT, '7')
+
+  expect(calls[0]?.body).toMatchObject({ maxCogOffsetRatio: 0.15, maxCogOffsetRatioY: 0.125, floorLoadCapacityKgM2: 1500 })
+  expect(calls[1]?.body).toMatchObject({ maxCogOffsetRatioY: null, floorLoadCapacityKgM2: null })
+  expect(created).toMatchObject({ maxCogOffsetRatioY: 0.125, floorLoadCapacityKgM2: 1500 })
+  expect(updated).toMatchObject({ maxCogOffsetRatioY: null, floorLoadCapacityKgM2: null })
+})
+
+test('kiểu thân xe: thêm gửi kiểu đã chọn, sửa về "Tự chọn" gửi clearBodyStyle; giá trị lạ hay máy chủ cũ đọc là tự chọn', async () => {
+  const { calls } = stubBackend({
+    'POST /api/vehicle-types': { body: envelope({ ...SAVED, bodyStyle: 'TRUCK_REEFER' }) },
+    'PUT /api/vehicle-types/7': { body: envelope({ ...SAVED, bodyStyle: 'BUS' }) },
+    'PUT /api/vehicle-types/8': { body: envelope({ ...SAVED, id: 8, bodyStyle: 'VAN_MID' }) },
+  })
+  const created = await saveVehicleType({ ...INPUT, bodyStyle: 'TRUCK_REEFER' })
+  const cleared = await saveVehicleType(INPUT, '7')
+  await saveVehicleType({ ...INPUT, bodyStyle: 'VAN_MID' }, '8')
+  await saveVehicleType(INPUT)
+
+  expect(calls[0]?.body).toMatchObject({ bodyStyle: 'TRUCK_REEFER' })
+  expect(calls[0]?.body).not.toHaveProperty('clearBodyStyle')
+  expect(calls[1]?.body).toMatchObject({ clearBodyStyle: true })
+  expect(calls[1]?.body).not.toHaveProperty('bodyStyle')
+  expect(calls[2]?.body).toMatchObject({ bodyStyle: 'VAN_MID' })
+  expect(calls[2]?.body).not.toHaveProperty('clearBodyStyle')
+  expect(calls[3]?.body).not.toHaveProperty('bodyStyle')
+  expect(calls[3]?.body).not.toHaveProperty('clearBodyStyle')
+  expect(created.bodyStyle).toBe('TRUCK_REEFER')
+  expect(cleared).not.toHaveProperty('bodyStyle')
+})

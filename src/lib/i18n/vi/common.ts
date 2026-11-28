@@ -31,6 +31,17 @@ export const common = {
   arrivalStatuses: { onTime: 'Đến kịp hạn', late: 'Đến trễ hạn' },
   /** Loại hàng của kiện (`HandlingClass`, D-69, FE-3b-04): một nguồn cho kho kiện, nhãn, yêu cầu giao và nhật ký. */
   handlingClasses: { STANDARD: 'Thường', FRAGILE: 'Dễ vỡ', REFRIGERATED: 'Hàng lạnh', HAZARDOUS: 'Nguy hiểm', HIGH_VALUE: 'Giá trị cao' },
+  /** Kiểu thân xe của loại xe (`VehicleBodyStyle`): ô chọn của form loại xe và thẻ xe của Planner. Chỉ đổi hình ở khung 3D. */
+  vehicleBodyStyles: {
+    VAN_MINI_FLAT: 'Van mini mũi bằng',
+    VAN_MINI_HOOD: 'Van mini mũi ngắn',
+    VAN_MID: 'Van cỡ trung',
+    VAN_LARGE: 'Van cỡ lớn',
+    TRUCK_BOX: 'Xe tải thùng kín',
+    TRUCK_CANVAS: 'Xe tải mui bạt',
+    TRUCK_FLATBED: 'Xe tải thùng lửng',
+    TRUCK_REEFER: 'Xe tải thùng đông lạnh',
+  },
   /** Trạng thái kiện của kho kiện (`PackageStatus`, D-70, FE-3b-01), key trùng mã của kho. */
   packageStatuses: {
     IMPORTED: 'Đã nhập',
@@ -45,7 +56,7 @@ export const common = {
   packageFlags: { NOT_FOUND: 'Không tìm thấy', DAMAGED: 'Hư hỏng' },
   /** Đối chiếu kiện ba mức (FE-6-03, D-83): cách đối chiếu, bước của chuyến và lý do xác nhận tay — hộp đối chiếu, thẻ duyệt và nhật ký. */
   verifyMethods: { QR: 'Quét QR', CODE: 'Gõ mã', MANUAL: 'Xác nhận tay' },
-  verifyContexts: { STAGING: 'Soạn hàng', LOADING: 'Xếp hàng', UNLOADING: 'Dỡ hàng', PICKUP: 'Nhận hàng dọc đường' },
+  verifyContexts: { STAGING: 'Soạn hàng', LOADING: 'Xếp hàng', UNLOADING: 'Dỡ hàng' },
   manualConfirmReasons: { LABEL_DAMAGED: 'Nhãn rách / mất', QR_UNREADABLE: 'QR không đọc được', OTHER: 'Khác' },
   /** `DataTable` (LM-085): chân bảng phân trang và trạng thái không có kết quả khớp bộ lọc. */
   table: {
@@ -62,6 +73,11 @@ export const common = {
     from: 'Từ ngày',
     to: 'Đến ngày',
     clear: 'Xoá lọc',
+  },
+  /** Nút "Tính thế nào?" (`components/HowComputed`): số của trang công khai, điểm J của màn So sánh theo lần chạy. */
+  howComputed: {
+    toggle: 'Tính thế nào?',
+    toggleFor: 'Tính thế nào? — {subject}',
   },
   /** Ô số điện thoại kèm mã vùng (`components/ui/PhoneInput`) của hai form đăng ký công khai. */
   phoneInput: {

@@ -25,6 +25,16 @@ export const common = {
   deadlineStatuses: { OK: 'On time', AT_RISK: 'Tight', MISSED: 'Expected late' },
   arrivalStatuses: { onTime: 'Arrived on time', late: 'Arrived late' },
   handlingClasses: { STANDARD: 'Standard', FRAGILE: 'Fragile', REFRIGERATED: 'Refrigerated', HAZARDOUS: 'Hazardous', HIGH_VALUE: 'High value' },
+  vehicleBodyStyles: {
+    VAN_MINI_FLAT: 'Mini van, flat nose',
+    VAN_MINI_HOOD: 'Mini van, short nose',
+    VAN_MID: 'Mid-size van',
+    VAN_LARGE: 'Large van',
+    TRUCK_BOX: 'Box truck',
+    TRUCK_CANVAS: 'Canvas-top truck',
+    TRUCK_FLATBED: 'Drop-side flatbed truck',
+    TRUCK_REEFER: 'Refrigerated truck',
+  },
   packageStatuses: {
     IMPORTED: 'Imported',
     ASSIGNED: 'Assigned to trip',
@@ -36,7 +46,7 @@ export const common = {
   },
   packageFlags: { NOT_FOUND: 'Not found', DAMAGED: 'Damaged' },
   verifyMethods: { QR: 'QR scan', CODE: 'Typed code', MANUAL: 'By hand' },
-  verifyContexts: { STAGING: 'Staging', LOADING: 'Loading', UNLOADING: 'Unloading', PICKUP: 'En-route pickup' },
+  verifyContexts: { STAGING: 'Staging', LOADING: 'Loading', UNLOADING: 'Unloading' },
   manualConfirmReasons: { LABEL_DAMAGED: 'Label torn / missing', QR_UNREADABLE: 'QR unreadable', OTHER: 'Other' },
   table: {
     rowsPerPage: 'Rows per page',
@@ -51,6 +61,10 @@ export const common = {
     from: 'From date',
     to: 'To date',
     clear: 'Clear filters',
+  },
+  howComputed: {
+    toggle: 'How is this worked out?',
+    toggleFor: 'How is this worked out? — {subject}',
   },
   phoneInput: {
     countryCode: 'Country code',
