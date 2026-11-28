@@ -3,7 +3,7 @@
  * `assistant-api.ts` import file này; kiểu của app nằm ở đó.
  */
 
-/** Màn đang mở: chỉ là gợi ý cho máy chủ, máy chủ không đưa tiêu đề cho mô hình. */
+/** Màn đang mở: chỉ là gợi ý cho máy chủ, máy chủ không đưa tiêu đề cho mô hình. `path` chỉ có đường dẫn, không có query. */
 export type AssistantPageDto = { readonly path: string; readonly title: string }
 
 /** Planner bản máy chủ đang mở: chuyến, mã số phương án, mã kiện đang chọn. Chỉ gửi khi có Planner. */
@@ -45,6 +45,8 @@ export type AssistantReplyDto = {
   readonly reply: string
   readonly uiActions?: readonly UiActionDto[] | null
   readonly links?: readonly AssistantLinkDto[] | null
+  /** Màn người dùng vừa bảo Lumo mở: máy chủ dựng đường dẫn theo danh sách cho phép; vắng hay `null` là không có lệnh mở. */
+  readonly navigate?: AssistantLinkDto | null
   readonly handoff?: HandoffDto | null
 }
 

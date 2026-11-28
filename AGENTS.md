@@ -319,7 +319,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   phương án đã duyệt của kho; `/tai-xe`, điểm giao, tổng kết, màn thông báo (gồm "đã giao xong" của bản máy chủ). Khung chat bản cảm ứng (`data-dock="touch"`, lớp
   `assistant-touch`: chữ 16 px, nút 56 px qua biến thể `in-[.assistant-touch]:`): dưới 768 px phủ cả màn (`100dvh`, modal), từ 768 px neo
   góc phải ngay dưới thanh — nút đo đáy thanh và ghi `--assistant-touch-top` lên `<html>`. Cùng cuộc trò chuyện, câu hỏi gửi kèm màn đang
-  mở (cả `?chuyen=`). **Planner bản máy chủ** (`BackendPlannerSession`) có nút "Trợ lý AI" riêng ở hàng góc dưới phải khung 3D
+  mở (chỉ đường dẫn, không kèm query như `?chuyen=`). **Planner bản máy chủ** (`BackendPlannerSession`) có nút "Trợ lý AI" riêng ở hàng góc dưới phải khung 3D
   (`PlannerAssistant`, mục 7 "Operations"; khung chat `data-dock="planner"` đứng trên hàng nút đó), cùng cuộc trò chuyện. Ở đó câu hỏi gửi kèm
   `viewer` (mã chuyến, mã số phương án, mã kiện đang chọn) và câu trả lời mang `uiActions` — `selectPackage`, `setCameraPreset`, `setStep`,
   `setColorMode`, `openTab` — qua cầu nối thuần `viewer-bridge.ts` (`registerViewer` / `viewerContext` / `dispatchUiActions`, không Three.js):

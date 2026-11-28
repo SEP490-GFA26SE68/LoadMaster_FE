@@ -1,13 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import type { ReactNode } from 'react'
+import { createMemoryRouter, MemoryRouter, RouterProvider, useBlocker } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { TripFormLeaveDialog } from '@/features/trips/TripFormLeaveDialog'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeCall } from '@/test/fake-backend'
+import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import type { Role } from '@/types/user'
 import { AppAssistant } from './AppAssistant'
 import { assistantSession } from './assistant-session'
+import { registerViewer, unregisterViewer } from './viewer-bridge'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['assistant']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -55,11 +59,16 @@ beforeEach(() => {
   auth.user = null
 })
 
+let media: MatchMediaControl | undefined
+
 afterEach(() => {
   cleanup()
   assistantSession.reset()
   sessionStorage.clear()
   vi.unstubAllGlobals()
+  unregisterViewer()
+  media?.restore()
+  media = undefined
 })
 
 test.each([
@@ -133,4 +142,135 @@ test('the app welcome suggests questions for the role and sends them to the mode
   await user.click(within(starters).getByRole('button', { name: 'Có chuyến nào đang vận chuyển?' }))
   expect(await panel.findByText('Có 1 chuyến đang vận chuyển: TRIP-009.', {}, ANSWER)).toBeInTheDocument()
   expect((calls[0] as FakeCall).body).toMatchObject({ message: 'Có chuyến nào đang vận chuyển?', page: { path: '/chuyen' } })
+})
+
+/**
+ * Lumo tự mở màn người dùng bảo mở: máy chủ trả `navigate` (và liên kết cùng đích dưới câu trả lời, luôn còn), màn mở đúng một lần khi câu trả
+ * lời vừa về và chỉ khi người dùng chưa đi đâu khác. Khung dựng bằng router dữ liệu để đọc URL, đổi màn từ ngoài và dùng `useBlocker`. Câu trả
+ * lời của máy chủ giả bị giữ tới `release()` để người dùng còn kịp làm gì đó giữa lúc chờ.
+ */
+const FLEET = { label: 'Đội xe', to: '/doi-xe' }
+const OPENING = 'Mình mở màn Đội xe cho bạn.'
+
+/** Trang đang có dữ liệu chưa lưu: chặn mọi lần rời trang và hỏi bằng hộp "Rời trang khi chưa lưu?" của form chuyến. */
+function UnsavedForm() {
+  const blocker = useBlocker(() => true)
+  return <TripFormLeaveDialog open={blocker.state === 'blocked'} onStay={() => blocker.reset?.()} onLeave={() => blocker.proceed?.()} />
+}
+
+async function askToOpen(role: Role, at: string, extra?: ReactNode) {
+  stubBackend({
+    'POST /api/assistant/messages': {
+      body: envelope({ conversationId: 'c-1', reply: OPENING, uiActions: [], links: [FLEET], navigate: FLEET, handoff: { offered: false, ticketCode: null } }),
+    },
+  })
+  const respond = globalThis.fetch
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+    await held
+    return respond(...args)
+  })
+  auth.user = person('US-0002', role)
+  const router = createMemoryRouter([{ path: '*', element: <><AppAssistant />{extra}</> }], { initialEntries: [at] })
+  const view = render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <I18nProvider>
+        <RouterProvider router={router} />
+      </I18nProvider>
+    </QueryClientProvider>,
+  )
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
+  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  await user.type(panel.getByRole('textbox', { name: 'Câu hỏi của bạn' }), 'Mở trang đội xe giúp tôi{Enter}')
+  return { user, panel, router, view, release }
+}
+
+const pathOf = (router: ReturnType<typeof createMemoryRouter>) => router.state.location.pathname
+
+/** Câu trả lời đã vào cuộc trò chuyện và việc điều hướng (nếu có) đã chạy xong. */
+async function settled() {
+  await waitFor(() => expect(assistantSession.get().entries.some((entry) => entry.kind === 'ai')).toBe(true), ANSWER)
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+}
+
+test('opens the screen Lumo was told to open, keeps the panel open and the link under the answer', async () => {
+  const { panel, router, release } = await askToOpen('dispatcher', '/chuyen')
+  release()
+
+  await waitFor(() => expect(pathOf(router)).toBe('/doi-xe'), ANSWER)
+  expect(screen.getByRole('dialog', { name: 'Lumo' })).toBeInTheDocument()
+  expect(panel.getByRole('link', { name: 'Đội xe' })).toHaveAttribute('href', '/doi-xe')
+})
+
+test('does not pull the user away after they moved to another screen', async () => {
+  const { panel, router, release } = await askToOpen('dispatcher', '/giam-sat')
+  await act(() => router.navigate('/chuyen'))
+  release()
+  await settled()
+
+  expect(pathOf(router)).toBe('/chuyen')
+  expect(panel.getByRole('link', { name: 'Đội xe' })).toBeInTheDocument()
+})
+
+test('asks before leaving a page with unsaved changes', async () => {
+  const { user, router, release } = await askToOpen('dispatcher', '/chuyen', <UnsavedForm />)
+  release()
+
+  expect(await screen.findByRole('dialog', { name: 'Rời trang khi chưa lưu?' }, ANSWER)).toBeInTheDocument()
+  expect(pathOf(router)).toBe('/chuyen')
+  await user.click(screen.getByRole('button', { name: 'Rời trang' }))
+  await waitFor(() => expect(pathOf(router)).toBe('/doi-xe'), ANSWER)
+  expect(screen.getByRole('dialog', { name: 'Lumo' })).toBeInTheDocument()
+})
+
+test('does not leave the Planner while it is being edited; the link stays', async () => {
+  registerViewer({
+    tripCode: 'TRIP-2026-0914', loadPlanId: 41, selectedPackageCode: null, mode: 'edit', totalSteps: 12, placementIdOf: () => null,
+    select: vi.fn(), setCameraPreset: vi.fn(), setStep: vi.fn(), setColorMode: vi.fn(), setLeftTab: vi.fn(),
+  })
+  const { panel, router, release } = await askToOpen('dispatcher', '/chuyen')
+  release()
+  await settled()
+
+  expect(pathOf(router)).toBe('/chuyen')
+  expect(panel.getByRole('link', { name: 'Đội xe' })).toBeInTheDocument()
+})
+
+test('does not open a screen the role cannot open, and shows no link to it', async () => {
+  const { panel, router, release } = await askToOpen('warehouse', '/chuyen')
+  release()
+  await settled()
+
+  expect(pathOf(router)).toBe('/chuyen')
+  expect(panel.queryByRole('link', { name: 'Đội xe' })).not.toBeInTheDocument()
+})
+
+test('does not open a screen when the panel was closed while Lumo was answering', async () => {
+  const { user, router, release } = await askToOpen('dispatcher', '/chuyen')
+  await user.click(screen.getByRole('button', { name: 'Đóng trợ lý' }))
+  release()
+  await settled()
+
+  expect(pathOf(router)).toBe('/chuyen')
+})
+
+test('does not open a screen when the panel is gone by the time the reply arrives', async () => {
+  const { view, router, release } = await askToOpen('dispatcher', '/chuyen')
+  view.unmount()
+  release()
+  await settled()
+
+  expect(pathOf(router)).toBe('/chuyen')
+})
+
+test('closes the sheet on a phone before navigating', async () => {
+  media = installMatchMedia({ '(max-width: 767.98px)': true })
+  const { router, release } = await askToOpen('dispatcher', '/chuyen')
+  release()
+
+  await waitFor(() => expect(pathOf(router)).toBe('/doi-xe'), ANSWER)
+  expect(screen.queryByRole('dialog', { name: 'Lumo' })).not.toBeInTheDocument()
+  expect(assistantSession.get().open).toBe(false)
 })

@@ -49,6 +49,7 @@ export type AssistantAskContext = {
   readonly conversationId: string | null
   /** Mã khách của phiên trình duyệt — bắt buộc ở trang công khai khi nối máy chủ. */
   readonly guestKey: string | null
+  /** Màn đang mở trong ứng dụng; `path` chỉ có đường dẫn, không có query. */
   readonly page?: { readonly path: string; readonly title: string }
   /** Planner bản máy chủ đang mở (`viewer-bridge.ts`); vắng khi không có. */
   readonly viewer?: ViewerContext
@@ -78,6 +79,8 @@ export type AssistantReply =
       readonly text: string
       readonly uiActions: readonly UiAction[]
       readonly links: readonly AssistantLink[]
+      /** Màn người dùng vừa bảo Lumo mở (`pageToOpen` quyết định có mở thật không); `null` là không có lệnh mở. */
+      readonly navigate: AssistantLink | null
       readonly handoff: AssistantHandoff
     }
 
@@ -98,6 +101,7 @@ function replyOf(dto: AssistantReplyDto): AssistantReply {
     text: dto.reply,
     uiActions: (dto.uiActions ?? []).map(uiActionOf),
     links: (dto.links ?? []).map(({ label, to }) => ({ label, to })),
+    navigate: dto.navigate ? { label: dto.navigate.label, to: dto.navigate.to } : null,
     handoff: { offered: dto.handoff?.offered === true, ticketCode: dto.handoff?.ticketCode ?? null },
   }
 }

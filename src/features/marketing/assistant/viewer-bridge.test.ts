@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UiAction } from './assistant-api'
-import { dispatchUiActions, registerViewer, unregisterViewer, viewerContext, type ViewerHandle } from './viewer-bridge'
+import { dispatchUiActions, registerViewer, unregisterViewer, viewerContext, viewerEditing, type ViewerHandle } from './viewer-bridge'
 
 function handle(over: Partial<ViewerHandle> = {}): ViewerHandle {
   return {
@@ -30,6 +30,16 @@ describe('viewer-bridge', () => {
   it('ngữ cảnh chỉ gồm chuyến, phương án và kiện đang chọn', () => {
     registerViewer(handle({ selectedPackageCode: 'PK-7' }))
     expect(viewerContext()).toEqual({ tripCode: 'TRIP-0001', loadPlanId: 41, selectedPackageCode: 'PK-7' })
+  })
+
+  it('chỉ Planner đang Chỉnh sửa mới báo đang chỉnh sửa', () => {
+    expect(viewerEditing()).toBe(false)
+    registerViewer(handle({ mode: 'view' }))
+    expect(viewerEditing()).toBe(false)
+    registerViewer(handle({ mode: 'edit' }))
+    expect(viewerEditing()).toBe(true)
+    unregisterViewer()
+    expect(viewerEditing()).toBe(false)
   })
 
   it('chọn kiện theo mã in trên nhãn', () => {

@@ -6,7 +6,7 @@ import type { UiAction } from './assistant-api'
 /**
  * Cầu nối giữa khung chat của trợ lý và Planner bản máy chủ (kỹ năng hỏi về phương án 3D). Planner đăng ký một `ViewerHandle` khi mở
  * (`registerViewer`) và gỡ khi rời (`unregisterViewer`); khung chat đọc ngữ cảnh để gửi kèm câu hỏi (`viewerContext`) và chuyển lệnh giao diện
- * của câu trả lời vừa về cho Planner (`dispatchUiActions`). Module thuần: không React, không Three.js.
+ * của câu trả lời vừa về cho Planner (`dispatchUiActions`) và cho biết Planner có đang Chỉnh sửa không (`viewerEditing`). Module thuần: không React, không Three.js.
  *
  * Máy chủ đã lọc lệnh theo danh sách cho phép; ở đây kiểm lần nữa: lệnh lạ hay tham số sai bị bỏ im lặng (không toast), mỗi lượt tối đa
  * `MAX_UI_ACTIONS` lệnh, đang Chỉnh sửa hay không có Planner thì bỏ mọi lệnh. Không có lệnh dời, xoay, ghim hay duyệt.
@@ -54,6 +54,11 @@ export function viewerContext(): ViewerContext | null {
   if (current === null) return null
   const { tripCode, loadPlanId, selectedPackageCode } = current
   return { tripCode, loadPlanId, selectedPackageCode }
+}
+
+/** Planner đang mở và đang Chỉnh sửa: Lumo không tự rời màn này để mở màn khác (`pageToOpen`). */
+export function viewerEditing(): boolean {
+  return current?.mode === 'edit'
 }
 
 const isPreset = (value: unknown): value is CameraPreset => typeof value === 'string' && (CAMERA_PRESETS as readonly string[]).includes(value)

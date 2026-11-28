@@ -36,7 +36,7 @@ test('a typed question on a public page goes to the public endpoint with the gue
 
   expect(answer).toStrictEqual({
     kind: 'text', conversationId: 'c-1', text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', uiActions: [],
-    links: [{ label: 'Bảng giá', to: '/bang-gia' }], handoff: { offered: false, ticketCode: null },
+    links: [{ label: 'Bảng giá', to: '/bang-gia' }], navigate: null, handoff: { offered: false, ticketCode: null },
   })
   expect(calls.map((call) => call.body)).toStrictEqual([{ message: 'Gói Pro hơn gói Basic ở điểm nào?', locale: 'vi', guestKey: GUEST_KEY }])
 })
@@ -163,9 +163,18 @@ test('busy, out of budget or unreachable: the prepared answer, like any prepared
   await expect(askAssistant({ question: 'Giá các gói đã gồm VAT chưa?' }, PUBLIC)).rejects.toMatchObject({ code: 'INVALID_INPUT' })
 })
 
-test('a reply without links, actions or handoff reads as empty lists and no offer', async () => {
-  stubBackend({ 'POST /api/assistant/public/messages': { body: envelope({ conversationId: 'c-2', reply: 'Chào bạn.', uiActions: null, links: null, handoff: null }) } })
+test('a reply without links, actions, navigate or handoff reads as empty lists, no screen to open and no offer', async () => {
+  stubBackend({ 'POST /api/assistant/public/messages': { body: envelope({ conversationId: 'c-2', reply: 'Chào bạn.', uiActions: null, links: null, navigate: null, handoff: null }) } })
   await expect(askAssistant({ question: 'Lumo trả lời được những gì?' }, PUBLIC)).resolves.toStrictEqual({
-    kind: 'text', conversationId: 'c-2', text: 'Chào bạn.', uiActions: [], links: [], handoff: { offered: false, ticketCode: null },
+    kind: 'text', conversationId: 'c-2', text: 'Chào bạn.', uiActions: [], links: [], navigate: null, handoff: { offered: false, ticketCode: null },
   })
+})
+
+test('a screen the user asked to open comes back as navigate; an older server without the field reads as none', async () => {
+  const to = { label: 'Đội xe', to: '/doi-xe' }
+  stubBackend({ 'POST /api/assistant/messages': { body: reply('c-5', { links: [to], navigate: to }) } })
+  await expect(askAssistant({ question: 'Mở trang đội xe giúp tôi' }, APP)).resolves.toMatchObject({ links: [to], navigate: to })
+
+  stubBackend({ 'POST /api/assistant/messages': { body: envelope({ conversationId: 'c-6', reply: 'Chào bạn.', handoff: null }) } })
+  await expect(askAssistant({ question: 'Lumo trả lời được những gì?' }, APP)).resolves.toMatchObject({ navigate: null })
 })

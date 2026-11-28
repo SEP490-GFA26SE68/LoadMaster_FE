@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
-import { askAssistant, type AssistantAskContext, type AssistantReply } from './assistant-api'
+import { askAssistant, type AssistantAskContext, type AssistantLink, type AssistantReply } from './assistant-api'
 import { setThinkingPace } from './assistant-pace'
 import { assistantSession } from './assistant-session'
 import { useAskAssistantMutation } from './useAssistantQuery'
@@ -34,12 +34,12 @@ function respond(afterMs: number, reply: AssistantReply | Error) {
   )
 }
 
-function send(question: string, topicId?: 'plans') {
-  const { result } = renderHook(() => useAskAssistantMutation({ selfSignUp: false, mockRoutes: true }), { wrapper })
+function send(question: string, topicId?: 'plans', onNavigate?: (navigate: AssistantLink, askedAt: string) => void) {
+  const { result } = renderHook(() => useAskAssistantMutation({ selfSignUp: false, mockRoutes: true }, onNavigate), { wrapper })
   act(() => {
     assistantSession.append({ kind: 'user', text: question })
     assistantSession.setPending(true)
-    result.current.mutate({ question, topicId, generation: assistantSession.generation(), context: CONTEXT })
+    result.current.mutate({ question, topicId, generation: assistantSession.generation(), context: CONTEXT, askedAt: '/giam-sat' })
   })
 }
 
@@ -48,8 +48,8 @@ const answered = () => assistantSession.get().entries.filter((entry) => entry.ki
 /** Tua tới đúng `ms` kể từ lúc gửi (đồng hồ giả bắt đầu ở 0 mỗi test). */
 const advanceTo = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms - Date.now()))
 
-const text = (body: string): AssistantReply => ({
-  kind: 'text', conversationId: 'c-1', text: body, uiActions: [], links: [], handoff: { offered: false, ticketCode: null },
+const text = (body: string, navigate: AssistantLink | null = null): AssistantReply => ({
+  kind: 'text', conversationId: 'c-1', text: body, uiActions: [], links: [], navigate, handoff: { offered: false, ticketCode: null },
 })
 
 beforeEach(() => {
@@ -128,4 +128,40 @@ test('a late answer from before "Start over" is dropped', async () => {
   await advanceTo(6_000)
   expect(assistantSession.get().entries).toHaveLength(0)
   expect(assistantSession.get().pending).toBe(false)
+})
+
+/** Lệnh mở màn: tới `onNavigate` một lần, sau khi câu trả lời đã vào cuộc trò chuyện, kèm đường dẫn lúc hỏi. */
+const FLEET: AssistantLink = { label: 'Đội xe', to: '/doi-xe' }
+
+test('a reply that opens a screen reaches onNavigate once, after the answer is in the conversation, with where the question was asked', async () => {
+  respond(0, text('Mở màn Đội xe cho bạn.', FLEET))
+  const seen: { navigate: AssistantLink; askedAt: string; answers: number }[] = []
+  send('a'.repeat(40), undefined, (navigate, askedAt) => seen.push({ navigate, askedAt, answers: answered().length }))
+
+  await advanceTo(6_000)
+  expect(seen).toStrictEqual([{ navigate: FLEET, askedAt: '/giam-sat', answers: 1 }])
+})
+
+test('a reply without a screen to open, and every other kind of reply, never calls onNavigate', async () => {
+  const onNavigate = vi.fn()
+  respond(0, text('Không mở gì.'))
+  send('a'.repeat(40), undefined, onNavigate)
+  await advanceTo(6_000)
+  respond(0, { kind: 'fallback' })
+  send('b'.repeat(40), undefined, onNavigate)
+  await advanceTo(12_000)
+
+  expect(answered()).toHaveLength(2)
+  expect(onNavigate).not.toHaveBeenCalled()
+})
+
+test('a late reply from before "Start over" does not open a screen', async () => {
+  const onNavigate = vi.fn()
+  respond(1_000, text('cũ', FLEET))
+  send('a'.repeat(40), undefined, onNavigate)
+  await advanceTo(1_000)
+  act(() => assistantSession.restart())
+
+  await advanceTo(6_000)
+  expect(onNavigate).not.toHaveBeenCalled()
 })
