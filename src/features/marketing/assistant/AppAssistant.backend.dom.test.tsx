@@ -10,6 +10,7 @@ import { envelope, stubBackend, type FakeCall } from '@/test/fake-backend'
 import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import type { Role } from '@/types/user'
 import { AppAssistant } from './AppAssistant'
+import { NEW_RUN } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
 import { registerViewer, unregisterViewer } from './viewer-bridge'
 
@@ -468,9 +469,9 @@ test('only the last answer can announce the "you are here" line: the link group 
   act(() => assistantSession.append(
     { kind: 'briefing', generatedAt: '2026-11-21T01:15:00Z', bullets: ['Có 3 chuyến đang xếp hàng.'], links: [FLEET] },
     { kind: 'user', text: 'Mở đội xe' },
-    { kind: 'ai', text: 'Mình mở đội xe.', links: [FLEET], handoff, uiActions: [] },
+    { kind: 'ai', text: 'Mình mở đội xe.', links: [FLEET], handoff, uiActions: [], proposal: null, run: NEW_RUN },
     { kind: 'user', text: 'Còn gì nữa?' },
-    { kind: 'ai', text: 'Còn đội xe.', links: [FLEET], handoff, uiActions: [] },
+    { kind: 'ai', text: 'Còn đội xe.', links: [FLEET], handoff, uiActions: [], proposal: null, run: NEW_RUN },
   ))
 
   const groups = panel.getAllByRole('group', { name: 'Mở màn liên quan' })

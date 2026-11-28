@@ -1,14 +1,14 @@
 /**
  * Hợp đồng của `POST /api/assistant/messages` (trong ứng dụng) và `POST /api/assistant/public/messages` (trang công khai). Chỉ
- * `assistant-api.ts` import file này; kiểu của app nằm ở đó.
+ * `assistant-api.ts` import file này (và `assistant-proposal.ts`, kiểu của thẻ đề xuất); kiểu của app nằm ở đó.
  */
 
 /**
  * Điều bản web này làm được — gửi trong **cả hai** yêu cầu (một hằng chung). `open_page`: màn tự mở màn người dùng bảo mở (`navigate` của
- * câu trả lời, `pageToOpen`). Máy chủ chỉ đưa công cụ tương ứng cho mô hình khi yêu cầu nói vậy (Mobile và bản web cũ thì không); máy chủ
- * cũ bỏ qua trường lạ.
+ * câu trả lời, `pageToOpen`). `proposal`: màn vẽ được thẻ đề xuất (`proposal` của câu trả lời, `AssistantProposalCard`). Máy chủ chỉ đưa công
+ * cụ tương ứng cho mô hình khi yêu cầu nói vậy (Mobile và bản web cũ thì không); máy chủ cũ bỏ qua trường lạ.
  */
-export const ASSISTANT_SUPPORTS: readonly string[] = ['open_page']
+export const ASSISTANT_SUPPORTS: readonly string[] = ['open_page', 'proposal']
 
 /** Màn đang mở: chỉ là gợi ý cho máy chủ, máy chủ không đưa tiêu đề cho mô hình. `path` chỉ có đường dẫn, không có query. */
 export type AssistantPageDto = { readonly path: string; readonly title: string }
@@ -49,6 +49,30 @@ export type AssistantLinkDto = { readonly label: string; readonly to: string }
 /** `offered`: trợ lý đang hỏi có chuyển cho nhân viên không. `ticketCode`: mã yêu cầu hỗ trợ đã tạo. */
 export type HandoffDto = { readonly offered: boolean; readonly ticketCode: string | null }
 
+/**
+ * Một yêu cầu giao trên thẻ đề xuất. Mã số là số JSON (`Long` của máy chủ); `deadline` là `LocalDateTime` giờ máy chủ hoặc `null` (không có hạn);
+ * tên khách và điểm đến có thể thiếu.
+ */
+export type ProposalItemDto = {
+  readonly requirementId: number
+  readonly customerName: string | null
+  readonly destination: string | null
+  readonly deadline: string | null
+  readonly packages: number | null
+}
+
+/**
+ * Thẻ đề xuất do máy chủ soạn — **không ghi gì**; chỉ khi người dùng bấm Xác nhận, màn mới gọi API sẵn có của màn chuyến. `type` hiện chỉ có
+ * `ASSIGN_REQUIREMENTS` (đưa các yêu cầu giao vào chuyến). `backToDraft`: chuyến đang Đã lập kế hoạch, thêm yêu cầu sẽ bỏ tuyến đã tối ưu.
+ */
+export type ActionProposalDto = {
+  readonly type: string
+  readonly tripId: number
+  readonly tripCode: string
+  readonly backToDraft: boolean
+  readonly items?: readonly ProposalItemDto[] | null
+}
+
 export type AssistantReplyDto = {
   readonly conversationId: string
   readonly reply: string
@@ -56,6 +80,8 @@ export type AssistantReplyDto = {
   readonly links?: readonly AssistantLinkDto[] | null
   /** Màn người dùng vừa bảo Lumo mở: máy chủ dựng đường dẫn theo danh sách cho phép; vắng hay `null` là không có lệnh mở. */
   readonly navigate?: AssistantLinkDto | null
+  /** Thẻ đề xuất kèm câu trả lời (chỉ trong ứng dụng, khi yêu cầu có `supports: ['proposal']`); vắng hay `null` là không có thẻ. */
+  readonly proposal?: ActionProposalDto | null
   readonly handoff?: HandoffDto | null
 }
 

@@ -1,0 +1,102 @@
+import { isoFromBackend } from '@/lib/backend-time'
+import type { ActionProposalDto } from './assistant-dto'
+
+/**
+ * Thẻ đề xuất của Lumo ("đưa N yêu cầu giao vào chuyến") theo kiểu của màn, và việc chạy thẻ (thuần). Máy chủ chỉ soạn thẻ, không ghi
+ * gì; màn gọi API sẵn có của màn chuyến khi người dùng bấm Xác nhận (`useConfirmProposal`). Mã số trên đường truyền là số JSON, màn giữ chuỗi
+ * như mọi mã của app.
+ */
+export type ProposalItem = {
+  readonly requirementId: string
+  readonly customerName: string
+  readonly destination: string
+  /** `LocalDateTime` giờ máy chủ như máy chủ gửi (`deadlineIso` đọc ra mốc thật); `null` là không có hạn. */
+  readonly deadline: string | null
+  readonly packages: number
+}
+
+export type AssistantProposal = {
+  readonly type: 'ASSIGN_REQUIREMENTS'
+  readonly tripId: string
+  readonly tripCode: string
+  /** Chuyến đang Đã lập kế hoạch: thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp. */
+  readonly backToDraft: boolean
+  readonly items: readonly ProposalItem[]
+}
+
+export type ProposalResult = { readonly ok: true } | { readonly ok: false; readonly error: unknown }
+
+/**
+ * Việc chạy của một thẻ, nằm trong mục của phiên (`assistantSession`) chứ không ở state của thành phần: đóng khung chat giữa chừng rồi mở lại
+ * vẫn thấy thẻ đang chạy và kết quả đã có. `open` chưa ai bấm · `running` đang gửi từng yêu cầu · `done` xong (kể cả có yêu cầu lỗi, hay bị
+ * dừng giữa chừng) · `dismissed` người dùng bỏ qua. `results` theo mã yêu cầu; yêu cầu chưa gửi thì chưa có mục.
+ */
+export type ProposalRun = {
+  readonly status: 'open' | 'running' | 'done' | 'dismissed'
+  readonly results: Readonly<Record<string, ProposalResult>>
+}
+
+/** Thẻ mới: chưa ai bấm, chưa có kết quả nào. Bất biến, dùng chung được. */
+export const NEW_RUN: ProposalRun = Object.freeze({ status: 'open', results: Object.freeze({}) })
+
+const ASSIGN_REQUIREMENTS = 'ASSIGN_REQUIREMENTS'
+
+/** Mã của máy chủ là `Long` dương: số nguyên an toàn lớn hơn 0. Chuỗi, số âm, số lẻ hay `NaN` là sai dạng. */
+const isId = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
+/**
+ * `proposal` của máy chủ thành thẻ của màn. Loại lạ, danh sách rỗng, mã sai dạng (mã chuyến hay mã một yêu cầu nào đó), mã chuyến trống, hay một
+ * yêu cầu xuất hiện hai lần thì **không có thẻ** (`null`): câu trả lời hiện như chữ thường. Một yêu cầu xuất hiện hai lần sẽ bị gửi hai lần và
+ * kết quả bị đếm hai lần. Tên khách, điểm đến, hạn và số kiện thiếu thì thành rỗng / không hạn / 0, không thành chữ "null".
+ */
+export function proposalOf(dto: ActionProposalDto | null | undefined): AssistantProposal | null {
+  if (dto === null || dto === undefined || dto.type !== ASSIGN_REQUIREMENTS) return null
+  const { tripId, tripCode, items } = dto
+  if (!isId(tripId) || typeof tripCode !== 'string' || tripCode.trim() === '' || items === null || items === undefined || items.length === 0) return null
+  const lines: ProposalItem[] = []
+  for (const line of items) {
+    if (typeof line !== 'object' || line === null || !isId(line.requirementId)) return null
+    const requirementId = String(line.requirementId)
+    if (lines.some((kept) => kept.requirementId === requirementId)) return null
+    const packages: unknown = line.packages
+    lines.push({
+      requirementId,
+      customerName: textOf(line.customerName),
+      destination: textOf(line.destination),
+      deadline: typeof line.deadline === 'string' ? line.deadline : null,
+      packages: typeof packages === 'number' && Number.isSafeInteger(packages) && packages >= 0 ? packages : 0,
+    })
+  }
+  return { type: ASSIGN_REQUIREMENTS, tripId: String(tripId), tripCode, backToDraft: dto.backToDraft === true, items: lines }
+}
+
+/** Màn chuyến của thẻ, theo mã chuyến (màn chuyến mở được bằng mã chuyến, `resolveBackendTripId`). */
+export function proposalTripPath({ tripCode }: Pick<AssistantProposal, 'tripCode'>): string {
+  return `/chuyen/${encodeURIComponent(tripCode)}`
+}
+
+/** Hạn của một dòng thành mốc ISO (giờ máy chủ là giờ Việt Nam) cho `useFormat`; không có hạn hay không đọc được thì `null`. */
+export function deadlineIso(deadline: string | null): string | null {
+  if (deadline === null) return null
+  try {
+    return isoFromBackend(deadline)
+  } catch {
+    return null
+  }
+}
+
+/** Đã đưa vào được mấy yêu cầu trên tổng số, và những yêu cầu lỗi (theo thứ tự trên thẻ) kèm lỗi của từng yêu cầu. */
+export function resultsOf(proposal: AssistantProposal, run: ProposalRun): {
+  readonly done: number
+  readonly total: number
+  readonly failed: readonly { readonly item: ProposalItem; readonly error: unknown }[]
+} {
+  const failed = proposal.items.flatMap((item) => {
+    const result = run.results[item.requirementId]
+    return result !== undefined && !result.ok ? [{ item, error: result.error }] : []
+  })
+  const done = proposal.items.filter((item) => run.results[item.requirementId]?.ok === true).length
+  return { done, total: proposal.items.length, failed }
+}

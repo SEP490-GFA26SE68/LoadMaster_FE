@@ -1,0 +1,57 @@
+import { useLocation } from 'react-router'
+import { useAssignBackendRequirementMutation } from '@/features/trips/useBackendTripQuery'
+import { useT } from '@/lib/i18n'
+import { proposalTripPath, type AssistantProposal } from './assistant-proposal'
+import { assistantSession } from './assistant-session'
+import { useOpenAssistantPage } from './useOpenAssistantPage'
+
+/**
+ * Nút của thẻ đề xuất "đưa N yêu cầu giao vào chuyến". **Máy chủ chỉ soạn thẻ; việc ghi bắt đầu ở đây, khi người dùng bấm Xác nhận**, bằng API sẵn có
+ * của màn chuyến (`POST /api/trips/{chuyến}/delivery-requirements/{yêu cầu}`, `useAssignBackendRequirementMutation`) và token của chính người đó.
+ *
+ * - **Từng yêu cầu một, lần lượt**: lời gọi sau chỉ đi khi lời gọi trước xong. Một yêu cầu lỗi (người khác đã đưa nó vào chuyến, thiếu kiện…) không
+ *   dừng các yêu cầu còn lại; lỗi ghi theo từng yêu cầu, màn nói bằng câu của app (`dataErrorMessage`), không bao giờ chữ thô của máy chủ.
+ * - **Mỗi yêu cầu đúng một lần**: `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, trước lời gọi đầu tiên — bấm đúp, hay hai thẻ
+ *   cùng một mục, chỉ có một lần chạy.
+ * - **Vòng gửi sống trong closure và ghi kết quả vào phiên** (`assistantSession`), không vào state của thành phần: đóng khung chat giữa chừng (thẻ bị
+ *   gỡ) rồi mở lại vẫn thấy thẻ đang chạy hay đã xong, không gửi lại, không mất kết quả (`mutateAsync` vẫn chạy tiếp và vẫn làm mới danh sách
+ *   sau khi thành phần bị gỡ).
+ * - **Rời cuộc trò chuyện thì dừng**: trước mỗi lời gọi hỏi `proposalRunning` — "Bắt đầu lại", đổi người đăng nhập hay đăng xuất giữa chừng thì không
+ *   gửi thêm lời gọi nào; kết quả của mục đã mất bị bỏ im lặng, không lỗi chưa bắt.
+ * - Xong cả mà **mọi yêu cầu đều vào** thì mở màn chuyến qua `useOpenAssistantPage` (cùng các chốt như khi Lumo mở màn người dùng bảo mở), với `askedAt`
+ *   là đường dẫn lúc bấm. Có yêu cầu lỗi thì không tự đi đâu: thẻ có nút "Mở chuyến". `onNavigate` là việc đóng khung chat dưới 768 px trước khi mở.
+ */
+export function useConfirmProposal(entryId: number, proposal: AssistantProposal, onNavigate?: () => void): {
+  readonly confirm: () => Promise<void>
+  readonly dismiss: () => void
+} {
+  const t = useT()
+  const { mutateAsync } = useAssignBackendRequirementMutation(proposal.tripId)
+  const openPage = useOpenAssistantPage(onNavigate)
+  const { pathname } = useLocation()
+
+  async function confirm() {
+    if (!assistantSession.startProposal(entryId)) return
+    const askedAt = pathname
+    let everyRequirementIn = true
+    for (const { requirementId } of proposal.items) {
+      if (!assistantSession.proposalRunning(entryId)) {
+        everyRequirementIn = false
+        break
+      }
+      try {
+        await mutateAsync(requirementId)
+        assistantSession.setProposalResult(entryId, requirementId, { ok: true })
+      } catch (error) {
+        everyRequirementIn = false
+        assistantSession.setProposalResult(entryId, requirementId, { ok: false, error })
+      }
+    }
+    // Hỏi trước khi đánh dấu xong: sau đó thẻ không còn `running`
+    const open = everyRequirementIn && assistantSession.proposalRunning(entryId)
+    assistantSession.endProposal(entryId)
+    if (open) openPage({ label: t('assistant.proposal.open'), to: proposalTripPath(proposal) }, askedAt)
+  }
+
+  return { confirm, dismiss: () => assistantSession.dismissProposal(entryId) }
+}

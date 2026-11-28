@@ -9,6 +9,9 @@ import type { TopicId } from './assistant-kb'
 /** Cỡ chữ của khung chat trên máy cảm ứng và trong bản cảm ứng của màn kho, tài xế (`.assistant-touch`): 16 px. Nút cao 48 px trên máy cảm ứng, 56 px ở bản cảm ứng. */
 export const CHAT_TOUCH = 'pointer-coarse:text-body-lg in-[.assistant-touch]:text-body-lg'
 
+/** Nút hành động nhỏ trong câu trả lời (liên kết, hai nút trả lời, nút của thẻ đề xuất): 32 px, cao 48 px trên máy cảm ứng và 56 px ở bản cảm ứng. */
+export const ACTION = cn('pointer-coarse:h-12 in-[.assistant-touch]:h-14', CHAT_TOUCH)
+
 /** Một nút gợi ý: câu hỏi ngắn hay mức chọn nhanh. Bo 10 px như nút (không dạng viên thuốc), chữ xuống dòng được. */
 export function Chip({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (

@@ -10,11 +10,10 @@ import type { AssistantLink } from './assistant-api'
 import { openableLinks } from './assistant-links'
 import type { AssistantEntry } from './assistant-session'
 import { answerBlocks, type AnswerBlock } from './assistant-text'
-import { CHAT_TOUCH } from './AssistantChips'
+import { ACTION, CHAT_TOUCH } from './AssistantChips'
+import { ProposalCard } from './AssistantProposalCard'
 
 type AiEntry = Extract<AssistantEntry, { kind: 'ai' }>
-
-const ACTION = cn('pointer-coarse:h-12 in-[.assistant-touch]:h-14', CHAT_TOUCH)
 
 /** Dòng "Bạn đang ở màn …" thay chip của màn đang mở: cùng chiều cao và cỡ chữ với chip để hàng không nhảy, nhưng không viền, không bóng — không giống nút bấm. */
 const HERE = cn('inline-flex min-h-8 items-center gap-2 px-3 text-small font-medium text-ink-3 [&_svg]:size-4 [&_svg]:shrink-0', 'pointer-coarse:min-h-12 in-[.assistant-touch]:min-h-14', CHAT_TOUCH)
@@ -68,15 +67,18 @@ export function AnswerLinks({ links, isLast, onNavigate }: { links: readonly Ass
 /**
  * Câu trả lời của mô hình. Chữ vẽ bằng phần tử thường (`answerBlocks`), không bao giờ là HTML của mô hình; liên kết qua `AnswerLinks`.
  * Trợ lý hỏi có chuyển cho đội hỗ trợ không thì lượt cuối có hai nút trả lời, bấm là gửi câu đó như người dùng gõ; yêu cầu hỗ trợ đã tạo
- * thì có một dòng kèm mã.
+ * thì có một dòng kèm mã. Máy chủ soạn thẻ đề xuất (`proposal`) thì thẻ nằm giữa chữ và liên kết (`ProposalCard`): `onLeave` đóng khung dưới
+ * 768 px trước khi Lumo mở chuyến, `onProposalAct` đưa focus vào vùng trò chuyện sau khi bấm một nút của thẻ.
  * Lệnh giao diện (`uiActions`) chưa dùng ở đây.
  */
-export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate }: {
+export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate, onLeave, onProposalAct }: {
   entry: AiEntry
   isLast: boolean
   pending: boolean
   onAsk: (question: string) => void
   onNavigate?: () => void
+  onLeave?: () => void
+  onProposalAct?: () => void
 }) {
   const t = useT()
   const { offered, ticketCode } = entry.handoff
@@ -85,6 +87,9 @@ export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate }: {
     <div className="flex flex-col gap-2">
       {answerBlocks(entry.text).map((block, index) => <Block key={index} block={block} />)}
       {ticketCode !== null ? <p className="m-0 font-medium">{t('assistant.ai.ticket', { code: ticketCode })}</p> : null}
+      {entry.proposal === null ? null : (
+        <ProposalCard entryId={entry.id} proposal={entry.proposal} run={entry.run} onNavigate={onNavigate} onLeave={onLeave} onAct={onProposalAct} />
+      )}
       <AnswerLinks links={entry.links} isLast={isLast} onNavigate={onNavigate} />
       {offered && ticketCode === null && isLast ? (
         <div role="group" aria-label={t('assistant.ai.handoffQuestion')} className="flex flex-wrap gap-2 pt-1">

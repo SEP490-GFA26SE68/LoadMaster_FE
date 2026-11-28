@@ -1,0 +1,123 @@
+import { ArrowRight, TriangleAlert } from 'lucide-react'
+import { useId } from 'react'
+import { Link, useLocation } from 'react-router'
+import { canOpenRoute } from '@/app/route-access'
+import { Button } from '@/components/ui/Button'
+import { useAuthSafe } from '@/features/auth/AuthProvider'
+import { can } from '@/features/auth/permissions'
+import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
+import { openableLinks } from './assistant-links'
+import { deadlineIso, proposalTripPath, resultsOf, type AssistantProposal, type ProposalItem, type ProposalRun } from './assistant-proposal'
+import { ACTION, CHAT_TOUCH } from './AssistantChips'
+import { useConfirmProposal } from './useConfirmProposal'
+
+/** Một yêu cầu trên thẻ: khách, điểm đến, hạn giao (giờ máy chủ là giờ Việt Nam) và số kiện. Thiếu tên khách thì dấu gạch như hộp "Đưa yêu cầu vào chuyến". */
+function Line({ item }: { item: ProposalItem }) {
+  const t = useT()
+  const format = useFormat()
+  const deadline = deadlineIso(item.deadline)
+  return (
+    <li className="flex flex-col">
+      <span className="font-medium text-ink-strong">{item.customerName === '' ? '—' : item.customerName}</span>
+      {item.destination === '' ? null : <span className="text-ink-2">{item.destination}</span>}
+      <span className={cn('flex flex-wrap gap-x-3 text-small text-ink-3 tabular-nums', CHAT_TOUCH)}>
+        <span>
+          {deadline === null ? t('assistant.proposal.noDeadline') : t('assistant.proposal.deadline', { time: format.time(deadline), date: format.date(deadline) })}
+        </span>
+        <span>{t('common.packageCount', { count: item.packages })}</span>
+      </span>
+    </li>
+  )
+}
+
+/**
+ * Thẻ đề xuất "đưa N yêu cầu giao vào chuyến" của một câu trả lời (`AiAnswer`). Một nhóm có nhãn là tiêu đề của thẻ; từng yêu cầu một dòng; chuyến
+ * đang Đã lập kế hoạch thì có câu cảnh báo (thêm yêu cầu bỏ tuyến đã tối ưu, đưa chuyến về Nháp). **Chưa bấm thì chưa gửi gì**: hai nút "Xác nhận
+ * đưa vào chuyến" (chỉ khi người dùng được sửa chuyến — quyền `trips.edit` như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có
+ * "Bỏ qua") và "Bỏ qua". Bấm thì nút biến mất, focus chuyển vào vùng trò chuyện (`onAct`, như các nút gợi ý của `AssistantLog`) để Esc vẫn đóng khung;
+ * kết quả hiện ở vùng `status`: đang gửi, hay "Đã đưa 2/3 yêu cầu vào chuyến …" kèm lỗi của từng yêu cầu không vào được, hay "Đã bỏ qua". Xong
+ * mà màn chưa tự mở chuyến thì có nút "Mở chuyến" — liên kết qua cùng bước kiểm vai trò và route như mọi liên kết của câu trả lời; ở đúng màn
+ * chuyến rồi thì không có. Việc chạy xem `useConfirmProposal`.
+ */
+export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAct }: {
+  entryId: number
+  proposal: AssistantProposal
+  run: ProposalRun
+  /** Bấm "Mở chuyến": như bấm liên kết dưới câu trả lời (`AssistantLog.navigated`). */
+  onNavigate?: () => void
+  /** Dưới 768 px: đóng tờ phủ cả màn trước khi Lumo tự mở chuyến. */
+  onLeave?: () => void
+  /** Sau khi bấm một nút của thẻ. */
+  onAct?: () => void
+}) {
+  const t = useT()
+  const titleId = useId()
+  const role = useAuthSafe()?.user?.role
+  const { pathname, search } = useLocation()
+  const { confirm, dismiss } = useConfirmProposal(entryId, proposal, onLeave)
+  const { status } = run
+  const tripPath = proposalTripPath(proposal)
+  const [tripLink] = openableLinks([{ label: t('assistant.proposal.open'), to: tripPath }], (to) => canOpenRoute(to, (permission) => can(role, permission)))
+  const { done, total, failed } = resultsOf(proposal, run)
+
+  return (
+    <div role="group" aria-labelledby={titleId} className="flex flex-col rounded-md border border-line-soft bg-bg p-3">
+      <p id={titleId} className="m-0 font-semibold text-ink-strong">
+        {t('assistant.proposal.title', { count: total, trip: proposal.tripCode })}
+      </p>
+      {proposal.backToDraft && (status === 'open' || status === 'running') ? (
+        <p className={cn('m-0 mt-2 flex items-start gap-2 text-small text-ink-1', CHAT_TOUCH)}>
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-amber-700" />
+          {t('assistant.proposal.backToDraft')}
+        </p>
+      ) : null}
+      {status === 'open' || status === 'running' ? (
+        <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+          {proposal.items.map((item) => <Line key={item.requirementId} item={item} />)}
+        </ul>
+      ) : null}
+      {status === 'open' ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {can(role, 'trips.edit') ? (
+            <Button type="button" size="sm" className={ACTION} onClick={() => { void confirm(); onAct?.() }}>
+              {t('assistant.proposal.confirm')}
+            </Button>
+          ) : null}
+          <Button type="button" variant="ghost" size="sm" className={ACTION} onClick={() => { dismiss(); onAct?.() }}>
+            {t('assistant.proposal.dismiss')}
+          </Button>
+        </div>
+      ) : null}
+      {/* Luôn có mặt (rỗng khi chưa bấm) để trình đọc màn hình đọc lên khi chữ vào */}
+      <div role="status">
+        {status === 'running' ? <p className="m-0 mt-2 font-medium">{t('assistant.proposal.running')}</p> : null}
+        {status === 'dismissed' ? <p className="m-0 mt-2">{t('assistant.proposal.dismissed')}</p> : null}
+        {status === 'done' ? (
+          <div className="mt-2 flex flex-col gap-1">
+            <p className="m-0 font-medium">{t('assistant.proposal.done', { count: total, done, total, trip: proposal.tripCode })}</p>
+            {failed.length === 0 ? null : (
+              <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+                {failed.map(({ item, error }) => (
+                  <li key={item.requirementId}>
+                    {t('assistant.proposal.lineFailed', { customer: item.customerName === '' ? '—' : item.customerName, message: dataErrorMessage(error, t) })}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : null}
+      </div>
+      {status === 'done' && tripLink !== undefined && pathname + search !== tripLink.to ? (
+        <div className="mt-2 flex">
+          <Button asChild variant="secondary" size="sm" className={ACTION}>
+            <Link to={tripLink.to} onClick={onNavigate}>
+              {tripLink.label}
+              <ArrowRight aria-hidden />
+            </Link>
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  )
+}

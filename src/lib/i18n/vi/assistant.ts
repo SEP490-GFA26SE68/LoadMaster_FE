@@ -191,6 +191,24 @@ export const assistant = {
     ticket: 'Đã tạo yêu cầu hỗ trợ {code}. Đội hỗ trợ trả lời ở mục “Yêu cầu hỗ trợ” của menu tài khoản.',
   },
   /**
+   * Thẻ đề xuất "đưa yêu cầu giao vào chuyến" (`AssistantProposalCard`): máy chủ chỉ soạn thẻ, **không ghi gì**; việc ghi bắt đầu khi người dùng
+   * bấm Xác nhận (`useConfirmProposal`). `title` và `done` đổi theo số yêu cầu (`count`: số yêu cầu trên thẻ). Lỗi của từng yêu cầu nói bằng câu của
+   * `apiErrors`, ghép sau tên khách bằng `lineFailed`.
+   */
+  proposal: {
+    title: { one: 'Đưa {count} yêu cầu giao vào chuyến {trip}', other: 'Đưa {count} yêu cầu giao vào chuyến {trip}' },
+    backToDraft: 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp.',
+    deadline: 'Hạn {time} {date}',
+    noDeadline: 'Không có hạn',
+    confirm: 'Xác nhận đưa vào chuyến',
+    dismiss: 'Bỏ qua',
+    open: 'Mở chuyến',
+    running: 'Đang đưa vào chuyến…',
+    done: { one: 'Đã đưa {done}/{total} yêu cầu vào chuyến {trip}.', other: 'Đã đưa {done}/{total} yêu cầu vào chuyến {trip}.' },
+    lineFailed: '{customer}: {message}',
+    dismissed: 'Đã bỏ qua đề xuất này.',
+  },
+  /**
    * Bản tin "Tóm tắt hôm nay" của điều phối viên và quản lý công ty (`AssistantBriefing`, GET /api/assistant/briefing): số do máy chủ đếm,
    * mô hình chỉ viết câu. Lỗi nói bằng câu của `apiErrors`.
    */
