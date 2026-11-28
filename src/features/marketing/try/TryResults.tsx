@@ -1,24 +1,26 @@
 import { ArrowRight, Rotate3d } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useWatch, type Control } from 'react-hook-form'
 import { Link } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { StopDot } from '@/components/StopChip'
 import { Button } from '@/components/ui/Button'
-import { PLAN_OBJECTIVES } from '@/domain/models'
+import { PLAN_LABELS, PLAN_OBJECTIVES } from '@/domain/models'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { PUBLIC_SAMPLE_PLAN, TRIAL_REGISTRATION } from '@/features/auth/landing'
 import { REGISTRATION_CAPABILITIES } from '@/features/registration/useRegistrationQuery'
+import { StepList, type StepItem } from '@/features/optimization/RunStageList'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { contactPath } from '../contact-form'
 import { PUBLIC_TOUCH } from '../public-chrome'
 import { sameInput, toTryInput, type TryFormValues } from './try-form'
+import { TRY_STEP_STARTS, tryStepAt } from './try-build'
 import { tryErrorLines } from './try-messages'
 import type { TryOutcome } from './try-outcome'
 import { scrollResultsIntoView } from './try-scroll'
 import { TRY_NOTE } from './TryNumberInput'
-import { TryPlanCard, TryPlanPlaceholder } from './TryPlanCard'
+import { TryPlanCard, TryPlanPlaceholder, type TryPlanStage } from './TryPlanCard'
 import { isAbort, type useTryRun } from './useTryRun'
 
 type TryRun = ReturnType<typeof useTryRun>
@@ -50,6 +52,22 @@ function StopLegend({ outcome }: { outcome: TryOutcome }) {
   )
 }
 
+/**
+ * Bước đang làm của lần tính đang chạy (`tryStepAt`, 0 = đọc … 4 = so sánh), `null` khi không tính. Bước đổi bằng hẹn giờ theo mốc của
+ * `TRY_STEP_STARTS` tính từ lúc bấm (`submittedAt`); lần tính mới (mốc khác) bắt đầu lại từ bước 0.
+ */
+function useTryStep(pending: boolean, startedAt: number): number | null {
+  const [reached, setReached] = useState({ startedAt: 0, step: 0 })
+  useEffect(() => {
+    if (!pending) return undefined
+    const timers = TRY_STEP_STARTS.slice(1).map((start) =>
+      setTimeout(() => setReached({ startedAt, step: tryStepAt(Date.now() - startedAt) }), Math.max(0, startedAt + start - Date.now())))
+    return () => timers.forEach(clearTimeout)
+  }, [pending, startedAt])
+  if (!pending) return null
+  return reached.startedAt === startedAt ? reached.step : 0
+}
+
 /** Lối đi tiếp sau kết quả: khách tự đăng ký được thì "Đăng ký trải nghiệm", không thì "Nhận tư vấn". Người đã đăng nhập không thấy lối đăng ký. */
 function NextStep() {
   const t = useT()
@@ -74,7 +92,8 @@ function NextStep() {
 /**
  * Cột kết quả: ba thẻ A · B · C cạnh nhau (dưới 640 px xếp chồng), một vùng `status` ẩn đọc "đang tính" / "đã tính xong", rồi các câu
  * nói số đến từ đâu và hàng nào bị bỏ vì sao. Trước lần chạy đầu và trong lúc tính: thẻ giữ chỗ (vạch `aria-hidden`; đang tính thì vạch có
- * dải sáng chạy ngang) kèm một câu. Tính xong, ba thẻ "dựng" lại kết quả lần lượt A → B → C khi chuyển động bật (`try-build.ts`). Không
+ * dải sáng chạy ngang ở thẻ đang được xếp) kèm một câu; trong lúc tính, danh sách bước (`StepList` của hộp thoại chạy tối ưu) nói đang đọc
+ * kiện, xếp phương án nào hay so sánh. Tính xong, ba thẻ "dựng" lại kết quả lần lượt A → B → C khi chuyển động bật (`try-build.ts`). Không
  * nhãn MOCK RESULT trên trang công khai — câu nguồn nói số do bộ tối ưu mô phỏng chạy trên trình duyệt tính. Cạnh tiêu đề là liên kết
  * sang trang phương án mẫu `/phuong-an-mau`.
  */
@@ -88,7 +107,22 @@ export function TryResults({ control, run }: { control: Control<TryFormValues>; 
     if (outcome) scrollResultsIntoView(root.current)
   }, [outcome])
   const failed = run.isError && !isAbort(run.error)
+  const step = useTryStep(run.isPending, run.submittedAt)
   const rows = [t('landingTry.results.placed'), t('landingTry.results.volume'), t('landingTry.results.balance')]
+  // Bước 1–3 là phương án A, B, C theo thứ tự `PLAN_OBJECTIVES`
+  const planStage = (index: number): TryPlanStage | undefined =>
+    step === null ? undefined : index + 1 < step ? 'done' : index + 1 === step ? 'current' : 'pending'
+  const stateOf = (index: number): StepItem['state'] => (step === null || index > step ? 'pending' : index < step ? 'done' : 'current')
+  const cartons = run.variables?.cartons.reduce((sum, carton) => sum + carton.quantity, 0) ?? 0
+  const steps: StepItem[] = [
+    { key: 'read', label: t('landingTry.running.read', { total: format.integer(cartons) }), state: stateOf(0) },
+    ...PLAN_OBJECTIVES.map((objective, index): StepItem => ({
+      key: objective,
+      label: t('landingTry.running.plan', { label: PLAN_LABELS[objective], objective: t(`runs.objectives.${objective}`) }),
+      state: stateOf(index + 1),
+    })),
+    { key: 'compare', label: t('landingTry.running.compare'), state: stateOf(PLAN_OBJECTIVES.length + 1) },
+  ]
   const announcement = run.isPending
     ? t('landingTry.announce.running')
     : outcome ? t('landingTry.announce.done', { total: format.integer(outcome.totalCount) }) : ''
@@ -112,8 +146,11 @@ export function TryResults({ control, run }: { control: Control<TryFormValues>; 
               // Khoá theo lần chạy: mỗi lần tính xong là ba thẻ mới, nhịp dựng chạy lại từ đầu
               <TryPlanCard key={`${run.submittedAt}-${plan.id}`} outcome={outcome} plan={plan} index={index} />
             ))
-          : PLAN_OBJECTIVES.map((objective) => <TryPlanPlaceholder key={objective} objective={objective} rows={rows} running={run.isPending} />)}
+          : PLAN_OBJECTIVES.map((objective, index) => (
+              <TryPlanPlaceholder key={objective} objective={objective} rows={rows} stage={planStage(index)} />
+            ))}
       </div>
+      {run.isPending ? <StepList items={steps} label={t('landingTry.running.label')} attribute="data-try-step" /> : null}
       {failed ? (
         <Banner tone="danger" role="alert" className="pointer-coarse:text-body-lg">
           {tryErrorLines(run.error, t, format).map((line, index) => <p key={`${index}-${line}`} className="m-0">{line}</p>)}

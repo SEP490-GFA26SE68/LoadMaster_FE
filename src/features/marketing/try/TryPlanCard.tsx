@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { PlanThumbnail, type ThumbnailBuild } from '@/components/PlanThumbnail'
 import { Badge } from '@/components/ui/Badge'
@@ -46,21 +47,35 @@ function PlanHeading({ objective, extra }: { objective: PlanObjective; extra?: R
   )
 }
 
+/** Thẻ giữ chỗ trong pha "đang tính": phương án này chưa tới lượt, đang được xếp, hay đã xếp xong. */
+export type TryPlanStage = 'pending' | 'current' | 'done'
+
 /**
- * Thẻ giữ chỗ của một phương án trước khi có số: đầu thẻ thật, hình và số là vạch. Trong lúc tính (`running`) hình và vạch có dải sáng
- * chạy ngang (`Skeleton`). Dưới 640 px chỉ còn đầu thẻ, không khung — cột kết quả xếp chúng thành hàng chữ: ba khối vạch chồng nhau dài
+ * Thẻ giữ chỗ của một phương án trước khi có số: đầu thẻ thật, hình và số là vạch. Trong pha "đang tính" (`stage`), thẻ đang được xếp có
+ * viền azure và dải sáng chạy ngang trên hình và vạch (`Skeleton`), thẻ đã xếp xong có dấu kiểm cạnh tên (chỉ là hình — danh sách bước ở
+ * cột kết quả nói bằng chữ). Dưới 640 px chỉ còn đầu thẻ, không khung — cột kết quả xếp chúng thành hàng chữ: ba khối vạch chồng nhau dài
  * hơn hai màn hình điện thoại mà không nói thêm gì.
  */
-export function TryPlanPlaceholder({ objective, rows, running = false }: { objective: PlanObjective; rows: readonly string[]; running?: boolean }) {
+export function TryPlanPlaceholder({ objective, rows, stage }: { objective: PlanObjective; rows: readonly string[]; stage?: TryPlanStage }) {
+  const current = stage === 'current'
   return (
-    <div className="flex min-w-0 flex-col gap-3 sm:rounded-lg sm:border sm:border-border sm:bg-bg sm:p-4" data-running={running || undefined}>
-      <PlanHeading objective={objective} />
-      {running ? <Skeleton className={cn(THUMB, 'hidden sm:block')} /> : <span aria-hidden className={cn(THUMB, 'hidden bg-n-100 sm:block')} />}
+    <div
+      className={cn(
+        'flex min-w-0 flex-col gap-3 sm:rounded-lg sm:border sm:border-border sm:bg-bg sm:p-4',
+        current && 'sm:border-azure-500 sm:ring-2 sm:ring-azure-500/15',
+      )}
+      data-stage={stage}
+    >
+      <PlanHeading
+        objective={objective}
+        extra={stage === 'done' ? <Check aria-hidden strokeWidth={2} className="size-4 text-azure-700" /> : null}
+      />
+      {current ? <Skeleton className={cn(THUMB, 'hidden sm:block')} /> : <span aria-hidden className={cn(THUMB, 'hidden bg-n-100 sm:block')} />}
       <dl className="m-0 hidden sm:block">
         {rows.map((row) => (
           <div key={row} className={ROW}>
             <dt className={LABEL}>{row}</dt>
-            <dd className="m-0">{running ? <Skeleton className="h-5 w-14" /> : <span aria-hidden className={BAR} />}</dd>
+            <dd className="m-0">{current ? <Skeleton className="h-5 w-14" /> : <span aria-hidden className={BAR} />}</dd>
           </div>
         ))}
       </dl>

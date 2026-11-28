@@ -8,9 +8,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { PUBLIC_TOUCH } from '../public-chrome'
-import { Reveal } from '../reveal'
+import { Reveal, useRevealMotion } from '../reveal'
 import { SectionHeading } from '../SectionHeading'
 import { TRY_ANCHOR } from './try-anchor'
+import { TRY_THINK_MS } from './try-build'
 import { TryAxleTab } from './TryAxleTab'
 import { toTryInput, TRY_DEFAULTS, tryFormSchema, type TryFormValues } from './try-form'
 import { TryCartonFields } from './TryCartonFields'
@@ -41,7 +42,8 @@ const PANEL = 'mt-6 rounded-lg outline-none focus-visible:outline-2 focus-visibl
 export function LandingTry() {
   const t = useT()
   const form = useForm<TryFormValues>({ resolver: zodResolver(tryFormSchema), defaultValues: TRY_DEFAULTS, mode: 'onTouched' })
-  const run = useTryRun()
+  // Chuyển động bật: lần tính có pha "đang tính" 3 giây (các bước ở cột kết quả). Tắt (giảm chuyển động, jsdom): kết quả về ngay
+  const run = useTryRun({ minMs: useRevealMotion() ? TRY_THINK_MS : 0 })
   const describe = useTryDescribe(form)
   const running = run.isPending
 

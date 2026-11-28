@@ -21,6 +21,35 @@ export const TRY_BUILD = {
   figureRollMs: 1100 + 5 * 60,
 } as const
 
+/**
+ * Pha "đang tính" trước khi ba thẻ dựng, chỉ khi chuyển động bật: lần tính giữ ít nhất `TRY_THINK_MS` (`useTryRun`), cột kết quả đi qua các
+ * bước của chính bộ tối ưu — đọc thùng xe và kiện, xếp phương án A, B, C, so sánh ba phương án. Bộ tối ưu thật xong sớm hơn nhiều (vài trăm
+ * mili giây với 100 kiện); pha này cho người xem thấy nó làm gì (chủ dự án yêu cầu 29/11/2026). Lỗi thì báo ngay, không chờ hết pha.
+ */
+export const TRY_THINK = { readMs: 450, planMs: 750, compareMs: 300 } as const
+
+/** Số phương án của một lần thử (A · B · C). */
+const PLANS = 3
+
+/** Độ dài cả pha "đang tính": đọc + ba phương án + so sánh = 3 giây. */
+export const TRY_THINK_MS = TRY_THINK.readMs + PLANS * TRY_THINK.planMs + TRY_THINK.compareMs
+
+/** Mốc bắt đầu của từng bước: 0 là đọc, 1–3 là phương án A, B, C, 4 là so sánh. */
+export const TRY_STEP_STARTS: readonly number[] = [
+  0,
+  ...Array.from({ length: PLANS }, (_, plan) => TRY_THINK.readMs + plan * TRY_THINK.planMs),
+  TRY_THINK.readMs + PLANS * TRY_THINK.planMs,
+]
+
+/** Bước đang làm sau `elapsedMs` mili giây; quá giờ mà bộ tối ưu chưa xong thì đứng ở bước cuối (so sánh). */
+export function tryStepAt(elapsedMs: number): number {
+  let step = 0
+  TRY_STEP_STARTS.forEach((start, index) => {
+    if (elapsedMs >= start) step = index
+  })
+  return step
+}
+
 /** Số hàng số tối đa của một thẻ: xếp được, lấp đầy, trọng tâm lệch, dỡ-xếp lại. */
 const ROWS = 4
 

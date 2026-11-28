@@ -124,6 +124,13 @@ export const landingTry = {
     source: 'Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính, một lần chạy cho cả ba phương án.',
     stale: 'Số trong form đã đổi sau lần tính này — bấm “Tính ba phương án” để tính lại.',
   },
+  /** Danh sách bước của pha "đang tính" (`TryResults`, `try-build.ts`). `{objective}` là mục tiêu của phương án (`runs.objectives`). */
+  running: {
+    label: 'Các bước của lần tính',
+    read: 'Đọc thùng xe và {total} kiện',
+    plan: 'Xếp phương án {label} — {objective}',
+    compare: 'So sánh ba phương án',
+  },
   announce: {
     running: 'Đang tính ba phương án.',
     done: 'Đã tính xong ba phương án cho {total} kiện.',

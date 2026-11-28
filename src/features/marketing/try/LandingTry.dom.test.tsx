@@ -1,14 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
 import { installFakeIntersectionObserver, type FakeIntersectionObserverControl } from '@/test/intersection-observer'
 import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import { RevealProvider } from '../reveal'
 import { LandingTry } from './LandingTry'
-import { TRY_BUILD, tryBuildTimeline } from './try-build'
+import { TRY_BUILD, TRY_STEP_STARTS, TRY_THINK_MS, tryBuildTimeline } from './try-build'
 
 /**
  * "Thử với hàng của bạn" (AGENTS mục 1): jsdom không có Web Worker nên bộ tối ưu mô phỏng chạy trên luồng gọi, kết quả về ngay. Form mở với
@@ -25,6 +25,7 @@ let media: MatchMediaControl | undefined
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   io?.restore()
   media?.restore()
   io = undefined
@@ -108,22 +109,101 @@ test('the visitor runs the optimiser in the browser and gets three plans side by
   expect(section.getByText(/Số trong form đã đổi sau lần tính này/)).toBeInTheDocument()
 })
 
+/**
+ * Chuyển động bật (cổng của trang đã mở), đồng hồ giả: pha "đang tính" 3 giây đi theo `advance`. Chỉ giả hẹn giờ và `Date` — bộ tối ưu mô
+ * phỏng đo thời gian chạy bằng `performance.now`, giả luôn nó thì vòng lặp có giới hạn thời gian không bao giờ dừng.
+ */
+function renderWithMotion() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
+  media = installMatchMedia({})
+  io = installFakeIntersectionObserver()
+  const section = renderTry('vi', { motion: true })
+  io.triggerAll()
+  const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+  return { section, advance }
+}
+
+/**
+ * Bấm "Tính ba phương án" bằng `fireEvent`: `userEvent` và `findBy…` của Testing Library chờ một `setTimeout(0)` mà chúng chỉ tự đẩy với
+ * đồng hồ giả của Jest — với đồng hồ giả của Vitest chúng treo. Validate của form là bất đồng bộ: `advance` đẩy tiếp.
+ */
+function run(section: Section) {
+  act(() => {
+    fireEvent.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  })
+}
+
+/** Trạng thái từng bước của danh sách "Các bước của lần tính", theo thứ tự. */
+function stepStates(section: Section): (string | null)[] {
+  return within(section.getByRole('list', { name: 'Các bước của lần tính' })).getAllByRole('listitem').map((item) => item.getAttribute('data-state'))
+}
+
+test('with motion on, the run takes three seconds and the results column walks through the optimiser steps before the plans appear', async () => {
+  const { section, advance } = renderWithMotion()
+
+  run(section)
+  await advance(50)
+
+  // Bước đầu: đọc thùng xe và kiện; chưa có số nào dù bộ tối ưu đã xong
+  const steps = within(section.getByRole('list', { name: 'Các bước của lần tính' })).getAllByRole('listitem')
+  expect(steps.map((item) => item.textContent?.replace(/:.*$/, ''))).toEqual([
+    'Đọc thùng xe và 100 kiện',
+    'Xếp phương án A — Tối đa thể tích',
+    'Xếp phương án B — Cân bằng tải trục',
+    'Xếp phương án C — Ít dỡ-xếp lại',
+    'So sánh ba phương án',
+  ])
+  expect(stepStates(section)).toEqual(['current', 'pending', 'pending', 'pending', 'pending'])
+  expect(section.getByText('Đang tính ba phương án.')).toBeInTheDocument()
+  expect(section.queryByRole('group', { name: 'Phương án A' })).not.toBeInTheDocument()
+
+  // Đang xếp phương án B: thẻ A đã xong, thẻ B có viền đang làm
+  await advance(TRY_STEP_STARTS[2]! - 50)
+  expect(stepStates(section)).toEqual(['done', 'done', 'current', 'pending', 'pending'])
+  const placeholders = [...section.getByText('Ba phương án của lần chạy').closest('[data-try-state]')!.querySelectorAll('[data-stage]')]
+  expect(placeholders.map((card) => card.getAttribute('data-stage'))).toEqual(['done', 'current', 'pending'])
+
+  // Bước cuối: so sánh
+  await advance(TRY_STEP_STARTS[4]! - TRY_STEP_STARTS[2]!)
+  expect(stepStates(section)).toEqual(['done', 'done', 'done', 'done', 'current'])
+  expect(section.queryByText(/^Đã tính xong/)).not.toBeInTheDocument()
+
+  // Hết 3 giây: ba phương án hiện, danh sách bước biến mất
+  await advance(TRY_THINK_MS - TRY_STEP_STARTS[4]! + 50)
+  expect(section.getByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  expect(section.getByRole('group', { name: 'Phương án A' })).toBeInTheDocument()
+  expect(section.queryByRole('list', { name: 'Các bước của lần tính' })).not.toBeInTheDocument()
+})
+
+test('pressing the run button again during the three seconds starts over from the first step', async () => {
+  const { section, advance } = renderWithMotion()
+
+  run(section)
+  await advance(TRY_STEP_STARTS[3]! + 50)
+  expect(stepStates(section)[3]).toBe('current')
+
+  run(section)
+  await advance(50)
+  expect(stepStates(section)).toEqual(['current', 'pending', 'pending', 'pending', 'pending'])
+  // Lần cũ bị huỷ: không báo lỗi, chỉ lần mới về sau 3 giây tính từ lần bấm sau
+  await advance(TRY_THINK_MS)
+  expect(section.getByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  expect(section.queryByRole('alert')).not.toBeInTheDocument()
+})
+
 /** Mốc rơi (ms) của từng mặt kiện trong hình của một thẻ, theo thứ tự vẽ. */
 function dropTimes(card: HTMLElement): number[] {
   return [...card.querySelectorAll<SVGPolygonElement>('polygon.try-drop')].map((face) => Number.parseInt(face.style.getPropertyValue('--drop-at'), 10))
 }
 
 test('with motion on, the three plans build up one after another: cartons drop in loading order, figures roll to the real number, "Tốt nhất" comes last', async () => {
-  media = installMatchMedia({})
-  io = installFakeIntersectionObserver()
-  const user = userEvent.setup()
-  const section = renderTry('vi', { motion: true })
-  io.triggerAll()
+  const { section, advance } = renderWithMotion()
 
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  run(section)
+  await advance(TRY_THINK_MS + 50)
 
-  // Số có đủ ngay khi bộ tối ưu xong: vùng status đọc "đã tính xong" không chờ nhịp dựng
-  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  // Số có đủ ngay khi thẻ hiện: vùng status đọc "đã tính xong" không chờ nhịp dựng
+  expect(section.getByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
   const cards = ['A', 'B', 'C'].map((label) => section.getByRole('group', { name: `Phương án ${label}` }))
   for (const [index, card] of cards.entries()) {
     const timeline = tryBuildTimeline(index, cards.length)

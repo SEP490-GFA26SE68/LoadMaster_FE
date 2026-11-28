@@ -32,7 +32,7 @@ export function RunStageList({ stage, className }: { stage: RunStage; className?
 export function StepList({ items, label, attribute, className }: {
   items: readonly StepItem[]
   label: string
-  attribute: 'data-run-stage' | 'data-server-step'
+  attribute: 'data-run-stage' | 'data-server-step' | 'data-try-step'
   className?: string
 }) {
   const t = useT()

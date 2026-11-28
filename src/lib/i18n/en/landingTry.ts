@@ -118,6 +118,12 @@ export const landingTry = {
     source: 'Figures worked out in your browser by the LoadMaster simulated optimizer, in one run for all three plans.',
     stale: 'The figures above changed after this run — press “Work out three plans” to run again.',
   },
+  running: {
+    label: 'Steps of this run',
+    read: 'Reading the truck body and {total} cartons',
+    plan: 'Loading plan {label} — {objective}',
+    compare: 'Comparing the three plans',
+  },
   announce: {
     running: 'Working out three plans.',
     done: 'Three plans ready for {total} cartons.',
