@@ -87,12 +87,12 @@ test('the driver departs, arrives at each stop before unloading by verification,
   await expect(db.confirmUnloadByQr('TRIP-010', 1, await tokenOf(db, 'TRIP-010', items(2)[0] ?? ''))).rejects.toMatchObject({ code: 'QR_WRONG_STOP', params: { stopNumber: 2 } })
   await unloadStop(db, 'TRIP-010', 1)
   await expect(db.reportDeliveryIssue('TRIP-010', { stopNumber: 1, kind: 'other', note: ' ' })).rejects.toMatchObject({ code: 'REASON_REQUIRED' })
-  // Khách từ chối một kiện đã dỡ: kiện ở lại xe, không còn tính là đã dỡ
+  // Sự cố chỉ ghi nhận: kiện đã dỡ vẫn giao cho bên nhận
   const refused = await db.reportDeliveryIssue('TRIP-010', { stopNumber: 1, packageInstanceId: first, kind: 'refused', note: 'Khách đổi đơn' })
-  expect(refused.delivery?.stops[0]?.unloadedIds.includes(first ?? '')).toBe(false)
+  expect(refused.delivery?.stops[0]?.unloadedIds.includes(first ?? '')).toBe(true)
   await db.completeStop('TRIP-010', 1)
   const statusOf = async (instanceId: string) => (await db.findPackageByQr(await tokenOf(db, 'TRIP-010', instanceId))).status
-  expect([await statusOf(first ?? ''), await statusOf(items(1)[1] ?? ''), await statusOf(items(2)[0] ?? '')]).toStrictEqual(['RETURNED', 'DELIVERED', 'IN_TRANSIT'])
+  expect([await statusOf(first ?? ''), await statusOf(items(1)[1] ?? ''), await statusOf(items(2)[0] ?? '')]).toStrictEqual(['DELIVERED', 'DELIVERED', 'IN_TRANSIT'])
   for (const stop of [2, 3]) {
     await unloadStop(db, 'TRIP-010', stop)
     await db.completeStop('TRIP-010', stop)

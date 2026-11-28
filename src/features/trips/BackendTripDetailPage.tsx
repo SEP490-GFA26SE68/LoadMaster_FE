@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
 import { tripLabelsPath } from '@/features/package-pool/backend/packages-list'
 import { BackendLoadPlansCard } from '@/features/optimization/BackendLoadPlansCard'
+import { BackendRoutePlansCard } from './BackendRoutePlansCard'
 import { PickupRequestsCard } from '@/features/pickups/PickupRequestsCard'
 import { serverTripPhase } from '@/features/pickups/pickup-stops'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
@@ -29,7 +30,7 @@ import { useBackendTripDetailQuery, useOptimizeBackendTripMutation } from './use
 
 /**
  * Chi tiết chuyến khi nhóm `trips` nối backend (bản của nhóm): thông tin vận hành, điểm giao kèm giờ đến dự kiến và mức hạn, tuyến
- * trên bản đồ, "Tối ưu tuyến" (`POST /api/trips/{id}/optimize-route`) và đưa yêu cầu giao vào chuyến Nháp. Mã trên URL là mã số của
+ * trên bản đồ, "Tối ưu tuyến" (`POST /api/trips/{id}/optimize-route` — ba phương án A · B · C, duyệt một) và đưa yêu cầu giao vào chuyến Nháp. Mã trên URL là mã số của
  * máy chủ; liên kết theo mã chuyến (Giám sát, nhật ký) được đổi sang mã số trước (`resolveBackendTripId`).
  */
 export function BackendTripDetailPage() {
@@ -214,6 +215,12 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
             stops={stops}
             routePlan={routePlanQuery.data ?? null}
             routePlanFailed={routePlanQuery.isError}
+          />
+
+          <BackendRoutePlansCard
+            tripId={tripId}
+            tripCode={trip.tripCode}
+            canApprove={canOptimize}
           />
 
           <BackendLoadPlansCard

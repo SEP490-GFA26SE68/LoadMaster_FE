@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   assignBackendRequirementToTrip,
   fetchBackendActiveRoutePlan,
+  fetchBackendRoutePlans,
   fetchTripById,
   resolveBackendTripId,
 } from './trips-api'
@@ -33,6 +34,15 @@ export function useBackendActiveRoutePlanQuery(tripId: string) {
     queryFn: () => fetchBackendActiveRoutePlan(tripId),
     enabled: tripId !== '',
     retry: false,
+  })
+}
+
+/** Mọi phương án tuyến của chuyến (`GET /api/trips/{id}/route-plans`). */
+export function useBackendRoutePlansQuery(tripId: string) {
+  return useQuery({
+    queryKey: ['trips', tripId, 'route-plans'],
+    queryFn: () => fetchBackendRoutePlans(tripId),
+    enabled: tripId !== '',
   })
 }
 

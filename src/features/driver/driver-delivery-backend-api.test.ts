@@ -50,7 +50,7 @@ async function rejection(promise: Promise<unknown>) {
   return error
 }
 
-test('khách từ chối: gửi sự cố của kiện theo mã kiện; lần đọc lại cho thấy kiện ở lại xe, không phải dỡ nữa', async () => {
+test('báo sự cố: gửi sự cố của kiện theo mã kiện; lần đọc lại vẫn còn phải dỡ', async () => {
   const backend = backendWith({ 'POST /api/driver/packages/11/issues': { body: envelope({ issueId: 5, packageId: 11, kind: 'REFUSED', unloaded: false }) } })
   const driver = createDriverBackend()
   await driver.fetchStopScreen('1')
@@ -62,8 +62,8 @@ test('khách từ chối: gửi sự cố của kiện theo mã kiện; lần đ
   const screen = await driver.fetchStopScreen('1')
   if (screen.kind !== 'stop') throw new Error('phải là điểm đang giao')
   const [refused] = screen.view.items
-  expect(refused).toMatchObject({ unloaded: false, returned: true, issue: { kind: 'refused', note: 'Khách không nhận' } })
-  expect(screen.view).toMatchObject({ total: 2, issueCount: 1, remaining: 1, verifiable: 1, pendingConfirms: 0 })
+  expect(refused).toMatchObject({ unloaded: false, returned: false, issue: { kind: 'refused', note: 'Khách không nhận' } })
+  expect(screen.view).toMatchObject({ total: 2, issueCount: 1, remaining: 2, verifiable: 2, pendingConfirms: 0 })
 })
 
 test('sự cố cho kiện không thuộc điểm đang giao: từ chối, không gọi máy chủ', async () => {

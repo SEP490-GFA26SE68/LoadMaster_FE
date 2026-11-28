@@ -8,7 +8,8 @@
  *   fetchTripRevisions
  * Nhóm `trips` nối backend còn có phần của nhóm ở `trips-backend-api.ts` (tái xuất ở đây): fetchTripsPage → GET /api/trips (phân trang),
  * createBackendTrip → POST /api/trips, fetchTripById → GET /api/trips/{id}, fetchBackendTripDetail → GET /api/trips/{id}/detail,
- * fetchBackendActiveRoutePlan → GET /api/trips/{id}/route-plans/active, optimizeBackendTrip → POST /api/trips/{id}/optimize-route,
+ * fetchBackendActiveRoutePlan → GET /api/trips/{id}/route-plans/active, fetchBackendRoutePlans → GET /api/trips/{id}/route-plans,
+ * optimizeBackendTrip → POST /api/trips/{id}/optimize-route, approveBackendRoutePlan → POST /api/route-plans/{id}/approve,
  * fetchTripVehicleConfig → GET /api/trips/{id}/vehicle-config, assignBackendRequirementToTrip → POST /api/trips/{id}/delivery-requirements/{rid},
  * fetchTripFormOptions (BE) → GET /api/vehicles · GET /api/vehicle-types · GET /api/trips/driver-options.
  * Dòng kiện gõ / nhập trong chuyến (savePackage, importPackages, deletePackage…): `trip-package-lines-api.ts`.
@@ -42,9 +43,11 @@ import { stopFields, type TripStopInput } from './trip-packages'
 import * as backend from './trips-backend-api'
 
 export {
+  approveBackendRoutePlan,
   assignBackendRequirementToTrip,
   createBackendTrip,
   fetchBackendActiveRoutePlan,
+  fetchBackendRoutePlans,
   fetchBackendTripDetail,
   fetchTripById,
   fetchTripsPage,
@@ -55,10 +58,13 @@ export {
 export type {
   BackendActiveRoutePlan,
   BackendRouteLeg,
+  BackendRoutePlanSummary,
   BackendTripDetail,
   BackendTripFrame,
   CreatedTrip,
   RouteOptimizationResult,
+  RouteOptimizationRun,
+  RoutePlanCandidate,
   TripDetailApiResponse,
   TripListPageResult,
   TripListParams,

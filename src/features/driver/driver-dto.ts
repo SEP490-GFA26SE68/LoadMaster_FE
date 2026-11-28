@@ -273,9 +273,8 @@ export function stopScreenOf(dto: CurrentStopDto, tripStopCount: number): Backen
   const pickupWaiting = pickupItems.filter((entry) => !entry.done).length
   const unloadedCount = progress.filter((entry) => entry.unloaded).length + pickupItems.length - pickupWaiting
   const issueCount = progress.filter((entry) => entry.issue !== undefined).length
-  // Kiện chưa dỡ mà đã báo sự cố không phải dỡ (máy chủ hoàn tất điểm thì kiện đó là hoàn trả)
-  const remaining = progress.filter((entry) => !entry.unloaded && entry.issue === undefined).length + pickupWaiting
-  const verifiable = progress.filter((entry) => !entry.unloaded && !entry.returned).length + pickupWaiting
+  const remaining = progress.filter((entry) => !entry.unloaded).length + pickupWaiting
+  const verifiable = progress.filter((entry) => !entry.unloaded).length + pickupWaiting
   const pendingConfirms = progress.filter((entry) => entry.unloaded && entry.verification?.manual?.status === 'MANUAL_PENDING').length
   return {
     stopId: String(dto.stopId),

@@ -258,12 +258,12 @@ test('a package follows its trip by written transitions: assigned, staged, loade
   await db.startDelivery(trip.id)
   expect((await db.getDeliveryRequirement('REQ-006')).status).toBe('IN_TRIP')
   expect(await statuses()).toStrictEqual([...all('IN_TRANSIT', 21), ['PK-0022', 'IMPORTED']])
-  // Tài xế đến điểm, dỡ tám kiện, khách từ chối kiện thứ chín; hoàn tất điểm mới chốt
-  await unloadStop(db, trip.id, 1, ['PKG-001-09'])
+  // Tài xế đến điểm, dỡ hết kiện, ghi sự cố kiện thứ chín; hoàn tất điểm mới chốt — kiện sự cố vẫn Đã giao
+  await unloadStop(db, trip.id, 1)
   await db.reportDeliveryIssue(trip.id, { stopNumber: 1, packageInstanceId: 'PKG-001-09', kind: 'refused', note: '' })
   expect(await statuses()).toStrictEqual([...all('IN_TRANSIT', 21), ['PK-0022', 'IMPORTED']])
   await db.completeStop(trip.id, 1)
-  expect(await statuses()).toStrictEqual([...all('DELIVERED', 20), ['PK-0021', 'RETURNED'], ['PK-0022', 'IMPORTED']])
+  expect(await statuses()).toStrictEqual([...all('DELIVERED', 21), ['PK-0022', 'IMPORTED']])
 
   // Lịch sử của kiện do kho ghi ở từng mốc (FE-3b-03): tạo → gán chuyến → soạn → xếp → vận chuyển → giao; kiện hỏng về kho kiện kèm cờ
   const steps = async (id: string) => (await db.getPackage(id)).history.map((entry) =>
@@ -272,11 +272,11 @@ test('a package follows its trip by written transitions: assigned, staged, loade
     'created:MANUAL', `IMPORTED>ASSIGNED@${trip.id}`, `ASSIGNED>STAGED@${trip.id}`, `STAGED>LOADED@${trip.id}`, `LOADED>IN_TRANSIT@${trip.id}`,
     `IN_TRANSIT>DELIVERED@${trip.id}`,
   ])
-  expect((await steps('PK-0021')).at(-1)).toBe(`IN_TRANSIT>RETURNED@${trip.id}`)
+  expect((await steps('PK-0021')).at(-1)).toBe(`IN_TRANSIT>DELIVERED@${trip.id}`)
   expect((await steps('PK-0022')).slice(-2)).toStrictEqual([`STAGED>IMPORTED@${trip.id}`, 'flagged:DAMAGED'])
   const history = (await db.getPackage('PK-0013')).history
   expect(history.map((entry) => entry.at)).toStrictEqual(history.map((entry) => entry.at).toSorted())
-  // Yêu cầu đã giao xong nhưng thiếu: một kiện hoàn trả, một kiện hỏng lúc xếp — hạn và ưu tiên không sửa được nữa
+  // Yêu cầu đã giao xong nhưng thiếu: một kiện hỏng lúc xếp — hạn và ưu tiên không sửa được nữa
   const done = await db.getDeliveryRequirement('REQ-006')
   const members = await Promise.all(done.packageIds.map((id) => db.getPackage(id)))
   expect([done.status, requirementStatus(done, members), isRequirementClosed(done, members)]).toStrictEqual(['IN_TRIP', 'PARTIAL', true])

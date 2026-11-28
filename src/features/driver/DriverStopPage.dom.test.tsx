@@ -101,7 +101,7 @@ test('the driver delivers a trip (FE-6-06): depart, arrive, unload by verificati
   expect(screen.getByRole('status')).toHaveTextContent(/^Đã đến điểm 1 lúc \d{2}:\d{2}\.$/)
   expect((await db.getTrip(tripId)).delivery?.stops[0]?.arrivedAt).toBeDefined()
   expect(complete).toBeDisabled()
-  expect(screen.getByText('Còn 1 kiện chưa dỡ hoặc chưa báo sự cố')).toBeInTheDocument()
+  expect(screen.getByText('Còn 1 kiện chưa dỡ')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Đối chiếu kiện dỡ' }))
   await typeCode('pkg-002-01')
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), WRITE)
@@ -135,24 +135,28 @@ test('the driver delivers a trip (FE-6-06): depart, arrive, unload by verificati
   await userEvent.type(dialog.getByRole('textbox', { name: 'Ghi chú' }), 'Khách đổi đơn')
   await userEvent.click(dialog.getByRole('button', { name: 'Ghi sự cố' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), WRITE)
-  expect(toast.warning).toHaveBeenCalledWith('Khách từ chối PKG-001-01', { description: 'Kiện ở lại xe và thành Hoàn trả khi hoàn tất điểm giao.' })
+  expect(toast.warning).toHaveBeenCalledWith('Đã ghi sự cố cho PKG-001-01', { description: 'Vẫn dỡ và giao cho bên nhận. Bên gửi và bên nhận tự bàn.' })
   const refused = container.querySelector('li[data-package-id="PKG-001-01"]') as HTMLElement
-  expect(refused).toHaveAttribute('data-state', 'returned')
+  expect(refused).toHaveAttribute('data-state', 'issue')
   expect(within(refused).getByText('Sự cố: Khách từ chối')).toBeInTheDocument()
-  expect(within(refused).getByText('Hoàn trả — kiện ở lại xe')).toBeInTheDocument()
+  expect(within(refused).queryByText('Hoàn trả — kiện ở lại xe')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toBeDisabled()
 
-  // Hộp hỏi lại nói bằng chữ kiện nào thành Hoàn trả, sự cố đã báo, và đây là điểm cuối
+  await userEvent.click(screen.getByRole('button', { name: 'Đối chiếu kiện dỡ' }))
+  await typeCode('pkg-001-01')
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), WRITE)
+  await waitFor(() => expect(refused).toHaveAttribute('data-state', 'unloaded'), WRITE)
+
   await completeStop('Hoàn tất điểm giao', (dialog) => {
-    expect(within(dialog).getByText('1 kiện chưa dỡ ở lại xe, được ghi Hoàn trả:')).toBeInTheDocument()
-    expect(dialog).toHaveTextContent('PKG-001-01 · Carton A')
-    expect(within(dialog).getByText('Đã báo sự cố cho 1 kiện ở điểm này.')).toBeInTheDocument()
+    expect(within(dialog).getByText('1 kiện đã dỡ được ghi Đã giao.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Đã ghi sự cố cho 1 kiện — vẫn giao cho bên nhận; bên gửi và bên nhận tự bàn.')).toBeInTheDocument()
     expect(within(dialog).getByText('Đây là điểm cuối: hoàn tất là giao xong chuyến.')).toBeInTheDocument()
-    expect(within(dialog).queryByText(/được ghi Đã giao/)).not.toBeInTheDocument()
+    expect(within(dialog).queryByText(/được ghi Hoàn trả/)).not.toBeInTheDocument()
   })
   expect(await screen.findByRole('heading', { level: 1, name: 'Tổng kết chuyến' }, WRITE)).toBeInTheDocument()
   expect(screen.getByText(`Đã giao xong chuyến ${tripId}`)).toBeInTheDocument()
   expect(screen.getByText('Số điểm giao').nextSibling).toHaveTextContent('3')
-  expect(screen.getByText('Kiện đã giao').nextSibling).toHaveTextContent('1')
+  expect(screen.getByText('Kiện đã giao').nextSibling).toHaveTextContent('2')
   const issues = within(screen.getByRole('region', { name: 'Sự cố' }))
   expect(issues.getByText('Khách từ chối')).toBeInTheDocument()
   expect(issues.getByText('PKG-001-01 · Điểm 3')).toBeInTheDocument()
@@ -165,8 +169,8 @@ test('the driver delivers a trip (FE-6-06): depart, arrive, unload by verificati
   expect([stored.phase, stored.delivery?.issues.map((issue) => [issue.kind, issue.packageInstanceId, issue.note, issue.reportedBy])]).toStrictEqual([
     'completed', [['refused', 'PKG-001-01', 'Khách đổi đơn', 'US-0004']],
   ])
-  // Điểm cuối xong: chuyến Đã giao; kiện khách từ chối thành Hoàn trả
-  expect([await poolStatus('PKG-002-01'), await poolStatus('PKG-001-01')]).toStrictEqual(['DELIVERED', 'RETURNED'])
+  // Điểm cuối xong: chuyến Đã giao; kiện có sự cố vẫn Đã giao
+  expect([await poolStatus('PKG-002-01'), await poolStatus('PKG-001-01')]).toStrictEqual(['DELIVERED', 'DELIVERED'])
 }, 40_000)
 
 test('verification at a stop (FE-6-03, FE-6-04): a package of another stop is explained; a manual confirmation blocks the stop until the dispatcher decides; a typed code unloads', async () => {
@@ -241,7 +245,7 @@ test('reopening a trip in delivery resumes at the first stop not completed', asy
   expect(within(container.querySelector('li[data-state="unloaded"]') as HTMLElement).getByText('Đã dỡ · quét QR')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toBeDisabled()
   expect(screen.getByText('Cần dỡ 50 kiện · Đã dỡ 25 · Sự cố 0')).toBeInTheDocument()
-  expect(screen.getByText('Còn 25 kiện chưa dỡ hoặc chưa báo sự cố')).toBeInTheDocument()
+  expect(screen.getByText('Còn 25 kiện chưa dỡ')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Về danh sách chuyến' })).toHaveAttribute('href', '/tai-xe')
 }, 15_000)
 

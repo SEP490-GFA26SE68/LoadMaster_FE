@@ -108,6 +108,8 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   DELIVERY_STOP_NOT_CURRENT: 'This stop is not next yet — complete the current stop first.',
   TRIP_NOT_ASSIGNED_TO_DRIVER: 'This trip is not assigned to you.',
   ROUTE_PLAN_NOT_FOUND: 'The trip has no route yet.',
+  ROUTE_PLAN_ALREADY_APPROVED: 'This route plan is already approved.',
+  ROUTE_PLAN_NOT_CANDIDATE: 'Only route plans A · B · C from an optimize run can be approved.',
   ROUTE_LEG_NOT_FOUND: 'The route leg was not found.',
   ROUTE_SUGGESTION_NOT_FOUND: 'The suggested route was not found.',
   INVALID_REROUTE_INDEX: 'The chosen alternative route is no longer valid.',
