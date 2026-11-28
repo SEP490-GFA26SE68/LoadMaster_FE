@@ -73,7 +73,8 @@ function NextStep() {
 
 /**
  * Cột kết quả: ba thẻ A · B · C cạnh nhau (dưới 640 px xếp chồng), một vùng `status` ẩn đọc "đang tính" / "đã tính xong", rồi các câu
- * nói số đến từ đâu và hàng nào bị bỏ vì sao. Trước lần chạy đầu và trong lúc tính: thẻ giữ chỗ (vạch `aria-hidden`) kèm một câu. Không
+ * nói số đến từ đâu và hàng nào bị bỏ vì sao. Trước lần chạy đầu và trong lúc tính: thẻ giữ chỗ (vạch `aria-hidden`; đang tính thì vạch có
+ * dải sáng chạy ngang) kèm một câu. Tính xong, ba thẻ "dựng" lại kết quả lần lượt A → B → C khi chuyển động bật (`try-build.ts`). Không
  * nhãn MOCK RESULT trên trang công khai — câu nguồn nói số do bộ tối ưu mô phỏng chạy trên trình duyệt tính. Cạnh tiêu đề là liên kết
  * sang trang phương án mẫu `/phuong-an-mau`.
  */
@@ -107,8 +108,11 @@ export function TryResults({ control, run }: { control: Control<TryFormValues>; 
       <p role="status" className="sr-only">{announcement}</p>
       <div className={cn('grid gap-3 sm:grid-cols-3', !outcome && 'max-sm:flex max-sm:flex-wrap max-sm:gap-x-5 max-sm:gap-y-2')}>
         {outcome
-          ? outcome.plans.map((plan) => <TryPlanCard key={plan.id} outcome={outcome} plan={plan} />)
-          : PLAN_OBJECTIVES.map((objective) => <TryPlanPlaceholder key={objective} objective={objective} rows={rows} />)}
+          ? outcome.plans.map((plan, index) => (
+              // Khoá theo lần chạy: mỗi lần tính xong là ba thẻ mới, nhịp dựng chạy lại từ đầu
+              <TryPlanCard key={`${run.submittedAt}-${plan.id}`} outcome={outcome} plan={plan} index={index} />
+            ))
+          : PLAN_OBJECTIVES.map((objective) => <TryPlanPlaceholder key={objective} objective={objective} rows={rows} running={run.isPending} />)}
       </div>
       {failed ? (
         <Banner tone="danger" role="alert" className="pointer-coarse:text-body-lg">

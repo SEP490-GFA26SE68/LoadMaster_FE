@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
+import { installFakeIntersectionObserver, type FakeIntersectionObserverControl } from '@/test/intersection-observer'
+import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
+import { RevealProvider } from '../reveal'
 import { LandingTry } from './LandingTry'
+import { TRY_BUILD, tryBuildTimeline } from './try-build'
 
 /**
  * "Thử với hàng của bạn" (AGENTS mục 1): jsdom không có Web Worker nên bộ tối ưu mô phỏng chạy trên luồng gọi, kết quả về ngay. Form mở với
@@ -16,20 +20,28 @@ window.matchMedia ??= (query: string) => ({
   addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
 })
 
+let io: FakeIntersectionObserverControl | undefined
+let media: MatchMediaControl | undefined
+
 afterEach(() => {
   cleanup()
+  io?.restore()
+  media?.restore()
+  io = undefined
+  media = undefined
   sessionStorage.clear()
   window.history.replaceState(null, '', '/')
 })
 
-function renderTry(lang: 'vi' | 'en' = 'vi') {
+/** `motion`: bọc trong `RevealProvider` như trang giới thiệu (cần IntersectionObserver giả) để thẻ phương án "dựng" lại kết quả. */
+function renderTry(lang: 'vi' | 'en' = 'vi', { motion = false }: { motion?: boolean } = {}) {
   if (lang === 'en') window.history.replaceState(null, '', '/?lang=en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <I18nProvider>
-          <LandingTry />
+          {motion ? <RevealProvider><LandingTry /></RevealProvider> : <LandingTry />}
         </I18nProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -94,6 +106,70 @@ test('the visitor runs the optimiser in the browser and gets three plans side by
   // Đổi số sau khi tính: kết quả cũ được nói rõ là cũ
   await retype(user, field(section, 'Thùng xe', 'Dài (cm)'), '600')
   expect(section.getByText(/Số trong form đã đổi sau lần tính này/)).toBeInTheDocument()
+})
+
+/** Mốc rơi (ms) của từng mặt kiện trong hình của một thẻ, theo thứ tự vẽ. */
+function dropTimes(card: HTMLElement): number[] {
+  return [...card.querySelectorAll<SVGPolygonElement>('polygon.try-drop')].map((face) => Number.parseInt(face.style.getPropertyValue('--drop-at'), 10))
+}
+
+test('with motion on, the three plans build up one after another: cartons drop in loading order, figures roll to the real number, "Tốt nhất" comes last', async () => {
+  media = installMatchMedia({})
+  io = installFakeIntersectionObserver()
+  const user = userEvent.setup()
+  const section = renderTry('vi', { motion: true })
+  io.triggerAll()
+
+  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+
+  // Số có đủ ngay khi bộ tối ưu xong: vùng status đọc "đã tính xong" không chờ nhịp dựng
+  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  const cards = ['A', 'B', 'C'].map((label) => section.getByRole('group', { name: `Phương án ${label}` }))
+  for (const [index, card] of cards.entries()) {
+    const timeline = tryBuildTimeline(index, cards.length)
+    // 100 kiện, ba mặt mỗi kiện; vỏ thùng không rơi. Thẻ sau bắt đầu trễ hơn thẻ trước, kiện cuối rơi sau kiện đầu đúng một quãng
+    const drops = dropTimes(card)
+    expect(drops).toHaveLength(300)
+    expect(Math.min(...drops)).toBe(timeline.startMs)
+    expect(Math.max(...drops)).toBe(timeline.startMs + TRY_BUILD.fillMs)
+    expect(card.querySelectorAll('polygon:not(.try-drop)').length).toBeGreaterThan(0)
+    // Hình vẫn có tên truy cập với số cuối
+    expect(within(card).getByRole('img', { name: /: 100 \/ 100 kiện đã xếp$/ })).toBeInTheDocument()
+    // Số lăn: trình đọc màn hình chỉ nhận số cuối, dải số lăn ẩn khỏi cây truy cập
+    const placed = within(card).getByText('100 / 100')
+    expect(placed).toHaveClass('sr-only')
+    expect(placed.nextElementSibling).toHaveAttribute('aria-hidden', 'true')
+    // Vạch mảnh dưới hình chạy theo quãng kiện rơi
+    const bar = card.querySelector<HTMLElement>('.try-build-bar')
+    expect(bar).toHaveAttribute('aria-hidden', 'true')
+    expect(bar?.style.getPropertyValue('--build-at')).toBe(`${timeline.startMs}ms`)
+  }
+  // Thẻ B dựng sau thẻ A, thẻ C sau thẻ B
+  expect(Math.min(...dropTimes(cards[1]!))).toBeGreaterThan(Math.min(...dropTimes(cards[0]!)))
+  expect(Math.min(...dropTimes(cards[2]!))).toBeGreaterThan(Math.min(...dropTimes(cards[1]!)))
+  // "Tốt nhất" bật lên cùng lúc ở mọi thẻ, sau khi số của thẻ cuối đã lăn xong
+  const bests = section.getAllByText('Tốt nhất')
+  expect(bests.length).toBeGreaterThan(0)
+  const bestAt = tryBuildTimeline(2, 3).bestAt
+  expect(bestAt).toBeGreaterThan(tryBuildTimeline(2, 3).figureAt(3))
+  for (const best of bests) {
+    expect(best).toHaveClass('try-pop')
+    expect(best.style.getPropertyValue('--pop-at')).toBe(`${bestAt}ms`)
+  }
+})
+
+test('when the visitor asks for reduced motion the plans appear finished at once: nothing drops, rolls or pops', async () => {
+  media = installMatchMedia({ '(prefers-reduced-motion: reduce)': true })
+  io = installFakeIntersectionObserver()
+  const user = userEvent.setup()
+  const section = renderTry('vi', { motion: true })
+
+  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+
+  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  const card = section.getByRole('group', { name: 'Phương án A' })
+  expect(card.querySelectorAll('.try-drop, .try-build-bar, .try-pop, .reveal-odo')).toHaveLength(0)
+  expect(within(card).getByText('100 / 100')).not.toHaveClass('sr-only')
 })
 
 /** Bỏ loại kiện 2: còn 80 thùng 60 × 40 × 40 cm, 15 kg, một điểm giao. */

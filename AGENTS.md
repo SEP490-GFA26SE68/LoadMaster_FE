@@ -206,7 +206,12 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   dưới kết quả nói vậy), số kiện dỡ-xếp lại **chỉ khi** hàng có từ hai điểm giao (một điểm thì luôn 0 — bỏ hàng, kèm câu), kiện chưa xếp theo
   loại kèm lý do (`viewer.unplacedReasons`; riêng `DOOR_TOO_SMALL` là "Cao hoặc rộng hơn lòng thùng" — cửa của bản thử bằng lòng thùng,
   nên không nói "lọt cửa"); hai mục tiêu chọn trùng một cách xếp thì thẻ ghi "Giống hệt phương án …" (`try-outcome.ts`).
-  "Tốt nhất" trung tính như màn So sánh. Không nhãn MOCK RESULT: câu nguồn nói số do bộ tối ưu mô phỏng chạy trên trình duyệt tính. Form đổi
+  "Tốt nhất" trung tính như màn So sánh. **Nhịp dựng** (`try/try-build.ts`, `try/try.css`; chỉ khi chuyển động của trang bật,
+  `useRevealMotion`): đang tính thì hình và vạch của thẻ giữ chỗ có dải sáng (`Skeleton`); tính xong, số có đủ ngay (vùng `status` đọc "đã
+  tính xong" không chờ) và ba thẻ **phát lại chỗ xếp thật** lần lượt A → B → C, so le 350 ms — kiện rơi vào chỗ theo thứ tự xếp (vách trước →
+  cửa sau, sàn → nóc: `loadingRanks`, qua `build` của `PlanThumbnail`) trong 1 giây, vạch mảnh dưới hình chạy theo, số lăn tới số thật
+  (`Odometer`: trình đọc màn hình chỉ nhận số cuối), nhãn "Tốt nhất" bật lên cùng lúc khi số của thẻ cuối lăn xong (~2,7 giây cả lượt, dưới
+  5 giây của WCAG 2.2.2). Không có độ trễ giả: bộ tối ưu không chờ, chỉ hình dựng lại. Giảm chuyển động, jsdom: thẻ là hình cuối ngay. Không nhãn MOCK RESULT: câu nguồn nói số do bộ tối ưu mô phỏng chạy trên trình duyệt tính. Form đổi
   sau lần tính thì có câu báo kết quả cũ. Dưới kết quả: "Đăng ký trải nghiệm" khi khách tự đăng ký được, không thì "Nhận tư vấn"; cạnh tiêu
   đề kết quả là liên kết "Xem phương án mẫu ở dạng 3D" (`/phuong-an-mau`). Từ 1.280 px
   form trái, kết quả phải (ba thẻ cạnh nhau từ 640 px); `e2e/landing-try.spec.ts` đo cột kết quả gọn trong một màn hình ở 1.440 × 900 và
@@ -1487,6 +1492,7 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Xoay camera một vòng (Planner) | 9 s, tốc độ đều | — |
 | Một bước phát lại xếp hàng | 400–700ms | decelerate |
 | Nhịp sáng khi chọn kiện (viền 3D) | 480ms, một lần | nở rồi về |
+| Dựng phương án của bản thử (một thẻ: kiện rơi 1 s + 300 ms; ba thẻ so le 350 ms) | ~2,7 s cả lượt | decelerate |
 
 Ở Planner, **khoảng chờ giữa hai bước** đi theo thời gian thật ước tính ÷ hệ số (mục 7 "Operations"), không theo bảng này; hình của mỗi
 bước (kiện rơi vào chỗ 500 ms, kiện rời thùng 520 ms) vẫn trong 400–700 ms và không đổi theo hệ số.
