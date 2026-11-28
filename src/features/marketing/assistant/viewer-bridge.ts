@@ -21,6 +21,8 @@ export type ViewerContext = {
 
 export type ViewerHandle = ViewerContext & {
   readonly mode: 'view' | 'edit'
+  /** Còn bản chỉnh chưa Duyệt — kể cả khi đã bấm "Xem": chế độ về Xem nhưng bản chỉnh (chưa lưu) vẫn giữ trong Planner. */
+  readonly hasEdits: boolean
   /** Số bước xếp của phương án — `setStep` nhận 0…`totalSteps`. */
   readonly totalSteps: number
   /** Mã kiện → mã placement trên khung 3D; `null` khi phương án không có (hay có nhiều hơn một) kiện mang mã đó. */
@@ -56,9 +58,12 @@ export function viewerContext(): ViewerContext | null {
   return { tripCode, loadPlanId, selectedPackageCode }
 }
 
-/** Planner đang mở và đang Chỉnh sửa: Lumo không tự rời màn này để mở màn khác (`pageToOpen`). */
+/**
+ * Planner đang mở và đang Chỉnh sửa **hoặc** còn bản chỉnh chưa Duyệt (đã bấm "Xem" nhưng chưa Duyệt hay bỏ): Lumo không tự rời màn này để mở
+ * màn khác (`pageToOpen`) — rời là mất bản chỉnh mà không hỏi. Chỉ chặn việc rời màn; lệnh giao diện (`dispatchUiActions`) vẫn chỉ phụ thuộc chế độ.
+ */
 export function viewerEditing(): boolean {
-  return current?.mode === 'edit'
+  return current?.mode === 'edit' || current?.hasEdits === true
 }
 
 const isPreset = (value: unknown): value is CameraPreset => typeof value === 'string' && (CAMERA_PRESETS as readonly string[]).includes(value)

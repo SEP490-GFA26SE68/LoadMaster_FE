@@ -30,7 +30,7 @@ test('the Planner does not register with the assistant while the group is off', 
   renderHook(() => {
     const state = useLoadPlanViewer(MODEL)
     const operations = useOperations(state)
-    usePlannerAssistant({ tripCode: 'TRIP-0007', planId: '41', state, operations, editing: false, onOpenPackages: () => {} })
+    usePlannerAssistant({ tripCode: 'TRIP-0007', planId: '41', state, operations, editing: false, hasEdits: false, onOpenPackages: () => {} })
   })
   expect(viewerContext()).toBeNull()
 })

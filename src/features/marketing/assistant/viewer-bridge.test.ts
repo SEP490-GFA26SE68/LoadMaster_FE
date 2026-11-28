@@ -8,6 +8,7 @@ function handle(over: Partial<ViewerHandle> = {}): ViewerHandle {
     loadPlanId: 41,
     selectedPackageCode: null,
     mode: 'view',
+    hasEdits: false,
     totalSteps: 12,
     placementIdOf: (code) => (code === 'PK-7' ? 'pl-7' : null),
     select: vi.fn(),
@@ -40,6 +41,23 @@ describe('viewer-bridge', () => {
     expect(viewerEditing()).toBe(true)
     unregisterViewer()
     expect(viewerEditing()).toBe(false)
+  })
+
+  // Nhấn "Xem" khi đang Chỉnh sửa thì chế độ về Xem nhưng bản chỉnh chưa Duyệt vẫn còn: rời màn lúc đó là mất bản chỉnh
+  it('bản chỉnh chưa Duyệt cũng là đang chỉnh sửa, dù chế độ là Xem', () => {
+    registerViewer(handle({ mode: 'view', hasEdits: true }))
+    expect(viewerEditing()).toBe(true)
+    registerViewer(handle({ mode: 'edit', hasEdits: true }))
+    expect(viewerEditing()).toBe(true)
+    registerViewer(handle({ mode: 'view', hasEdits: false }))
+    expect(viewerEditing()).toBe(false)
+  })
+
+  it('lệnh giao diện chỉ phụ thuộc chế độ: có bản chỉnh chưa Duyệt mà đang Xem thì vẫn chạy', () => {
+    const viewer = handle({ mode: 'view', hasEdits: true })
+    registerViewer(viewer)
+    expect(dispatchUiActions([{ type: 'setColorMode', mode: 'khoi-luong' }])).toBe(1)
+    expect(viewer.setColorMode).toHaveBeenCalledWith('khoi-luong')
   })
 
   it('chọn kiện theo mã in trên nhãn', () => {

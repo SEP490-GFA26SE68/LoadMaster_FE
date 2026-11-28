@@ -8,7 +8,7 @@ type Input = Parameters<typeof pageToOpen>[0]
  * đang ở màn lúc hỏi, khung chat còn dựng và còn mở, Planner không đang Chỉnh sửa, và chưa ở màn đó. Một chốt trượt thì không mở gì (liên
  * kết dưới câu trả lời vẫn còn).
  */
-const BASE: Input = { navigate: { label: 'Chuyến hàng', to: '/chuyen' }, canOpen: () => true, askedAt: '/giam-sat', here: '/giam-sat', panelOpen: true, editing: false }
+const BASE: Input = { navigate: { label: 'Chuyến hàng', to: '/chuyen' }, canOpen: () => true, leavesApp: () => false, askedAt: '/giam-sat', here: '/giam-sat', hereSearch: '', panelOpen: true, editing: false }
 
 test.each<[string, Partial<Input>, string | null]>([
   ['mở màn được bảo mở', {}, '/chuyen'],
@@ -19,9 +19,15 @@ test.each<[string, Partial<Input>, string | null]>([
   ['khung chat đã bị gỡ', { here: null }, null],
   ['khung chat đã đóng', { panelOpen: false }, null],
   ['Planner đang Chỉnh sửa', { editing: true }, null],
+  // Trang công khai là bề mặt khác của trợ lý: sang đó là mất cuộc trò chuyện (`assistantSession.bind`), nên không tự mở — liên kết vẫn còn
+  ['đích rời khung ứng dụng (trang công khai)', { leavesApp: () => true }, null],
   ['đường dẫn ngoài app', { navigate: { label: 'x', to: 'https://evil.vn' } }, null],
   ['không có nhãn', { navigate: { label: '  ', to: '/chuyen' } }, null],
   ['đích có query thì không phải màn đang đứng', { askedAt: '/chuyen', here: '/chuyen', navigate: { label: 'Chuyến', to: '/chuyen?trang=2' } }, '/chuyen?trang=2'],
+  // `/kho?chuyen=42` (phiên đang tải) không phải `/kho` (danh sách chuyến): đích trơn chỉ là "đang ở đó" khi màn bây giờ không có query
+  ['màn bây giờ có query: đích trơn là màn khác', { askedAt: '/kho', here: '/kho', hereSearch: '?chuyen=42', navigate: { label: 'Kho', to: '/kho' } }, '/kho'],
+  ['màn bây giờ có query: đúng đích đó thì đang ở đó', { askedAt: '/kho', here: '/kho', hereSearch: '?chuyen=42', navigate: { label: 'Chuyến 42', to: '/kho?chuyen=42' } }, null],
+  ['màn bây giờ có query: chỉ so đường dẫn với màn lúc hỏi', { askedAt: '/kho', here: '/giam-sat', hereSearch: '?chuyen=42', navigate: { label: 'Kho', to: '/kho' } }, null],
 ])('%s', (_name, patch, expected) => {
   expect(pageToOpen({ ...BASE, ...patch })).toBe(expected)
 })

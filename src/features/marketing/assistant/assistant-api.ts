@@ -94,14 +94,25 @@ function uiActionOf(dto: NonNullable<AssistantReplyDto['uiActions']>[number]): U
   return Object.fromEntries(Object.entries(dto).filter(([, value]) => value !== null && value !== undefined)) as UiAction
 }
 
+/**
+ * Liên kết dưới câu trả lời, có màn Lumo được bảo mở (`navigate`) đứng đầu nếu máy chủ chưa đưa nó vào (so theo đường dẫn). Máy chủ có thể
+ * đã đưa đủ ba liên kết khác mà vẫn có `navigate`; màn tự mở bị chốt chặn (đang Chỉnh sửa, hộp thoại che, rời ứng dụng…) thì liên kết là lối
+ * mở duy nhất. Trần ba liên kết do `openableLinks` giữ lúc vẽ, nên liên kết thừa ở cuối rơi ra, không phải liên kết của màn được bảo mở.
+ */
+function linksOf(dto: AssistantReplyDto, navigate: AssistantLink | null): AssistantLink[] {
+  const links = (dto.links ?? []).map(({ label, to }) => ({ label, to }))
+  return navigate === null || links.some(({ to }) => to === navigate.to) ? links : [navigate, ...links]
+}
+
 function replyOf(dto: AssistantReplyDto): AssistantReply {
+  const navigate = dto.navigate ? { label: dto.navigate.label, to: dto.navigate.to } : null
   return {
     kind: 'text',
     conversationId: dto.conversationId,
     text: dto.reply,
     uiActions: (dto.uiActions ?? []).map(uiActionOf),
-    links: (dto.links ?? []).map(({ label, to }) => ({ label, to })),
-    navigate: dto.navigate ? { label: dto.navigate.label, to: dto.navigate.to } : null,
+    links: linksOf(dto, navigate),
+    navigate,
     handoff: { offered: dto.handoff?.offered === true, ticketCode: dto.handoff?.ticketCode ?? null },
   }
 }

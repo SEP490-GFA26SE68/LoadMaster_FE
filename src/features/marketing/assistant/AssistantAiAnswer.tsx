@@ -32,18 +32,23 @@ function Block({ block }: { block: AnswerBlock }) {
 /**
  * Liên kết máy chủ gợi ý dưới một câu trả lời (của mô hình hay bản tin): chỉ giữ đường dẫn trong app mà người xem mở được (bảng route thật
  * và quyền của vai trò — `openableLinks`, `canOpenRoute`); không còn liên kết nào thì không vẽ gì. Liên kết tới đúng màn đang mở (`to` bằng
- * đường dẫn bây giờ) không phải liên kết — bấm vào cũng không đi đâu — mà là dòng chữ "Bạn đang ở màn …" mang `aria-current="page"`.
- * Liên kết có query hay neo (`?`, `#`) không bao giờ bằng đường dẫn nên luôn là liên kết thường. Câu trả lời của mô hình và bản tin dùng chung.
+ * đường dẫn cộng query bây giờ) không phải liên kết — bấm vào cũng không đi đâu — mà là dòng chữ "Bạn đang ở màn …" mang `aria-current="page"`.
+ * So cả query: ở `/kho?chuyen=42` (phiên đang tải) liên kết `/kho` (danh sách chuyến) là màn khác nên vẫn là liên kết. Liên kết có neo (`#`)
+ * không bao giờ bằng nên luôn là liên kết thường. Câu trả lời của mô hình và bản tin dùng chung.
+ *
+ * Khung trò chuyện là `role="log"` (`aria-live="polite"`) nên mỗi lần đổi màn, chip ↔ dòng "Bạn đang ở màn …" của mọi câu trả lời cũ sẽ được đọc
+ * lên. `isLast`: chỉ câu trả lời cuối được đọc; nhóm liên kết của câu cũ là `aria-live="off"`.
  */
-export function AnswerLinks({ links, onNavigate }: { links: readonly AssistantLink[]; onNavigate?: () => void }) {
+export function AnswerLinks({ links, isLast, onNavigate }: { links: readonly AssistantLink[]; isLast: boolean; onNavigate?: () => void }) {
   const t = useT()
   const role = useAuthSafe()?.user?.role
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const here = pathname + search
   const openable = openableLinks(links, (to) => canOpenRoute(to, (permission) => can(role, permission)))
   if (openable.length === 0) return null
   return (
-    <div role="group" aria-label={t('assistant.ai.links')} className="flex flex-wrap gap-2 pt-1">
-      {openable.map((link) => link.to === pathname ? (
+    <div role="group" aria-label={t('assistant.ai.links')} aria-live={isLast ? undefined : 'off'} className="flex flex-wrap gap-2 pt-1">
+      {openable.map((link) => link.to === here ? (
         <span key={link.to} aria-current="page" className={HERE}>
           <MapPin aria-hidden />
           {t('assistant.ai.linkHere', { label: link.label })}
@@ -80,7 +85,7 @@ export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate }: {
     <div className="flex flex-col gap-2">
       {answerBlocks(entry.text).map((block, index) => <Block key={index} block={block} />)}
       {ticketCode !== null ? <p className="m-0 font-medium">{t('assistant.ai.ticket', { code: ticketCode })}</p> : null}
-      <AnswerLinks links={entry.links} onNavigate={onNavigate} />
+      <AnswerLinks links={entry.links} isLast={isLast} onNavigate={onNavigate} />
       {offered && ticketCode === null && isLast ? (
         <div role="group" aria-label={t('assistant.ai.handoffQuestion')} className="flex flex-wrap gap-2 pt-1">
           <Button type="button" variant="secondary" size="sm" disabled={pending} className={ACTION} onClick={() => onAsk(t('assistant.ai.handoffYesMessage'))}>

@@ -308,15 +308,18 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   Câu trả lời của mô hình vẽ bằng phần tử thường (`assistant-text.ts`: đoạn, gạch đầu dòng, bước — bỏ dấu Markdown, không bao giờ đưa HTML vào
   trang); liên kết máy chủ gợi ý chỉ giữ đường dẫn trong app mà người xem mở được (`openableLinks` + `canOpenRoute` của `app/route-access.ts`,
   tối đa ba). **Lumo tự mở màn** (chỉ khi người dùng vừa bảo mở — "mở trang đội xe giúp tôi"; không bao giờ tự mở khung chat hay tự đưa người dùng đi nơi họ không
-  nhờ): câu trả lời mang thêm `navigate` (một liên kết, cùng đích với liên kết dưới câu trả lời — liên kết đó luôn còn) và màn mở **đúng một lần**, lúc câu trả lời vừa về (`useAskAssistantMutation` gọi `onNavigate`; mở lại khung chat hay dựng lại lịch sử không mở lại), qua `pageToOpen`
+  nhờ): câu trả lời mang thêm `navigate` (một liên kết, cùng đích với liên kết dưới câu trả lời — liên kết đó vẫn còn, là liên kết hoặc là dòng "Bạn đang ở màn …"; máy chủ chưa đưa nó vào danh sách thì `replyOf` thêm vào đầu, để màn bị chốt chặn vẫn có đường mở bằng tay, vẫn tối đa ba liên kết) và màn mở **đúng một lần**, lúc câu trả lời vừa về (`useAskAssistantMutation` gọi `onNavigate`; mở lại khung chat hay dựng lại lịch sử không mở lại), qua `pageToOpen`
   (`assistant-navigate.ts`, thuần). Chỉ mở khi mọi chốt cùng qua: đường dẫn trong app mà vai trò mở được (`openableLinks` + `canOpenRoute`); người dùng vẫn
-  ở màn lúc hỏi (`askedAt`; đã đi sang màn khác trong lúc chờ thì không kéo về); khung chat còn dựng và còn mở; Planner không đang Chỉnh sửa
-  (`viewerEditing`); chưa ở đúng màn đó. Một chốt không qua thì không mở gì và không toast — liên kết dưới câu trả lời là đường mở bằng tay. Mở thì
+  ở màn lúc hỏi (`askedAt`; đã đi sang màn khác trong lúc chờ thì không kéo về); khung chat còn dựng, còn mở và không bị hộp thoại modal khác che (người dùng vừa bấm một liên kết của thanh điều hướng trên trang có dữ liệu chưa lưu và hộp "Rời trang" đang hỏi:
+  Radix đặt `pointer-events: none` lên khung — `panelCovered` của `useAssistantChat`; không dùng `aria-hidden` vì khung có vùng `aria-live` nên Radix không ẩn nó); Planner không đang Chỉnh sửa và không còn bản chỉnh chưa Duyệt
+  (`viewerEditing`: `ViewerHandle.mode` là Chỉnh sửa **hoặc** `hasEdits` — bấm "Xem" xong bản chỉnh vẫn còn, rời màn là mất mà không hỏi); đích không rời khung ứng dụng (`leavesApp` = `isPublicRoute` của `app/route-access.ts`: route
+  ngoài `RequireAuth` của bảng route, ví dụ Bảng giá — nút trợ lý ở đó là nút công khai, bề mặt khác, `assistantSession.bind` sẽ đóng cuộc trò chuyện vừa có câu trả lời; liên kết vẫn còn để bấm tay); chưa ở đúng màn đó (so đường dẫn **và query**:
+  `/kho?chuyen=42` — phiên đang tải — không phải `/kho`; còn "vẫn ở màn lúc hỏi" chỉ so đường dẫn). Một chốt không qua thì không mở gì và không toast — liên kết dưới câu trả lời là đường mở bằng tay. Mở thì
   `navigate(to)`: trang đang có dữ liệu chưa lưu vẫn hiện hộp "Rời trang" của nó (`useBlocker`); khung chat từ 768 px vẫn mở, dưới 768 px (tờ phủ cả
   màn) đóng trước, không trả focus về nút mở. **Liên kết tới màn đang mở** (`AnswerLinks`, dùng chung cho câu trả lời và bản tin "Tóm tắt hôm nay"):
-  so `link.to` với `useLocation().pathname`; bằng nhau thì không vẽ chip bấm — bấm cũng không đi đâu — mà vẽ dòng chữ "Bạn đang ở màn {label}"
+  so `link.to` với đường dẫn **cộng query** của `useLocation()` (`pathname + search`); bằng nhau thì không vẽ chip bấm — bấm cũng không đi đâu — mà vẽ dòng chữ "Bạn đang ở màn {label}"
   (`assistant.ai.linkHere`, biểu tượng `MapPin` `aria-hidden`, `aria-current="page"`, cùng chiều cao chip, không viền / bóng), và quay lại thành liên kết khi người dùng đi
-  màn khác; liên kết có `?` hay `#` luôn là liên kết thường. Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
+  màn khác; liên kết có `#` luôn là liên kết thường, liên kết có `?` chỉ là dòng chữ khi đúng bằng cả đường dẫn lẫn query hiện tại (ở `/kho?chuyen=42` thì liên kết `/kho` vẫn là liên kết thường). Chip ↔ dòng chữ đổi chỗ trong `role="log"`: chỉ câu trả lời cuối được đọc lên (`isLast`; nhóm liên kết của câu cũ `aria-live="off"`). Bấm liên kết khi khung còn mở thì focus chuyển vào vùng trò chuyện (chip bị bấm biến mất; `AssistantLog.navigated`) để Esc vẫn đóng khung; dưới 768 px khung đóng nên trang đích tự đặt focus. Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
   lượt trả lời, máy chủ tạo yêu cầu hỗ trợ và màn nêu mã; lối "Hỏi đội LoadMaster" sang form liên hệ chỉ có ở trang công khai. Lớp mạng
   → `useAskAssistantMutation`. **Trong ứng dụng** (`AppAssistant`): nút "Trợ lý AI" 36 px trên **thanh điều hướng**, ngay sau Tìm
   nhanh (ảnh Lumo `wink` trong vòng gradient, tên ở `aria-label` / `title`) — không nổi đè lên bảng như nút góc dưới phải —, **chỉ khi nhóm
@@ -1450,7 +1453,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   thanh trên 56 px; chế độ Chỉnh sửa ẩn hàng đó nên không có nút. Khung chat đứng trên hàng nút, từ 1.280 px bên trái cột nổi (thẻ kiện
   đang chọn không bị che). `usePlannerAssistant` đăng ký Planner sau mỗi lần vẽ: chọn kiện theo mã in trên nhãn (tên của placement, chỉ khi
   phương án có đúng một kiện mang mã đó), góc nhìn, bước xếp (đưa mô phỏng về Xếp hàng), chế độ màu; `openTab` mở tab Danh sách của hộp
-  thông tin và cuộn tới khối chưa xếp / đã ghim / đã xếp (`leftTab` → `section` của `PackageListPanel`).
+  thông tin và cuộn tới khối chưa xếp / đã ghim / đã xếp (`leftTab` → `section` của `PackageListPanel`). Planner còn bản chỉnh chưa Duyệt (`editApproval.hasEdits` → `ViewerHandle.hasEdits`, kể cả sau khi bấm "Xem": chế độ về Xem nhưng bản chỉnh vẫn giữ) thì Lumo không tự rời màn để mở màn khác (`viewerEditing` ở mục 1 "Trợ lý"); lệnh giao diện vẫn chỉ phụ thuộc chế độ nên chạy bình thường ở chế độ Xem.
 - **Kiện ghim ở Planner** (FE-BL-02). Phương án có kiện ghim thì hàng dưới phải khung 3D có `PinnedRerun` — nhãn "N kiện đã ghim" (biểu tượng
   ghim + chữ) và nút phụ "Chạy lại giữ ghim", bên trái thẻ xe / "Chi tiết" (từ 768 px, dưới 1.280 px chỉ biểu tượng; chọn chỗ này vì thanh trên không còn chỗ và
   cột nổi bên phải che mọi thứ đặt chồng lên trên nó). Cần quyền `optimization.run` và chuyến Đã lập kế hoạch.

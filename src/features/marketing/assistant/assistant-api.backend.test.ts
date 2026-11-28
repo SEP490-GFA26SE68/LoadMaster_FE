@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { envelope, stubBackend, type FakeCall } from '@/test/fake-backend'
 import { askAssistant, type AssistantAskContext } from './assistant-api'
+import { openableLinks } from './assistant-links'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['assistant']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -177,4 +178,29 @@ test('a screen the user asked to open comes back as navigate; an older server wi
 
   stubBackend({ 'POST /api/assistant/messages': { body: envelope({ conversationId: 'c-6', reply: 'Chào bạn.', handoff: null }) } })
   await expect(askAssistant({ question: 'Lumo trả lời được những gì?' }, APP)).resolves.toMatchObject({ navigate: null })
+})
+
+/**
+ * Màn Lumo được bảo mở (`navigate`) luôn nằm trong danh sách liên kết, đứng đầu — kể cả khi máy chủ đã đưa đủ ba liên kết khác: màn tự mở bị
+ * chốt chặn (đang Chỉnh sửa, hộp thoại che…) thì liên kết là lối mở duy nhất, không thể không có. Trần ba liên kết do `openableLinks` giữ lúc vẽ.
+ */
+test('the screen to open is prepended to the links when the server left it out, so a full list still has a way to open it by hand', async () => {
+  const fleet = { label: 'Đội xe', to: '/doi-xe' }
+  const others = [{ label: 'Chuyến hàng', to: '/chuyen' }, { label: 'Giám sát', to: '/giam-sat' }, { label: 'Hồ sơ', to: '/ho-so' }]
+  stubBackend({ 'POST /api/assistant/messages': { body: reply('c-7', { links: others, navigate: fleet }) } })
+
+  const answer = await askAssistant({ question: 'Mở trang đội xe giúp tôi' }, APP)
+
+  expect(answer).toMatchObject({ navigate: fleet, links: [fleet, ...others] })
+  expect(openableLinks(answer.kind === 'text' ? answer.links : [], () => true)).toStrictEqual([fleet, others[0], others[1]])
+})
+
+test('a screen to open that is already among the links is not repeated, and no links at all still leaves the screen to open as the only link', async () => {
+  const fleet = { label: 'Đội xe', to: '/doi-xe' }
+  const trips = { label: 'Chuyến hàng', to: '/chuyen' }
+  stubBackend({ 'POST /api/assistant/messages': { body: reply('c-8', { links: [trips, fleet], navigate: { label: 'Xe', to: '/doi-xe' } }) } })
+  await expect(askAssistant({ question: 'Mở trang đội xe giúp tôi' }, APP)).resolves.toMatchObject({ links: [trips, fleet] })
+
+  stubBackend({ 'POST /api/assistant/messages': { body: reply('c-9', { links: null, navigate: fleet }) } })
+  await expect(askAssistant({ question: 'Mở trang đội xe giúp tôi' }, APP)).resolves.toMatchObject({ links: [fleet], navigate: fleet })
 })

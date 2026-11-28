@@ -17,19 +17,21 @@ export function placementIdOfCode(placements: readonly { readonly id: string; re
  * Đăng ký Planner bản máy chủ với trợ lý (`viewer-bridge.ts`) khi nhóm `assistant` nối máy chủ: câu hỏi gửi kèm chuyến, mã số phương án và
  * kiện đang chọn; lệnh giao diện của câu trả lời đi qua các hàm của Planner — chọn kiện (theo mã in trên nhãn, tên của placement), góc
  * nhìn, bước xếp (đưa mô phỏng về Xếp hàng), chế độ màu, mở danh sách kiện (`onOpenPackages`). Đăng ký một lần cho mỗi phương án; cầu nối
- * đọc trạng thái mới nhất qua ref (đang Chỉnh sửa thì cầu nối bỏ mọi lệnh), nên mỗi lần Planner vẽ lại không gỡ rồi đăng ký lại. Rời
- * Planner là gỡ. Mã phương án không phải số thì không đăng ký.
+ * đọc trạng thái mới nhất qua ref (đang Chỉnh sửa thì cầu nối bỏ mọi lệnh), nên mỗi lần Planner vẽ lại không gỡ rồi đăng ký lại. `hasEdits`:
+ * còn bản chỉnh chưa Duyệt (`editApproval.hasEdits`) kể cả ở chế độ Xem — Lumo không tự rời Planner khi còn bản chỉnh. Rời Planner là gỡ.
+ * Mã phương án không phải số thì không đăng ký.
  */
-export function usePlannerAssistant({ tripCode, planId, state, operations, editing, onOpenPackages }: {
+export function usePlannerAssistant({ tripCode, planId, state, operations, editing, hasEdits, onOpenPackages }: {
   tripCode: string
   planId: string
   state: LoadPlanViewerState
   operations: OperationsState
   editing: boolean
+  hasEdits: boolean
   onOpenPackages: () => void
 }) {
-  const latest = useRef({ state, operations, editing, onOpenPackages })
-  useLayoutEffect(() => { latest.current = { state, operations, editing, onOpenPackages } })
+  const latest = useRef({ state, operations, editing, hasEdits, onOpenPackages })
+  useLayoutEffect(() => { latest.current = { state, operations, editing, hasEdits, onOpenPackages } })
   useEffect(() => {
     const loadPlanId = Number(planId)
     if (!ASSISTANT_ON || planId.trim() === '' || !Number.isSafeInteger(loadPlanId)) return
@@ -39,6 +41,7 @@ export function usePlannerAssistant({ tripCode, planId, state, operations, editi
       loadPlanId,
       get selectedPackageCode() { return now().state.selected?.name ?? null },
       get mode() { return now().editing ? 'edit' : 'view' },
+      get hasEdits() { return now().hasEdits },
       get totalSteps() { return now().state.totalSteps },
       placementIdOf: (code) => placementIdOfCode(now().state.sceneModel.placements, code),
       select: (id) => {

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -163,4 +163,27 @@ test.each([
   const log = within(panel.getByRole('log'))
   expect(await log.findByText(sentence, {}, ANSWER)).toBeInTheDocument()
   expect(log.queryByText('Chưa trả lời được câu này. Bạn thử gửi lại nhé.')).not.toBeInTheDocument()
+})
+
+/** Như câu trả lời của mô hình: bấm liên kết của bản tin thì chip bị bấm thành dòng "Bạn đang ở màn …"; focus không được rơi về `<body>` (Esc phải còn đóng khung). */
+test('after activating a briefing link, focus stays inside the panel and Esc still closes it', async () => {
+  const { clicker, panel } = await openPanel(person('US-0002', 'dispatcher'), {
+    [BRIEFING]: {
+      body: envelope({
+        generatedAt: '2026-11-21T01:15:00Z',
+        bullets: ['Có 3 chuyến đang xếp hàng.'],
+        links: [{ label: 'Giám sát', to: '/giam-sat' }],
+      }),
+    },
+  })
+  await clicker.click(panel.getByRole('button', { name: 'Tóm tắt hôm nay' }))
+  const log = within(panel.getByRole('log'))
+  expect(await log.findByText('Có 3 chuyến đang xếp hàng.', {}, ANSWER)).toBeInTheDocument()
+
+  await clicker.click(log.getByRole('link', { name: 'Giám sát' }))
+  expect(await log.findByText('Bạn đang ở màn Giám sát', {}, ANSWER)).toBeInTheDocument()
+  expect(document.activeElement).toBe(panel.getByRole('log'))
+
+  await clicker.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Lumo' })).not.toBeInTheDocument(), ANSWER)
 })
