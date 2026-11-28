@@ -6,8 +6,8 @@ import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-bo
 
 /**
  * DTO của `WarehouseController` và `WarehouseStagingController` backend (`WarehouseTaskResponse`, `StartLoadingResponse`,
- * `PlacementStepResponse`, `StagingResponse`, `StagingShortageResponse`, `DamageResponse`) và hàm đổi sang kiểu của màn kho; chỉ
- * `warehouse-backend-api.ts` import file này. Toạ độ, kích thước kiện và lòng thùng là cm, gốc ở góc trong cùng bên trái sàn thùng (như
+ * `PlacementStepResponse`, `StagingResponse`, `StagingShortageResponse`, `DamageResponse`) và hàm đổi sang kiểu của màn kho; lớp
+ * máy chủ của kho đọc DTO qua đây, bản nhúng khung 3D cho app mobile (`src/embed/position`) cũng vậy vì app gửi nguyên DTO. Toạ độ, kích thước kiện và lòng thùng là cm, gốc ở góc trong cùng bên trái sàn thùng (như
  * phương án).
  */
 
