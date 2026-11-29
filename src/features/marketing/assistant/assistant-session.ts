@@ -72,10 +72,10 @@ let nextId = 1
 let generation = 0
 let conversations: Partial<Record<AssistantSurface, string>> = {}
 let guest: string | null = null
-/** Ai đang trò chuyện (`<bề mặt>:<mã người dùng>`): đổi người hay đổi bề mặt thì cuộc trò chuyện cũ không theo sang. */
+/** Ai đang trò chuyện (`<bề mặt>:<khoá người dùng>`, khoá là `signedInKey`: mã và email): đổi người hay đổi bề mặt thì cuộc trò chuyện cũ không theo sang. */
 let owner: string | null = null
 /**
- * Mã người đang đăng nhập như `AssistantSignedIn` (một thành phần trong `Providers`, luôn có mặt) báo; `null` là chưa ai báo hay đã đăng xuất. Không phải
+ * Khoá (`signedInKey`: mã **và** email — hai người thật cùng vai trò ở chế độ Keycloak có cùng `User.id`) của người đang đăng nhập như `AssistantSignedIn` (một thành phần trong `Providers`, luôn có mặt) báo; `null` là chưa ai báo hay đã đăng xuất. Không phải
  * một phần của state vẽ ra: không ai vẽ theo nó, chỉ vòng gửi của thẻ đề xuất hỏi.
  */
 let signedIn: string | null = null

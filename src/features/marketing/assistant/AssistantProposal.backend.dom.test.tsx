@@ -33,6 +33,8 @@ vi.mock('@/features/auth/AuthProvider', () => ({
  * kiểm thứ tự và số lần.
  */
 const ANSWER = { timeout: 4000 }
+/** Khung chat là chunk lười: lần mở đầu tiên của tệp phải tải và biên dịch cả cây của nó, lâu hơn một câu trả lời khi máy đang bận. */
+const PANEL = { timeout: 10_000 }
 const TRIP = 'TRIP-2026-1101'
 const ASSIGN = '/api/trips/14/delivery-requirements/'
 
@@ -75,7 +77,7 @@ function PublicPage() {
   return <p>Trang công khai</p>
 }
 
-const person = (id: string, role: Role): MockUser => ({ id, fullName: 'Nguyễn Văn An', email: `${id.toLowerCase()}@longbinh.vn`, role, status: 'active' })
+const person = (id: string, role: Role, email = `${id.toLowerCase()}@longbinh.vn`): MockUser => ({ id, fullName: 'Nguyễn Văn An', email, role, status: 'active' })
 
 const LINES = [
   { requirementId: 31, customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: '2026-11-28T15:00:00', packages: 2 },
@@ -177,7 +179,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
   )
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER)
+  const dialog = await screen.findByRole('dialog', { name: 'Lumo' }, PANEL)
   await user.type(within(dialog).getByRole('textbox', { name: 'Câu hỏi của bạn' }), `Đưa các yêu cầu đang chờ vào chuyến ${TRIP}{Enter}`)
   await within(dialog).findByText('Mình đã soạn thẻ, bạn kiểm rồi bấm Xác nhận nhé.', {}, ANSWER)
   return {
@@ -294,7 +296,7 @@ test('closing the panel while it runs, and opening it again, neither resends nor
   await waitFor(() => expect(sent).toStrictEqual(['31', '32']), ANSWER)
 
   await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
-  await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER)
+  await screen.findByRole('dialog', { name: 'Lumo' }, PANEL)
   // Mở lại giữa chừng: thẻ biết nó đang chạy, không có nút nào để bấm lần nữa
   expect(card().getByRole('status')).toHaveTextContent('Đang đưa vào chuyến…')
   expect(card().queryByRole('button', CONFIRM)).not.toBeInTheDocument()
@@ -446,6 +448,92 @@ test('signing out on a public page while it runs, where the app has no assistant
   await act(() => router.navigate('/gioi-thieu'))
   expect(screen.queryByRole('button', { name: 'Trợ lý AI' })).not.toBeInTheDocument()
   signInAs(null)
+  release('31', '32')
+  await quiet()
+
+  expect(sent).toStrictEqual(['31'])
+  expect(entry().run.status).toBe('done')
+  expect(entry().run.results).toStrictEqual({ 31: { ok: true } })
+})
+
+/** Các lần hỏi đã tới máy chủ trợ lý (nội dung gửi đi). */
+const asked = (calls: readonly { path: string; body: unknown }[]) => calls.filter((call) => call.path === '/api/assistant/messages').map((call) => call.body as Record<string, unknown>)
+
+/** Mở khung chat và hỏi lại đúng câu đầu tiên. */
+async function askAgain(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Lumo' }, PANEL)
+  await user.type(within(dialog).getByRole('textbox', { name: 'Câu hỏi của bạn' }), `Đưa các yêu cầu đang chờ vào chuyến ${TRIP}{Enter}`)
+}
+
+/**
+ * Ở chế độ Keycloak `User.id` là mã của tài khoản mẫu cùng vai trò, nên hai người thật cùng vai trò có cùng mã: người nhận ra nhau bằng cả email
+ * (`signedInKey`). Người thứ hai đăng nhập sau người thứ nhất trong cùng tab (màn đăng nhập không có nút trợ lý) không thấy cuộc trò chuyện của
+ * người đầu, và câu hỏi đầu của họ không nói tiếp hội thoại ở máy chủ của người đầu.
+ */
+test('another person with the same user id but another email signing in after a sign-out: no old conversation, no old server conversation', async () => {
+  const { user, calls } = await askForCard()
+  expect(assistantSession.conversationId('app')).toBe('c-1')
+
+  signInAs(null)
+  signInAs(person('US-0002', 'dispatcher', 'binh.tran@congty-khac.vn'))
+
+  expect(assistantSession.get().entries).toStrictEqual([])
+  expect(assistantSession.get().open).toBe(false)
+  expect(assistantSession.conversationId('app')).toBeNull()
+  await askAgain(user)
+  await waitFor(() => expect(asked(calls)).toHaveLength(2), ANSWER)
+  expect(asked(calls)[1]).not.toHaveProperty('conversationId')
+})
+
+test('the same person signing in again, even with the email written differently: the conversation is kept and continued', async () => {
+  const { user, calls } = await askForCard()
+
+  signInAs(null)
+  signInAs(person('US-0002', 'dispatcher', '  US-0002@LongBinh.vn '))
+
+  expect(assistantSession.get().entries.some((candidate) => candidate.kind === 'ai')).toBe(true)
+  expect(assistantSession.conversationId('app')).toBe('c-1')
+  expect(await screen.findByRole('group', { name: /^Đưa 2 yêu cầu/ }, ANSWER)).toBeInTheDocument()
+  await user.type(within(screen.getByRole('dialog', { name: 'Lumo' })).getByRole('textbox', { name: 'Câu hỏi của bạn' }), `Đưa các yêu cầu đang chờ vào chuyến ${TRIP}{Enter}`)
+  await waitFor(() => expect(asked(calls)).toHaveLength(2), ANSWER)
+  expect(asked(calls)[1]).toHaveProperty('conversationId', 'c-1')
+})
+
+test('a profile refresh that does not change the email keeps the conversation and the card that is running', async () => {
+  const { user, card, sent, release } = await askForCard({ hold: true })
+  await user.click(card().getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  signInAs({ ...person('US-0002', 'dispatcher'), fullName: 'Nguyễn Văn An (đã sửa hồ sơ)' })
+  expect(assistantSession.get().entries.some((candidate) => candidate.kind === 'ai')).toBe(true)
+  release('31', '32')
+
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31', '32'])
+})
+
+test('another person with the same user id but another email signing in while it runs: nothing more is sent', async () => {
+  const { user, card, sent, release } = await askForCard({ hold: true })
+  await user.click(card().getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  signInAs(person('US-0002', 'dispatcher', 'binh.tran@congty-khac.vn'))
+  expect(assistantSession.get().entries).toStrictEqual([])
+  release('31', '32')
+  await quiet()
+
+  expect(sent).toStrictEqual(['31'])
+  expect(assistantSession.get().entries).toStrictEqual([])
+})
+
+test('the same, on a screen with no assistant button at all: the person who runs it is known without any button', async () => {
+  const { user, router, card, sent, release } = await askForCard({ hold: true })
+  await user.click(card().getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  await act(() => router.navigate('/kho'))
+  signInAs(person('US-0002', 'dispatcher', 'binh.tran@congty-khac.vn'))
   release('31', '32')
   await quiet()
 

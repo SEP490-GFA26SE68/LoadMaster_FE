@@ -23,6 +23,8 @@ vi.mock('@/lib/backend-config', () => ({
  * mời chuyển cho đội hỗ trợ thì có hai nút trả lời. jsdom không có `matchMedia` nên khung chat ở dạng máy tính.
  */
 const ANSWER = { timeout: 4000 }
+/** Khung chat là chunk lười: lần mở đầu tiên của tệp phải tải và biên dịch cả cây của nó, lâu hơn một câu trả lời khi máy đang bận. */
+const PANEL = { timeout: 10_000 }
 
 window.matchMedia ??= (query: string) => ({
   matches: false, media: query, onchange: null,
@@ -48,7 +50,7 @@ async function openAssistant(surface: 'public' | 'app' = 'public') {
   )
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: surface === 'app' ? 'Trợ lý AI' : 'Hỏi Lumo' }))
-  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, PANEL))
   const ask = async (question: string) => {
     await user.type(panel.getByRole('textbox', { name: 'Câu hỏi của bạn' }), `${question}{Enter}`)
   }

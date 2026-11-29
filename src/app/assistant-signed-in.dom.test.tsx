@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { assistantSession } from '@/features/marketing/assistant/assistant-session'
+import { signedInKey } from '@/features/marketing/assistant/signed-in-key'
 import { signedInAs } from '@/test/signed-in'
 import { Providers } from './providers'
 
@@ -26,25 +27,25 @@ afterEach(() => {
   assistantSession.reset()
 })
 
-test('Providers tells the session who is signed in, around any content', async () => {
+test('Providers tells the session who is signed in (id and email), around any content', async () => {
   const user = signedInAs('companyManager')
 
   render(<Providers><p>Một trang bất kỳ</p></Providers>)
 
-  await waitFor(() => expect(assistantSession.signedIn()).toBe(user.id), SLOW)
+  await waitFor(() => expect(assistantSession.signedIn()).toBe(signedInKey(user)), SLOW)
 })
 
 test('nobody signed in: the session is told nobody', async () => {
   render(<Providers><p>Trang công khai</p></Providers>)
 
-  await screen.findByText('Trang công khai')
+  await screen.findByText('Trang công khai', {}, SLOW)
   expect(assistantSession.signedIn()).toBeNull()
 })
 
 test('signing out reaches the session', async () => {
   const user = signedInAs('warehouse')
   render(<Providers><SignOutButton /></Providers>)
-  await waitFor(() => expect(assistantSession.signedIn()).toBe(user.id), SLOW)
+  await waitFor(() => expect(assistantSession.signedIn()).toBe(signedInKey(user)), SLOW)
 
   await userEvent.setup().click(screen.getByRole('button', { name: 'Đăng xuất thử' }))
 
