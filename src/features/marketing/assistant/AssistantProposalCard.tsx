@@ -77,6 +77,7 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
       <p id={titleId} className="m-0 font-semibold text-ink-strong">
         {t('assistant.proposal.title', { count: total, trip: proposal.tripCode })}
       </p>
+      {proposal.tripName === '' ? null : <p className={cn('m-0 break-words text-small text-ink-3', CHAT_TOUCH)}>{proposal.tripName}</p>}
       {status === 'open' || status === 'running' ? (
         proposal.backToDraft ? (
           <p className={cn('m-0 mt-2 flex items-start gap-2 text-small text-ink-1', CHAT_TOUCH)}>

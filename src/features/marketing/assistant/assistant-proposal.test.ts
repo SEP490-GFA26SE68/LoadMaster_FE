@@ -16,6 +16,7 @@ describe('proposalOf', () => {
       type: 'ASSIGN_REQUIREMENTS',
       tripId: '14',
       tripCode: 'TRIP-2026-1101',
+      tripName: '',
       backToDraft: true,
       items: [
         { requirementId: '31', customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: '2026-11-28T15:00:00', packages: 2 },
@@ -23,6 +24,18 @@ describe('proposalOf', () => {
       ],
     })
   })
+
+  test('the trip name is kept when the server sends one (without the spaces around it)', () => {
+    expect(proposalOf(dto({ tripName: 'Tuyến Bình Dương sáng' }))?.tripName).toBe('Tuyến Bình Dương sáng')
+    expect(proposalOf(dto({ tripName: '  Tuyến Bình Dương sáng ' }))?.tripName).toBe('Tuyến Bình Dương sáng')
+  })
+
+  test.each([['missing', undefined], ['null', null], ['empty', ''], ['only spaces', ' \t '], ['a number', 14], ['an object', {}]])(
+    'a trip name that is %s is an empty name, not the text "null", and it never drops the card',
+    (_name, tripName) => {
+      expect(proposalOf(dto({ tripName }))?.tripName).toBe('')
+    },
+  )
 
   test.each([[null], [undefined]])('%s is no proposal', (value) => {
     expect(proposalOf(value)).toBeNull()

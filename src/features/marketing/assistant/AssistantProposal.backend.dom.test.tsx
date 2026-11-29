@@ -125,14 +125,18 @@ type Options = {
   hold?: boolean
   /** Mã yêu cầu bị máy chủ từ chối và mã HTTP của lời từ chối (400: người khác đưa vào chuyến trước, kèm mã `INVALID_DELIVERY_REQUIREMENT_TRANSITION` như máy chủ thật). */
   refused?: Readonly<Record<string, number>>
+  /** Tên chuyến máy chủ mới gửi kèm thẻ (`tripName`); vắng là máy chủ cũ. */
+  tripName?: string | null
   /** Máy chủ trả `proposal` này thay cho thẻ thường (thử thẻ lỗi). */
   proposal?: unknown
 }
 
 type Deferred = { promise: Promise<void>; resolve: () => void }
 
-async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, proposal }: Options = {}) {
-  const proposalDto = proposal !== undefined ? proposal : { type: 'ASSIGN_REQUIREMENTS', tripId: 14, tripCode: TRIP, backToDraft, items: LINES.slice(0, lines) }
+async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, tripName, proposal }: Options = {}) {
+  const proposalDto = proposal !== undefined
+    ? proposal
+    : { type: 'ASSIGN_REQUIREMENTS', tripId: 14, tripCode: TRIP, ...(tripName !== undefined ? { tripName } : {}), backToDraft, items: LINES.slice(0, lines) }
   const routes = Object.fromEntries(
     LINES.map(({ requirementId }) => [
       `POST ${ASSIGN}${requirementId}`,
@@ -243,6 +247,30 @@ test('shows the trip, every requirement and the two buttons — and sends nothin
   expect(sent).toStrictEqual([])
   expect(calls.map((call) => call.path)).toStrictEqual(['/api/assistant/messages'])
 })
+
+/**
+ * Máy chủ mới gửi thêm tên chuyến (`tripName`): một dòng nhỏ ngay dưới tiêu đề. Tiêu đề vẫn dùng mã chuyến (mã là thứ người dùng gõ và thấy ở mọi màn);
+ * máy chủ cũ không gửi tên thì không có dòng đó.
+ */
+test('the trip name is one small line right under the title, and the title still carries the trip code', async () => {
+  const { card } = await askForCard({ tripName: 'Tuyến Bình Dương sáng' })
+
+  const title = card().getByText(`Đưa 2 yêu cầu giao vào chuyến ${TRIP}`)
+  const name = card().getByText('Tuyến Bình Dương sáng')
+  expect(title.nextElementSibling).toBe(name)
+  expect(title).not.toHaveTextContent('Tuyến Bình Dương sáng')
+})
+
+test.each([['an older server that sends no name', undefined], ['a name of spaces only', '   '], ['an empty name', ''], ['a null name', null]])(
+  'with %s there is no trip name line under the title',
+  async (_name, tripName) => {
+    const { card } = await askForCard({ tripName })
+
+    const title = card().getByText(`Đưa 2 yêu cầu giao vào chuyến ${TRIP}`)
+    expect(title.nextElementSibling).toHaveTextContent(MAY_DROP_WARNING)
+    expect(screen.getByRole('group', { name: `Đưa 2 yêu cầu giao vào chuyến ${TRIP}` })).not.toHaveTextContent('null')
+  },
+)
 
 test('a trip that is already planned says that adding requests drops its optimized route', async () => {
   const { card } = await askForCard({ lines: 1, backToDraft: true })

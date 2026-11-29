@@ -19,6 +19,8 @@ export type AssistantProposal = {
   readonly type: 'ASSIGN_REQUIREMENTS'
   readonly tripId: string
   readonly tripCode: string
+  /** Tên chuyến; `''` khi máy chủ không gửi (máy chủ cũ), gửi sai kiểu hay toàn khoảng trắng — khi đó thẻ không nói tên. */
+  readonly tripName: string
   /** Chuyến đang Đã lập kế hoạch: thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp. */
   readonly backToDraft: boolean
   readonly items: readonly ProposalItem[]
@@ -49,7 +51,8 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
 /**
  * `proposal` của máy chủ thành thẻ của màn. Loại lạ, danh sách rỗng, mã sai dạng (mã chuyến hay mã một yêu cầu nào đó), mã chuyến trống, hay một
  * yêu cầu xuất hiện hai lần thì **không có thẻ** (`null`): câu trả lời hiện như chữ thường. Một yêu cầu xuất hiện hai lần sẽ bị gửi hai lần và
- * kết quả bị đếm hai lần. Tên khách, điểm đến, hạn và số kiện thiếu thì thành rỗng / không hạn / 0, không thành chữ "null".
+ * kết quả bị đếm hai lần. Tên khách, điểm đến, hạn và số kiện thiếu thì thành rỗng / không hạn / 0, không thành chữ "null"; tên chuyến thiếu
+ * hay sai kiểu cũng thành rỗng và không làm mất thẻ (máy chủ cũ không gửi tên).
  */
 export function proposalOf(dto: ActionProposalDto | null | undefined): AssistantProposal | null {
   if (dto === null || dto === undefined || dto.type !== ASSIGN_REQUIREMENTS) return null
@@ -69,7 +72,7 @@ export function proposalOf(dto: ActionProposalDto | null | undefined): Assistant
       packages: typeof packages === 'number' && Number.isSafeInteger(packages) && packages >= 0 ? packages : 0,
     })
   }
-  return { type: ASSIGN_REQUIREMENTS, tripId: String(tripId), tripCode, backToDraft: dto.backToDraft === true, items: lines }
+  return { type: ASSIGN_REQUIREMENTS, tripId: String(tripId), tripCode, tripName: textOf(dto.tripName).trim(), backToDraft: dto.backToDraft === true, items: lines }
 }
 
 /** Màn chuyến của thẻ, theo mã chuyến (màn chuyến mở được bằng mã chuyến, `resolveBackendTripId`). */
