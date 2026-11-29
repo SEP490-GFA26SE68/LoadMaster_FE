@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { refreshAfterAssign, useAssignBackendRequirementMutation } from '@/features/trips/useBackendTripQuery'
 import { useT } from '@/lib/i18n'
-import { proposalOnTripScreen, proposalTripPath, type AssistantProposal } from './assistant-proposal'
+import { proposalOnTripScreen, proposalTripPath, stopsRun, type AssistantProposal } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
 import { useOpenAssistantPage } from './useOpenAssistantPage'
 import { viewerEditing } from './viewer-bridge'
@@ -13,7 +13,9 @@ import { viewerEditing } from './viewer-bridge'
  * của màn chuyến (`POST /api/trips/{chuyến}/delivery-requirements/{yêu cầu}`, `useAssignBackendRequirementMutation`) và token của chính người đó.
  *
  * - **Từng yêu cầu một, lần lượt**: lời gọi sau chỉ đi khi lời gọi trước xong. Một yêu cầu lỗi (người khác đã đưa nó vào chuyến, thiếu kiện…) không
- *   dừng các yêu cầu còn lại; lỗi ghi theo từng yêu cầu, màn nói bằng câu của app (`dataErrorMessage`), không bao giờ chữ thô của máy chủ.
+ *   dừng các yêu cầu còn lại; lỗi ghi theo từng yêu cầu, màn nói bằng câu của app (`dataErrorMessage`), không bao giờ chữ thô của máy chủ. **Ngoại lệ: mất
+ *   mạng hay hết giờ chờ** (`NETWORK_ERROR`, `TIMEOUT` — `stopsRun`) thì các yêu cầu sau không được gửi (chúng cũng sẽ hỏng): chúng là "chưa gửi", và không tự
+ *   gửi lại khi có mạng.
  * - **Mỗi yêu cầu đúng một lần**: `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, trước lời gọi đầu tiên — bấm đúp, hay hai thẻ
  *   cùng một mục, chỉ có một lần chạy.
  * - **Không chờ màn tải lại giữa các yêu cầu**: lời gọi gửi yêu cầu tắt việc làm mới của nó (`refresh: false`); sau yêu cầu cuối, danh sách yêu cầu giao và
@@ -71,6 +73,8 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
       } catch (error) {
         everyRequirementIn = false
         assistantSession.setProposalResult(entryId, requirementId, { ok: false, error })
+        // Mất mạng hay hết giờ chờ: các yêu cầu sau cũng hỏng, nên không gửi — chúng là "chưa gửi", và không tự gửi lại khi có mạng
+        if (stopsRun(error)) break
       }
     }
     // Làm mới một lần, không chờ tải xong; trước khi báo xong và trước khi mở màn chuyến (đánh dấu cũ là đồng bộ)

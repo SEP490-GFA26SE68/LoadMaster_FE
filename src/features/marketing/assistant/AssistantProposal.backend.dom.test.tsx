@@ -154,13 +154,15 @@ type Options = {
   now?: string
   /** Có người đang xem danh sách yêu cầu giao (`watchedLists`): đếm số lần nó được tải, và giữ mọi lần tải lại. */
   lists?: WatchedLists
+  /** Mã yêu cầu mà lời gọi tới máy chủ mất mạng (`fetch` ném `TypeError`, app đổi thành `NETWORK_ERROR`); lời gọi vẫn được tính là đã đi. */
+  offline?: readonly string[]
   /** Máy chủ trả `proposal` này thay cho thẻ thường (thử thẻ lỗi). */
   proposal?: unknown
 }
 
 type Deferred = { promise: Promise<void>; resolve: () => void }
 
-async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, tripName, now, lists, proposal }: Options = {}) {
+async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, tripName, now, lists, offline = [], proposal }: Options = {}) {
   if (now !== undefined) vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) })
   const proposalDto = proposal !== undefined
     ? proposal
@@ -205,6 +207,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
       const id = pathname.slice(ASSIGN.length)
       sent.push(id)
       if (hold) await gate(id).promise
+      if (offline.includes(id)) throw new TypeError('Failed to fetch')
     }
     return respond(...args)
   })
@@ -892,6 +895,69 @@ test('a run that was cut short says which lines were not sent, and the same pers
   expect(stopped.queryByText(/Công ty An Phát/)).not.toBeInTheDocument()
   await quiet()
   expect(sent).toStrictEqual(['31'])
+})
+
+/**
+ * Mất mạng (`NETWORK_ERROR`) hay máy chủ không trả lời kịp (`TIMEOUT`) thì các yêu cầu sau cũng sẽ hỏng: việc chạy dừng ngay ở yêu cầu đó, các yêu cầu sau là
+ * "chưa gửi" và không ai gửi lại khi có mạng. Lỗi khác của máy chủ (từ chối yêu cầu này, lỗi 5xx) chỉ là lỗi của dòng đó, các dòng sau vẫn đi.
+ */
+test('a requirement that fails with NETWORK_ERROR stops the run: the next ones are "chưa gửi", the trip is not opened, and the one that went in is reloaded', async () => {
+  const lists = watchedLists()
+  const { user, card, router, sent, client } = await askForCard({ lists, lines: 3, offline: ['32'] })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 1/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().getByText('Siêu thị Bách Hóa (Quận 7, TP.HCM): Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')).toBeInTheDocument()
+  expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
+  expect(card().queryByText(/Công ty An Phát/)).not.toBeInTheDocument()
+  await quiet()
+  expect(sent).toStrictEqual(['31', '32'])
+  expect(pathOf(router)).toBe('/chuyen')
+  expect(card().getByRole('link', { name: 'Mở chuyến' })).toHaveAttribute('href', `/chuyen/${TRIP}`)
+  expect(lists.loads).toBe(2)
+  expect(refreshed(client)).toBe(true)
+})
+
+test('the very first requirement offline: only that one is tried, the rest are "chưa gửi" and there is nothing to reload', async () => {
+  const lists = watchedLists()
+  const { user, card, sent, client } = await askForCard({ lists, lines: 3, offline: ['31'] })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 0/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().getByText('Công ty An Phát (Kho Bình Dương): Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')).toBeInTheDocument()
+  expect(card().getByText('Siêu thị Bách Hóa (Quận 7, TP.HCM): chưa gửi.')).toBeInTheDocument()
+  expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
+  await quiet()
+  expect(sent).toStrictEqual(['31'])
+  expect(lists.loads).toBe(1)
+  expect(refreshed(client)).toBe(false)
+})
+
+test('when the network comes back nothing is sent by itself, and the card has no button to send the rest', async () => {
+  const { user, card, sent } = await askForCard({ lines: 3, offline: ['32'] })
+  await user.click(card().getByRole('button', CONFIRM))
+  expect(await card().findByText(`Đã đưa 1/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+
+  act(() => { window.dispatchEvent(new Event('online')) })
+  await quiet()
+
+  expect(sent).toStrictEqual(['31', '32'])
+  expect(card().queryByRole('button', CONFIRM)).not.toBeInTheDocument()
+  expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
+})
+
+test('a server error (500) on one requirement is only that line failing: the next ones are still sent', async () => {
+  const { user, card, sent } = await askForCard({ lines: 3, refused: { 31: 500 } })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31', '32', '33'])
+  expect(card().queryByText(/chưa gửi/)).not.toBeInTheDocument()
 })
 
 test('a run where every line was tried never says "chưa gửi"', async () => {

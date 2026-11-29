@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ActionProposalDto } from './assistant-dto'
-import { deadlineIso, NEW_RUN, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf } from './assistant-proposal'
+import { ApiError } from '@/lib/api-client'
+import { deadlineIso, NEW_RUN, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf, stopsRun } from './assistant-proposal'
 
 /**
  * `proposalOf`: thẻ đề xuất của máy chủ (`proposal` của câu trả lời) thành kiểu của màn. Mã số trên đường truyền là số JSON, màn giữ
@@ -148,4 +149,31 @@ test('resultsOf has nothing unsent when every line was tried, whether it went in
   const proposal = proposalOf(dto({ items: [item, { ...item, requirementId: 32 }] }))
   if (proposal === null) throw new Error('proposal expected')
   expect(resultsOf(proposal, { status: 'done', results: { 31: { ok: true }, 32: { ok: false, error: new Error('x') } } }).unsent).toStrictEqual([])
+})
+
+/**
+ * `stopsRun`: lỗi của một yêu cầu có làm việc chạy dừng ở đó không. Mất mạng hay hết giờ chờ (mã `NETWORK_ERROR`, `TIMEOUT` của lớp gọi API) thì các yêu cầu
+ * sau cũng sẽ hỏng: dừng, chúng là "chưa gửi". Mọi lỗi khác (máy chủ từ chối yêu cầu này, máy chủ lỗi 5xx) chỉ là lỗi của dòng đó, các dòng sau vẫn đi.
+ */
+describe('stopsRun', () => {
+  test.each([['NETWORK_ERROR'], ['TIMEOUT']])('%s stops the run', (code) => {
+    expect(stopsRun(new ApiError(code))).toBe(true)
+  })
+
+  test.each([
+    ['INVALID_DELIVERY_REQUIREMENT_TRANSITION', 400],
+    ['REQUIREMENT_PACKAGES_INCOMPLETE', 409],
+    ['SERVER_ERROR', 500],
+    ['UNAUTHENTICATED', 401],
+    ['TRIP_NOT_FOUND', 404],
+  ])('%s (HTTP %i) is the failure of that line only: the run goes on', (code, status) => {
+    expect(stopsRun(new ApiError(code, { status }))).toBe(false)
+  })
+
+  test.each([[new Error('NETWORK_ERROR')], [new TypeError('Failed to fetch')], [{ code: 'NETWORK_ERROR' }], ['NETWORK_ERROR'], [null], [undefined]])(
+    'anything that is not an ApiError does not stop it (%s)',
+    (error) => {
+      expect(stopsRun(error)).toBe(false)
+    },
+  )
 })

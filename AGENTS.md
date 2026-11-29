@@ -338,9 +338,10 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   thành phần — bấm đúp, đóng rồi mở lại khung chat không gửi lại gì. **Thẻ không chờ màn tải lại giữa các yêu cầu**: lời gọi của thẻ tắt việc làm mới của nó
   (`useAssignBackendRequirementMutation(tripId, { refresh: false })`), và sau yêu cầu cuối danh sách yêu cầu giao cùng các truy vấn của chuyến được làm mới **một lần**
   (`refreshAfterAssign`, không `await`, đánh dấu cũ trước khi mở màn chuyến) — kể cả khi việc chạy bị dừng giữa chừng hay có dòng lỗi, miễn có ít nhất một yêu cầu vào;
-  không yêu cầu nào vào thì không làm mới. Hộp "Thêm yêu cầu giao" giữ cách cũ (làm mới rồi chờ tải xong). Một dòng lỗi không dừng các dòng còn lại; lý do là câu của app (`dataErrorMessage`), không
+  không yêu cầu nào vào thì không làm mới. Hộp "Thêm yêu cầu giao" giữ cách cũ (làm mới rồi chờ tải xong). Một dòng lỗi không dừng các dòng còn lại — **trừ mất mạng
+  hay hết giờ chờ** (`NETWORK_ERROR`, `TIMEOUT`; `stopsRun`): các dòng sau cũng sẽ hỏng nên không gửi, chúng là "chưa gửi" và không tự gửi lại khi có mạng; lý do là câu của app (`dataErrorMessage`), không
   bao giờ chữ thô của máy chủ; tên một dòng ở chỗ báo lỗi / "chưa gửi" là khách kèm điểm đến khi có (`lineName`: "An Phát (Bình Dương)"), để hai yêu cầu của một khách
-  phân biệt được. **Việc chạy dừng hẳn** (các dòng còn lại không bao giờ được gửi, đăng nhập lại cũng không chạy tiếp) khi: "Bắt đầu lại"; đăng xuất; người khác
+  phân biệt được. **Việc chạy dừng hẳn** (các dòng còn lại không bao giờ được gửi, đăng nhập lại cũng không chạy tiếp) khi: một yêu cầu báo mất mạng hay hết giờ chờ; "Bắt đầu lại"; đăng xuất; người khác
   đăng nhập; đi sang trang công khai có nút trợ lý (bề mặt khác nên `assistantSession.bind` đóng cuộc trò chuyện); tải lại trang (cuộc trò chuyện chỉ nằm trong bộ nhớ: yêu cầu đã
   vào chuyến vẫn ở đó, các dòng chưa gửi không ai gửi nữa). Dòng nào chưa tới lượt thì thẻ ghi "chưa gửi" (không có nút chạy tiếp) — **chỉ khi chính người đó còn,
   hay đã đăng nhập lại, trong cuộc trò chuyện**; "Bắt đầu lại", người khác, trang công khai và tải lại thì thẻ mất cùng cuộc trò chuyện, không còn gì để ghi. Người đăng nhập do

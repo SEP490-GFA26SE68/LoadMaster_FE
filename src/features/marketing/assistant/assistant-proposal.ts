@@ -1,3 +1,4 @@
+import { isApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 import type { ActionProposalDto } from './assistant-dto'
 
@@ -97,6 +98,15 @@ export function proposalOnTripScreen({ tripId, tripCode }: Pick<AssistantProposa
   return decoded === tripId || decoded === tripCode
 }
 
+/**
+ * Lỗi của một yêu cầu có làm việc chạy **dừng ở đó** không: mất mạng (`NETWORK_ERROR`) hay máy chủ không trả lời kịp (`TIMEOUT`) — mã của lớp gọi API
+ * (`ApiError`) — thì các yêu cầu sau cũng sẽ hỏng, nên không gửi nữa; chúng là "chưa gửi" và không tự gửi lại khi có mạng. Mọi lỗi khác (máy chủ từ chối
+ * yêu cầu này, lỗi 5xx) chỉ là lỗi của dòng đó: các dòng sau vẫn đi.
+ */
+export function stopsRun(error: unknown): boolean {
+  return isApiError(error) && (error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT')
+}
+
 /** Hạn của một dòng thành mốc ISO (giờ máy chủ là giờ Việt Nam) cho `useFormat`; không có hạn hay không đọc được thì `null`. */
 export function deadlineIso(deadline: string | null): string | null {
   if (deadline === null) return null
@@ -109,7 +119,7 @@ export function deadlineIso(deadline: string | null): string | null {
 
 /**
  * Đã đưa vào được mấy yêu cầu trên tổng số; những yêu cầu lỗi (theo thứ tự trên thẻ) kèm lỗi của từng yêu cầu; và những yêu cầu **chưa gửi** —
- * chưa có kết quả nào, vì việc chạy bị dừng giữa chừng (đăng xuất, đổi người) trước khi tới lượt chúng. Thẻ xong bình thường thì `unsent` rỗng.
+ * chưa có kết quả nào, vì việc chạy bị dừng giữa chừng (đăng xuất, đổi người, mất mạng — `stopsRun`) trước khi tới lượt chúng. Thẻ xong bình thường thì `unsent` rỗng.
  */
 export function resultsOf(proposal: AssistantProposal, run: ProposalRun): {
   readonly done: number
