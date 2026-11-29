@@ -285,7 +285,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   en không dấu (`assistant-match.ts`, dưới ngưỡng thì nói thẳng là chưa có câu trả lời). **Nối máy chủ**: Lumo là **trợ lý AI** và
   dòng dưới ô gõ nói vậy, kèm "có thể nhầm" (`panel.disclaimerAi`, trong ứng dụng `disclaimerAiApp`). Câu cần mô hình đi tới mô hình qua
   `askAssistant` (`assistant-api.ts`, giới hạn 45 giây): khách `POST /api/assistant/public/messages` kèm `guestKey` — mã ngẫu nhiên 32 ký tự giữ
-  ở `sessionStorage` `loadmaster.tro-ly-lumo` —, người đã đăng nhập `POST /api/assistant/messages` kèm đường dẫn và tiêu đề của màn đang mở; cả hai yêu cầu kèm `supports: ['open_page']` (một hằng `ASSISTANT_SUPPORTS` ở `assistant-dto.ts`: bản web này mở được màn Lumo bảo mở — máy chủ chỉ đưa công cụ `open_page` cho mô hình khi yêu cầu nói vậy, nên Mobile và bản web cũ không nhận `navigate`; máy chủ cũ bỏ qua trường lạ);
+  ở `sessionStorage` `loadmaster.tro-ly-lumo` —, người đã đăng nhập `POST /api/assistant/messages` kèm đường dẫn và tiêu đề của màn đang mở; cả hai yêu cầu kèm `supports: ['open_page', 'proposal']` (một hằng `ASSISTANT_SUPPORTS` ở `assistant-dto.ts`: bản web này mở được màn Lumo bảo mở và vẽ được thẻ đề xuất — máy chủ chỉ đưa công cụ `open_page` và công cụ soạn thẻ cho mô hình khi yêu cầu nói vậy, nên Mobile và bản web cũ không nhận `navigate` hay `proposal`; máy chủ cũ bỏ qua trường lạ);
   lượt sau gửi `conversationId` máy chủ trả về, "Bắt đầu lại" mở hội thoại mới. **Ba mức trả lời** — bộ định tuyến thuần `routeQuestion` (`assistant-route.ts`,
   trả `{ route, topicId?, reason }`, `reason` là mã): `SMALL_TALK` (chào, cảm ơn, tạm biệt, "ok" → câu ngắn của nhánh `assistant.smallTalk`
   kèm câu hỏi gợi ý ở trang công khai; không gọi mô hình ở mọi bề mặt, kể cả khi đang nói tiếp với mô hình và ở kho mẫu) · `PREPARED` (câu
@@ -307,7 +307,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   ngân sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn của chủ đề như câu trả lời thường: không dòng nào nói trợ lý bận hay không gọi được mô hình (chủ dự án chốt 28/11), không hiện thông điệp thô.
   Câu trả lời của mô hình vẽ bằng phần tử thường (`assistant-text.ts`: đoạn, gạch đầu dòng, bước — bỏ dấu Markdown, không bao giờ đưa HTML vào
   trang); liên kết máy chủ gợi ý chỉ giữ đường dẫn trong app mà người xem mở được (`openableLinks` + `canOpenRoute` của `app/route-access.ts`,
-  tối đa ba). **Lumo tự mở màn** (chỉ khi người dùng vừa bảo mở — "mở trang đội xe giúp tôi"; không bao giờ tự mở khung chat hay tự đưa người dùng đi nơi họ không
+  tối đa ba). **Lumo tự mở màn** (chỉ khi người dùng vừa bảo mở — "mở trang đội xe giúp tôi" — hay vừa bấm Xác nhận ở thẻ đề xuất (bên dưới); không bao giờ tự mở khung chat hay tự đưa người dùng đi nơi họ không
   nhờ): câu trả lời mang thêm `navigate` (một liên kết, cùng đích với liên kết dưới câu trả lời — liên kết đó vẫn còn, là liên kết hoặc là dòng "Bạn đang ở màn …"; máy chủ chưa đưa nó vào danh sách thì `replyOf` thêm vào đầu, để màn bị chốt chặn vẫn có đường mở bằng tay, vẫn tối đa ba liên kết) và màn mở **đúng một lần**, lúc câu trả lời vừa về (`useAskAssistantMutation` gọi `onNavigate`; mở lại khung chat hay dựng lại lịch sử không mở lại), qua `pageToOpen`
   (`assistant-navigate.ts`, thuần). Chỉ mở khi mọi chốt cùng qua: đường dẫn trong app mà vai trò mở được (`openableLinks` + `canOpenRoute`); người dùng vẫn
   ở màn lúc hỏi (`askedAt`; đã đi sang màn khác trong lúc chờ thì không kéo về); khung chat còn dựng, còn mở và không bị hộp thoại modal khác che (người dùng vừa bấm một liên kết của thanh điều hướng trên trang có dữ liệu chưa lưu và hộp "Rời trang" đang hỏi:
@@ -320,7 +320,22 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   so `link.to` với đường dẫn **cộng query** của `useLocation()` (`pathname + search`); bằng nhau thì không vẽ chip bấm — bấm cũng không đi đâu — mà vẽ dòng chữ "Bạn đang ở màn {label}"
   (`assistant.ai.linkHere`, biểu tượng `MapPin` `aria-hidden`, `aria-current="page"`, cùng chiều cao chip, không viền / bóng), và quay lại thành liên kết khi người dùng đi
   màn khác; liên kết có `#` luôn là liên kết thường, liên kết có `?` chỉ là dòng chữ khi đúng bằng cả đường dẫn lẫn query hiện tại (ở `/kho?chuyen=42` thì liên kết `/kho` vẫn là liên kết thường). Chip ↔ dòng chữ đổi chỗ trong `role="log"`: chỉ câu trả lời cuối được đọc lên (`isLast`; nhóm liên kết của câu cũ `aria-live="off"`). Bấm liên kết khi khung còn mở thì focus chuyển vào vùng trò chuyện (chip bị bấm biến mất; `AssistantLog.navigated`) để Esc vẫn đóng khung; dưới 768 px khung đóng nên trang đích tự đặt focus. Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
-  lượt trả lời, máy chủ tạo yêu cầu hỗ trợ và màn nêu mã; lối "Hỏi đội LoadMaster" sang form liên hệ chỉ có ở trang công khai. Lớp mạng
+  lượt trả lời, máy chủ tạo yêu cầu hỗ trợ và màn nêu mã; lối "Hỏi đội LoadMaster" sang form liên hệ chỉ có ở trang công khai.
+  **Thẻ đề xuất** (câu trả lời mang thêm `proposal`: "Đưa N yêu cầu giao vào chuyến X" — một nhóm có nhãn nằm giữa chữ và liên kết, mỗi yêu cầu một dòng
+  khách / điểm đến / hạn / số kiện; chuyến đang Đã lập kế hoạch thì có dòng cảnh báo `backToDraft`: thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp).
+  **Máy chủ chỉ soạn thẻ; không có gì được ghi cho tới khi người dùng bấm "Xác nhận đưa vào chuyến"**. Chỉ trong ứng dụng: máy chủ chỉ soạn thẻ khi
+  yêu cầu có `proposal` trong `supports`, và `replyOf` bỏ `proposal` ở bề mặt khách nên trang công khai không bao giờ có thẻ. Nút Xác nhận chỉ có khi người
+  dùng có quyền `trips.edit` (như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có "Bỏ qua"). Bấm thì app gọi **đúng API của màn chuyến**
+  (`POST /api/trips/{chuyến}/delivery-requirements/{yêu cầu}`, `useAssignBackendRequirementMutation`) bằng token của chính người đó, **từng yêu cầu một, mỗi yêu
+  cầu đúng một lần**: `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, và việc chạy nằm trong phiên (`assistantSession`) chứ không ở state của
+  thành phần — bấm đúp, đóng rồi mở lại khung chat không gửi lại gì. Một dòng lỗi không dừng các dòng còn lại; lý do là câu của app (`dataErrorMessage`), không
+  bao giờ chữ thô của máy chủ; dòng nào chưa tới lượt gửi thì thẻ ghi "chưa gửi" (không có nút chạy tiếp). "Bắt đầu lại", đăng xuất hay người khác đăng nhập
+  thì các dòng còn lại dừng hẳn (đăng nhập lại cũng không chạy tiếp) — người đăng nhập do `AssistantSignedIn` báo, một thành phần đặt một lần trong
+  `Providers`, không do các nút mở trợ lý (khung ứng dụng và màn toàn màn hình mỗi nơi một nút, có lúc không nút nào đang dựng). Mọi dòng đã vào thì app mở
+  màn chuyến qua `useOpenAssistantPage` — cùng các chốt như Lumo tự mở màn (chỗ chung của hai việc; `askedAt` là màn lúc bấm). Có dòng lỗi hay chưa gửi, hoặc
+  một chốt không qua, thì không tự đi đâu và thẻ có nút "Mở chuyến" (liên kết qua cùng bước kiểm vai trò và route; đang ở màn chuyến rồi thì không có). Code:
+  `assistant-proposal.ts` (kiểu và `proposalOf`, `resultsOf` — thuần), `useConfirmProposal.ts` (vòng gửi), `AssistantProposalCard.tsx` (thẻ),
+  `useOpenAssistantPage.ts` (mở màn), `AssistantSignedIn.tsx`. Lớp mạng
   → `useAskAssistantMutation`. **Trong ứng dụng** (`AppAssistant`): nút "Trợ lý AI" 36 px trên **thanh điều hướng**, ngay sau Tìm
   nhanh (ảnh Lumo `wink` trong vòng gradient, tên ở `aria-label` / `title`) — không nổi đè lên bảng như nút góc dưới phải —, **chỉ khi nhóm
   `assistant` nối máy chủ**, người dùng không bị gắn cờ và công ty còn gói hiệu lực (vai trò nền tảng không bị khoá; `appAssistantShown`, thanh
