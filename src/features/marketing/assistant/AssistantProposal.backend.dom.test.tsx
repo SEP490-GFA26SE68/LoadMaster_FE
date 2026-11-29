@@ -111,6 +111,7 @@ afterEach(() => {
   assistantSession.reset()
   sessionStorage.clear()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
   media?.restore()
   media = undefined
 })
@@ -127,13 +128,16 @@ type Options = {
   refused?: Readonly<Record<string, number>>
   /** Tên chuyến máy chủ mới gửi kèm thẻ (`tripName`); vắng là máy chủ cũ. */
   tripName?: string | null
+  /** Giờ (ISO) của đồng hồ giả — chỉ `Date` — lúc hỏi: câu trả lời, và thẻ, về lúc đó ("Soạn lúc …"). Vắng là giờ thật. */
+  now?: string
   /** Máy chủ trả `proposal` này thay cho thẻ thường (thử thẻ lỗi). */
   proposal?: unknown
 }
 
 type Deferred = { promise: Promise<void>; resolve: () => void }
 
-async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, tripName, proposal }: Options = {}) {
+async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, tripName, now, proposal }: Options = {}) {
+  if (now !== undefined) vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) })
   const proposalDto = proposal !== undefined
     ? proposal
     : { type: 'ASSIGN_REQUIREMENTS', tripId: 14, tripCode: TRIP, ...(tripName !== undefined ? { tripName } : {}), backToDraft, items: LINES.slice(0, lines) }
@@ -252,25 +256,71 @@ test('shows the trip, every requirement and the two buttons — and sends nothin
  * Máy chủ mới gửi thêm tên chuyến (`tripName`): một dòng nhỏ ngay dưới tiêu đề. Tiêu đề vẫn dùng mã chuyến (mã là thứ người dùng gõ và thấy ở mọi màn);
  * máy chủ cũ không gửi tên thì không có dòng đó.
  */
-test('the trip name is one small line right under the title, and the title still carries the trip code', async () => {
+test('the trip name is in the small line right under the title, and the title still carries the trip code', async () => {
   const { card } = await askForCard({ tripName: 'Tuyến Bình Dương sáng' })
 
   const title = card().getByText(`Đưa 2 yêu cầu giao vào chuyến ${TRIP}`)
   const name = card().getByText('Tuyến Bình Dương sáng')
-  expect(title.nextElementSibling).toBe(name)
+  expect(title.nextElementSibling).toContainElement(name)
   expect(title).not.toHaveTextContent('Tuyến Bình Dương sáng')
 })
 
 test.each([['an older server that sends no name', undefined], ['a name of spaces only', '   '], ['an empty name', ''], ['a null name', null]])(
-  'with %s there is no trip name line under the title',
+  'with %s the line under the title has no name, only the time',
   async (_name, tripName) => {
     const { card } = await askForCard({ tripName })
 
     const title = card().getByText(`Đưa 2 yêu cầu giao vào chuyến ${TRIP}`)
-    expect(title.nextElementSibling).toHaveTextContent(MAY_DROP_WARNING)
+    expect(title.nextElementSibling).toHaveTextContent(/^Soạn lúc \d{2}:\d{2}$/)
     expect(screen.getByRole('group', { name: `Đưa 2 yêu cầu giao vào chuyến ${TRIP}` })).not.toHaveTextContent('null')
   },
 )
+
+/**
+ * Giờ soạn thẻ: dưới tiêu đề, chung dòng nhỏ với tên chuyến, là lúc câu trả lời về tới app (không phải lúc máy chủ soạn hay lúc người dùng xem).
+ * Chỉ khi thẻ còn chờ bấm hay đang chạy — thẻ để lâu thì người dùng biết nó cũ cỡ nào trước khi bấm; xong rồi hay bỏ qua rồi thì giờ ấy không còn ích gì.
+ */
+test('under the title the card says when it was prepared: the moment the answer reached the app', async () => {
+  const { card } = await askForCard({ tripName: 'Tuyến Bình Dương sáng', now: '2026-11-29T07:05:00Z' })
+
+  const line = card().getByText(`Đưa 2 yêu cầu giao vào chuyến ${TRIP}`).nextElementSibling
+  expect(line).toHaveTextContent('Tuyến Bình Dương sáng')
+  expect(line).toHaveTextContent('Soạn lúc 14:05')
+  expect(entry().preparedAt).toBe('2026-11-29T07:05:00.000Z')
+})
+
+test('the prepared time stays while it runs and is gone once the card is done', async () => {
+  const { user, card, release } = await askForCard({ hold: true, now: '2026-11-29T07:05:00Z' })
+  expect(card().getByText('Soạn lúc 14:05')).toBeInTheDocument()
+
+  await user.click(card().getByRole('button', CONFIRM))
+  expect(card().getByRole('status')).toHaveTextContent('Đang đưa vào chuyến…')
+  expect(card().getByText('Soạn lúc 14:05')).toBeInTheDocument()
+
+  release('31', '32')
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText(/Soạn lúc/)).not.toBeInTheDocument()
+})
+
+test('the prepared time is gone from a card that was skipped, and the trip name stays', async () => {
+  const { user, card } = await askForCard({ tripName: 'Tuyến Bình Dương sáng', now: '2026-11-29T07:05:00Z' })
+
+  await user.click(card().getByRole('button', { name: 'Bỏ qua' }))
+
+  expect(card().queryByText(/Soạn lúc/)).not.toBeInTheDocument()
+  expect(card().getByText('Tuyến Bình Dương sáng')).toBeInTheDocument()
+})
+
+test('the prepared time is the one of the moment of the answer, also when the panel is closed and opened again later', async () => {
+  const { user, card } = await askForCard({ now: '2026-11-29T07:05:00Z' })
+  await user.click(screen.getByRole('button', { name: 'Đóng trợ lý' }))
+  vi.setSystemTime(new Date('2026-11-29T09:40:00Z'))
+
+  await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
+  await screen.findByRole('dialog', { name: 'Lumo' }, PANEL)
+
+  expect(card().getByText('Soạn lúc 14:05')).toBeInTheDocument()
+})
 
 test('a trip that is already planned says that adding requests drops its optimized route', async () => {
   const { card } = await askForCard({ lines: 1, backToDraft: true })

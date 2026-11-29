@@ -178,6 +178,7 @@ export const assistant = {
       'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
     mayBackToDraft:
       'If the trip already has an optimized route or a load plan, adding delivery requirements discards the route, makes the plan outdated and moves the trip back to Draft.',
+    preparedAt: 'Prepared at {time}',
     editsPending: 'The 3D view has unapproved edits. Approve the edits or undo them all, then press again.',
     lineName: '{customer} ({destination})',
     deadline: 'Due {time} {date}',

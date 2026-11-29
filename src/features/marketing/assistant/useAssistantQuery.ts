@@ -59,7 +59,7 @@ export function useAskAssistantMutation(answerContext: AssistantContext, onNavig
       if (reply.kind === 'text') {
         assistantSession.setConversationId(ask.context.surface, reply.conversationId)
         const { text, links, handoff, uiActions, navigate, proposal } = reply
-        assistantSession.append({ kind: 'ai', text, links, handoff, uiActions, proposal, run: NEW_RUN })
+        assistantSession.append({ kind: 'ai', text, links, handoff, uiActions, preparedAt: new Date().toISOString(), proposal, run: NEW_RUN })
         // Lệnh giao diện chạy đúng một lần, khi câu trả lời vừa về — không chạy lại khi mở lại khung chat hay dựng lại lịch sử.
         if (ask.context.viewer) dispatchUiActions(uiActions, ask.context.viewer.loadPlanId)
         // Mở màn cũng đúng một lần, ở đây: dựng lại lịch sử không đi qua đây nên không mở lại

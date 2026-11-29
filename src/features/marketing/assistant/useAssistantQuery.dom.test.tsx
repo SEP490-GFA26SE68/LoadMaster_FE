@@ -119,6 +119,19 @@ test('an error is reported at once, not held to the target', async () => {
   expect(assistantSession.get().pending).toBe(false)
 })
 
+/**
+ * Mục của câu trả lời nhớ lúc nó về tới app (`preparedAt`, ISO) — thẻ đề xuất nói "Soạn lúc …" theo đó. Đó là lúc câu hiện (sau nhịp "đang trả lời"),
+ * không phải lúc gửi câu hỏi hay lúc máy chủ trả lời.
+ */
+test('an answer remembers the moment it reached the conversation, not the moment the question was sent', async () => {
+  // Đích 3000 ms (xem test đầu); câu về lúc 1500 ms và hiện lúc 3000 ms
+  respond(1_500, text('b'.repeat(100)))
+  send('a'.repeat(40))
+
+  await advanceTo(3_000)
+  expect(answered()).toMatchObject([{ kind: 'ai', preparedAt: new Date(3_000).toISOString() }])
+})
+
 test('a late answer from before "Start over" is dropped', async () => {
   respond(1_000, text('cũ'))
   send('a'.repeat(40))

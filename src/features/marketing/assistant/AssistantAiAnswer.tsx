@@ -88,7 +88,7 @@ export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate, onLeave, o
       {answerBlocks(entry.text).map((block, index) => <Block key={index} block={block} />)}
       {ticketCode !== null ? <p className="m-0 font-medium">{t('assistant.ai.ticket', { code: ticketCode })}</p> : null}
       {entry.proposal === null ? null : (
-        <ProposalCard entryId={entry.id} proposal={entry.proposal} run={entry.run} onNavigate={onNavigate} onLeave={onLeave} onAct={onProposalAct} />
+        <ProposalCard entryId={entry.id} proposal={entry.proposal} run={entry.run} preparedAt={entry.preparedAt} onNavigate={onNavigate} onLeave={onLeave} onAct={onProposalAct} />
       )}
       <AnswerLinks links={entry.links} isLast={isLast} onNavigate={onNavigate} />
       {offered && ticketCode === null && isLast ? (

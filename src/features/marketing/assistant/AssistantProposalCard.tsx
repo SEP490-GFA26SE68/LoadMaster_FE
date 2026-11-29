@@ -39,7 +39,8 @@ function Line({ item }: { item: ProposalItem }) {
 }
 
 /**
- * Thẻ đề xuất "đưa N yêu cầu giao vào chuyến" của một câu trả lời (`AiAnswer`). Một nhóm có nhãn là tiêu đề của thẻ; từng yêu cầu một dòng; chuyến
+ * Thẻ đề xuất "đưa N yêu cầu giao vào chuyến" của một câu trả lời (`AiAnswer`). Một nhóm có nhãn là tiêu đề của thẻ (mã chuyến); ngay dưới là một dòng nhỏ
+ * tên chuyến (khi máy chủ gửi) và "Soạn lúc {giờ}" — lúc câu trả lời về tới app, chỉ khi thẻ còn chờ bấm hay đang chạy; từng yêu cầu một dòng; chuyến
  * có một câu cảnh báo khi còn mở hay đang chạy: chuyến đang Đã lập kế hoạch (`backToDraft`) thì nói chắc — thêm yêu cầu bỏ tuyến đã tối ưu, làm phương án xếp
  * hàng lỗi thời, đưa chuyến về Nháp, kèm biểu tượng cảnh báo; không thì nói "nếu", bằng chữ nhỏ không biểu tượng (thẻ soạn lúc chuyến còn Nháp vẫn có thể
  * được bấm sau khi chuyến đã Đã lập kế hoạch). **Chưa bấm thì chưa gửi gì**: hai nút "Xác nhận
@@ -51,10 +52,12 @@ function Line({ item }: { item: ProposalItem }) {
  * mà màn chưa tự mở chuyến thì có nút "Mở chuyến" — liên kết qua cùng bước kiểm vai trò và route như mọi liên kết của câu trả lời; ở đúng màn
  * chuyến rồi (`/chuyen/{mã số}` hay `/chuyen/{mã chuyến}`, `proposalOnTripScreen`) thì không có. Việc chạy xem `useConfirmProposal`.
  */
-export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAct }: {
+export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, onLeave, onAct }: {
   entryId: number
   proposal: AssistantProposal
   run: ProposalRun
+  /** Lúc câu trả lời mang thẻ về tới app (mốc ISO, `AssistantEntry.preparedAt`). */
+  preparedAt: string
   /** Bấm "Mở chuyến": như bấm liên kết dưới câu trả lời (`AssistantLog.navigated`). */
   onNavigate?: () => void
   /** Dưới 768 px: đóng tờ phủ cả màn trước khi Lumo tự mở chuyến. */
@@ -63,11 +66,14 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
   onAct?: () => void
 }) {
   const t = useT()
+  const format = useFormat()
   const titleId = useId()
   const role = useAuthSafe()?.user?.role
   const { pathname } = useLocation()
   const { confirm, dismiss, editsPending } = useConfirmProposal(entryId, proposal, onLeave)
   const { status } = run
+  // Giờ soạn chỉ có ích khi thẻ còn chờ bấm hay đang chạy; mốc hỏng thì không nói (`format.time` ném lỗi với ngày sai)
+  const showPrepared = (status === 'open' || status === 'running') && !Number.isNaN(Date.parse(preparedAt))
   const tripPath = proposalTripPath(proposal)
   const [tripLink] = openableLinks([{ label: t('assistant.proposal.open'), to: tripPath }], (to) => canOpenRoute(to, (permission) => can(role, permission)))
   const { done, total, failed, unsent } = resultsOf(proposal, run)
@@ -77,7 +83,12 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
       <p id={titleId} className="m-0 font-semibold text-ink-strong">
         {t('assistant.proposal.title', { count: total, trip: proposal.tripCode })}
       </p>
-      {proposal.tripName === '' ? null : <p className={cn('m-0 break-words text-small text-ink-3', CHAT_TOUCH)}>{proposal.tripName}</p>}
+      {proposal.tripName === '' && !showPrepared ? null : (
+        <p className={cn('m-0 flex flex-wrap gap-x-3 text-small text-ink-3 tabular-nums', CHAT_TOUCH)}>
+          {proposal.tripName === '' ? null : <span className="break-words">{proposal.tripName}</span>}
+          {showPrepared ? <span>{t('assistant.proposal.preparedAt', { time: format.time(preparedAt) })}</span> : null}
+        </p>
+      )}
       {status === 'open' || status === 'running' ? (
         proposal.backToDraft ? (
           <p className={cn('m-0 mt-2 flex items-start gap-2 text-small text-ink-1', CHAT_TOUCH)}>

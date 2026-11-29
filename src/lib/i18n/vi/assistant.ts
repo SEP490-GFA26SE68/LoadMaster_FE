@@ -195,12 +195,14 @@ export const assistant = {
    * bấm Xác nhận (`useConfirmProposal`). `title` và `done` đổi theo số yêu cầu (`count`: số yêu cầu trên thẻ). Lỗi của từng yêu cầu nói bằng câu của
    * `apiErrors`, ghép sau tên khách bằng `lineFailed`; yêu cầu chưa tới lượt gửi vì việc chạy bị dừng giữa chừng (đăng xuất, đổi người) nói bằng
    * `lineUnsent`. Tên một dòng ở hai chỗ đó là khách, kèm điểm đến khi có (`lineName`). `backToDraft` (chuyến đang Đã lập kế hoạch) và `mayBackToDraft`
-   * (chưa chắc) là câu cảnh báo luôn có khi thẻ còn mở; `editsPending` là lý do không gửi khi khung 3D còn bản chỉnh chưa duyệt.
+   * (chưa chắc) là câu cảnh báo luôn có khi thẻ còn mở; `preparedAt` là giờ câu trả lời mang thẻ về tới app (dưới tiêu đề, khi thẻ còn mở hay đang chạy);
+   * `editsPending` là lý do không gửi khi khung 3D còn bản chỉnh chưa duyệt.
    */
   proposal: {
     title: { one: 'Đưa {count} yêu cầu giao vào chuyến {trip}', other: 'Đưa {count} yêu cầu giao vào chuyến {trip}' },
     backToDraft: 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.',
     mayBackToDraft: 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.',
+    preparedAt: 'Soạn lúc {time}',
     editsPending: 'Khung 3D đang có bản chỉnh chưa duyệt. Duyệt bản chỉnh hoặc hoàn tác hết rồi bấm lại.',
     lineName: '{customer} ({destination})',
     deadline: 'Hạn {time} {date}',

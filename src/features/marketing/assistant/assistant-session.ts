@@ -35,6 +35,8 @@ export type AssistantEntry =
       readonly links: readonly AssistantLink[]
       readonly handoff: AssistantHandoff
       readonly uiActions: readonly UiAction[]
+      /** Lúc câu trả lời về tới app (mốc ISO), ghi một lần khi nó vào cuộc trò chuyện: thẻ đề xuất nói "Soạn lúc …" theo đó. */
+      readonly preparedAt: string
       /** Thẻ đề xuất kèm câu trả lời (chỉ trong ứng dụng); `null` là không có thẻ. */
       readonly proposal: AssistantProposal | null
       /** Việc chạy của thẻ — ở đây, không ở state của thành phần, nên đóng mở khung chat không làm mất. */

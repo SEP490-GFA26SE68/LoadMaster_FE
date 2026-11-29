@@ -19,6 +19,10 @@ test('the title and the result count delivery requirements, singular and plural'
   expect(en('assistant.proposal.done', { count: 3, done: 2, total: 3, trip: 'TRIP-1' })).toBe('Added 2 of 3 delivery requirements to trip TRIP-1.')
 })
 
+test('the time the card was prepared', () => {
+  expect(en('assistant.proposal.preparedAt', { time: '14:05' })).toBe('Prepared at 14:05')
+})
+
 test('both warnings say what is lost: the optimized route, the load plan (outdated), and the trip going back to Draft', () => {
   expect(en('assistant.proposal.backToDraft')).toBe(
     'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
