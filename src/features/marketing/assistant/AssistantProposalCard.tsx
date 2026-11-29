@@ -8,7 +8,7 @@ import { can } from '@/features/auth/permissions'
 import { dataErrorMessage, useFormat, useT, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { openableLinks } from './assistant-links'
-import { deadlineIso, proposalOnTripScreen, proposalTripPath, resultsOf, type AssistantProposal, type ProposalItem, type ProposalRun } from './assistant-proposal'
+import { deadlineIso, notWaiting, proposalOnTripScreen, proposalTripPath, resultsOf, type AssistantProposal, type ProposalItem, type ProposalRun } from './assistant-proposal'
 import { ACTION, CHAT_TOUCH } from './AssistantChips'
 import { useConfirmProposal } from './useConfirmProposal'
 
@@ -18,6 +18,12 @@ const customerOf = ({ customerName }: ProposalItem) => (customerName === '' ? '�
 /** Tên một dòng ở chỗ báo lỗi / "chưa gửi": khách kèm điểm đến (nếu có), để hai yêu cầu của một khách vẫn phân biệt được. */
 const lineName = (item: ProposalItem, t: TFunction) =>
   item.destination === '' ? customerOf(item) : t('assistant.proposal.lineName', { customer: customerOf(item), destination: item.destination })
+
+/**
+ * Lý do một yêu cầu không vào được, bằng câu của app (không bao giờ chữ thô của máy chủ). Yêu cầu không còn chờ xếp chuyến (`notWaiting`) có câu riêng của
+ * thẻ; mọi lỗi khác nói bằng câu chung (`dataErrorMessage`), câu chung đó không đổi.
+ */
+const reasonOf = (error: unknown, t: TFunction) => (notWaiting(error) ? t('assistant.proposal.notWaiting') : dataErrorMessage(error, t))
 
 /** Một yêu cầu trên thẻ: khách, điểm đến, hạn giao (giờ máy chủ là giờ Việt Nam) và số kiện. Thiếu tên khách thì dấu gạch như hộp "Đưa yêu cầu vào chuyến". */
 function Line({ item }: { item: ProposalItem }) {
@@ -129,7 +135,7 @@ export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, o
               <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
                 {failed.map(({ item, error }) => (
                   <li key={item.requirementId}>
-                    {t('assistant.proposal.lineFailed', { customer: lineName(item, t), message: dataErrorMessage(error, t) })}
+                    {t('assistant.proposal.lineFailed', { customer: lineName(item, t), message: reasonOf(error, t) })}
                   </li>
                 ))}
                 {unsent.map((item) => (

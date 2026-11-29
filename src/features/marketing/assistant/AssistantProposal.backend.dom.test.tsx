@@ -109,8 +109,13 @@ const LINES = [
 ]
 
 const CONFIRM = { name: 'Xác nhận đưa vào chuyến' }
-/** Lỗi thật của máy chủ khi yêu cầu đã không còn chờ xếp chuyến (`TripServiceImpl`): 400, `INVALID_DELIVERY_REQUIREMENT_TRANSITION`. */
-const TRANSITION = 'Yêu cầu giao không chuyển được sang trạng thái này.'
+/**
+ * Lỗi thật của máy chủ khi yêu cầu đã không còn chờ xếp chuyến (`TripServiceImpl.assignRequirementToTrip`): 400, `INVALID_DELIVERY_REQUIREMENT_TRANSITION`. Mã đó
+ * trả cho mọi ca "yêu cầu không còn PENDING hay đã có chuyến / điểm giao" — chuyến khác, **chính chuyến này** (người khác hay thẻ khác vừa đưa vào), hay đã
+ * lên đường — nên thẻ nói câu đúng cho cả ba, không nói "chuyến khác". Câu chung của `apiErrors` ("không chuyển được sang trạng thái này") không đổi.
+ */
+const NOT_WAITING = 'Yêu cầu này không còn chờ xếp chuyến, có thể đã được đưa vào một chuyến (kể cả chuyến này).'
+const TRANSITION_GENERIC = 'Yêu cầu giao không chuyển được sang trạng thái này.'
 const PLANNED_WARNING = 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.'
 const MAY_DROP_WARNING = 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.'
 /** Đúng cho cả hai ca bị chặn: đang ở chế độ Chỉnh sửa (có thể chưa có bản chỉnh nào) hay đã bấm Xem mà bản chỉnh còn đó. */
@@ -681,8 +686,10 @@ test('one of three requirements refused (400 INVALID_DELIVERY_REQUIREMENT_TRANSI
   expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
   expect(sent).toStrictEqual(['31', '32', '33'])
   // tên khách kèm điểm đến: hai yêu cầu của một khách vẫn phân biệt được
-  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${TRANSITION}`)).toBeInTheDocument()
-  expect(card().getAllByText(new RegExp(TRANSITION))).toHaveLength(1)
+  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${NOT_WAITING}`)).toBeInTheDocument()
+  expect(card().getAllByText(new RegExp(NOT_WAITING.replace(/[()]/g, '\\$&')))).toHaveLength(1)
+  // câu riêng của thẻ thay cho câu chung "không chuyển được sang trạng thái này"
+  expect(card().queryByText(new RegExp(TRANSITION_GENERIC))).not.toBeInTheDocument()
   expect(card().queryByText(/NullPointer/)).not.toBeInTheDocument()
   await quiet()
   expect(pathOf(router)).toBe('/chuyen')
@@ -987,8 +994,23 @@ test('a run where every line was tried never says "chưa gửi"', async () => {
   await user.click(card().getByRole('button', CONFIRM))
 
   expect(await card().findByText(`Đã đưa 1/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
-  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${TRANSITION}`)).toBeInTheDocument()
+  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${NOT_WAITING}`)).toBeInTheDocument()
   expect(card().queryByText(/chưa gửi/)).not.toBeInTheDocument()
+})
+
+/**
+ * Câu riêng "không còn chờ xếp chuyến" chỉ dành cho mã `INVALID_DELIVERY_REQUIREMENT_TRANSITION`; mọi lỗi khác trên thẻ vẫn nói bằng câu chung của app
+ * (`dataErrorMessage`) — kể cả 400 không kèm mã (phong bì không có `code` thì mã suy từ HTTP: `BAD_REQUEST`).
+ */
+test('only that error code gets the "no longer waiting" sentence; another refusal keeps the general sentence of the app', async () => {
+  const { user, card } = await askForCard({ lines: 3, refused: { 31: 409, 33: 500 } })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 1/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().getByText('Công ty An Phát (Kho Bình Dương): Dữ liệu bị trùng hoặc đã thay đổi trên máy chủ. Tải lại rồi thử lại.')).toBeInTheDocument()
+  expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): Máy chủ gặp lỗi. Thử lại sau.')).toBeInTheDocument()
+  expect(card().queryByText(new RegExp('không còn chờ xếp chuyến'))).not.toBeInTheDocument()
 })
 
 test('the user went to another screen while it runs: every requirement still goes in, but Lumo does not pull them back', async () => {

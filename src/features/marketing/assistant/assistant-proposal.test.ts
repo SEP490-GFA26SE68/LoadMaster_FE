@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ActionProposalDto } from './assistant-dto'
 import { ApiError } from '@/lib/api-client'
-import { deadlineIso, NEW_RUN, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf, stopsRun } from './assistant-proposal'
+import { deadlineIso, NEW_RUN, notWaiting, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf, stopsRun } from './assistant-proposal'
 
 /**
  * `proposalOf`: thẻ đề xuất của máy chủ (`proposal` của câu trả lời) thành kiểu của màn. Mã số trên đường truyền là số JSON, màn giữ
@@ -155,6 +155,27 @@ test('resultsOf has nothing unsent when every line was tried, whether it went in
  * `stopsRun`: lỗi của một yêu cầu có làm việc chạy dừng ở đó không. Mất mạng hay hết giờ chờ (mã `NETWORK_ERROR`, `TIMEOUT` của lớp gọi API) thì các yêu cầu
  * sau cũng sẽ hỏng: dừng, chúng là "chưa gửi". Mọi lỗi khác (máy chủ từ chối yêu cầu này, máy chủ lỗi 5xx) chỉ là lỗi của dòng đó, các dòng sau vẫn đi.
  */
+/**
+ * `notWaiting`: máy chủ từ chối một yêu cầu vì nó không còn chờ xếp chuyến (`INVALID_DELIVERY_REQUIREMENT_TRANSITION`) — thẻ nói câu riêng cho lỗi này.
+ * Chỉ đúng mã đó của `ApiError`; mã khác, lỗi không phải `ApiError`, hay chỉ HTTP 400 mà mã khác thì không.
+ */
+describe('notWaiting', () => {
+  test('is the one server code', () => {
+    expect(notWaiting(new ApiError('INVALID_DELIVERY_REQUIREMENT_TRANSITION', { status: 400 }))).toBe(true)
+  })
+
+  test.each([
+    [new ApiError('BAD_REQUEST', { status: 400 })],
+    [new ApiError('REQUIREMENT_PACKAGE_ALREADY_ASSIGNED', { status: 409 })],
+    [new ApiError('NETWORK_ERROR')],
+    [new Error('INVALID_DELIVERY_REQUIREMENT_TRANSITION')],
+    [{ code: 'INVALID_DELIVERY_REQUIREMENT_TRANSITION' }],
+    [null],
+  ])('is not %s', (error) => {
+    expect(notWaiting(error)).toBe(false)
+  })
+})
+
 describe('stopsRun', () => {
   test.each([['NETWORK_ERROR'], ['TIMEOUT']])('%s stops the run', (code) => {
     expect(stopsRun(new ApiError(code))).toBe(true)

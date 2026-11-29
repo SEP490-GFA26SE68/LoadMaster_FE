@@ -193,7 +193,7 @@ export const assistant = {
   /**
    * Thẻ đề xuất "đưa yêu cầu giao vào chuyến" (`AssistantProposalCard`): máy chủ chỉ soạn thẻ, **không ghi gì**; việc ghi bắt đầu khi người dùng
    * bấm Xác nhận (`useConfirmProposal`). `title` và `done` đổi theo số yêu cầu (`count`: số yêu cầu trên thẻ). Lỗi của từng yêu cầu nói bằng câu của
-   * `apiErrors`, ghép sau tên khách bằng `lineFailed`; yêu cầu chưa tới lượt gửi vì việc chạy bị dừng giữa chừng (đăng xuất, đổi người) nói bằng
+   * `apiErrors` (riêng yêu cầu không còn chờ xếp chuyến, `INVALID_DELIVERY_REQUIREMENT_TRANSITION`, có câu `notWaiting`), ghép sau tên khách bằng `lineFailed`; yêu cầu chưa tới lượt gửi vì việc chạy bị dừng giữa chừng (đăng xuất, đổi người) nói bằng
    * `lineUnsent`. Tên một dòng ở hai chỗ đó là khách, kèm điểm đến khi có (`lineName`). `backToDraft` (chuyến đang Đã lập kế hoạch) và `mayBackToDraft`
    * (chưa chắc) là câu cảnh báo luôn có khi thẻ còn mở; `preparedAt` là giờ câu trả lời mang thẻ về tới app (dưới tiêu đề, khi thẻ còn mở hay đang chạy);
    * `editsPending` là lý do không gửi khi khung 3D đang ở chế độ Chỉnh sửa (có thể chưa có bản chỉnh nào) hay còn bản chỉnh chưa duyệt (kể cả sau khi bấm Xem).
@@ -212,6 +212,7 @@ export const assistant = {
     open: 'Mở chuyến',
     running: 'Đang đưa vào chuyến…',
     done: { one: 'Đã đưa {done}/{total} yêu cầu vào chuyến {trip}.', other: 'Đã đưa {done}/{total} yêu cầu vào chuyến {trip}.' },
+    notWaiting: 'Yêu cầu này không còn chờ xếp chuyến, có thể đã được đưa vào một chuyến (kể cả chuyến này).',
     lineFailed: '{customer}: {message}',
     lineUnsent: '{customer}: chưa gửi.',
     dismissed: 'Đã bỏ qua đề xuất này.',

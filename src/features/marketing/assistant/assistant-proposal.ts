@@ -107,6 +107,15 @@ export function stopsRun(error: unknown): boolean {
   return isApiError(error) && (error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT')
 }
 
+/**
+ * Máy chủ từ chối một yêu cầu vì nó **không còn chờ xếp chuyến** (`INVALID_DELIVERY_REQUIREMENT_TRANSITION`, 400): thẻ nói câu riêng cho lỗi này thay cho
+ * câu chung của `apiErrors` ("không chuyển được sang trạng thái này"). Máy chủ (`assignRequirementToTrip`) trả mã này mỗi khi yêu cầu không còn `PENDING` hay
+ * đã có chuyến / điểm giao — chuyến khác, chính chuyến này (thẻ khác hay người khác vừa đưa vào), hay đã lên đường — nên câu của thẻ không nói "chuyến khác".
+ */
+export function notWaiting(error: unknown): boolean {
+  return isApiError(error) && error.code === 'INVALID_DELIVERY_REQUIREMENT_TRANSITION'
+}
+
 /** Hạn của một dòng thành mốc ISO (giờ máy chủ là giờ Việt Nam) cho `useFormat`; không có hạn hay không đọc được thì `null`. */
 export function deadlineIso(deadline: string | null): string | null {
   if (deadline === null) return null

@@ -188,6 +188,7 @@ export const assistant = {
     open: 'Open trip',
     running: 'Adding to the trip…',
     done: { one: 'Added {done} of {total} delivery requirement to trip {trip}.', other: 'Added {done} of {total} delivery requirements to trip {trip}.' },
+    notWaiting: 'This delivery requirement is no longer waiting for a trip. It may already be on a trip, this one included.',
     lineFailed: '{customer}: {message}',
     lineUnsent: '{customer}: not sent.',
     dismissed: 'This suggestion was skipped.',
