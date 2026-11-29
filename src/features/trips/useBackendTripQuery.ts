@@ -36,10 +36,15 @@ export function useBackendActiveRoutePlanQuery(tripId: string) {
   })
 }
 
-/** Đưa yêu cầu giao vào chuyến Nháp: chuyến và danh sách yêu cầu giao đổi theo. */
+/**
+ * Đưa yêu cầu giao vào chuyến Nháp: chuyến và danh sách yêu cầu giao đổi theo. `networkMode: 'always'`: mất mạng thì lời gọi vẫn đi và báo
+ * `NETWORK_ERROR` ngay (câu của app), không treo ở "đang chờ có mạng" của TanStack Query (mặc định `online` giữ lại: nút xoay mãi, hộp không đóng
+ * được, thẻ Lumo đứng ở "Đang đưa vào chuyến…"). Dùng chung bởi hộp "Thêm yêu cầu giao" và thẻ đề xuất của Lumo.
+ */
 export function useAssignBackendRequirementMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
+    networkMode: 'always',
     mutationFn: (requirementId: string) => assignBackendRequirementToTrip(tripId, requirementId),
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: ['requirements'] }),

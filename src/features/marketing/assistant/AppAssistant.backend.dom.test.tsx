@@ -10,6 +10,7 @@ import { envelope, stubBackend, type FakeCall } from '@/test/fake-backend'
 import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import type { Role } from '@/types/user'
 import { AppAssistant } from './AppAssistant'
+import { NEW_RUN } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
 import { registerViewer, unregisterViewer } from './viewer-bridge'
 
@@ -33,6 +34,8 @@ vi.mock('@/features/auth/AuthProvider', () => ({
  * cuộc trò chuyện của người trước không theo sang.
  */
 const ANSWER = { timeout: 4000 }
+/** Khung chat là chunk lười: lần mở đầu tiên của tệp phải tải và biên dịch cả cây của nó, lâu hơn một câu trả lời khi máy đang bận. */
+const PANEL = { timeout: 10_000 }
 
 window.matchMedia ??= (query: string) => ({
   matches: false, media: query, onchange: null,
@@ -98,7 +101,7 @@ test('signing in as someone else closes the panel and drops the previous convers
   const { rerender } = render(shell())
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
-  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, PANEL))
   await user.type(panel.getByRole('textbox', { name: 'Câu hỏi của bạn' }), 'Chuyến nào đang xếp?{Enter}')
   expect(await panel.findByText('Chuyến TRIP-2026-0914 đang xếp hàng.', {}, ANSWER)).toBeInTheDocument()
   expect((calls[0] as FakeCall).body).toMatchObject({ page: { path: '/chuyen' } })
@@ -110,7 +113,7 @@ test('signing in as someone else closes the panel and drops the previous convers
   expect(assistantSession.get().entries).toStrictEqual([])
 
   await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
-  const next = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  const next = within(await screen.findByRole('dialog', { name: 'Lumo' }, PANEL))
   expect(next.queryByText('Chuyến TRIP-2026-0914 đang xếp hàng.')).not.toBeInTheDocument()
   await user.type(next.getByRole('textbox', { name: 'Câu hỏi của bạn' }), 'Còn chuyến nào chưa duyệt?{Enter}')
   await next.findByText('Chuyến TRIP-2026-0914 đang xếp hàng.', {}, ANSWER)
@@ -129,7 +132,7 @@ test('the app welcome suggests questions for the role and sends them to the mode
   render(shell())
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
-  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, PANEL))
   const starters = panel.getByRole('group', { name: 'Câu hỏi gợi ý' })
   expect(within(starters).getAllByRole('button').map((b) => b.textContent)).toStrictEqual([
     'Màn này dùng để làm gì?',
@@ -185,7 +188,7 @@ async function askToOpen(role: Role, at: string, extra?: ReactNode, answer: { li
   )
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
-  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, PANEL))
   await user.type(panel.getByRole('textbox', { name: 'Câu hỏi của bạn' }), 'Mở trang đội xe giúp tôi{Enter}')
   return { user, panel, router, view, release }
 }
@@ -463,14 +466,14 @@ test('only the last answer can announce the "you are here" line: the link group 
   render(shell())
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
-  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, PANEL))
   const handoff = { offered: false, ticketCode: null }
   act(() => assistantSession.append(
     { kind: 'briefing', generatedAt: '2026-11-21T01:15:00Z', bullets: ['Có 3 chuyến đang xếp hàng.'], links: [FLEET] },
     { kind: 'user', text: 'Mở đội xe' },
-    { kind: 'ai', text: 'Mình mở đội xe.', links: [FLEET], handoff, uiActions: [] },
+    { kind: 'ai', text: 'Mình mở đội xe.', links: [FLEET], handoff, uiActions: [], proposal: null, run: NEW_RUN },
     { kind: 'user', text: 'Còn gì nữa?' },
-    { kind: 'ai', text: 'Còn đội xe.', links: [FLEET], handoff, uiActions: [] },
+    { kind: 'ai', text: 'Còn đội xe.', links: [FLEET], handoff, uiActions: [], proposal: null, run: NEW_RUN },
   ))
 
   const groups = panel.getAllByRole('group', { name: 'Mở màn liên quan' })
@@ -485,7 +488,7 @@ test('a briefing that is the last answer is not turned off', async () => {
   render(shell())
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
-  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, PANEL))
   act(() => assistantSession.append({ kind: 'briefing', generatedAt: '2026-11-21T01:15:00Z', bullets: ['Có 3 chuyến đang xếp hàng.'], links: [FLEET] }))
 
   expect(panel.getByRole('group', { name: 'Mở màn liên quan' })).not.toHaveAttribute('aria-live')

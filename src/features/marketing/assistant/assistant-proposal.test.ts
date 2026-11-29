@@ -1,0 +1,138 @@
+import { describe, expect, test } from 'vitest'
+import type { ActionProposalDto } from './assistant-dto'
+import { deadlineIso, NEW_RUN, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf } from './assistant-proposal'
+
+/**
+ * `proposalOf`: thẻ đề xuất của máy chủ (`proposal` của câu trả lời) thành kiểu của màn. Mã số trên đường truyền là số JSON, màn giữ
+ * chuỗi (như mọi mã của app). Loại lạ, danh sách rỗng hay mã sai dạng → `null`: câu trả lời hiện như chữ thường, không có thẻ nào.
+ */
+const item = { requirementId: 31, customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: '2026-11-28T15:00:00', packages: 2 }
+const dto = (patch: Record<string, unknown> = {}) =>
+  ({ type: 'ASSIGN_REQUIREMENTS', tripId: 14, tripCode: 'TRIP-2026-1101', backToDraft: false, items: [item], ...patch }) as unknown as ActionProposalDto
+
+describe('proposalOf', () => {
+  test('turns the numeric ids of the wire into strings and keeps the rest', () => {
+    expect(proposalOf(dto({ backToDraft: true, items: [item, { ...item, requirementId: 32, deadline: null, packages: 3 }] }))).toStrictEqual({
+      type: 'ASSIGN_REQUIREMENTS',
+      tripId: '14',
+      tripCode: 'TRIP-2026-1101',
+      backToDraft: true,
+      items: [
+        { requirementId: '31', customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: '2026-11-28T15:00:00', packages: 2 },
+        { requirementId: '32', customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: null, packages: 3 },
+      ],
+    })
+  })
+
+  test.each([[null], [undefined]])('%s is no proposal', (value) => {
+    expect(proposalOf(value)).toBeNull()
+  })
+
+  test('a type the app does not know is no proposal', () => {
+    expect(proposalOf(dto({ type: 'CANCEL_TRIP' }))).toBeNull()
+    expect(proposalOf(dto({ type: undefined }))).toBeNull()
+  })
+
+  test.each([
+    ['missing', { items: undefined }],
+    ['null', { items: null }],
+    ['empty', { items: [] }],
+  ])('a proposal whose items are %s is no proposal', (_name, patch) => {
+    expect(proposalOf(dto(patch))).toBeNull()
+  })
+
+  test.each([[0], [-3], [1.5], [Number.NaN], [Number.MAX_SAFE_INTEGER + 2], ['14'], [null], [undefined]])('trip id %s is malformed', (tripId) => {
+    expect(proposalOf(dto({ tripId }))).toBeNull()
+  })
+
+  test.each([[0], [-3], [1.5], [Number.NaN], ['31'], [null], [undefined]])('requirement id %s is malformed, and one bad line drops the whole card', (requirementId) => {
+    expect(proposalOf(dto({ items: [item, { ...item, requirementId }] }))).toBeNull()
+  })
+
+  test('the same requirement twice is malformed: it would be sent twice and its result would be counted twice', () => {
+    expect(proposalOf(dto({ items: [item, { ...item }] }))).toBeNull()
+  })
+
+  test.each([[''], ['   '], [null], [undefined], [14]])('trip code %s is malformed', (tripCode) => {
+    expect(proposalOf(dto({ tripCode }))).toBeNull()
+  })
+
+  test('only a literal true means the trip goes back to Draft', () => {
+    expect(proposalOf(dto({ backToDraft: 'true' }))?.backToDraft).toBe(false)
+    expect(proposalOf(dto({ backToDraft: null }))?.backToDraft).toBe(false)
+    expect(proposalOf(dto({ backToDraft: true }))?.backToDraft).toBe(true)
+  })
+
+  test('missing words and numbers on a line become empty, not the text "null"', () => {
+    const [line] = proposalOf(dto({ items: [{ requirementId: 31, customerName: null, destination: undefined, deadline: 7, packages: null }] }))?.items ?? []
+    expect(line).toStrictEqual({ requirementId: '31', customerName: '', destination: '', deadline: null, packages: 0 })
+  })
+})
+
+test('the card links to the trip by its code, escaped for the path', () => {
+  expect(proposalTripPath({ tripCode: 'TRIP-2026-1101' })).toBe('/chuyen/TRIP-2026-1101')
+  expect(proposalTripPath({ tripCode: 'A B/1' })).toBe('/chuyen/A%20B%2F1')
+})
+
+describe('proposalOnTripScreen', () => {
+  const trip = { tripId: '14', tripCode: 'TRIP-2026-1101' }
+
+  test.each([
+    ['/chuyen/14'],
+    ['/chuyen/TRIP-2026-1101'],
+    ['/chuyen/14/'],
+    ['/chuyen/TRIP%2D2026%2D1101'],
+  ])('%s is the trip screen, by number or by code', (pathname) => {
+    expect(proposalOnTripScreen(trip, pathname)).toBe(true)
+  })
+
+  test.each([
+    ['/chuyen'],
+    ['/chuyen/15'],
+    ['/chuyen/140'],
+    ['/chuyen/14/toi-uu'],
+    ['/chuyen/TRIP-2026-1101/phuong-an'],
+    ['/chuyen/moi'],
+    ['/kho/14'],
+    ['/chuyen/%E0%A4%A'],
+    [''],
+  ])('%s is not', (pathname) => {
+    expect(proposalOnTripScreen(trip, pathname)).toBe(false)
+  })
+
+  test('the code is compared as written (a trip code with a space or a slash is escaped in the path)', () => {
+    expect(proposalOnTripScreen({ tripId: '14', tripCode: 'A B/1' }, '/chuyen/A%20B%2F1')).toBe(true)
+  })
+})
+
+describe('deadlineIso', () => {
+  test('reads the server local time as Vietnam time', () => {
+    expect(deadlineIso('2026-11-28T15:00:00')).toBe('2026-11-28T08:00:00.000Z')
+  })
+
+  test.each([[null], ['không phải giờ'], ['']])('%s has no deadline to show', (value) => {
+    expect(deadlineIso(value)).toBeNull()
+  })
+})
+
+test('a new card is open and has no result yet', () => {
+  expect(NEW_RUN).toStrictEqual({ status: 'open', results: {} })
+})
+
+test('resultsOf counts the lines that went in, keeps the failed ones and the ones never sent, in the order of the card', () => {
+  const error = new Error('x')
+  const proposal = proposalOf(dto({ items: [item, { ...item, requirementId: 32 }, { ...item, requirementId: 33 }] }))
+  if (proposal === null) throw new Error('proposal expected')
+  expect(resultsOf(proposal, { status: 'done', results: { 33: { ok: false, error }, 31: { ok: true } } })).toStrictEqual({
+    done: 1,
+    total: 3,
+    failed: [{ item: proposal.items[2], error }],
+    unsent: [proposal.items[1]],
+  })
+})
+
+test('resultsOf has nothing unsent when every line was tried, whether it went in or not', () => {
+  const proposal = proposalOf(dto({ items: [item, { ...item, requirementId: 32 }] }))
+  if (proposal === null) throw new Error('proposal expected')
+  expect(resultsOf(proposal, { status: 'done', results: { 31: { ok: true }, 32: { ok: false, error: new Error('x') } } }).unsent).toStrictEqual([])
+})

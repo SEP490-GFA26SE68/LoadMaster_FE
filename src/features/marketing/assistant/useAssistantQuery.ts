@@ -4,6 +4,7 @@ import { useT, type TFunction } from '@/lib/i18n'
 import { askAssistant, type AssistantAskContext, type AssistantLink, type AssistantQuestion, type AssistantReply } from './assistant-api'
 import type { AssistantContext } from './assistant-kb'
 import { thinkingPace } from './assistant-pace'
+import { NEW_RUN } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
 import { dispatchUiActions } from './viewer-bridge'
 
@@ -34,7 +35,7 @@ function replyText(reply: AssistantReply, t: TFunction, context: AssistantContex
 /**
  * Hỏi trợ lý. Câu trả lời ghi vào cuộc trò chuyện ở `onSuccess` / `onError` của chính mutation (không phải của từng lần `mutate`), nên
  * khách đóng khung chat giữa lúc chờ thì câu trả lời vẫn vào cuộc trò chuyện; khách đã "Bắt đầu lại" thì câu trả lời về muộn bị bỏ. Câu
- * của mô hình mang mã hội thoại: lượt sau nói tiếp hội thoại đó. Câu hỏi gửi từ Planner (kèm `viewer`) thì lệnh giao diện của câu trả lời
+ * của mô hình mang mã hội thoại: lượt sau nói tiếp hội thoại đó; thẻ đề xuất kèm theo (nếu có) vào cùng mục, chưa ai bấm (`NEW_RUN`). Câu hỏi gửi từ Planner (kèm `viewer`) thì lệnh giao diện của câu trả lời
  * chuyển cho Planner qua `viewer-bridge.ts`. Câu trả lời có lệnh mở màn (`navigate`, người dùng vừa bảo Lumo mở) thì `onNavigate` được gọi một
  * lần, ngay sau khi câu trả lời vào cuộc trò chuyện, kèm đường dẫn lúc hỏi; có mở thật không là việc của `pageToOpen`. Không có khoá Query
  * nào: câu trả lời không lưu ở cache.
@@ -57,8 +58,8 @@ export function useAskAssistantMutation(answerContext: AssistantContext, onNavig
       if (!current(ask)) return
       if (reply.kind === 'text') {
         assistantSession.setConversationId(ask.context.surface, reply.conversationId)
-        const { text, links, handoff, uiActions, navigate } = reply
-        assistantSession.append({ kind: 'ai', text, links, handoff, uiActions })
+        const { text, links, handoff, uiActions, navigate, proposal } = reply
+        assistantSession.append({ kind: 'ai', text, links, handoff, uiActions, proposal, run: NEW_RUN })
         // Lệnh giao diện chạy đúng một lần, khi câu trả lời vừa về — không chạy lại khi mở lại khung chat hay dựng lại lịch sử.
         if (ask.context.viewer) dispatchUiActions(uiActions, ask.context.viewer.loadPlanId)
         // Mở màn cũng đúng một lần, ở đây: dựng lại lịch sử không đi qua đây nên không mở lại

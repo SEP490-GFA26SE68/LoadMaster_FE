@@ -120,6 +120,11 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
     else log.current?.focus({ preventScroll: true })
   }
 
+  /** Bấm một nút của thẻ đề xuất: nút biến mất, focus vào vùng trò chuyện (như các nút gợi ý) để Esc vẫn đóng khung. */
+  function proposalActed() {
+    log.current?.focus({ preventScroll: true })
+  }
+
   function followUps(topics: readonly TopicId[], detail?: Detail) {
     return (
       <div className="flex flex-col gap-2 self-stretch pl-9">
@@ -183,7 +188,7 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
         return (
           <div key={entry.id} className="contents">
             <LumoBubble who={says}>
-              <AiAnswer entry={entry} isLast={isLast} pending={pending} onAsk={ask} onNavigate={navigated} />
+              <AiAnswer entry={entry} isLast={isLast} pending={pending} onAsk={ask} onNavigate={navigated} onLeave={onNavigate} onProposalAct={proposalActed} />
             </LumoBubble>
             {isLast && !pending && guest ? <div className="pl-9"><HandoffButton onHandoff={onHandoff} /></div> : null}
           </div>

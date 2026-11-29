@@ -32,6 +32,15 @@ test.each<[string, Partial<Input>, string | null]>([
   expect(pageToOpen({ ...BASE, ...patch })).toBe(expected)
 })
 
+// Màn chuyến mở bằng mã số (`/chuyen/14`) và bằng mã chuyến là cùng một màn: nơi gọi tự nói "đang ở đó" qua `isThere`
+test.each<[string, Partial<Input>, string | null]>([
+  ['isThere nói đang ở đó', { askedAt: '/chuyen/14', here: '/chuyen/14', navigate: { label: 'Mở chuyến', to: '/chuyen/TRIP-1' }, isThere: (path) => path === '/chuyen/14' }, null],
+  ['isThere nói chưa ở đó', { askedAt: '/chuyen/14/toi-uu', here: '/chuyen/14/toi-uu', navigate: { label: 'Mở chuyến', to: '/chuyen/TRIP-1' }, isThere: (path) => path === '/chuyen/14' }, '/chuyen/TRIP-1'],
+  ['không có isThere thì như trước', { askedAt: '/chuyen/14', here: '/chuyen/14', navigate: { label: 'Mở chuyến', to: '/chuyen/TRIP-1' } }, '/chuyen/TRIP-1'],
+])('%s', (_name, patch, expected) => {
+  expect(pageToOpen({ ...BASE, ...patch })).toBe(expected)
+})
+
 test('hỏi quyền mở đúng đường dẫn máy chủ trả', () => {
   const canOpen = vi.fn(() => true)
   pageToOpen({ ...BASE, canOpen })

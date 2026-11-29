@@ -13,7 +13,7 @@ import { openableLinks } from './assistant-links'
  * "Đúng màn đó" so cả query: `/kho?chuyen=42` (phiên đang tải một chuyến) không phải `/kho` (danh sách chuyến), nên đích `/kho` vẫn mở khi
  * màn bây giờ có query. Còn "người dùng vẫn ở màn lúc hỏi" chỉ so đường dẫn — query đổi trong lúc chờ không tính là đi sang màn khác.
  */
-export function pageToOpen({ navigate, canOpen, leavesApp, askedAt, here, hereSearch, panelOpen, editing }: {
+export function pageToOpen({ navigate, canOpen, leavesApp, askedAt, here, hereSearch, panelOpen, editing, isThere }: {
   navigate: AssistantLink | null
   canOpen: (to: string) => boolean
   /** Đích rời khung ứng dụng sang bề mặt khác của trợ lý (trang công khai, khi đang ở trong ứng dụng). */
@@ -27,8 +27,10 @@ export function pageToOpen({ navigate, canOpen, leavesApp, askedAt, here, hereSe
   panelOpen: boolean
   /** Planner đang Chỉnh sửa. */
   editing: boolean
+  /** Nơi gọi biết thêm một cách gọi khác của đúng màn đó (`/chuyen/14` cũng là chuyến `TRIP-1`): hỏi với đường dẫn của màn bây giờ. */
+  isThere?: (here: string) => boolean
 }): string | null {
   if (navigate === null || here === null || here !== askedAt || !panelOpen || editing) return null
   const [link] = openableLinks([navigate], canOpen)
-  return link === undefined || link.to === `${here}${hereSearch}` || leavesApp(link.to) ? null : link.to
+  return link === undefined || link.to === `${here}${hereSearch}` || isThere?.(here) === true || leavesApp(link.to) ? null : link.to
 }

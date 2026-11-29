@@ -10,6 +10,7 @@ import {
 } from './assistant-dto'
 import type { TopicId } from './assistant-kb'
 import { matchTopic } from './assistant-match'
+import { proposalOf, type AssistantProposal } from './assistant-proposal'
 import { routeQuestion, type SmallTalkKind } from './assistant-route'
 import type { ViewerContext } from './viewer-bridge'
 
@@ -82,6 +83,8 @@ export type AssistantReply =
       readonly links: readonly AssistantLink[]
       /** Màn người dùng vừa bảo Lumo mở (`pageToOpen` quyết định có mở thật không); `null` là không có lệnh mở. */
       readonly navigate: AssistantLink | null
+      /** Thẻ đề xuất của máy chủ (chỉ trong ứng dụng); `null` là không có thẻ, hay thẻ app không hiểu — câu trả lời chỉ là chữ. */
+      readonly proposal: AssistantProposal | null
       readonly handoff: AssistantHandoff
     }
 
@@ -105,7 +108,8 @@ function linksOf(dto: AssistantReplyDto, navigate: AssistantLink | null): Assist
   return navigate === null || links.some(({ to }) => to === navigate.to) ? links : [navigate, ...links]
 }
 
-function replyOf(dto: AssistantReplyDto): AssistantReply {
+/** Thẻ đề xuất chỉ có trong ứng dụng: khách ở trang công khai không có chuyến nào để đưa yêu cầu vào, nên `proposal` bị bỏ ở đó. */
+function replyOf(dto: AssistantReplyDto, surface: AssistantSurface): AssistantReply {
   const navigate = dto.navigate ? { label: dto.navigate.label, to: dto.navigate.to } : null
   return {
     kind: 'text',
@@ -114,6 +118,7 @@ function replyOf(dto: AssistantReplyDto): AssistantReply {
     uiActions: (dto.uiActions ?? []).map(uiActionOf),
     links: linksOf(dto, navigate),
     navigate,
+    proposal: surface === 'app' ? proposalOf(dto.proposal) : null,
     handoff: { offered: dto.handoff?.offered === true, ticketCode: dto.handoff?.ticketCode ?? null },
   }
 }
@@ -123,7 +128,7 @@ async function post(question: string, context: AssistantAskContext, conversation
   if (context.surface === 'public') {
     if (context.guestKey === null) throw new Error('Trang công khai gọi trợ lý mà thiếu mã khách')
     const body: AssistantPublicMessageRequestDto = { ...continued, message: question, locale: context.locale, guestKey: context.guestKey, supports: ASSISTANT_SUPPORTS }
-    return replyOf(await api().post<AssistantReplyDto>('/api/assistant/public/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }))
+    return replyOf(await api().post<AssistantReplyDto>('/api/assistant/public/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }), 'public')
   }
   const body: AssistantMessageRequestDto = {
     ...continued,
@@ -133,7 +138,7 @@ async function post(question: string, context: AssistantAskContext, conversation
     ...(context.viewer ? { viewer: context.viewer } : {}),
     supports: ASSISTANT_SUPPORTS,
   }
-  return replyOf(await api().post<AssistantReplyDto>('/api/assistant/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }))
+  return replyOf(await api().post<AssistantReplyDto>('/api/assistant/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }), 'app')
 }
 
 /** Máy chủ không còn nhận hội thoại cũ (tài khoản khác, hội thoại đã xoá): mở hội thoại mới một lần. */

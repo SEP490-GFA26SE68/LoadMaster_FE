@@ -1,0 +1,36 @@
+import { beforeAll, expect, test } from 'vitest'
+import { createTranslator, loadLocale, type TFunction } from '@/lib/i18n'
+
+/**
+ * Lời của thẻ đề xuất. Tiếng Việt do các test DOM của thẻ kiểm; ở đây là tiếng Anh, gọi đúng như phần còn lại của app: "delivery requirement(s)"
+ * (không phải "request"), "optimized route", "load plan", "outdated", Draft / Planned.
+ */
+let en: TFunction
+
+beforeAll(async () => {
+  await loadLocale('en')
+  en = createTranslator('en')
+})
+
+test('the title and the result count delivery requirements, singular and plural', () => {
+  expect(en('assistant.proposal.title', { count: 1, trip: 'TRIP-1' })).toBe('Add 1 delivery requirement to trip TRIP-1')
+  expect(en('assistant.proposal.title', { count: 3, trip: 'TRIP-1' })).toBe('Add 3 delivery requirements to trip TRIP-1')
+  expect(en('assistant.proposal.done', { count: 1, done: 1, total: 1, trip: 'TRIP-1' })).toBe('Added 1 of 1 delivery requirement to trip TRIP-1.')
+  expect(en('assistant.proposal.done', { count: 3, done: 2, total: 3, trip: 'TRIP-1' })).toBe('Added 2 of 3 delivery requirements to trip TRIP-1.')
+})
+
+test('both warnings say what is lost: the optimized route, the load plan (outdated), and the trip going back to Draft', () => {
+  expect(en('assistant.proposal.backToDraft')).toBe(
+    'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
+  )
+  expect(en('assistant.proposal.mayBackToDraft')).toBe(
+    'If the trip already has an optimized route or a load plan, adding delivery requirements discards the route, makes the plan outdated and moves the trip back to Draft.',
+  )
+})
+
+test('the 3D view with edits, and the lines that failed or were not sent', () => {
+  expect(en('assistant.proposal.editsPending')).toBe('The 3D view has unapproved edits. Approve the edits or undo them all, then press again.')
+  expect(en('assistant.proposal.lineName', { customer: 'An Phat', destination: 'Binh Duong' })).toBe('An Phat (Binh Duong)')
+  expect(en('assistant.proposal.lineUnsent', { customer: 'An Phat' })).toBe('An Phat: not sent.')
+  expect(en('assistant.proposal.lineFailed', { customer: 'An Phat', message: 'Boom.' })).toBe('An Phat: Boom.')
+})

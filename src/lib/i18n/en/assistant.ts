@@ -172,6 +172,25 @@ export const assistant = {
     handoffNoMessage: 'No need to pass it on.',
     ticket: 'Support request {code} has been created. The support team replies under “Support requests” in the account menu.',
   },
+  proposal: {
+    title: { one: 'Add {count} delivery requirement to trip {trip}', other: 'Add {count} delivery requirements to trip {trip}' },
+    backToDraft:
+      'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
+    mayBackToDraft:
+      'If the trip already has an optimized route or a load plan, adding delivery requirements discards the route, makes the plan outdated and moves the trip back to Draft.',
+    editsPending: 'The 3D view has unapproved edits. Approve the edits or undo them all, then press again.',
+    lineName: '{customer} ({destination})',
+    deadline: 'Due {time} {date}',
+    noDeadline: 'No deadline',
+    confirm: 'Confirm and add to trip',
+    dismiss: 'Skip',
+    open: 'Open trip',
+    running: 'Adding to the trip…',
+    done: { one: 'Added {done} of {total} delivery requirement to trip {trip}.', other: 'Added {done} of {total} delivery requirements to trip {trip}.' },
+    lineFailed: '{customer}: {message}',
+    lineUnsent: '{customer}: not sent.',
+    dismissed: 'This suggestion was skipped.',
+  },
   briefing: {
     button: 'Today’s summary',
     generatedAt: 'Figures as of {time}.',
