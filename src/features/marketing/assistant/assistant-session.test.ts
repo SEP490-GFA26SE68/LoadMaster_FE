@@ -18,7 +18,7 @@ const PROPOSAL = proposalOf({
 }) as AssistantProposal
 
 const aiEntry = (proposal: AssistantProposal | null = PROPOSAL) =>
-  ({ kind: 'ai', text: 'Mình đã soạn thẻ.', links: [], handoff: { offered: false, ticketCode: null }, uiActions: [], proposal, run: NEW_RUN }) as const
+  ({ kind: 'ai', text: 'Mình đã soạn thẻ.', links: [], handoff: { offered: false, ticketCode: null }, uiActions: [], preparedAt: '2026-11-29T07:05:00.000Z', proposal, run: NEW_RUN }) as const
 
 /** Mục `ai` cuối của phiên. */
 function card() {

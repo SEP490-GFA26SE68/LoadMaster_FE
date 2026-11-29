@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ActionProposalDto } from './assistant-dto'
-import { deadlineIso, NEW_RUN, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf } from './assistant-proposal'
+import { ApiError } from '@/lib/api-client'
+import { deadlineIso, NEW_RUN, notWaiting, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf, stopsRun } from './assistant-proposal'
 
 /**
  * `proposalOf`: thẻ đề xuất của máy chủ (`proposal` của câu trả lời) thành kiểu của màn. Mã số trên đường truyền là số JSON, màn giữ
@@ -16,6 +17,7 @@ describe('proposalOf', () => {
       type: 'ASSIGN_REQUIREMENTS',
       tripId: '14',
       tripCode: 'TRIP-2026-1101',
+      tripName: '',
       backToDraft: true,
       items: [
         { requirementId: '31', customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: '2026-11-28T15:00:00', packages: 2 },
@@ -23,6 +25,18 @@ describe('proposalOf', () => {
       ],
     })
   })
+
+  test('the trip name is kept when the server sends one (without the spaces around it)', () => {
+    expect(proposalOf(dto({ tripName: 'Tuyến Bình Dương sáng' }))?.tripName).toBe('Tuyến Bình Dương sáng')
+    expect(proposalOf(dto({ tripName: '  Tuyến Bình Dương sáng ' }))?.tripName).toBe('Tuyến Bình Dương sáng')
+  })
+
+  test.each([['missing', undefined], ['null', null], ['empty', ''], ['only spaces', ' \t '], ['a number', 14], ['an object', {}]])(
+    'a trip name that is %s is an empty name, not the text "null", and it never drops the card',
+    (_name, tripName) => {
+      expect(proposalOf(dto({ tripName }))?.tripName).toBe('')
+    },
+  )
 
   test.each([[null], [undefined]])('%s is no proposal', (value) => {
     expect(proposalOf(value)).toBeNull()
@@ -86,6 +100,25 @@ describe('proposalOnTripScreen', () => {
     expect(proposalOnTripScreen(trip, pathname)).toBe(true)
   })
 
+  /** Màn chuyến mở mã chuyến không phân biệt hoa thường (`resolveBackendTripId` cắt khoảng trắng rồi viết hoa mã): `/chuyen/trip-2026-1101` là cùng chuyến. */
+  test.each([
+    ['/chuyen/trip-2026-1101'],
+    ['/chuyen/Trip-2026-1101'],
+    ['/chuyen/trip-2026-1101/'],
+    ['/chuyen/trip%2D2026%2D1101'],
+    ['/chuyen/%20TRIP-2026-1101%20'],
+  ])('%s is the trip screen too: the trip code is not case sensitive', (pathname) => {
+    expect(proposalOnTripScreen(trip, pathname)).toBe(true)
+  })
+
+  test('the code written in lower case on the card matches the path in upper case as well', () => {
+    expect(proposalOnTripScreen({ tripId: '14', tripCode: 'trip-2026-1101' }, '/chuyen/TRIP-2026-1101')).toBe(true)
+  })
+
+  test.each([['/chuyen/trip-2026-1102'], ['/chuyen/trip-2026-1101/toi-uu'], ['/chuyen/trip']])('%s, in lower case, is still another screen', (pathname) => {
+    expect(proposalOnTripScreen(trip, pathname)).toBe(false)
+  })
+
   test.each([
     ['/chuyen'],
     ['/chuyen/15'],
@@ -135,4 +168,52 @@ test('resultsOf has nothing unsent when every line was tried, whether it went in
   const proposal = proposalOf(dto({ items: [item, { ...item, requirementId: 32 }] }))
   if (proposal === null) throw new Error('proposal expected')
   expect(resultsOf(proposal, { status: 'done', results: { 31: { ok: true }, 32: { ok: false, error: new Error('x') } } }).unsent).toStrictEqual([])
+})
+
+/**
+ * `stopsRun`: lỗi của một yêu cầu có làm việc chạy dừng ở đó không. Mất mạng hay hết giờ chờ (mã `NETWORK_ERROR`, `TIMEOUT` của lớp gọi API) thì các yêu cầu
+ * sau cũng sẽ hỏng: dừng, chúng là "chưa gửi". Mọi lỗi khác (máy chủ từ chối yêu cầu này, máy chủ lỗi 5xx) chỉ là lỗi của dòng đó, các dòng sau vẫn đi.
+ */
+/**
+ * `notWaiting`: máy chủ từ chối một yêu cầu vì nó không còn chờ xếp chuyến (`INVALID_DELIVERY_REQUIREMENT_TRANSITION`) — thẻ nói câu riêng cho lỗi này.
+ * Chỉ đúng mã đó của `ApiError`; mã khác, lỗi không phải `ApiError`, hay chỉ HTTP 400 mà mã khác thì không.
+ */
+describe('notWaiting', () => {
+  test('is the one server code', () => {
+    expect(notWaiting(new ApiError('INVALID_DELIVERY_REQUIREMENT_TRANSITION', { status: 400 }))).toBe(true)
+  })
+
+  test.each([
+    [new ApiError('BAD_REQUEST', { status: 400 })],
+    [new ApiError('REQUIREMENT_PACKAGE_ALREADY_ASSIGNED', { status: 409 })],
+    [new ApiError('NETWORK_ERROR')],
+    [new Error('INVALID_DELIVERY_REQUIREMENT_TRANSITION')],
+    [{ code: 'INVALID_DELIVERY_REQUIREMENT_TRANSITION' }],
+    [null],
+  ])('is not %s', (error) => {
+    expect(notWaiting(error)).toBe(false)
+  })
+})
+
+describe('stopsRun', () => {
+  test.each([['NETWORK_ERROR'], ['TIMEOUT']])('%s stops the run', (code) => {
+    expect(stopsRun(new ApiError(code))).toBe(true)
+  })
+
+  test.each([
+    ['INVALID_DELIVERY_REQUIREMENT_TRANSITION', 400],
+    ['REQUIREMENT_PACKAGES_INCOMPLETE', 409],
+    ['SERVER_ERROR', 500],
+    ['UNAUTHENTICATED', 401],
+    ['TRIP_NOT_FOUND', 404],
+  ])('%s (HTTP %i) is the failure of that line only: the run goes on', (code, status) => {
+    expect(stopsRun(new ApiError(code, { status }))).toBe(false)
+  })
+
+  test.each([[new Error('NETWORK_ERROR')], [new TypeError('Failed to fetch')], [{ code: 'NETWORK_ERROR' }], ['NETWORK_ERROR'], [null], [undefined]])(
+    'anything that is not an ApiError does not stop it (%s)',
+    (error) => {
+      expect(stopsRun(error)).toBe(false)
+    },
+  )
 })

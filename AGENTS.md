@@ -321,21 +321,29 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   (`assistant.ai.linkHere`, biểu tượng `MapPin` `aria-hidden`, `aria-current="page"`, cùng chiều cao chip, không viền / bóng), và quay lại thành liên kết khi người dùng đi
   màn khác; liên kết có `#` luôn là liên kết thường, liên kết có `?` chỉ là dòng chữ khi đúng bằng cả đường dẫn lẫn query hiện tại (ở `/kho?chuyen=42` thì liên kết `/kho` vẫn là liên kết thường). Chip ↔ dòng chữ đổi chỗ trong `role="log"`: chỉ câu trả lời cuối được đọc lên (`isLast`; nhóm liên kết của câu cũ `aria-live="off"`). Bấm liên kết khi khung còn mở thì focus chuyển vào vùng trò chuyện (chip bị bấm biến mất; `AssistantLog.navigated`) để Esc vẫn đóng khung; dưới 768 px khung đóng nên trang đích tự đặt focus. Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
   lượt trả lời, máy chủ tạo yêu cầu hỗ trợ và màn nêu mã; lối "Hỏi đội LoadMaster" sang form liên hệ chỉ có ở trang công khai.
-  **Thẻ đề xuất** (câu trả lời mang thêm `proposal`: "Đưa N yêu cầu giao vào chuyến X" — một nhóm có nhãn nằm giữa chữ và liên kết, mỗi yêu cầu một dòng
+  **Thẻ đề xuất** (câu trả lời mang thêm `proposal`: "Đưa N yêu cầu giao vào chuyến X" — một nhóm có nhãn nằm giữa chữ và liên kết, ngay dưới tiêu đề một dòng
+  nhỏ tên chuyến khi máy chủ gửi `tripName` (máy chủ cũ không gửi, hay tên trống: không có tên; tiêu đề vẫn dùng mã chuyến), cùng dòng đó "Soạn lúc {giờ}" — lúc câu
+  trả lời về tới app (`preparedAt` của mục trong phiên), chỉ khi thẻ còn mở hay đang chạy —, mỗi yêu cầu một dòng
   khách / điểm đến / hạn / số kiện; **luôn có một dòng cảnh báo** khi thẻ còn mở hay đang chạy: chuyến đang Đã lập kế hoạch thì nói chắc (`backToDraft`, kèm biểu
   tượng cảnh báo vàng): thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp; không thì nói "nếu"
   (`mayBackToDraft`, chữ nhỏ xám, không biểu tượng: thẻ soạn lúc chuyến còn Nháp vẫn có thể được bấm sau khi chuyến đã Đã lập kế hoạch).
   **Máy chủ chỉ soạn thẻ; không có gì được ghi cho tới khi người dùng bấm "Xác nhận đưa vào chuyến"**. Chỉ trong ứng dụng: máy chủ chỉ soạn thẻ khi
   yêu cầu có `proposal` trong `supports`, và `replyOf` bỏ `proposal` ở bề mặt khách nên trang công khai không bao giờ có thẻ. Nút Xác nhận chỉ có khi người
   dùng có quyền `trips.edit` (như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có "Bỏ qua"). **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt** (`viewerEditing`, đọc lúc bấm) thì bấm Xác nhận **không gửi gì**
-  (thêm yêu cầu làm phương án của chuyến lỗi thời, bản chỉnh mất công): thẻ giữ nguyên, nút còn đó, vùng `status` nói `editsPending` ("Khung 3D đang có bản chỉnh chưa
-  duyệt…"); hết bản chỉnh rồi bấm lại thì gửi bình thường. Bấm (khi gửi được) thì app gọi **đúng API của màn chuyến**
+  (thêm yêu cầu làm phương án của chuyến lỗi thời, bản chỉnh mất công): thẻ giữ nguyên, nút còn đó, vùng `status` nói `editsPending` ("Khung 3D đang ở chế độ Chỉnh sửa hoặc
+  có bản chỉnh chưa duyệt. Duyệt hoặc hoàn tác bản chỉnh, bấm Xem, rồi bấm lại." — đúng cho cả hai ca: chế độ Chỉnh sửa chưa có bản chỉnh nào, và đã bấm Xem mà bản chỉnh còn đó)
+  và nói **lại ở mỗi lần bấm** (`editsBlocked` đếm lần bấm bị chặn, là `key` của dòng lý do: phần tử mới ở mỗi lần bấm để vùng `status` có thay đổi cho trình đọc màn hình; chưa thử với trình đọc thật);
+  hết bản chỉnh và về chế độ Xem rồi bấm lại thì gửi bình thường. Bấm (khi gửi được) thì app gọi **đúng API của màn chuyến**
   (`POST /api/trips/{chuyến}/delivery-requirements/{yêu cầu}`, `useAssignBackendRequirementMutation`) bằng token của chính người đó, **từng yêu cầu một, mỗi yêu
   cầu đúng một lần trong một thẻ** (mất mạng thì lời gọi vẫn đi và báo `NETWORK_ERROR` ngay — `networkMode: 'always'`, dùng chung với hộp "Thêm yêu cầu giao" của màn
   chuyến, không treo ở "đang chờ có mạng"; một yêu cầu có trên hai thẻ thì mỗi thẻ gửi riêng và thẻ sau nhận lời từ chối của máy chủ thành một dòng lỗi): `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, và việc chạy nằm trong phiên (`assistantSession`) chứ không ở state của
-  thành phần — bấm đúp, đóng rồi mở lại khung chat không gửi lại gì. Một dòng lỗi không dừng các dòng còn lại; lý do là câu của app (`dataErrorMessage`), không
+  thành phần — bấm đúp, đóng rồi mở lại khung chat không gửi lại gì. **Thẻ không chờ màn tải lại giữa các yêu cầu**: lời gọi của thẻ tắt việc làm mới của nó
+  (`useAssignBackendRequirementMutation(tripId, { refresh: false })`), và sau yêu cầu cuối danh sách yêu cầu giao cùng các truy vấn của chuyến được làm mới **một lần**
+  (`refreshAfterAssign`, không `await`, chạy sau khi thẻ đã báo xong và đánh dấu cũ trước khi mở màn chuyến; lỗi văng ngay của nó bị bỏ qua, thẻ không kẹt ở "Đang đưa vào chuyến…") — kể cả khi việc chạy bị dừng giữa chừng hay mọi dòng đều lỗi, miễn đã có ít nhất một yêu cầu được gửi
+  (vào được hay lỗi: lỗi mất mạng / hết giờ chờ có thể đã tới máy chủ, lỗi "không còn chờ xếp chuyến" nghĩa là danh sách trên màn đã cũ); chưa gửi yêu cầu nào thì không làm mới. Hộp "Thêm yêu cầu giao" giữ cách cũ (làm mới rồi chờ tải xong). Một dòng lỗi không dừng các dòng còn lại — **trừ mất mạng
+  hay hết giờ chờ** (`NETWORK_ERROR`, `TIMEOUT`; `stopsRun`): các dòng sau cũng sẽ hỏng nên không gửi, chúng là "chưa gửi" và không tự gửi lại khi có mạng; lý do là câu của app (`dataErrorMessage`; riêng `INVALID_DELIVERY_REQUIREMENT_TRANSITION` — yêu cầu không còn chờ xếp chuyến — thẻ nói câu riêng `notWaiting`: "Yêu cầu này không còn chờ xếp chuyến, có thể đã được đưa vào một chuyến (kể cả chuyến này).", vì máy chủ trả mã đó cả khi yêu cầu đã nằm trong chính chuyến này; câu chung ở `apiErrors` không đổi), không
   bao giờ chữ thô của máy chủ; tên một dòng ở chỗ báo lỗi / "chưa gửi" là khách kèm điểm đến khi có (`lineName`: "An Phát (Bình Dương)"), để hai yêu cầu của một khách
-  phân biệt được. **Việc chạy dừng hẳn** (các dòng còn lại không bao giờ được gửi, đăng nhập lại cũng không chạy tiếp) khi: "Bắt đầu lại"; đăng xuất; người khác
+  phân biệt được. **Việc chạy dừng hẳn** (các dòng còn lại không bao giờ được gửi, đăng nhập lại cũng không chạy tiếp) khi: một yêu cầu báo mất mạng hay hết giờ chờ; "Bắt đầu lại"; đăng xuất; người khác
   đăng nhập; đi sang trang công khai có nút trợ lý (bề mặt khác nên `assistantSession.bind` đóng cuộc trò chuyện); tải lại trang (cuộc trò chuyện chỉ nằm trong bộ nhớ: yêu cầu đã
   vào chuyến vẫn ở đó, các dòng chưa gửi không ai gửi nữa). Dòng nào chưa tới lượt thì thẻ ghi "chưa gửi" (không có nút chạy tiếp) — **chỉ khi chính người đó còn,
   hay đã đăng nhập lại, trong cuộc trò chuyện**; "Bắt đầu lại", người khác, trang công khai và tải lại thì thẻ mất cùng cuộc trò chuyện, không còn gì để ghi. Người đăng nhập do
@@ -343,8 +351,8 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   màn chuyến qua `useOpenAssistantPage` — cùng các chốt như Lumo tự mở màn (chỗ chung của hai việc; `askedAt` là màn lúc bấm). Có dòng lỗi hay chưa gửi, hoặc
   một chốt không qua, thì không tự đi đâu và thẻ có nút "Mở chuyến" (liên kết qua cùng bước kiểm vai trò và route; vùng bọc `aria-live="off"` như nhóm liên kết của câu cũ,
   vì vùng `log` đã đọc dòng kết quả). **Đang ở màn chuyến rồi thì không có nút và Lumo không tự đi**: `/chuyen/{mã số}` hay `/chuyen/{mã chuyến}` (bỏ `/` cuối và query;
-  `proposalOnTripScreen`, nhận mã chuyến đã giải mã) là cùng một màn chuyến, nên `useOpenAssistantPage` nhận thêm `isThere`; màn con như `/chuyen/14/toi-uu` là màn khác, vẫn có nút. Code:
-  `assistant-proposal.ts` (kiểu và `proposalOf`, `resultsOf` — thuần), `useConfirmProposal.ts` (vòng gửi), `AssistantProposalCard.tsx` (thẻ),
+  `proposalOnTripScreen`, nhận mã chuyến đã giải mã; mã chuyến không phân biệt hoa thường như màn chuyến đọc nó — `/chuyen/trip-2026-1101` cũng là chuyến `TRIP-2026-1101`) là cùng một màn chuyến, nên `useOpenAssistantPage` nhận thêm `isThere`; màn con như `/chuyen/14/toi-uu` là màn khác, vẫn có nút. Code:
+  `assistant-proposal.ts` (kiểu và `proposalOf`, `resultsOf`, `stopsRun`, `notWaiting` — thuần), `useConfirmProposal.ts` (vòng gửi), `AssistantProposalCard.tsx` (thẻ),
   `useOpenAssistantPage.ts` (mở màn), `AssistantSignedIn.tsx`. Lớp mạng
   → `useAskAssistantMutation`. **Trong ứng dụng** (`AppAssistant`): nút "Trợ lý AI" 36 px trên **thanh điều hướng**, ngay sau Tìm
   nhanh (ảnh Lumo `wink` trong vòng gradient, tên ở `aria-label` / `title`) — không nổi đè lên bảng như nút góc dưới phải —, **chỉ khi nhóm

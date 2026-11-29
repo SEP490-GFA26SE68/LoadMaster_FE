@@ -64,11 +64,13 @@ export type ProposalItemDto = {
 /**
  * Thẻ đề xuất do máy chủ soạn — **không ghi gì**; chỉ khi người dùng bấm Xác nhận, màn mới gọi API sẵn có của màn chuyến. `type` hiện chỉ có
  * `ASSIGN_REQUIREMENTS` (đưa các yêu cầu giao vào chuyến). `backToDraft`: chuyến đang Đã lập kế hoạch, thêm yêu cầu sẽ bỏ tuyến đã tối ưu.
+ * `tripName`: tên chuyến — máy chủ mới gửi, máy chủ cũ không có khoá này; thiếu hay `null` thì thẻ không nói tên.
  */
 export type ActionProposalDto = {
   readonly type: string
   readonly tripId: number
   readonly tripCode: string
+  readonly tripName?: string | null
   readonly backToDraft: boolean
   readonly items?: readonly ProposalItemDto[] | null
 }

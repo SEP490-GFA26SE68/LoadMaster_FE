@@ -178,7 +178,8 @@ export const assistant = {
       'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
     mayBackToDraft:
       'If the trip already has an optimized route or a load plan, adding delivery requirements discards the route, makes the plan outdated and moves the trip back to Draft.',
-    editsPending: 'The 3D view has unapproved edits. Approve the edits or undo them all, then press again.',
+    preparedAt: 'Prepared at {time}',
+    editsPending: 'The 3D view is in Edit mode or has unapproved edits. Approve or undo the edits, press View, then press again.',
     lineName: '{customer} ({destination})',
     deadline: 'Due {time} {date}',
     noDeadline: 'No deadline',
@@ -187,6 +188,7 @@ export const assistant = {
     open: 'Open trip',
     running: 'Adding to the trip…',
     done: { one: 'Added {done} of {total} delivery requirement to trip {trip}.', other: 'Added {done} of {total} delivery requirements to trip {trip}.' },
+    notWaiting: 'This delivery requirement is no longer waiting for a trip. It may already be on a trip, this one included.',
     lineFailed: '{customer}: {message}',
     lineUnsent: '{customer}: not sent.',
     dismissed: 'This suggestion was skipped.',

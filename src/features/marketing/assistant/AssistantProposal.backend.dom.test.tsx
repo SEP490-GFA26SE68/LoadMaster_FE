@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useSyncExternalStore } from 'react'
@@ -78,6 +78,30 @@ function PublicPage() {
   return <p>Trang công khai</p>
 }
 
+/**
+ * Danh sách yêu cầu giao đang mở trên một màn (có người xem nó): lần tải đầu trả ngay, mọi lần **tải lại** bị giữ tới `release()` — như màn tải chậm.
+ * `loads` đếm số lần tải; mỗi yêu cầu vào chuyến mà chờ tải lại xong thì vòng gửi đứng ở đó, nên đây là cách thấy thẻ có chờ màn tải lại hay không.
+ */
+function watchedLists() {
+  let loads = 0
+  let release = () => {}
+  const held = new Promise<unknown[]>((resolve) => { release = () => resolve([]) })
+  return {
+    get loads() { return loads },
+    release: () => release(),
+    load: (): Promise<unknown[]> => {
+      loads += 1
+      return loads === 1 ? Promise.resolve([]) : held
+    },
+  }
+}
+type WatchedLists = ReturnType<typeof watchedLists>
+
+function ListWatcher({ lists }: { lists: WatchedLists }) {
+  useQuery({ queryKey: ['requirements', 'list'], queryFn: lists.load })
+  return null
+}
+
 const person = (id: string, role: Role, email = `${id.toLowerCase()}@longbinh.vn`): MockUser => ({ id, fullName: 'Nguyễn Văn An', email, role, status: 'active' })
 
 const LINES = [
@@ -87,11 +111,17 @@ const LINES = [
 ]
 
 const CONFIRM = { name: 'Xác nhận đưa vào chuyến' }
-/** Lỗi thật của máy chủ khi yêu cầu đã không còn chờ xếp chuyến (`TripServiceImpl`): 400, `INVALID_DELIVERY_REQUIREMENT_TRANSITION`. */
-const TRANSITION = 'Yêu cầu giao không chuyển được sang trạng thái này.'
+/**
+ * Lỗi thật của máy chủ khi yêu cầu đã không còn chờ xếp chuyến (`TripServiceImpl.assignRequirementToTrip`): 400, `INVALID_DELIVERY_REQUIREMENT_TRANSITION`. Mã đó
+ * trả cho mọi ca "yêu cầu không còn PENDING hay đã có chuyến / điểm giao" — chuyến khác, **chính chuyến này** (người khác hay thẻ khác vừa đưa vào), hay đã
+ * lên đường — nên thẻ nói câu đúng cho cả ba, không nói "chuyến khác". Câu chung của `apiErrors` ("không chuyển được sang trạng thái này") không đổi.
+ */
+const NOT_WAITING = 'Yêu cầu này không còn chờ xếp chuyến, có thể đã được đưa vào một chuyến (kể cả chuyến này).'
+const TRANSITION_GENERIC = 'Yêu cầu giao không chuyển được sang trạng thái này.'
 const PLANNED_WARNING = 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.'
 const MAY_DROP_WARNING = 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.'
-const EDITS_PENDING = 'Khung 3D đang có bản chỉnh chưa duyệt. Duyệt bản chỉnh hoặc hoàn tác hết rồi bấm lại.'
+/** Đúng cho cả hai ca bị chặn: đang ở chế độ Chỉnh sửa (có thể chưa có bản chỉnh nào) hay đã bấm Xem mà bản chỉnh còn đó. */
+const EDITS_PENDING = 'Khung 3D đang ở chế độ Chỉnh sửa hoặc có bản chỉnh chưa duyệt. Duyệt hoặc hoàn tác bản chỉnh, bấm Xem, rồi bấm lại.'
 
 /** Planner bản máy chủ đang mở (đăng ký với cầu nối của trợ lý), có hay không bản chỉnh chưa duyệt. */
 const planner = (state: { mode?: 'view' | 'edit'; hasEdits?: boolean }): ViewerHandle => ({
@@ -111,6 +141,8 @@ afterEach(() => {
   assistantSession.reset()
   sessionStorage.clear()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
   media?.restore()
   media = undefined
 })
@@ -125,14 +157,25 @@ type Options = {
   hold?: boolean
   /** Mã yêu cầu bị máy chủ từ chối và mã HTTP của lời từ chối (400: người khác đưa vào chuyến trước, kèm mã `INVALID_DELIVERY_REQUIREMENT_TRANSITION` như máy chủ thật). */
   refused?: Readonly<Record<string, number>>
+  /** Tên chuyến máy chủ mới gửi kèm thẻ (`tripName`); vắng là máy chủ cũ. */
+  tripName?: string | null
+  /** Giờ (ISO) của đồng hồ giả — chỉ `Date` — lúc hỏi: câu trả lời, và thẻ, về lúc đó ("Soạn lúc …"). Vắng là giờ thật. */
+  now?: string
+  /** Có người đang xem danh sách yêu cầu giao (`watchedLists`): đếm số lần nó được tải, và giữ mọi lần tải lại. */
+  lists?: WatchedLists
+  /** Mã yêu cầu mà lời gọi tới máy chủ mất mạng (`fetch` ném `TypeError`, app đổi thành `NETWORK_ERROR`); lời gọi vẫn được tính là đã đi. */
+  offline?: readonly string[]
   /** Máy chủ trả `proposal` này thay cho thẻ thường (thử thẻ lỗi). */
   proposal?: unknown
 }
 
 type Deferred = { promise: Promise<void>; resolve: () => void }
 
-async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, proposal }: Options = {}) {
-  const proposalDto = proposal !== undefined ? proposal : { type: 'ASSIGN_REQUIREMENTS', tripId: 14, tripCode: TRIP, backToDraft, items: LINES.slice(0, lines) }
+async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, tripName, now, lists, offline = [], proposal }: Options = {}) {
+  if (now !== undefined) vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) })
+  const proposalDto = proposal !== undefined
+    ? proposal
+    : { type: 'ASSIGN_REQUIREMENTS', tripId: 14, tripCode: TRIP, ...(tripName !== undefined ? { tripName } : {}), backToDraft, items: LINES.slice(0, lines) }
   const routes = Object.fromEntries(
     LINES.map(({ requirementId }) => [
       `POST ${ASSIGN}${requirementId}`,
@@ -173,6 +216,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
       const id = pathname.slice(ASSIGN.length)
       sent.push(id)
       if (hold) await gate(id).promise
+      if (offline.includes(id)) throw new TypeError('Failed to fetch')
     }
     return respond(...args)
   })
@@ -189,6 +233,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
     <QueryClientProvider client={client}>
       <I18nProvider>
         <SignedIn />
+        {lists === undefined ? null : <ListWatcher lists={lists} />}
         <RouterProvider router={router} />
       </I18nProvider>
     </QueryClientProvider>,
@@ -206,7 +251,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
   }
 }
 
-/** Danh sách yêu cầu giao và các truy vấn của chuyến đã bị đánh dấu cũ — việc làm mới sau mỗi yêu cầu vào chuyến vẫn chạy. */
+/** Danh sách yêu cầu giao và các truy vấn của chuyến đã bị đánh dấu cũ — việc làm mới (một lần, sau yêu cầu cuối) đã chạy. */
 const refreshed = (client: QueryClient) =>
   [['requirements', 'list'], ['trips', '14', 'backend-header']].every((key) => client.getQueryState(key)?.isInvalidated === true)
 
@@ -242,6 +287,76 @@ test('shows the trip, every requirement and the two buttons — and sends nothin
   await quiet()
   expect(sent).toStrictEqual([])
   expect(calls.map((call) => call.path)).toStrictEqual(['/api/assistant/messages'])
+})
+
+/**
+ * Máy chủ mới gửi thêm tên chuyến (`tripName`): một dòng nhỏ ngay dưới tiêu đề. Tiêu đề vẫn dùng mã chuyến (mã là thứ người dùng gõ và thấy ở mọi màn);
+ * máy chủ cũ không gửi tên thì không có dòng đó.
+ */
+test('the trip name is in the small line right under the title, and the title still carries the trip code', async () => {
+  const { card } = await askForCard({ tripName: 'Tuyến Bình Dương sáng' })
+
+  const title = card().getByText(`Đưa 2 yêu cầu giao vào chuyến ${TRIP}`)
+  const name = card().getByText('Tuyến Bình Dương sáng')
+  expect(title.nextElementSibling).toContainElement(name)
+  expect(title).not.toHaveTextContent('Tuyến Bình Dương sáng')
+})
+
+test.each([['an older server that sends no name', undefined], ['a name of spaces only', '   '], ['an empty name', ''], ['a null name', null]])(
+  'with %s the line under the title has no name, only the time',
+  async (_name, tripName) => {
+    const { card } = await askForCard({ tripName })
+
+    const title = card().getByText(`Đưa 2 yêu cầu giao vào chuyến ${TRIP}`)
+    expect(title.nextElementSibling).toHaveTextContent(/^Soạn lúc \d{2}:\d{2}$/)
+    expect(screen.getByRole('group', { name: `Đưa 2 yêu cầu giao vào chuyến ${TRIP}` })).not.toHaveTextContent('null')
+  },
+)
+
+/**
+ * Giờ soạn thẻ: dưới tiêu đề, chung dòng nhỏ với tên chuyến, là lúc câu trả lời về tới app (không phải lúc máy chủ soạn hay lúc người dùng xem).
+ * Chỉ khi thẻ còn chờ bấm hay đang chạy — thẻ để lâu thì người dùng biết nó cũ cỡ nào trước khi bấm; xong rồi hay bỏ qua rồi thì giờ ấy không còn ích gì.
+ */
+test('under the title the card says when it was prepared: the moment the answer reached the app', async () => {
+  const { card } = await askForCard({ tripName: 'Tuyến Bình Dương sáng', now: '2026-11-29T07:05:00Z' })
+
+  const line = card().getByText(`Đưa 2 yêu cầu giao vào chuyến ${TRIP}`).nextElementSibling
+  expect(line).toHaveTextContent('Tuyến Bình Dương sáng')
+  expect(line).toHaveTextContent('Soạn lúc 14:05')
+  expect(entry().preparedAt).toBe('2026-11-29T07:05:00.000Z')
+})
+
+test('the prepared time stays while it runs and is gone once the card is done', async () => {
+  const { user, card, release } = await askForCard({ hold: true, now: '2026-11-29T07:05:00Z' })
+  expect(card().getByText('Soạn lúc 14:05')).toBeInTheDocument()
+
+  await user.click(card().getByRole('button', CONFIRM))
+  expect(card().getByRole('status')).toHaveTextContent('Đang đưa vào chuyến…')
+  expect(card().getByText('Soạn lúc 14:05')).toBeInTheDocument()
+
+  release('31', '32')
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText(/Soạn lúc/)).not.toBeInTheDocument()
+})
+
+test('the prepared time is gone from a card that was skipped, and the trip name stays', async () => {
+  const { user, card } = await askForCard({ tripName: 'Tuyến Bình Dương sáng', now: '2026-11-29T07:05:00Z' })
+
+  await user.click(card().getByRole('button', { name: 'Bỏ qua' }))
+
+  expect(card().queryByText(/Soạn lúc/)).not.toBeInTheDocument()
+  expect(card().getByText('Tuyến Bình Dương sáng')).toBeInTheDocument()
+})
+
+test('the prepared time is the one of the moment of the answer, also when the panel is closed and opened again later', async () => {
+  const { user, card } = await askForCard({ now: '2026-11-29T07:05:00Z' })
+  await user.click(screen.getByRole('button', { name: 'Đóng trợ lý' }))
+  vi.setSystemTime(new Date('2026-11-29T09:40:00Z'))
+
+  await user.click(screen.getByRole('button', { name: 'Trợ lý AI' }))
+  await screen.findByRole('dialog', { name: 'Lumo' }, PANEL)
+
+  expect(card().getByText('Soạn lúc 14:05')).toBeInTheDocument()
 })
 
 test('a trip that is already planned says that adding requests drops its optimized route', async () => {
@@ -310,6 +425,26 @@ test.each([
   expect(card().queryByText(EDITS_PENDING)).not.toBeInTheDocument()
 })
 
+/**
+ * Bấm lần hai khi khung 3D vẫn chặn: chữ y hệt lần đầu nên nếu phần tử chỉ giữ nguyên thì vùng `status` không có gì thay đổi. Mỗi lần bị chặn là một phần tử mới
+ * (`key` đổi theo số lần bấm), để trình đọc màn hình có thay đổi mà đọc — người dùng bấm lần hai chính vì chưa biết vì sao không có gì xảy ra (chưa thử với trình đọc thật).
+ */
+test('pressing again while the 3D view still blocks it puts the reason in the status region again, as a new element', async () => {
+  const { user, card, sent } = await askForCard()
+  registerViewer(planner({ mode: 'edit' }))
+
+  await user.click(card().getByRole('button', CONFIRM))
+  const first = card().getByText(EDITS_PENDING)
+  await user.click(card().getByRole('button', CONFIRM))
+  const second = card().getByText(EDITS_PENDING)
+
+  expect(first).not.toBe(second)
+  expect(first).not.toBeInTheDocument()
+  expect(card().getAllByText(EDITS_PENDING)).toHaveLength(1)
+  expect(card().getByRole('status')).toContainElement(second)
+  expect(sent).toStrictEqual([])
+})
+
 test('a Planner that is open without edits does not hold the card back', async () => {
   const { user, card, sent } = await askForCard({ lines: 1 })
   registerViewer(planner({}))
@@ -324,7 +459,7 @@ test('a Planner that is open without edits does not hold the card back', async (
  * Đã ở màn chuyến thì không có "Mở chuyến" và Lumo không đi đâu — kể cả khi màn chuyến mở bằng mã số (`/chuyen/14`, như màn Yêu cầu giao mở) chứ không bằng
  * mã chuyến. Màn con của chuyến (`/chuyen/14/toi-uu`) không phải màn chuyến.
  */
-test.each(['/chuyen/14', `/chuyen/${TRIP}`, '/chuyen/14?tab=yeu-cau'])('at %s the run goes in but Lumo does not navigate and there is no "Mở chuyến"', async (at) => {
+test.each(['/chuyen/14', `/chuyen/${TRIP}`, `/chuyen/${TRIP.toLowerCase()}`, '/chuyen/14?tab=yeu-cau'])('at %s the run goes in but Lumo does not navigate and there is no "Mở chuyến"', async (at) => {
   const { user, card, router, sent } = await askForCard({ at })
   const before = router.state.location.pathname
 
@@ -401,6 +536,130 @@ test('Xác nhận sends one request per requirement, one after the other, then s
   expect(screen.getByRole('dialog', { name: 'Lumo' })).toBeInTheDocument()
 })
 
+/**
+ * Màn không phải chờ tải lại giữa các yêu cầu: thẻ gửi lần lượt, làm mới danh sách yêu cầu giao và các truy vấn của chuyến **một lần** sau yêu cầu cuối (kể cả
+ * khi dừng giữa chừng hay có dòng lỗi, miễn đã có ít nhất một yêu cầu được gửi), không chờ việc làm mới để báo xong. Một màn tải chậm (ở đây: lần tải lại
+ * không bao giờ xong) vì thế không giữ thẻ lại.
+ */
+test('a slow reload of the lists never holds the card: every requirement goes in, "2/2" is said and the trip opens, with one reload at the end', async () => {
+  const lists = watchedLists()
+  const { user, card, router, sent, client } = await askForCard({ lists })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31', '32'])
+  await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${TRIP}`), ANSWER)
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
+  expect(refreshed(client)).toBe(true)
+})
+
+test('the screens are marked old before Lumo opens the trip, so the trip screen loads fresh data', async () => {
+  const { user, card, router, client } = await askForCard()
+  let freshWhenOpened: boolean | undefined
+  router.subscribe((state) => {
+    if (state.location.pathname === `/chuyen/${TRIP}`) freshWhenOpened = refreshed(client)
+  })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${TRIP}`), ANSWER)
+  expect(freshWhenOpened).toBe(true)
+})
+
+test('one reload after the last requirement even when a line failed in the middle', async () => {
+  const lists = watchedLists()
+  const { user, card, sent } = await askForCard({ lists, lines: 3, refused: { 32: 400 } })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31', '32', '33'])
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
+})
+
+/**
+ * Làm mới khi **đã có ít nhất một yêu cầu được gửi** (vào được hay lỗi): lời báo "không còn chờ xếp chuyến" nghĩa là danh sách trên màn đã cũ, và một yêu cầu
+ * báo mất mạng / hết giờ có thể đã tới máy chủ. Chỉ khi không gửi gì (việc chạy bị dừng trước yêu cầu đầu) mới không làm mới.
+ */
+test('one reload at the end when every request failed: one invalidation of the requirements and one of the trips', async () => {
+  const lists = watchedLists()
+  const { user, card, client } = await askForCard({ lists, lines: 2, refused: { 31: 400, 32: 400 } })
+  await waitFor(() => expect(lists.loads).toBe(1))
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 0/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
+  expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toStrictEqual([['requirements'], ['trips']])
+  expect(refreshed(client)).toBe(true)
+})
+
+test('a reload that throws on the spot never leaves the card at "Đang đưa vào chuyến…": it still says "2/2" and opens the trip', async () => {
+  const { user, card, router, client } = await askForCard()
+  vi.spyOn(client, 'invalidateQueries').mockImplementation(() => {
+    throw new Error('reload broke')
+  })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText('Đang đưa vào chuyến…')).not.toBeInTheDocument()
+  await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${TRIP}`), ANSWER)
+})
+
+test('no reload when nothing was sent: the run was cut before the first request', async () => {
+  const lists = watchedLists()
+  const { user, card, sent, client } = await askForCard({ lists, lines: 2 })
+  await waitFor(() => expect(lists.loads).toBe(1))
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
+  // Việc chạy bị dừng ngay trước yêu cầu đầu (đăng xuất, "Bắt đầu lại"…)
+  vi.spyOn(assistantSession, 'proposalRunning').mockReturnValue(false)
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  await waitFor(() => expect(entry().run.status).toBe('done'), ANSWER)
+  await quiet()
+  expect(sent).toStrictEqual([])
+  expect(invalidate).not.toHaveBeenCalled()
+  expect(lists.loads).toBe(1)
+  expect(refreshed(client)).toBe(false)
+})
+
+test('a run cut short after one requirement went in still reloads once', async () => {
+  const lists = watchedLists()
+  const { user, card, sent, release, client } = await askForCard({ lists, hold: true })
+  await waitFor(() => expect(lists.loads).toBe(1))
+  await user.click(card().getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  signInAs(null)
+  release('31', '32')
+
+  // Làm mới chạy sau khi vòng gửi đã dừng, nên khi nó tới thì không còn yêu cầu nào được gửi thêm
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
+  expect(sent).toStrictEqual(['31'])
+  expect(refreshed(client)).toBe(true)
+})
+
+test('"Bắt đầu lại" while the first requirement is in flight: it goes in, so the lists are reloaded once, and nothing else is sent', async () => {
+  const lists = watchedLists()
+  const { user, sent, release, client } = await askForCard({ lists, hold: true })
+  await waitFor(() => expect(lists.loads).toBe(1))
+  await user.click(within(screen.getByRole('group', { name: /^Đưa 2 yêu cầu/ })).getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  await user.click(screen.getByRole('button', { name: 'Bắt đầu lại' }))
+  release('31', '32')
+
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
+  expect(sent).toStrictEqual(['31'])
+  expect(refreshed(client)).toBe(true)
+})
+
 test('pressing twice in the same instant, as two cards on the same entry would, still sends each requirement once', async () => {
   const { card, sent, router } = await askForCard()
   const button = card().getByRole('button', CONFIRM)
@@ -463,8 +722,10 @@ test('one of three requirements refused (400 INVALID_DELIVERY_REQUIREMENT_TRANSI
   expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
   expect(sent).toStrictEqual(['31', '32', '33'])
   // tên khách kèm điểm đến: hai yêu cầu của một khách vẫn phân biệt được
-  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${TRANSITION}`)).toBeInTheDocument()
-  expect(card().getAllByText(new RegExp(TRANSITION))).toHaveLength(1)
+  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${NOT_WAITING}`)).toBeInTheDocument()
+  expect(card().getAllByText(new RegExp(NOT_WAITING.replace(/[()]/g, '\\$&')))).toHaveLength(1)
+  // câu riêng của thẻ thay cho câu chung "không chuyển được sang trạng thái này"
+  expect(card().queryByText(new RegExp(TRANSITION_GENERIC))).not.toBeInTheDocument()
   expect(card().queryByText(/NullPointer/)).not.toBeInTheDocument()
   await quiet()
   expect(pathOf(router)).toBe('/chuyen')
@@ -700,14 +961,90 @@ test('a run that was cut short says which lines were not sent, and the same pers
   expect(sent).toStrictEqual(['31'])
 })
 
+/**
+ * Mất mạng (`NETWORK_ERROR`) hay máy chủ không trả lời kịp (`TIMEOUT`) thì các yêu cầu sau cũng sẽ hỏng: việc chạy dừng ngay ở yêu cầu đó, các yêu cầu sau là
+ * "chưa gửi" và không ai gửi lại khi có mạng. Lỗi khác của máy chủ (từ chối yêu cầu này, lỗi 5xx) chỉ là lỗi của dòng đó, các dòng sau vẫn đi.
+ */
+test('a requirement that fails with NETWORK_ERROR stops the run: the next ones are "chưa gửi", the trip is not opened, and the one that went in is reloaded', async () => {
+  const lists = watchedLists()
+  const { user, card, router, sent, client } = await askForCard({ lists, lines: 3, offline: ['32'] })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 1/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().getByText('Siêu thị Bách Hóa (Quận 7, TP.HCM): Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')).toBeInTheDocument()
+  expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
+  expect(card().queryByText(/Công ty An Phát/)).not.toBeInTheDocument()
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
+  expect(sent).toStrictEqual(['31', '32'])
+  expect(pathOf(router)).toBe('/chuyen')
+  expect(card().getByRole('link', { name: 'Mở chuyến' })).toHaveAttribute('href', `/chuyen/${TRIP}`)
+  expect(refreshed(client)).toBe(true)
+})
+
+test('the very first requirement offline: only that one is tried, the rest are "chưa gửi", and the lists are reloaded once (it may have reached the server)', async () => {
+  const lists = watchedLists()
+  const { user, card, sent, client } = await askForCard({ lists, lines: 3, offline: ['31'] })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 0/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().getByText('Công ty An Phát (Kho Bình Dương): Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')).toBeInTheDocument()
+  expect(card().getByText('Siêu thị Bách Hóa (Quận 7, TP.HCM): chưa gửi.')).toBeInTheDocument()
+  expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
+  expect(sent).toStrictEqual(['31'])
+  expect(refreshed(client)).toBe(true)
+})
+
+test('when the network comes back nothing is sent by itself, and the card has no button to send the rest', async () => {
+  const { user, card, sent } = await askForCard({ lines: 3, offline: ['32'] })
+  await user.click(card().getByRole('button', CONFIRM))
+  expect(await card().findByText(`Đã đưa 1/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+
+  act(() => { window.dispatchEvent(new Event('online')) })
+  await quiet()
+
+  expect(sent).toStrictEqual(['31', '32'])
+  expect(card().queryByRole('button', CONFIRM)).not.toBeInTheDocument()
+  expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
+})
+
+test('a server error (500) on one requirement is only that line failing: the next ones are still sent', async () => {
+  const { user, card, sent } = await askForCard({ lines: 3, refused: { 31: 500 } })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31', '32', '33'])
+  expect(card().queryByText(/chưa gửi/)).not.toBeInTheDocument()
+})
+
 test('a run where every line was tried never says "chưa gửi"', async () => {
   const { user, card } = await askForCard({ refused: { 32: 400 } })
 
   await user.click(card().getByRole('button', CONFIRM))
 
   expect(await card().findByText(`Đã đưa 1/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
-  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${TRANSITION}`)).toBeInTheDocument()
+  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${NOT_WAITING}`)).toBeInTheDocument()
   expect(card().queryByText(/chưa gửi/)).not.toBeInTheDocument()
+})
+
+/**
+ * Câu riêng "không còn chờ xếp chuyến" chỉ dành cho mã `INVALID_DELIVERY_REQUIREMENT_TRANSITION`; mọi lỗi khác trên thẻ vẫn nói bằng câu chung của app
+ * (`dataErrorMessage`) — kể cả 400 không kèm mã (phong bì không có `code` thì mã suy từ HTTP: `BAD_REQUEST`).
+ */
+test('only that error code gets the "no longer waiting" sentence; another refusal keeps the general sentence of the app', async () => {
+  const { user, card } = await askForCard({ lines: 3, refused: { 31: 409, 33: 500 } })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 1/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().getByText('Công ty An Phát (Kho Bình Dương): Dữ liệu bị trùng hoặc đã thay đổi trên máy chủ. Tải lại rồi thử lại.')).toBeInTheDocument()
+  expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): Máy chủ gặp lỗi. Thử lại sau.')).toBeInTheDocument()
+  expect(card().queryByText(new RegExp('không còn chờ xếp chuyến'))).not.toBeInTheDocument()
 })
 
 test('the user went to another screen while it runs: every requirement still goes in, but Lumo does not pull them back', async () => {

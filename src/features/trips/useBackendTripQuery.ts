@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
   assignBackendRequirementToTrip,
   fetchBackendActiveRoutePlan,
@@ -37,18 +37,28 @@ export function useBackendActiveRoutePlanQuery(tripId: string) {
 }
 
 /**
+ * Danh sách yêu cầu giao và mọi truy vấn của chuyến đổi theo sau khi yêu cầu vào chuyến. Đánh dấu cũ là việc **đồng bộ** (màn mở ngay sau đó phải
+ * thấy dữ liệu cũ là cũ); lời hứa trả về xong khi các truy vấn đang mở tải lại xong — nơi không cần chờ thì không `await`.
+ */
+export function refreshAfterAssign(client: QueryClient): Promise<unknown> {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: ['requirements'] }),
+    client.invalidateQueries({ queryKey: ['trips'] }),
+  ])
+}
+
+/**
  * Đưa yêu cầu giao vào chuyến Nháp: chuyến và danh sách yêu cầu giao đổi theo. `networkMode: 'always'`: mất mạng thì lời gọi vẫn đi và báo
  * `NETWORK_ERROR` ngay (câu của app), không treo ở "đang chờ có mạng" của TanStack Query (mặc định `online` giữ lại: nút xoay mãi, hộp không đóng
- * được, thẻ Lumo đứng ở "Đang đưa vào chuyến…"). Dùng chung bởi hộp "Thêm yêu cầu giao" và thẻ đề xuất của Lumo.
+ * được, thẻ Lumo đứng ở "Đang đưa vào chuyến…"). Mặc định mỗi lời gọi thành công làm mới rồi **chờ tải xong** (`refreshAfterAssign`) — hộp "Thêm yêu
+ * cầu giao" đóng khi màn đã thấy dữ liệu mới. Thẻ đề xuất của Lumo gửi nhiều yêu cầu liền nhau nên tắt việc đó (`refresh: false`): không chờ màn tải lại
+ * giữa các yêu cầu, và tự gọi `refreshAfterAssign` một lần sau yêu cầu cuối.
  */
-export function useAssignBackendRequirementMutation(tripId: string) {
+export function useAssignBackendRequirementMutation(tripId: string, { refresh = true }: { readonly refresh?: boolean } = {}) {
   const client = useQueryClient()
   return useMutation({
     networkMode: 'always',
     mutationFn: (requirementId: string) => assignBackendRequirementToTrip(tripId, requirementId),
-    onSuccess: () => Promise.all([
-      client.invalidateQueries({ queryKey: ['requirements'] }),
-      client.invalidateQueries({ queryKey: ['trips'] }),
-    ]),
+    ...(refresh ? { onSuccess: () => refreshAfterAssign(client) } : {}),
   })
 }

@@ -8,7 +8,7 @@ import { can } from '@/features/auth/permissions'
 import { dataErrorMessage, useFormat, useT, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { openableLinks } from './assistant-links'
-import { deadlineIso, proposalOnTripScreen, proposalTripPath, resultsOf, type AssistantProposal, type ProposalItem, type ProposalRun } from './assistant-proposal'
+import { deadlineIso, notWaiting, proposalOnTripScreen, proposalTripPath, resultsOf, type AssistantProposal, type ProposalItem, type ProposalRun } from './assistant-proposal'
 import { ACTION, CHAT_TOUCH } from './AssistantChips'
 import { useConfirmProposal } from './useConfirmProposal'
 
@@ -18,6 +18,12 @@ const customerOf = ({ customerName }: ProposalItem) => (customerName === '' ? '�
 /** Tên một dòng ở chỗ báo lỗi / "chưa gửi": khách kèm điểm đến (nếu có), để hai yêu cầu của một khách vẫn phân biệt được. */
 const lineName = (item: ProposalItem, t: TFunction) =>
   item.destination === '' ? customerOf(item) : t('assistant.proposal.lineName', { customer: customerOf(item), destination: item.destination })
+
+/**
+ * Lý do một yêu cầu không vào được, bằng câu của app (không bao giờ chữ thô của máy chủ). Yêu cầu không còn chờ xếp chuyến (`notWaiting`) có câu riêng của
+ * thẻ; mọi lỗi khác nói bằng câu chung (`dataErrorMessage`), câu chung đó không đổi.
+ */
+const reasonOf = (error: unknown, t: TFunction) => (notWaiting(error) ? t('assistant.proposal.notWaiting') : dataErrorMessage(error, t))
 
 /** Một yêu cầu trên thẻ: khách, điểm đến, hạn giao (giờ máy chủ là giờ Việt Nam) và số kiện. Thiếu tên khách thì dấu gạch như hộp "Đưa yêu cầu vào chuyến". */
 function Line({ item }: { item: ProposalItem }) {
@@ -39,22 +45,25 @@ function Line({ item }: { item: ProposalItem }) {
 }
 
 /**
- * Thẻ đề xuất "đưa N yêu cầu giao vào chuyến" của một câu trả lời (`AiAnswer`). Một nhóm có nhãn là tiêu đề của thẻ; từng yêu cầu một dòng; chuyến
+ * Thẻ đề xuất "đưa N yêu cầu giao vào chuyến" của một câu trả lời (`AiAnswer`). Một nhóm có nhãn là tiêu đề của thẻ (mã chuyến); ngay dưới là một dòng nhỏ
+ * tên chuyến (khi máy chủ gửi) và "Soạn lúc {giờ}" — lúc câu trả lời về tới app, chỉ khi thẻ còn chờ bấm hay đang chạy; từng yêu cầu một dòng; chuyến
  * có một câu cảnh báo khi còn mở hay đang chạy: chuyến đang Đã lập kế hoạch (`backToDraft`) thì nói chắc — thêm yêu cầu bỏ tuyến đã tối ưu, làm phương án xếp
  * hàng lỗi thời, đưa chuyến về Nháp, kèm biểu tượng cảnh báo; không thì nói "nếu", bằng chữ nhỏ không biểu tượng (thẻ soạn lúc chuyến còn Nháp vẫn có thể
  * được bấm sau khi chuyến đã Đã lập kế hoạch). **Chưa bấm thì chưa gửi gì**: hai nút "Xác nhận
  * đưa vào chuyến" (chỉ khi người dùng được sửa chuyến — quyền `trips.edit` như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có
  * "Bỏ qua") và "Bỏ qua". Bấm thì nút biến mất, focus chuyển vào vùng trò chuyện (`onAct`, như các nút gợi ý của `AssistantLog`) để Esc vẫn đóng khung
- * — trừ khi Planner đang có bản chỉnh chưa duyệt: khi đó không gửi gì, nút ở lại, vùng `status` nói lý do (`editsPending`);
+ * — trừ khi Planner đang Chỉnh sửa hay có bản chỉnh chưa duyệt: khi đó không gửi gì, nút ở lại, vùng `status` nói lý do (`editsBlocked`) và nói lại ở mỗi lần bấm;
  * kết quả hiện ở vùng `status`: đang gửi, hay "Đã đưa 2/3 yêu cầu vào chuyến …" kèm lỗi của từng yêu cầu không vào được và, nếu việc chạy bị dừng
  * giữa chừng (đăng xuất, đổi người), từng yêu cầu "chưa gửi" — không có nút chạy tiếp —, hay "Đã bỏ qua". Xong
  * mà màn chưa tự mở chuyến thì có nút "Mở chuyến" — liên kết qua cùng bước kiểm vai trò và route như mọi liên kết của câu trả lời; ở đúng màn
  * chuyến rồi (`/chuyen/{mã số}` hay `/chuyen/{mã chuyến}`, `proposalOnTripScreen`) thì không có. Việc chạy xem `useConfirmProposal`.
  */
-export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAct }: {
+export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, onLeave, onAct }: {
   entryId: number
   proposal: AssistantProposal
   run: ProposalRun
+  /** Lúc câu trả lời mang thẻ về tới app (mốc ISO, `AssistantEntry.preparedAt`). */
+  preparedAt: string
   /** Bấm "Mở chuyến": như bấm liên kết dưới câu trả lời (`AssistantLog.navigated`). */
   onNavigate?: () => void
   /** Dưới 768 px: đóng tờ phủ cả màn trước khi Lumo tự mở chuyến. */
@@ -63,11 +72,14 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
   onAct?: () => void
 }) {
   const t = useT()
+  const format = useFormat()
   const titleId = useId()
   const role = useAuthSafe()?.user?.role
   const { pathname } = useLocation()
-  const { confirm, dismiss, editsPending } = useConfirmProposal(entryId, proposal, onLeave)
+  const { confirm, dismiss, editsBlocked } = useConfirmProposal(entryId, proposal, onLeave)
   const { status } = run
+  // Giờ soạn chỉ có ích khi thẻ còn chờ bấm hay đang chạy; mốc hỏng thì không nói (`format.time` ném lỗi với ngày sai)
+  const showPrepared = (status === 'open' || status === 'running') && !Number.isNaN(Date.parse(preparedAt))
   const tripPath = proposalTripPath(proposal)
   const [tripLink] = openableLinks([{ label: t('assistant.proposal.open'), to: tripPath }], (to) => canOpenRoute(to, (permission) => can(role, permission)))
   const { done, total, failed, unsent } = resultsOf(proposal, run)
@@ -77,6 +89,12 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
       <p id={titleId} className="m-0 font-semibold text-ink-strong">
         {t('assistant.proposal.title', { count: total, trip: proposal.tripCode })}
       </p>
+      {proposal.tripName === '' && !showPrepared ? null : (
+        <p className={cn('m-0 flex flex-wrap gap-x-3 text-small text-ink-3 tabular-nums', CHAT_TOUCH)}>
+          {proposal.tripName === '' ? null : <span className="break-words">{proposal.tripName}</span>}
+          {showPrepared ? <span>{t('assistant.proposal.preparedAt', { time: format.time(preparedAt) })}</span> : null}
+        </p>
+      )}
       {status === 'open' || status === 'running' ? (
         proposal.backToDraft ? (
           <p className={cn('m-0 mt-2 flex items-start gap-2 text-small text-ink-1', CHAT_TOUCH)}>
@@ -107,7 +125,8 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
       {/* Luôn có mặt (rỗng khi chưa bấm) để trình đọc màn hình đọc lên khi chữ vào */}
       <div role="status">
         {status === 'running' ? <p className="m-0 mt-2 font-medium">{t('assistant.proposal.running')}</p> : null}
-        {status === 'open' && editsPending ? <p className="m-0 mt-2 font-medium">{t('assistant.proposal.editsPending')}</p> : null}
+        {/* `key` đổi theo số lần bấm bị chặn: bấm lại khi vẫn bị chặn thì chữ y hệt, nên mỗi lần bấm là một phần tử mới để vùng `status` có thay đổi cho trình đọc màn hình (chưa thử với trình đọc thật) */}
+        {status === 'open' && editsBlocked > 0 ? <p key={editsBlocked} className="m-0 mt-2 font-medium">{t('assistant.proposal.editsPending')}</p> : null}
         {status === 'dismissed' ? <p className="m-0 mt-2">{t('assistant.proposal.dismissed')}</p> : null}
         {status === 'done' ? (
           <div className="mt-2 flex flex-col gap-1">
@@ -116,7 +135,7 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
               <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
                 {failed.map(({ item, error }) => (
                   <li key={item.requirementId}>
-                    {t('assistant.proposal.lineFailed', { customer: lineName(item, t), message: dataErrorMessage(error, t) })}
+                    {t('assistant.proposal.lineFailed', { customer: lineName(item, t), message: reasonOf(error, t) })}
                   </li>
                 ))}
                 {unsent.map((item) => (
