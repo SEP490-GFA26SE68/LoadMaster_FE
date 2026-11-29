@@ -100,6 +100,25 @@ describe('proposalOnTripScreen', () => {
     expect(proposalOnTripScreen(trip, pathname)).toBe(true)
   })
 
+  /** Màn chuyến mở mã chuyến không phân biệt hoa thường (`resolveBackendTripId` cắt khoảng trắng rồi viết hoa mã): `/chuyen/trip-2026-1101` là cùng chuyến. */
+  test.each([
+    ['/chuyen/trip-2026-1101'],
+    ['/chuyen/Trip-2026-1101'],
+    ['/chuyen/trip-2026-1101/'],
+    ['/chuyen/trip%2D2026%2D1101'],
+    ['/chuyen/%20TRIP-2026-1101%20'],
+  ])('%s is the trip screen too: the trip code is not case sensitive', (pathname) => {
+    expect(proposalOnTripScreen(trip, pathname)).toBe(true)
+  })
+
+  test('the code written in lower case on the card matches the path in upper case as well', () => {
+    expect(proposalOnTripScreen({ tripId: '14', tripCode: 'trip-2026-1101' }, '/chuyen/TRIP-2026-1101')).toBe(true)
+  })
+
+  test.each([['/chuyen/trip-2026-1102'], ['/chuyen/trip-2026-1101/toi-uu'], ['/chuyen/trip']])('%s, in lower case, is still another screen', (pathname) => {
+    expect(proposalOnTripScreen(trip, pathname)).toBe(false)
+  })
+
   test.each([
     ['/chuyen'],
     ['/chuyen/15'],

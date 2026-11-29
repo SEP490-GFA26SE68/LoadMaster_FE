@@ -81,9 +81,13 @@ export function proposalTripPath({ tripCode }: Pick<AssistantProposal, 'tripCode
   return `/chuyen/${encodeURIComponent(tripCode)}`
 }
 
+/** Hai cách viết một mã chuyến như màn chuyến đọc nó (`resolveBackendTripId`): cắt khoảng trắng hai đầu rồi viết hoa, nên `trip-1` và `TRIP-1` là một chuyến. */
+const sameTripCode = (a: string, b: string): boolean => a.trim().toUpperCase() === b.trim().toUpperCase()
+
 /**
  * Đường dẫn đang đứng đã là màn của chuyến này chưa: `/chuyen/{mã số}` (màn Yêu cầu giao và liên kết trong app mở chuyến bằng mã số) hay
- * `/chuyen/{mã chuyến}` (liên kết của Lumo), bỏ dấu `/` cuối và query. Màn con (`/chuyen/14/toi-uu`, `/chuyen/14/phuong-an`) là màn khác. Đã ở đó thì
+ * `/chuyen/{mã chuyến}` (liên kết của Lumo; mã chuyến **không phân biệt hoa thường** như màn chuyến đọc nó — `/chuyen/trip-2026-1101` cũng là chuyến
+ * `TRIP-2026-1101`), bỏ dấu `/` cuối và query. Màn con (`/chuyen/14/toi-uu`, `/chuyen/14/phuong-an`) là màn khác. Đã ở đó thì
  * thẻ không có nút "Mở chuyến" và Lumo không tự đi đâu.
  */
 export function proposalOnTripScreen({ tripId, tripCode }: Pick<AssistantProposal, 'tripId' | 'tripCode'>, pathname: string): boolean {
@@ -95,7 +99,7 @@ export function proposalOnTripScreen({ tripId, tripCode }: Pick<AssistantProposa
   } catch {
     // đoạn đường dẫn hỏng: so nguyên văn, sẽ không khớp mã nào
   }
-  return decoded === tripId || decoded === tripCode
+  return decoded === tripId || sameTripCode(decoded, tripCode)
 }
 
 /**

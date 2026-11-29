@@ -456,7 +456,7 @@ test('a Planner that is open without edits does not hold the card back', async (
  * Đã ở màn chuyến thì không có "Mở chuyến" và Lumo không đi đâu — kể cả khi màn chuyến mở bằng mã số (`/chuyen/14`, như màn Yêu cầu giao mở) chứ không bằng
  * mã chuyến. Màn con của chuyến (`/chuyen/14/toi-uu`) không phải màn chuyến.
  */
-test.each(['/chuyen/14', `/chuyen/${TRIP}`, '/chuyen/14?tab=yeu-cau'])('at %s the run goes in but Lumo does not navigate and there is no "Mở chuyến"', async (at) => {
+test.each(['/chuyen/14', `/chuyen/${TRIP}`, `/chuyen/${TRIP.toLowerCase()}`, '/chuyen/14?tab=yeu-cau'])('at %s the run goes in but Lumo does not navigate and there is no "Mở chuyến"', async (at) => {
   const { user, card, router, sent } = await askForCard({ at })
   const before = router.state.location.pathname
 
