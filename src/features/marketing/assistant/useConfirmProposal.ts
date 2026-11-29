@@ -19,8 +19,9 @@ import { viewerEditing } from './viewer-bridge'
  * - **Mỗi yêu cầu đúng một lần**: `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, trước lời gọi đầu tiên — bấm đúp, hay hai thẻ
  *   cùng một mục, chỉ có một lần chạy.
  * - **Không chờ màn tải lại giữa các yêu cầu**: lời gọi gửi yêu cầu tắt việc làm mới của nó (`refresh: false`); sau yêu cầu cuối, danh sách yêu cầu giao và
- *   các truy vấn của chuyến được làm mới **một lần** (`refreshAfterAssign`) — kể cả khi việc chạy bị dừng giữa chừng hay có dòng lỗi, miễn có ít nhất một
- *   yêu cầu vào được; không yêu cầu nào vào thì không làm mới. Việc đó không được `await`: báo xong không chờ màn tải lại, nhưng đánh dấu cũ là đồng bộ và
+ *   các truy vấn của chuyến được làm mới **một lần** (`refreshAfterAssign`) — kể cả khi việc chạy bị dừng giữa chừng hay mọi dòng đều lỗi, miễn đã có ít nhất
+ *   một yêu cầu được gửi (vào được hay lỗi: lỗi mất mạng / hết giờ chờ có thể đã tới máy chủ, lỗi "không còn chờ xếp chuyến" nghĩa là danh sách trên màn đã
+ *   cũ); chưa gửi yêu cầu nào thì không làm mới. Việc đó không được `await`: báo xong không chờ màn tải lại, nhưng đánh dấu cũ là đồng bộ và
  *   nằm **trước** lúc mở màn chuyến, nên màn chuyến mở ra tải dữ liệu mới. (Hộp "Thêm yêu cầu giao" dùng cùng lời gọi nhưng giữ cách cũ: làm mới rồi chờ.)
  * - **Vòng gửi sống trong closure và ghi kết quả vào phiên** (`assistantSession`), không vào state của thành phần: đóng khung chat giữa chừng (thẻ bị
  *   gỡ) rồi mở lại vẫn thấy thẻ đang chạy hay đã xong, không gửi lại, không mất kết quả (`mutateAsync` vẫn chạy tiếp và `QueryClient` giữ trong closure
@@ -63,16 +64,17 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
 
   async function run(askedAt: string) {
     let everyRequirementIn = true
-    // Đã có yêu cầu nào vào chuyến chưa — tính cả yêu cầu về sau khi việc chạy đã bị dừng (nó vẫn vào chuyến ở máy chủ)
-    let anyRequirementIn = false
+    // Đã gửi yêu cầu nào chưa (vào được hay lỗi): yêu cầu báo lỗi mất mạng / hết giờ có thể đã tới máy chủ, lỗi "không còn chờ xếp chuyến" nghĩa là danh sách
+    // trên màn đã cũ; yêu cầu về sau khi việc chạy đã bị dừng cũng tính (nó vẫn vào chuyến ở máy chủ)
+    let anyRequestSent = false
     for (const { requirementId } of proposal.items) {
       if (!assistantSession.proposalRunning(entryId)) {
         everyRequirementIn = false
         break
       }
+      anyRequestSent = true
       try {
         await mutateAsync(requirementId)
-        anyRequirementIn = true
         assistantSession.setProposalResult(entryId, requirementId, { ok: true })
       } catch (error) {
         everyRequirementIn = false
@@ -82,7 +84,7 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
       }
     }
     // Làm mới một lần, không chờ tải xong; trước khi báo xong và trước khi mở màn chuyến (đánh dấu cũ là đồng bộ)
-    if (anyRequirementIn) void refreshAfterAssign(client)
+    if (anyRequestSent) void refreshAfterAssign(client)
     // Hỏi trước khi đánh dấu xong: sau đó thẻ không còn `running`
     const open = everyRequirementIn && assistantSession.proposalRunning(entryId)
     assistantSession.endProposal(entryId)

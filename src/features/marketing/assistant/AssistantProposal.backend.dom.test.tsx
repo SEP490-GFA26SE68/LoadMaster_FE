@@ -141,6 +141,7 @@ afterEach(() => {
   assistantSession.reset()
   sessionStorage.clear()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   vi.useRealTimers()
   media?.restore()
   media = undefined
@@ -537,7 +538,7 @@ test('Xác nhận sends one request per requirement, one after the other, then s
 
 /**
  * Màn không phải chờ tải lại giữa các yêu cầu: thẻ gửi lần lượt, làm mới danh sách yêu cầu giao và các truy vấn của chuyến **một lần** sau yêu cầu cuối (kể cả
- * khi dừng giữa chừng hay có dòng lỗi, miễn có ít nhất một yêu cầu vào được), không chờ việc làm mới để báo xong. Một màn tải chậm (ở đây: lần tải lại
+ * khi dừng giữa chừng hay có dòng lỗi, miễn đã có ít nhất một yêu cầu được gửi), không chờ việc làm mới để báo xong. Một màn tải chậm (ở đây: lần tải lại
  * không bao giờ xong) vì thế không giữ thẻ lại.
  */
 test('a slow reload of the lists never holds the card: every requirement goes in, "2/2" is said and the trip opens, with one reload at the end', async () => {
@@ -581,15 +582,39 @@ test('one reload after the last requirement even when a line failed in the middl
   expect(lists.loads).toBe(2)
 })
 
-test('no reload at all when not one requirement went in', async () => {
+/**
+ * Làm mới khi **đã có ít nhất một yêu cầu được gửi** (vào được hay lỗi): lời báo "không còn chờ xếp chuyến" nghĩa là danh sách trên màn đã cũ, và một yêu cầu
+ * báo mất mạng / hết giờ có thể đã tới máy chủ. Chỉ khi không gửi gì (việc chạy bị dừng trước yêu cầu đầu) mới không làm mới.
+ */
+test('one reload at the end when every request failed: one invalidation of the requirements and one of the trips', async () => {
   const lists = watchedLists()
   const { user, card, client } = await askForCard({ lists, lines: 2, refused: { 31: 400, 32: 400 } })
   await waitFor(() => expect(lists.loads).toBe(1))
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
 
   await user.click(card().getByRole('button', CONFIRM))
 
   expect(await card().findByText(`Đã đưa 0/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
   await quiet()
+  expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toStrictEqual([['requirements'], ['trips']])
+  expect(lists.loads).toBe(2)
+  expect(refreshed(client)).toBe(true)
+})
+
+test('no reload when nothing was sent: the run was cut before the first request', async () => {
+  const lists = watchedLists()
+  const { user, card, sent, client } = await askForCard({ lists, lines: 2 })
+  await waitFor(() => expect(lists.loads).toBe(1))
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
+  // Việc chạy bị dừng ngay trước yêu cầu đầu (đăng xuất, "Bắt đầu lại"…)
+  vi.spyOn(assistantSession, 'proposalRunning').mockReturnValue(false)
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  await waitFor(() => expect(entry().run.status).toBe('done'), ANSWER)
+  await quiet()
+  expect(sent).toStrictEqual([])
+  expect(invalidate).not.toHaveBeenCalled()
   expect(lists.loads).toBe(1)
   expect(refreshed(client)).toBe(false)
 })
@@ -950,7 +975,7 @@ test('a requirement that fails with NETWORK_ERROR stops the run: the next ones a
   expect(refreshed(client)).toBe(true)
 })
 
-test('the very first requirement offline: only that one is tried, the rest are "chưa gửi" and there is nothing to reload', async () => {
+test('the very first requirement offline: only that one is tried, the rest are "chưa gửi", and the lists are reloaded once (it may have reached the server)', async () => {
   const lists = watchedLists()
   const { user, card, sent, client } = await askForCard({ lists, lines: 3, offline: ['31'] })
   await waitFor(() => expect(lists.loads).toBe(1))
@@ -963,8 +988,8 @@ test('the very first requirement offline: only that one is tried, the rest are "
   expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
   await quiet()
   expect(sent).toStrictEqual(['31'])
-  expect(lists.loads).toBe(1)
-  expect(refreshed(client)).toBe(false)
+  expect(lists.loads).toBe(2)
+  expect(refreshed(client)).toBe(true)
 })
 
 test('when the network comes back nothing is sent by itself, and the card has no button to send the rest', async () => {
