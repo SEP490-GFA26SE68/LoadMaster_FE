@@ -314,7 +314,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   Radix đặt `pointer-events: none` lên khung — `panelCovered` của `useAssistantChat`; không dùng `aria-hidden` vì khung có vùng `aria-live` nên Radix không ẩn nó); Planner không đang Chỉnh sửa và không còn bản chỉnh chưa Duyệt
   (`viewerEditing`: `ViewerHandle.mode` là Chỉnh sửa **hoặc** `hasEdits` — bấm "Xem" xong bản chỉnh vẫn còn, rời màn là mất mà không hỏi); đích không rời khung ứng dụng (`leavesApp` = `isPublicRoute` của `app/route-access.ts`: route
   ngoài `RequireAuth` của bảng route, ví dụ Bảng giá — nút trợ lý ở đó là nút công khai, bề mặt khác, `assistantSession.bind` sẽ đóng cuộc trò chuyện vừa có câu trả lời; liên kết vẫn còn để bấm tay); chưa ở đúng màn đó (so đường dẫn **và query**:
-  `/kho?chuyen=42` — phiên đang tải — không phải `/kho`; còn "vẫn ở màn lúc hỏi" chỉ so đường dẫn). Một chốt không qua thì không mở gì và không toast — liên kết dưới câu trả lời là đường mở bằng tay. Mở thì
+  `/kho?chuyen=42` — phiên đang tải — không phải `/kho`; còn "vẫn ở màn lúc hỏi" chỉ so đường dẫn). Nơi gọi biết thêm một cách gọi khác của cùng màn đó thì truyền `isThere` (thẻ đề xuất: `/chuyen/14` và `/chuyen/TRIP-…` là cùng một chuyến). Một chốt không qua thì không mở gì và không toast — liên kết dưới câu trả lời là đường mở bằng tay. Mở thì
   `navigate(to)`: trang đang có dữ liệu chưa lưu vẫn hiện hộp "Rời trang" của nó (`useBlocker`); khung chat từ 768 px vẫn mở, dưới 768 px (tờ phủ cả
   màn) đóng trước, không trả focus về nút mở. **Liên kết tới màn đang mở** (`AnswerLinks`, dùng chung cho câu trả lời và bản tin "Tóm tắt hôm nay"):
   so `link.to` với đường dẫn **cộng query** của `useLocation()` (`pathname + search`); bằng nhau thì không vẽ chip bấm — bấm cũng không đi đâu — mà vẽ dòng chữ "Bạn đang ở màn {label}"
@@ -322,18 +322,28 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   màn khác; liên kết có `#` luôn là liên kết thường, liên kết có `?` chỉ là dòng chữ khi đúng bằng cả đường dẫn lẫn query hiện tại (ở `/kho?chuyen=42` thì liên kết `/kho` vẫn là liên kết thường). Chip ↔ dòng chữ đổi chỗ trong `role="log"`: chỉ câu trả lời cuối được đọc lên (`isLast`; nhóm liên kết của câu cũ `aria-live="off"`). Bấm liên kết khi khung còn mở thì focus chuyển vào vùng trò chuyện (chip bị bấm biến mất; `AssistantLog.navigated`) để Esc vẫn đóng khung; dưới 768 px khung đóng nên trang đích tự đặt focus. Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
   lượt trả lời, máy chủ tạo yêu cầu hỗ trợ và màn nêu mã; lối "Hỏi đội LoadMaster" sang form liên hệ chỉ có ở trang công khai.
   **Thẻ đề xuất** (câu trả lời mang thêm `proposal`: "Đưa N yêu cầu giao vào chuyến X" — một nhóm có nhãn nằm giữa chữ và liên kết, mỗi yêu cầu một dòng
-  khách / điểm đến / hạn / số kiện; chuyến đang Đã lập kế hoạch thì có dòng cảnh báo `backToDraft`: thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp).
+  khách / điểm đến / hạn / số kiện; **luôn có một dòng cảnh báo** khi thẻ còn mở hay đang chạy: chuyến đang Đã lập kế hoạch thì nói chắc (`backToDraft`, kèm biểu
+  tượng cảnh báo vàng): thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp; không thì nói "nếu"
+  (`mayBackToDraft`, chữ nhỏ xám, không biểu tượng: thẻ soạn lúc chuyến còn Nháp vẫn có thể được bấm sau khi chuyến đã Đã lập kế hoạch).
   **Máy chủ chỉ soạn thẻ; không có gì được ghi cho tới khi người dùng bấm "Xác nhận đưa vào chuyến"**. Chỉ trong ứng dụng: máy chủ chỉ soạn thẻ khi
   yêu cầu có `proposal` trong `supports`, và `replyOf` bỏ `proposal` ở bề mặt khách nên trang công khai không bao giờ có thẻ. Nút Xác nhận chỉ có khi người
-  dùng có quyền `trips.edit` (như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có "Bỏ qua"). Bấm thì app gọi **đúng API của màn chuyến**
+  dùng có quyền `trips.edit` (như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có "Bỏ qua"). **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt** (`viewerEditing`, đọc lúc bấm) thì bấm Xác nhận **không gửi gì**
+  (thêm yêu cầu làm phương án của chuyến lỗi thời, bản chỉnh mất công): thẻ giữ nguyên, nút còn đó, vùng `status` nói `editsPending` ("Khung 3D đang có bản chỉnh chưa
+  duyệt…"); hết bản chỉnh rồi bấm lại thì gửi bình thường. Bấm (khi gửi được) thì app gọi **đúng API của màn chuyến**
   (`POST /api/trips/{chuyến}/delivery-requirements/{yêu cầu}`, `useAssignBackendRequirementMutation`) bằng token của chính người đó, **từng yêu cầu một, mỗi yêu
-  cầu đúng một lần**: `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, và việc chạy nằm trong phiên (`assistantSession`) chứ không ở state của
+  cầu đúng một lần trong một thẻ** (mất mạng thì lời gọi vẫn đi và báo `NETWORK_ERROR` ngay — `networkMode: 'always'`, dùng chung với hộp "Thêm yêu cầu giao" của màn
+  chuyến, không treo ở "đang chờ có mạng"; một yêu cầu có trên hai thẻ thì mỗi thẻ gửi riêng và thẻ sau nhận lời từ chối của máy chủ thành một dòng lỗi): `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, và việc chạy nằm trong phiên (`assistantSession`) chứ không ở state của
   thành phần — bấm đúp, đóng rồi mở lại khung chat không gửi lại gì. Một dòng lỗi không dừng các dòng còn lại; lý do là câu của app (`dataErrorMessage`), không
-  bao giờ chữ thô của máy chủ; dòng nào chưa tới lượt gửi thì thẻ ghi "chưa gửi" (không có nút chạy tiếp). "Bắt đầu lại", đăng xuất hay người khác đăng nhập
-  thì các dòng còn lại dừng hẳn (đăng nhập lại cũng không chạy tiếp) — người đăng nhập do `AssistantSignedIn` báo, một thành phần đặt một lần trong
-  `Providers`, không do các nút mở trợ lý (khung ứng dụng và màn toàn màn hình mỗi nơi một nút, có lúc không nút nào đang dựng). Mọi dòng đã vào thì app mở
+  bao giờ chữ thô của máy chủ; tên một dòng ở chỗ báo lỗi / "chưa gửi" là khách kèm điểm đến khi có (`lineName`: "An Phát (Bình Dương)"), để hai yêu cầu của một khách
+  phân biệt được. **Việc chạy dừng hẳn** (các dòng còn lại không bao giờ được gửi, đăng nhập lại cũng không chạy tiếp) khi: "Bắt đầu lại"; đăng xuất; người khác
+  đăng nhập; đi sang trang công khai có nút trợ lý (bề mặt khác nên `assistantSession.bind` đóng cuộc trò chuyện); tải lại trang (cuộc trò chuyện chỉ nằm trong bộ nhớ: yêu cầu đã
+  vào chuyến vẫn ở đó, các dòng chưa gửi không ai gửi nữa). Dòng nào chưa tới lượt thì thẻ ghi "chưa gửi" (không có nút chạy tiếp) — **chỉ khi chính người đó còn,
+  hay đã đăng nhập lại, trong cuộc trò chuyện**; "Bắt đầu lại", người khác, trang công khai và tải lại thì thẻ mất cùng cuộc trò chuyện, không còn gì để ghi. Người đăng nhập do
+  `AssistantSignedIn` báo, một thành phần đặt một lần trong `Providers`, không do các nút mở trợ lý (khung ứng dụng và màn toàn màn hình mỗi nơi một nút, có lúc không nút nào đang dựng). Mọi dòng đã vào thì app mở
   màn chuyến qua `useOpenAssistantPage` — cùng các chốt như Lumo tự mở màn (chỗ chung của hai việc; `askedAt` là màn lúc bấm). Có dòng lỗi hay chưa gửi, hoặc
-  một chốt không qua, thì không tự đi đâu và thẻ có nút "Mở chuyến" (liên kết qua cùng bước kiểm vai trò và route; đang ở màn chuyến rồi thì không có). Code:
+  một chốt không qua, thì không tự đi đâu và thẻ có nút "Mở chuyến" (liên kết qua cùng bước kiểm vai trò và route; vùng bọc `aria-live="off"` như nhóm liên kết của câu cũ,
+  vì vùng `log` đã đọc dòng kết quả). **Đang ở màn chuyến rồi thì không có nút và Lumo không tự đi**: `/chuyen/{mã số}` hay `/chuyen/{mã chuyến}` (bỏ `/` cuối và query;
+  `proposalOnTripScreen`, nhận mã chuyến đã giải mã) là cùng một màn chuyến, nên `useOpenAssistantPage` nhận thêm `isThere`; màn con như `/chuyen/14/toi-uu` là màn khác, vẫn có nút. Code:
   `assistant-proposal.ts` (kiểu và `proposalOf`, `resultsOf` — thuần), `useConfirmProposal.ts` (vòng gửi), `AssistantProposalCard.tsx` (thẻ),
   `useOpenAssistantPage.ts` (mở màn), `AssistantSignedIn.tsx`. Lớp mạng
   → `useAskAssistantMutation`. **Trong ứng dụng** (`AppAssistant`): nút "Trợ lý AI" 36 px trên **thanh điều hướng**, ngay sau Tìm

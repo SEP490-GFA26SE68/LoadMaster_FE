@@ -77,6 +77,23 @@ export function proposalTripPath({ tripCode }: Pick<AssistantProposal, 'tripCode
   return `/chuyen/${encodeURIComponent(tripCode)}`
 }
 
+/**
+ * Đường dẫn đang đứng đã là màn của chuyến này chưa: `/chuyen/{mã số}` (màn Yêu cầu giao và liên kết trong app mở chuyến bằng mã số) hay
+ * `/chuyen/{mã chuyến}` (liên kết của Lumo), bỏ dấu `/` cuối và query. Màn con (`/chuyen/14/toi-uu`, `/chuyen/14/phuong-an`) là màn khác. Đã ở đó thì
+ * thẻ không có nút "Mở chuyến" và Lumo không tự đi đâu.
+ */
+export function proposalOnTripScreen({ tripId, tripCode }: Pick<AssistantProposal, 'tripId' | 'tripCode'>, pathname: string): boolean {
+  const segment = /^\/chuyen\/([^/]+)\/?$/.exec(pathname)?.[1]
+  if (segment === undefined) return false
+  let decoded = segment
+  try {
+    decoded = decodeURIComponent(segment)
+  } catch {
+    // đoạn đường dẫn hỏng: so nguyên văn, sẽ không khớp mã nào
+  }
+  return decoded === tripId || decoded === tripCode
+}
+
 /** Hạn của một dòng thành mốc ISO (giờ máy chủ là giờ Việt Nam) cho `useFormat`; không có hạn hay không đọc được thì `null`. */
 export function deadlineIso(deadline: string | null): string | null {
   if (deadline === null) return null

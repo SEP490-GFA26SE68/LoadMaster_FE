@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { ActionProposalDto } from './assistant-dto'
-import { deadlineIso, NEW_RUN, proposalOf, proposalTripPath, resultsOf } from './assistant-proposal'
+import { deadlineIso, NEW_RUN, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf } from './assistant-proposal'
 
 /**
  * `proposalOf`: thẻ đề xuất của máy chủ (`proposal` của câu trả lời) thành kiểu của màn. Mã số trên đường truyền là số JSON, màn giữ
@@ -72,6 +72,37 @@ describe('proposalOf', () => {
 test('the card links to the trip by its code, escaped for the path', () => {
   expect(proposalTripPath({ tripCode: 'TRIP-2026-1101' })).toBe('/chuyen/TRIP-2026-1101')
   expect(proposalTripPath({ tripCode: 'A B/1' })).toBe('/chuyen/A%20B%2F1')
+})
+
+describe('proposalOnTripScreen', () => {
+  const trip = { tripId: '14', tripCode: 'TRIP-2026-1101' }
+
+  test.each([
+    ['/chuyen/14'],
+    ['/chuyen/TRIP-2026-1101'],
+    ['/chuyen/14/'],
+    ['/chuyen/TRIP%2D2026%2D1101'],
+  ])('%s is the trip screen, by number or by code', (pathname) => {
+    expect(proposalOnTripScreen(trip, pathname)).toBe(true)
+  })
+
+  test.each([
+    ['/chuyen'],
+    ['/chuyen/15'],
+    ['/chuyen/140'],
+    ['/chuyen/14/toi-uu'],
+    ['/chuyen/TRIP-2026-1101/phuong-an'],
+    ['/chuyen/moi'],
+    ['/kho/14'],
+    ['/chuyen/%E0%A4%A'],
+    [''],
+  ])('%s is not', (pathname) => {
+    expect(proposalOnTripScreen(trip, pathname)).toBe(false)
+  })
+
+  test('the code is compared as written (a trip code with a space or a slash is escaped in the path)', () => {
+    expect(proposalOnTripScreen({ tripId: '14', tripCode: 'A B/1' }, '/chuyen/A%20B%2F1')).toBe(true)
+  })
 })
 
 describe('deadlineIso', () => {

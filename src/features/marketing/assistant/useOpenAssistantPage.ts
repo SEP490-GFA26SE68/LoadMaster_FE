@@ -23,7 +23,7 @@ function panelCovered(): boolean {
 
 /**
  * **Lumo tự mở màn** — chỗ chung của hai việc Lumo làm sau khi người dùng đã nhờ hay đã bấm Xác nhận: câu trả lời mang `navigate` (`useAssistantChat`)
- * và thẻ đề xuất đã gửi xong mọi yêu cầu (`useConfirmProposal`). Trả hàm `open(link, askedAt)`; `pageToOpen` quyết định có mở không — màn lúc hỏi /
+ * và thẻ đề xuất đã gửi xong mọi yêu cầu (`useConfirmProposal`). Trả hàm `open(link, askedAt, isThere?)` (`isThere`: nơi gọi biết màn bây giờ đã là đích dù đường dẫn viết khác); `pageToOpen` quyết định có mở không — màn lúc hỏi /
  * lúc bấm (`askedAt`) so với màn bây giờ (`here`, `null` khi thành phần dùng hook đã bị gỡ; đường dẫn cộng query), khung chat còn mở và không bị
  * hộp thoại modal khác che (`panelCovered`), Planner không đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt, vai trò mở được màn đó, đích không rời
  * khung ứng dụng sang trang công khai (`isPublicRoute`), chưa ở đó. Mở thì `navigate(to)` — trang đang có dữ liệu chưa lưu vẫn hiện hộp "Rời trang"
@@ -32,7 +32,7 @@ function panelCovered(): boolean {
  *
  * Trạng thái sống (màn, quyền, Planner, khung chat) đọc lúc gọi `open`, không phải lúc dựng hook: vòng gửi của thẻ có thể kéo dài vài giây.
  */
-export function useOpenAssistantPage(onLeave?: () => void): (link: AssistantLink, askedAt: string) => void {
+export function useOpenAssistantPage(onLeave?: () => void): (link: AssistantLink, askedAt: string, isThere?: (here: string) => boolean) => void {
   const role = useAuthSafe()?.user?.role
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
@@ -46,7 +46,7 @@ export function useOpenAssistantPage(onLeave?: () => void): (link: AssistantLink
     }
   }, [pathname, search])
 
-  return (link, askedAt) => {
+  return (link, askedAt, isThere) => {
     const to = pageToOpen({
       navigate: link,
       canOpen: (path) => canOpenRoute(path, (permission) => can(role, permission)),
@@ -56,6 +56,7 @@ export function useOpenAssistantPage(onLeave?: () => void): (link: AssistantLink
       hereSearch: here.current?.search ?? '',
       panelOpen: assistantSession.get().open && !panelCovered(),
       editing: viewerEditing(),
+      isThere,
     })
     if (to === null) return
     onLeave?.()

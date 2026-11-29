@@ -11,6 +11,7 @@ import type { Role } from '@/types/user'
 import { AppAssistant } from './AppAssistant'
 import { assistantSession } from './assistant-session'
 import { AssistantSignedIn } from './AssistantSignedIn'
+import { registerViewer, unregisterViewer, type ViewerHandle } from './viewer-bridge'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['assistant']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -86,7 +87,17 @@ const LINES = [
 ]
 
 const CONFIRM = { name: 'Xác nhận đưa vào chuyến' }
-const CONFLICT = 'Dữ liệu bị trùng hoặc đã thay đổi trên máy chủ. Tải lại rồi thử lại.'
+/** Lỗi thật của máy chủ khi yêu cầu đã không còn chờ xếp chuyến (`TripServiceImpl`): 400, `INVALID_DELIVERY_REQUIREMENT_TRANSITION`. */
+const TRANSITION = 'Yêu cầu giao không chuyển được sang trạng thái này.'
+const PLANNED_WARNING = 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.'
+const MAY_DROP_WARNING = 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.'
+const EDITS_PENDING = 'Khung 3D đang có bản chỉnh chưa duyệt. Duyệt bản chỉnh hoặc hoàn tác hết rồi bấm lại.'
+
+/** Planner bản máy chủ đang mở (đăng ký với cầu nối của trợ lý), có hay không bản chỉnh chưa duyệt. */
+const planner = (state: { mode?: 'view' | 'edit'; hasEdits?: boolean }): ViewerHandle => ({
+  tripCode: TRIP, loadPlanId: 7, selectedPackageCode: null, mode: state.mode ?? 'view', hasEdits: state.hasEdits ?? false, totalSteps: 0,
+  placementIdOf: () => null, select: () => {}, setCameraPreset: () => {}, setStep: () => {}, setColorMode: () => {}, setLeftTab: () => {},
+})
 
 let media: MatchMediaControl | undefined
 
@@ -96,6 +107,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  unregisterViewer()
   assistantSession.reset()
   sessionStorage.clear()
   vi.unstubAllGlobals()
@@ -111,7 +123,7 @@ type Options = {
   backToDraft?: boolean
   /** Giữ mọi lời gọi gửi yêu cầu vào chuyến tới `release(mã yêu cầu)`. */
   hold?: boolean
-  /** Mã yêu cầu bị máy chủ từ chối và mã HTTP của lời từ chối (409: người khác đưa vào chuyến trước). */
+  /** Mã yêu cầu bị máy chủ từ chối và mã HTTP của lời từ chối (400: người khác đưa vào chuyến trước, kèm mã `INVALID_DELIVERY_REQUIREMENT_TRANSITION` như máy chủ thật). */
   refused?: Readonly<Record<string, number>>
   /** Máy chủ trả `proposal` này thay cho thẻ thường (thử thẻ lỗi). */
   proposal?: unknown
@@ -126,7 +138,11 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
       `POST ${ASSIGN}${requirementId}`,
       refused[requirementId] === undefined
         ? { body: envelope({ id: requirementId }) }
-        : { status: refused[requirementId], body: { success: false, message: 'NullPointerException at TripService.java:88' } },
+        : {
+            status: refused[requirementId],
+            // 400: lỗi thật khi yêu cầu không còn PENDING hay đã có chuyến (người khác vừa đưa vào chuyến); lỗi khác: không có mã
+            body: { success: false, ...(refused[requirementId] === 400 ? { code: 'INVALID_DELIVERY_REQUIREMENT_TRANSITION' } : {}), message: 'NullPointerException at TripService.java:88' },
+          },
     ]),
   )
   const { calls } = stubBackend({
@@ -221,7 +237,7 @@ test('shows the trip, every requirement and the two buttons — and sends nothin
   expect(lines[1]).toHaveTextContent('5 kiện')
   expect(card().getByRole('button', CONFIRM)).toBeEnabled()
   expect(card().getByRole('button', { name: 'Bỏ qua' })).toBeEnabled()
-  expect(card().queryByText(/Thêm yêu cầu sẽ bỏ tuyến/)).not.toBeInTheDocument()
+  expect(card().queryByText(/Chuyến đang ở Đã lập kế hoạch/)).not.toBeInTheDocument()
 
   await quiet()
   expect(sent).toStrictEqual([])
@@ -231,7 +247,120 @@ test('shows the trip, every requirement and the two buttons — and sends nothin
 test('a trip that is already planned says that adding requests drops its optimized route', async () => {
   const { card } = await askForCard({ lines: 1, backToDraft: true })
 
-  expect(card().getByText('Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp.')).toBeInTheDocument()
+  expect(card().getByText(PLANNED_WARNING)).toBeInTheDocument()
+  // một câu cảnh báo, không hai
+  expect(card().queryByText(MAY_DROP_WARNING)).not.toBeInTheDocument()
+  expect(card().getByText(PLANNED_WARNING).querySelector('svg')).not.toBeNull()
+})
+
+/**
+ * Xác nhận trên chuyến Đã lập kế hoạch bỏ tuyến tối ưu, làm mọi phương án xếp hàng của chuyến lỗi thời (chưa duyệt) và đưa chuyến về Nháp; thẻ soạn lúc
+ * chuyến còn Nháp có thể được bấm sau khi chuyến đã Đã lập kế hoạch. Nên thẻ nào cũng có một câu cảnh báo khi còn mở hay đang chạy.
+ */
+test('a card that was drafted for a Draft trip still warns that a planned trip loses its route and plans, in a quieter look', async () => {
+  const { user, card, release } = await askForCard({ hold: true })
+
+  const warning = card().getByText(MAY_DROP_WARNING)
+  expect(warning).toBeInTheDocument()
+  expect(warning.querySelector('svg')).toBeNull()
+  expect(warning.className).toMatch(/text-ink-3|text-ink-2/)
+
+  await user.click(card().getByRole('button', CONFIRM))
+  expect(card().getByText(MAY_DROP_WARNING)).toBeInTheDocument()
+  release('31', '32')
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText(MAY_DROP_WARNING)).not.toBeInTheDocument()
+})
+
+test('the warning goes with the card when it is skipped', async () => {
+  const { user, card } = await askForCard({ lines: 1 })
+
+  await user.click(card().getByRole('button', { name: 'Bỏ qua' }))
+
+  expect(card().queryByText(MAY_DROP_WARNING)).not.toBeInTheDocument()
+})
+
+/**
+ * Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt: gửi yêu cầu vào chuyến làm phương án của chuyến lỗi thời, bản chỉnh mất công — nên bấm Xác nhận lúc
+ * đó không gửi gì, thẻ giữ nguyên và nói lý do ở vùng `status`. Hết bản chỉnh thì bấm lại gửi bình thường.
+ */
+test.each([
+  ['unapproved edits', { hasEdits: true }],
+  ['edit mode', { mode: 'edit' as const }],
+])('Xác nhận while the 3D view has %s sends nothing and keeps the card; once they are gone it sends', async (_name, state) => {
+  const { user, card, sent } = await askForCard()
+  registerViewer(planner(state))
+
+  await user.click(card().getByRole('button', CONFIRM))
+  await quiet()
+
+  expect(sent).toStrictEqual([])
+  expect(card().getByRole('status')).toHaveTextContent(EDITS_PENDING)
+  expect(card().getByRole('button', CONFIRM)).toBeEnabled()
+  expect(card().getByRole('button', { name: 'Bỏ qua' })).toBeEnabled()
+  expect(card().getAllByRole('listitem')).toHaveLength(2)
+  expect(entry().run.status).toBe('open')
+  expect(screen.getByRole('log')).not.toHaveFocus()
+
+  unregisterViewer()
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31', '32'])
+  expect(card().queryByText(EDITS_PENDING)).not.toBeInTheDocument()
+})
+
+test('a Planner that is open without edits does not hold the card back', async () => {
+  const { user, card, sent } = await askForCard({ lines: 1 })
+  registerViewer(planner({}))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 1/1 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31'])
+})
+
+/**
+ * Đã ở màn chuyến thì không có "Mở chuyến" và Lumo không đi đâu — kể cả khi màn chuyến mở bằng mã số (`/chuyen/14`, như màn Yêu cầu giao mở) chứ không bằng
+ * mã chuyến. Màn con của chuyến (`/chuyen/14/toi-uu`) không phải màn chuyến.
+ */
+test.each(['/chuyen/14', `/chuyen/${TRIP}`, '/chuyen/14?tab=yeu-cau'])('at %s the run goes in but Lumo does not navigate and there is no "Mở chuyến"', async (at) => {
+  const { user, card, router, sent } = await askForCard({ at })
+  const before = router.state.location.pathname
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  await quiet()
+  expect(sent).toStrictEqual(['31', '32'])
+  expect(pathOf(router)).toBe(before)
+  expect(card().queryByRole('link', { name: 'Mở chuyến' })).not.toBeInTheDocument()
+})
+
+test('at the trip screen by number with a line that failed: still no "Mở chuyến"', async () => {
+  const { user, card, router } = await askForCard({ at: '/chuyen/14', lines: 3, refused: { 32: 400 } })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(pathOf(router)).toBe('/chuyen/14')
+  expect(card().queryByRole('link', { name: 'Mở chuyến' })).not.toBeInTheDocument()
+})
+
+test('a sub-screen of the trip is not "the trip screen": Lumo opens the trip from it', async () => {
+  const { user, card, router } = await askForCard({ at: '/chuyen/14/toi-uu' })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${TRIP}`), ANSWER)
+})
+
+test('a sub-screen of the trip is not "the trip screen": with a failed line the link is offered', async () => {
+  const { user, card } = await askForCard({ at: '/chuyen/14/toi-uu', refused: { 32: 400 } })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByRole('link', { name: 'Mở chuyến' }, ANSWER)).toHaveAttribute('href', `/chuyen/${TRIP}`)
 })
 
 test('a card that is not ASSIGN_REQUIREMENTS is not drawn: the answer stays plain text', async () => {
@@ -326,23 +455,34 @@ test('a panel that stays closed still records every result', async () => {
   expect(pathOf(router)).toBe('/chuyen')
 })
 
-test('one of three requirements refused (409): all three are sent, the card says 2/3 with that line\'s reason, the screen stays and offers "Mở chuyến"', async () => {
-  const { user, card, router, sent } = await askForCard({ lines: 3, refused: { 32: 409 } })
+test('one of three requirements refused (400 INVALID_DELIVERY_REQUIREMENT_TRANSITION): all three are sent, the card says 2/3 with that line\'s reason, the screen stays and offers "Mở chuyến"', async () => {
+  const { user, card, router, sent } = await askForCard({ lines: 3, refused: { 32: 400 } })
 
   await user.click(card().getByRole('button', CONFIRM))
 
   expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
   expect(sent).toStrictEqual(['31', '32', '33'])
-  expect(card().getByText(`Siêu thị Bách Hóa: ${CONFLICT}`)).toBeInTheDocument()
-  expect(card().getAllByText(new RegExp(CONFLICT))).toHaveLength(1)
+  // tên khách kèm điểm đến: hai yêu cầu của một khách vẫn phân biệt được
+  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${TRANSITION}`)).toBeInTheDocument()
+  expect(card().getAllByText(new RegExp(TRANSITION))).toHaveLength(1)
+  expect(card().queryByText(/NullPointer/)).not.toBeInTheDocument()
   await quiet()
   expect(pathOf(router)).toBe('/chuyen')
   expect(card().getByRole('link', { name: 'Mở chuyến' })).toHaveAttribute('href', `/chuyen/${TRIP}`)
   expect(card().queryByRole('button', CONFIRM)).not.toBeInTheDocument()
 })
 
+test('the "Mở chuyến" group is not read out again by the chat log (aria-live off), like the links of an old answer', async () => {
+  const { user, card } = await askForCard({ refused: { 32: 400 } })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  const link = await card().findByRole('link', { name: 'Mở chuyến' }, ANSWER)
+  expect(link.parentElement).toHaveAttribute('aria-live', 'off')
+})
+
 test('"Mở chuyến" takes the user to the trip by its code', async () => {
-  const { user, card, router } = await askForCard({ refused: { 32: 409 } })
+  const { user, card, router } = await askForCard({ refused: { 32: 400 } })
   await user.click(card().getByRole('button', CONFIRM))
 
   await user.click(await card().findByRole('link', { name: 'Mở chuyến' }, ANSWER))
@@ -554,19 +694,19 @@ test('a run that was cut short says which lines were not sent, and the same pers
 
   const stopped = within(await screen.findByRole('group', { name: /^Đưa 2 yêu cầu/ }, ANSWER))
   expect(stopped.getByRole('status')).toHaveTextContent(`Đã đưa 1/2 yêu cầu vào chuyến ${TRIP}.`)
-  expect(stopped.getByText('Siêu thị Bách Hóa: chưa gửi.')).toBeInTheDocument()
+  expect(stopped.getByText('Siêu thị Bách Hóa (Quận 7, TP.HCM): chưa gửi.')).toBeInTheDocument()
   expect(stopped.queryByText(/Công ty An Phát/)).not.toBeInTheDocument()
   await quiet()
   expect(sent).toStrictEqual(['31'])
 })
 
 test('a run where every line was tried never says "chưa gửi"', async () => {
-  const { user, card } = await askForCard({ refused: { 32: 409 } })
+  const { user, card } = await askForCard({ refused: { 32: 400 } })
 
   await user.click(card().getByRole('button', CONFIRM))
 
   expect(await card().findByText(`Đã đưa 1/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
-  expect(card().getByText(`Siêu thị Bách Hóa: ${CONFLICT}`)).toBeInTheDocument()
+  expect(card().getByText(`Siêu thị Bách Hóa (Quận 7, TP.HCM): ${TRANSITION}`)).toBeInTheDocument()
   expect(card().queryByText(/chưa gửi/)).not.toBeInTheDocument()
 })
 
@@ -609,6 +749,6 @@ test('a requirement that fails is reported in the words of the app, never the ra
   await user.click(card().getByRole('button', CONFIRM))
 
   expect(await card().findByText(`Đã đưa 0/1 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
-  expect(card().getByText('Công ty An Phát: Máy chủ gặp lỗi. Thử lại sau.')).toBeInTheDocument()
+  expect(card().getByText('Công ty An Phát (Kho Bình Dương): Máy chủ gặp lỗi. Thử lại sau.')).toBeInTheDocument()
   expect(card().queryByText(/NullPointer/)).not.toBeInTheDocument()
 })
