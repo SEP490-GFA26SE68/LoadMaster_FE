@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import type { OptimizationRequest, PackagePlacement } from '@/domain/models'
 import { useFormat, useT } from '@/lib/i18n'
 import {
@@ -9,12 +9,23 @@ import {
   roofOutline,
   shellColors,
   sortByDepth,
+  type IsoFace,
 } from '@/lib/isometric'
 import { cn } from '@/lib/utils'
-import { revisionThumbnail, type RevisionThumbnail } from './revision-thumbnail'
+import { loadingRanks, revisionThumbnail, type RevisionThumbnail } from './revision-thumbnail'
 
 const SCALE = 21
 const PAD = 12
+
+/**
+ * Hình "dựng dần" (bản thử trang giới thiệu): mỗi khối nhận `className` của nơi gọi và mốc `--drop-at` — khối đầu ở `startMs`, khối cuối ở
+ * `startMs + spanMs`, rải đều theo thứ tự xếp (`loadingRanks`: vách trước → cửa sau, sàn → nóc). Hình chỉ đặt class và mốc; chuyển động,
+ * điều kiện bật (giảm chuyển động) do CSS của nơi gọi quyết định, nên bỏ class là đúng hình tĩnh.
+ */
+export type ThumbnailBuild = { readonly startMs: number; readonly spanMs: number; readonly className: string }
+
+/** Mặt đã chiếu; mặt của khối hàng mang thứ tự xếp của khối, mặt vỏ thùng thì không. */
+type DrawnFace = IsoFace & { readonly rank?: number }
 
 /**
  * Ảnh thu nhỏ SVG đẳng cự nền tối của một phương án, dựng từ placement thật (LM-051). Không dùng Three.js: ảnh tĩnh,
@@ -27,6 +38,7 @@ export function PlanThumbnail({
   placements,
   totalCount,
   overlays = true,
+  build,
   className,
 }: {
   revisionId: string
@@ -35,6 +47,7 @@ export function PlanThumbnail({
   totalCount: number
   /** `false`: không có nhãn số kiện và nhãn "đã vẽ n khối" đè trên ảnh — ảnh nhỏ mà số đã nằm ngay cạnh. */
   overlays?: boolean
+  build?: ThumbnailBuild
   /** Chiều cao khung (mặc định 190 px). V2.3: 176 px trong ma trận so sánh, 150 px ở thẻ bản lưu (LM-106). */
   className?: string
 }) {
@@ -46,18 +59,19 @@ export function PlanThumbnail({
     placed: format.integer(thumbnail.placedCount),
     total: format.integer(totalCount),
   })
-  return <ThumbnailFrame thumbnail={thumbnail} label={label} totalCount={totalCount} overlays={overlays} className={className} />
+  return <ThumbnailFrame thumbnail={thumbnail} label={label} totalCount={totalCount} overlays={overlays} build={build} className={className} />
 }
 
 /**
  * Khung vẽ của ảnh thu nhỏ từ một `RevisionThumbnail` đã dựng — chung cho revision của kho mẫu (`PlanThumbnail`) và phương án của máy
  * chủ (`server-plan-thumbnail.ts`). `label` là tên truy cập của hình.
  */
-export function ThumbnailFrame({ thumbnail, label, totalCount, overlays = true, className }: {
+export function ThumbnailFrame({ thumbnail, label, totalCount, overlays = true, build, className }: {
   thumbnail: RevisionThumbnail
   label: string
   totalCount: number
   overlays?: boolean
+  build?: ThumbnailBuild
   className?: string
 }) {
   const t = useT()
@@ -66,15 +80,22 @@ export function ThumbnailFrame({ thumbnail, label, totalCount, overlays = true, 
   const { frame, faces, roof } = useMemo(() => {
     const frame = fitViewBox(thumbnail.container, SCALE, PAD)
     const project = createProjector(SCALE, frame.offsetX, frame.offsetY)
-    const cargo = thumbnail.boxes.flatMap((box) => boxFaces(box, project, { strokeWidth: 0.5, topTint: 0.08 }))
+    const ranks = loadingRanks(thumbnail.boxes)
+    const cargo = thumbnail.boxes.flatMap((box, index) =>
+      boxFaces(box, project, { strokeWidth: 0.5, topTint: 0.08 }).map((face): DrawnFace => ({ ...face, rank: ranks[index] })))
     return {
       frame,
-      faces: sortByDepth([...containerShell(thumbnail.container, project, shellColors()), ...cargo]),
+      faces: sortByDepth<DrawnFace>([...containerShell(thumbnail.container, project, shellColors()), ...cargo]),
       roof: roofOutline(thumbnail.container, project),
     }
   }, [thumbnail])
   const drawnCount = thumbnail.boxes.length
   const { placedCount } = thumbnail
+  const dropAt = (rank: number): CSSProperties | undefined => {
+    if (!build) return undefined
+    const at = build.startMs + (drawnCount > 1 ? (rank / (drawnCount - 1)) * build.spanMs : 0)
+    return { '--drop-at': `${Math.round(at)}ms` } as CSSProperties
+  }
 
   return (
     <div className={cn('relative h-[190px] flex-none bg-canvas-1', className)}>
@@ -87,6 +108,8 @@ export function ThumbnailFrame({ thumbnail, label, totalCount, overlays = true, 
             stroke={face.stroke}
             strokeWidth={face.strokeWidth}
             strokeLinejoin="round"
+            className={build && face.rank !== undefined ? build.className : undefined}
+            style={face.rank === undefined ? undefined : dropAt(face.rank)}
           />
         ))}
         <polyline points={roof} fill="none" stroke="rgba(255,255,255,.28)" strokeWidth={0.8} strokeDasharray="2 2" />

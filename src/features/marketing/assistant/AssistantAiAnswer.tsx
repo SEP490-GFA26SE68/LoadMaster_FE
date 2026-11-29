@@ -26,12 +26,6 @@ function Block({ block }: { block: AnswerBlock }) {
   )
 }
 
-/** Câu soạn sẵn thay cho câu của mô hình (máy chủ bận, hết ngân sách, không tới được): một dòng nói rõ, đứng đầu câu trả lời. */
-export function DegradedNote() {
-  const t = useT()
-  return <p className="m-0 text-small text-ink-3 in-[.assistant-touch]:text-body-lg">{t('assistant.ai.degraded')}</p>
-}
-
 /**
  * Liên kết máy chủ gợi ý dưới một câu trả lời (của mô hình hay bản tin): chỉ giữ đường dẫn trong app mà người xem mở được (bảng route thật
  * và quyền của vai trò — `openableLinks`, `canOpenRoute`); không còn liên kết nào thì không vẽ gì.

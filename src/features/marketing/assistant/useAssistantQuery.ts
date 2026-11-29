@@ -64,13 +64,12 @@ export function useAskAssistantMutation(answerContext: AssistantContext) {
         assistantSession.append({ kind: 'smallTalk', smallTalk: reply.smallTalk })
         return
       }
-      const degraded = reply.degraded ? ({ degraded: true } as const) : {}
       if (reply.kind === 'fallback') {
-        assistantSession.append({ kind: 'fallback', ...degraded })
+        assistantSession.append({ kind: 'fallback' })
         return
       }
       const question = reply.escalatable ? { question: ask.question } : {}
-      assistantSession.append({ kind: 'answer', topicId: reply.topicId, ...degraded, ...question })
+      assistantSession.append({ kind: 'answer', topicId: reply.topicId, ...question })
     },
     onError: (_error, ask) => {
       if (current(ask)) assistantSession.append({ kind: 'error' })

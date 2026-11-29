@@ -12,7 +12,7 @@ vi.mock('@/lib/backend-config', () => ({
  * Trợ lý khi nhóm `assistant` nối máy chủ: câu gõ cần mô hình đi tới mô hình (`POST /api/assistant/public/messages` ở trang công
  * khai, `POST /api/assistant/messages` trong ứng dụng); câu cơ bản ở trang công khai và câu gợi ý (có chủ đề) là câu soạn sẵn, câu xã
  * giao là câu của từ điển — mỗi lượt đó gửi một lượt đếm không có chữ khách gõ. Máy chủ bận, hết ngân sách hay mất mạng thì khách vẫn
- * nhận câu soạn sẵn kèm cờ `degraded`; lỗi khác báo lỗi như mọi màn.
+ * nhận câu soạn sẵn của chủ đề như câu trả lời thường; lỗi khác báo lỗi như mọi màn.
  */
 const GUEST_KEY = 'k'.repeat(32)
 const PUBLIC: AssistantAskContext = { surface: 'public', locale: 'vi', conversationId: null, guestKey: GUEST_KEY }
@@ -83,7 +83,7 @@ test('a conversation the server no longer knows (another account, expired) is st
 test('a suggested question (with its topic) is answered from the prepared answers without calling the server', async () => {
   const { calls } = stubBackend({})
   await expect(askAssistant({ question: 'Giá các gói?', topicId: 'plans' }, PUBLIC)).resolves.toStrictEqual({
-    kind: 'topic', topicId: 'plans', degraded: false, escalatable: true,
+    kind: 'topic', topicId: 'plans', escalatable: true,
   })
   expect(calls.map(({ method, path, body }) => ({ method, path, body }))).toStrictEqual([
     { method: 'POST', path: '/api/assistant/public/route-events', body: { route: 'PREPARED', topicId: 'plans', locale: 'vi' } },
@@ -94,7 +94,7 @@ test('a basic typed question on a public page is answered from the prepared answ
   const { calls } = stubBackend({ 'POST /api/assistant/public/messages': { body: reply('c-5') } })
 
   await expect(askAssistant({ question: 'Gói Pro giá bao nhiêu?' }, PUBLIC)).resolves.toStrictEqual({
-    kind: 'topic', topicId: 'plans', degraded: false, escalatable: true,
+    kind: 'topic', topicId: 'plans', escalatable: true,
   })
   expect(calls.map((call) => call.path)).toStrictEqual(['/api/assistant/public/route-events'])
 
@@ -148,16 +148,16 @@ test('in the app only small talk skips the model', async () => {
   expect(calls.map((call) => call.path)).toStrictEqual(['/api/assistant/messages'])
 })
 
-test('busy, out of budget or unreachable: the prepared answer, marked degraded; other failures are errors', async () => {
+test('busy, out of budget or unreachable: the prepared answer, like any prepared answer; other failures are errors', async () => {
   for (const status of [429, 503]) {
     const code = status === 429 ? 'ASSISTANT_RATE_LIMITED' : 'ASSISTANT_BUDGET_EXCEEDED'
     stubBackend({ 'POST /api/assistant/public/messages': { status, body: { success: false, code, message: 'thô' } } })
     await expect(askAssistant({ question: 'Giá các gói đã gồm VAT chưa?' }, PUBLIC)).resolves.toStrictEqual({
-      kind: 'topic', topicId: 'plans', degraded: true, escalatable: false,
+      kind: 'topic', topicId: 'plans', escalatable: false,
     })
   }
   stubBackend({ 'POST /api/assistant/public/messages': { status: 502, body: null } })
-  await expect(askAssistant({ question: 'Viết thơ giúp tôi' }, PUBLIC)).resolves.toStrictEqual({ kind: 'fallback', degraded: true })
+  await expect(askAssistant({ question: 'Viết thơ giúp tôi' }, PUBLIC)).resolves.toStrictEqual({ kind: 'fallback' })
 
   stubBackend({ 'POST /api/assistant/public/messages': { status: 400, body: { success: false, code: 'INVALID_INPUT', message: 'thô' } } })
   await expect(askAssistant({ question: 'Giá các gói đã gồm VAT chưa?' }, PUBLIC)).rejects.toMatchObject({ code: 'INVALID_INPUT' })

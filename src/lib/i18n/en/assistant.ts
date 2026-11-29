@@ -170,7 +170,6 @@ export const assistant = {
     handoffYesMessage: 'Yes, pass it to the support team.',
     handoffNoMessage: 'No need to pass it on.',
     ticket: 'Support request {code} has been created. The support team replies under “Support requests” in the account menu.',
-    degraded: 'The AI assistant is busy, so this is a prepared answer.',
   },
   briefing: {
     button: 'Today’s summary',

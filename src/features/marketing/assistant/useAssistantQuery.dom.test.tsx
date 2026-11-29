@@ -85,7 +85,7 @@ test('a reply that arrives early waits for the target: "answering" stays on, the
 
 test('a prepared answer is paced by the translated sentence the panel shows', async () => {
   // "Giá các gói?" (12 ký tự) → câu của chủ đề plans (90 ký tự): 2000 + 120 + 540 = 2660 ms
-  respond(0, { kind: 'topic', topicId: 'plans', degraded: false, escalatable: false })
+  respond(0, { kind: 'topic', topicId: 'plans', escalatable: false })
   send('Giá các gói?', 'plans')
 
   await advanceTo(2_659)

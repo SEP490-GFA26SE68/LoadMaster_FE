@@ -28,7 +28,9 @@ export const landingTry = {
     hint: 'Ví dụ: “Xe 5 tấn, thùng 6 × 2,3 × 2,4 m. 200 thùng 40 × 30 × 30 cm nặng 12 kg giao điểm 1, 20 kiện 120 × 100 × 150 cm 80 kg giao điểm 2.”',
     count: '{count} / {max} ký tự',
     submit: 'Điền giúp tôi',
-    disclosure: 'Khi bạn bấm “Điền giúp tôi”, mô tả này được gửi tới máy chủ LoadMaster và Anthropic — nhà cung cấp mô hình AI — để điền form. Lumo là trợ lý AI và có thể đọc nhầm: kiểm lại số trước khi tính.',
+    disclosure: 'Khi bạn bấm “Điền giúp tôi”, Lumo Assistant — trợ lý AI của LoadMaster — sẽ hỗ trợ điền form từ mô tả này. Kiểm lại số trước khi tính.',
+    /** Bấm "Điền giúp tôi" khi ô còn trống; màn nối thêm câu ví dụ (`hint`) phía sau. */
+    empty: 'Gõ mô tả hàng của bạn vào ô này trước.',
     reading: 'Lumo đang đọc mô tả…',
     filled: {
       one: 'Đã điền thùng xe và {count} loại kiện. Kiểm lại rồi bấm “{run}”.',
@@ -121,6 +123,13 @@ export const landingTry = {
     singleStopNote: 'Mọi kiện cùng một điểm giao nên không kiện nào phải dỡ-xếp lại — chọn điểm giao khác nhau cho các loại kiện để so số này.',
     source: 'Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính, một lần chạy cho cả ba phương án.',
     stale: 'Số trong form đã đổi sau lần tính này — bấm “Tính ba phương án” để tính lại.',
+  },
+  /** Danh sách bước của pha "đang tính" (`TryResults`, `try-build.ts`). `{objective}` là mục tiêu của phương án (`runs.objectives`). */
+  running: {
+    label: 'Các bước của lần tính',
+    read: 'Đọc thùng xe và {total} kiện',
+    plan: 'Xếp phương án {label} — {objective}',
+    compare: 'So sánh ba phương án',
   },
   announce: {
     running: 'Đang tính ba phương án.',
