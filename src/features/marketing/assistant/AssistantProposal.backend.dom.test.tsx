@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useSyncExternalStore } from 'react'
@@ -78,6 +78,28 @@ function PublicPage() {
   return <p>Trang công khai</p>
 }
 
+/**
+ * Danh sách yêu cầu giao đang mở trên một màn (có người xem nó): lần tải đầu trả ngay, mọi lần **tải lại** bị giữ tới `release()` — như màn tải chậm.
+ * `loads` đếm số lần tải; mỗi yêu cầu vào chuyến mà chờ tải lại xong thì vòng gửi đứng ở đó, nên đây là cách thấy thẻ có chờ màn tải lại hay không.
+ */
+function watchedLists() {
+  const lists = { loads: 0, release: () => {}, held: Promise.resolve<unknown[]>([]) }
+  lists.held = new Promise<unknown[]>((resolve) => { lists.release = () => resolve([]) })
+  return lists
+}
+type WatchedLists = ReturnType<typeof watchedLists>
+
+function ListWatcher({ lists }: { lists: WatchedLists }) {
+  useQuery({
+    queryKey: ['requirements', 'list'],
+    queryFn: () => {
+      lists.loads += 1
+      return lists.loads === 1 ? Promise.resolve([]) : lists.held
+    },
+  })
+  return null
+}
+
 const person = (id: string, role: Role, email = `${id.toLowerCase()}@longbinh.vn`): MockUser => ({ id, fullName: 'Nguyễn Văn An', email, role, status: 'active' })
 
 const LINES = [
@@ -130,13 +152,15 @@ type Options = {
   tripName?: string | null
   /** Giờ (ISO) của đồng hồ giả — chỉ `Date` — lúc hỏi: câu trả lời, và thẻ, về lúc đó ("Soạn lúc …"). Vắng là giờ thật. */
   now?: string
+  /** Có người đang xem danh sách yêu cầu giao (`watchedLists`): đếm số lần nó được tải, và giữ mọi lần tải lại. */
+  lists?: WatchedLists
   /** Máy chủ trả `proposal` này thay cho thẻ thường (thử thẻ lỗi). */
   proposal?: unknown
 }
 
 type Deferred = { promise: Promise<void>; resolve: () => void }
 
-async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, tripName, now, proposal }: Options = {}) {
+async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, backToDraft = false, hold = false, refused = {}, tripName, now, lists, proposal }: Options = {}) {
   if (now !== undefined) vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) })
   const proposalDto = proposal !== undefined
     ? proposal
@@ -197,6 +221,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
     <QueryClientProvider client={client}>
       <I18nProvider>
         <SignedIn />
+        {lists === undefined ? null : <ListWatcher lists={lists} />}
         <RouterProvider router={router} />
       </I18nProvider>
     </QueryClientProvider>,
@@ -477,6 +502,97 @@ test('Xác nhận sends one request per requirement, one after the other, then s
   await waitFor(() => expect(card().queryByRole('link', { name: 'Mở chuyến' })).not.toBeInTheDocument(), ANSWER)
   // Khung chat vẫn mở (từ 768 px)
   expect(screen.getByRole('dialog', { name: 'Lumo' })).toBeInTheDocument()
+})
+
+/**
+ * Màn không phải chờ tải lại giữa các yêu cầu: thẻ gửi lần lượt, làm mới danh sách yêu cầu giao và các truy vấn của chuyến **một lần** sau yêu cầu cuối (kể cả
+ * khi dừng giữa chừng hay có dòng lỗi, miễn có ít nhất một yêu cầu vào được), không chờ việc làm mới để báo xong. Một màn tải chậm (ở đây: lần tải lại
+ * không bao giờ xong) vì thế không giữ thẻ lại.
+ */
+test('a slow reload of the lists never holds the card: every requirement goes in, "2/2" is said and the trip opens, with one reload at the end', async () => {
+  const lists = watchedLists()
+  const { user, card, router, sent, client } = await askForCard({ lists })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31', '32'])
+  await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${TRIP}`), ANSWER)
+  await quiet()
+  expect(lists.loads).toBe(2)
+  expect(refreshed(client)).toBe(true)
+})
+
+test('the screens are marked old before Lumo opens the trip, so the trip screen loads fresh data', async () => {
+  const { user, card, router, client } = await askForCard()
+  let freshWhenOpened: boolean | undefined
+  router.subscribe((state) => {
+    if (state.location.pathname === `/chuyen/${TRIP}`) freshWhenOpened = refreshed(client)
+  })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${TRIP}`), ANSWER)
+  expect(freshWhenOpened).toBe(true)
+})
+
+test('one reload after the last requirement even when a line failed in the middle', async () => {
+  const lists = watchedLists()
+  const { user, card, sent } = await askForCard({ lists, lines: 3, refused: { 32: 400 } })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual(['31', '32', '33'])
+  await quiet()
+  expect(lists.loads).toBe(2)
+})
+
+test('no reload at all when not one requirement went in', async () => {
+  const lists = watchedLists()
+  const { user, card, client } = await askForCard({ lists, lines: 2, refused: { 31: 400, 32: 400 } })
+  await waitFor(() => expect(lists.loads).toBe(1))
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 0/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  await quiet()
+  expect(lists.loads).toBe(1)
+  expect(refreshed(client)).toBe(false)
+})
+
+test('a run cut short after one requirement went in still reloads once', async () => {
+  const lists = watchedLists()
+  const { user, card, sent, release, client } = await askForCard({ lists, hold: true })
+  await waitFor(() => expect(lists.loads).toBe(1))
+  await user.click(card().getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  signInAs(null)
+  release('31', '32')
+  await quiet()
+
+  expect(sent).toStrictEqual(['31'])
+  expect(lists.loads).toBe(2)
+  expect(refreshed(client)).toBe(true)
+})
+
+test('"Bắt đầu lại" while the first requirement is in flight: it goes in, so the lists are reloaded once, and nothing else is sent', async () => {
+  const lists = watchedLists()
+  const { user, sent, release, client } = await askForCard({ lists, hold: true })
+  await waitFor(() => expect(lists.loads).toBe(1))
+  await user.click(within(screen.getByRole('group', { name: /^Đưa 2 yêu cầu/ })).getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  await user.click(screen.getByRole('button', { name: 'Bắt đầu lại' }))
+  release('31', '32')
+  await quiet()
+
+  expect(sent).toStrictEqual(['31'])
+  expect(lists.loads).toBe(2)
+  expect(refreshed(client)).toBe(true)
 })
 
 test('pressing twice in the same instant, as two cards on the same entry would, still sends each requirement once', async () => {

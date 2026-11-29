@@ -1,6 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLocation } from 'react-router'
-import { useAssignBackendRequirementMutation } from '@/features/trips/useBackendTripQuery'
+import { refreshAfterAssign, useAssignBackendRequirementMutation } from '@/features/trips/useBackendTripQuery'
 import { useT } from '@/lib/i18n'
 import { proposalOnTripScreen, proposalTripPath, type AssistantProposal } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
@@ -15,9 +16,13 @@ import { viewerEditing } from './viewer-bridge'
  *   dừng các yêu cầu còn lại; lỗi ghi theo từng yêu cầu, màn nói bằng câu của app (`dataErrorMessage`), không bao giờ chữ thô của máy chủ.
  * - **Mỗi yêu cầu đúng một lần**: `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, trước lời gọi đầu tiên — bấm đúp, hay hai thẻ
  *   cùng một mục, chỉ có một lần chạy.
+ * - **Không chờ màn tải lại giữa các yêu cầu**: lời gọi gửi yêu cầu tắt việc làm mới của nó (`refresh: false`); sau yêu cầu cuối, danh sách yêu cầu giao và
+ *   các truy vấn của chuyến được làm mới **một lần** (`refreshAfterAssign`) — kể cả khi việc chạy bị dừng giữa chừng hay có dòng lỗi, miễn có ít nhất một
+ *   yêu cầu vào được; không yêu cầu nào vào thì không làm mới. Việc đó không được `await`: báo xong không chờ màn tải lại, nhưng đánh dấu cũ là đồng bộ và
+ *   nằm **trước** lúc mở màn chuyến, nên màn chuyến mở ra tải dữ liệu mới. (Hộp "Thêm yêu cầu giao" dùng cùng lời gọi nhưng giữ cách cũ: làm mới rồi chờ.)
  * - **Vòng gửi sống trong closure và ghi kết quả vào phiên** (`assistantSession`), không vào state của thành phần: đóng khung chat giữa chừng (thẻ bị
- *   gỡ) rồi mở lại vẫn thấy thẻ đang chạy hay đã xong, không gửi lại, không mất kết quả (`mutateAsync` vẫn chạy tiếp và vẫn làm mới danh sách
- *   sau khi thành phần bị gỡ).
+ *   gỡ) rồi mở lại vẫn thấy thẻ đang chạy hay đã xong, không gửi lại, không mất kết quả (`mutateAsync` vẫn chạy tiếp và `QueryClient` giữ trong closure
+ *   vẫn làm mới danh sách sau khi thành phần bị gỡ).
  * - **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt thì không gửi gì** (`viewerEditing`, đọc lúc bấm): thêm yêu cầu làm phương án của chuyến lỗi thời,
  *   bản chỉnh mất công. Thẻ giữ nguyên ở `open` (`editsPending` để thẻ nói lý do); hết bản chỉnh thì bấm lại gửi bình thường.
  * - **Rời cuộc trò chuyện hay đổi người thì dừng**: trước mỗi lời gọi hỏi `proposalRunning` — "Bắt đầu lại", đổi người đăng nhập hay đăng xuất giữa
@@ -34,7 +39,8 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
   readonly editsPending: boolean
 } {
   const t = useT()
-  const { mutateAsync } = useAssignBackendRequirementMutation(proposal.tripId)
+  const client = useQueryClient()
+  const { mutateAsync } = useAssignBackendRequirementMutation(proposal.tripId, { refresh: false })
   const openPage = useOpenAssistantPage(onNavigate)
   const { pathname } = useLocation()
   const [editsPending, setEditsPending] = useState(false)
@@ -51,6 +57,8 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
 
   async function run(askedAt: string) {
     let everyRequirementIn = true
+    // Đã có yêu cầu nào vào chuyến chưa — tính cả yêu cầu về sau khi việc chạy đã bị dừng (nó vẫn vào chuyến ở máy chủ)
+    let anyRequirementIn = false
     for (const { requirementId } of proposal.items) {
       if (!assistantSession.proposalRunning(entryId)) {
         everyRequirementIn = false
@@ -58,12 +66,15 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
       }
       try {
         await mutateAsync(requirementId)
+        anyRequirementIn = true
         assistantSession.setProposalResult(entryId, requirementId, { ok: true })
       } catch (error) {
         everyRequirementIn = false
         assistantSession.setProposalResult(entryId, requirementId, { ok: false, error })
       }
     }
+    // Làm mới một lần, không chờ tải xong; trước khi báo xong và trước khi mở màn chuyến (đánh dấu cũ là đồng bộ)
+    if (anyRequirementIn) void refreshAfterAssign(client)
     // Hỏi trước khi đánh dấu xong: sau đó thẻ không còn `running`
     const open = everyRequirementIn && assistantSession.proposalRunning(entryId)
     assistantSession.endProposal(entryId)
