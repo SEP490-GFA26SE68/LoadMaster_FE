@@ -1,11 +1,12 @@
 import { api, createApiClient, isApiError, isTransientApiError, type ApiClient } from '@/lib/api-client'
 import { backendConfig, usesBackend } from '@/lib/backend-config'
 import type { Locale } from '@/lib/i18n'
-import type {
-  AssistantMessageRequestDto,
-  AssistantPublicMessageRequestDto,
-  AssistantReplyDto,
-  AssistantRouteEventDto,
+import {
+  ASSISTANT_SUPPORTS,
+  type AssistantMessageRequestDto,
+  type AssistantPublicMessageRequestDto,
+  type AssistantReplyDto,
+  type AssistantRouteEventDto,
 } from './assistant-dto'
 import type { TopicId } from './assistant-kb'
 import { matchTopic } from './assistant-match'
@@ -49,6 +50,7 @@ export type AssistantAskContext = {
   readonly conversationId: string | null
   /** Mã khách của phiên trình duyệt — bắt buộc ở trang công khai khi nối máy chủ. */
   readonly guestKey: string | null
+  /** Màn đang mở trong ứng dụng; `path` chỉ có đường dẫn, không có query. */
   readonly page?: { readonly path: string; readonly title: string }
   /** Planner bản máy chủ đang mở (`viewer-bridge.ts`); vắng khi không có. */
   readonly viewer?: ViewerContext
@@ -78,6 +80,8 @@ export type AssistantReply =
       readonly text: string
       readonly uiActions: readonly UiAction[]
       readonly links: readonly AssistantLink[]
+      /** Màn người dùng vừa bảo Lumo mở (`pageToOpen` quyết định có mở thật không); `null` là không có lệnh mở. */
+      readonly navigate: AssistantLink | null
       readonly handoff: AssistantHandoff
     }
 
@@ -91,13 +95,25 @@ function uiActionOf(dto: NonNullable<AssistantReplyDto['uiActions']>[number]): U
   return Object.fromEntries(Object.entries(dto).filter(([, value]) => value !== null && value !== undefined)) as UiAction
 }
 
+/**
+ * Liên kết dưới câu trả lời, có màn Lumo được bảo mở (`navigate`) đứng đầu nếu máy chủ chưa đưa nó vào (so theo đường dẫn). Máy chủ có thể
+ * đã đưa đủ ba liên kết khác mà vẫn có `navigate`; màn tự mở bị chốt chặn (đang Chỉnh sửa, hộp thoại che, rời ứng dụng…) thì liên kết là lối
+ * mở duy nhất. Trần ba liên kết do `openableLinks` giữ lúc vẽ, nên liên kết thừa ở cuối rơi ra, không phải liên kết của màn được bảo mở.
+ */
+function linksOf(dto: AssistantReplyDto, navigate: AssistantLink | null): AssistantLink[] {
+  const links = (dto.links ?? []).map(({ label, to }) => ({ label, to }))
+  return navigate === null || links.some(({ to }) => to === navigate.to) ? links : [navigate, ...links]
+}
+
 function replyOf(dto: AssistantReplyDto): AssistantReply {
+  const navigate = dto.navigate ? { label: dto.navigate.label, to: dto.navigate.to } : null
   return {
     kind: 'text',
     conversationId: dto.conversationId,
     text: dto.reply,
     uiActions: (dto.uiActions ?? []).map(uiActionOf),
-    links: (dto.links ?? []).map(({ label, to }) => ({ label, to })),
+    links: linksOf(dto, navigate),
+    navigate,
     handoff: { offered: dto.handoff?.offered === true, ticketCode: dto.handoff?.ticketCode ?? null },
   }
 }
@@ -106,7 +122,7 @@ async function post(question: string, context: AssistantAskContext, conversation
   const continued = conversationId === null ? {} : { conversationId }
   if (context.surface === 'public') {
     if (context.guestKey === null) throw new Error('Trang công khai gọi trợ lý mà thiếu mã khách')
-    const body: AssistantPublicMessageRequestDto = { ...continued, message: question, locale: context.locale, guestKey: context.guestKey }
+    const body: AssistantPublicMessageRequestDto = { ...continued, message: question, locale: context.locale, guestKey: context.guestKey, supports: ASSISTANT_SUPPORTS }
     return replyOf(await api().post<AssistantReplyDto>('/api/assistant/public/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }))
   }
   const body: AssistantMessageRequestDto = {
@@ -115,6 +131,7 @@ async function post(question: string, context: AssistantAskContext, conversation
     locale: context.locale,
     ...(context.page ? { page: context.page } : {}),
     ...(context.viewer ? { viewer: context.viewer } : {}),
+    supports: ASSISTANT_SUPPORTS,
   }
   return replyOf(await api().post<AssistantReplyDto>('/api/assistant/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }))
 }

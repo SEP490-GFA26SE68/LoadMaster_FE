@@ -164,6 +164,7 @@ export const assistant = {
   },
   ai: {
     links: 'Open a related screen',
+    linkHere: 'You’re on {label}',
     handoffQuestion: 'Pass the question to the support team?',
     handoffYes: 'Yes, pass it to support',
     handoffNo: 'No need',

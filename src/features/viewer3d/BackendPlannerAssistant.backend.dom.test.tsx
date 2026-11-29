@@ -8,7 +8,7 @@ import type { VehicleConfig } from '@/domain/models'
 import type { LoadPlan, LoadPlacement } from '@/features/optimization/load-plan-dto'
 import { assistantSession } from '@/features/marketing/assistant/assistant-session'
 import { PlannerAssistant } from '@/features/marketing/assistant/PlannerAssistant'
-import { viewerContext } from '@/features/marketing/assistant/viewer-bridge'
+import { viewerContext, viewerEditing } from '@/features/marketing/assistant/viewer-bridge'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeCall } from '@/test/fake-backend'
 import { backendPlanScene } from './backend-plan-scene'
@@ -64,11 +64,11 @@ const PLAN: LoadPlan = {
 
 const STOPS = [{ id: '91', sequence: 1, name: 'Cửa hàng Thủ Đức', deadline: null }]
 
-function Planner({ editing = false, onOpenPackages = () => {} }: { editing?: boolean; onOpenPackages?: () => void }) {
+function Planner({ editing = false, hasEdits = false, onOpenPackages = () => {} }: { editing?: boolean; hasEdits?: boolean; onOpenPackages?: () => void }) {
   const model = useMemo(() => backendPlanScene({ tripCode: 'TRIP-0007', plan: PLAN, vehicle: VEHICLE, stops: STOPS }), [])
   const state = useLoadPlanViewer(model, { initialSelectedId: model.placements[0]?.id })
   const operations = useOperations(state)
-  usePlannerAssistant({ tripCode: 'TRIP-0007', planId: PLAN.id, state, operations, editing, onOpenPackages })
+  usePlannerAssistant({ tripCode: 'TRIP-0007', planId: PLAN.id, state, operations, editing, hasEdits, onOpenPackages })
   return (
     <>
       <dl>
@@ -84,7 +84,7 @@ function Planner({ editing = false, onOpenPackages = () => {} }: { editing?: boo
   )
 }
 
-function shell(props: { editing?: boolean; onOpenPackages?: () => void } = {}) {
+function shell(props: { editing?: boolean; hasEdits?: boolean; onOpenPackages?: () => void } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return (
     <QueryClientProvider client={client}>
@@ -165,6 +165,22 @@ test('while editing, the reply is shown but its commands are dropped', async () 
 
   expect(screen.getByTestId('selected')).toHaveTextContent('PK-301')
   expect(screen.getByTestId('camera')).toHaveTextContent('goc-cheo')
+})
+
+/**
+ * Chỉnh gói rồi bấm "Xem": chế độ về Xem nhưng bản chỉnh chưa Duyệt vẫn còn (nút "Duyệt bản chỉnh"). Lệnh giao diện vẫn chạy (chỉ phụ thuộc
+ * chế độ), nhưng cầu nối báo "đang chỉnh sửa" để Lumo không tự rời màn này làm mất bản chỉnh; bỏ bản chỉnh thì hết báo.
+ */
+test('unapproved edits kept after switching to View: commands still run, but the bridge says the Planner is being edited', async () => {
+  stubBackend({ 'POST /api/assistant/messages': { body: replyWith([{ type: 'setCameraPreset', preset: 'tren' }]) } })
+  const { rerender } = render(shell({ hasEdits: true }))
+  expect(viewerEditing()).toBe(true)
+
+  await ask('Nhìn từ trên xuống')
+  expect(screen.getByTestId('camera')).toHaveTextContent('tren')
+
+  rerender(shell({ hasEdits: false }))
+  expect(viewerEditing()).toBe(false)
 })
 
 test('"open the list" opens the package list of the details box at the asked section', async () => {

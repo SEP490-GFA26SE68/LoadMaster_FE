@@ -27,7 +27,7 @@ const isPhone = () => hasMatchMedia() && window.matchMedia(PHONE_QUERY).matches
  * Khung chat của trợ lý (chunk lười, tải ở lần mở đầu tiên). Từ 768 px: thẻ trắng không modal cạnh nút mở — vẫn đọc và dùng được trang,
  * Tab ra ngoài được, bấm ra ngoài không đóng. Dưới 768 px: tờ phủ cả màn, modal (`aria-modal`, phần trang phía sau bị ẩn khỏi trình đọc
  * màn hình, bẫy focus). Mở thì focus vào ô gõ; Esc (khi focus ở khung hoặc nút mở) hay nút đóng thì focus về nút mở — trừ khi đóng để
- * điều hướng (liên kết của câu trả lời, chuyển sang form liên hệ): trang đích tự đặt focus. `skipInitialFocus`: khung dựng lại khi đã mở
+ * điều hướng (liên kết của câu trả lời, Lumo tự mở màn được bảo mở trên điện thoại, chuyển sang form liên hệ): trang đích tự đặt focus. `skipInitialFocus`: khung dựng lại khi đã mở
  * sẵn (chuyển giữa hai trang công khai) thì không giành focus của trang. Mô tả của hộp thoại là dòng nhỏ dưới ô gõ: Lumo trả lời từ tài
  * liệu, không phải nhân viên tư vấn (nối máy chủ: Lumo là trợ lý AI và có thể nhầm). Từ 768 px nút phóng to ở đầu khung mở khung rộng 720 px, cao gần hết màn để đọc câu trả lời dài; nhãn
  * của nút đổi theo trạng thái ("Phóng to" / "Thu nhỏ"). Từ 768 px khung kéo đi được bằng đầu khung, hay dời bằng phím ở tay nắm
@@ -56,7 +56,7 @@ export default function AssistantPanel({ launcherRef, skipInitialFocus = false, 
     returnFocus.current = false
     assistantSession.setOpen(false)
   }
-  const chat = useAssistantChat(leave)
+  const chat = useAssistantChat(leave, phone)
   const { panelRef, gripRef, announcement, resetPlacement, headerHandlers, handleGripKeyDown } = usePanelPlacement({ contentRef, phone, placement, expanded, surface, dock })
 
   function handleRestart() {

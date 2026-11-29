@@ -110,6 +110,16 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
     log.current?.focus({ preventScroll: true })
   }
 
+  /**
+   * Bấm liên kết dưới câu trả lời. Khung đóng lại (`onNavigate`, dưới 768 px) thì trang đích tự đặt focus. Khung còn mở thì chip bị bấm thành
+   * dòng "Bạn đang ở màn …" ngay khi route đổi — phần tử có focus biến mất, focus rơi về `<body>` và Esc không còn đóng khung: như các nút gợi
+   * ý, focus chuyển vào vùng trò chuyện.
+   */
+  function navigated() {
+    if (onNavigate) onNavigate()
+    else log.current?.focus({ preventScroll: true })
+  }
+
   function followUps(topics: readonly TopicId[], detail?: Detail) {
     return (
       <div className="flex flex-col gap-2 self-stretch pl-9">
@@ -173,13 +183,13 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
         return (
           <div key={entry.id} className="contents">
             <LumoBubble who={says}>
-              <AiAnswer entry={entry} isLast={isLast} pending={pending} onAsk={ask} onNavigate={onNavigate} />
+              <AiAnswer entry={entry} isLast={isLast} pending={pending} onAsk={ask} onNavigate={navigated} />
             </LumoBubble>
             {isLast && !pending && guest ? <div className="pl-9"><HandoffButton onHandoff={onHandoff} /></div> : null}
           </div>
         )
       case 'briefing':
-        return <LumoBubble key={entry.id} who={says}><BriefingAnswer entry={entry} onNavigate={onNavigate} /></LumoBubble>
+        return <LumoBubble key={entry.id} who={says}><BriefingAnswer entry={entry} isLast={isLast} onNavigate={navigated} /></LumoBubble>
       case 'error': {
         const message = entry.cause === undefined ? t('assistant.panel.error') : dataErrorMessage(entry.cause, t)
         return <LumoBubble key={entry.id} who={says}><p className="m-0">{message}</p></LumoBubble>

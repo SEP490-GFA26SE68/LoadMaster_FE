@@ -115,7 +115,7 @@ test('a driver opens the touch panel, sees driver questions and asks one from th
 
   await user.click(within(starters).getByRole('button', { name: 'Hôm nay tôi chạy chuyến nào, điểm giao kế tiếp ở đâu?' }))
   expect(await panel.findByText('Điểm kế tiếp là điểm 2.', {}, ANSWER)).toBeInTheDocument()
-  expect((calls[0] as FakeCall).body).toMatchObject({ message: 'Hôm nay tôi chạy chuyến nào, điểm giao kế tiếp ở đâu?', page: { path: '/tai-xe/diem-giao?chuyen=42' } })
+  expect((calls[0] as FakeCall).body).toMatchObject({ message: 'Hôm nay tôi chạy chuyến nào, điểm giao kế tiếp ở đâu?', page: { path: '/tai-xe/diem-giao' } })
 })
 
 test('a warehouse worker gets warehouse questions', async () => {

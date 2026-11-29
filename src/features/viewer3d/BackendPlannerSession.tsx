@@ -174,7 +174,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   } : undefined, [editApproval, editsPending, approveEdits, t, navigate, tripCode])
 
   const editing = editor.mode === 'edit'
-  usePlannerAssistant({ tripCode, planId: plan.id, state, operations, editing, onOpenPackages: () => setInspectorTab('packages') })
+  usePlannerAssistant({ tripCode, planId: plan.id, state, operations, editing, hasEdits: editApproval?.hasEdits ?? false, onOpenPackages: () => setInspectorTab('packages') })
   const poseEdits = (editApproval?.edits.length ?? 0) > 0
   const rerunTo = stale && can('optimization.run') && phaseLock === null ? `/chuyen/${encodeURIComponent(tripCode)}/toi-uu` : undefined
   const handleRerunPinned = useMemo(() => canRerun ? () => void navigate(keepPinsPath) : undefined, [canRerun, navigate, keepPinsPath])
