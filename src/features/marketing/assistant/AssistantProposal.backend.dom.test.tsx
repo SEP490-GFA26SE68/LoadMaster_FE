@@ -83,20 +83,22 @@ function PublicPage() {
  * `loads` đếm số lần tải; mỗi yêu cầu vào chuyến mà chờ tải lại xong thì vòng gửi đứng ở đó, nên đây là cách thấy thẻ có chờ màn tải lại hay không.
  */
 function watchedLists() {
-  const lists = { loads: 0, release: () => {}, held: Promise.resolve<unknown[]>([]) }
-  lists.held = new Promise<unknown[]>((resolve) => { lists.release = () => resolve([]) })
-  return lists
+  let loads = 0
+  let release = () => {}
+  const held = new Promise<unknown[]>((resolve) => { release = () => resolve([]) })
+  return {
+    get loads() { return loads },
+    release: () => release(),
+    load: (): Promise<unknown[]> => {
+      loads += 1
+      return loads === 1 ? Promise.resolve([]) : held
+    },
+  }
 }
 type WatchedLists = ReturnType<typeof watchedLists>
 
 function ListWatcher({ lists }: { lists: WatchedLists }) {
-  useQuery({
-    queryKey: ['requirements', 'list'],
-    queryFn: () => {
-      lists.loads += 1
-      return lists.loads === 1 ? Promise.resolve([]) : lists.held
-    },
-  })
+  useQuery({ queryKey: ['requirements', 'list'], queryFn: lists.load })
   return null
 }
 
