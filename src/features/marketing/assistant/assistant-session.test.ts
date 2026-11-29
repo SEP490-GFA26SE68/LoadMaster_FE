@@ -128,7 +128,7 @@ test('another person signing in stops the run even when nothing else changed (no
   expect(assistantSession.proposalRunning(id)).toBe(false)
 })
 
-test('who is signed in is remembered as the layout told it', () => {
+test('who is signed in is remembered as AssistantSignedIn told it', () => {
   expect(assistantSession.signedIn()).toBe('US-1')
   assistantSession.setSignedIn(null)
   expect(assistantSession.signedIn()).toBe(null)
@@ -136,7 +136,7 @@ test('who is signed in is remembered as the layout told it', () => {
   expect(assistantSession.signedIn()).toBe(null)
 })
 
-test('where nobody tells who is signed in (public pages, a tree without the layout) a run is not cut short', () => {
+test('where nobody tells who is signed in (a tree without AssistantSignedIn, as in unit tests) a run is not cut short', () => {
   assistantSession.reset()
   assistantSession.bind('app:US-1')
   assistantSession.append(aiEntry())

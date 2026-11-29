@@ -75,7 +75,7 @@ let guest: string | null = null
 /** Ai đang trò chuyện (`<bề mặt>:<mã người dùng>`): đổi người hay đổi bề mặt thì cuộc trò chuyện cũ không theo sang. */
 let owner: string | null = null
 /**
- * Mã người đang đăng nhập như `AssistantSignedIn` (layout đứng trên mọi màn đã đăng nhập) báo; `null` là chưa ai báo hay đã đăng xuất. Không phải
+ * Mã người đang đăng nhập như `AssistantSignedIn` (một thành phần trong `Providers`, luôn có mặt) báo; `null` là chưa ai báo hay đã đăng xuất. Không phải
  * một phần của state vẽ ra: không ai vẽ theo nó, chỉ vòng gửi của thẻ đề xuất hỏi.
  */
 let signedIn: string | null = null
@@ -152,8 +152,8 @@ export const assistantSession = {
     owner = next
   },
   /**
-   * Ai đang đăng nhập — `AssistantSignedIn` báo mỗi khi mã đổi, trong **layout effect** (cùng lượt commit với lúc `AuthProvider` đổi người, trước
-   * mọi lời gọi tiếp theo của vòng gửi). Người khác (kể cả `null`: đăng xuất) với người đã bấm Xác nhận thì việc chạy của thẻ đó dừng **hẳn**:
+   * Ai đang đăng nhập — `AssistantSignedIn` báo mỗi khi mã đổi, trong **layout effect** (cùng lượt commit với lúc `AuthProvider` đổi người, không trễ
+   * thêm một lượt effect nào). Người khác (kể cả `null`: đăng xuất) với người đã bấm Xác nhận thì việc chạy của thẻ đó dừng **hẳn**:
    * cùng người đăng nhập lại cũng không chạy tiếp.
    */
   setSignedIn(next: string | null) {
@@ -191,8 +191,8 @@ export const assistantSession = {
   /**
    * Vòng gửi của thẻ có được gửi tiếp không: mục của thẻ còn đó và vẫn `running` (mã mục không bao giờ dùng lại, nên "Bắt đầu lại" hay đổi người
    * — xoá mục — là hết), và người bấm Xác nhận vẫn là người đang đăng nhập (`setSignedIn`). Không phụ thuộc nút mở trợ lý nào đang dựng: đi
-   * giữa khung ứng dụng và màn toàn màn hình làm mọi nút biến mất một lúc mà người dùng vẫn đăng nhập. Nơi không ai báo người đăng nhập (trang
-   * công khai, cây không có `AssistantSignedIn`) thì người lúc bấm là `null` và vẫn khớp `null` — việc chạy không bị cắt. Hỏi trước **mỗi** lời gọi.
+   * giữa khung ứng dụng và màn toàn màn hình làm mọi nút biến mất một lúc mà người dùng vẫn đăng nhập. Nơi không ai báo người đăng nhập (cây
+   * không có `AssistantSignedIn`, như test đơn vị) thì người lúc bấm là `null` và vẫn khớp `null` — việc chạy không bị cắt. Hỏi trước **mỗi** lời gọi.
    */
   proposalRunning(id: number): boolean {
     return startedBy.has(id) && cardOf(id)?.run.status === 'running'

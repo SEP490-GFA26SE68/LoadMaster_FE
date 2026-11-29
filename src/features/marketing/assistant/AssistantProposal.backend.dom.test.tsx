@@ -56,8 +56,8 @@ function useAuthVersion() {
   useSyncExternalStore((listener) => { authListeners.add(listener); return () => authListeners.delete(listener) }, () => authVersion)
 }
 
-/** Như `App.tsx`: một layout đứng trên mọi màn đã đăng nhập báo cho phiên trợ lý biết ai đang đăng nhập (`AssistantSignedIn`). */
-function SignedInLayout() {
+/** Như `Providers`: một thành phần đứng ngoài cây route, trong `AuthProvider`, báo cho phiên trợ lý biết ai đang đăng nhập (`AssistantSignedIn`). */
+function SignedIn() {
   useAuthVersion()
   return <AssistantSignedIn />
 }
@@ -69,6 +69,10 @@ function Shell() {
 /** Màn toàn màn hình (kho, tài xế, Planner): không có nút trợ lý cho tới khi chunk của nó tải xong — ở đây là không bao giờ. */
 function FullScreen() {
   return <p>Màn toàn màn hình</p>
+}
+/** Trang công khai mà người đang đăng nhập vẫn mở được: không có nút trợ lý của ứng dụng. */
+function PublicPage() {
+  return <p>Trang công khai</p>
 }
 
 const person = (id: string, role: Role): MockUser => ({ id, fullName: 'Nguyễn Văn An', email: `${id.toLowerCase()}@longbinh.vn`, role, status: 'active' })
@@ -156,7 +160,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
   })
   auth.user = person('US-0002', role)
   const router = createMemoryRouter(
-    [{ element: <SignedInLayout />, children: [{ path: '/kho', element: <FullScreen /> }, { path: '*', element: <Shell /> }] }],
+    [{ path: '/kho', element: <FullScreen /> }, { path: '/gioi-thieu', element: <PublicPage /> }, { path: '*', element: <Shell /> }],
     { initialEntries: [at] },
   )
   // Hai truy vấn có sẵn trong cache (không ai đang xem): mỗi yêu cầu vào chuyến làm chúng hết hạn, như màn chuyến và danh sách yêu cầu giao
@@ -166,6 +170,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
   const view = render(
     <QueryClientProvider client={client}>
       <I18nProvider>
+        <SignedIn />
         <RouterProvider router={router} />
       </I18nProvider>
     </QueryClientProvider>,
@@ -431,6 +436,22 @@ test('going to a full-screen screen with no assistant button while it runs: ever
 
   await act(() => router.navigate('/chuyen'))
   expect(await screen.findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+})
+
+test('signing out on a public page while it runs, where the app has no assistant button at all: nothing more is sent', async () => {
+  const { user, router, sent, release } = await askForCard({ hold: true })
+  await user.click(within(screen.getByRole('group', { name: /^Đưa 2 yêu cầu/ })).getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  await act(() => router.navigate('/gioi-thieu'))
+  expect(screen.queryByRole('button', { name: 'Trợ lý AI' })).not.toBeInTheDocument()
+  signInAs(null)
+  release('31', '32')
+  await quiet()
+
+  expect(sent).toStrictEqual(['31'])
+  expect(entry().run.status).toBe('done')
+  expect(entry().run.results).toStrictEqual({ 31: { ok: true } })
 })
 
 test('a run that was cut short says which lines were not sent, and the same person coming back does not restart it', async () => {
