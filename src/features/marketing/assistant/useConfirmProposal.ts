@@ -22,13 +22,14 @@ import { viewerEditing } from './viewer-bridge'
  *   các truy vấn của chuyến được làm mới **một lần** (`refreshAfterAssign`) — kể cả khi việc chạy bị dừng giữa chừng hay mọi dòng đều lỗi, miễn đã có ít nhất
  *   một yêu cầu được gửi (vào được hay lỗi: lỗi mất mạng / hết giờ chờ có thể đã tới máy chủ, lỗi "không còn chờ xếp chuyến" nghĩa là danh sách trên màn đã
  *   cũ); chưa gửi yêu cầu nào thì không làm mới. Việc đó không được `await`: báo xong không chờ màn tải lại, nhưng đánh dấu cũ là đồng bộ và
- *   nằm **trước** lúc mở màn chuyến, nên màn chuyến mở ra tải dữ liệu mới. (Hộp "Thêm yêu cầu giao" dùng cùng lời gọi nhưng giữ cách cũ: làm mới rồi chờ.)
+ *   nằm **trước** lúc mở màn chuyến, nên màn chuyến mở ra tải dữ liệu mới. Nó chạy **sau** `endProposal` và lỗi văng ngay của nó bị bỏ qua: thẻ không bao giờ
+ *   kẹt ở "Đang đưa vào chuyến…" vì việc làm mới. (Hộp "Thêm yêu cầu giao" dùng cùng lời gọi nhưng giữ cách cũ: làm mới rồi chờ.)
  * - **Vòng gửi sống trong closure và ghi kết quả vào phiên** (`assistantSession`), không vào state của thành phần: đóng khung chat giữa chừng (thẻ bị
  *   gỡ) rồi mở lại vẫn thấy thẻ đang chạy hay đã xong, không gửi lại, không mất kết quả (`mutateAsync` vẫn chạy tiếp và `QueryClient` giữ trong closure
  *   vẫn làm mới danh sách sau khi thành phần bị gỡ).
  * - **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt thì không gửi gì** (`viewerEditing`, đọc lúc bấm — đang ở chế độ Chỉnh sửa là đủ, chưa cần có bản
  *   chỉnh): thêm yêu cầu làm phương án của chuyến lỗi thời, bản chỉnh mất công. Thẻ giữ nguyên ở `open` (`editsBlocked` đếm số lần bấm bị chặn để thẻ nói lý do,
- *   và đọc lại lý do ở mỗi lần bấm); hết bản chỉnh và về chế độ Xem thì bấm lại gửi bình thường.
+ *   và nói lại lý do ở mỗi lần bấm); hết bản chỉnh và về chế độ Xem thì bấm lại gửi bình thường.
  * - **Rời cuộc trò chuyện hay đổi người thì dừng**: trước mỗi lời gọi hỏi `proposalRunning` — "Bắt đầu lại", đổi người đăng nhập hay đăng xuất giữa
  *   chừng thì không gửi thêm lời gọi nào (người đăng nhập do `AssistantSignedIn` báo, không do nút mở trợ lý còn hay mất: đi giữa khung ứng dụng và
  *   màn toàn màn hình thì việc chạy vẫn tiếp tục); kết quả của mục đã mất bị bỏ im lặng, không lỗi chưa bắt. Yêu cầu chưa tới lượt thì thẻ ghi "chưa gửi".
@@ -41,7 +42,8 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
   readonly dismiss: () => void
   /**
    * Số lần bấm đã bị chặn vì Planner đang Chỉnh sửa hay còn bản chỉnh chưa duyệt (0: chưa lần nào). Thẻ nói lý do khi nó > 0, và dùng nó làm `key` của
-   * dòng lý do: bấm lần nữa khi vẫn bị chặn thì chữ y hệt, nên phải là một phần tử mới để vùng `status` đọc lại.
+   * dòng lý do: bấm lần nữa khi vẫn bị chặn thì chữ y hệt, nên mỗi lần bấm là một phần tử mới để vùng `status` có thay đổi cho trình đọc màn hình
+   * (chưa thử với trình đọc thật).
    */
   readonly editsBlocked: number
 } {
@@ -83,11 +85,19 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
         if (stopsRun(error)) break
       }
     }
-    // Làm mới một lần, không chờ tải xong; trước khi báo xong và trước khi mở màn chuyến (đánh dấu cũ là đồng bộ)
-    if (anyRequestSent) void refreshAfterAssign(client)
     // Hỏi trước khi đánh dấu xong: sau đó thẻ không còn `running`
     const open = everyRequirementIn && assistantSession.proposalRunning(entryId)
+    // Báo xong trước mọi việc còn lại: không gì sau đây được phép để thẻ kẹt ở "Đang đưa vào chuyến…"
     assistantSession.endProposal(entryId)
+    // Làm mới một lần, không chờ tải xong; sau khi báo xong nhưng trước khi mở màn chuyến (đánh dấu cũ là đồng bộ). Việc này chỉ là phần phụ:
+    // nếu nó văng lỗi ngay thì bỏ qua, thẻ đã báo xong và vẫn mở màn chuyến
+    if (anyRequestSent) {
+      try {
+        void refreshAfterAssign(client)
+      } catch {
+        // Bỏ qua: việc làm mới chỉ là phần phụ, thẻ đã báo xong
+      }
+    }
     if (open) openPage({ label: t('assistant.proposal.open'), to: proposalTripPath(proposal) }, askedAt, (here) => proposalOnTripScreen(proposal, here))
   }
 

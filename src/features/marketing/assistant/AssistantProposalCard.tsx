@@ -125,7 +125,7 @@ export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, o
       {/* Luôn có mặt (rỗng khi chưa bấm) để trình đọc màn hình đọc lên khi chữ vào */}
       <div role="status">
         {status === 'running' ? <p className="m-0 mt-2 font-medium">{t('assistant.proposal.running')}</p> : null}
-        {/* `key` đổi theo số lần bấm bị chặn: bấm lại khi vẫn bị chặn thì chữ y hệt, phải là phần tử mới thì vùng `status` mới đọc lại */}
+        {/* `key` đổi theo số lần bấm bị chặn: bấm lại khi vẫn bị chặn thì chữ y hệt, nên mỗi lần bấm là một phần tử mới để vùng `status` có thay đổi cho trình đọc màn hình (chưa thử với trình đọc thật) */}
         {status === 'open' && editsBlocked > 0 ? <p key={editsBlocked} className="m-0 mt-2 font-medium">{t('assistant.proposal.editsPending')}</p> : null}
         {status === 'dismissed' ? <p className="m-0 mt-2">{t('assistant.proposal.dismissed')}</p> : null}
         {status === 'done' ? (

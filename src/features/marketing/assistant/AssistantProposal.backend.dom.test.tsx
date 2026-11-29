@@ -251,7 +251,7 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
   }
 }
 
-/** Danh sách yêu cầu giao và các truy vấn của chuyến đã bị đánh dấu cũ — việc làm mới sau mỗi yêu cầu vào chuyến vẫn chạy. */
+/** Danh sách yêu cầu giao và các truy vấn của chuyến đã bị đánh dấu cũ — việc làm mới (một lần, sau yêu cầu cuối) đã chạy. */
 const refreshed = (client: QueryClient) =>
   [['requirements', 'list'], ['trips', '14', 'backend-header']].every((key) => client.getQueryState(key)?.isInvalidated === true)
 
@@ -426,8 +426,8 @@ test.each([
 })
 
 /**
- * Bấm lần hai khi khung 3D vẫn chặn: chữ y hệt lần đầu nên vùng `status` sẽ không đọc lại nếu phần tử chỉ giữ nguyên. Mỗi lần bị chặn là một phần tử mới
- * (`key` đổi theo số lần bấm), để trình đọc màn hình đọc lại lý do — người dùng bấm lần hai chính vì chưa biết vì sao không có gì xảy ra.
+ * Bấm lần hai khi khung 3D vẫn chặn: chữ y hệt lần đầu nên nếu phần tử chỉ giữ nguyên thì vùng `status` không có gì thay đổi. Mỗi lần bị chặn là một phần tử mới
+ * (`key` đổi theo số lần bấm), để trình đọc màn hình có thay đổi mà đọc — người dùng bấm lần hai chính vì chưa biết vì sao không có gì xảy ra (chưa thử với trình đọc thật).
  */
 test('pressing again while the 3D view still blocks it puts the reason in the status region again, as a new element', async () => {
   const { user, card, sent } = await askForCard()
@@ -551,8 +551,7 @@ test('a slow reload of the lists never holds the card: every requirement goes in
   expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
   expect(sent).toStrictEqual(['31', '32'])
   await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${TRIP}`), ANSWER)
-  await quiet()
-  expect(lists.loads).toBe(2)
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
   expect(refreshed(client)).toBe(true)
 })
 
@@ -578,8 +577,7 @@ test('one reload after the last requirement even when a line failed in the middl
 
   expect(await card().findByText(`Đã đưa 2/3 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
   expect(sent).toStrictEqual(['31', '32', '33'])
-  await quiet()
-  expect(lists.loads).toBe(2)
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
 })
 
 /**
@@ -595,10 +593,22 @@ test('one reload at the end when every request failed: one invalidation of the r
   await user.click(card().getByRole('button', CONFIRM))
 
   expect(await card().findByText(`Đã đưa 0/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
-  await quiet()
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
   expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toStrictEqual([['requirements'], ['trips']])
-  expect(lists.loads).toBe(2)
   expect(refreshed(client)).toBe(true)
+})
+
+test('a reload that throws on the spot never leaves the card at "Đang đưa vào chuyến…": it still says "2/2" and opens the trip', async () => {
+  const { user, card, router, client } = await askForCard()
+  vi.spyOn(client, 'invalidateQueries').mockImplementation(() => {
+    throw new Error('reload broke')
+  })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText('Đang đưa vào chuyến…')).not.toBeInTheDocument()
+  await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${TRIP}`), ANSWER)
 })
 
 test('no reload when nothing was sent: the run was cut before the first request', async () => {
@@ -628,10 +638,10 @@ test('a run cut short after one requirement went in still reloads once', async (
 
   signInAs(null)
   release('31', '32')
-  await quiet()
 
+  // Làm mới chạy sau khi vòng gửi đã dừng, nên khi nó tới thì không còn yêu cầu nào được gửi thêm
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
   expect(sent).toStrictEqual(['31'])
-  expect(lists.loads).toBe(2)
   expect(refreshed(client)).toBe(true)
 })
 
@@ -644,10 +654,9 @@ test('"Bắt đầu lại" while the first requirement is in flight: it goes in,
 
   await user.click(screen.getByRole('button', { name: 'Bắt đầu lại' }))
   release('31', '32')
-  await quiet()
 
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
   expect(sent).toStrictEqual(['31'])
-  expect(lists.loads).toBe(2)
   expect(refreshed(client)).toBe(true)
 })
 
@@ -967,11 +976,10 @@ test('a requirement that fails with NETWORK_ERROR stops the run: the next ones a
   expect(card().getByText('Siêu thị Bách Hóa (Quận 7, TP.HCM): Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')).toBeInTheDocument()
   expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
   expect(card().queryByText(/Công ty An Phát/)).not.toBeInTheDocument()
-  await quiet()
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
   expect(sent).toStrictEqual(['31', '32'])
   expect(pathOf(router)).toBe('/chuyen')
   expect(card().getByRole('link', { name: 'Mở chuyến' })).toHaveAttribute('href', `/chuyen/${TRIP}`)
-  expect(lists.loads).toBe(2)
   expect(refreshed(client)).toBe(true)
 })
 
@@ -986,9 +994,8 @@ test('the very first requirement offline: only that one is tried, the rest are "
   expect(card().getByText('Công ty An Phát (Kho Bình Dương): Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')).toBeInTheDocument()
   expect(card().getByText('Siêu thị Bách Hóa (Quận 7, TP.HCM): chưa gửi.')).toBeInTheDocument()
   expect(card().getByText('Nhà sách Phương Nam (Thủ Đức): chưa gửi.')).toBeInTheDocument()
-  await quiet()
+  await waitFor(() => expect(lists.loads).toBe(2), ANSWER)
   expect(sent).toStrictEqual(['31'])
-  expect(lists.loads).toBe(2)
   expect(refreshed(client)).toBe(true)
 })
 
