@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { GUEST_REGISTRATION, landingPath, PUBLIC_HOME, PUBLIC_PRIVACY, PUBLIC_SAMPLE_PLAN, PUBLIC_TERMS, REGISTRATION_SUCCESS, TRIAL_REGISTRATION } from '@/features/auth/landing'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequirePermission } from '@/features/auth/RequirePermission'
+import { AssistantSignedIn } from '@/features/marketing/assistant/AssistantSignedIn'
 import { StoreTripRoute } from '@/features/trips/StoreTripRoute'
 import { NotFoundPage } from './NotFoundPage'
 import { Providers } from './providers'
@@ -179,142 +180,149 @@ export const routes: RouteObject[] = [
         ],
       },
 
+      // Người đang đăng nhập cho trợ lý Lumo: một chỗ đứng trên cả hai nhóm màn dưới đây (khung ứng dụng và màn toàn màn hình), vẫn đứng khi
+      // `RequireAuth` đổi Outlet thành Navigate lúc đăng xuất — khác nút mở trợ lý, vốn mất đi khi chuyển giữa hai nhóm.
       {
-        element: <RequireAuth />,
+        element: <AssistantSignedIn />,
         children: [
-          // Màn desktop có nav rail.
           {
-            element: (
-              <Suspense fallback={<ShellFallback />}>
-                <AppShell />
-              </Suspense>
-            ),
+            element: <RequireAuth />,
             children: [
+              // Màn desktop có nav rail.
+              {
+                element: (
+                  <Suspense fallback={<ShellFallback />}>
+                    <AppShell />
+                  </Suspense>
+                ),
+                children: [
+                  {
+                    element: <RouteOutlet />,
+                    children: [
+                      guarded('dashboard.view', [
+                        { path: '/tong-quan', element: <DashboardPage />, handle: titled((t) => t('titles.dashboard')) },
+                        { path: '/dashboard', element: <Navigate to="/tong-quan" replace />, handle: titled((t) => t('titles.dashboard')) },
+                      ]),
+                      guarded('trips.view', [
+                        { path: '/chuyen', element: <TripListPage />, handle: titled((t) => t('titles.trips')) },
+                        { path: '/phieu-xin-chuyen', element: <TripClaimsPage />, handle: titled((t) => t('titles.tripClaims')) },
+                        { path: '/chuyen/:tripId', element: <TripDetailPage />, handle: titled((t, s) => t('titles.trip', idParam(s, 'tripId'))) },
+                      ]),
+                      guarded('trips.edit', [
+                        { path: '/chuyen/moi', element: <StoreTripRoute><TripFormPage /></StoreTripRoute>, handle: titled((t) => t('titles.newTrip')) },
+                        { path: '/chuyen/:tripId/sua', element: <StoreTripRoute><TripFormPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.editTrip', idParam(s, 'tripId'))) },
+                      ]),
+                      guarded('optimization.run', [
+                        { path: '/chuyen/:tripId/toi-uu', element: <StoreTripRoute><OptimizationSetupPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.optimize', idParam(s, 'tripId'))) },
+                      ]),
+                      guarded('plans.view', [
+                        { path: '/chuyen/:tripId/so-sanh', element: <StoreTripRoute><PlanComparisonPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.compare', idParam(s, 'tripId'))) },
+                      ]),
+                      guarded('fleet.view', [
+                        { path: '/doi-xe', element: <FleetPage />, handle: titled((t) => t('titles.fleet')) },
+                        { path: '/doi-xe/:vehicleId', element: <VehicleDetailPage />, handle: titled((t, s) => t('titles.vehicle', idParam(s, 'vehicleId'))) },
+                      ]),
+                      guarded('companyWarehouses.manage', [
+                        {
+                          path: '/quan-ly-kho',
+                          element: <CompanyWarehousesPage />,
+                          handle: titled((t) => t('companyWarehouses.title')),
+                        },
+                      ]),
+                      guarded('fleet.edit', [{ path: '/doi-xe/dieu-chuyen', element: <VehicleTransferPage />, handle: titled(t => t('transfers.title')) }, { path: '/doi-xe/moi', element: <VehicleDetailPage />, handle: titled((t) => t('titles.newVehicle')) }]),
+                      guarded('users.manage', [{ path: '/nguoi-dung', element: <UsersPage />, handle: titled((t) => t('titles.users')) }]),
+                      guarded('audit.view', [{ path: '/nhat-ky', element: <AuditLogPage />, handle: titled((t) => t('titles.audit')) }]),
+                      // Công ty: màn chính của quản trị hệ thống (FE-8-06, D-65)
+                      guarded('companies.manage', [{ path: '/nen-tang/cong-ty', element: <CompaniesPage />, handle: titled((t) => t('titles.companies')) }]),
+                      // Thông tin công ty của chính mình: quản trị công ty
+                      guarded('companyProfile.manage', [{ path: '/cong-ty', element: <CompanyProfilePage />, handle: titled((t) => t('titles.companyProfile')) }]),
+                      // Yêu cầu hỗ trợ của mọi công ty: màn chính của Hỗ trợ khách hàng (FE-8-07). Người dùng công ty gửi yêu cầu ở hộp thoại của menu tài khoản
+                      guarded('support.handle', [{ path: '/ho-tro', element: <SupportPage />, handle: titled((t) => t('titles.support')) }]),
+                      // Liên hệ của khách gửi từ trang giới thiệu: ba vai trò nền tảng
+                      guarded('contacts.handle', [{ path: '/lien-he-khach', element: <ContactsPage />, handle: titled((t) => t('titles.contacts')) }]),
+                      // Danh mục gói cước & Lịch sử gói cước (FE-8-02)
+                      guarded('subscriptionPlans.manage', [
+                        { path: '/nen-tang/goi', element: <PlansPage />, handle: titled((t) => t('titles.subscriptionPlans')) },
+                        { path: '/nen-tang/lich-su-goi', element: <SubscriptionHistoryPage />, handle: titled((t) => t('titles.subscriptionHistory')) },
+                      ]),
+                      // Đơn yêu cầu tạo tài khoản dùng thử
+                      guarded('trialRequests.manage', [{ path: '/nen-tang/yeu-cau-dung-thu', element: <TrialRequestsPage />, handle: titled((t) => t('titles.trialRequests')) }]),
+                      // Số đếm xu hướng của trợ lý Lumo ở trang công khai: hai vai trò nền tảng, chỉ khi nhóm `assistant` nối máy chủ (kho mẫu về màn chính)
+                      guarded('assistantStats.view', [{ path: '/nen-tang/tro-ly-lumo', element: <AssistantStatsPage />, handle: titled((t) => t('titles.assistantStats')) }]),
+                      // Gói cước và credit của công ty, thanh toán giả lập (FE-8-03, FE-8-04): quản trị công ty
+                      guarded('billing.manage', [
+                        { path: '/goi-cuoc', element: <BillingPage />, handle: titled((t) => t('titles.billing')) },
+                        { path: '/thanh-toan/gia-lap', element: <PaymentSimulationPage />, handle: titled((t) => t('titles.payment')) },
+                        { path: '/thanh-toan/ket-qua', element: <PaymentResultPage />, handle: titled((t) => t('titles.paymentResult')) },
+                      ]),
+                      // Bảng lương tài xế, điều phối và kho: quản lý công ty
+                      guarded('payroll.manage', [
+                        { path: '/bang-luong', element: <PayrollPage />, handle: titled((t) => t('titles.payroll')) },
+                      ]),
+                      // Phiếu lương: điều phối viên và nhân viên kho xem của mình
+                      guarded('payroll.viewOwn', [
+                        { path: '/phieu-luong', element: <PayslipPage />, handle: titled((t) => t('titles.dispatcherPayroll')) },
+                      ]),
+                      // Hồ sơ cá nhân (LM-096): mọi người đã đăng nhập, không cần quyền riêng.
+                      { path: '/ho-so', element: <ProfilePage />, handle: titled((t) => t('titles.profile')) },
+                      // Kho kiện (FE-3b-03): điều phối viên quản lý, quản lý công ty xem (`packages.view`); loại kiện là của điều phối viên
+                      guarded('packages.view', [{ path: '/kien-hang', element: <PackagesPage />, handle: titled((t) => t('titles.packages')) }]),
+                      guarded('warehouse.operate', [
+                        {
+                          path: '/kho-khach-hang',
+                          element: <WarehouseCustomersPage />,
+                          handle: titled((t) => t('warehouseCustomers.title')),
+                        },
+                      ]),
+                      guarded('packages.manage', [
+                        { path: '/loai-kien', element: <PackageTypesPage />, handle: titled((t) => t('titles.packageTypes')) },
+                      ]),
+                      // In nhãn (FE-3b-05) và Tra cứu kiện (FE-3b-06): điều phối viên và nhân viên kho — kho mở từ màn chính `/kho`
+                      guarded('labels.print', [{ path: '/kien-hang/nhan', element: <PackageLabelsPage />, handle: titled((t) => t('titles.labels')) }]),
+                      guarded('packages.lookup', [{ path: '/tra-cuu-kien', element: <PackageLookupPage />, handle: titled((t) => t('titles.lookup')) }]),
+                      // Yêu cầu giao (FE-4b-02, D-72): quản lý công ty tạo và sửa, điều phối viên xem và đưa vào chuyến. Đường dẫn cũ của màn Đơn
+                      // hàng chuyển hướng sang đây (PRD v2 mục 9)
+                      guarded('requirements.view', [
+                        { path: '/yeu-cau-giao', element: <RequirementsPage />, handle: titled((t) => t('titles.requirements')) },
+                        { path: '/don-hang', element: <Navigate to="/yeu-cau-giao" replace />, handle: titled((t) => t('titles.requirements')) },
+                      ]),
+                      // Giám sát chuyến Đang vận chuyển (FE-6-10, D-86): điều phối viên và quản lý công ty
+                      guarded('monitoring.view', [{ path: '/giam-sat', element: <MonitoringPage />, handle: titled((t) => t('titles.monitoring')) }]),
+                      // Loại xe, báo cáo chuyến (LM-104)
+                      guarded('fleet.view', [{ path: '/doi-xe/loai-xe', element: <VehicleTypesPage />, handle: titled((t) => t('titles.vehicleTypes')) }]),
+                      guarded('trips.view', [
+                        { path: '/chuyen/:tripId/bao-cao', element: <StoreTripRoute><TripReportPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.tripReport', idParam(s, 'tripId'))) },
+                      ]),
+                    ],
+                  },
+                ],
+              },
+
+              // Màn toàn màn hình, không nav rail (theo bản design).
               {
                 element: <RouteOutlet />,
                 children: [
-                  guarded('dashboard.view', [
-                    { path: '/tong-quan', element: <DashboardPage />, handle: titled((t) => t('titles.dashboard')) },
-                    { path: '/dashboard', element: <Navigate to="/tong-quan" replace />, handle: titled((t) => t('titles.dashboard')) },
-                  ]),
-                  guarded('trips.view', [
-                    { path: '/chuyen', element: <TripListPage />, handle: titled((t) => t('titles.trips')) },
-                    { path: '/phieu-xin-chuyen', element: <TripClaimsPage />, handle: titled((t) => t('titles.tripClaims')) },
-                    { path: '/chuyen/:tripId', element: <TripDetailPage />, handle: titled((t, s) => t('titles.trip', idParam(s, 'tripId'))) },
-                  ]),
-                  guarded('trips.edit', [
-                    { path: '/chuyen/moi', element: <StoreTripRoute><TripFormPage /></StoreTripRoute>, handle: titled((t) => t('titles.newTrip')) },
-                    { path: '/chuyen/:tripId/sua', element: <StoreTripRoute><TripFormPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.editTrip', idParam(s, 'tripId'))) },
-                  ]),
-                  guarded('optimization.run', [
-                    { path: '/chuyen/:tripId/toi-uu', element: <StoreTripRoute><OptimizationSetupPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.optimize', idParam(s, 'tripId'))) },
-                  ]),
                   guarded('plans.view', [
-                    { path: '/chuyen/:tripId/so-sanh', element: <StoreTripRoute><PlanComparisonPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.compare', idParam(s, 'tripId'))) },
+                    { path: '/chuyen/:tripId/phuong-an', element: <StoreTripRoute><ViewerPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.plan', idParam(s, 'tripId'))) },
                   ]),
-                  guarded('fleet.view', [
-                    { path: '/doi-xe', element: <FleetPage />, handle: titled((t) => t('titles.fleet')) },
-                    { path: '/doi-xe/:vehicleId', element: <VehicleDetailPage />, handle: titled((t, s) => t('titles.vehicle', idParam(s, 'vehicleId'))) },
-                  ]),
-                  guarded('companyWarehouses.manage', [
+                  // `/kho` là danh sách chuyến cần xếp; `/kho?chuyen=<mã>` là phiên xếp của chuyến đó (LM-086).
+                  guarded('warehouse.operate', [{
+                    path: '/kho',
+                    element: <WarehousePage />,
+                    handle: titled((t, s) => withSearchId(s, 'chuyen', (id) => t('titles.loading', { id }), t('titles.warehouse'))),
+                  }, { path: '/kho/xe', element: <WarehouseVehiclesPage />, handle: titled((t) => t('warehouse.presence.pageTitle')) }]),
+                  // `/tai-xe` là "Chuyến của tôi"; `/tai-xe/diem-giao?chuyen=<mã>` là một chuyến; đường dẫn lạ về danh sách (LM-087).
+                  guarded('driver.operate', [
+                    { path: '/tai-xe', element: <MyTripsPage />, handle: titled((t) => t('titles.driverTrips')) },
                     {
-                      path: '/quan-ly-kho',
-                      element: <CompanyWarehousesPage />,
-                      handle: titled((t) => t('companyWarehouses.title')),
+                      path: '/tai-xe/diem-giao',
+                      element: <DriverStopPage />,
+                      handle: titled((t, s) => withSearchId(s, 'chuyen', (id) => t('titles.delivery', { id }), t('titles.driverTrips'))),
                     },
-                  ]),
-                  guarded('fleet.edit', [{ path: '/doi-xe/dieu-chuyen', element: <VehicleTransferPage />, handle: titled(t => t('transfers.title')) }, { path: '/doi-xe/moi', element: <VehicleDetailPage />, handle: titled((t) => t('titles.newVehicle')) }]),
-                  guarded('users.manage', [{ path: '/nguoi-dung', element: <UsersPage />, handle: titled((t) => t('titles.users')) }]),
-                  guarded('audit.view', [{ path: '/nhat-ky', element: <AuditLogPage />, handle: titled((t) => t('titles.audit')) }]),
-                  // Công ty: màn chính của quản trị hệ thống (FE-8-06, D-65)
-                  guarded('companies.manage', [{ path: '/nen-tang/cong-ty', element: <CompaniesPage />, handle: titled((t) => t('titles.companies')) }]),
-                  // Thông tin công ty của chính mình: quản trị công ty
-                  guarded('companyProfile.manage', [{ path: '/cong-ty', element: <CompanyProfilePage />, handle: titled((t) => t('titles.companyProfile')) }]),
-                  // Yêu cầu hỗ trợ của mọi công ty: màn chính của Hỗ trợ khách hàng (FE-8-07). Người dùng công ty gửi yêu cầu ở hộp thoại của menu tài khoản
-                  guarded('support.handle', [{ path: '/ho-tro', element: <SupportPage />, handle: titled((t) => t('titles.support')) }]),
-                  // Liên hệ của khách gửi từ trang giới thiệu: ba vai trò nền tảng
-                  guarded('contacts.handle', [{ path: '/lien-he-khach', element: <ContactsPage />, handle: titled((t) => t('titles.contacts')) }]),
-                  // Danh mục gói cước & Lịch sử gói cước (FE-8-02)
-                  guarded('subscriptionPlans.manage', [
-                    { path: '/nen-tang/goi', element: <PlansPage />, handle: titled((t) => t('titles.subscriptionPlans')) },
-                    { path: '/nen-tang/lich-su-goi', element: <SubscriptionHistoryPage />, handle: titled((t) => t('titles.subscriptionHistory')) },
-                  ]),
-                  // Đơn yêu cầu tạo tài khoản dùng thử
-                  guarded('trialRequests.manage', [{ path: '/nen-tang/yeu-cau-dung-thu', element: <TrialRequestsPage />, handle: titled((t) => t('titles.trialRequests')) }]),
-                  // Số đếm xu hướng của trợ lý Lumo ở trang công khai: hai vai trò nền tảng, chỉ khi nhóm `assistant` nối máy chủ (kho mẫu về màn chính)
-                  guarded('assistantStats.view', [{ path: '/nen-tang/tro-ly-lumo', element: <AssistantStatsPage />, handle: titled((t) => t('titles.assistantStats')) }]),
-                  // Gói cước và credit của công ty, thanh toán giả lập (FE-8-03, FE-8-04): quản trị công ty
-                  guarded('billing.manage', [
-                    { path: '/goi-cuoc', element: <BillingPage />, handle: titled((t) => t('titles.billing')) },
-                    { path: '/thanh-toan/gia-lap', element: <PaymentSimulationPage />, handle: titled((t) => t('titles.payment')) },
-                    { path: '/thanh-toan/ket-qua', element: <PaymentResultPage />, handle: titled((t) => t('titles.paymentResult')) },
-                  ]),
-                  // Bảng lương tài xế, điều phối và kho: quản lý công ty
-                  guarded('payroll.manage', [
-                    { path: '/bang-luong', element: <PayrollPage />, handle: titled((t) => t('titles.payroll')) },
-                  ]),
-                  // Phiếu lương: điều phối viên và nhân viên kho xem của mình
-                  guarded('payroll.viewOwn', [
-                    { path: '/phieu-luong', element: <PayslipPage />, handle: titled((t) => t('titles.dispatcherPayroll')) },
-                  ]),
-                  // Hồ sơ cá nhân (LM-096): mọi người đã đăng nhập, không cần quyền riêng.
-                  { path: '/ho-so', element: <ProfilePage />, handle: titled((t) => t('titles.profile')) },
-                  // Kho kiện (FE-3b-03): điều phối viên quản lý, quản lý công ty xem (`packages.view`); loại kiện là của điều phối viên
-                  guarded('packages.view', [{ path: '/kien-hang', element: <PackagesPage />, handle: titled((t) => t('titles.packages')) }]),
-                  guarded('warehouse.operate', [
-                    {
-                      path: '/kho-khach-hang',
-                      element: <WarehouseCustomersPage />,
-                      handle: titled((t) => t('warehouseCustomers.title')),
-                    },
-                  ]),
-                  guarded('packages.manage', [
-                    { path: '/loai-kien', element: <PackageTypesPage />, handle: titled((t) => t('titles.packageTypes')) },
-                  ]),
-                  // In nhãn (FE-3b-05) và Tra cứu kiện (FE-3b-06): điều phối viên và nhân viên kho — kho mở từ màn chính `/kho`
-                  guarded('labels.print', [{ path: '/kien-hang/nhan', element: <PackageLabelsPage />, handle: titled((t) => t('titles.labels')) }]),
-                  guarded('packages.lookup', [{ path: '/tra-cuu-kien', element: <PackageLookupPage />, handle: titled((t) => t('titles.lookup')) }]),
-                  // Yêu cầu giao (FE-4b-02, D-72): quản lý công ty tạo và sửa, điều phối viên xem và đưa vào chuyến. Đường dẫn cũ của màn Đơn
-                  // hàng chuyển hướng sang đây (PRD v2 mục 9)
-                  guarded('requirements.view', [
-                    { path: '/yeu-cau-giao', element: <RequirementsPage />, handle: titled((t) => t('titles.requirements')) },
-                    { path: '/don-hang', element: <Navigate to="/yeu-cau-giao" replace />, handle: titled((t) => t('titles.requirements')) },
-                  ]),
-                  // Giám sát chuyến Đang vận chuyển (FE-6-10, D-86): điều phối viên và quản lý công ty
-                  guarded('monitoring.view', [{ path: '/giam-sat', element: <MonitoringPage />, handle: titled((t) => t('titles.monitoring')) }]),
-                  // Loại xe, báo cáo chuyến (LM-104)
-                  guarded('fleet.view', [{ path: '/doi-xe/loai-xe', element: <VehicleTypesPage />, handle: titled((t) => t('titles.vehicleTypes')) }]),
-                  guarded('trips.view', [
-                    { path: '/chuyen/:tripId/bao-cao', element: <StoreTripRoute><TripReportPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.tripReport', idParam(s, 'tripId'))) },
+                    { path: '/tai-xe/*', element: <Navigate to="/tai-xe" replace /> },
                   ]),
                 ],
               },
-            ],
-          },
-
-          // Màn toàn màn hình, không nav rail (theo bản design).
-          {
-            element: <RouteOutlet />,
-            children: [
-              guarded('plans.view', [
-                { path: '/chuyen/:tripId/phuong-an', element: <StoreTripRoute><ViewerPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.plan', idParam(s, 'tripId'))) },
-              ]),
-              // `/kho` là danh sách chuyến cần xếp; `/kho?chuyen=<mã>` là phiên xếp của chuyến đó (LM-086).
-              guarded('warehouse.operate', [{
-                path: '/kho',
-                element: <WarehousePage />,
-                handle: titled((t, s) => withSearchId(s, 'chuyen', (id) => t('titles.loading', { id }), t('titles.warehouse'))),
-              }, { path: '/kho/xe', element: <WarehouseVehiclesPage />, handle: titled((t) => t('warehouse.presence.pageTitle')) }]),
-              // `/tai-xe` là "Chuyến của tôi"; `/tai-xe/diem-giao?chuyen=<mã>` là một chuyến; đường dẫn lạ về danh sách (LM-087).
-              guarded('driver.operate', [
-                { path: '/tai-xe', element: <MyTripsPage />, handle: titled((t) => t('titles.driverTrips')) },
-                {
-                  path: '/tai-xe/diem-giao',
-                  element: <DriverStopPage />,
-                  handle: titled((t, s) => withSearchId(s, 'chuyen', (id) => t('titles.delivery', { id }), t('titles.driverTrips'))),
-                },
-                { path: '/tai-xe/*', element: <Navigate to="/tai-xe" replace /> },
-              ]),
             ],
           },
         ],

@@ -183,6 +183,7 @@ export const assistant = {
     running: 'Adding to the trip…',
     done: { one: 'Added {done} of {total} request to trip {trip}.', other: 'Added {done} of {total} requests to trip {trip}.' },
     lineFailed: '{customer}: {message}',
+    lineUnsent: '{customer}: not sent.',
     dismissed: 'This suggestion was skipped.',
   },
   briefing: {

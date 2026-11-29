@@ -193,7 +193,8 @@ export const assistant = {
   /**
    * Thẻ đề xuất "đưa yêu cầu giao vào chuyến" (`AssistantProposalCard`): máy chủ chỉ soạn thẻ, **không ghi gì**; việc ghi bắt đầu khi người dùng
    * bấm Xác nhận (`useConfirmProposal`). `title` và `done` đổi theo số yêu cầu (`count`: số yêu cầu trên thẻ). Lỗi của từng yêu cầu nói bằng câu của
-   * `apiErrors`, ghép sau tên khách bằng `lineFailed`.
+   * `apiErrors`, ghép sau tên khách bằng `lineFailed`; yêu cầu chưa tới lượt gửi vì việc chạy bị dừng giữa chừng (đăng xuất, đổi người) nói bằng
+   * `lineUnsent`.
    */
   proposal: {
     title: { one: 'Đưa {count} yêu cầu giao vào chuyến {trip}', other: 'Đưa {count} yêu cầu giao vào chuyến {trip}' },
@@ -206,6 +207,7 @@ export const assistant = {
     running: 'Đang đưa vào chuyến…',
     done: { one: 'Đã đưa {done}/{total} yêu cầu vào chuyến {trip}.', other: 'Đã đưa {done}/{total} yêu cầu vào chuyến {trip}.' },
     lineFailed: '{customer}: {message}',
+    lineUnsent: '{customer}: chưa gửi.',
     dismissed: 'Đã bỏ qua đề xuất này.',
   },
   /**

@@ -16,8 +16,9 @@ import { useOpenAssistantPage } from './useOpenAssistantPage'
  * - **Vòng gửi sống trong closure và ghi kết quả vào phiên** (`assistantSession`), không vào state của thành phần: đóng khung chat giữa chừng (thẻ bị
  *   gỡ) rồi mở lại vẫn thấy thẻ đang chạy hay đã xong, không gửi lại, không mất kết quả (`mutateAsync` vẫn chạy tiếp và vẫn làm mới danh sách
  *   sau khi thành phần bị gỡ).
- * - **Rời cuộc trò chuyện thì dừng**: trước mỗi lời gọi hỏi `proposalRunning` — "Bắt đầu lại", đổi người đăng nhập hay đăng xuất giữa chừng thì không
- *   gửi thêm lời gọi nào; kết quả của mục đã mất bị bỏ im lặng, không lỗi chưa bắt.
+ * - **Rời cuộc trò chuyện hay đổi người thì dừng**: trước mỗi lời gọi hỏi `proposalRunning` — "Bắt đầu lại", đổi người đăng nhập hay đăng xuất giữa
+ *   chừng thì không gửi thêm lời gọi nào (người đăng nhập do `AssistantSignedIn` báo, không do nút mở trợ lý còn hay mất: đi giữa khung ứng dụng và
+ *   màn toàn màn hình thì việc chạy vẫn tiếp tục); kết quả của mục đã mất bị bỏ im lặng, không lỗi chưa bắt. Yêu cầu chưa tới lượt thì thẻ ghi "chưa gửi".
  * - Xong cả mà **mọi yêu cầu đều vào** thì mở màn chuyến qua `useOpenAssistantPage` (cùng các chốt như khi Lumo mở màn người dùng bảo mở), với `askedAt`
  *   là đường dẫn lúc bấm. Có yêu cầu lỗi thì không tự đi đâu: thẻ có nút "Mở chuyến". `onNavigate` là việc đóng khung chat dưới 768 px trước khi mở.
  */

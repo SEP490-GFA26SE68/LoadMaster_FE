@@ -12,6 +12,9 @@ import { deadlineIso, proposalTripPath, resultsOf, type AssistantProposal, type 
 import { ACTION, CHAT_TOUCH } from './AssistantChips'
 import { useConfirmProposal } from './useConfirmProposal'
 
+/** Tên khách của một dòng; thiếu thì dấu gạch như hộp "Đưa yêu cầu vào chuyến". */
+const customerOf = ({ customerName }: ProposalItem) => (customerName === '' ? '—' : customerName)
+
 /** Một yêu cầu trên thẻ: khách, điểm đến, hạn giao (giờ máy chủ là giờ Việt Nam) và số kiện. Thiếu tên khách thì dấu gạch như hộp "Đưa yêu cầu vào chuyến". */
 function Line({ item }: { item: ProposalItem }) {
   const t = useT()
@@ -19,7 +22,7 @@ function Line({ item }: { item: ProposalItem }) {
   const deadline = deadlineIso(item.deadline)
   return (
     <li className="flex flex-col">
-      <span className="font-medium text-ink-strong">{item.customerName === '' ? '—' : item.customerName}</span>
+      <span className="font-medium text-ink-strong">{customerOf(item)}</span>
       {item.destination === '' ? null : <span className="text-ink-2">{item.destination}</span>}
       <span className={cn('flex flex-wrap gap-x-3 text-small text-ink-3 tabular-nums', CHAT_TOUCH)}>
         <span>
@@ -36,7 +39,8 @@ function Line({ item }: { item: ProposalItem }) {
  * đang Đã lập kế hoạch thì có câu cảnh báo (thêm yêu cầu bỏ tuyến đã tối ưu, đưa chuyến về Nháp). **Chưa bấm thì chưa gửi gì**: hai nút "Xác nhận
  * đưa vào chuyến" (chỉ khi người dùng được sửa chuyến — quyền `trips.edit` như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có
  * "Bỏ qua") và "Bỏ qua". Bấm thì nút biến mất, focus chuyển vào vùng trò chuyện (`onAct`, như các nút gợi ý của `AssistantLog`) để Esc vẫn đóng khung;
- * kết quả hiện ở vùng `status`: đang gửi, hay "Đã đưa 2/3 yêu cầu vào chuyến …" kèm lỗi của từng yêu cầu không vào được, hay "Đã bỏ qua". Xong
+ * kết quả hiện ở vùng `status`: đang gửi, hay "Đã đưa 2/3 yêu cầu vào chuyến …" kèm lỗi của từng yêu cầu không vào được và, nếu việc chạy bị dừng
+ * giữa chừng (đăng xuất, đổi người), từng yêu cầu "chưa gửi" — không có nút chạy tiếp —, hay "Đã bỏ qua". Xong
  * mà màn chưa tự mở chuyến thì có nút "Mở chuyến" — liên kết qua cùng bước kiểm vai trò và route như mọi liên kết của câu trả lời; ở đúng màn
  * chuyến rồi thì không có. Việc chạy xem `useConfirmProposal`.
  */
@@ -59,7 +63,7 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
   const { status } = run
   const tripPath = proposalTripPath(proposal)
   const [tripLink] = openableLinks([{ label: t('assistant.proposal.open'), to: tripPath }], (to) => canOpenRoute(to, (permission) => can(role, permission)))
-  const { done, total, failed } = resultsOf(proposal, run)
+  const { done, total, failed, unsent } = resultsOf(proposal, run)
 
   return (
     <div role="group" aria-labelledby={titleId} className="flex flex-col rounded-md border border-line-soft bg-bg p-3">
@@ -96,12 +100,15 @@ export function ProposalCard({ entryId, proposal, run, onNavigate, onLeave, onAc
         {status === 'done' ? (
           <div className="mt-2 flex flex-col gap-1">
             <p className="m-0 font-medium">{t('assistant.proposal.done', { count: total, done, total, trip: proposal.tripCode })}</p>
-            {failed.length === 0 ? null : (
+            {failed.length === 0 && unsent.length === 0 ? null : (
               <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
                 {failed.map(({ item, error }) => (
                   <li key={item.requirementId}>
-                    {t('assistant.proposal.lineFailed', { customer: item.customerName === '' ? '—' : item.customerName, message: dataErrorMessage(error, t) })}
+                    {t('assistant.proposal.lineFailed', { customer: customerOf(item), message: dataErrorMessage(error, t) })}
                   </li>
+                ))}
+                {unsent.map((item) => (
+                  <li key={item.requirementId}>{t('assistant.proposal.lineUnsent', { customer: customerOf(item) })}</li>
                 ))}
               </ul>
             )}

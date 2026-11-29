@@ -88,7 +88,7 @@ test('a new card is open and has no result yet', () => {
   expect(NEW_RUN).toStrictEqual({ status: 'open', results: {} })
 })
 
-test('resultsOf counts the lines that went in and keeps the failed ones in the order of the card', () => {
+test('resultsOf counts the lines that went in, keeps the failed ones and the ones never sent, in the order of the card', () => {
   const error = new Error('x')
   const proposal = proposalOf(dto({ items: [item, { ...item, requirementId: 32 }, { ...item, requirementId: 33 }] }))
   if (proposal === null) throw new Error('proposal expected')
@@ -96,5 +96,12 @@ test('resultsOf counts the lines that went in and keeps the failed ones in the o
     done: 1,
     total: 3,
     failed: [{ item: proposal.items[2], error }],
+    unsent: [proposal.items[1]],
   })
+})
+
+test('resultsOf has nothing unsent when every line was tried, whether it went in or not', () => {
+  const proposal = proposalOf(dto({ items: [item, { ...item, requirementId: 32 }] }))
+  if (proposal === null) throw new Error('proposal expected')
+  expect(resultsOf(proposal, { status: 'done', results: { 31: { ok: true }, 32: { ok: false, error: new Error('x') } } }).unsent).toStrictEqual([])
 })

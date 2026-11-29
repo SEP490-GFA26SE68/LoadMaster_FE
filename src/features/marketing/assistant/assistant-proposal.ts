@@ -87,16 +87,21 @@ export function deadlineIso(deadline: string | null): string | null {
   }
 }
 
-/** Đã đưa vào được mấy yêu cầu trên tổng số, và những yêu cầu lỗi (theo thứ tự trên thẻ) kèm lỗi của từng yêu cầu. */
+/**
+ * Đã đưa vào được mấy yêu cầu trên tổng số; những yêu cầu lỗi (theo thứ tự trên thẻ) kèm lỗi của từng yêu cầu; và những yêu cầu **chưa gửi** —
+ * chưa có kết quả nào, vì việc chạy bị dừng giữa chừng (đăng xuất, đổi người) trước khi tới lượt chúng. Thẻ xong bình thường thì `unsent` rỗng.
+ */
 export function resultsOf(proposal: AssistantProposal, run: ProposalRun): {
   readonly done: number
   readonly total: number
   readonly failed: readonly { readonly item: ProposalItem; readonly error: unknown }[]
+  readonly unsent: readonly ProposalItem[]
 } {
   const failed = proposal.items.flatMap((item) => {
     const result = run.results[item.requirementId]
     return result !== undefined && !result.ok ? [{ item, error: result.error }] : []
   })
   const done = proposal.items.filter((item) => run.results[item.requirementId]?.ok === true).length
-  return { done, total: proposal.items.length, failed }
+  const unsent = proposal.items.filter((item) => run.results[item.requirementId] === undefined)
+  return { done, total: proposal.items.length, failed, unsent }
 }

@@ -74,8 +74,13 @@ let conversations: Partial<Record<AssistantSurface, string>> = {}
 let guest: string | null = null
 /** Ai đang trò chuyện (`<bề mặt>:<mã người dùng>`): đổi người hay đổi bề mặt thì cuộc trò chuyện cũ không theo sang. */
 let owner: string | null = null
-/** Các nút mở trợ lý đang dựng (`bind`, gỡ khi nút bị gỡ). Hết nút nào là người dùng đã rời ứng dụng (đăng xuất, bị khoá) — việc đang chạy dở dừng lại. */
-const attached = new Set<object>()
+/**
+ * Mã người đang đăng nhập như `AssistantSignedIn` (layout đứng trên mọi màn đã đăng nhập) báo; `null` là chưa ai báo hay đã đăng xuất. Không phải
+ * một phần của state vẽ ra: không ai vẽ theo nó, chỉ vòng gửi của thẻ đề xuất hỏi.
+ */
+let signedIn: string | null = null
+/** Thẻ đang chạy (mã mục) → người đã bấm Xác nhận lúc đó (`signedIn` lúc bấm). Mất mục là việc chạy đã bị dừng: đăng xuất, đổi người, hay xong. */
+const startedBy = new Map<number, string | null>()
 const listeners = new Set<() => void>()
 
 function update(patch: Partial<AssistantSession>) {
@@ -136,29 +141,34 @@ export const assistantSession = {
     conversations = { ...conversations, [surface]: id }
   },
   guestKey,
-  /**
-   * Gắn cuộc trò chuyện với người đang xem; người khác (đăng xuất rồi đăng nhập, từ trang công khai vào ứng dụng) thì xoá và đóng khung. Trả
-   * hàm gỡ: gọi khi nút mở trợ lý bị gỡ (`proposalRunning` cần biết còn nút nào không).
-   */
-  bind(next: string): () => void {
+  /** Gắn cuộc trò chuyện với người đang xem; người khác (đăng xuất rồi đăng nhập, từ trang công khai vào ứng dụng) thì xoá và đóng khung. */
+  bind(next: string) {
     if (owner !== null && owner !== next) {
       generation += 1
       conversations = {}
+      startedBy.clear()
       update({ entries: [], pending: false, open: false })
     }
     owner = next
-    const token = {}
-    attached.add(token)
-    return () => {
-      attached.delete(token)
-    }
   },
   /**
+   * Ai đang đăng nhập — `AssistantSignedIn` báo mỗi khi mã đổi, trong **layout effect** (cùng lượt commit với lúc `AuthProvider` đổi người, trước
+   * mọi lời gọi tiếp theo của vòng gửi). Người khác (kể cả `null`: đăng xuất) với người đã bấm Xác nhận thì việc chạy của thẻ đó dừng **hẳn**:
+   * cùng người đăng nhập lại cũng không chạy tiếp.
+   */
+  setSignedIn(next: string | null) {
+    signedIn = next
+    for (const [entry, by] of startedBy) if (by !== next) startedBy.delete(entry)
+  },
+  /** Người đang đăng nhập như đã báo (`null`: chưa ai báo hay đã đăng xuất). */
+  signedIn: (): string | null => signedIn,
+  /**
    * Thẻ đề xuất: người dùng bấm Xác nhận. `true` chỉ khi thẻ còn `open` — và trạng thái đổi sang `running` ngay lúc này, trước lời gọi đầu
-   * tiên, nên bấm đúp (hay hai thẻ cùng một mục) không gửi hai lần.
+   * tiên, nên bấm đúp (hay hai thẻ cùng một mục) không gửi hai lần. Nhớ người đang đăng nhập lúc bấm (`proposalRunning`).
    */
   startProposal(id: number): boolean {
     if (cardOf(id)?.run.status !== 'open') return false
+    startedBy.set(id, signedIn)
     setRun(id, { status: 'running', results: {} })
     return true
   },
@@ -170,6 +180,7 @@ export const assistantSession = {
   },
   /** Xong (kể cả có yêu cầu lỗi hay bị dừng giữa chừng). Gọi nhiều lần cũng được; mục đã mất thì bỏ. */
   endProposal(id: number) {
+    startedBy.delete(id)
     const card = cardOf(id)
     if (card?.run.status === 'running') setRun(id, { ...card.run, status: 'done' })
   },
@@ -179,15 +190,18 @@ export const assistantSession = {
   },
   /**
    * Vòng gửi của thẻ có được gửi tiếp không: mục của thẻ còn đó và vẫn `running` (mã mục không bao giờ dùng lại, nên "Bắt đầu lại" hay đổi người
-   * — xoá mục — là hết), và còn nút mở trợ lý (chưa đăng xuất). Hỏi trước **mỗi** lời gọi.
+   * — xoá mục — là hết), và người bấm Xác nhận vẫn là người đang đăng nhập (`setSignedIn`). Không phụ thuộc nút mở trợ lý nào đang dựng: đi
+   * giữa khung ứng dụng và màn toàn màn hình làm mọi nút biến mất một lúc mà người dùng vẫn đăng nhập. Nơi không ai báo người đăng nhập (trang
+   * công khai, cây không có `AssistantSignedIn`) thì người lúc bấm là `null` và vẫn khớp `null` — việc chạy không bị cắt. Hỏi trước **mỗi** lời gọi.
    */
   proposalRunning(id: number): boolean {
-    return attached.size > 0 && cardOf(id)?.run.status === 'running'
+    return startedBy.has(id) && cardOf(id)?.run.status === 'running'
   },
   /** "Bắt đầu lại": xoá cuộc trò chuyện (và hội thoại ở máy chủ), khung vẫn mở. */
   restart() {
     generation += 1
     conversations = {}
+    startedBy.clear()
     update({ entries: [], pending: false })
   },
   /** Về trạng thái đầu (test). */
@@ -198,7 +212,8 @@ export const assistantSession = {
     conversations = {}
     guest = null
     owner = null
-    attached.clear()
+    signedIn = null
+    startedBy.clear()
     for (const listener of listeners) listener()
   },
 }

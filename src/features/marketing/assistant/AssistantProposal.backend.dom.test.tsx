@@ -10,6 +10,7 @@ import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import type { Role } from '@/types/user'
 import { AppAssistant } from './AppAssistant'
 import { assistantSession } from './assistant-session'
+import { AssistantSignedIn } from './AssistantSignedIn'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['assistant']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -42,7 +43,7 @@ window.matchMedia ??= (query: string) => ({
 
 /**
  * Đổi người đăng nhập (hay đăng xuất) giữa chừng: `auth` là đối tượng giả, nên cần báo cho cây vẽ lại — phần tử của route đứng yên nên
- * `AuthProbe` đăng ký một kho nhỏ và vẽ lại `AppAssistant` mỗi lần đổi.
+ * mỗi phần của cây (`useAuthVersion`) đăng ký một kho nhỏ và vẽ lại mỗi lần đổi.
  */
 let authVersion = 0
 const authListeners = new Set<() => void>()
@@ -51,9 +52,23 @@ function signInAs(next: MockUser | null) {
   authVersion += 1
   act(() => authListeners.forEach((listener) => listener()))
 }
-function AuthProbe() {
+function useAuthVersion() {
   useSyncExternalStore((listener) => { authListeners.add(listener); return () => authListeners.delete(listener) }, () => authVersion)
+}
+
+/** Như `App.tsx`: một layout đứng trên mọi màn đã đăng nhập báo cho phiên trợ lý biết ai đang đăng nhập (`AssistantSignedIn`). */
+function SignedInLayout() {
+  useAuthVersion()
+  return <AssistantSignedIn />
+}
+/** Màn có khung ứng dụng: nút "Trợ lý AI" trên thanh điều hướng. */
+function Shell() {
+  useAuthVersion()
   return <AppAssistant />
+}
+/** Màn toàn màn hình (kho, tài xế, Planner): không có nút trợ lý cho tới khi chunk của nó tải xong — ở đây là không bao giờ. */
+function FullScreen() {
+  return <p>Màn toàn màn hình</p>
 }
 
 const person = (id: string, role: Role): MockUser => ({ id, fullName: 'Nguyễn Văn An', email: `${id.toLowerCase()}@longbinh.vn`, role, status: 'active' })
@@ -140,7 +155,10 @@ async function askForCard({ role = 'dispatcher', at = '/chuyen', lines = 2, back
     return respond(...args)
   })
   auth.user = person('US-0002', role)
-  const router = createMemoryRouter([{ path: '*', element: <AuthProbe /> }], { initialEntries: [at] })
+  const router = createMemoryRouter(
+    [{ element: <SignedInLayout />, children: [{ path: '/kho', element: <FullScreen /> }, { path: '*', element: <Shell /> }] }],
+    { initialEntries: [at] },
+  )
   // Hai truy vấn có sẵn trong cache (không ai đang xem): mỗi yêu cầu vào chuyến làm chúng hết hạn, như màn chuyến và danh sách yêu cầu giao
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['requirements', 'list'], [])
@@ -392,6 +410,55 @@ test('signing out while it runs: nothing more is sent, and the card is not left 
   expect(sent).toStrictEqual(['31'])
   expect(entry().run.status).toBe('done')
   expect(entry().run.results).toStrictEqual({ 31: { ok: true } })
+})
+
+test('going to a full-screen screen with no assistant button while it runs: every requirement still goes in once, and all the results are there when the button is back', async () => {
+  const { user, card, router, sent, release } = await askForCard({ hold: true })
+  await user.click(card().getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  await act(() => router.navigate('/kho'))
+  expect(screen.queryByRole('button', { name: 'Trợ lý AI' })).not.toBeInTheDocument()
+  release('31')
+  await waitFor(() => expect(sent).toStrictEqual(['31', '32']), ANSWER)
+  release('32')
+  await waitFor(() => expect(entry().run.status).toBe('done'), ANSWER)
+  await quiet()
+  expect(sent).toStrictEqual(['31', '32'])
+  expect(entry().run.results).toStrictEqual({ 31: { ok: true }, 32: { ok: true } })
+  // Không còn khung chat để Lumo mở chuyến thay: màn vẫn ở chỗ người dùng đứng
+  expect(pathOf(router)).toBe('/kho')
+
+  await act(() => router.navigate('/chuyen'))
+  expect(await screen.findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+})
+
+test('a run that was cut short says which lines were not sent, and the same person coming back does not restart it', async () => {
+  const { user, sent, release } = await askForCard({ hold: true })
+  await user.click(within(screen.getByRole('group', { name: /^Đưa 2 yêu cầu/ })).getByRole('button', CONFIRM))
+  await waitFor(() => expect(sent).toStrictEqual(['31']), ANSWER)
+
+  signInAs(null)
+  release('31', '32')
+  await quiet()
+  signInAs(person('US-0002', 'dispatcher'))
+
+  const stopped = within(await screen.findByRole('group', { name: /^Đưa 2 yêu cầu/ }, ANSWER))
+  expect(stopped.getByRole('status')).toHaveTextContent(`Đã đưa 1/2 yêu cầu vào chuyến ${TRIP}.`)
+  expect(stopped.getByText('Siêu thị Bách Hóa: chưa gửi.')).toBeInTheDocument()
+  expect(stopped.queryByText(/Công ty An Phát/)).not.toBeInTheDocument()
+  await quiet()
+  expect(sent).toStrictEqual(['31'])
+})
+
+test('a run where every line was tried never says "chưa gửi"', async () => {
+  const { user, card } = await askForCard({ refused: { 32: 409 } })
+
+  await user.click(card().getByRole('button', CONFIRM))
+
+  expect(await card().findByText(`Đã đưa 1/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
+  expect(card().getByText(`Siêu thị Bách Hóa: ${CONFLICT}`)).toBeInTheDocument()
+  expect(card().queryByText(/chưa gửi/)).not.toBeInTheDocument()
 })
 
 test('the user went to another screen while it runs: every requirement still goes in, but Lumo does not pull them back', async () => {

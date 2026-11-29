@@ -27,16 +27,14 @@ function card() {
   return entry
 }
 
-let detach: () => void
-
 beforeEach(() => {
   assistantSession.reset()
-  detach = assistantSession.bind('app:US-1')
+  assistantSession.bind('app:US-1')
+  assistantSession.setSignedIn('US-1')
   assistantSession.append(aiEntry())
 })
 
 afterEach(() => {
-  detach()
   assistantSession.reset()
 })
 
@@ -95,7 +93,7 @@ test('a result for an entry that is gone is dropped without a sound and without 
   expect(assistantSession.get().entries).toStrictEqual([])
 })
 
-test('a run keeps going only while it is the same conversation: not restarted, not another person, not signed out', () => {
+test('a run keeps going only while the person who pressed Xác nhận is signed in, whatever launchers are on the page', () => {
   const { id } = card()
   assistantSession.startProposal(id)
   expect(assistantSession.proposalRunning(id)).toBe(true)
@@ -103,15 +101,51 @@ test('a run keeps going only while it is the same conversation: not restarted, n
   // mục không có hay chưa bắt đầu thì không "đang chạy"
   expect(assistantSession.proposalRunning(999)).toBe(false)
 
-  // đăng xuất hay bỏ ứng dụng: không còn nút trợ lý nào gắn với phiên
-  detach()
-  expect(assistantSession.proposalRunning(id)).toBe(false)
-  detach = assistantSession.bind('app:US-1')
+  // không nút mở trợ lý nào trên màn (chuyển sang màn toàn màn hình, chunk của Planner chưa tải): người vẫn đăng nhập thì chạy tiếp
+  assistantSession.bind('app:US-1')
   expect(assistantSession.proposalRunning(id)).toBe(true)
+})
 
-  // người khác đăng nhập: cuộc trò chuyện cũ mất
-  detach()
-  detach = assistantSession.bind('app:US-2')
+test('signing out stops the run, and the same person coming back does not wake it up again', () => {
+  const { id } = card()
+  assistantSession.startProposal(id)
+
+  assistantSession.setSignedIn(null)
+  expect(assistantSession.proposalRunning(id)).toBe(false)
+
+  assistantSession.setSignedIn('US-1')
+  expect(assistantSession.proposalRunning(id)).toBe(false)
+  // chưa kết thúc: vòng gửi còn đang chờ lời gọi cuối rồi mới đánh dấu xong
+  expect(card().run.status).toBe('running')
+})
+
+test('another person signing in stops the run even when nothing else changed (no launcher, no bind)', () => {
+  const { id } = card()
+  assistantSession.startProposal(id)
+
+  assistantSession.setSignedIn('US-2')
+
+  expect(assistantSession.proposalRunning(id)).toBe(false)
+})
+
+test('who is signed in is remembered as the layout told it', () => {
+  expect(assistantSession.signedIn()).toBe('US-1')
+  assistantSession.setSignedIn(null)
+  expect(assistantSession.signedIn()).toBe(null)
+  assistantSession.reset()
+  expect(assistantSession.signedIn()).toBe(null)
+})
+
+test('where nobody tells who is signed in (public pages, a tree without the layout) a run is not cut short', () => {
+  assistantSession.reset()
+  assistantSession.bind('app:US-1')
+  assistantSession.append(aiEntry())
+  const { id } = card()
+
+  assistantSession.startProposal(id)
+
+  expect(assistantSession.proposalRunning(id)).toBe(true)
+  assistantSession.setSignedIn('US-1')
   expect(assistantSession.proposalRunning(id)).toBe(false)
 })
 
