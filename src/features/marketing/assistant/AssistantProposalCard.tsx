@@ -46,7 +46,7 @@ function Line({ item }: { item: ProposalItem }) {
  * được bấm sau khi chuyến đã Đã lập kế hoạch). **Chưa bấm thì chưa gửi gì**: hai nút "Xác nhận
  * đưa vào chuyến" (chỉ khi người dùng được sửa chuyến — quyền `trips.edit` như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có
  * "Bỏ qua") và "Bỏ qua". Bấm thì nút biến mất, focus chuyển vào vùng trò chuyện (`onAct`, như các nút gợi ý của `AssistantLog`) để Esc vẫn đóng khung
- * — trừ khi Planner đang có bản chỉnh chưa duyệt: khi đó không gửi gì, nút ở lại, vùng `status` nói lý do (`editsPending`);
+ * — trừ khi Planner đang Chỉnh sửa hay có bản chỉnh chưa duyệt: khi đó không gửi gì, nút ở lại, vùng `status` nói lý do (`editsBlocked`) và nói lại ở mỗi lần bấm;
  * kết quả hiện ở vùng `status`: đang gửi, hay "Đã đưa 2/3 yêu cầu vào chuyến …" kèm lỗi của từng yêu cầu không vào được và, nếu việc chạy bị dừng
  * giữa chừng (đăng xuất, đổi người), từng yêu cầu "chưa gửi" — không có nút chạy tiếp —, hay "Đã bỏ qua". Xong
  * mà màn chưa tự mở chuyến thì có nút "Mở chuyến" — liên kết qua cùng bước kiểm vai trò và route như mọi liên kết của câu trả lời; ở đúng màn
@@ -70,7 +70,7 @@ export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, o
   const titleId = useId()
   const role = useAuthSafe()?.user?.role
   const { pathname } = useLocation()
-  const { confirm, dismiss, editsPending } = useConfirmProposal(entryId, proposal, onLeave)
+  const { confirm, dismiss, editsBlocked } = useConfirmProposal(entryId, proposal, onLeave)
   const { status } = run
   // Giờ soạn chỉ có ích khi thẻ còn chờ bấm hay đang chạy; mốc hỏng thì không nói (`format.time` ném lỗi với ngày sai)
   const showPrepared = (status === 'open' || status === 'running') && !Number.isNaN(Date.parse(preparedAt))
@@ -119,7 +119,8 @@ export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, o
       {/* Luôn có mặt (rỗng khi chưa bấm) để trình đọc màn hình đọc lên khi chữ vào */}
       <div role="status">
         {status === 'running' ? <p className="m-0 mt-2 font-medium">{t('assistant.proposal.running')}</p> : null}
-        {status === 'open' && editsPending ? <p className="m-0 mt-2 font-medium">{t('assistant.proposal.editsPending')}</p> : null}
+        {/* `key` đổi theo số lần bấm bị chặn: bấm lại khi vẫn bị chặn thì chữ y hệt, phải là phần tử mới thì vùng `status` mới đọc lại */}
+        {status === 'open' && editsBlocked > 0 ? <p key={editsBlocked} className="m-0 mt-2 font-medium">{t('assistant.proposal.editsPending')}</p> : null}
         {status === 'dismissed' ? <p className="m-0 mt-2">{t('assistant.proposal.dismissed')}</p> : null}
         {status === 'done' ? (
           <div className="mt-2 flex flex-col gap-1">

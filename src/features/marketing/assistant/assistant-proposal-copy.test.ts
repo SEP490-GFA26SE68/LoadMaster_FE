@@ -33,7 +33,10 @@ test('both warnings say what is lost: the optimized route, the load plan (outdat
 })
 
 test('the 3D view with edits, and the lines that failed or were not sent', () => {
-  expect(en('assistant.proposal.editsPending')).toBe('The 3D view has unapproved edits. Approve the edits or undo them all, then press again.')
+  // Đúng cho cả hai ca: đang ở chế độ Chỉnh sửa (chưa có bản chỉnh) hay đã bấm Xem mà bản chỉnh còn đó
+  expect(en('assistant.proposal.editsPending')).toBe(
+    'The 3D view is in Edit mode or has unapproved edits. Approve or undo the edits, press View, then press again.',
+  )
   expect(en('assistant.proposal.lineName', { customer: 'An Phat', destination: 'Binh Duong' })).toBe('An Phat (Binh Duong)')
   expect(en('assistant.proposal.lineUnsent', { customer: 'An Phat' })).toBe('An Phat: not sent.')
   expect(en('assistant.proposal.lineFailed', { customer: 'An Phat', message: 'Boom.' })).toBe('An Phat: Boom.')

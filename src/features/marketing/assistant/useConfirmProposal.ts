@@ -25,8 +25,9 @@ import { viewerEditing } from './viewer-bridge'
  * - **Vòng gửi sống trong closure và ghi kết quả vào phiên** (`assistantSession`), không vào state của thành phần: đóng khung chat giữa chừng (thẻ bị
  *   gỡ) rồi mở lại vẫn thấy thẻ đang chạy hay đã xong, không gửi lại, không mất kết quả (`mutateAsync` vẫn chạy tiếp và `QueryClient` giữ trong closure
  *   vẫn làm mới danh sách sau khi thành phần bị gỡ).
- * - **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt thì không gửi gì** (`viewerEditing`, đọc lúc bấm): thêm yêu cầu làm phương án của chuyến lỗi thời,
- *   bản chỉnh mất công. Thẻ giữ nguyên ở `open` (`editsPending` để thẻ nói lý do); hết bản chỉnh thì bấm lại gửi bình thường.
+ * - **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt thì không gửi gì** (`viewerEditing`, đọc lúc bấm — đang ở chế độ Chỉnh sửa là đủ, chưa cần có bản
+ *   chỉnh): thêm yêu cầu làm phương án của chuyến lỗi thời, bản chỉnh mất công. Thẻ giữ nguyên ở `open` (`editsBlocked` đếm số lần bấm bị chặn để thẻ nói lý do,
+ *   và đọc lại lý do ở mỗi lần bấm); hết bản chỉnh và về chế độ Xem thì bấm lại gửi bình thường.
  * - **Rời cuộc trò chuyện hay đổi người thì dừng**: trước mỗi lời gọi hỏi `proposalRunning` — "Bắt đầu lại", đổi người đăng nhập hay đăng xuất giữa
  *   chừng thì không gửi thêm lời gọi nào (người đăng nhập do `AssistantSignedIn` báo, không do nút mở trợ lý còn hay mất: đi giữa khung ứng dụng và
  *   màn toàn màn hình thì việc chạy vẫn tiếp tục); kết quả của mục đã mất bị bỏ im lặng, không lỗi chưa bắt. Yêu cầu chưa tới lượt thì thẻ ghi "chưa gửi".
@@ -37,19 +38,22 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
   /** `true` khi việc chạy vừa bắt đầu; `false` khi chưa gửi gì (Planner có bản chỉnh, hay thẻ không còn `open`). */
   readonly confirm: () => boolean
   readonly dismiss: () => void
-  /** Lần bấm gần nhất bị chặn vì Planner đang có bản chỉnh: thẻ nói lý do cho tới lần bấm sau. */
-  readonly editsPending: boolean
+  /**
+   * Số lần bấm đã bị chặn vì Planner đang Chỉnh sửa hay còn bản chỉnh chưa duyệt (0: chưa lần nào). Thẻ nói lý do khi nó > 0, và dùng nó làm `key` của
+   * dòng lý do: bấm lần nữa khi vẫn bị chặn thì chữ y hệt, nên phải là một phần tử mới để vùng `status` đọc lại.
+   */
+  readonly editsBlocked: number
 } {
   const t = useT()
   const client = useQueryClient()
   const { mutateAsync } = useAssignBackendRequirementMutation(proposal.tripId, { refresh: false })
   const openPage = useOpenAssistantPage(onNavigate)
   const { pathname } = useLocation()
-  const [editsPending, setEditsPending] = useState(false)
+  const [editsBlocked, setEditsBlocked] = useState(0)
 
   function confirm(): boolean {
     if (viewerEditing()) {
-      setEditsPending(true)
+      setEditsBlocked((count) => count + 1)
       return false
     }
     if (!assistantSession.startProposal(entryId)) return false
@@ -85,5 +89,5 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
     if (open) openPage({ label: t('assistant.proposal.open'), to: proposalTripPath(proposal) }, askedAt, (here) => proposalOnTripScreen(proposal, here))
   }
 
-  return { confirm, dismiss: () => assistantSession.dismissProposal(entryId), editsPending }
+  return { confirm, dismiss: () => assistantSession.dismissProposal(entryId), editsBlocked }
 }

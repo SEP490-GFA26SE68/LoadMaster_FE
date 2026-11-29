@@ -113,7 +113,8 @@ const CONFIRM = { name: 'Xác nhận đưa vào chuyến' }
 const TRANSITION = 'Yêu cầu giao không chuyển được sang trạng thái này.'
 const PLANNED_WARNING = 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.'
 const MAY_DROP_WARNING = 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.'
-const EDITS_PENDING = 'Khung 3D đang có bản chỉnh chưa duyệt. Duyệt bản chỉnh hoặc hoàn tác hết rồi bấm lại.'
+/** Đúng cho cả hai ca bị chặn: đang ở chế độ Chỉnh sửa (có thể chưa có bản chỉnh nào) hay đã bấm Xem mà bản chỉnh còn đó. */
+const EDITS_PENDING = 'Khung 3D đang ở chế độ Chỉnh sửa hoặc có bản chỉnh chưa duyệt. Duyệt hoặc hoàn tác bản chỉnh, bấm Xem, rồi bấm lại.'
 
 /** Planner bản máy chủ đang mở (đăng ký với cầu nối của trợ lý), có hay không bản chỉnh chưa duyệt. */
 const planner = (state: { mode?: 'view' | 'edit'; hasEdits?: boolean }): ViewerHandle => ({
@@ -414,6 +415,26 @@ test.each([
   expect(await card().findByText(`Đã đưa 2/2 yêu cầu vào chuyến ${TRIP}.`, {}, ANSWER)).toBeInTheDocument()
   expect(sent).toStrictEqual(['31', '32'])
   expect(card().queryByText(EDITS_PENDING)).not.toBeInTheDocument()
+})
+
+/**
+ * Bấm lần hai khi khung 3D vẫn chặn: chữ y hệt lần đầu nên vùng `status` sẽ không đọc lại nếu phần tử chỉ giữ nguyên. Mỗi lần bị chặn là một phần tử mới
+ * (`key` đổi theo số lần bấm), để trình đọc màn hình đọc lại lý do — người dùng bấm lần hai chính vì chưa biết vì sao không có gì xảy ra.
+ */
+test('pressing again while the 3D view still blocks it puts the reason in the status region again, as a new element', async () => {
+  const { user, card, sent } = await askForCard()
+  registerViewer(planner({ mode: 'edit' }))
+
+  await user.click(card().getByRole('button', CONFIRM))
+  const first = card().getByText(EDITS_PENDING)
+  await user.click(card().getByRole('button', CONFIRM))
+  const second = card().getByText(EDITS_PENDING)
+
+  expect(first).not.toBe(second)
+  expect(first).not.toBeInTheDocument()
+  expect(card().getAllByText(EDITS_PENDING)).toHaveLength(1)
+  expect(card().getByRole('status')).toContainElement(second)
+  expect(sent).toStrictEqual([])
 })
 
 test('a Planner that is open without edits does not hold the card back', async () => {
