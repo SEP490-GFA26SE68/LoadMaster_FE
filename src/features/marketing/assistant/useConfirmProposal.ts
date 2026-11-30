@@ -3,10 +3,9 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { refreshAfterAssign, useAssignBackendRequirementMutation } from '@/features/trips/useBackendTripQuery'
 import { useT } from '@/lib/i18n'
-import { reportOutcome } from './assistant-api'
-import type { CardOutcomeDto } from './assistant-dto'
-import { DISMISSED_OUTCOME, outcomeOf, proposalOnTripScreen, proposalTripPath, stopsRun, type AssistantProposal, type ProposalResult } from './assistant-proposal'
+import { outcomeOf, proposalOnTripScreen, proposalTripPath, stopsRun, type AssistantProposal, type ProposalResult } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
+import { cardReporter } from './cards/card-report'
 import { useOpenAssistantPage } from './useOpenAssistantPage'
 import { viewerEditing } from './viewer-bridge'
 
@@ -62,16 +61,8 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
   const { pathname } = useLocation()
   const [editsBlocked, setEditsBlocked] = useState(0)
 
-  /**
-   * Báo kết cục của thẻ này tới hội thoại của thẻ (`conversationId`: cái ghi trên mục của thẻ, `cardConversationId`) **chỉ khi người đang đăng nhập vẫn là `sender`** — người
-   * đã bấm, đọc lúc bấm (`signedIn`). `reportOutcome` hỏi lại điều đó trước **mỗi** lần gửi, kể cả lần thử lại sau khi mất mạng: token lấy lúc gửi, nên người đã đăng xuất hay
-   * người khác đã vào thì lời báo không được đi (không token, hay token của người khác). `true` khi máy chủ nhận; `false` khi không báo được — thẻ không có mã (máy chủ cũ),
-   * không có hội thoại, không còn là người gửi, hay máy chủ không nhận. Không bao giờ ném, nên nơi gọi chỉ cần `void` — hay `await` khi bước sau của chuỗi cần biết.
-   */
-  function report(conversationId: string | null, outcome: CardOutcomeDto, sender: string | null): Promise<boolean> {
-    if (proposal.id === null || conversationId === null) return Promise.resolve(false)
-    return reportOutcome(conversationId, proposal.id, outcome, () => assistantSession.signedIn() === sender)
-  }
+  // Báo kết cục (chỉ khi người đang đăng nhập vẫn là người đã bấm) và Bỏ qua: chỗ chung với thẻ một việc, `cards/card-report.ts`
+  const { report, dismiss } = cardReporter(entryId, proposal.id)
 
   function confirm(): boolean {
     if (viewerEditing()) {
@@ -81,10 +72,6 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
     if (!assistantSession.startProposal(entryId)) return false
     void run(pathname, assistantSession.cardConversationId(entryId), assistantSession.signedIn())
     return true
-  }
-
-  function dismiss() {
-    if (assistantSession.dismissProposal(entryId)) void report(assistantSession.cardConversationId(entryId), DISMISSED_OUTCOME, assistantSession.signedIn())
   }
 
   async function run(askedAt: string, conversationId: string | null, sender: string | null) {

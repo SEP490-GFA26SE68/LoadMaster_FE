@@ -1,15 +1,11 @@
-import { ArrowRight, TriangleAlert } from 'lucide-react'
-import { useId } from 'react'
-import { Link, useLocation } from 'react-router'
-import { canOpenRoute } from '@/app/route-access'
-import { Button } from '@/components/ui/Button'
+import { TriangleAlert } from 'lucide-react'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { can } from '@/features/auth/permissions'
 import { dataErrorMessage, useFormat, useT, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { openableLinks } from './assistant-links'
-import { deadlineIso, notWaiting, proposalOnTripScreen, proposalTripPath, resultsOf, type AssistantProposal, type ProposalItem, type ProposalRun } from './assistant-proposal'
-import { ACTION, CHAT_TOUCH } from './AssistantChips'
+import { deadlineIso, notWaiting, resultsOf, type AssistantProposal, type ProposalItem, type ProposalRun } from './assistant-proposal'
+import { CHAT_TOUCH } from './AssistantChips'
+import { CardButtons, CardFrame, CardStatus, CardTripLink } from './cards/CardFrame'
 import { useConfirmProposal } from './useConfirmProposal'
 
 /** Tên khách của một dòng; thiếu thì dấu gạch như hộp "Đưa yêu cầu vào chuyến". */
@@ -72,29 +68,13 @@ export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, o
   onAct?: () => void
 }) {
   const t = useT()
-  const format = useFormat()
-  const titleId = useId()
   const role = useAuthSafe()?.user?.role
-  const { pathname } = useLocation()
   const { confirm, dismiss, editsBlocked } = useConfirmProposal(entryId, proposal, onLeave)
   const { status } = run
-  // Giờ soạn chỉ có ích khi thẻ còn chờ bấm hay đang chạy; mốc hỏng thì không nói (`format.time` ném lỗi với ngày sai)
-  const showPrepared = (status === 'open' || status === 'running') && !Number.isNaN(Date.parse(preparedAt))
-  const tripPath = proposalTripPath(proposal)
-  const [tripLink] = openableLinks([{ label: t('assistant.proposal.open'), to: tripPath }], (to) => canOpenRoute(to, (permission) => can(role, permission)))
   const { done, total, failed, unsent } = resultsOf(proposal, run)
 
   return (
-    <div role="group" aria-labelledby={titleId} className="flex flex-col rounded-md border border-line-soft bg-bg p-3">
-      <p id={titleId} className="m-0 font-semibold text-ink-strong">
-        {t('assistant.proposal.title', { count: total, trip: proposal.tripCode })}
-      </p>
-      {proposal.tripName === '' && !showPrepared ? null : (
-        <p className={cn('m-0 flex flex-wrap gap-x-3 text-small text-ink-3 tabular-nums', CHAT_TOUCH)}>
-          {proposal.tripName === '' ? null : <span className="break-words">{proposal.tripName}</span>}
-          {showPrepared ? <span>{t('assistant.proposal.preparedAt', { time: format.time(preparedAt) })}</span> : null}
-        </p>
-      )}
+    <CardFrame title={t('assistant.proposal.title', { count: total, trip: proposal.tripCode })} tripName={proposal.tripName} preparedAt={preparedAt} status={status}>
       {status === 'open' || status === 'running' ? (
         proposal.backToDraft ? (
           <p className={cn('m-0 mt-2 flex items-start gap-2 text-small text-ink-1', CHAT_TOUCH)}>
@@ -111,23 +91,11 @@ export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, o
         </ul>
       ) : null}
       {status === 'open' ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {can(role, 'trips.edit') ? (
-            <Button type="button" size="sm" className={ACTION} onClick={() => { if (confirm()) onAct?.() }}>
-              {t('assistant.proposal.confirm')}
-            </Button>
-          ) : null}
-          <Button type="button" variant="ghost" size="sm" className={ACTION} onClick={() => { dismiss(); onAct?.() }}>
-            {t('assistant.proposal.dismiss')}
-          </Button>
-        </div>
+        <CardButtons confirmLabel={t('assistant.proposal.confirm')} canConfirm={can(role, 'trips.edit')} onConfirm={confirm} onDismiss={dismiss} onAct={onAct} />
       ) : null}
-      {/* Luôn có mặt (rỗng khi chưa bấm) để trình đọc màn hình đọc lên khi chữ vào */}
-      <div role="status">
-        {status === 'running' ? <p className="m-0 mt-2 font-medium">{t('assistant.proposal.running')}</p> : null}
+      <CardStatus status={status} running={t('assistant.proposal.running')}>
         {/* `key` đổi theo số lần bấm bị chặn: bấm lại khi vẫn bị chặn thì chữ y hệt, nên mỗi lần bấm là một phần tử mới để vùng `status` có thay đổi cho trình đọc màn hình (chưa thử với trình đọc thật) */}
         {status === 'open' && editsBlocked > 0 ? <p key={editsBlocked} className="m-0 mt-2 font-medium">{t('assistant.proposal.editsPending')}</p> : null}
-        {status === 'dismissed' ? <p className="m-0 mt-2">{t('assistant.proposal.dismissed')}</p> : null}
         {status === 'done' ? (
           <div className="mt-2 flex flex-col gap-1">
             <p className="m-0 font-medium">{t('assistant.proposal.done', { count: total, done, total, trip: proposal.tripCode })}</p>
@@ -145,18 +113,8 @@ export function ProposalCard({ entryId, proposal, run, preparedAt, onNavigate, o
             )}
           </div>
         ) : null}
-      </div>
-      {status === 'done' && tripLink !== undefined && !proposalOnTripScreen(proposal, pathname) ? (
-        // Như nhóm liên kết của câu trả lời cũ: vùng `log` đã đọc dòng kết quả, không đọc lại nút
-        <div className="mt-2 flex" aria-live="off">
-          <Button asChild variant="secondary" size="sm" className={ACTION}>
-            <Link to={tripLink.to} onClick={onNavigate}>
-              {tripLink.label}
-              <ArrowRight aria-hidden />
-            </Link>
-          </Button>
-        </div>
-      ) : null}
-    </div>
+      </CardStatus>
+      <CardTripLink trip={proposal} status={status} onNavigate={onNavigate} />
+    </CardFrame>
   )
 }

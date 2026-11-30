@@ -1,11 +1,27 @@
 import { isApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 import type { ActionProposalDto, CardOutcomeDto } from './assistant-dto'
+import {
+  ACTION_CARD_TYPES,
+  CARD_TYPES,
+  CARD_WARNINGS,
+  DETAIL_CODES,
+  NEXT_STEPS_MAX,
+  REQUIRED_TARGET,
+  ROUTE_OBJECTIVES,
+  type ActionCard,
+  type ActionCardType,
+  type CardDetail,
+  type CardTarget,
+  type CardType,
+  type CardWarning,
+  type DetailCode,
+} from './cards/card-types'
 
 /**
  * Thẻ đề xuất của Lumo ("đưa N yêu cầu giao vào chuyến") theo kiểu của màn, và việc chạy thẻ (thuần). Máy chủ chỉ soạn thẻ, không ghi
  * gì; màn gọi API sẵn có của màn chuyến khi người dùng bấm Xác nhận (`useConfirmProposal`). Mã số trên đường truyền là số JSON, màn giữ chuỗi
- * như mọi mã của app.
+ * như mọi mã của app. Các thẻ một việc (tối ưu tuyến, duyệt tuyến, duyệt phương án, duyệt tài xế — `ActionCard`) đọc ở `actionCardOf`, việc chạy của chúng ở `cards/`.
  */
 export type ProposalItem = {
   readonly requirementId: string
@@ -27,6 +43,8 @@ export type AssistantProposal = {
   /** Chuyến đang Đã lập kế hoạch: thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp. */
   readonly backToDraft: boolean
   readonly items: readonly ProposalItem[]
+  /** Các bước máy chủ định dẫn tiếp sau thẻ này (chỉ loại thẻ app biết, tối đa `NEXT_STEPS_MAX`); máy chủ cũ không gửi thì rỗng. */
+  readonly nextSteps: readonly CardType[]
 }
 
 export type ProposalResult = { readonly ok: true } | { readonly ok: false; readonly error: unknown }
@@ -34,7 +52,7 @@ export type ProposalResult = { readonly ok: true } | { readonly ok: false; reado
 /**
  * Việc chạy của một thẻ, nằm trong mục của phiên (`assistantSession`) chứ không ở state của thành phần: đóng khung chat giữa chừng rồi mở lại
  * vẫn thấy thẻ đang chạy và kết quả đã có. `open` chưa ai bấm · `running` đang gửi từng yêu cầu · `done` xong (kể cả có yêu cầu lỗi, hay bị
- * dừng giữa chừng) · `dismissed` người dùng bỏ qua. `results` theo mã yêu cầu; yêu cầu chưa gửi thì chưa có mục.
+ * dừng giữa chừng) · `dismissed` người dùng bỏ qua. `results` theo mã yêu cầu; yêu cầu chưa gửi thì chưa có mục. Thẻ một việc ghi kết quả duy nhất của nó dưới khoá `ACTION_KEY`.
  */
 export type ProposalRun = {
   readonly status: 'open' | 'running' | 'done' | 'dismissed'
@@ -87,6 +105,108 @@ export function proposalOf(dto: ActionProposalDto | null | undefined): Assistant
     tripName: textOf(dto.tripName).trim(),
     backToDraft: dto.backToDraft === true,
     items: lines,
+    nextSteps: nextStepsOf(dto.nextSteps),
+  }
+}
+
+const isCardType = (value: unknown): value is CardType => typeof value === 'string' && (CARD_TYPES as readonly string[]).includes(value)
+const isActionCardType = (value: unknown): value is ActionCardType => typeof value === 'string' && (ACTION_CARD_TYPES as readonly string[]).includes(value)
+const isDetailCode = (value: unknown): value is DetailCode => typeof value === 'string' && (DETAIL_CODES as readonly string[]).includes(value)
+/** Số đếm không âm (credit): số nguyên an toàn. */
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+
+/** Các bước máy chủ định dẫn tiếp: chỉ tên loại thẻ app biết, bỏ tên lạ và tên lặp, tối đa `NEXT_STEPS_MAX`, giữ thứ tự. Không phải mảng thì rỗng. */
+function nextStepsOf(value: unknown): readonly CardType[] {
+  if (!Array.isArray(value)) return []
+  const steps: CardType[] = []
+  for (const step of value as unknown[]) {
+    if (steps.length === NEXT_STEPS_MAX) break
+    if (isCardType(step) && !steps.includes(step)) steps.push(step)
+  }
+  return steps
+}
+
+const WHOLE = /^\d{1,9}$/
+const DECIMAL = /^\d{1,9}(\.\d{1,4})?$/
+const isWhole = (value: string) => WHOLE.test(value)
+const isDecimal = (value: string) => DECIMAL.test(value)
+const isText = (value: string) => value !== ''
+
+/**
+ * Dạng hợp lệ của giá trị từng mã chi tiết, như máy chủ gửi: số nguyên, số thập phân (dấu chấm), chữ thường, phương án `A`…`Z`, mục tiêu tuyến đã biết, giờ xuất phát là `LocalDateTime`
+ * đọc được. Sai dạng thì cả dòng bị bỏ — màn không bao giờ in giá trị lạ.
+ */
+const DETAIL_FORMS: Readonly<Record<DetailCode, (value: string) => boolean>> = {
+  OPTION: (value) => /^[A-Z]$/.test(value),
+  OBJECTIVE: (value) => (ROUTE_OBJECTIVES as readonly string[]).includes(value),
+  DISTANCE_KM: isDecimal,
+  DURATION_MIN: isWhole,
+  LATE_STOPS: isWhole,
+  STOPS: isWhole,
+  PACKAGES: isWhole,
+  VEHICLE: isText,
+  VOLUME_PERCENT: isDecimal,
+  PLACED: isWhole,
+  UNPLACED: isWhole,
+  REHANDLING: isWhole,
+  DRIVER: isText,
+  DEPARTURE: (value) => deadlineIso(value) !== null,
+}
+
+/** Các dòng chi tiết của thẻ một việc, theo thứ tự máy chủ gửi: mã lạ, giá trị sai dạng và mã lặp (giữ dòng đầu) bị bỏ. */
+function detailsOf(value: unknown): readonly CardDetail[] {
+  if (!Array.isArray(value)) return []
+  const details: CardDetail[] = []
+  for (const line of value as unknown[]) {
+    if (typeof line !== 'object' || line === null) continue
+    const { code, value: text } = line as Record<string, unknown>
+    if (!isDetailCode(code) || typeof text !== 'string' || details.some((kept) => kept.code === code)) continue
+    const trimmed = text.trim()
+    if (DETAIL_FORMS[code](trimmed)) details.push({ code, value: trimmed })
+  }
+  return details
+}
+
+/** Mã số của thứ thẻ tác động tới: khoá nào là mã đúng dạng (`isId`) thì giữ, thành chuỗi; không khoá nào thì `null`. */
+function targetOf(value: unknown): CardTarget | null {
+  if (typeof value !== 'object' || value === null) return null
+  const { routePlanId, loadPlanId, claimId } = value as Record<string, unknown>
+  const target: CardTarget = {
+    ...(isId(routePlanId) ? { routePlanId: String(routePlanId) } : {}),
+    ...(isId(loadPlanId) ? { loadPlanId: String(loadPlanId) } : {}),
+    ...(isId(claimId) ? { claimId: String(claimId) } : {}),
+  }
+  return Object.keys(target).length === 0 ? null : target
+}
+
+const warningOf = (value: unknown): CardWarning | null => (typeof value === 'string' && (CARD_WARNINGS as readonly string[]).includes(value) ? (value as CardWarning) : null)
+
+/**
+ * `proposal` của máy chủ thành thẻ một việc của màn (`ActionCard`): `OPTIMIZE_ROUTE`, `APPROVE_ROUTE`, `RUN_OPTIMIZATION`, `APPROVE_PLAN`, `APPROVE_CLAIM`. Chặt như `proposalOf`: loại lạ, mã
+ * chuyến sai dạng, mã chuyến trống, hay thiếu mã số mà loại đó cần (`REQUIRED_TARGET`: tuyến, phương án xếp hàng, phiếu xin chuyến — thiếu hay sai dạng) thì **không có thẻ** (`null`). Phần còn
+ * lại lỏng: tên chuyến thiếu thành rỗng, dòng chi tiết lạ bị bỏ, cảnh báo lạ là không cảnh báo, số credit sai dạng là `null`, tên bước lạ bị bỏ. Loại nào có thẻ chạy được là việc của
+ * `hasCard` (`cards/card-executors.ts`), không phải của hàm này.
+ */
+export function actionCardOf(dto: ActionProposalDto | null | undefined): ActionCard | null {
+  if (dto === null || dto === undefined) return null
+  const { type, tripId, tripCode } = dto
+  if (!isActionCardType(type) || !isId(tripId) || typeof tripCode !== 'string' || tripCode.trim() === '') return null
+  const target = targetOf(dto.target)
+  const required = REQUIRED_TARGET[type]
+  if (required !== undefined && target?.[required] === undefined) return null
+  return {
+    id: cardIdOf(dto.id),
+    type,
+    tripId: String(tripId),
+    tripCode,
+    tripName: textOf(dto.tripName).trim(),
+    backToDraft: dto.backToDraft === true,
+    details: detailsOf(dto.details),
+    warning: warningOf(dto.warning),
+    target,
+    creditCost: isCount(dto.creditCost) ? dto.creditCost : null,
+    creditBalance: isCount(dto.creditBalance) ? dto.creditBalance : null,
+    nextSteps: nextStepsOf(dto.nextSteps),
   }
 }
 
@@ -151,7 +271,7 @@ const OUTCOME_MAX_FAILURES = 10
 const OUTCOME_MAX_OK = 50
 
 /** Mã của lỗi một yêu cầu, như máy chủ nhận: `ApiError.code` khi đúng dạng, còn lại (lỗi lạ, mã lạ) là `OTHER` — không bao giờ chữ tự do. */
-const failureCodeOf = (error: unknown): string => (isApiError(error) && OUTCOME_CODE.test(error.code) ? error.code : 'OTHER')
+export const failureCodeOf = (error: unknown): string => (isApiError(error) && OUTCOME_CODE.test(error.code) ? error.code : 'OTHER')
 
 /** Kết cục của thẻ bị bỏ qua. */
 export const DISMISSED_OUTCOME: CardOutcomeDto = Object.freeze({ status: 'DISMISSED', okCount: 0, failures: Object.freeze([]) })

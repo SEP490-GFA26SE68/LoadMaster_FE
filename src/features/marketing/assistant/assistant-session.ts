@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react'
 import type { AssistantHandoff, AssistantLink, AssistantSurface, ConversationLine, UiAction } from './assistant-api'
 import { sameChoice, type RatingChoice, type ReplyRating } from './assistant-feedback'
 import type { TopicId } from './assistant-kb'
-import type { AssistantProposal, ProposalResult, ProposalRun } from './assistant-proposal'
+import type { ProposalResult, ProposalRun } from './assistant-proposal'
+import type { AssistantCard } from './cards/card-types'
 import type { PanelPlacement } from './panel-position'
 import type { SmallTalkKind } from './assistant-route'
 
@@ -45,8 +46,8 @@ export type AssistantEntry =
       readonly uiActions: readonly UiAction[]
       /** Lúc câu trả lời về tới app (mốc ISO), ghi một lần khi nó vào cuộc trò chuyện: thẻ đề xuất nói "Soạn lúc …" theo đó. */
       readonly preparedAt: string
-      /** Thẻ đề xuất kèm câu trả lời (chỉ trong ứng dụng); `null` là không có thẻ. */
-      readonly proposal: AssistantProposal | null
+      /** Thẻ đề xuất kèm câu trả lời (chỉ trong ứng dụng): thẻ đưa yêu cầu vào chuyến hay thẻ một việc; `null` là không có thẻ. */
+      readonly proposal: AssistantCard | null
       /** Việc chạy của thẻ — ở đây, không ở state của thành phần, nên đóng mở khung chat không làm mất. */
       readonly run: ProposalRun
       /** Mã của chính câu trả lời ở máy chủ; `null` (máy chủ cũ không gửi) là không có nút đánh giá. */

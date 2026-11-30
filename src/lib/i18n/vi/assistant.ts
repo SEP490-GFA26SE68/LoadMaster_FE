@@ -232,6 +232,79 @@ export const assistant = {
     dismissed: 'Đã bỏ qua đề xuất này.',
   },
   /**
+   * Thẻ một việc của Lumo (`AssistantActionCard`, `cards/`): tối ưu tuyến, duyệt tuyến, duyệt phương án xếp hàng, duyệt tài xế (và, khi có, tối ưu xếp hàng). Máy chủ chỉ soạn thẻ, **không ghi gì**; việc ghi
+   * bắt đầu khi người dùng bấm Xác nhận (`useConfirmCard`). Nút Bỏ qua, dòng "Soạn lúc", lý do bị chặn khi Planner đang sửa, "Đã bỏ qua" và "Mở chuyến" dùng chung với thẻ đưa yêu cầu vào chuyến (`proposal`).
+   * Mọi mục theo loại thẻ (`title`, `confirm`, `running`, `done`, `steps`) có đủ các loại. `details` là nhãn các dòng chi tiết theo mã của máy chủ, `objectives` mục tiêu của phương án tuyến (giá trị lạ thì
+   * dòng không hiện), `warnings` điều cần biết trước khi bấm. `failed` là lý do bằng câu của `apiErrors`; `unknown` thay cho nó khi mất mạng hay hết giờ chờ — lời gọi có thể đã tới máy chủ.
+   */
+  card: {
+    title: {
+      OPTIMIZE_ROUTE: 'Tối ưu tuyến đường cho chuyến {trip}',
+      APPROVE_ROUTE: 'Duyệt tuyến cho chuyến {trip}',
+      RUN_OPTIMIZATION: 'Tối ưu xếp hàng cho chuyến {trip}',
+      APPROVE_PLAN: 'Duyệt phương án xếp hàng cho chuyến {trip}',
+      APPROVE_CLAIM: 'Duyệt tài xế nhận chuyến {trip}',
+    },
+    confirm: {
+      OPTIMIZE_ROUTE: 'Xác nhận tối ưu tuyến',
+      APPROVE_ROUTE: 'Xác nhận duyệt tuyến',
+      RUN_OPTIMIZATION: 'Xác nhận tối ưu xếp hàng',
+      APPROVE_PLAN: 'Xác nhận duyệt phương án',
+      APPROVE_CLAIM: 'Xác nhận duyệt tài xế',
+    },
+    running: {
+      OPTIMIZE_ROUTE: 'Đang tối ưu tuyến…',
+      APPROVE_ROUTE: 'Đang duyệt tuyến…',
+      RUN_OPTIMIZATION: 'Đang tối ưu xếp hàng…',
+      APPROVE_PLAN: 'Đang duyệt phương án…',
+      APPROVE_CLAIM: 'Đang duyệt tài xế…',
+    },
+    done: {
+      OPTIMIZE_ROUTE: 'Đã tối ưu tuyến cho chuyến {trip}.',
+      APPROVE_ROUTE: 'Đã duyệt tuyến cho chuyến {trip}.',
+      RUN_OPTIMIZATION: 'Đã tối ưu xếp hàng cho chuyến {trip}.',
+      APPROVE_PLAN: 'Đã duyệt phương án xếp hàng cho chuyến {trip}.',
+      APPROVE_CLAIM: 'Đã duyệt tài xế cho chuyến {trip}.',
+    },
+    failed: 'Chưa thực hiện được: {message}',
+    unknown: 'Mất kết nối hoặc máy chủ phản hồi quá lâu, nên app chưa biết lệnh đã được thực hiện hay chưa. Kiểm tra chuyến trước khi bấm lại.',
+    noPermission: 'Tài khoản của bạn không có quyền thực hiện việc này, nên thẻ chỉ để xem.',
+    nextSteps: 'Bước tiếp: {steps}.',
+    steps: {
+      ASSIGN_REQUIREMENTS: 'Đưa yêu cầu giao vào chuyến',
+      OPTIMIZE_ROUTE: 'Tối ưu tuyến',
+      APPROVE_ROUTE: 'Duyệt tuyến',
+      RUN_OPTIMIZATION: 'Tối ưu xếp hàng',
+      APPROVE_PLAN: 'Duyệt phương án xếp hàng',
+      APPROVE_CLAIM: 'Duyệt tài xế',
+    },
+    warnings: {
+      STALES_PLANS: 'Duyệt tuyến sẽ làm các phương án xếp hàng của chuyến thành lỗi thời: bạn phải tối ưu xếp hàng và duyệt lại.',
+      BACK_TO_DRAFT: 'Việc này sẽ đưa chuyến về Nháp.',
+      NO_UNDO: 'Duyệt xong không hoàn tác được.',
+      USES_CREDIT: 'Việc này dùng credit của công ty.',
+    },
+    credit: { one: 'Lần chạy này dùng {count} credit.', other: 'Lần chạy này dùng {count} credit.' },
+    details: {
+      OPTION: 'Phương án',
+      OBJECTIVE: 'Mục tiêu',
+      DISTANCE_KM: 'Quãng đường',
+      DURATION_MIN: 'Thời gian',
+      LATE_STOPS: 'Điểm trễ hạn',
+      STOPS: 'Điểm giao',
+      PACKAGES: 'Kiện',
+      VEHICLE: 'Xe',
+      VOLUME_PERCENT: 'Thể tích dùng',
+      PLACED: 'Kiện đã xếp',
+      UNPLACED: 'Kiện chưa xếp',
+      REHANDLING: 'Kiện dỡ-xếp lại',
+      DRIVER: 'Tài xế',
+      DEPARTURE: 'Xuất phát',
+    },
+    objectives: { SHORTEST: 'Quãng đường ngắn nhất', AVOID_CONGESTION: 'Tránh tắc đường', DEADLINE_FIRST: 'Ưu tiên hạn giao' },
+    units: { km: '{value} km', minutes: '{value} phút', dateTime: '{time} {date}' },
+  },
+  /**
    * Bản tin "Tóm tắt hôm nay" của điều phối viên và quản lý công ty (`AssistantBriefing`, GET /api/assistant/briefing): số do máy chủ đếm,
    * mô hình chỉ viết câu. Lỗi nói bằng câu của `apiErrors`.
    */

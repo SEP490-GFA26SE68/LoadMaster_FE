@@ -40,7 +40,7 @@ test('a typed question on a public page goes to the public endpoint with the gue
     kind: 'text', conversationId: 'c-1', replyId: null, text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', uiActions: [],
     links: [{ label: 'Bảng giá', to: '/bang-gia' }], navigate: null, handoff: { offered: false, ticketCode: null }, proposal: null,
   })
-  expect(calls.map((call) => call.body)).toStrictEqual([{ message: 'Gói Pro hơn gói Basic ở điểm nào?', locale: 'vi', guestKey: GUEST_KEY, supports: ['open_page', 'proposal'] }])
+  expect(calls.map((call) => call.body)).toStrictEqual([{ message: 'Gói Pro hơn gói Basic ở điểm nào?', locale: 'vi', guestKey: GUEST_KEY, supports: ['open_page', 'proposal', 'proposal_v2'] }])
 })
 
 test('in the app the question goes to the signed-in endpoint with the open screen, and a known conversation is continued', async () => {
@@ -50,7 +50,7 @@ test('in the app the question goes to the signed-in endpoint with the open scree
 
   expect(answer).toMatchObject({ kind: 'text', conversationId: 'c-9', handoff: { offered: true, ticketCode: null } })
   expect(calls.map((call) => call.body)).toStrictEqual([
-    { conversationId: 'c-9', message: 'How do I re-optimize?', locale: 'en', page: { path: '/chuyen', title: 'Chuyến hàng' }, supports: ['open_page', 'proposal'] },
+    { conversationId: 'c-9', message: 'How do I re-optimize?', locale: 'en', page: { path: '/chuyen', title: 'Chuyến hàng' }, supports: ['open_page', 'proposal', 'proposal_v2'] },
   ])
 })
 
@@ -66,7 +66,7 @@ test('from the server Planner the question carries the open plan, and the reply 
 
   expect(answer.kind === 'text' ? answer.uiActions : null).toStrictEqual([{ type: 'selectPackage', packageCode: 'PK-7' }, { type: 'setCameraPreset', preset: 'tren' }])
   expect(calls.map((call) => call.body)).toStrictEqual([
-    { message: 'Kiện PK-7 nằm đâu?', locale: 'en', page: { path: '/chuyen', title: 'Chuyến hàng' }, viewer, supports: ['open_page', 'proposal'] },
+    { message: 'Kiện PK-7 nằm đâu?', locale: 'en', page: { path: '/chuyen', title: 'Chuyến hàng' }, viewer, supports: ['open_page', 'proposal', 'proposal_v2'] },
   ])
 })
 
@@ -111,7 +111,7 @@ test('inside a model conversation a basic question keeps going to the model; sma
   await expect(askAssistant({ question: 'Gói Pro giá bao nhiêu?' }, continued)).resolves.toMatchObject({ kind: 'text', conversationId: 'c-7' })
   await expect(askAssistant({ question: 'cảm ơn bạn nhé' }, continued)).resolves.toStrictEqual({ kind: 'smallTalk', smallTalk: 'THANKS' })
   expect(calls.map(({ path, body }) => ({ path, body }))).toStrictEqual([
-    { path: '/api/assistant/public/messages', body: { conversationId: 'c-7', message: 'Gói Pro giá bao nhiêu?', locale: 'vi', guestKey: GUEST_KEY, supports: ['open_page', 'proposal'] } },
+    { path: '/api/assistant/public/messages', body: { conversationId: 'c-7', message: 'Gói Pro giá bao nhiêu?', locale: 'vi', guestKey: GUEST_KEY, supports: ['open_page', 'proposal', 'proposal_v2'] } },
     { path: '/api/assistant/public/route-events', body: { route: 'SMALL_TALK', topicId: null, locale: 'vi' } },
   ])
 })
@@ -122,7 +122,7 @@ test('"ask Lumo for details" sends the very same question to the model and count
   await expect(askAssistant({ question: 'Gói Pro giá bao nhiêu?', topicId: 'plans', escalate: true }, PUBLIC)).resolves.toMatchObject({ kind: 'text' })
   expect(calls.map(({ path, body }) => ({ path, body }))).toStrictEqual([
     { path: '/api/assistant/public/route-events', body: { route: 'ESCALATED', topicId: 'plans', locale: 'vi' } },
-    { path: '/api/assistant/public/messages', body: { message: 'Gói Pro giá bao nhiêu?', locale: 'vi', guestKey: GUEST_KEY, supports: ['open_page', 'proposal'] } },
+    { path: '/api/assistant/public/messages', body: { message: 'Gói Pro giá bao nhiêu?', locale: 'vi', guestKey: GUEST_KEY, supports: ['open_page', 'proposal', 'proposal_v2'] } },
   ])
 })
 
@@ -208,7 +208,7 @@ test('a screen to open that is already among the links is not repeated, and no l
 
 /**
  * Web mở được màn Lumo bảo mở (`pageToOpen`) và vẽ được thẻ đề xuất; Mobile và bản web cũ thì không. Máy chủ chỉ đưa công cụ `open_page` và
- * công cụ soạn thẻ cho mô hình khi yêu cầu nói vậy — nên cả hai endpoint (trong ứng dụng và khách) gửi `supports: ['open_page', 'proposal']`, một
+ * công cụ soạn thẻ cho mô hình khi yêu cầu nói vậy — nên cả hai endpoint (trong ứng dụng và khách) gửi `supports: ['open_page', 'proposal', 'proposal_v2']`, một
  * hằng chung `ASSISTANT_SUPPORTS`. Máy chủ cũ bỏ qua trường lạ.
  */
 test.each([
@@ -219,8 +219,8 @@ test.each([
 
   await askAssistant({ question: 'Mở trang đội xe giúp tôi' }, context)
 
-  expect(calls.map((call) => call.body)).toStrictEqual([expect.objectContaining({ supports: ['open_page', 'proposal'] })])
-  expect(ASSISTANT_SUPPORTS).toStrictEqual(['open_page', 'proposal'])
+  expect(calls.map((call) => call.body)).toStrictEqual([expect.objectContaining({ supports: ['open_page', 'proposal', 'proposal_v2'] })])
+  expect(ASSISTANT_SUPPORTS).toStrictEqual(['open_page', 'proposal', 'proposal_v2'])
 })
 
 /**
@@ -259,4 +259,60 @@ test.each([
   stubBackend({ 'POST /api/assistant/messages': { body: reply('c-13', { proposal }) } })
 
   await expect(askAssistant({ question: 'Đưa yêu cầu vào chuyến này' }, APP)).resolves.toMatchObject({ kind: 'text', text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', proposal: null })
+})
+
+/**
+ * Thẻ một việc (tối ưu tuyến, duyệt tuyến, duyệt phương án, duyệt tài xế): cùng `proposal` của câu trả lời, kèm chi tiết, cảnh báo, mã số của thứ tác động tới. Trong ứng dụng thành kiểu của màn;
+ * ở trang công khai bị bỏ; thiếu mã số mà loại đó cần thì chỉ còn chữ. Loại nào có thẻ là do bảng việc của thẻ (`hasCard`): `RUN_OPTIMIZATION` chưa có việc nên chưa thành thẻ.
+ */
+const CARD = {
+  id: 'k_3', type: 'APPROVE_ROUTE', tripId: 14, tripCode: 'TRIP-2026-1101', tripName: 'Tuyến sáng', backToDraft: false,
+  details: [{ code: 'OPTION', value: 'B' }, { code: 'DISTANCE_KM', value: '42.5' }], warning: 'STALES_PLANS', target: { routePlanId: 91 }, creditCost: null, creditBalance: null, nextSteps: ['RUN_OPTIMIZATION'],
+}
+
+test('in the app a one-job card of the server comes back typed, with its ids as strings', async () => {
+  stubBackend({ 'POST /api/assistant/messages': { body: reply('c-14', { proposal: CARD }) } })
+
+  await expect(askAssistant({ question: 'Duyệt tuyến B của chuyến này' }, APP)).resolves.toMatchObject({
+    kind: 'text',
+    proposal: {
+      id: 'k_3', type: 'APPROVE_ROUTE', tripId: '14', tripCode: 'TRIP-2026-1101', tripName: 'Tuyến sáng', warning: 'STALES_PLANS', target: { routePlanId: '91' },
+      details: [{ code: 'OPTION', value: 'B' }, { code: 'DISTANCE_KM', value: '42.5' }], nextSteps: ['RUN_OPTIMIZATION'],
+    },
+  })
+})
+
+test.each([
+  ['OPTIMIZE_ROUTE', { type: 'OPTIMIZE_ROUTE', target: null }],
+  ['APPROVE_ROUTE', { type: 'APPROVE_ROUTE', target: { routePlanId: 91 } }],
+  ['APPROVE_PLAN', { type: 'APPROVE_PLAN', target: { loadPlanId: 7 } }],
+  ['APPROVE_CLAIM', { type: 'APPROVE_CLAIM', target: { claimId: 5 } }],
+])('a %s card becomes a card in the app', async (type, patch) => {
+  stubBackend({ 'POST /api/assistant/messages': { body: reply('c-15', { proposal: { ...CARD, ...patch } }) } })
+
+  await expect(askAssistant({ question: 'Làm việc này giúp tôi' }, APP)).resolves.toMatchObject({ kind: 'text', proposal: { type } })
+})
+
+test('RUN_OPTIMIZATION has no executor yet, so the answer stays plain text', async () => {
+  stubBackend({ 'POST /api/assistant/messages': { body: reply('c-16', { proposal: { ...CARD, type: 'RUN_OPTIMIZATION', target: null } }) } })
+
+  await expect(askAssistant({ question: 'Tối ưu xếp hàng cho chuyến này' }, APP)).resolves.toMatchObject({ kind: 'text', text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', proposal: null })
+})
+
+test.each([
+  ['an APPROVE_ROUTE card without the route plan id', { ...CARD, target: null }],
+  ['an APPROVE_ROUTE card with the id of another thing', { ...CARD, target: { loadPlanId: 7 } }],
+  ['an APPROVE_ROUTE card with a malformed route plan id', { ...CARD, target: { routePlanId: 'abc' } }],
+  ['a card of an unknown type', { ...CARD, type: 'CANCEL_TRIP' }],
+  ['a card with a malformed trip id', { ...CARD, tripId: 'abc' }],
+])('%s leaves the answer as plain text', async (_name, proposal) => {
+  stubBackend({ 'POST /api/assistant/messages': { body: reply('c-17', { proposal }) } })
+
+  await expect(askAssistant({ question: 'Duyệt tuyến B của chuyến này' }, APP)).resolves.toMatchObject({ kind: 'text', text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', proposal: null })
+})
+
+test('on a public page a one-job card is ignored', async () => {
+  stubBackend({ 'POST /api/assistant/public/messages': { body: reply('c-18', { proposal: CARD }) } })
+
+  await expect(askAssistant({ question: 'Công ty mình có 12 xe thì nên chọn gói nào?' }, PUBLIC)).resolves.toMatchObject({ kind: 'text', proposal: null })
 })
