@@ -30,8 +30,11 @@ import type { ViewerContext } from './viewer-bridge'
  * sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn của chủ đề như một câu trả lời thường, không kèm dòng nào nói về lỗi của
  * máy chủ (chủ dự án chốt 28/11: không nói với khách là trợ lý không gọi được mô hình); lỗi khác ném ra như mọi lượt gọi.
  */
-/** Một lượt trả lời có thể gọi công cụ vài vòng: chờ lâu hơn giới hạn mặc định của client. */
-export const ASSISTANT_TIMEOUT_MS = 45_000
+/**
+ * Một lượt trả lời có thể gọi công cụ vài vòng và suy nghĩ trước câu khó. Máy chủ không mở vòng mới sau 60 giây và một lần gọi mô hình tối đa
+ * 30 giây, nên chờ lâu hơn tổng hai số đó: bỏ cuộc trước máy chủ thì khách thấy câu soạn sẵn trong khi câu trả lời thật vẫn đang tới.
+ */
+export const ASSISTANT_TIMEOUT_MS = 95_000
 
 const ON_BACKEND = usesBackend('assistant')
 
