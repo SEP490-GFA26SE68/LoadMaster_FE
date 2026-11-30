@@ -15,8 +15,10 @@ import {
 import type { RatingChoice } from './assistant-feedback'
 import type { TopicId } from './assistant-kb'
 import { matchTopic } from './assistant-match'
-import { proposalOf, type AssistantProposal } from './assistant-proposal'
+import { actionCardOf, proposalOf } from './assistant-proposal'
 import { routeQuestion, type SmallTalkKind } from './assistant-route'
+import { hasCard } from './cards/card-executors'
+import type { AssistantCard } from './cards/card-types'
 import type { ViewerContext } from './viewer-bridge'
 
 /**
@@ -96,8 +98,8 @@ export type AssistantReply =
       readonly links: readonly AssistantLink[]
       /** Màn người dùng vừa bảo Lumo mở (`pageToOpen` quyết định có mở thật không); `null` là không có lệnh mở. */
       readonly navigate: AssistantLink | null
-      /** Thẻ đề xuất của máy chủ (chỉ trong ứng dụng); `null` là không có thẻ, hay thẻ app không hiểu — câu trả lời chỉ là chữ. */
-      readonly proposal: AssistantProposal | null
+      /** Thẻ đề xuất của máy chủ (chỉ trong ứng dụng); `null` là không có thẻ, hay thẻ app không hiểu hay chưa chạy được — câu trả lời chỉ là chữ. */
+      readonly proposal: AssistantCard | null
       readonly handoff: AssistantHandoff
     }
 
@@ -121,6 +123,17 @@ function linksOf(dto: AssistantReplyDto, navigate: AssistantLink | null): Assist
   return navigate === null || links.some(({ to }) => to === navigate.to) ? links : [navigate, ...links]
 }
 
+/**
+ * Thẻ của máy chủ thành thẻ của màn: thẻ đưa yêu cầu giao vào chuyến, hay thẻ một việc **có việc để chạy** (`hasCard`, bảng `CARD_EXECUTORS`) — loại máy chủ biết mà app chưa chạy được
+ * (hay thiếu mã số cần) thì không có thẻ, câu trả lời chỉ là chữ.
+ */
+function cardOf(dto: AssistantReplyDto['proposal']): AssistantCard | null {
+  const assign = proposalOf(dto)
+  if (assign !== null) return assign
+  const card = actionCardOf(dto)
+  return card !== null && hasCard(card.type) ? card : null
+}
+
 /** Thẻ đề xuất chỉ có trong ứng dụng: khách ở trang công khai không có chuyến nào để đưa yêu cầu vào, nên `proposal` bị bỏ ở đó. */
 function replyOf(dto: AssistantReplyDto, surface: AssistantSurface): AssistantReply {
   const navigate = dto.navigate ? { label: dto.navigate.label, to: dto.navigate.to } : null
@@ -133,7 +146,7 @@ function replyOf(dto: AssistantReplyDto, surface: AssistantSurface): AssistantRe
     uiActions: (dto.uiActions ?? []).map(uiActionOf),
     links: linksOf(dto, navigate),
     navigate,
-    proposal: surface === 'app' ? proposalOf(dto.proposal) : null,
+    proposal: surface === 'app' ? cardOf(dto.proposal) : null,
     handoff: { offered: dto.handoff?.offered === true, ticketCode: dto.handoff?.ticketCode ?? null },
   }
 }

@@ -24,6 +24,7 @@ describe('proposalOf', () => {
         { requirementId: '31', customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: '2026-11-28T15:00:00', packages: 2 },
         { requirementId: '32', customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: null, packages: 3 },
       ],
+      nextSteps: [],
     })
   })
 

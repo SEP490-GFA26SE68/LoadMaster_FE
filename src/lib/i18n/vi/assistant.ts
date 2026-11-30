@@ -232,6 +232,104 @@ export const assistant = {
     dismissed: 'Đã bỏ qua đề xuất này.',
   },
   /**
+   * Thẻ một việc của Lumo (`AssistantActionCard`, `cards/`): tối ưu tuyến, duyệt tuyến, duyệt phương án xếp hàng, duyệt tài xế (và, khi có, tối ưu xếp hàng). Máy chủ chỉ soạn thẻ, **không ghi gì**; việc ghi
+   * bắt đầu khi người dùng bấm Xác nhận (`useConfirmCard`). Nút Bỏ qua, dòng "Soạn lúc", lý do bị chặn khi Planner đang sửa, "Đã bỏ qua" và "Mở chuyến" dùng chung với thẻ đưa yêu cầu vào chuyến (`proposal`).
+   * Mọi mục theo loại thẻ (`title`, `confirm`, `running`, `done`, `steps`) có đủ các loại. `details` là nhãn các dòng chi tiết theo mã của máy chủ, `objectives` mục tiêu của phương án tuyến (giá trị lạ thì
+   * dòng không hiện), `warnings` điều cần biết trước khi bấm. `failed` là lý do bằng câu của `apiErrors`; `unknown` thay cho nó khi mất mạng hay hết giờ chờ — lời gọi có thể đã tới máy chủ.
+   */
+  card: {
+    title: {
+      OPTIMIZE_ROUTE: 'Tối ưu tuyến đường cho chuyến {trip}',
+      APPROVE_ROUTE: 'Duyệt tuyến cho chuyến {trip}',
+      RUN_OPTIMIZATION: 'Tối ưu xếp hàng cho chuyến {trip}',
+      APPROVE_PLAN: 'Duyệt phương án xếp hàng cho chuyến {trip}',
+      APPROVE_CLAIM: 'Duyệt tài xế nhận chuyến {trip}',
+    },
+    confirm: {
+      OPTIMIZE_ROUTE: 'Xác nhận tối ưu tuyến',
+      APPROVE_ROUTE: 'Xác nhận duyệt tuyến',
+      RUN_OPTIMIZATION: 'Chạy tối ưu',
+      APPROVE_PLAN: 'Xác nhận duyệt phương án',
+      APPROVE_CLAIM: 'Xác nhận duyệt tài xế',
+    },
+    running: {
+      OPTIMIZE_ROUTE: 'Đang tối ưu tuyến…',
+      APPROVE_ROUTE: 'Đang duyệt tuyến…',
+      RUN_OPTIMIZATION: 'Đang tối ưu xếp hàng…',
+      APPROVE_PLAN: 'Đang duyệt phương án…',
+      APPROVE_CLAIM: 'Đang duyệt tài xế…',
+    },
+    done: {
+      OPTIMIZE_ROUTE: 'Đã tối ưu tuyến cho chuyến {trip}.',
+      APPROVE_ROUTE: 'Đã duyệt tuyến cho chuyến {trip}.',
+      RUN_OPTIMIZATION: 'Đã tối ưu xếp hàng cho chuyến {trip}.',
+      APPROVE_PLAN: 'Đã duyệt phương án xếp hàng cho chuyến {trip}.',
+      APPROVE_CLAIM: 'Đã duyệt tài xế cho chuyến {trip}.',
+    },
+    failed: 'Chưa thực hiện được: {message}',
+    unknown: 'Mất kết nối hoặc máy chủ phản hồi quá lâu, nên app chưa biết lệnh đã được thực hiện hay chưa. Kiểm tra chuyến trước khi bấm lại.',
+    noPermission: 'Tài khoản của bạn không có quyền thực hiện việc này, nên thẻ chỉ để xem.',
+    nextSteps: 'Bước tiếp: {steps}.',
+    steps: {
+      ASSIGN_REQUIREMENTS: 'Đưa yêu cầu giao vào chuyến',
+      OPTIMIZE_ROUTE: 'Tối ưu tuyến',
+      APPROVE_ROUTE: 'Duyệt tuyến',
+      RUN_OPTIMIZATION: 'Tối ưu xếp hàng',
+      APPROVE_PLAN: 'Duyệt phương án xếp hàng',
+      APPROVE_CLAIM: 'Duyệt tài xế',
+    },
+    warnings: {
+      STALES_PLANS: 'Duyệt tuyến sẽ làm các phương án xếp hàng của chuyến thành lỗi thời: bạn phải tối ưu xếp hàng và duyệt lại.',
+      BACK_TO_DRAFT: 'Việc này sẽ đưa chuyến về Nháp.',
+      NO_UNDO: 'Duyệt xong không hoàn tác được.',
+      USES_CREDIT: 'Việc này dùng credit của công ty.',
+    },
+    credit: { one: 'Lần chạy này dùng {count} credit.', other: 'Lần chạy này dùng {count} credit.' },
+    /** Thẻ chạy tối ưu 3D: nút kèm số credit của lần chạy (máy chủ không nói số credit thì nút chỉ có `confirm.RUN_OPTIMIZATION`), dòng số dư, và nút mở màn Thiết lập tối ưu. */
+    runCredit: { one: 'Chạy tối ưu · {count} credit', other: 'Chạy tối ưu · {count} credit' },
+    balance: { one: 'Số dư: {count} credit', other: 'Số dư: {count} credit' },
+    viewProgress: 'Xem tiến độ',
+    /**
+     * Thẻ chạy tối ưu 3D: việc chạy đang ở đâu hay vì sao nó kết thúc mà chưa biết kết quả (`RunProgress`). `attached`: thẻ theo một lần chạy đã có, không tạo lần mới nên không tính thêm credit;
+     * `long`: quá 5 phút, hay app không đọc được trạng thái; `pending`: chuyến có lần chạy chưa rõ job nên thẻ nhường màn Thiết lập tối ưu; `storage`: trình duyệt chặn lưu khoá chống tính credit hai lần;
+     * `busy`: một thẻ tối ưu khác của chuyến này đang chạy; `onSetup`: màn Thiết lập tối ưu của chính chuyến này đang mở — thẻ không có nút Xác nhận, nút của màn đó mới là nơi chạy (tránh tính credit hai lần).
+     */
+    run: {
+      attached: 'Chuyến này đang có một lần tối ưu chưa xong. Thẻ theo dõi lần đó, không tạo lần mới và không tính thêm credit.',
+      long: 'Lần tối ưu vẫn đang chạy, hoặc app chưa đọc được trạng thái của nó. Xem tiến độ ở màn Thiết lập tối ưu; thẻ này không chạy lại.',
+      pending: 'Chuyến này có một lần tối ưu chưa rõ kết quả, nên thẻ không tạo lần mới. Mở màn Thiết lập tối ưu để xem tiếp.',
+      storage: 'Trình duyệt không cho lưu trạng thái lần chạy, nên thẻ không chạy để tránh tính credit hai lần. Chạy ở màn Thiết lập tối ưu.',
+      busy: 'Một thẻ tối ưu khác của chuyến này đang chạy. Chờ nó xong rồi bấm lại.',
+      onSetup: 'Dùng nút Chạy tối ưu ở màn này.',
+    },
+    details: {
+      OPTION: 'Phương án',
+      OBJECTIVE: 'Mục tiêu',
+      DISTANCE_KM: 'Quãng đường',
+      DURATION_MIN: 'Thời gian',
+      LATE_STOPS: 'Điểm trễ hạn',
+      STOPS: 'Điểm giao',
+      PACKAGES: 'Kiện',
+      VEHICLE: 'Xe',
+      VOLUME_PERCENT: 'Thể tích dùng',
+      PLACED: 'Kiện đã xếp',
+      UNPLACED: 'Kiện chưa xếp',
+      REHANDLING: 'Kiện dỡ-xếp lại',
+      DRIVER: 'Tài xế',
+      DEPARTURE: 'Xuất phát',
+    },
+    objectives: { SHORTEST: 'Quãng đường ngắn nhất', AVOID_CONGESTION: 'Tránh tắc đường', DEADLINE_FIRST: 'Ưu tiên hạn giao' },
+    units: { km: '{value} km', minutes: '{value} phút', dateTime: '{time} {date}' },
+  },
+  /**
+   * Chuỗi bước (`assistant-chain.ts`): sau khi một thẻ xong mà còn bước tiếp, app tự gửi lượt `continue` (cũng là chữ hiện trong cuộc trò chuyện, như tin của người dùng) và đánh dấu nó bằng dòng nhỏ `auto`.
+   * Chữ gửi đi là chữ của ngôn ngữ đang chọn.
+   */
+  chain: {
+    continue: 'Tiếp tục các bước còn lại',
+    auto: 'Lumo tự tiếp tục',
+  },
+  /**
    * Bản tin "Tóm tắt hôm nay" của điều phối viên và quản lý công ty (`AssistantBriefing`, GET /api/assistant/briefing): số do máy chủ đếm,
    * mô hình chỉ viết câu. Lỗi nói bằng câu của `apiErrors`.
    */

@@ -66,6 +66,14 @@ export function viewerEditing(): boolean {
   return current?.mode === 'edit' || current?.hasEdits === true
 }
 
+/**
+ * Planner đang mở **đúng phương án xếp hàng này** (`loadPlanId`, mã dạng chuỗi như mọi mã của app) và còn bản chỉnh chưa Duyệt của nó. Planner không bao giờ duyệt phương án nguồn khi còn bản chỉnh
+ * (chỉ duyệt bản nháp), nên thẻ duyệt phương án cũng không được. Chế độ Chỉnh sửa mà chưa chỉnh gì, hay Planner mở phương án khác, thì không phải.
+ */
+export function viewerEditsPlan(loadPlanId: string | undefined): boolean {
+  return loadPlanId !== undefined && current?.hasEdits === true && String(current.loadPlanId) === loadPlanId
+}
+
 const isPreset = (value: unknown): value is CameraPreset => typeof value === 'string' && (CAMERA_PRESETS as readonly string[]).includes(value)
 const isColorMode = (value: unknown): value is ColorMode => typeof value === 'string' && (COLOR_MODES as readonly string[]).includes(value)
 const isLeftTab = (value: unknown): value is LeftTab => typeof value === 'string' && Object.hasOwn(LEFT_TABS, value)

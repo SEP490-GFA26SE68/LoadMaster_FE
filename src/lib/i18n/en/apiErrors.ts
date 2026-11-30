@@ -121,6 +121,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   ROUTE_LEG_NOT_FOUND: 'The route leg was not found.',
   ROUTE_SUGGESTION_NOT_FOUND: 'The suggested route was not found.',
   INVALID_REROUTE_INDEX: 'The chosen alternative route is no longer valid.',
+  MISSING_STOP_COORDINATES: 'Some delivery stops have no coordinates, so the route can’t be optimized yet.',
   INVALID_TRIP_STATUS_TRANSITION: 'The trip cannot move to this status.',
   TRIP_NOT_EDITABLE: 'The trip is already in operation and can no longer be edited.',
   TRIP_NOT_CANCELLABLE: 'A trip in this status cannot be cancelled.',

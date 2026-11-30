@@ -1,11 +1,13 @@
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { REGISTRATION_CAPABILITIES } from '@/features/registration/useRegistrationQuery'
 import { usesBackend } from '@/lib/backend-config'
-import { useLocale } from '@/lib/i18n'
+import { useLocale, useT } from '@/lib/i18n'
 import { contactPath } from '../contact-form'
 import { parseRuns } from './assistant-advisor'
 import { ASSISTANT_USES_AI, type AssistantAskContext } from './assistant-api'
+import { registerChainSender } from './assistant-chain'
 import { handoffState } from './assistant-handoff'
 import type { AssistantContext, TopicId } from './assistant-kb'
 import { assistantSession } from './assistant-session'
@@ -38,6 +40,7 @@ export function useAssistantChat(onLeave: () => void, phone: boolean) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { locale } = useLocale()
+  const t = useT()
   const surface = useAssistantSurface()
   const { mutate } = useAskAssistantMutation(useAssistantContext(), useOpenAssistantPage(phone ? onLeave : undefined))
   const { request: briefing } = useBriefingQuery()
@@ -54,20 +57,40 @@ export function useAssistantChat(onLeave: () => void, phone: boolean) {
     }
   }
 
-  function send(question: string, topicId?: TopicId) {
+  /** `auto`: lượt Lumo tự gửi để đi tiếp chuỗi bước (`continueChain`) — hiện như tin của người dùng nhưng đánh dấu, và không tính là người dùng tự gõ. */
+  function submit(question: string, topicId: TopicId | undefined, auto: boolean) {
     const text = question.trim()
     const { pending, entries } = assistantSession.get()
     if (text === '' || pending) return
     const last = entries.at(-1)
-    const runs = topicId === undefined && last?.kind === 'answer' && last.topicId === 'advisor' ? parseRuns(text) : null
+    const runs = !auto && topicId === undefined && last?.kind === 'answer' && last.topicId === 'advisor' ? parseRuns(text) : null
     if (runs !== null) {
       assistantSession.append({ kind: 'user', text }, { kind: 'advisor', runs })
       return
     }
-    assistantSession.append({ kind: 'user', text })
+    assistantSession.append({ kind: 'user', text, ...(auto ? { auto: true as const } : {}) })
     assistantSession.setPending(true)
     mutate({ question: text, topicId, generation: assistantSession.generation(), context: askContext(), askedAt: pathname })
   }
+
+  function send(question: string, topicId?: TopicId) {
+    submit(question, topicId, false)
+  }
+
+  /**
+   * Chuỗi bước (`assistant-chain.ts`): gửi lượt "Tiếp tục các bước còn lại" bằng chữ của ngôn ngữ đang chọn, qua đúng đường hỏi thường. `false` khi có lượt đang chờ trả lời. Khung chat của ứng dụng đăng ký hàm này
+   * làm nơi nhận khi dựng và gỡ khi bị gỡ — qua một tham chiếu mới nhất mỗi lần vẽ, vì `askContext` đọc màn, ngôn ngữ và Planner lúc gửi.
+   */
+  function continueChain(): boolean {
+    if (assistantSession.get().pending) return false
+    submit(t('assistant.chain.continue'), undefined, true)
+    return true
+  }
+  const latestChain = useRef(continueChain)
+  useLayoutEffect(() => {
+    latestChain.current = continueChain
+  })
+  useEffect(() => (surface === 'app' ? registerChainSender(() => latestChain.current()) : undefined), [surface])
 
   /** "Hỏi Lumo chi tiết": cùng câu khách đã hỏi, gửi thẳng cho mô hình (không thêm lượt hỏi mới vào cuộc trò chuyện). */
   function escalate(question: string, topicId: TopicId) {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isApiError } from '@/lib/api-client'
 import { backendConfig } from '@/lib/backend-config'
 
 export type OptimizationActionScope = { userId: string; companyId: string; tripId: string }
@@ -29,6 +30,31 @@ export function restoreOptimizationAction(scope: OptimizationActionScope): Initi
 export function saveOptimizationAction(scope: OptimizationActionScope, action: InitialOptimizationAction): void {
   // Whitelist only action metadata. No token, user profile, cargo or credit data is stored.
   sessionStorage.setItem(optimizationActionStorageKey(scope), JSON.stringify(actionSchema.parse(action)))
+}
+
+/**
+ * Bỏ hành động của chuyến khỏi `sessionStorage` khi máy chủ đã từ chối dứt khoát lần tạo mà không giữ gì (hết credit): chỉ khi hành động còn mang đúng `key` này và chưa có mã job — màn khác hay thẻ khác đã thay
+ * nó bằng khoá của mình thì để nguyên. Không bao giờ ném (đọc hỏng hay trình duyệt chặn thì để nguyên).
+ */
+export function clearOptimizationAction(scope: OptimizationActionScope, key: string): void {
+  try {
+    const action = restoreOptimizationAction(scope)
+    if (action !== null && action.key === key && action.jobId === undefined) sessionStorage.removeItem(optimizationActionStorageKey(scope))
+  } catch {
+    // để nguyên
+  }
+}
+
+const JOB_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Máy chủ từ chối lần chạy vì hồ sơ đóng gói sai hướng (`PACKING_PROFILE_ORIENTATION_INVALID`, 400) nhưng đã giữ chỗ một job cho khoá này: mã job (UUID) khi đúng chuyến `tripId`, còn lại `null`.
+ * Nơi gọi lưu mã đó vào hành động rồi chỉ GET job, không POST thay thế. Dùng chung cho màn Thiết lập tối ưu (`useInitialOptimizationAction`) và thẻ của Lumo.
+ */
+export function reservedJobId(error: unknown, tripId: string): string | null {
+  if (!isApiError(error) || error.status !== 400 || error.code !== 'PACKING_PROFILE_ORIENTATION_INVALID') return null
+  const id = error.params.job_id
+  return typeof id === 'string' && JOB_UUID.test(id) && String(error.params.trip_id) === tripId ? id : null
 }
 
 export function isOptimizationTerminal(status?: string): boolean {
