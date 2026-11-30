@@ -8,8 +8,8 @@ import { TRIAL_AGREEMENT_HOURS, TRIAL_PURGE_DAYS } from '../legal/legal-facts'
 import { PrivacyPage } from './PrivacyPage'
 
 vi.mock('@/lib/backend-config', () => ({
-  backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['contacts', 'assistant']), keycloak: { url: '', realm: '', clientId: '' } },
-  usesBackend: (feature: string) => feature === 'contacts' || feature === 'assistant',
+  backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['contacts', 'assistant', 'driver']), keycloak: { url: '', realm: '', clientId: '' } },
+  usesBackend: (feature: string) => ['contacts', 'assistant', 'driver'].includes(feature),
 }))
 
 /**
@@ -71,4 +71,15 @@ test('with the AI assistant on the server, the policy says questions go through 
   const recipients = screen.getByRole('region', { name: 'Bên thứ ba nhận dữ liệu' })
   expect(recipients).toHaveTextContent('Nhà cung cấp mô hình AI của trợ lý Lumo — soạn câu trả lời và đọc mô tả hàng của bản thử')
   expect(document.body).not.toHaveTextContent('Anthropic')
+})
+
+test('with drivers on the server, the policy says the phone app turns GPS on at departure and keeps sending in the background', () => {
+  renderPrivacy()
+  const device = screen.getByRole('region', { name: 'Vị trí và camera của thiết bị' })
+  expect(device).toHaveTextContent('Trên bản web, tài xế tự bật "Dùng GPS thật"; tắt hoặc rời màn chuyến là dừng.')
+  expect(device).toHaveTextContent(
+    'Ứng dụng điện thoại tự bật GPS khi chuyến đang chạy và vẫn gửi khi khoá màn hình hoặc chuyển ứng dụng; tài xế tắt GPS, rời màn chuyến hoặc đóng hẳn ứng dụng là dừng.',
+  )
+  expect(device).toHaveTextContent('Thiết bị hỏi quyền định vị trước khi gửi.')
+  expect(device).not.toHaveTextContent('Ở bản demo này')
 })
