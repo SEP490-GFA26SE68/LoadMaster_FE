@@ -23,7 +23,7 @@ export function useLearningSignalsQuery() {
   return useQuery({ queryKey: SIGNALS_KEY, queryFn: fetchLearningSignals, staleTime: 0 })
 }
 
-/** Mọi mục kiến thức ở mọi trạng thái (tối đa 200, mới đổi nhất trước); màn chia tab ở client. */
+/** Mục kiến thức ở cả bốn trạng thái, mỗi trạng thái đọc riêng (tối đa 200 mục mới nhất mỗi trạng thái); màn chia tab ở client. */
 export function useKnowledgeQuery() {
   return useQuery({ queryKey: KNOWLEDGE_KEY, queryFn: fetchKnowledgeList, staleTime: 0 })
 }

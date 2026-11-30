@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { EmptyState } from '@/components/EmptyState'
@@ -34,8 +34,14 @@ function AssistantLearningScreen() {
   const drafting = useIsDrafting()
   const [tab, setTab] = useState<KnowledgeTab>('draft')
   const [notice, setNotice] = useState<LearningNotice | null>(null)
+  const noticeRef = useRef<HTMLDivElement>(null)
   // Máy chủ chưa chạy V63: mọi endpoint trả cùng mã — một câu cho cả màn thay vì ba khung lỗi
   const unavailable = isLearningUnavailable(signals.error) || isLearningUnavailable(knowledge.error)
+
+  // Duyệt, bỏ, gỡ làm nút vừa bấm biến mất (mục sang tab khác, hộp thoại đóng): đưa focus tới kết quả thay vì để rơi về body
+  useEffect(() => {
+    if (notice?.focus) noticeRef.current?.focus()
+  }, [notice])
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -52,16 +58,18 @@ function AssistantLearningScreen() {
             <p className="flex-none text-small text-ink-3">{t('assistantLearning.privacy')}</p>
             {drafting ? <Banner tone="info">{t('assistantLearning.actions.drafting')}</Banner> : null}
             {notice === null ? null : (
-              <Banner
-                tone={notice.tone}
-                role={notice.tone === 'info' ? 'status' : 'alert'}
-                action={<button type="button" className="rounded-sm underline focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => setNotice(null)}>{t('assistantLearning.dismiss')}</button>}
-              >
-                {notice.text}
-              </Banner>
+              <div ref={noticeRef} tabIndex={-1} className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2">
+                <Banner
+                  tone={notice.tone}
+                  role={notice.tone === 'info' ? 'status' : 'alert'}
+                  action={<button type="button" className="rounded-sm underline focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => setNotice(null)}>{t('assistantLearning.dismiss')}</button>}
+                >
+                  {notice.text}
+                </Banner>
+              </div>
             )}
             <SignalsPart signals={signals} />
-            <KnowledgePart knowledge={knowledge} tab={tab} onTabChange={setTab} onNotice={setNotice} />
+            <KnowledgePart knowledge={knowledge} tab={tab} onTabChange={setTab} onNotice={(next) => setNotice({ ...next, focus: true })} />
           </>
         )}
       </div>
@@ -110,5 +118,5 @@ function KnowledgePart({ knowledge, tab, onTabChange, onNotice }: {
 }) {
   if (knowledge.isPending) return <Loading />
   if (knowledge.isError) return <LoadError error={knowledge.error} onRetry={() => void knowledge.refetch()} />
-  return <KnowledgeSection items={knowledge.data} tab={tab} onTabChange={onTabChange} onNotice={onNotice} />
+  return <KnowledgeSection lists={knowledge.data} tab={tab} onTabChange={onTabChange} onNotice={onNotice} />
 }

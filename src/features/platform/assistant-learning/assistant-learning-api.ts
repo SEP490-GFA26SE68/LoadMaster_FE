@@ -13,7 +13,19 @@ import type {
   TryRequestDto,
   TryResultDto,
 } from './assistant-learning-dto'
-import { evalCasesOf, knowledgeListOf, LEARNING_DAYS, signalsOf, type Audience, type EvalCase, type KnowledgeItem, type LearningSignals } from './assistant-learning'
+import {
+  evalCasesOf,
+  knowledgeListOf,
+  knowledgeListsOf,
+  LEARNING_DAYS,
+  signalsOf,
+  type Audience,
+  type EvalCase,
+  type KnowledgeItem,
+  type KnowledgeLists,
+  type KnowledgeStatus,
+  type LearningSignals,
+} from './assistant-learning'
 
 /**
  * Lớp mạng của màn Lumo học (`/nen-tang/lumo-hoc`), mọi đường dẫn dưới `/api/assistant/learning`, token của người dùng (quản trị hệ thống,
@@ -22,7 +34,7 @@ import { evalCasesOf, knowledgeListOf, LEARNING_DAYS, signalsOf, type Audience, 
  * | Hàm                    | Endpoint                                              |
  * |------------------------|-------------------------------------------------------|
  * | `fetchLearningSignals` | `GET /signals?days=14`                                |
- * | `fetchKnowledgeList`   | `GET /knowledge` (mọi trạng thái)                     |
+ * | `fetchKnowledgeList`   | `GET /knowledge?status=` (bốn lần, mỗi trạng thái một) |
  * | `createKnowledge`      | `POST /knowledge`                                     |
  * | `updateKnowledge`      | `PUT /knowledge/{id}` (kèm `updatedAt` của bản đã mở) |
  * | `approveKnowledge`     | `POST /knowledge/{id}/approve` (`{ updatedAt }`)      |
@@ -64,9 +76,12 @@ export async function fetchLearningSignals(): Promise<LearningSignals> {
   return signalsOf(await api().get<LearningSignalsDto>(`${BASE}/signals`, { query: { days: LEARNING_DAYS } }))
 }
 
-// GET /api/assistant/learning/knowledge — thiếu `status` là mọi trạng thái, tối đa 200, `updatedAt` mới nhất trước
-export async function fetchKnowledgeList(): Promise<KnowledgeItem[]> {
-  return knowledgeListOf(await api().get<readonly KnowledgeItemDto[]>(`${BASE}/knowledge`))
+// GET /api/assistant/learning/knowledge?status=… — mỗi trạng thái một lần đọc, mỗi lần tối đa 200 mục, `updatedAt` mới nhất trước. Không đọc chung
+// (thiếu `status`): máy chủ cắt ở 200 mục mới nhất của mọi trạng thái, mục đã duyệt cũ rơi khỏi danh sách và không còn gỡ được
+export async function fetchKnowledgeList(): Promise<KnowledgeLists> {
+  const read = (status: KnowledgeStatus) => api().get<readonly KnowledgeItemDto[]>(`${BASE}/knowledge`, { query: { status } })
+  const [DRAFT, APPROVED, REJECTED, RETIRED] = await Promise.all([read('DRAFT'), read('APPROVED'), read('REJECTED'), read('RETIRED')])
+  return knowledgeListsOf({ DRAFT, APPROVED, REJECTED, RETIRED })
 }
 
 // POST /api/assistant/learning/knowledge

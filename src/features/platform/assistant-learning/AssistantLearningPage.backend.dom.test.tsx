@@ -72,13 +72,22 @@ const refused = (status: number, code: string): FakeReply => ({ status, body: { 
 function serve(extra: FakeRoutes = {}) {
   return stubBackend({
     [`GET ${BASE}/signals`]: () => ({ body: envelope(signals) }),
-    [`GET ${BASE}/knowledge`]: () => ({ body: envelope(knowledge) }),
+    // Như máy chủ: lọc theo `status`, mới đổi nhất trước, tối đa 200 mục mỗi lần đọc
+    [`GET ${BASE}/knowledge`]: (call) => ({
+      body: envelope(
+        knowledge
+          .filter((entry) => call.query.status === undefined || entry.status === call.query.status)
+          .toSorted((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+          .slice(0, 200),
+      ),
+    }),
     ...extra,
   })
 }
 
 const writes = (calls: readonly FakeCall[]) => calls.filter((call) => call.method !== 'GET').map(({ method, path, body }) => ({ method, path, body }))
-const listReads = (calls: readonly FakeCall[]) => calls.filter((call) => call.method === 'GET' && call.path === `${BASE}/knowledge`).length
+/** Số lần tải danh sách: mỗi lần tải đọc bốn trạng thái, đếm theo lần đọc trạng thái Nháp. */
+const listReads = (calls: readonly FakeCall[]) => calls.filter((call) => call.method === 'GET' && call.path === `${BASE}/knowledge` && call.query.status === 'DRAFT').length
 
 /** Giữ một lệnh gọi lại tới khi test thả ra, và đếm có bao nhiêu lần gọi tới nơi. */
 function holdRequests(pathPart: string) {
@@ -127,7 +136,7 @@ test('shows the 14-day figures, the weak answers (APP rows have no reply) and th
   expect(kpi('Chấm hữu ích')).toHaveTextContent('30')
   expect(kpi('Chấm chưa tốt')).toHaveTextContent('6')
   expect(kpi('Lumo không trả lời được')).toHaveTextContent('3')
-  expect(kpi('Chuyển cho người')).toHaveTextContent('2')
+  expect(kpi('Chuyển cho nhân viên')).toHaveTextContent('2')
   expect(kpi('Thẻ đã xác nhận')).toHaveTextContent('9')
   expect(kpi('Thẻ đã bỏ qua')).toHaveTextContent('4')
   expect(screen.getByText(/đã che email và số điện thoại/)).toBeInTheDocument()
@@ -140,7 +149,7 @@ test('shows the 14-day figures, the weak answers (APP rows have no reply) and th
   expect(rows[0]).toHaveTextContent('Trang công khai')
   expect(rows[0]).toHaveTextContent('Câu hỏi: Gói Pro giá bao nhiêu?')
   expect(rows[0]).toHaveTextContent('Lumo trả lời: Mình chưa rõ giá.')
-  expect(rows[1]).toHaveTextContent('Chuyển cho người')
+  expect(rows[1]).toHaveTextContent('Chuyển cho nhân viên')
   expect(rows[1]).toHaveTextContent('Trong ứng dụng')
   expect(rows[1]).toHaveTextContent('Câu hỏi: Chuyến của tôi đâu rồi?')
   expect(rows[1]).not.toHaveTextContent('Lumo trả lời')
@@ -162,7 +171,7 @@ test('every entry shows its status, audience and sources; buttons depend on the 
   expect(draft).toHaveTextContent('Nháp')
   expect(draft).toHaveTextContent('Khách ở trang công khai')
   expect(draft).toHaveTextContent('Từ 3 câu yếu')
-  expect(draft).toHaveTextContent('Câu hỏi eval')
+  expect(draft).toHaveTextContent('Câu hỏi kiểm tra')
   expect(draft).toHaveTextContent('Gói Pro giá bao nhiêu?')
   expect(within(draft).getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Sửa', 'Hỏi thử', 'Duyệt', 'Bỏ'])
   expect(card('Duyệt phương án')).toHaveTextContent('Người dùng trong ứng dụng')
@@ -562,7 +571,7 @@ test('Copy eval cases puts the JSON of the server on the clipboard', async () =>
 
   await user.click(screen.getByRole('button', { name: 'Chép ca eval' }))
 
-  expect(await screen.findByText('Đã chép 1 ca eval vào bộ nhớ tạm.')).toBeInTheDocument()
+  expect(await screen.findByText('Đã chép 1 ca kiểm tra vào bộ nhớ tạm.')).toBeInTheDocument()
   expect(JSON.parse(await navigator.clipboard.readText())).toStrictEqual(cases)
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
@@ -576,8 +585,8 @@ test('when the clipboard refuses, the JSON is shown in a read-only text area to 
 
   await user.click(screen.getByRole('button', { name: 'Chép ca eval' }))
 
-  const dialog = await screen.findByRole('dialog', { name: 'Chép ca eval bằng tay' })
-  const area = within(dialog).getByRole('textbox', { name: 'JSON ca eval' })
+  const dialog = await screen.findByRole('dialog', { name: 'Chép ca kiểm tra bằng tay' })
+  const area = within(dialog).getByRole('textbox', { name: 'JSON ca kiểm tra' })
   expect(area).toHaveAttribute('readonly')
   expect(JSON.parse((area as HTMLTextAreaElement).value)).toStrictEqual(cases)
   expect(screen.queryByText(/Đã chép/)).not.toBeInTheDocument()
@@ -591,7 +600,7 @@ test('with no eval case there is nothing to copy and the screen says so', async 
 
   await user.click(screen.getByRole('button', { name: 'Chép ca eval' }))
 
-  expect(await screen.findByText('Chưa có mục đã duyệt nào kèm câu hỏi eval để chép.')).toBeInTheDocument()
+  expect(await screen.findByText('Chưa có mục đã duyệt nào kèm câu hỏi kiểm tra để chép.')).toBeInTheDocument()
   expect(write).not.toHaveBeenCalled()
 })
 
@@ -607,7 +616,8 @@ test('without the learning tables (503 ASSISTANT_LEARNING_UNAVAILABLE) the scree
   expect(screen.queryByRole('button', { name: 'Lumo soạn nháp từ câu yếu' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Chép ca eval' })).not.toBeInTheDocument()
   expect(screen.queryByRole('tab')).not.toBeInTheDocument()
-  expect(calls.map((call) => call.path).toSorted()).toStrictEqual([`${BASE}/knowledge`, `${BASE}/signals`])
+  // Danh sách đọc bốn trạng thái, số liệu một lần
+  expect(calls.map((call) => call.path).toSorted()).toStrictEqual([...Array.from({ length: 4 }, () => `${BASE}/knowledge`), `${BASE}/signals`])
 })
 
 test('an error on one part does not hide the other, and can be retried', async () => {
@@ -665,4 +675,223 @@ test('two clicks on drafting in the same instant still send one request to the m
   hold.release()
   expect(await screen.findByText(/Chưa có nháp mới/)).toBeInTheDocument()
   expect(hold.started).toHaveLength(1)
+})
+
+/** Chữ của phần tử đang giữ focus: rỗng khi focus rơi về body. */
+const focusedText = () => (document.activeElement === document.body ? '' : document.activeElement?.textContent ?? '')
+
+/** Radix trả focus về nút đã mở hộp thoại sau một nhịp (`setTimeout` 0): đợi qua nhịp đó rồi mới kiểm focus. */
+const afterFocusReturn = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)) })
+
+const CAPPED = 'Chỉ liệt kê 200 mục mới nhất; mục cũ hơn không hiện ở đây.'
+
+test('an approved entry older than 200 newer entries of other statuses is still listed and can be removed; a list cut at 200 says so', async () => {
+  const newer = Array.from({ length: 201 }, (_, index) => item({
+    id: 100 + index,
+    status: 'REJECTED',
+    title: `Câu lạc đề ${index}`,
+    evalQuestion: null,
+    evalExpect: null,
+    updatedAt: new Date(Date.UTC(2026, 10, 25, 0, 0, index)).toISOString(),
+  }))
+  knowledge = [
+    ...newer,
+    item({ id: 3, status: 'APPROVED', title: 'Giờ làm việc', body: 'Từ 8:00 đến 17:00.', evalQuestion: null, evalExpect: null, updatedAt: '2026-10-01T02:00:00Z' }),
+  ]
+  const { calls } = serve({
+    [`POST ${BASE}/knowledge/3/retire`]: () => {
+      knowledge = knowledge.map((entry) => (entry.id === 3 ? { ...entry, status: 'RETIRED', updatedAt: '2026-11-30T03:00:00Z' } : entry))
+      return { body: envelope(knowledge.find((entry) => entry.id === 3)) }
+    },
+  })
+  const user = renderPage()
+  await user.click(await screen.findByRole('tab', { name: /^Đã duyệt/ }))
+
+  // Một lần đọc chung bị cắt ở 200 mục mới nhất sẽ làm rơi mục đã duyệt cũ này khỏi danh sách, tab và số đếm
+  expect(tab('Đã duyệt')).toHaveTextContent('1')
+  expect(screen.getByText('Giờ làm việc')).toBeInTheDocument()
+  expect(screen.queryByText(CAPPED)).not.toBeInTheDocument()
+
+  await user.click(within(card('Giờ làm việc')).getByRole('button', { name: 'Gỡ' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Gỡ' }))
+
+  expect(await screen.findByText('Đã gỡ "Giờ làm việc" khỏi Lumo.')).toBeInTheDocument()
+  expect(writes(calls)).toStrictEqual([{ method: 'POST', path: `${BASE}/knowledge/3/retire`, body: undefined }])
+  // Tab Đã gỡ: 200 mục mới nhất của hai danh sách (mục vừa gỡ đứng đầu) và câu nói rằng chỉ có chừng đó
+  expect(await screen.findByText(CAPPED)).toBeInTheDocument()
+  expect(tab('Đã gỡ')).toHaveTextContent('200')
+  expect(screen.getByText('Giờ làm việc')).toBeInTheDocument()
+})
+
+test('a list under 200 entries says nothing about a limit', async () => {
+  serve()
+  renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+  expect(screen.queryByText(/Chỉ liệt kê/)).not.toBeInTheDocument()
+})
+
+test('copying the eval cases works while the model is still drafting: the two buttons do not share one lock', async () => {
+  const cases = [{ question: 'Gói Pro giá bao nhiêu?', expect: 'Nói 3.500.000 đ', audience: 'PUBLIC', title: 'Giá gói Pro' }]
+  const { calls } = serve({
+    [`POST ${BASE}/drafts`]: { body: envelope({ created: [] }) },
+    [`GET ${BASE}/eval-cases`]: { body: envelope(cases) },
+  })
+  const hold = holdRequests('/drafts')
+  const user = renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+
+  await user.click(screen.getByRole('button', { name: 'Lumo soạn nháp từ câu yếu' }))
+  await waitFor(() => expect(hold.started).toHaveLength(1))
+  const copy = screen.getByRole('button', { name: 'Chép ca eval' })
+  expect(copy).toBeEnabled()
+  await user.click(copy)
+
+  expect(await screen.findByText('Đã chép 1 ca kiểm tra vào bộ nhớ tạm.')).toBeInTheDocument()
+  expect(calls.filter((call) => call.path === `${BASE}/eval-cases`)).toHaveLength(1)
+  hold.release()
+  expect(await screen.findByText(/Chưa có nháp mới/)).toBeInTheDocument()
+  expect(hold.started).toHaveLength(1)
+})
+
+test('the Try reply appears inside a status region that was already on the page, so a screen reader announces it', async () => {
+  serve({ [`POST ${BASE}/knowledge/1/try`]: { body: envelope({ reply: 'Gói Pro 3.500.000 đ mỗi tháng.' }) } })
+  const user = renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+  await user.click(within(card('Giá gói Pro')).getByRole('button', { name: 'Hỏi thử' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Hỏi thử với mục này' })
+  const live = within(dialog).getByRole('status')
+  expect(live).toBeEmptyDOMElement()
+
+  await user.type(within(dialog).getByRole('textbox', { name: 'Câu hỏi' }), 'Gói Pro giá bao nhiêu?')
+  await user.click(within(dialog).getByRole('button', { name: 'Hỏi thử' }))
+
+  const answer = await within(dialog).findByRole('region', { name: 'Lumo trả lời' })
+  expect(live).toContainElement(answer)
+  expect(live).toBeInTheDocument()
+})
+
+test('the text in the approve dialog scrolls inside a named region the keyboard can reach', async () => {
+  serve()
+  const user = renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+  await user.click(within(card('Giá gói Pro')).getByRole('button', { name: 'Duyệt' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Duyệt mục này cho Lumo?' })
+
+  const body = within(dialog).getByRole('region', { name: 'Nội dung mục cần duyệt' })
+  expect(body).toHaveAttribute('tabindex', '0')
+  expect(body).toHaveTextContent('Gói Pro 3.500.000 đ mỗi tháng.')
+  body.focus()
+  expect(body).toHaveFocus()
+})
+
+test('a refused approval for a body that still starts with the writer marker quotes that marker', async () => {
+  serve({ [`POST ${BASE}/knowledge/1/approve`]: refused(400, 'INVALID_INPUT') })
+  const user = renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+  await user.click(within(card('Giá gói Pro')).getByRole('button', { name: 'Duyệt' }))
+  const dialog = await screen.findByRole('dialog')
+  await user.click(within(dialog).getByRole('button', { name: 'Duyệt' }))
+
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('"CẦN NGƯỜI VIẾT"')
+})
+
+test('after an approval the focus goes to the result notice, not to the page body, and stays there', async () => {
+  serve({
+    [`POST ${BASE}/knowledge/1/approve`]: () => {
+      knowledge = knowledge.map((entry) => (entry.id === 1 ? { ...entry, status: 'APPROVED', updatedAt: '2026-11-30T01:00:00Z' } : entry))
+      return { body: envelope(knowledge[0]) }
+    },
+  })
+  const user = renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+  await user.click(within(card('Giá gói Pro')).getByRole('button', { name: 'Duyệt' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Duyệt' }))
+
+  await waitFor(() => expect(focusedText()).toContain('Đã duyệt "Giá gói Pro"'))
+  // Nút Duyệt đã đi sang tab Đã duyệt: Radix không còn nút nào để trả focus về, focus phải ở nguyên chỗ
+  await afterFocusReturn()
+  expect(focusedText()).toContain('Đã duyệt "Giá gói Pro"')
+})
+
+test('after discarding a draft the focus goes to the result notice', async () => {
+  serve({
+    [`POST ${BASE}/knowledge/2/reject`]: () => {
+      knowledge = knowledge.map((entry) => (entry.id === 2 ? { ...entry, status: 'REJECTED', updatedAt: '2026-11-30T01:00:00Z' } : entry))
+      return { body: envelope(knowledge[1]) }
+    },
+  })
+  const user = renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+  await user.click(within(card('Duyệt phương án')).getByRole('button', { name: 'Bỏ' }))
+
+  await waitFor(() => expect(focusedText()).toContain('Đã bỏ nháp "Duyệt phương án".'))
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Duyệt phương án' })).not.toBeInTheDocument())
+  expect(focusedText()).toContain('Đã bỏ nháp "Duyệt phương án".')
+})
+
+test('after removing an approved entry the focus goes to the result notice', async () => {
+  serve({
+    [`POST ${BASE}/knowledge/3/retire`]: () => {
+      knowledge = knowledge.map((entry) => (entry.id === 3 ? { ...entry, status: 'RETIRED', updatedAt: '2026-11-30T01:00:00Z' } : entry))
+      return { body: envelope(knowledge[2]) }
+    },
+  })
+  const user = renderPage()
+  await user.click(await screen.findByRole('tab', { name: /^Đã duyệt/ }))
+  await user.click(within(card('Giờ làm việc')).getByRole('button', { name: 'Gỡ' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Gỡ' }))
+
+  await waitFor(() => expect(focusedText()).toContain('Đã gỡ "Giờ làm việc" khỏi Lumo.'))
+  await afterFocusReturn()
+  expect(focusedText()).toContain('Đã gỡ "Giờ làm việc" khỏi Lumo.')
+})
+
+test('the content changed behind an approval (409): the focus is not lost to the page body', async () => {
+  serve({ [`POST ${BASE}/knowledge/1/approve`]: refused(409, 'ASSISTANT_KNOWLEDGE_STATE') })
+  const user = renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+  await user.click(within(card('Giá gói Pro')).getByRole('button', { name: 'Duyệt' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Duyệt' }))
+
+  expect(await screen.findByText('Nội dung vừa đổi, hãy đọc lại rồi duyệt')).toBeInTheDocument()
+  await afterFocusReturn()
+  expect(document.activeElement).not.toBe(document.body)
+})
+
+test('discarding a draft that already changed state (409) says why, reloads the list and puts the focus on the notice', async () => {
+  const { calls } = serve({ [`POST ${BASE}/knowledge/2/reject`]: refused(409, 'ASSISTANT_KNOWLEDGE_STATE') })
+  const user = renderPage()
+  await screen.findByRole('tab', { name: /^Nháp/ })
+  expect(listReads(calls)).toBe(1)
+
+  // Người khác đã duyệt nháp này trong lúc màn còn mở
+  knowledge = knowledge.map((entry) => (entry.id === 2 ? { ...entry, status: 'APPROVED', updatedAt: '2026-11-30T01:00:00Z' } : entry))
+  await user.click(within(card('Duyệt phương án')).getByRole('button', { name: 'Bỏ' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Chưa bỏ được "Duyệt phương án": Mục này vừa đổi trạng thái hoặc nội dung. Danh sách đã tải lại, hãy xem lại rồi thử lại.',
+  )
+  await waitFor(() => expect(listReads(calls)).toBe(2))
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Duyệt phương án' })).not.toBeInTheDocument())
+  expect(tab('Đã duyệt')).toHaveTextContent('2')
+  expect(focusedText()).toContain('Chưa bỏ được "Duyệt phương án"')
+})
+
+test('removing an entry that already changed state (409): the dialog closes, the notice says to read again, the list reloads and the focus is on the notice', async () => {
+  const { calls } = serve({ [`POST ${BASE}/knowledge/3/retire`]: refused(409, 'ASSISTANT_KNOWLEDGE_STATE') })
+  const user = renderPage()
+  await user.click(await screen.findByRole('tab', { name: /^Đã duyệt/ }))
+  expect(listReads(calls)).toBe(1)
+
+  // Người khác đã gỡ mục này trong lúc màn còn mở
+  knowledge = knowledge.map((entry) => (entry.id === 3 ? { ...entry, status: 'RETIRED', updatedAt: '2026-11-30T01:00:00Z' } : entry))
+  await user.click(within(card('Giờ làm việc')).getByRole('button', { name: 'Gỡ' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Gỡ' }))
+
+  expect(await screen.findByText('Mục này vừa đổi trạng thái hoặc nội dung. Danh sách đã tải lại, hãy xem lại rồi thử lại.')).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await waitFor(() => expect(listReads(calls)).toBe(2))
+  await waitFor(() => expect(tab('Đã duyệt')).toHaveTextContent('0'))
+  await afterFocusReturn()
+  expect(focusedText()).toContain('Mục này vừa đổi trạng thái hoặc nội dung')
 })

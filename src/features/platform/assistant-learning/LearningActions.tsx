@@ -11,7 +11,7 @@ import { useDraftMutation, useEvalCasesMutation, useIsDrafting, useSingleFlight 
  *
  * **Lumo soạn nháp từ câu yếu**: mô hình chạy lâu (client chờ tới 95 giây), nên nút tắt cả lúc chờ, **không tự gửi lại**, và bấm đúp chỉ gửi
  * một lượt (`useSingleFlight` đặt cờ ngay trong lần bấm; `useIsDrafting` giữ nút tắt cả khi màn mở lại giữa chừng). Xong thì báo số nháp mới và
- * đưa người dùng tới tab Nháp.
+ * đưa người dùng tới tab Nháp. Hai nút có hai khoá riêng: chép ca kiểm tra vẫn bấm được trong lúc Lumo soạn nháp.
  *
  * **Chép ca eval**: lấy `GET /eval-cases`, chép JSON vào bộ nhớ tạm; trình duyệt từ chối thì hiện JSON trong ô chỉ đọc để chép tay.
  */
@@ -20,11 +20,13 @@ export function LearningActions({ onNotice, onShowDrafts }: { onNotice: (notice:
   const draft = useDraftMutation()
   const drafting = useIsDrafting()
   const evalCases = useEvalCasesMutation()
-  const singleFlight = useSingleFlight()
+  // Mỗi nút một khoá: dùng chung thì bấm "Chép ca eval" khi Lumo đang soạn nháp bị bỏ im lặng dù nút trông còn bấm được
+  const draftFlight = useSingleFlight()
+  const evalFlight = useSingleFlight()
   const [manual, setManual] = useState<{ json: string; count: number } | null>(null)
 
   async function handleDraft() {
-    await singleFlight(async () => {
+    await draftFlight(async () => {
       try {
         const created = await draft.mutateAsync()
         if (created.length === 0) onNotice({ tone: 'info', text: t('assistantLearning.notice.draftNone', { days: LEARNING_DAYS }) })
@@ -39,7 +41,7 @@ export function LearningActions({ onNotice, onShowDrafts }: { onNotice: (notice:
   }
 
   async function handleEval() {
-    await singleFlight(async () => {
+    await evalFlight(async () => {
       let cases
       try {
         cases = await evalCases.mutateAsync()

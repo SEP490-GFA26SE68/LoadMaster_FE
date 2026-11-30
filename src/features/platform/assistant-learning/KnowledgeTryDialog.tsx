@@ -53,14 +53,17 @@ export function KnowledgeTryDialog({ item, onClose }: { item: KnowledgeItem; onC
             <Textarea label={t('assistantLearning.try.question')} rows={3} readOnly={asking} error={questionError} {...register('question')} />
             {asking ? <Banner tone="info">{t('assistantLearning.try.waiting')}</Banner> : null}
             {error === null ? null : <Banner tone="danger" role="alert">{error}</Banner>}
-            {reply === null ? null : (
-              <section aria-label={t('assistantLearning.try.reply')} className="flex flex-col gap-1.5 rounded-lg border border-border bg-n-50 px-3.5 py-3">
-                <h3 className="text-small font-semibold text-ink-2">{t('assistantLearning.try.reply')}</h3>
-                {reply === ''
-                  ? <p className="text-body text-ink-3">{t('assistantLearning.try.replyEmpty')}</p>
-                  : <p className="text-body whitespace-pre-wrap break-words text-ink-1">{reply}</p>}
-              </section>
-            )}
+            {/* Vùng status có mặt từ đầu: trình đọc màn hình chỉ đọc chữ mới vào một vùng đã có sẵn, không đọc vùng vừa hiện ra. Khi rỗng, `-mt-4` trừ khoảng cách giữa các khối (không dùng `hidden`: vùng bị ẩn không còn là vùng thông báo) */}
+            <div role="status" className="flex flex-col empty:-mt-4">
+              {reply === null ? null : (
+                <section aria-label={t('assistantLearning.try.reply')} className="flex flex-col gap-1.5 rounded-lg border border-border bg-n-50 px-3.5 py-3">
+                  <h3 className="text-small font-semibold text-ink-2">{t('assistantLearning.try.reply')}</h3>
+                  {reply === ''
+                    ? <p className="text-body text-ink-3">{t('assistantLearning.try.replyEmpty')}</p>
+                    : <p className="text-body whitespace-pre-wrap break-words text-ink-1">{reply}</p>}
+                </section>
+              )}
+            </div>
           </div>
           <DialogFooter>
             <Button type="button" variant="secondary" disabled={asking} onClick={onClose}>{t('assistantLearning.try.close')}</Button>

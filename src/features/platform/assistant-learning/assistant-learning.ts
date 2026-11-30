@@ -24,6 +24,12 @@ export const BODY_MAX = 600
 export const EVAL_MAX = 500
 export const TRY_QUESTION_MAX = 500
 
+/**
+ * Dòng đánh dấu "CẦN NGƯỜI VIẾT" mà Lumo để ở đầu nội dung nháp chưa viết xong; máy chủ không cho duyệt nội dung còn dòng này (400 `INVALID_INPUT`).
+ * Viết bằng mã Unicode: từ điển tiếng Anh không được chứa chữ Việt có dấu, mà câu báo lỗi của hai ngôn ngữ cùng nêu đúng dấu này.
+ */
+export const NEEDS_WRITER_MARKER = 'C\u1EA6N NG\u01AF\u1EDCI VI\u1EBET'
+
 /** Số liệu và câu yếu của 14 ngày gần nhất; nháp soạn từ chính khoảng đó. */
 export const LEARNING_DAYS = 14
 
@@ -148,8 +154,43 @@ export function itemsOfTab(items: readonly KnowledgeItem[], tab: KnowledgeTab): 
   return items.filter((item) => TAB_STATUSES[tab].includes(item.status))
 }
 
+/** Máy chủ trả tối đa 200 mục mỗi lần đọc `GET /knowledge?status=…`, mới đổi nhất trước. */
+export const KNOWLEDGE_READ_LIMIT = 200
+
+/**
+ * Danh sách kiến thức của màn, đọc **từng trạng thái một**: một lần đọc chung bị cắt ở 200 mục mới nhất của mọi trạng thái, nên một mục đã
+ * duyệt cũ có thể rơi khỏi danh sách, khỏi tab và khỏi số đếm, rồi không còn gỡ được. `capped`: tab có một lần đọc đủ 200 mục — máy chủ có thể
+ * còn mục cũ hơn mà màn không thấy.
+ */
+export type KnowledgeLists = { readonly items: readonly KnowledgeItem[]; readonly capped: readonly KnowledgeTab[] }
+
+const newestFirst = (a: KnowledgeItem, b: KnowledgeItem): number => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)
+
+/**
+ * Ghép bốn lần đọc thành các tab. Tab Đã gỡ gộp hai danh sách (đã bỏ, đã gỡ) nên xếp lại mới nhất trước; tab có một danh sách đầy 200 mục thì giữ
+ * đúng 200 mục mới nhất của nó (mục nào nằm trong 200 mới nhất của cả hai danh sách thì cũng nằm trong 200 mới nhất của danh sách của nó).
+ */
+export function knowledgeListsOf(reads: Readonly<Record<KnowledgeStatus, readonly KnowledgeItemDto[] | null | undefined>>): KnowledgeLists {
+  const items: KnowledgeItem[] = []
+  const capped: KnowledgeTab[] = []
+  for (const tab of KNOWLEDGE_TABS) {
+    const lists = TAB_STATUSES[tab].map((status) => reads[status])
+    const rows = knowledgeListOf(lists.flatMap((list) => (Array.isArray(list) ? list : [])))
+    if (lists.length > 1) rows.sort(newestFirst)
+    const full = lists.some((list) => Array.isArray(list) && list.length >= KNOWLEDGE_READ_LIMIT)
+    if (full) capped.push(tab)
+    items.push(...(full ? rows.slice(0, KNOWLEDGE_READ_LIMIT) : rows))
+  }
+  return { items, capped }
+}
+
 /** Mục còn có thể hỏi thử: đang là nháp hay đang được Lumo dùng. */
 export const canTry = (item: KnowledgeItem): boolean => item.status === 'DRAFT' || item.status === 'APPROVED'
 
 /** Thông báo ở đầu màn sau một thao tác (đã lưu, đã duyệt, lỗi…): một thông báo mỗi lúc, thay bằng thông báo của thao tác sau. */
-export type LearningNotice = { readonly tone: 'info' | 'warning' | 'danger'; readonly text: string }
+export type LearningNotice = {
+  readonly tone: 'info' | 'warning' | 'danger'
+  readonly text: string
+  /** Đưa focus tới thông báo: thao tác làm nút người dùng vừa bấm biến mất (mục chuyển tab, hộp thoại đóng) thì focus không rơi về body. */
+  readonly focus?: boolean
+}

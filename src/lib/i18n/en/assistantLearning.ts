@@ -29,7 +29,6 @@ export const assistantLearning = {
     rejected: 'Discarded the draft "{title}".',
     retired: 'Removed "{title}" from Lumo.',
     rejectFailed: 'Could not discard "{title}": {reason}',
-    retireFailed: 'Could not remove "{title}": {reason}',
   },
   signals: {
     title: 'The last {days} days',
@@ -57,6 +56,7 @@ export const assistantLearning = {
     description: 'Lumo only uses approved entries to answer. A draft needs a person to read, edit and approve it.',
     add: 'Add an entry',
     tabsLabel: 'Knowledge groups',
+    capped: 'Only the newest {max} entries are listed; older ones are not shown here.',
     tabs: { draft: 'Draft', approved: 'Approved', removed: 'Removed' },
     empty: {
       draft: 'No drafts yet.',
@@ -103,9 +103,10 @@ export const assistantLearning = {
     audience: 'Audience',
     itemTitle: 'Title',
     body: 'Content',
+    scrollLabel: 'Content of the entry to approve',
     confirm: 'Approve',
     cancel: 'Cancel',
-    invalid: 'The server did not accept this content for approval. If the content still starts with the line that marks it as needing a person to write it, finish writing it, edit the entry and approve it again.',
+    invalid: 'The server did not accept this content for approval. If the content still starts with "{marker}", finish writing that part, edit the entry and approve it again.',
   },
   retire: {
     title: 'Remove this entry from Lumo?',

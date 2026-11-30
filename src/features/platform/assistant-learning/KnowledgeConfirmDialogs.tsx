@@ -3,7 +3,7 @@ import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { isApiError } from '@/lib/api-client'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import type { KnowledgeItem } from './assistant-learning'
+import { NEEDS_WRITER_MARKER, type KnowledgeItem } from './assistant-learning'
 import { useApproveKnowledgeMutation, useRetireKnowledgeMutation, useSingleFlight } from './useAssistantLearning'
 
 const STATE_CHANGED = 'ASSISTANT_KNOWLEDGE_STATE'
@@ -41,7 +41,7 @@ export function ApproveKnowledgeDialog({ item, onClose, onApproved, onChanged }:
         onApproved(item)
       } catch (cause) {
         if (isApiError(cause) && cause.code === STATE_CHANGED) onChanged()
-        else if (isApiError(cause) && cause.code === 'INVALID_INPUT') setError(t('assistantLearning.approve.invalid'))
+        else if (isApiError(cause) && cause.code === 'INVALID_INPUT') setError(t('assistantLearning.approve.invalid', { marker: NEEDS_WRITER_MARKER }))
         else setError(dataErrorMessage(cause, t))
       }
     })
@@ -58,7 +58,13 @@ export function ApproveKnowledgeDialog({ item, onClose, onApproved, onChanged }:
       pending={approve.isPending}
       onConfirm={() => void handleConfirm()}
     >
-      <div className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto px-7 pb-5">
+      {/* Thân cuộn không có ô nhập nào để lấy focus: tabIndex cho bàn phím cuộn được, vùng có tên cho trình đọc màn hình */}
+      <div
+        role="region"
+        aria-label={t('assistantLearning.approve.scrollLabel')}
+        tabIndex={0}
+        className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto px-7 pb-5 focus-visible:outline-2 focus-visible:-outline-offset-2"
+      >
         {error === null ? null : <Banner tone="danger" role="alert">{error}</Banner>}
         <dl className="flex flex-col gap-3">
           <Fact label={t('assistantLearning.approve.audience')}>{t(`assistantLearning.knowledge.audience.${item.audience}`)}</Fact>

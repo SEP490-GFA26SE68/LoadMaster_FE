@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Tabs, TabCount, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import { KNOWLEDGE_TABS, itemsOfTab, type KnowledgeItem, type KnowledgeTab, type LearningNotice } from './assistant-learning'
+import { KNOWLEDGE_READ_LIMIT, KNOWLEDGE_TABS, itemsOfTab, type KnowledgeItem, type KnowledgeLists, type KnowledgeTab, type LearningNotice } from './assistant-learning'
 import { ApproveKnowledgeDialog, RetireKnowledgeDialog } from './KnowledgeConfirmDialogs'
 import { KnowledgeCard, type KnowledgeActions } from './KnowledgeCard'
 import { KnowledgeFormDialog } from './KnowledgeFormDialog'
@@ -17,15 +17,17 @@ type Open =
 
 /**
  * Danh sách kiến thức của Lumo: ba tab Nháp · Đã duyệt · Đã gỡ (tab Đã gỡ gồm cả mục đã bỏ), cộng nút Thêm mục. Duyệt và Gỡ có bước xác nhận;
- * Sửa, Hỏi thử và Bỏ thì không. Việc nào xong cũng báo bằng một thông báo ở đầu màn (`onNotice`) và đưa người dùng tới tab có mục đó.
+ * Sửa, Hỏi thử và Bỏ thì không. Việc nào xong cũng báo bằng một thông báo ở đầu màn (`onNotice`) và đưa người dùng tới tab có mục đó. Tab mà máy
+ * chủ đã trả đủ 200 mục có một câu nói chỉ liệt kê 200 mục mới nhất.
  */
-export function KnowledgeSection({ items, tab, onTabChange, onNotice }: {
-  items: readonly KnowledgeItem[]
+export function KnowledgeSection({ lists, tab, onTabChange, onNotice }: {
+  lists: KnowledgeLists
   tab: KnowledgeTab
   onTabChange: (tab: KnowledgeTab) => void
   onNotice: (notice: LearningNotice) => void
 }) {
   const t = useT()
+  const { items, capped } = lists
   const reject = useRejectKnowledgeMutation()
   const singleFlight = useSingleFlight()
   const [open, setOpen] = useState<Open | null>(null)
@@ -75,6 +77,9 @@ export function KnowledgeSection({ items, tab, onTabChange, onNotice }: {
           const rows = itemsOfTab(items, id)
           return (
             <TabsContent key={id} value={id} className="outline-none">
+              {capped.includes(id) ? (
+                <p className="border-b border-border px-4 py-2 text-small text-ink-3">{t('assistantLearning.knowledge.capped', { max: KNOWLEDGE_READ_LIMIT })}</p>
+              ) : null}
               {rows.length === 0 ? (
                 <p className="px-4 py-8 text-center text-body text-ink-3">{t(`assistantLearning.knowledge.empty.${id}`)}</p>
               ) : (
