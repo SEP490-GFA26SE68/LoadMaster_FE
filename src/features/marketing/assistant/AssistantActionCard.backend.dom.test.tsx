@@ -489,7 +489,7 @@ test.each(['confirm', 'dismiss'] as const)('after the %s button the buttons are 
  */
 test.each([
   ['APPROVE_ROUTE', 409, 'ROUTE_PLAN_ALREADY_APPROVED', 'Phương án tuyến này đã được duyệt.'],
-  ['APPROVE_ROUTE', 400, 'ROUTE_PLAN_NOT_CANDIDATE', 'Chỉ duyệt được phương án tuyến A · B · C của lần tối ưu tuyến.'],
+  ['APPROVE_ROUTE', 400, 'ROUTE_PLAN_NOT_CANDIDATE', 'Chỉ duyệt được phương án tuyến A · B · C của lần tối ưu.'],
   ['OPTIMIZE_ROUTE', 400, 'MISSING_STOP_COORDINATES', 'Còn điểm giao chưa có toạ độ nên chưa tối ưu tuyến được.'],
   ['APPROVE_PLAN', 409, 'PLAN_STALE', 'Phương án đã lỗi thời vì xe hoặc kiện của chuyến đã đổi: tối ưu lại rồi mới duyệt được.'],
   ['APPROVE_PLAN', 409, 'PLAN_ALREADY_APPROVED', 'Phương án này đã được duyệt.'],

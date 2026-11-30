@@ -130,8 +130,6 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   ROUTE_LEG_NOT_FOUND: 'Không tìm thấy chặng của tuyến.',
   ROUTE_SUGGESTION_NOT_FOUND: 'Không tìm thấy tuyến gợi ý.',
   INVALID_REROUTE_INDEX: 'Tuyến thay thế đã chọn không còn hợp lệ.',
-  ROUTE_PLAN_ALREADY_APPROVED: 'Phương án tuyến này đã được duyệt.',
-  ROUTE_PLAN_NOT_CANDIDATE: 'Chỉ duyệt được phương án tuyến A · B · C của lần tối ưu tuyến.',
   MISSING_STOP_COORDINATES: 'Còn điểm giao chưa có toạ độ nên chưa tối ưu tuyến được.',
   INVALID_TRIP_STATUS_TRANSITION: 'Chuyến không chuyển được sang trạng thái này.',
   TRIP_NOT_EDITABLE: 'Chuyến đã sang pha vận hành, không sửa được nữa.',
