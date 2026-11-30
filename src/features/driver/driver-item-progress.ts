@@ -11,8 +11,8 @@ const MANUAL_STATUSES: Readonly<Record<string, ManualConfirmStatus>> = { PENDING
 const reasonOf = (value: string | null | undefined): ManualConfirmReason => MANUAL_CONFIRM_REASONS.find((reason) => reason === value) ?? 'OTHER'
 
 /**
- * Tiến độ một kiện theo máy chủ, như `deliveryView` của kho mẫu: sự cố mới nhất (khách từ chối mà kiện chưa dỡ thì kiện ở lại xe —
- * hoàn trả); xác nhận tay mới nhất làm cách đối chiếu của kiện đã dỡ, hoặc — bị từ chối và kiện về chưa dỡ — lý do phải kiểm lại.
+ * Tiến độ một kiện theo máy chủ, như `deliveryView` của kho mẫu: sự cố mới nhất chỉ là ghi nhận (kiện vẫn phải dỡ);
+ * xác nhận tay mới nhất làm cách đối chiếu của kiện đã dỡ, hoặc — bị từ chối và kiện về chưa dỡ — lý do phải kiểm lại.
  * Máy chủ không trả giờ của sự cố hay cách đối chiếu bằng nhãn: để trống, màn không hiện các phần đó. Lý do xác nhận tay lạ (máy chủ cũ) đọc là "Khác".
  */
 export function itemProgressOf(item: DeliveryItem, pkg: ServerItemState | undefined, stopNumber: number): ItemProgress {
@@ -34,5 +34,5 @@ export function itemProgressOf(item: DeliveryItem, pkg: ServerItemState | undefi
         by: null,
         manual: { status: manual, reason: reasonOf(pkg?.manualReason), ...(pkg?.manualRejectReason ? { rejectReason: pkg.manualRejectReason } : {}) },
       }
-  return { item, unloaded, issue, returned: !unloaded && kind === 'refused', verification }
+  return { item, unloaded, issue, returned: false, verification }
 }

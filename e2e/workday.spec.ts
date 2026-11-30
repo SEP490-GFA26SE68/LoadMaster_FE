@@ -133,7 +133,7 @@ test('one working day: plan, load, deliver, report and audit a trip across the f
     await expect(page.locator(`li[data-package-id="${id}"]`)).toHaveAttribute('data-state', 'unloaded')
   }
   await expect(unloading).toBeHidden()
-  await expect(page.getByText('Mọi kiện của điểm này đã dỡ hoặc đã báo sự cố.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Mọi kiện của điểm này đã dỡ.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Hoàn tất điểm giao', exact: true }).click()
   await page.getByRole('dialog', { name: /^Hoàn tất điểm 1 — / }).getByRole('button', { name: 'Hoàn tất', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng kết chuyến', exact: true })).toBeVisible()

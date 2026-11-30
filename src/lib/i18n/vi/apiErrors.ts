@@ -125,6 +125,8 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   DELIVERY_STOP_NOT_CURRENT: 'Chưa tới lượt điểm giao này — hoàn tất điểm đang giao trước.',
   TRIP_NOT_ASSIGNED_TO_DRIVER: 'Chuyến này không giao cho bạn.',
   ROUTE_PLAN_NOT_FOUND: 'Chuyến chưa có tuyến.',
+  ROUTE_PLAN_ALREADY_APPROVED: 'Phương án tuyến này đã được duyệt.',
+  ROUTE_PLAN_NOT_CANDIDATE: 'Chỉ duyệt được phương án tuyến A · B · C của lần tối ưu.',
   ROUTE_LEG_NOT_FOUND: 'Không tìm thấy chặng của tuyến.',
   ROUTE_SUGGESTION_NOT_FOUND: 'Không tìm thấy tuyến gợi ý.',
   INVALID_REROUTE_INDEX: 'Tuyến thay thế đã chọn không còn hợp lệ.',

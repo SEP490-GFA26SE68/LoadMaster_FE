@@ -131,8 +131,8 @@ export const driver = {
   progress: 'Tiến độ dỡ hàng',
   viewCargo: 'Xem vị trí hàng',
   noItems: 'Không có kiện nào của điểm giao này trên xe.',
-  remaining: { one: 'Còn {count} kiện chưa dỡ hoặc chưa báo sự cố', other: 'Còn {count} kiện chưa dỡ hoặc chưa báo sự cố' },
-  allHandled: 'Mọi kiện của điểm này đã dỡ hoặc đã báo sự cố.',
+  remaining: { one: 'Còn {count} kiện chưa dỡ', other: 'Còn {count} kiện chưa dỡ' },
+  allHandled: 'Mọi kiện của điểm này đã dỡ.',
   complete: 'Hoàn tất điểm giao',
   /** Hộp hỏi lại trước khi hoàn tất điểm giao hoặc điểm nhận: số kiện lấy từ tiến độ của điểm trên màn. */
   completeConfirm: {
@@ -140,7 +140,7 @@ export const driver = {
     description: 'Hoàn tất rồi thì không mở lại được điểm này.',
     delivered: { one: '{count} kiện đã dỡ được ghi Đã giao.', other: '{count} kiện đã dỡ được ghi Đã giao.' },
     returned: { one: '{count} kiện chưa dỡ ở lại xe, được ghi Hoàn trả:', other: '{count} kiện chưa dỡ ở lại xe, được ghi Hoàn trả:' },
-    issues: { one: 'Đã báo sự cố cho {count} kiện ở điểm này.', other: 'Đã báo sự cố cho {count} kiện ở điểm này.' },
+    issues: { one: 'Đã ghi sự cố cho {count} kiện — vẫn giao cho bên nhận; bên gửi và bên nhận tự bàn.', other: 'Đã ghi sự cố cho {count} kiện — vẫn giao cho bên nhận; bên gửi và bên nhận tự bàn.' },
     next: 'Tiếp theo: điểm {number} · {name}.',
     /** Backend chỉ trả tên của điểm đang giao. */
     nextNumber: 'Tiếp theo: điểm {number}.',
@@ -201,15 +201,17 @@ export const driver = {
   issue: {
     report: 'Báo sự cố',
     title: 'Báo sự cố tại điểm {number}',
-    description: 'Ghi sự cố cho một kiện của điểm giao này. Sự cố đã ghi không xoá được. Khách từ chối thì kiện ở lại xe và thành Hoàn trả.',
+    description: 'Ghi sự cố cho một kiện của điểm giao này. Sự cố đã ghi không xoá được. Kiện vẫn dỡ và giao cho bên nhận — bên gửi và bên nhận tự bàn.',
     package: 'Kiện',
     kind: 'Loại sự cố',
     note: 'Ghi chú',
     noteHint: 'Bắt buộc khi chọn Khác.',
     submit: 'Ghi sự cố',
     cancel: 'Quay lại',
-    refusedRecorded: 'Khách từ chối {id}',
-    refusedRecordedDescription: 'Kiện ở lại xe và thành Hoàn trả khi hoàn tất điểm giao.',
+    recorded: 'Đã ghi sự cố cho {id}',
+    recordedDescription: 'Vẫn dỡ và giao cho bên nhận. Bên gửi và bên nhận tự bàn.',
+    refusedRecorded: 'Đã ghi sự cố cho {id}',
+    refusedRecordedDescription: 'Vẫn dỡ và giao cho bên nhận. Bên gửi và bên nhận tự bàn.',
     errors: {
       packageRequired: 'Chọn kiện gặp sự cố.',
       kindRequired: 'Chọn loại sự cố.',

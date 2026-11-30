@@ -189,14 +189,11 @@ test('unloading: a pending manual confirmation blocks completing the stop; rejec
   expect((await db.completeStop(id, 1)).delivery?.stops[0]?.completedAt).toBe(NOW)
 })
 
-test('a package the customer refuses stays on the truck: its unload mark and its pending manual confirmation are dropped', async () => {
-  const { db, id } = await twoCartons('delivering')
-  await db.confirmUnloadManually(id, 1, { packageInstanceId: 'PKG-002-01', reason: 'QR_UNREADABLE' })
-  expect(tripManualSubStatus(await db.getTrip(id))).toStrictEqual({ kind: 'manualPending', count: 1 })
+test('reporting an issue does not undo unload: the package is still delivered at this stop', async () => {
+  const { db, id, token } = await twoCartons('delivering')
+  await db.confirmUnloadByQr(id, 1, token('PKG-002-01'), 'QR')
   const trip = await db.reportDeliveryIssue(id, { stopNumber: 1, packageInstanceId: 'PKG-002-01', kind: 'refused', note: 'Khách đổi ý' })
-  expect([trip.delivery?.stops[0]?.unloadedIds, pendingManualConfirms(trip)]).toStrictEqual([[], []])
-  db.restoreSession('US-0001')
-  await expect(db.approveManualConfirmation(id, 'VF-005')).rejects.toMatchObject({ code: 'MANUAL_CONFIRM_NOT_PENDING' })
+  expect(trip.delivery?.stops[0]?.unloadedIds).toStrictEqual(['PKG-002-01'])
 })
 
 test('the seed has no verification waiting: nothing is pending on any trip', async () => {

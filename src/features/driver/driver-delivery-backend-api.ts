@@ -42,7 +42,7 @@ export function createDeliveryBackend({ client, ready, stopOf, forget }: Deps) {
   }
 
   // POST /api/driver/packages/{id}/issues
-  /** Sự cố theo kiện ở điểm đang giao; khách từ chối thì máy chủ bỏ dấu đã dỡ — kiện ở lại xe, hoàn trả khi hoàn tất điểm. */
+  /** Sự cố theo kiện ở điểm đang giao. Nền tảng chỉ ghi nhận; kiện vẫn phải dỡ và giao cho bên nhận. */
   async function reportIssue(tripId: string, issue: BackendIssueInput): Promise<void> {
     await ready()
     const { packageId } = await stopPackage(tripId, issue.stopNumber, issue.packageInstanceId)

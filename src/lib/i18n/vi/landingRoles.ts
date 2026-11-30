@@ -28,7 +28,7 @@ export const landingRoles = {
     },
     driver: {
       p1: 'Điểm đang tới, giờ đến dự kiến và hạn giao; mỗi bước một nút chính.',
-      p2: 'Dỡ từng kiện qua hộp đối chiếu; kiện khách từ chối ở lại xe.',
+      p2: 'Dỡ từng kiện qua hộp đối chiếu; sự cố chỉ ghi nhận, kiện vẫn giao cho bên nhận.',
     },
     companyManager: {
       p1: 'Số liệu các chuyến theo kỳ, mỗi số kèm nguồn, xuất được báo cáo.',

@@ -149,7 +149,7 @@ export function arriveAtStop(tripId: string, stopNumber: number): Promise<void> 
   return getMockDb().arriveAtStop(tripId, stopNumber).then(() => undefined)
 }
 
-/** Sự cố theo kiện ở điểm đang giao; khách từ chối thì kiện ở lại xe và thành Hoàn trả khi hoàn tất điểm. */
+/** Sự cố theo kiện ở điểm đang giao. Nền tảng chỉ ghi nhận; kiện vẫn phải dỡ và giao cho bên nhận. */
 // POST /api/driver/packages/{id}/issues
 export function reportDeliveryIssue(tripId: string, issue: DeliveryIssueInput): Promise<void> {
   if (ON_BACKEND) return backend().reportIssue(tripId, issue)
@@ -168,7 +168,7 @@ export function fetchDriverStopTimes(tripId: string): Promise<ServerTripStops> {
   return ON_BACKEND ? backend().fetchStopTimes(tripId) : unsupported()
 }
 
-/** Hoàn tất điểm giao: kiện đã dỡ thành Đã giao, kiện ở lại xe thành Hoàn trả; điểm cuối chuyển chuyến sang `completed`. */
+/** Hoàn tất điểm giao: mọi kiện đã dỡ thành Đã giao; điểm cuối chuyển chuyến sang `completed`. */
 // POST /api/driver/stops/{id}/complete?driverId=
 export async function completeStop(tripId: string, stopNumber: number): Promise<void> {
   if (ON_BACKEND) return backend().completeStop(tripId, stopNumber)

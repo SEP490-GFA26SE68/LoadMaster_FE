@@ -4,7 +4,7 @@ import { heightOf, MOCK_DB, navigateInApp, overflowingText } from './spec-flow-h
 
 /**
  * LM-087, FE-6-06: tài xế demo giao hết chuyến đã xếp xong `TRIP-010` (3 điểm, 210 kiện) trên điện thoại — Xuất phát, ở mỗi điểm bấm
- * "Đã đến" rồi mới dỡ, dỡ bằng đối chiếu, khách từ chối một kiện (Hoàn trả), hoàn tất điểm — rồi thấy tổng kết; điều phối viên đọc
+ * "Đã đến" rồi mới dỡ, dỡ bằng đối chiếu, ghi sự cố một kiện (vẫn giao), hoàn tất điểm — rồi thấy tổng kết; điều phối viên đọc
  * cùng kho thấy chuyến "Đã giao" và sự cố. Kho nằm trong bộ nhớ trang: chỉ bấm trong app, không tải lại trang. Một kiện được dỡ bằng
  * hộp đối chiếu; hai trăm kiện còn lại dỡ thẳng trong kho của trang bằng chính hàm đối chiếu (`operations-helpers.ts`).
  */
@@ -63,7 +63,7 @@ test('phone: the demo driver departs, arrives at every stop before unloading, ha
   const [first = [], second = [], third = []] = stops
   const refused = first[0] ?? ''
 
-  // Điểm 1: khách từ chối kiện đầu — kiện ở lại xe —, dỡ các kiện còn lại
+  // Điểm 1: ghi sự cố kiện đầu — kiện vẫn phải dỡ —, dỡ các kiện của điểm
   await page.getByRole('button', { name: 'Báo sự cố', exact: true }).tap()
   const dialog = page.getByRole('dialog', { name: 'Báo sự cố tại điểm 1' })
   await expect(dialog.getByRole('combobox', { name: 'Kiện', exact: true })).toHaveValue(refused)
@@ -76,8 +76,9 @@ test('phone: the demo driver departs, arrives at every stop before unloading, ha
   await submit.tap()
   await expect(dialog).toBeHidden()
   const refusedRow = page.locator(`li[data-package-id="${refused}"]`)
-  await expect(refusedRow).toHaveAttribute('data-state', 'returned')
-  await expect(refusedRow).toContainText('Hoàn trả — kiện ở lại xe')
+  await expect(refusedRow).toHaveAttribute('data-state', 'issue')
+  await expect(refusedRow).toContainText('Sự cố: Khách từ chối')
+  await expect(refusedRow).not.toContainText('Hoàn trả — kiện ở lại xe')
 
   // Một kiện dỡ bằng hộp đối chiếu (gõ mã của bên gửi); dòng kiện không có nút đánh dấu tay
   const typed = first[1] ?? ''
@@ -101,18 +102,17 @@ test('phone: the demo driver departs, arrives at every stop before unloading, ha
       await arrive(stop).tap()
       await expect(complete).toBeDisabled()
     }
-    await unloadStopInStore(page, TRIP, stop, [refused])
+    await unloadStopInStore(page, TRIP, stop)
     await reopen()
-    await expect(page.getByText('Mọi kiện của điểm này đã dỡ hoặc đã báo sự cố.', { exact: true })).toBeVisible()
+    await expect(page.getByText('Mọi kiện của điểm này đã dỡ.', { exact: true })).toBeVisible()
     await expect(complete).toBeEnabled()
     await complete.tap()
     // Hoàn tất hỏi lại trong tờ trượt từ đáy: nói điều sẽ ghi vào kho; ghi xong tờ tự đóng, không có toast thành công
     const question = page.getByRole('dialog', { name: new RegExp(`^Hoàn tất điểm ${stop} — `) })
     const confirm = question.getByRole('button', { name: 'Hoàn tất', exact: true })
     if (stop === 1) {
-      await expect(question.getByText('119 kiện đã dỡ được ghi Đã giao.', { exact: true })).toBeVisible()
-      await expect(question.getByText('1 kiện chưa dỡ ở lại xe, được ghi Hoàn trả:', { exact: true })).toBeVisible()
-      await expect(question).toContainText(refused)
+      await expect(question.getByText('120 kiện đã dỡ được ghi Đã giao.', { exact: true })).toBeVisible()
+      await expect(question.getByText('Đã ghi sự cố cho 1 kiện — vẫn giao cho bên nhận; bên gửi và bên nhận tự bàn.', { exact: true })).toBeVisible()
       expect(await heightOf(confirm)).toBeGreaterThanOrEqual(56)
       expect(await overflowingText(page)).toStrictEqual([])
     }
@@ -128,7 +128,7 @@ test('phone: the demo driver departs, arrives at every stop before unloading, ha
   await expect(page.getByText(`Đã giao xong chuyến ${TRIP}`, { exact: true })).toBeVisible()
   const fact = (label: string) => page.getByText(label, { exact: true }).locator('xpath=following-sibling::dd[1]')
   await expect(fact('Số điểm giao')).toHaveText('3')
-  await expect(fact('Kiện đã giao')).toHaveText('209')
+  await expect(fact('Kiện đã giao')).toHaveText('210')
   const issues = page.getByRole('region', { name: 'Sự cố', exact: true })
   await expect(issues.getByRole('listitem')).toHaveCount(1)
   await expect(issues).toContainText('Khách từ chối')
@@ -136,7 +136,7 @@ test('phone: the demo driver departs, arrives at every stop before unloading, ha
   await expect(issues).toContainText('Khách đổi đơn, hẹn giao lại')
   expect(await overflowingText(page)).toStrictEqual([])
 
-  // Cùng kho: chuyến Đã giao, đúng một sự cố; 209 kiện Đã giao, kiện khách từ chối Hoàn trả; mọi điểm có giờ đến
+  // Cùng kho: chuyến Đã giao, đúng một sự cố; 210 kiện Đã giao; mọi điểm có giờ đến
   const store = await page.evaluate(async ({ url, tripId }) => {
     const { getMockDb, tripStatus } = (await import(url)) as typeof import('@/lib/mock-db')
     const trip = await getMockDb().getTrip(tripId)
@@ -150,7 +150,7 @@ test('phone: the demo driver departs, arrives at every stop before unloading, ha
     }
   }, { url: MOCK_DB, tripId: TRIP })
   expect(store).toStrictEqual({
-    status: 'DELIVERED', issues: [['refused', refused, 1, 'US-0004']], arrived: [true, true, true], statuses: { DELIVERED: 209, RETURNED: 1 },
+    status: 'DELIVERED', issues: [['refused', refused, 1, 'US-0004']], arrived: [true, true, true], statuses: { DELIVERED: 210 },
   })
 
   // Về danh sách: chuyến nằm ở nhóm đã hoàn thành

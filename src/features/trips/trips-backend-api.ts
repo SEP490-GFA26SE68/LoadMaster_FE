@@ -260,9 +260,33 @@ export type BackendActiveRoutePlan = {
   totalDistanceMeters: number | null
   totalDurationSeconds: number | null
   isActive: boolean
+  runId?: string | null
+  candidateLabel?: string | null
+  objective?: string | null
+  approved?: boolean | null
+  orderedStops?: number[] | null
+  deadlineMissedStops?: number[] | null
   createdAt: string
   legs: BackendRouteLeg[]
 }
+
+export type BackendRoutePlanSummary = {
+  id: number
+  tripId: number
+  planVersion: number
+  totalDistanceMeters: number | null
+  totalDurationSeconds: number | null
+  isActive: boolean
+  runId: string | null
+  candidateLabel: string | null
+  objective: string | null
+  approved: boolean
+  orderedStops: number[] | null
+  deadlineMissedCount: number | null
+  createdAt: string
+}
+
+export type RoutePlanObjective = 'SHORTEST' | 'AVOID_CONGESTION' | 'DEADLINE_FIRST'
 
 
 
@@ -463,12 +487,31 @@ export type RouteOptimizationResult = {
   }[]
 }
 
+export type RoutePlanCandidate = {
+  id: number
+  label: string
+  objective: RoutePlanObjective | string
+  sameStopOrderAsA: boolean
+  orderedStops: number[]
+  totalTravelDurationSeconds: number
+  totalDistanceMeters: number
+  estimatedTotalDurationSeconds: number
+  deadlineMissedStops: number[]
+  result: RouteOptimizationResult
+}
+
+export type RouteOptimizationRun = {
+  runId: string
+  origin: { latitude: number; longitude: number }
+  plans: RoutePlanCandidate[]
+}
+
 export async function optimizeBackendTrip(
   tripId: string,
-): Promise<RouteOptimizationResult> {
+): Promise<RouteOptimizationRun> {
   const response = await apiFetch<{
     success: boolean
-    data: RouteOptimizationResult
+    data: RouteOptimizationRun
   }>(
     `/api/trips/${encodeURIComponent(tripId)}/optimize-route`,
     {
@@ -476,6 +519,23 @@ export async function optimizeBackendTrip(
     },
   )
 
+  return response.data
+}
+
+/** `GET /api/trips/{id}/route-plans` — mọi bản, gồm ba ứng viên A · B · C chưa duyệt. */
+export async function fetchBackendRoutePlans(tripId: string): Promise<BackendRoutePlanSummary[]> {
+  return fetchAllPages<BackendRoutePlanSummary>(
+    `/api/trips/${encodeURIComponent(tripId)}/route-plans`,
+    { size: PAGE_SIZE },
+  )
+}
+
+/** `POST /api/route-plans/{id}/approve` — áp thứ tự điểm của phương án, chuyến Nháp thành Đã lập kế hoạch. */
+export async function approveBackendRoutePlan(planId: number): Promise<RouteOptimizationResult> {
+  const response = await apiFetch<{
+    success: boolean
+    data: RouteOptimizationResult
+  }>(`/api/route-plans/${planId}/approve`, { method: 'POST' })
   return response.data
 }
 

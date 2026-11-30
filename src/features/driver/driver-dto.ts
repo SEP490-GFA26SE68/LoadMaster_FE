@@ -234,9 +234,8 @@ export function stopScreenOf(dto: CurrentStopDto, tripStopCount: number): Backen
   const progress = items.map((item) => itemProgressOf(item, packageById.get(item.id), number))
   const unloadedCount = progress.filter((entry) => entry.unloaded).length
   const issueCount = progress.filter((entry) => entry.issue !== undefined).length
-  // Kiện chưa dỡ mà đã báo sự cố không phải dỡ (máy chủ hoàn tất điểm thì kiện đó là hoàn trả)
-  const remaining = progress.filter((entry) => !entry.unloaded && entry.issue === undefined).length
-  const verifiable = progress.filter((entry) => !entry.unloaded && !entry.returned).length
+  const remaining = progress.filter((entry) => !entry.unloaded).length
+  const verifiable = progress.filter((entry) => !entry.unloaded).length
   const pendingConfirms = progress.filter((entry) => entry.unloaded && entry.verification?.manual?.status === 'MANUAL_PENDING').length
   return {
     stopId: String(dto.stopId),
