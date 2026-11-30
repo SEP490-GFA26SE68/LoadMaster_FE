@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { LUMO_NAME } from '@/components/brand/Lumo'
 import { useT, type TFunction } from '@/lib/i18n'
 import { askAssistant, type AssistantAskContext, type AssistantLink, type AssistantQuestion, type AssistantReply } from './assistant-api'
+import { NO_RATING } from './assistant-feedback'
 import type { AssistantContext } from './assistant-kb'
 import { thinkingPace } from './assistant-pace'
 import { NEW_RUN } from './assistant-proposal'
@@ -58,8 +59,9 @@ export function useAskAssistantMutation(answerContext: AssistantContext, onNavig
       if (!current(ask)) return
       if (reply.kind === 'text') {
         assistantSession.setConversationId(ask.context.surface, reply.conversationId)
-        const { text, links, handoff, uiActions, navigate, proposal } = reply
-        assistantSession.append({ kind: 'ai', text, links, handoff, uiActions, preparedAt: new Date().toISOString(), proposal, run: NEW_RUN })
+        const { text, links, handoff, uiActions, navigate, proposal, replyId, conversationId } = reply
+        // Mã câu trả lời và hội thoại của nó ở lại trên mục: đánh giá gửi tới đúng đó, kể cả khi cuộc trò chuyện đã sang hội thoại khác
+        assistantSession.append({ kind: 'ai', text, links, handoff, uiActions, preparedAt: new Date().toISOString(), proposal, run: NEW_RUN, replyId, conversationId, rating: NO_RATING })
         // Lệnh giao diện chạy đúng một lần, khi câu trả lời vừa về — không chạy lại khi mở lại khung chat hay dựng lại lịch sử.
         if (ask.context.viewer) dispatchUiActions(uiActions, ask.context.viewer.loadPlanId)
         // Mở màn cũng đúng một lần, ở đây: dựng lại lịch sử không đi qua đây nên không mở lại

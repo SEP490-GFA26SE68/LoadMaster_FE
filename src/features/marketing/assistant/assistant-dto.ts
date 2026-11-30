@@ -1,6 +1,6 @@
 /**
  * Hợp đồng của `POST /api/assistant/messages` (trong ứng dụng) và `POST /api/assistant/public/messages` (trang công khai). Chỉ
- * `assistant-api.ts` import file này (và `assistant-proposal.ts`, kiểu của thẻ đề xuất); kiểu của app nằm ở đó.
+ * `assistant-api.ts` import file này (và `assistant-proposal.ts`, kiểu của thẻ đề xuất; `assistant-feedback.ts`, kiểu của đánh giá); kiểu của app nằm ở đó.
  */
 
 /**
@@ -110,6 +110,23 @@ export type AssistantConversationDto = {
   readonly conversationId: string
   readonly messages?: readonly { readonly role: string; readonly content: string; readonly createdAt?: string | null }[] | null
 }
+
+export type FeedbackRatingDto = 'UP' | 'DOWN'
+export type FeedbackReasonDto = 'WRONG' | 'MISSING' | 'UNCLEAR' | 'OTHER'
+
+/**
+ * Đánh giá một câu trả lời, gửi tới `POST /api/assistant/feedback` (người đã đăng nhập) hay `POST /api/assistant/public/feedback` (khách, thêm `guestKey`; 200 không có dữ liệu).
+ * Gửi lại cho cùng `replyId` là đổi ý: máy chủ giữ lần cuối. Chỉ enum và mã — không có ô ghi chú (`note` của máy chủ, tối đa 300 ký tự, bản web không dùng). `reason` chỉ đi kèm `DOWN`. 503
+ * `ASSISTANT_LEARNING_UNAVAILABLE`: máy chủ chưa có bảng học — màn ẩn nút đánh giá.
+ */
+export type AssistantFeedbackRequestDto = {
+  readonly conversationId: string
+  readonly replyId: string
+  readonly rating: FeedbackRatingDto
+  readonly reason?: FeedbackReasonDto
+}
+
+export type AssistantPublicFeedbackRequestDto = AssistantFeedbackRequestDto & { readonly guestKey: string }
 
 /**
  * Một lượt trả lời ở trang công khai không gọi mô hình (`SMALL_TALK`, `PREPARED`) hay một lần bấm "Hỏi Lumo chi tiết" (`ESCALATED`): chỉ

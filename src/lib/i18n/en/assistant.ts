@@ -173,6 +173,14 @@ export const assistant = {
     handoffNoMessage: 'No need to pass it on.',
     ticket: 'Support request {code} has been created. The support team replies under “Support requests” in the account menu.',
   },
+  feedback: {
+    label: 'Rate this answer',
+    up: 'Helpful answer',
+    down: 'Unhelpful answer',
+    reasonLabel: 'What was wrong?',
+    reasons: { WRONG: 'Wrong', MISSING: 'Missing information', UNCLEAR: 'Unclear', OTHER: 'Other' },
+    failed: 'Couldn’t send your rating',
+  },
   proposal: {
     title: { one: 'Add {count} delivery requirement to trip {trip}', other: 'Add {count} delivery requirements to trip {trip}' },
     backToDraft:

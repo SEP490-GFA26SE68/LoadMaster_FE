@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { NO_RATING } from './assistant-feedback'
 import { NEW_RUN } from './assistant-proposal'
 import { assistantSession, CONVERSATION_STORAGE } from './assistant-session'
 
@@ -23,7 +24,7 @@ let storage = fakeStorage()
 
 const saved = () => storage.getItem(CONVERSATION_STORAGE)
 const keep = (person: string, id: string) => storage.setItem(CONVERSATION_STORAGE, JSON.stringify({ person, id }))
-const aiEntry = () => ({ kind: 'ai', text: 'Câu mới.', links: [], handoff: { offered: false, ticketCode: null }, uiActions: [], preparedAt: '2026-11-30T03:00:00.000Z', proposal: null, run: NEW_RUN }) as const
+const aiEntry = () => ({ kind: 'ai', text: 'Câu mới.', links: [], handoff: { offered: false, ticketCode: null }, uiActions: [], preparedAt: '2026-11-30T03:00:00.000Z', proposal: null, run: NEW_RUN, replyId: null, conversationId: 'c-1', rating: NO_RATING }) as const
 
 beforeEach(() => {
   storage = fakeStorage()

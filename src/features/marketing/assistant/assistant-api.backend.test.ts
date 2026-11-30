@@ -37,7 +37,7 @@ test('a typed question on a public page goes to the public endpoint with the gue
   const answer = await askAssistant({ question: 'Gói Pro hơn gói Basic ở điểm nào?' }, PUBLIC)
 
   expect(answer).toStrictEqual({
-    kind: 'text', conversationId: 'c-1', text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', uiActions: [],
+    kind: 'text', conversationId: 'c-1', replyId: null, text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', uiActions: [],
     links: [{ label: 'Bảng giá', to: '/bang-gia' }], navigate: null, handoff: { offered: false, ticketCode: null }, proposal: null,
   })
   expect(calls.map((call) => call.body)).toStrictEqual([{ message: 'Gói Pro hơn gói Basic ở điểm nào?', locale: 'vi', guestKey: GUEST_KEY, supports: ['open_page', 'proposal'] }])
@@ -168,7 +168,7 @@ test('busy, out of budget or unreachable: the prepared answer, like any prepared
 test('a reply without links, actions, navigate or handoff reads as empty lists, no screen to open and no offer', async () => {
   stubBackend({ 'POST /api/assistant/public/messages': { body: envelope({ conversationId: 'c-2', reply: 'Chào bạn.', uiActions: null, links: null, navigate: null, handoff: null }) } })
   await expect(askAssistant({ question: 'Lumo trả lời được những gì?' }, PUBLIC)).resolves.toStrictEqual({
-    kind: 'text', conversationId: 'c-2', text: 'Chào bạn.', uiActions: [], links: [], navigate: null, handoff: { offered: false, ticketCode: null }, proposal: null,
+    kind: 'text', conversationId: 'c-2', replyId: null, text: 'Chào bạn.', uiActions: [], links: [], navigate: null, handoff: { offered: false, ticketCode: null }, proposal: null,
   })
 })
 

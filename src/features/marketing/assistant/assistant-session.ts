@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { AssistantHandoff, AssistantLink, AssistantSurface, ConversationLine, UiAction } from './assistant-api'
+import { sameChoice, type RatingChoice, type ReplyRating } from './assistant-feedback'
 import type { TopicId } from './assistant-kb'
 import type { AssistantProposal, ProposalResult, ProposalRun } from './assistant-proposal'
 import type { PanelPlacement } from './panel-position'
@@ -48,6 +49,12 @@ export type AssistantEntry =
       readonly proposal: AssistantProposal | null
       /** Việc chạy của thẻ — ở đây, không ở state của thành phần, nên đóng mở khung chat không làm mất. */
       readonly run: ProposalRun
+      /** Mã của chính câu trả lời ở máy chủ; `null` (máy chủ cũ không gửi) là không có nút đánh giá. */
+      readonly replyId: string | null
+      /** Hội thoại của câu này **lúc nó về tới app** — đánh giá gửi tới đó, không tới hội thoại hiện tại của phiên (có thể đã khác). */
+      readonly conversationId: string
+      /** Đánh giá của câu: người dùng đã chọn gì, máy chủ đang giữ gì (`assistant-feedback.ts`). */
+      readonly rating: ReplyRating
     }
 
 /** `id` của khung chat — `aria-controls` của nút mở. */
@@ -79,9 +86,14 @@ export type AssistantSession = {
    * lại trang là về mặc định.
    */
   readonly placement: PanelPlacement | null
+  /**
+   * Máy chủ chưa có bảng học (503 `ASSISTANT_LEARNING_UNAVAILABLE`): nút đánh giá ẩn ở mọi câu trả lời, tới khi tải lại trang. Giữ qua "Bắt đầu lại" và đổi người — chỉ
+   * `reset` (test) xoá.
+   */
+  readonly feedbackOff: boolean
 }
 
-const INITIAL: AssistantSession = { open: false, entries: [], pending: false, expanded: false, placement: null }
+const INITIAL: AssistantSession = { open: false, entries: [], pending: false, expanded: false, placement: null, feedbackOff: false }
 
 let session = INITIAL
 let nextId = 1
@@ -115,6 +127,16 @@ function cardOf(id: number) {
 
 function setRun(id: number, run: ProposalRun) {
   update({ entries: session.entries.map((entry) => (entry.id === id && entry.kind === 'ai' ? { ...entry, run } : entry)) })
+}
+
+/** Mục `ai` đánh giá được (có mã câu trả lời); `null` khi mục không còn (bắt đầu lại, đổi người) hay không có mã. */
+function rateable(id: number) {
+  const entry = session.entries.find((candidate) => candidate.id === id)
+  return entry?.kind === 'ai' && entry.replyId !== null ? entry : null
+}
+
+function setRating(id: number, rating: ReplyRating) {
+  update({ entries: session.entries.map((entry) => (entry.id === id && entry.kind === 'ai' ? { ...entry, rating } : entry)) })
 }
 
 /** Khoá người của chủ cuộc trò chuyện ở bề mặt `app` (`app:<signedInKey>`); `null` khi là bề mặt khác hay chưa ai đăng nhập (`app:`). */
@@ -310,6 +332,43 @@ export const assistantSession = {
    */
   proposalRunning(id: number): boolean {
     return startedBy.has(id) && cardOf(id)?.run.status === 'running'
+  },
+  /**
+   * Người dùng chọn Hữu ích / Chưa tốt (kèm lý do) cho một câu trả lời: nút hiện theo lựa chọn ngay. `true` chỉ khi nơi gọi phải **bắt đầu vòng gửi** (`useReplyFeedback`) — chưa có vòng
+   * nào đang chạy; đang gửi thì lựa chọn chỉ được ghi lại và vòng đang chạy lấy nó (`nextRating`), nên mỗi lúc một lời gọi. `false` cũng khi không có gì đổi (bấm lại nút đang chọn),
+   * mục đã mất, câu không có mã, hay đánh giá đã tắt (`setFeedbackOff`).
+   */
+  chooseRating(id: number, choice: RatingChoice): boolean {
+    const entry = rateable(id)
+    if (entry === null || session.feedbackOff || sameChoice(entry.rating.choice, choice)) return false
+    setRating(id, { ...entry.rating, choice, failed: false, sending: true })
+    return !entry.rating.sending
+  },
+  /**
+   * Vòng gửi hỏi: gửi gì tiếp? Lựa chọn mới nhất nếu máy chủ chưa giữ nó — lựa chọn giữa chừng bị thay thì bỏ qua —, `null` khi không còn gì (máy chủ đã giữ lựa chọn cuối, mục đã mất, hay
+   * đánh giá đã tắt): vòng dừng, `sending` về `false`. Hỏi trước **mỗi** lời gọi.
+   */
+  nextRating(id: number): RatingChoice | null {
+    const entry = rateable(id)
+    if (entry === null) return null
+    const { choice, saved } = entry.rating
+    if (choice !== null && !sameChoice(choice, saved) && !session.feedbackOff) return choice
+    setRating(id, { ...entry.rating, sending: false })
+    return null
+  },
+  /** Máy chủ đã nhận `choice`; mục đã mất thì bỏ im lặng. */
+  savedRating(id: number, choice: RatingChoice) {
+    const entry = rateable(id)
+    if (entry !== null) setRating(id, { ...entry.rating, saved: choice })
+  },
+  /** Lời gọi lỗi: nút về điều máy chủ đang giữ, một dòng báo (`failed`), vòng gửi dừng — lựa chọn đang chờ gửi cũng bỏ. Mục đã mất thì bỏ im lặng. */
+  failRating(id: number) {
+    const entry = rateable(id)
+    if (entry !== null) setRating(id, { choice: entry.rating.saved, saved: entry.rating.saved, sending: false, failed: true })
+  },
+  /** Máy chủ chưa có bảng học (503 `ASSISTANT_LEARNING_UNAVAILABLE`): ẩn nút đánh giá ở mọi câu trả lời tới khi tải lại trang. */
+  setFeedbackOff() {
+    if (!session.feedbackOff) update({ feedbackOff: true })
   },
   /** "Bắt đầu lại": xoá cuộc trò chuyện (và hội thoại ở máy chủ), khung vẫn mở. Ở app thì khoá đã lưu cũng mất: tải lại trang không mang nó về. */
   restart() {

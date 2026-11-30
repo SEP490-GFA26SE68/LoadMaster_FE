@@ -12,15 +12,20 @@ export const CHAT_TOUCH = 'pointer-coarse:text-body-lg in-[.assistant-touch]:tex
 /** Nút hành động nhỏ trong câu trả lời (liên kết, hai nút trả lời, nút của thẻ đề xuất): 32 px, cao 48 px trên máy cảm ứng và 56 px ở bản cảm ứng. */
 export const ACTION = cn('pointer-coarse:h-12 in-[.assistant-touch]:h-14', CHAT_TOUCH)
 
-/** Một nút gợi ý: câu hỏi ngắn hay mức chọn nhanh. Bo 10 px như nút (không dạng viên thuốc), chữ xuống dòng được. */
-export function Chip({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+/**
+ * Một nút gợi ý: câu hỏi ngắn hay mức chọn nhanh. Bo 10 px như nút (không dạng viên thuốc), chữ xuống dòng được. `pressed`: chip là một lựa chọn (như hàng lý do của
+ * đánh giá) — mang `aria-pressed`, đang chọn thì viền đậm và nền nhạt; vắng thì chip là nút thường.
+ */
+export function Chip({ children, onClick, disabled, pressed }: { children: ReactNode; onClick: () => void; disabled?: boolean; pressed?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-pressed={pressed}
       className={cn(
         'inline-flex min-h-9 items-center rounded-md border border-cyan-200 bg-bg px-3 py-1.5 text-left text-small font-medium text-primary',
+        pressed && 'border-primary bg-primary-bg',
         'transition-colors duration-(--dur-fast) hover:bg-primary-bg disabled:cursor-not-allowed disabled:border-border disabled:text-text-disabled',
         'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
         'pointer-coarse:min-h-12 in-[.assistant-touch]:min-h-14',

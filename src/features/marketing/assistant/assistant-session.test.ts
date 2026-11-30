@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { NO_RATING } from './assistant-feedback'
 import { NEW_RUN, proposalOf, type AssistantProposal } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
 
@@ -18,7 +19,7 @@ const PROPOSAL = proposalOf({
 }) as AssistantProposal
 
 const aiEntry = (proposal: AssistantProposal | null = PROPOSAL) =>
-  ({ kind: 'ai', text: 'Mình đã soạn thẻ.', links: [], handoff: { offered: false, ticketCode: null }, uiActions: [], preparedAt: '2026-11-29T07:05:00.000Z', proposal, run: NEW_RUN }) as const
+  ({ kind: 'ai', text: 'Mình đã soạn thẻ.', links: [], handoff: { offered: false, ticketCode: null }, uiActions: [], preparedAt: '2026-11-29T07:05:00.000Z', proposal, run: NEW_RUN, replyId: null, conversationId: 'c-1', rating: NO_RATING }) as const
 
 /** Mục `ai` cuối của phiên. */
 function card() {
