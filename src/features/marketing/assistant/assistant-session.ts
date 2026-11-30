@@ -154,6 +154,12 @@ function setRun(id: number, run: ProposalRun) {
   update({ entries: session.entries.map((entry) => (entry.id === id && entry.kind === 'ai' ? { ...entry, run } : entry)) })
 }
 
+/** Hai tiến độ của thẻ chạy tối ưu 3D giống hệt nhau (cùng phase, và với `waiting` cùng trạng thái job và cùng `attached`). */
+function sameProgress(a: RunProgress | undefined, b: RunProgress): boolean {
+  if (a === undefined || a.phase !== b.phase) return false
+  return a.phase !== 'waiting' || (b.phase === 'waiting' && a.status === b.status && a.attached === b.attached)
+}
+
 /** Mục `ai` đánh giá được (có mã câu trả lời); `null` khi mục không còn (bắt đầu lại, đổi người) hay không có mã. */
 function rateable(id: number) {
   const entry = session.entries.find((candidate) => candidate.id === id)
@@ -359,11 +365,12 @@ export const assistantSession = {
   },
   /**
    * Thẻ chạy tối ưu 3D báo việc chạy đang ở đâu (`ProposalRun.progress`) — chỉ khi thẻ còn `running`; mục đã mất hay thẻ đã xong thì bỏ im lặng. Tiến độ cuối (`long` · `pending` · `storage`) ở lại
-   * trên mục sau `endProposal`: đó là cách thẻ nói vì sao nó kết thúc mà chưa biết kết quả.
+   * trên mục sau `endProposal`: đó là cách thẻ nói vì sao nó kết thúc mà chưa biết kết quả. Tiến độ không đổi (cùng trạng thái job đọc lại mỗi 2 giây) thì không báo gì cho ai: thẻ không vẽ lại vô ích.
    */
   setProposalProgress(id: number, progress: RunProgress) {
     const card = cardOf(id)
     if (card?.run.status !== 'running') return
+    if (sameProgress(card.run.progress, progress)) return
     setRun(id, { ...card.run, progress })
   },
   /**

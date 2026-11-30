@@ -4,7 +4,7 @@ import { useLocation } from 'react-router'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import type { OptimizationActionScope } from '@/features/optimization/initial-optimization-action'
 import { useT } from '@/lib/i18n'
-import { chainWatch, continueChain } from '../assistant-chain'
+import { chainWatch, continueChain, type ChainWatch } from '../assistant-chain'
 import { proposalOnTripScreen, proposalTripPath } from '../assistant-proposal'
 import { assistantSession } from '../assistant-session'
 import { useOpenAssistantPage } from '../useOpenAssistantPage'
@@ -12,6 +12,7 @@ import { viewerEditing, viewerEditsPlan } from '../viewer-bridge'
 import { cardReporter } from './card-report'
 import { CARD_EXECUTORS, failedOutcome, type CardContext } from './card-executors'
 import { ACTION_KEY, blocksWhileEditing, wireOutcome, type ActionCard, type CardOutcome } from './card-types'
+import { onSetupScreen } from './setup-screen'
 
 /**
  * Nút Xác nhận của thẻ một việc (tối ưu tuyến, duyệt tuyến, chạy tối ưu 3D, duyệt phương án, duyệt tài xế). **Máy chủ chỉ soạn thẻ; việc ghi bắt đầu ở đây, khi người dùng bấm Xác nhận**, bằng API sẵn có của
@@ -22,7 +23,9 @@ import { ACTION_KEY, blocksWhileEditing, wireOutcome, type ActionCard, type Card
  * - **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt thì không gửi gì** khi thẻ làm phương án xếp hàng lỗi thời (`blocksWhileEditing`: duyệt tuyến luôn, và thẻ có cảnh báo `STALES_PLANS` / `BACK_TO_DRAFT`;
  *   `viewerEditing` đọc lúc bấm), hay khi thẻ duyệt đúng phương án mà Planner đang chỉnh (`viewerEditsPlan`: Planner không duyệt phương án nguồn khi còn bản chỉnh): thẻ giữ nguyên ở `open`,
  *   `editsBlocked` đếm số lần bấm bị chặn để thẻ nói lý do và nói lại ở mỗi lần bấm.
- * - **Thẻ chạy tối ưu 3D của một chuyến chạy từng thẻ một**: có thẻ tối ưu khác của chính chuyến này đang chạy thì bấm không gửi gì (`busyBlocked`, cùng cách như `editsBlocked`). Credit và khoá một lần: `run-optimization.ts`.
+ * - **Thẻ chạy tối ưu 3D của một chuyến chạy từng thẻ một**: có thẻ tối ưu khác của chính chuyến này đang chạy thì bấm không gửi gì (`busyBlocked`, cùng cách như `editsBlocked`). Màn Thiết lập tối ưu của chính chuyến
+ *   này đang mở thì cũng không (`setupBlocked`): màn đó chỉ đọc hành động lúc dựng, nút "Chạy tối ưu" của nó vẫn bật nên lần chạy thứ hai là credit thứ hai (thẻ không có nút Xác nhận ở đó; chốt này là lớp
+ *   thứ hai, hỏi cả `window.location` phòng lúc trang vừa chuyển mà thẻ chưa vẽ lại). Credit và khoá một lần: `run-optimization.ts`.
  * - **Đăng xuất, đổi người hay "Bắt đầu lại" giữa lúc chạy** thì không ghi kết quả, không báo, không mở màn, không tự đi tiếp (`proposalRunning`): lời gọi đã đi bằng token người bấm, người khác không báo kết cục thay.
  * - **Báo kết cục về máy chủ** (`DONE` / `FAILED`; `cardReporter`): gửi rồi quên, sau khi thẻ đã báo xong. Kết cục **chưa biết** (`CardOutcome.unreported`: thẻ tối ưu 3D quá 5 phút, mất mạng lúc tạo lần chạy…)
  *   không báo gì — với Lumo thẻ vẫn mở.
@@ -38,6 +41,8 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
   readonly editsBlocked: number
   /** Số lần bấm bị chặn vì một thẻ tối ưu 3D khác của chuyến này đang chạy; cũng là `key` của dòng lý do. */
   readonly busyBlocked: number
+  /** Số lần bấm bị chặn vì màn Thiết lập tối ưu của chính chuyến này đang mở (trang vừa chuyển sang đó mà thẻ chưa vẽ lại); cũng là `key` của dòng lý do. */
+  readonly setupBlocked: number
 } {
   const t = useT()
   const client = useQueryClient()
@@ -46,6 +51,7 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
   const user = useAuthSafe()?.user
   const [editsBlocked, setEditsBlocked] = useState(0)
   const [busyBlocked, setBusyBlocked] = useState(0)
+  const [setupBlocked, setSetupBlocked] = useState(0)
   const { report, dismiss } = cardReporter(entryId, card.id)
 
   /** Phạm vi người / công ty / chuyến của hành động tối ưu trong `sessionStorage`, đúng như màn Thiết lập tối ưu dựng nó; `null` khi người bấm không thuộc công ty nào. */
@@ -58,16 +64,25 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
       setEditsBlocked((count) => count + 1)
       return false
     }
-    if (card.type === 'RUN_OPTIMIZATION' && assistantSession.optimizationRunning(entryId, card.tripId)) {
-      setBusyBlocked((count) => count + 1)
-      return false
+    if (card.type === 'RUN_OPTIMIZATION') {
+      // Màn Thiết lập tối ưu của chính chuyến này đang dựng: chạy ở đó, không chen vào (màn đó không thấy lần chạy của thẻ). Hỏi cả `window.location`: nó đổi đồng bộ khi điều hướng, trước lúc React vẽ lại
+      if (onSetupScreen(card, pathname) || onSetupScreen(card, window.location.pathname)) {
+        setSetupBlocked((count) => count + 1)
+        return false
+      }
+      if (assistantSession.optimizationRunning(entryId, card.tripId)) {
+        setBusyBlocked((count) => count + 1)
+        return false
+      }
     }
     if (!assistantSession.startProposal(entryId)) return false
-    void run(pathname, assistantSession.cardConversationId(entryId), assistantSession.signedIn(), scopeOf())
+    const sender = assistantSession.signedIn()
+    // Mốc của chuỗi bước chụp **ngay lúc bấm**: câu người dùng gõ trong lúc thẻ chạy ("dừng lại") cũng dừng chuỗi
+    void run(pathname, assistantSession.cardConversationId(entryId), sender, scopeOf(), chainWatch(entryId, sender))
     return true
   }
 
-  async function run(askedAt: string, conversationId: string | null, sender: string | null, scope: OptimizationActionScope | null) {
+  async function run(askedAt: string, conversationId: string | null, sender: string | null, scope: OptimizationActionScope | null, watch: ChainWatch) {
     const execute = CARD_EXECUTORS[card.type]
     const context: CardContext = {
       client,
@@ -80,9 +95,9 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
     if (ours) assistantSession.setProposalResult(entryId, ACTION_KEY, done ? { ok: true } : { ok: false, error: outcome.error })
     assistantSession.endProposal(entryId)
     if (!ours) return
-    // Gửi rồi quên: không chờ, không hiện lỗi. Kết cục chưa biết thì không báo gì. Xong mà còn bước tiếp thì chuỗi bước chờ lời báo này: mốc chụp đồng bộ ngay đây (`assistant-chain.ts`)
+    // Gửi rồi quên: không chờ, không hiện lỗi. Kết cục chưa biết thì không báo gì. Xong mà còn bước tiếp thì chuỗi bước chờ lời báo này, với mốc chụp lúc bấm (`assistant-chain.ts`)
     const received = outcome.unreported === true ? Promise.resolve(false) : report(conversationId, wireOutcome(outcome), sender)
-    if (done && card.nextSteps.length > 0) void continueChain(chainWatch(entryId, sender), received)
+    if (done && card.nextSteps.length > 0) void continueChain(watch, received)
     if (done && card.nextSteps.length === 0) {
       const to = outcome.openTo ?? proposalTripPath(card)
       // Đích riêng (màn So sánh của lần chạy) không phải màn chuyến, nên "đang ở màn chuyến rồi" không phải lý do để không mở
@@ -90,5 +105,5 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
     }
   }
 
-  return { confirm, dismiss, editsBlocked, busyBlocked }
+  return { confirm, dismiss, editsBlocked, busyBlocked, setupBlocked }
 }

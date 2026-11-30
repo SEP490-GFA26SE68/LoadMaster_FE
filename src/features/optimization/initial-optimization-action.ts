@@ -32,6 +32,19 @@ export function saveOptimizationAction(scope: OptimizationActionScope, action: I
   sessionStorage.setItem(optimizationActionStorageKey(scope), JSON.stringify(actionSchema.parse(action)))
 }
 
+/**
+ * Bỏ hành động của chuyến khỏi `sessionStorage` khi máy chủ đã từ chối dứt khoát lần tạo mà không giữ gì (hết credit): chỉ khi hành động còn mang đúng `key` này và chưa có mã job — màn khác hay thẻ khác đã thay
+ * nó bằng khoá của mình thì để nguyên. Không bao giờ ném (đọc hỏng hay trình duyệt chặn thì để nguyên).
+ */
+export function clearOptimizationAction(scope: OptimizationActionScope, key: string): void {
+  try {
+    const action = restoreOptimizationAction(scope)
+    if (action !== null && action.key === key && action.jobId === undefined) sessionStorage.removeItem(optimizationActionStorageKey(scope))
+  } catch {
+    // để nguyên
+  }
+}
+
 const JOB_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**

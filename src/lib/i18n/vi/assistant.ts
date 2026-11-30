@@ -292,7 +292,7 @@ export const assistant = {
     /**
      * Thẻ chạy tối ưu 3D: việc chạy đang ở đâu hay vì sao nó kết thúc mà chưa biết kết quả (`RunProgress`). `attached`: thẻ theo một lần chạy đã có, không tạo lần mới nên không tính thêm credit;
      * `long`: quá 5 phút, hay app không đọc được trạng thái; `pending`: chuyến có lần chạy chưa rõ job nên thẻ nhường màn Thiết lập tối ưu; `storage`: trình duyệt chặn lưu khoá chống tính credit hai lần;
-     * `busy`: một thẻ tối ưu khác của chuyến này đang chạy.
+     * `busy`: một thẻ tối ưu khác của chuyến này đang chạy; `onSetup`: màn Thiết lập tối ưu của chính chuyến này đang mở — thẻ không có nút Xác nhận, nút của màn đó mới là nơi chạy (tránh tính credit hai lần).
      */
     run: {
       attached: 'Chuyến này đang có một lần tối ưu chưa xong. Thẻ theo dõi lần đó, không tạo lần mới và không tính thêm credit.',
@@ -300,6 +300,7 @@ export const assistant = {
       pending: 'Chuyến này có một lần tối ưu chưa rõ kết quả, nên thẻ không tạo lần mới. Mở màn Thiết lập tối ưu để xem tiếp.',
       storage: 'Trình duyệt không cho lưu trạng thái lần chạy, nên thẻ không chạy để tránh tính credit hai lần. Chạy ở màn Thiết lập tối ưu.',
       busy: 'Một thẻ tối ưu khác của chuyến này đang chạy. Chờ nó xong rồi bấm lại.',
+      onSetup: 'Dùng nút Chạy tối ưu ở màn này.',
     },
     details: {
       OPTION: 'Phương án',

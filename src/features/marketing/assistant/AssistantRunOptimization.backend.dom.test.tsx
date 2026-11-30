@@ -6,7 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { optimizationActionStorageKey, restoreOptimizationAction, saveOptimizationAction, type OptimizationActionScope } from '@/features/optimization/initial-optimization-action'
 import { I18nProvider } from '@/lib/i18n'
-import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
+import { envelope, stubBackend, type FakeReply, type FakeRoutes } from '@/test/fake-backend'
 import type { Role } from '@/types/user'
 import { AppAssistant } from './AppAssistant'
 import { assistantSession } from './assistant-session'
@@ -90,6 +90,7 @@ afterEach(() => {
   cleanup()
   assistantSession.reset()
   sessionStorage.clear()
+  window.history.replaceState(null, '', '/')
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -110,8 +111,10 @@ type Options = {
   jobs?: readonly string[]
   /** Job báo `RUNNING` mãi (không dùng hết `jobs`) cho tới khi test gọi `finishJob()`: để test đóng khung, đổi người hay bấm thẻ khác đúng lúc đang chạy. */
   holdJob?: boolean
-  /** Phản hồi của lời gọi tạo lần chạy. */
-  create?: FakeReply
+  /** Phản hồi của lời gọi tạo lần chạy (hay hàm trả phản hồi theo từng lần gọi). */
+  create?: FakeRoutes[string]
+  /** Giữ lời gọi đưa yêu cầu vào chuyến (thẻ đưa yêu cầu) tới `releaseAssign()`. */
+  holdAssign?: boolean
   /** Lời gọi tạo lần chạy mất mạng (`fetch` ném `TypeError`); lời gọi vẫn được tính là đã đi. */
   offline?: boolean
   /** Phản hồi của lời báo kết cục. */
@@ -124,7 +127,7 @@ type Options = {
   routes?: Record<string, FakeReply>
 }
 
-async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, jobs = ['COMPLETED'], holdJob = false, create, offline = false, outcome, holdOutcome = false, seeded, routes = {} }: Options = {}) {
+async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, jobs = ['COMPLETED'], holdJob = false, create, holdAssign = false, offline = false, outcome, holdOutcome = false, seeded, routes = {} }: Options = {}) {
   const cards = proposals ?? [runCard(card)]
   let messages = 0
   let reads = 0
@@ -151,6 +154,8 @@ async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, 
   const created: { key: string | null; stored: string | null }[] = []
   let releaseOutcome = () => {}
   const held = new Promise<void>((resolve) => { releaseOutcome = resolve })
+  let releaseAssign = () => {}
+  const heldAssign = new Promise<void>((resolve) => { releaseAssign = resolve })
   const respond = globalThis.fetch
   vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
     const { pathname } = new URL(String(args[0]))
@@ -159,6 +164,7 @@ async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, 
       if (offline) throw new TypeError('Failed to fetch')
     }
     if (holdOutcome && pathname.endsWith('/outcome')) await held
+    if (holdAssign && pathname.startsWith('/api/trips/14/delivery-requirements/')) await heldAssign
     return respond(...args)
   })
   auth.user = person('US-0002', role)
@@ -184,6 +190,7 @@ async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, 
   return {
     user, router, calls, created, client, say,
     releaseOutcome: () => releaseOutcome(),
+    releaseAssign: () => releaseAssign(),
     finishJob: () => { jobHeld = false },
     jobReads: () => calls.filter((call) => call.method === 'GET' && call.path === JOB_PATH).length,
     messages: () => calls.filter((call) => call.path === MESSAGES),
@@ -607,4 +614,125 @@ test('the assign card with next steps does not open the trip when done, and Lumo
   await quiet()
   expect(where(router)).toBe('/chuyen')
   expect(group().getByRole('link', { name: 'Mở chuyến' })).toHaveAttribute('href', `/chuyen/${TRIP}`)
+})
+
+/**
+ * Màn Thiết lập tối ưu của chính chuyến này đã dựng: nó chỉ đọc hành động trong `sessionStorage` lúc dựng, nên nút "Chạy tối ưu" của nó vẫn bật sau khi thẻ tạo một lần chạy — bấm cả hai là hai lần tính credit.
+ * Vì vậy ở màn đó thẻ không có nút Xác nhận, chỉ một dòng chỉ về nút của màn.
+ */
+const SETUP_LINE = 'Dùng nút Chạy tối ưu ở màn này.'
+
+test.each([`/chuyen/${TRIP}/toi-uu`, '/chuyen/14/toi-uu', `/chuyen/${TRIP.toLowerCase()}/toi-uu`])('at %s, the setup screen of this trip, the card has no Confirm button, only a line, and sends nothing', async (at) => {
+  const { card, created, calls } = await ask({ at })
+
+  expect(card().queryByRole('button', press())).not.toBeInTheDocument()
+  expect(card().getByText(SETUP_LINE)).toBeInTheDocument()
+  expect(card().getByRole('button', { name: 'Bỏ qua' })).toBeEnabled()
+  expect(card().queryByRole('link', { name: 'Xem tiến độ' })).not.toBeInTheDocument()
+  await quiet()
+  expect(created).toStrictEqual([])
+  expect(calls.map((call) => call.path)).toStrictEqual([MESSAGES])
+})
+
+test('the setup screen of another trip does not stop the card', async () => {
+  const { card } = await ask({ at: '/chuyen/TRIP-2026-9999/toi-uu' })
+
+  expect(card().getByRole('button', press())).toBeEnabled()
+  expect(card().queryByText(SETUP_LINE)).not.toBeInTheDocument()
+})
+
+test('a press made after the browser has already moved to the setup screen of this trip (the page not redrawn yet) sends nothing and says why', async () => {
+  const { user, card, created, calls } = await ask()
+  expect(card().getByRole('button', press())).toBeEnabled()
+  window.history.pushState(null, '', `/chuyen/${TRIP}/toi-uu`)
+
+  await user.click(card().getByRole('button', press()))
+
+  expect(await card().findByText(SETUP_LINE, {}, ANSWER)).toBeInTheDocument()
+  await quiet()
+  expect(created).toStrictEqual([])
+  expect(calls.map((call) => call.path)).toStrictEqual([MESSAGES])
+  expect(entry().run.status).toBe('open')
+})
+
+/**
+ * Mọi nhánh "chưa biết kết quả" của lần tạo nói cùng một câu và chỉ để lại nút "Xem tiến độ" — kể cả phản hồi 200 không có mã job (lỗi thường, không phải `ApiError`).
+ */
+test('a create answer without a job id is unknown too: the unknown text, only the setup-screen link, nothing reported, no retry', async () => {
+  const { user, card, calls, created } = await ask({ create: { body: envelope({}) } })
+
+  await user.click(card().getByRole('button', press()))
+
+  expect(await card().findByText(UNKNOWN, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText(/Chưa thực hiện được/)).not.toBeInTheDocument()
+  expect(card().getByRole('link', { name: 'Xem tiến độ' })).toHaveAttribute('href', SETUP)
+  expect(card().queryByRole('link', { name: 'Mở chuyến' })).not.toBeInTheDocument()
+  expect(card().queryByRole('button', press())).not.toBeInTheDocument()
+  await quiet()
+  expect(created).toHaveLength(1)
+  expect(outcomes(calls)).toStrictEqual([])
+})
+
+test('after "not enough credit" nothing stays reserved: the stored action is gone and the next card of the trip runs instead of saying it is pending', async () => {
+  let creates = 0
+  const { user, card, created, say } = await ask({
+    proposals: [runCard(), runCard({ id: 'k-2' })],
+    create: () => {
+      creates += 1
+      return creates === 1
+        ? { status: 402, body: { success: false, code: 'INSUFFICIENT_CREDITS', message: 'no' } }
+        : { body: envelope({ job_id: JOB, dispatch_status: 'ACCEPTED' }) }
+    },
+  })
+  await say('Chạy lại lần nữa')
+  await waitFor(() => expect(screen.getAllByRole('group', { name: TITLE })).toHaveLength(2), ANSWER)
+
+  await user.click(card(0).getByRole('button', press()))
+  expect(await card(0).findByText(/^Chưa thực hiện được: Không đủ credit/, {}, ANSWER)).toBeInTheDocument()
+  expect(restoreOptimizationAction(SCOPE)).toBeNull()
+
+  await user.click(card(1).getByRole('button', press()))
+  expect(await card(1).findByText(DONE, {}, ANSWER)).toBeInTheDocument()
+  expect(card(1).queryByText(PENDING)).not.toBeInTheDocument()
+  expect(created).toHaveLength(2)
+  expect(created[1]!.key).not.toBe(created[0]!.key)
+})
+
+/**
+ * "Người dùng chưa gõ gì" tính từ lúc bấm Xác nhận, không từ lúc thẻ xong: câu gõ giữa chừng (ví dụ "dừng lại") dừng chuỗi.
+ */
+test('a message typed while the run is going stops the chain', async () => {
+  const { user, card, messages, say, finishJob, calls } = await ask({ card: { nextSteps: ['APPROVE_PLAN'] }, proposals: [runCard({ nextSteps: ['APPROVE_PLAN'] }), null], holdJob: true })
+  await user.click(card().getByRole('button', press()))
+  await card().findByText('Đang tính toán', {}, ANSWER)
+
+  await say('dừng lại')
+  await screen.findByText(NEXT_REPLY, {}, ANSWER)
+  finishJob()
+
+  expect(await card().findByText(DONE, {}, ANSWER)).toBeInTheDocument()
+  await waitFor(() => expect(outcomes(calls)).toHaveLength(1), ANSWER)
+  await quiet()
+  expect(messages()).toHaveLength(2)
+  expect(messages()[1]?.body).toMatchObject({ message: 'dừng lại' })
+  expect(screen.queryByText('Lumo tự tiếp tục')).not.toBeInTheDocument()
+})
+
+test('the assign card: a message typed while its requests are going stops the chain too', async () => {
+  const assign = {
+    id: 'k-1', type: 'ASSIGN_REQUIREMENTS', tripId: 14, tripCode: TRIP, backToDraft: false, nextSteps: ['OPTIMIZE_ROUTE'],
+    items: [{ requirementId: 31, customerName: 'Công ty An Phát', destination: 'Kho Bình Dương', deadline: null, packages: 2 }],
+  }
+  const { user, messages, say, releaseAssign, calls } = await ask({ proposals: [assign, null], holdAssign: true, routes: { 'POST /api/trips/14/delivery-requirements/31': { body: envelope({ id: 31 }) } } })
+  const group = () => within(screen.getByRole('group', { name: /^Đưa 1 yêu cầu giao vào chuyến / }))
+  await user.click(group().getByRole('button', { name: 'Xác nhận đưa vào chuyến' }))
+
+  await say('dừng lại')
+  await screen.findByText(NEXT_REPLY, {}, ANSWER)
+  releaseAssign()
+
+  await waitFor(() => expect(outcomes(calls)).toHaveLength(1), ANSWER)
+  await quiet()
+  expect(messages()).toHaveLength(2)
+  expect(screen.queryByText('Lumo tự tiếp tục')).not.toBeInTheDocument()
 })

@@ -47,6 +47,29 @@ describe('the progress of a run', () => {
     expect(run(id)).toStrictEqual({ status: 'done', results: {}, progress: { phase: 'long' } })
   })
 
+  test('tells the subscribers only when it changed: the same status read again does not redraw the card', () => {
+    assistantSession.append(aiEntry(card(14)))
+    const id = lastId()
+    assistantSession.startProposal(id)
+    let heard = 0
+    const stop = assistantSession.subscribe(() => { heard += 1 })
+
+    assistantSession.setProposalProgress(id, { phase: 'waiting', status: 'RUNNING', attached: false })
+    expect(heard).toBe(1)
+    const before = run(id)
+
+    assistantSession.setProposalProgress(id, { phase: 'waiting', status: 'RUNNING', attached: false })
+    expect(heard).toBe(1)
+    expect(run(id)).toBe(before)
+
+    assistantSession.setProposalProgress(id, { phase: 'waiting', status: 'QUEUED', attached: false })
+    assistantSession.setProposalProgress(id, { phase: 'waiting', status: 'QUEUED', attached: true })
+    assistantSession.setProposalProgress(id, { phase: 'long' })
+    assistantSession.setProposalProgress(id, { phase: 'long' })
+    expect(heard).toBe(4)
+    stop()
+  })
+
   test('is not written for a card nobody pressed, one already done, or one that is gone', () => {
     assistantSession.append(aiEntry(card(14)))
     const id = lastId()

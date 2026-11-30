@@ -1,8 +1,8 @@
 import {
-  createBackendOptimizationJob, fetchBackendLoadPlans, fetchBackendOptimizationJob, type BackendOptimizationJob,
+  createBackendOptimizationJob, fetchBackendLoadPlans, fetchBackendOptimizationJob, type BackendOptimizationJob, type CreatedBackendOptimizationJob,
 } from '@/features/optimization/backend-optimization-api'
 import {
-  isOptimizationTerminal, reservedJobId, restoreOptimizationAction, saveOptimizationAction,
+  clearOptimizationAction, isOptimizationTerminal, reservedJobId, restoreOptimizationAction, saveOptimizationAction,
   type InitialOptimizationAction, type OptimizationActionScope,
 } from '@/features/optimization/initial-optimization-action'
 import { isApiError, isTransientApiError } from '@/lib/api-client'
@@ -18,8 +18,9 @@ import { POLL_LIMIT_MS, POLL_MS } from './run-timing'
  *
  * - **Cùng hành động, cùng chỗ lưu**: khoá một lần (`Idempotency-Key`) lưu vào `sessionStorage` bằng `saveOptimizationAction` — cùng phạm vi người / công ty / chuyến như màn đó — **trước** lời gọi tạo lần chạy, và
  *   thêm mã job khi máy chủ nhận (như `useInitialOptimizationAction`). Mở màn Thiết lập tối ưu giữa chừng thì nó đọc đúng hành động này, nối theo job đã có, hay gửi lại đúng khoá đó — máy chủ không tính hai lần.
- * - **Thẻ không bao giờ thử lại bằng khoá khác.** Mất mạng, hết giờ chờ, 502 / 503 / 504, hay phản hồi không có mã job là kết quả **chưa biết**: thẻ không gọi lại, không báo gì (`unreported`) và dặn mở màn Thiết lập
- *   tối ưu — nơi biết nối tiếp bằng đúng khoá.
+ * - **Thẻ không bao giờ thử lại bằng khoá khác.** Mất mạng, hết giờ chờ, 502 / 503 / 504, hay phản hồi không có mã job (mọi lỗi không phải lời từ chối có mã của máy chủ) là kết quả **chưa biết**: thẻ không gọi lại,
+ *   không báo gì (`unreported`), nói một câu chung (`unknown`) và dặn mở màn Thiết lập tối ưu — nơi biết nối tiếp bằng đúng khoá. Riêng `INSUFFICIENT_CREDITS` (402, máy chủ chặn sớm, không tạo job nào): khoá không còn việc để
+ *   nối tiếp nên bị bỏ khỏi `sessionStorage` (khi còn là khoá của thẻ này, chưa có mã job) — nếu không, thẻ sau của chuyến sẽ gặp "chưa rõ kết quả" vô cớ.
  * - **Chuyến đã có hành động chưa xong thì thẻ không tạo lần chạy mới** (cùng luật `mayStart` của màn đó): hành động chưa có mã job — hay không đọc được job của nó — thì nhường màn Thiết lập tối ưu (`pending`); có job chưa
  *   xong thì thẻ nối theo job đó (`attached`), không trừ credit thêm; job đã xong thì chạy mới được phép, như bấm "Chạy tối ưu" ở màn đó. Trình duyệt chặn `sessionStorage` (hay hành động lưu hỏng) thì không gọi gì (`storage`).
  * - **Theo dõi**: đọc job `POLL_MS` một lần, tối đa `POLL_LIMIT_MS`. Lần đọc lỗi tạm thời (mất mạng, hết giờ, 5xx, 408, 429, phản hồi lạ) thử lại tới hết giờ; lỗi dứt khoát (404, 403…) dừng ngay. Quá giờ mà job chưa xong,
@@ -31,7 +32,7 @@ import { POLL_LIMIT_MS, POLL_MS } from './run-timing'
  * Không bao giờ ném. `deps` để test thay đồng hồ và hẹn giờ.
  */
 export type RunDeps = {
-  readonly create: (tripId: string, key: string) => Promise<BackendOptimizationJob>
+  readonly create: (tripId: string, key: string) => Promise<CreatedBackendOptimizationJob>
   readonly fetchJob: (jobId: string) => Promise<BackendOptimizationJob>
   readonly fetchPlans: (jobId: string) => Promise<readonly unknown[]>
   readonly wait: (ms: number) => Promise<void>
@@ -61,7 +62,7 @@ export class JobEndedError extends Error {
 const CUT: CardOutcome = Object.freeze({ status: 'FAILED', okCount: 0, failures: Object.freeze([]), unreported: true })
 
 /** Chưa biết việc đã ra sao: báo `phase` cho thẻ nói, không báo gì về máy chủ. */
-function unfinished(progress: (progress: RunProgress) => void, phase: 'long' | 'pending' | 'storage', error?: unknown): CardOutcome {
+function unfinished(progress: (progress: RunProgress) => void, phase: 'long' | 'pending' | 'storage' | 'unknown', error?: unknown): CardOutcome {
   progress({ phase })
   return { status: 'FAILED', okCount: 0, failures: [], unreported: true, ...(error === undefined ? {} : { error }) }
 }
@@ -138,24 +139,31 @@ export async function runOptimization(card: ActionCard, { run }: CardContext, de
 
   // 2. Một khoá một lần, lưu **trước** lời gọi (kể cả khi phản hồi sẽ mất)
   if (!alive()) return CUT
-  const next: InitialOptimizationAction = { key: crypto.randomUUID(), request: { tripId: scope.tripId } }
+  let next: InitialOptimizationAction
   try {
+    // Không tạo được khoá (trình duyệt không có `crypto.randomUUID`) hay không lưu được: không gọi gì
+    next = { key: crypto.randomUUID(), request: { tripId: scope.tripId } }
     saveOptimizationAction(scope, next)
   } catch {
     return unfinished(progress, 'storage')
   }
 
   // 3. Tạo lần chạy: đúng một lần, không bao giờ thử lại ở đây
-  let job: BackendOptimizationJob
+  let job: CreatedBackendOptimizationJob
   try {
     job = await deps.create(scope.tripId, next.key)
   } catch (error) {
     const reserved = reservedJobId(error, scope.tripId)
-    if (reserved !== null) remember(scope, { ...next, jobId: reserved })
+    if (reserved !== null) {
+      remember(scope, { ...next, jobId: reserved })
+      return failedOutcome(error)
+    }
     // Máy chủ đã trả lời bằng một lời từ chối (có mã) thì dứt khoát; còn lại — mất mạng, hết giờ, cổng chết, phản hồi không có mã job — lần chạy có thể đã được tạo
-    return reserved === null && (!isApiError(error) || resultUnknown(error)) ? { ...failedOutcome(error), unreported: true } : failedOutcome(error)
+    if (!isApiError(error) || resultUnknown(error)) return unfinished(progress, 'unknown', error)
+    // Hết credit: máy chủ chặn trước khi tạo job, không giữ gì — khoá không còn việc để nối tiếp
+    if (error.code === 'INSUFFICIENT_CREDITS') clearOptimizationAction(scope, next.key)
+    return failedOutcome(error)
   }
-  if (typeof job.job_id !== 'string') return { ...failedOutcome(new Error('OPTIMIZATION_RESPONSE_UNKNOWN')), unreported: true }
   remember(scope, { ...next, jobId: job.job_id, dispatchStatus: job.dispatch_status })
   return follow(card, job.job_id, null, false, run, deps)
 }

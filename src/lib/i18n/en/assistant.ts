@@ -259,6 +259,7 @@ export const assistant = {
       pending: 'This trip has an optimization run whose result is not known yet, so the card does not create a new one. Open the optimization setup screen to follow it.',
       storage: 'The browser does not let the app keep the run’s state, so the card did not run to avoid charging credits twice. Run it from the optimization setup screen.',
       busy: 'Another optimization card for this trip is running. Wait for it to finish, then press again.',
+      onSetup: 'Use the Run optimization button on this screen.',
     },
     details: {
       OPTION: 'Option',

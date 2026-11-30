@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react'
+import { useLocation } from 'react-router'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { can } from '@/features/auth/permissions'
 import { getBackendJobStatusKey } from '@/features/optimization/backend-job-status'
@@ -10,17 +11,20 @@ import { ACTION_KEY, CARD_PERMISSIONS, clipText, type ActionCard } from './cards
 import { CardDetails } from './cards/CardDetails'
 import { CardButtons, CardFrame, CardProgressLink, CardStatus, CardTripLink } from './cards/CardFrame'
 import { JobEndedError } from './cards/run-optimization'
+import { onSetupScreen } from './cards/setup-screen'
 import { useConfirmCard } from './cards/useConfirmCard'
 
 /**
  * Dòng kết quả của thẻ đã xong. Kết quả **chưa biết** — mất mạng, hết giờ chờ, 502 / 503 / 504 không kèm mã nghiệp vụ (`resultUnknown`: lời gọi có thể đã chạy xong), hay việc chạy bị cắt trước khi có kết quả (đăng xuất giữa lúc
  * chờ) — thì thẻ nói thẳng điều đó; lỗi khác nói lý do bằng câu của app. Thẻ chạy tối ưu 3D thêm hai ca: lần chạy kết thúc không có phương án (`JobEndedError`) nói bằng chữ của trạng thái job, và ba kết thúc chưa biết
- * kết quả (`run.progress`: `long` · `pending` · `storage`) mỗi cái một câu riêng.
+ * kết quả (`run.progress`: `long` · `pending` · `storage` mỗi cái một câu riêng, và `unknown` — lần tạo lần chạy chưa biết kết quả, kể cả phản hồi không có mã job, một lỗi thường chứ không phải `ApiError` — nói câu chung
+ * `assistant.card.unknown`).
  */
 function resultLine(card: ActionCard, run: ProposalRun, t: TFunction): string {
   const result = run.results[ACTION_KEY]
   if (result?.ok === true) return t(`assistant.card.done.${card.type}`, { trip: clipText(card.tripCode) })
   const phase = run.progress?.phase
+  if (phase === 'unknown') return t('assistant.card.unknown')
   if (phase === 'long' || phase === 'pending' || phase === 'storage') return t(`assistant.card.run.${phase}`)
   if (result === undefined || resultUnknown(result.error)) return t('assistant.card.unknown')
   if (result.error instanceof JobEndedError) return t('assistant.card.failed', { message: t(getBackendJobStatusKey(result.error.status)) })
@@ -34,7 +38,8 @@ function resultLine(card: ActionCard, run: ProposalRun, t: TFunction): string {
  * tương ứng — `CARD_PERMISSIONS`; không có quyền thì thẻ chỉ có "Bỏ qua" kèm một dòng nói lý do) và "Bỏ qua". Bấm thì nút biến mất, focus chuyển vào vùng trò chuyện (`onAct`) — trừ khi Planner đang Chỉnh
  * sửa hay có bản chỉnh chưa duyệt và thẻ làm phương án xếp hàng lỗi thời: khi đó không gửi gì, vùng `status` nói lý do và nói lại ở mỗi lần bấm. Kết quả hiện ở vùng `status`: đang chạy, đã xong,
  * hay lý do lỗi bằng câu của app (`dataErrorMessage`, không bao giờ chữ thô của máy chủ). Mất mạng, hết giờ chờ, 502 / 503 / 504 không kèm mã nghiệp vụ — và việc chạy bị cắt giữa chừng — là kết quả **chưa biết**: thẻ nói thẳng điều đó và dặn kiểm tra
- * chuyến trước khi bấm lại. Xong mà màn chưa tự mở chuyến thì có nút "Mở chuyến". Việc chạy xem `useConfirmCard`.
+ * chuyến trước khi bấm lại. Xong mà màn chưa tự mở chuyến thì có nút "Mở chuyến". Thẻ chạy tối ưu 3D ở **màn Thiết lập tối ưu của chính chuyến đó** không có nút Xác nhận, chỉ một dòng chỉ về nút của màn (tránh tính credit hai
+ * lần). Việc chạy xem `useConfirmCard`.
  */
 export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate, onLeave, onAct }: {
   entryId: number
@@ -53,13 +58,16 @@ export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate
   const format = useFormat()
   const role = useAuthSafe()?.user?.role
   const allowed = can(role, CARD_PERMISSIONS[card.type])
-  const { confirm, dismiss, editsBlocked, busyBlocked } = useConfirmCard(entryId, card, onLeave)
+  const { pathname } = useLocation()
+  const { confirm, dismiss, editsBlocked, busyBlocked, setupBlocked } = useConfirmCard(entryId, card, onLeave)
   const { status, progress } = run
   const result = run.results[ACTION_KEY]
   const waiting = status === 'open' || status === 'running'
   const succeeded = status === 'done' && result?.ok === true
   // Thẻ chạy tối ưu 3D: nút nói số credit của lần chạy (không có số thì chỉ "Chạy tối ưu"), dòng dưới nó là số dư; có việc theo dõi (job) thì thẻ chỉ lối tới màn Thiết lập tối ưu
   const optimization = card.type === 'RUN_OPTIMIZATION'
+  // Màn Thiết lập tối ưu của chính chuyến này đang mở: nó chỉ đọc hành động lúc dựng nên không thấy lần chạy của thẻ, và nút "Chạy tối ưu" của nó vẫn bật — chạy ở đó, thẻ không có nút Xác nhận (tránh tính credit hai lần)
+  const onSetup = optimization && onSetupScreen(card, pathname)
   const confirmLabel = optimization && card.creditCost !== null ? t('assistant.card.runCredit', { count: card.creditCost }) : t(`assistant.card.confirm.${card.type}`)
   const showCredit = optimization ? card.creditBalance !== null : card.creditCost !== null
 
@@ -87,13 +95,16 @@ export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate
         </p>
       ) : null}
       {status === 'open' && !allowed ? <p className={cn('m-0 mt-2 text-small text-ink-3', CHAT_TOUCH)}>{t('assistant.card.noPermission')}</p> : null}
+      {status === 'open' && allowed && onSetup ? <p className={cn('m-0 mt-2 text-small text-ink-3', CHAT_TOUCH)}>{t('assistant.card.run.onSetup')}</p> : null}
       {status === 'open' ? (
-        <CardButtons confirmLabel={confirmLabel} canConfirm={allowed} onConfirm={confirm} onDismiss={dismiss} onAct={onAct} />
+        <CardButtons confirmLabel={confirmLabel} canConfirm={allowed && !onSetup} onConfirm={confirm} onDismiss={dismiss} onAct={onAct} />
       ) : null}
       <CardStatus status={status} running={t(`assistant.card.running.${card.type}`)}>
         {/* `key` đổi theo số lần bấm bị chặn: bấm lại khi vẫn bị chặn thì chữ y hệt, nên mỗi lần bấm là một phần tử mới để vùng `status` có thay đổi cho trình đọc màn hình (chưa thử với trình đọc thật) */}
         {status === 'open' && editsBlocked > 0 ? <p key={editsBlocked} className="m-0 mt-2 font-medium">{t('assistant.proposal.editsPending')}</p> : null}
         {status === 'open' && busyBlocked > 0 ? <p key={`busy-${busyBlocked}`} className="m-0 mt-2 font-medium">{t('assistant.card.run.busy')}</p> : null}
+        {/* Bấm đúng lúc trang vừa chuyển sang màn Thiết lập tối ưu mà thẻ chưa vẽ lại: nói lý do ở đây (đã có dòng cố định thì không nói hai lần) */}
+        {status === 'open' && setupBlocked > 0 && !onSetup ? <p key={`setup-${setupBlocked}`} className="m-0 mt-2 font-medium">{t('assistant.card.run.onSetup')}</p> : null}
         {status === 'running' && progress?.phase === 'waiting' ? (
           <>
             {progress.attached ? <p className={cn('m-0 mt-1 text-small text-ink-3', CHAT_TOUCH)}>{t('assistant.card.run.attached')}</p> : null}

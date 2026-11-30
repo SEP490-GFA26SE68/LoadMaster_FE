@@ -118,12 +118,13 @@ export type CardOutcome = CardOutcomeDto & {
 /**
  * Thẻ chạy tối ưu 3D đang ở đâu (`ProposalRun.progress`) — thẻ nói điều đó ở vùng `status`. Vắng khi đang gửi lệnh tạo lần chạy.
  * `waiting`: máy chủ đã nhận lần chạy, `status` là trạng thái job mới nhất (chỉ để tra bảng chữ `getBackendJobStatusKey`, không bao giờ in thô); `attached`: thẻ không tạo lần chạy mới mà theo
- * một lần đã có của chuyến. Ba phase còn lại là **kết thúc không dứt khoát** (`CardOutcome.unreported`): `long` (quá 5 phút, hay không đọc được trạng thái), `pending` (chuyến có lần chạy cũ
- * chưa rõ job — màn Thiết lập tối ưu biết nối tiếp), `storage` (trình duyệt chặn lưu khoá chống tính credit hai lần).
+ * một lần đã có của chuyến. Các phase còn lại là **kết thúc không dứt khoát** (`CardOutcome.unreported`): `long` (quá 5 phút, hay không đọc được trạng thái), `pending` (chuyến có lần chạy cũ
+ * chưa rõ job — màn Thiết lập tối ưu biết nối tiếp), `storage` (trình duyệt không lưu được khoá chống tính credit hai lần, hay không tạo được khoá), `unknown` (lời gọi tạo lần chạy mất mạng, hết giờ, 502 / 503 / 504,
+ * hay phản hồi không có mã job: lần chạy có thể đã được tạo).
  */
 export type RunProgress =
   | { readonly phase: 'waiting'; readonly status: string; readonly attached: boolean }
-  | { readonly phase: 'long' | 'pending' | 'storage' }
+  | { readonly phase: 'long' | 'pending' | 'storage' | 'unknown' }
 
 /** Phần của kết cục gửi tới máy chủ: chỉ enum, số và mã. */
 export const wireOutcome = ({ status, okCount, failures }: CardOutcome): CardOutcomeDto => ({ status, okCount, failures })

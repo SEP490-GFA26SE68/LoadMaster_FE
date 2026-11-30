@@ -4,7 +4,7 @@ import { useLocation } from 'react-router'
 import { refreshAfterAssign, useAssignBackendRequirementMutation } from '@/features/trips/useBackendTripQuery'
 import { useT } from '@/lib/i18n'
 import { outcomeOf, proposalOnTripScreen, proposalTripPath, stopsRun, type AssistantProposal, type ProposalResult } from './assistant-proposal'
-import { chainWatch, continueChain } from './assistant-chain'
+import { chainWatch, continueChain, type ChainWatch } from './assistant-chain'
 import { assistantSession } from './assistant-session'
 import { cardReporter } from './cards/card-report'
 import { useOpenAssistantPage } from './useOpenAssistantPage'
@@ -72,11 +72,13 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
       return false
     }
     if (!assistantSession.startProposal(entryId)) return false
-    void run(pathname, assistantSession.cardConversationId(entryId), assistantSession.signedIn())
+    const sender = assistantSession.signedIn()
+    // Mốc của chuỗi bước chụp **ngay lúc bấm**: câu người dùng gõ trong lúc các yêu cầu đang vào chuyến ("dừng lại") cũng dừng chuỗi
+    void run(pathname, assistantSession.cardConversationId(entryId), sender, chainWatch(entryId, sender))
     return true
   }
 
-  async function run(askedAt: string, conversationId: string | null, sender: string | null) {
+  async function run(askedAt: string, conversationId: string | null, sender: string | null, watch: ChainWatch) {
     const results: Record<string, ProposalResult> = {}
     let everyRequirementIn = true
     // Đã gửi yêu cầu nào chưa (vào được hay lỗi): yêu cầu báo lỗi mất mạng / hết giờ có thể đã tới máy chủ, lỗi "không còn chờ xếp chuyến" nghĩa là danh sách
@@ -105,9 +107,9 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
     const open = everyRequirementIn && ours
     // Báo xong trước mọi việc còn lại: không gì sau đây được phép để thẻ kẹt ở "Đang đưa vào chuyến…"
     assistantSession.endProposal(entryId)
-    // Gửi rồi quên: không chờ, không hiện lỗi; việc chạy đã bị cắt thì không báo. Thẻ xong hẳn (`open`) mà còn bước tiếp thì chuỗi bước chờ lời báo này (`assistant-chain.ts`): mốc chụp đồng bộ ngay đây
+    // Gửi rồi quên: không chờ, không hiện lỗi; việc chạy đã bị cắt thì không báo. Thẻ xong hẳn (`open`) mà còn bước tiếp thì chuỗi bước chờ lời báo này (`assistant-chain.ts`), với mốc chụp lúc bấm
     const received = ours ? report(conversationId, outcomeOf(proposal, results), sender) : null
-    if (open && received !== null && proposal.nextSteps.length > 0) void continueChain(chainWatch(entryId, sender), received)
+    if (open && received !== null && proposal.nextSteps.length > 0) void continueChain(watch, received)
     // Làm mới một lần, không chờ tải xong; sau khi báo xong nhưng trước khi mở màn chuyến (đánh dấu cũ là đồng bộ). Việc này chỉ là phần phụ:
     // nếu nó văng lỗi ngay thì bỏ qua, thẻ đã báo xong và vẫn mở màn chuyến
     if (anyRequestSent) {

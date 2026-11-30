@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
 import { optimizationActionStorageKey, restoreOptimizationAction, saveOptimizationAction, type OptimizationActionScope } from '@/features/optimization/initial-optimization-action'
-import type { BackendOptimizationJob } from '@/features/optimization/backend-optimization-api'
+import type { CreatedBackendOptimizationJob } from '@/features/optimization/backend-optimization-api'
 import { actionCardOf } from '../assistant-proposal'
 import type { ActionProposalDto } from '../assistant-dto'
 import type { RunProgress } from './card-types'
@@ -41,7 +41,7 @@ function stubSessionStorage(failOnSet?: () => boolean) {
 type Setup = {
   /** Trạng thái của các lần đọc job kế tiếp; hết thì lặp lại cái cuối. Một `Error` là lần đọc ném. */
   jobs?: readonly (string | Error)[]
-  create?: (tripId: string, key: string) => Promise<BackendOptimizationJob>
+  create?: (tripId: string, key: string) => Promise<CreatedBackendOptimizationJob>
   plans?: readonly unknown[] | Error
   alive?: () => boolean
   /** Mỗi lần chờ tiến đồng hồ bao nhiêu mili giây (mặc định đúng nhịp đọc). */
@@ -95,6 +95,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('the key', () => {
@@ -138,6 +139,18 @@ describe('the key', () => {
     expect(created).toHaveLength(0)
     expect(progress).toStrictEqual([{ phase: 'storage' }])
     expect(outcome.unreported).toBe(true)
+  })
+
+  test('a browser that cannot make a key means no call at all, like one that cannot store it', async () => {
+    vi.spyOn(crypto, 'randomUUID').mockImplementation(() => { throw new TypeError('randomUUID is not a function') })
+    const { run, created, progress } = setup()
+
+    const outcome = await run()
+
+    expect(created).toHaveLength(0)
+    expect(progress).toStrictEqual([{ phase: 'storage' }])
+    expect(outcome.unreported).toBe(true)
+    expect(stored()).toBeNull()
   })
 
   test('a stored action that cannot be read is not a licence to create another run', async () => {
@@ -254,7 +267,35 @@ describe('the call that creates the run', () => {
     expect(reads).toHaveLength(0)
     expect(outcome).toMatchObject({ status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'INSUFFICIENT_CREDITS' }] })
     expect(outcome.unreported).toBeUndefined()
-    // Khoá vẫn nằm đó, không có mã job: màn Thiết lập tối ưu nối tiếp bằng đúng khoá này
+    // Hết credit thì máy chủ không giữ gì: khoá không việc để nối tiếp bị bỏ, để thẻ sau không gặp "chưa rõ kết quả"
+    expect(stored()).toBeNull()
+  })
+
+  test('the action removed after "not enough credit" is only the one that still holds this card’s key and has no job', async () => {
+    const other = '5b2d9d2a-9c0e-4d6e-8d7a-0d9a0a8f6a11'
+    const { run } = setup({
+      create: () => {
+        // Giữa lúc chờ, màn Thiết lập tối ưu (hay thẻ khác) đã thay hành động của chuyến bằng khoá của nó
+        saveOptimizationAction(SCOPE, { key: other, request: { tripId: '14' }, jobId: OTHER_JOB })
+        return Promise.reject(new ApiError('INSUFFICIENT_CREDITS', { status: 402 }))
+      },
+    })
+
+    await run()
+
+    expect(stored()).toStrictEqual({ key: other, request: { tripId: '14' }, jobId: OTHER_JOB })
+  })
+
+  test.each([
+    ['TRIP_NOT_FOUND', 404],
+    ['SUBSCRIPTION_EXPIRED', 403],
+    ['PINNED_SET_INVALID', 400],
+  ])('any other refusal (%s) leaves the action where it is', async (code, status) => {
+    const { run, created } = setup({ create: () => Promise.reject(new ApiError(code, { status })) })
+
+    const outcome = await run()
+
+    expect(outcome).toMatchObject({ status: 'FAILED', failures: [{ itemIndex: 0, code }] })
     expect(stored()).toStrictEqual({ key: created[0]!.key, request: { tripId: '14' } })
   })
 
@@ -263,8 +304,8 @@ describe('the call that creates the run', () => {
     ['the server does not answer in time', new ApiError('TIMEOUT')],
     ['a gateway dies halfway', new ApiError('SERVER_ERROR', { status: 504 })],
     ['the answer carries no job id', new Error('OPTIMIZATION_RESPONSE_UNKNOWN')],
-  ])('when %s the result is unknown: no retry, no new key, nothing reported', async (_name, error) => {
-    const { run, created, reads } = setup({ create: () => Promise.reject(error) })
+  ])('when %s the result is unknown: no retry, no new key, nothing reported, and the card says it is unknown', async (_name, error) => {
+    const { run, created, reads, progress } = setup({ create: () => Promise.reject(error) })
 
     const outcome = await run()
 
@@ -272,6 +313,7 @@ describe('the call that creates the run', () => {
     expect(reads).toHaveLength(0)
     expect(outcome.unreported).toBe(true)
     expect(outcome.error).toBe(error)
+    expect(progress).toStrictEqual([{ phase: 'unknown' }])
     expect(stored()).toStrictEqual({ key: created[0]!.key, request: { tripId: '14' } })
   })
 

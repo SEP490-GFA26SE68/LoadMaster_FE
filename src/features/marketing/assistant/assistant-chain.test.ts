@@ -155,6 +155,13 @@ describe('the guards, asked after the wait', () => {
 
     expect(await continueChain(watch(), Promise.resolve(true))).toBe(false)
   })
+
+  test('the sender throws: the chain says it did not send, and does not reject', async () => {
+    unregister()
+    unregister = registerChainSender(() => { throw new Error('the chat blew up') })
+
+    await expect(continueChain(watch(), Promise.resolve(true))).resolves.toBe(false)
+  })
 })
 
 describe('at most CHAIN_MAX automatic turns in a row', () => {

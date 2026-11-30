@@ -5,13 +5,13 @@ import { assistantSession } from './assistant-session'
  * kết cục của nó** (`reportOutcome` trả `true` — nếu không thì máy chủ không biết thẻ đã xong, lượt sau sẽ soạn lại thẻ cũ) thì app tự gửi **một** lượt "Tiếp tục các bước còn lại" qua đường hỏi thường, hiện như tin
  * của người dùng kèm dòng nhỏ "Lumo tự tiếp tục" (`AssistantEntry.user.auto`). Máy chủ đọc kết cục trong ngữ cảnh hội thoại và soạn thẻ kế tiếp.
  *
- * Mọi chốt hỏi **sau** khi chờ lời báo — lúc đó người dùng có thể đã làm gì khác (`chainWatch` chụp mốc đồng bộ ngay khi thẻ xong, trước khi chờ): cùng hội thoại với thẻ và cùng người đã bấm; không có lượt nào đang chờ trả lời;
- * người dùng chưa gõ câu nào từ lúc thẻ xong; chưa "Bắt đầu lại" hay đổi người (đời của phiên); chưa quá `CHAIN_MAX` lượt tự gửi liên tiếp (một lượt người dùng tự gõ đưa bộ đếm về 0); và khung chat đang dựng
+ * Mọi chốt hỏi **sau** khi chờ lời báo — lúc đó người dùng có thể đã làm gì khác (`chainWatch` chụp mốc **đồng bộ ngay lúc bấm Xác nhận**, trước cả việc chạy, để câu gõ giữa chừng — "dừng lại" — cũng dừng chuỗi): cùng hội thoại
+ * với thẻ và cùng người đã bấm; không có lượt nào đang chờ trả lời; người dùng chưa gõ câu nào từ lúc bấm; chưa "Bắt đầu lại" hay đổi người (đời của phiên); chưa quá `CHAIN_MAX` lượt tự gửi liên tiếp (một lượt người dùng tự gõ đưa bộ đếm về 0); và khung chat đang dựng
  * **và đang mở** (có nơi nhận ở `registerChainSender`, `open` của phiên) — khung đóng thì không gửi gì, kết quả vẫn nằm ở thẻ, người dùng nói tiếp bằng cách gõ. Thẻ `PARTIAL` / `FAILED` / `DISMISSED` không bao giờ gọi vào đây.
  */
 export const CHAIN_MAX = 6
 
-/** Mốc lúc thẻ xong, chụp **đồng bộ** (trước khi chờ lời báo kết cục). */
+/** Mốc lúc người dùng bấm Xác nhận, chụp **đồng bộ** (trước việc chạy và trước khi chờ lời báo kết cục). */
 export type ChainWatch = {
   readonly entryId: number
   /** Hội thoại ghi trên mục của thẻ (`cardConversationId`); `null` khi mục không còn. */
@@ -65,5 +65,10 @@ export async function continueChain(watch: ChainWatch, received: Promise<boolean
     return false
   }
   if (!taken || sender === null || !mayContinue(watch)) return false
-  return sender()
+  try {
+    return sender()
+  } catch {
+    // Khung chat hỏng giữa chừng: lượt không đi, và nơi gọi (`void continueChain(…)`) không có lời hứa bị từ chối mà không ai bắt
+    return false
+  }
 }

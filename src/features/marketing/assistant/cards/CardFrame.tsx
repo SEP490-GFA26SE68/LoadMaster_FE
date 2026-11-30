@@ -11,6 +11,7 @@ import { openableLinks } from '../assistant-links'
 import { proposalOnTripScreen, proposalTripPath, type AssistantProposal, type ProposalRun } from '../assistant-proposal'
 import { ACTION, CHAT_TOUCH } from '../AssistantChips'
 import { clipText } from './card-types'
+import { onSetupScreen, setupPath } from './setup-screen'
 
 /**
  * Những mảnh chung của mọi thẻ trong cuộc trò chuyện — thẻ đưa yêu cầu giao vào chuyến (`AssistantProposalCard`) và thẻ một việc (`AssistantActionCard`): khung có nhãn
@@ -101,22 +102,6 @@ export function CardTripLink({ trip, status, onNavigate }: { trip: Pick<Assistan
   const { pathname } = useLocation()
   if (status !== 'done' || proposalOnTripScreen(trip, pathname)) return null
   return <CardLink to={proposalTripPath(trip)} label={t('assistant.proposal.open')} onNavigate={onNavigate} />
-}
-
-/** Màn Thiết lập tối ưu của chuyến (`/chuyen/{mã chuyến}/toi-uu`) — nơi nối tiếp lần chạy tối ưu 3D đã bắt đầu từ thẻ. */
-const setupPath = (trip: Pick<AssistantProposal, 'tripCode'>): string => `${proposalTripPath(trip)}/toi-uu`
-
-/** Đang ở màn Thiết lập tối ưu của chuyến này: `/chuyen/{mã số}/toi-uu` hay `/chuyen/{mã chuyến}/toi-uu` (mã chuyến không phân biệt hoa thường). */
-function onSetupScreen({ tripId, tripCode }: Pick<AssistantProposal, 'tripId' | 'tripCode'>, pathname: string): boolean {
-  const segment = /^\/chuyen\/([^/]+)\/toi-uu\/?$/.exec(pathname)?.[1]
-  if (segment === undefined) return false
-  let decoded = segment
-  try {
-    decoded = decodeURIComponent(segment)
-  } catch {
-    // đoạn đường dẫn hỏng: so nguyên văn, sẽ không khớp mã nào
-  }
-  return decoded === tripId || decoded.trim().toUpperCase() === tripCode.trim().toUpperCase()
 }
 
 /**
