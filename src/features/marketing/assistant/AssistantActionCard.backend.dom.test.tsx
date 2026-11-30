@@ -352,7 +352,8 @@ test('on a phone the sheet closes before Lumo opens the trip', async () => {
  * Máy chủ có định dẫn tiếp (`nextSteps`) thì sau khi xong người dùng ở lại với thẻ: Lumo không tự mở chuyến (việc dẫn tiếp là của bước sau). Thẻ nói bước tiếp bằng chữ của app, trước và sau khi bấm.
  */
 test('a card with next steps lists them before and after, and Lumo does not open the trip when it is done', async () => {
-  const { user, card, router, confirm } = await askForCard({ type: 'OPTIMIZE_ROUTE', card: { nextSteps: ['APPROVE_ROUTE', 'RUN_OPTIMIZATION'] } })
+  // Không mã thẻ (máy chủ cũ): không báo được kết cục nên chuỗi bước không tự gửi "Tiếp tục các bước còn lại" — máy chủ giả sẽ trả lại một thẻ y hệt; chuỗi bước có test riêng (`AssistantRunOptimization.backend.dom.test.tsx`)
+  const { user, card, router, confirm } = await askForCard({ type: 'OPTIMIZE_ROUTE', noCardId: true, card: { nextSteps: ['APPROVE_ROUTE', 'RUN_OPTIMIZATION'] } })
   expect(card().getByText('Bước tiếp: Duyệt tuyến và Tối ưu xếp hàng.')).toBeInTheDocument()
 
   await user.click(card().getByRole('button', confirm()))
@@ -833,10 +834,9 @@ test('only one card runs at a time: a second press on the same entry after it wa
 })
 
 /**
- * Thẻ không phải thẻ chạy được thì câu trả lời chỉ là chữ: `RUN_OPTIMIZATION` chưa có việc (Task F4), thiếu mã số mà loại đó cần, loại lạ.
+ * Thẻ không phải thẻ chạy được thì câu trả lời chỉ là chữ: thiếu mã số mà loại đó cần, loại lạ.
  */
 test.each([
-  ['RUN_OPTIMIZATION, which has no job yet', { type: 'RUN_OPTIMIZATION', target: null }],
   ['an APPROVE_ROUTE without the route plan id', { type: 'APPROVE_ROUTE', target: null }],
   ['an APPROVE_PLAN with the id of another thing', { type: 'APPROVE_PLAN', target: { routePlanId: 91 } }],
   ['an APPROVE_CLAIM with a malformed claim id', { type: 'APPROVE_CLAIM', target: { claimId: 'x' } }],

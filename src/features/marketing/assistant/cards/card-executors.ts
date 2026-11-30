@@ -1,27 +1,33 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { approveTripClaim } from '@/features/trips/trip-claims-api'
-import { failureCodeOf } from '../assistant-proposal'
+import type { OptimizationActionScope } from '@/features/optimization/initial-optimization-action'
 import { approveLoadPlan, approveRoutePlan, optimizeTripRoute } from './card-actions-api'
-import type { ActionCard, ActionCardType, CardOutcome, CardTarget } from './card-types'
+import { DONE_OUTCOME, failedOutcome } from './card-outcome'
+import type { ActionCard, ActionCardType, CardOutcome, CardTarget, RunProgress } from './card-types'
+import { runOptimization } from './run-optimization'
 
-/** Thứ một executor cần ngoài thẻ: kho truy vấn của app, để làm mới màn sau khi gọi. */
-export type CardContext = { readonly client: QueryClient }
+/**
+ * Thứ một executor cần ngoài thẻ: kho truy vấn của app, để làm mới màn sau khi gọi. `run` chỉ thẻ chạy tối ưu 3D cần (nhiều bước, có credit): người bấm và nơi báo tiến độ — executor thiếu nó thì không gọi gì.
+ */
+export type CardContext = { readonly client: QueryClient; readonly run?: CardRunContext }
+
+export type CardRunContext = {
+  /** Phạm vi người / công ty / chuyến của hành động tối ưu trong `sessionStorage` (như màn Thiết lập tối ưu); `null` khi người bấm không thuộc công ty nào. */
+  readonly scope: OptimizationActionScope | null
+  /** Việc chạy còn là của người đã bấm (không bị đăng xuất, đổi người, "Bắt đầu lại" cắt)? Hỏi trước **mỗi** lời gọi. */
+  readonly alive: () => boolean
+  /** Báo việc chạy đang ở đâu để thẻ nói ra (`ProposalRun.progress`). */
+  readonly progress: (progress: RunProgress) => void
+}
 
 /**
  * Việc của một thẻ: **một lần gọi API** (`card-actions-api.ts`, hay hàm sẵn có của màn tương ứng) bằng token của người đang đăng nhập, trả kết cục như máy chủ nhận. Không bao giờ ném: lỗi của lời gọi thành `FAILED`.
- * Chạy đúng một lần cho mỗi lần bấm Xác nhận — nơi gọi (`useConfirmCard`) giữ điều đó bằng `startProposal`.
+ * Chạy đúng một lần cho mỗi lần bấm Xác nhận — nơi gọi (`useConfirmCard`) giữ điều đó bằng `startProposal`. Riêng thẻ chạy tối ưu 3D (`run-optimization.ts`) là một lần **tạo** lần chạy cùng nhiều lần đọc trạng thái job.
  */
 export type CardExecutor = (card: ActionCard, ctx: CardContext) => Promise<CardOutcome>
 
-const DONE: CardOutcome = Object.freeze({ status: 'DONE', okCount: 1, failures: Object.freeze([]) })
-
-/**
- * Lời gọi lỗi: `FAILED`, một dòng lỗi ở vị trí 0 kèm mã của `ApiError` (`failureCodeOf`: mã đúng dạng, còn lại `OTHER`). Mất mạng (`NETWORK_ERROR`) hay hết giờ chờ (`TIMEOUT`) là kết quả
- * **chưa biết** — lời gọi có thể đã tới máy chủ; màn nói thẳng điều đó (`AssistantActionCard`).
- */
-export function failedOutcome(error: unknown): CardOutcome {
-  return { status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: failureCodeOf(error) }], error }
-}
+// `failedOutcome` ở `card-outcome.ts` (cả `run-optimization.ts` dùng); các nơi đã import nó từ đây vẫn đúng
+export { failedOutcome }
 
 /**
  * Làm mới màn sau khi gọi, như các mutation của màn tương ứng (`useApproveBackendPlanMutation`, `useApproveTripClaimMutation`, `useOptimizeBackendTripMutation`): mọi truy vấn của
@@ -40,7 +46,7 @@ async function perform({ client }: CardContext, call: () => Promise<unknown>): P
   let outcome: CardOutcome
   try {
     await call()
-    outcome = DONE
+    outcome = DONE_OUTCOME
   } catch (error) {
     outcome = failedOutcome(error)
   }
@@ -56,14 +62,15 @@ function targetOf({ type, target }: ActionCard, key: keyof CardTarget): string {
 }
 
 /**
- * **Bảng việc của thẻ — nguồn duy nhất cho "loại nào có thẻ"** (`hasCard`): loại không có mục ở đây thì câu trả lời của máy chủ không thành thẻ nào, chỉ còn chữ. `RUN_OPTIMIZATION` là việc của
- * thẻ chạy tối ưu 3D (có credit): thêm mục của nó vào đây là xong phần "loại nào có thẻ".
+ * **Bảng việc của thẻ — nguồn duy nhất cho "loại nào có thẻ"** (`hasCard`): loại không có mục ở đây thì câu trả lời của máy chủ không thành thẻ nào, chỉ còn chữ. Đủ năm loại.
  */
 export const CARD_EXECUTORS: { readonly [Type in ActionCardType]?: CardExecutor } = {
   // POST /api/trips/{id}/optimize-route — chờ tới 60 giây, không đọc thân
   OPTIMIZE_ROUTE: (card, ctx) => perform(ctx, () => optimizeTripRoute(card.tripId)),
   // POST /api/route-plans/{id}/approve
   APPROVE_ROUTE: (card, ctx) => perform(ctx, () => approveRoutePlan(targetOf(card, 'routePlanId'))),
+  // POST /api/trips/{id}/optimize-loading (khoá một lần, lưu trước) rồi GET /api/trips/optimization-jobs/{job} 2 giây một lần — credit: xem `run-optimization.ts`
+  RUN_OPTIMIZATION: (card, ctx) => runOptimization(card, ctx),
   // POST /api/load-plans/{id}/approve — không đọc thân
   APPROVE_PLAN: (card, ctx) => perform(ctx, () => approveLoadPlan(targetOf(card, 'loadPlanId'))),
   // POST /api/trips/{tripId}/claims/{claimId}/approve

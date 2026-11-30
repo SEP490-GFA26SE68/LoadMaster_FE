@@ -3,7 +3,7 @@ import type { AssistantHandoff, AssistantLink, AssistantSurface, ConversationLin
 import { sameChoice, type RatingChoice, type ReplyRating } from './assistant-feedback'
 import type { TopicId } from './assistant-kb'
 import type { ProposalResult, ProposalRun } from './assistant-proposal'
-import type { AssistantCard } from './cards/card-types'
+import type { AssistantCard, RunProgress } from './cards/card-types'
 import type { PanelPlacement } from './panel-position'
 import type { SmallTalkKind } from './assistant-route'
 
@@ -16,7 +16,8 @@ import type { SmallTalkKind } from './assistant-route'
  * người, rời app; đóng tab là mất như mã khách.
  */
 export type AssistantEntry =
-  | { readonly id: number; readonly kind: 'user'; readonly text: string }
+  /** `auto`: lượt Lumo tự gửi để đi tiếp chuỗi bước sau một thẻ xong (`assistant-chain.ts`) — hiện như tin của người dùng, kèm dòng nhỏ "Lumo tự tiếp tục"; không tính là người dùng tự gõ. */
+  | { readonly id: number; readonly kind: 'user'; readonly text: string; readonly auto?: true }
   /** `question`: câu khách đã hỏi, khi hỏi lại được mô hình bằng "Hỏi Lumo chi tiết" (nối máy chủ, trang công khai). */
   | { readonly id: number; readonly kind: 'answer'; readonly topicId: TopicId; readonly question?: string }
   /** Câu xã giao của từ điển (chào, cảm ơn, tạm biệt, "ok"). */
@@ -113,6 +114,10 @@ let restoring: string | null = null
 let signedIn: string | null = null
 /** Thẻ đang chạy (mã mục) → người đã bấm Xác nhận lúc đó (`signedIn` lúc bấm). Mất mục là việc chạy đã bị dừng: đăng xuất, đổi người, hay xong. */
 const startedBy = new Map<number, string | null>()
+/** Số lượt người dùng tự gõ (hay bấm gợi ý) trong cuộc trò chuyện này: chuỗi bước hỏi nó đổi hay không từ lúc thẻ xong (`assistant-chain.ts`). */
+let typedTurns = 0
+/** Số lượt Lumo tự gửi liên tiếp kể từ lượt người dùng tự gõ gần nhất. */
+let autoTurns = 0
 const listeners = new Set<() => void>()
 
 function update(patch: Partial<AssistantSession>) {
@@ -247,6 +252,15 @@ export const assistantSession = {
   setExpanded: (expanded: boolean) => update({ expanded }),
   setPlacement: (placement: PanelPlacement | null) => update({ placement }),
   append(...entries: readonly NewEntry[]) {
+    for (const entry of entries) {
+      if (entry.kind !== 'user') continue
+      if (entry.auto === true) {
+        autoTurns += 1
+      } else {
+        typedTurns += 1
+        autoTurns = 0
+      }
+    }
     update({ entries: [...session.entries, ...entries.map((entry) => ({ ...entry, id: nextId++ }) as AssistantEntry)] })
   },
   /** Hội thoại đang nói tiếp với máy chủ ở bề mặt đó; `null` là chưa có. */
@@ -270,6 +284,8 @@ export const assistantSession = {
       conversations = {}
       restoring = null
       startedBy.clear()
+      typedTurns = 0
+      autoTurns = 0
       update({ entries: [], pending: false, open: false })
     }
     owner = next
@@ -341,6 +357,26 @@ export const assistantSession = {
     const card = cardOf(id)
     if (card?.run.status === 'running') setRun(id, { ...card.run, status: 'done' })
   },
+  /**
+   * Thẻ chạy tối ưu 3D báo việc chạy đang ở đâu (`ProposalRun.progress`) — chỉ khi thẻ còn `running`; mục đã mất hay thẻ đã xong thì bỏ im lặng. Tiến độ cuối (`long` · `pending` · `storage`) ở lại
+   * trên mục sau `endProposal`: đó là cách thẻ nói vì sao nó kết thúc mà chưa biết kết quả.
+   */
+  setProposalProgress(id: number, progress: RunProgress) {
+    const card = cardOf(id)
+    if (card?.run.status !== 'running') return
+    setRun(id, { ...card.run, progress })
+  },
+  /**
+   * Có thẻ chạy tối ưu 3D **khác** của chuyến này đang chạy không (`tripId` là mã số của chuyến)? Hai thẻ cùng chuyến không chạy cùng lúc: thẻ sau chờ thẻ trước — hai lần bấm là hai lần tính credit
+   * nếu cái trước chưa kịp lưu khoá. Chỉ đếm thẻ đang `running`; thẻ `id` không tự chặn mình.
+   */
+  optimizationRunning(id: number, tripId: string): boolean {
+    return session.entries.some((entry) => entry.id !== id && entry.kind === 'ai' && entry.proposal?.type === 'RUN_OPTIMIZATION' && entry.proposal.tripId === tripId && entry.run.status === 'running')
+  },
+  /** Số lượt người dùng tự gõ (hay bấm gợi ý) từ đầu cuộc trò chuyện; chuỗi bước hỏi nó có đổi từ lúc thẻ xong không. */
+  typedTurns: (): number => typedTurns,
+  /** Số lượt Lumo tự gửi liên tiếp kể từ lượt người dùng tự gõ gần nhất; một lượt tự gõ đưa nó về 0. */
+  autoTurns: (): number => autoTurns,
   /** "Bỏ qua": chỉ khi chưa ai bấm Xác nhận. `true` khi thẻ vừa chuyển sang "đã bỏ qua" (nơi gọi báo kết cục đúng một lần); thẻ đã bấm hay đã mất thì `false`. */
   dismissProposal(id: number): boolean {
     if (cardOf(id)?.run.status !== 'open') return false
@@ -405,6 +441,8 @@ export const assistantSession = {
     conversations = {}
     restoring = null
     startedBy.clear()
+    typedTurns = 0
+    autoTurns = 0
     update({ entries: [], pending: false })
   },
   /** Về trạng thái đầu (test); khoá hội thoại ở `sessionStorage` cũng bỏ. */
@@ -418,6 +456,8 @@ export const assistantSession = {
     owner = null
     signedIn = null
     startedBy.clear()
+    typedTurns = 0
+    autoTurns = 0
     forgetConversation()
     for (const listener of listeners) listener()
   },

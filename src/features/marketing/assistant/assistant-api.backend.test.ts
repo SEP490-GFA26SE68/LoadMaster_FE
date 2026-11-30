@@ -293,10 +293,10 @@ test.each([
   await expect(askAssistant({ question: 'Làm việc này giúp tôi' }, APP)).resolves.toMatchObject({ kind: 'text', proposal: { type } })
 })
 
-test('RUN_OPTIMIZATION has no executor yet, so the answer stays plain text', async () => {
+test('a RUN_OPTIMIZATION card becomes a card in the app', async () => {
   stubBackend({ 'POST /api/assistant/messages': { body: reply('c-16', { proposal: { ...CARD, type: 'RUN_OPTIMIZATION', target: null } }) } })
 
-  await expect(askAssistant({ question: 'Tối ưu xếp hàng cho chuyến này' }, APP)).resolves.toMatchObject({ kind: 'text', text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', proposal: null })
+  await expect(askAssistant({ question: 'Tối ưu xếp hàng cho chuyến này' }, APP)).resolves.toMatchObject({ kind: 'text', text: 'Gói Pro giá 3.500.000 đ mỗi tháng.', proposal: { type: 'RUN_OPTIMIZATION', target: null } })
 })
 
 test.each([

@@ -98,15 +98,48 @@ export function CardStatus({ status, running, children }: { status: ProposalRun[
  */
 export function CardTripLink({ trip, status, onNavigate }: { trip: Pick<AssistantProposal, 'tripId' | 'tripCode'>; status: ProposalRun['status']; onNavigate?: () => void }) {
   const t = useT()
-  const role = useAuthSafe()?.user?.role
   const { pathname } = useLocation()
-  const [tripLink] = openableLinks([{ label: t('assistant.proposal.open'), to: proposalTripPath(trip) }], (to) => canOpenRoute(to, (permission) => can(role, permission)))
-  if (status !== 'done' || tripLink === undefined || proposalOnTripScreen(trip, pathname)) return null
+  if (status !== 'done' || proposalOnTripScreen(trip, pathname)) return null
+  return <CardLink to={proposalTripPath(trip)} label={t('assistant.proposal.open')} onNavigate={onNavigate} />
+}
+
+/** Màn Thiết lập tối ưu của chuyến (`/chuyen/{mã chuyến}/toi-uu`) — nơi nối tiếp lần chạy tối ưu 3D đã bắt đầu từ thẻ. */
+const setupPath = (trip: Pick<AssistantProposal, 'tripCode'>): string => `${proposalTripPath(trip)}/toi-uu`
+
+/** Đang ở màn Thiết lập tối ưu của chuyến này: `/chuyen/{mã số}/toi-uu` hay `/chuyen/{mã chuyến}/toi-uu` (mã chuyến không phân biệt hoa thường). */
+function onSetupScreen({ tripId, tripCode }: Pick<AssistantProposal, 'tripId' | 'tripCode'>, pathname: string): boolean {
+  const segment = /^\/chuyen\/([^/]+)\/toi-uu\/?$/.exec(pathname)?.[1]
+  if (segment === undefined) return false
+  let decoded = segment
+  try {
+    decoded = decodeURIComponent(segment)
+  } catch {
+    // đoạn đường dẫn hỏng: so nguyên văn, sẽ không khớp mã nào
+  }
+  return decoded === tripId || decoded.trim().toUpperCase() === tripCode.trim().toUpperCase()
+}
+
+/**
+ * Nút "Xem tiến độ" của thẻ chạy tối ưu 3D: mở màn Thiết lập tối ưu của chuyến, nơi biết nối tiếp đúng lần chạy của thẻ (cùng khoá, cùng job — không tạo lần chạy thứ hai). Ở đúng màn đó rồi thì không có.
+ * Cùng bước kiểm vai trò và route như mọi liên kết của câu trả lời.
+ */
+export function CardProgressLink({ trip, onNavigate }: { trip: Pick<AssistantProposal, 'tripId' | 'tripCode'>; onNavigate?: () => void }) {
+  const t = useT()
+  const { pathname } = useLocation()
+  if (onSetupScreen(trip, pathname)) return null
+  return <CardLink to={setupPath(trip)} label={t('assistant.card.viewProgress')} onNavigate={onNavigate} />
+}
+
+/** Nút liên kết của thẻ, qua cùng bước kiểm vai trò và route như mọi liên kết của câu trả lời; vùng bọc `aria-live="off"`: vùng `log` đã đọc dòng kết quả, không đọc lại nút. */
+function CardLink({ to, label, onNavigate }: { to: string; label: string; onNavigate?: () => void }) {
+  const role = useAuthSafe()?.user?.role
+  const [link] = openableLinks([{ label, to }], (path) => canOpenRoute(path, (permission) => can(role, permission)))
+  if (link === undefined) return null
   return (
     <div className="mt-2 flex" aria-live="off">
       <Button asChild variant="secondary" size="sm" className={ACTION}>
-        <Link to={tripLink.to} onClick={onNavigate}>
-          {tripLink.label}
+        <Link to={link.to} onClick={onNavigate}>
+          {link.label}
           <ArrowRight aria-hidden />
         </Link>
       </Button>

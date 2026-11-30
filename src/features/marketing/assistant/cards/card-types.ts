@@ -104,7 +104,26 @@ export function clipText(text: string, max: number = TEXT_MAX): string {
  * Kết cục của một thẻ một việc, như máy chủ nhận (`CardOutcomeDto`): `DONE` (`okCount` 1) hay `FAILED` (`okCount` 0, một dòng lỗi ở vị trí 0 kèm mã). `error` là lỗi gốc của lời gọi — chỉ để
  * màn nói lý do bằng câu của app, không bao giờ gửi đi (`wireOutcome`).
  */
-export type CardOutcome = CardOutcomeDto & { readonly error?: unknown }
+export type CardOutcome = CardOutcomeDto & {
+  readonly error?: unknown
+  /**
+   * `true`: thẻ **chưa biết** việc đã ra sao (thẻ chạy tối ưu 3D: quá 5 phút vẫn chạy, không đọc được trạng thái, có lần chạy cũ chưa rõ job, trình duyệt chặn lưu khoá, mất mạng giữa lúc tạo lần chạy) —
+   * không báo gì về máy chủ, để thẻ còn `OPEN` với Lumo và việc chạy tiếp là của màn Thiết lập tối ưu. Vắng: kết cục dứt khoát, báo như mọi thẻ.
+   */
+  readonly unreported?: boolean
+  /** Đường dẫn màn nên mở sau khi `DONE` (khi thẻ không còn bước tiếp); vắng thì màn chuyến. Thẻ chạy tối ưu 3D: màn So sánh của lần chạy, như màn Thiết lập tối ưu. */
+  readonly openTo?: string
+}
+
+/**
+ * Thẻ chạy tối ưu 3D đang ở đâu (`ProposalRun.progress`) — thẻ nói điều đó ở vùng `status`. Vắng khi đang gửi lệnh tạo lần chạy.
+ * `waiting`: máy chủ đã nhận lần chạy, `status` là trạng thái job mới nhất (chỉ để tra bảng chữ `getBackendJobStatusKey`, không bao giờ in thô); `attached`: thẻ không tạo lần chạy mới mà theo
+ * một lần đã có của chuyến. Ba phase còn lại là **kết thúc không dứt khoát** (`CardOutcome.unreported`): `long` (quá 5 phút, hay không đọc được trạng thái), `pending` (chuyến có lần chạy cũ
+ * chưa rõ job — màn Thiết lập tối ưu biết nối tiếp), `storage` (trình duyệt chặn lưu khoá chống tính credit hai lần).
+ */
+export type RunProgress =
+  | { readonly phase: 'waiting'; readonly status: string; readonly attached: boolean }
+  | { readonly phase: 'long' | 'pending' | 'storage' }
 
 /** Phần của kết cục gửi tới máy chủ: chỉ enum, số và mã. */
 export const wireOutcome = ({ status, okCount, failures }: CardOutcome): CardOutcomeDto => ({ status, okCount, failures })

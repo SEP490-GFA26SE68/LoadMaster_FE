@@ -248,7 +248,7 @@ export const assistant = {
     confirm: {
       OPTIMIZE_ROUTE: 'Xác nhận tối ưu tuyến',
       APPROVE_ROUTE: 'Xác nhận duyệt tuyến',
-      RUN_OPTIMIZATION: 'Xác nhận tối ưu xếp hàng',
+      RUN_OPTIMIZATION: 'Chạy tối ưu',
       APPROVE_PLAN: 'Xác nhận duyệt phương án',
       APPROVE_CLAIM: 'Xác nhận duyệt tài xế',
     },
@@ -285,6 +285,22 @@ export const assistant = {
       USES_CREDIT: 'Việc này dùng credit của công ty.',
     },
     credit: { one: 'Lần chạy này dùng {count} credit.', other: 'Lần chạy này dùng {count} credit.' },
+    /** Thẻ chạy tối ưu 3D: nút kèm số credit của lần chạy (máy chủ không nói số credit thì nút chỉ có `confirm.RUN_OPTIMIZATION`), dòng số dư, và nút mở màn Thiết lập tối ưu. */
+    runCredit: { one: 'Chạy tối ưu · {count} credit', other: 'Chạy tối ưu · {count} credit' },
+    balance: { one: 'Số dư: {count} credit', other: 'Số dư: {count} credit' },
+    viewProgress: 'Xem tiến độ',
+    /**
+     * Thẻ chạy tối ưu 3D: việc chạy đang ở đâu hay vì sao nó kết thúc mà chưa biết kết quả (`RunProgress`). `attached`: thẻ theo một lần chạy đã có, không tạo lần mới nên không tính thêm credit;
+     * `long`: quá 5 phút, hay app không đọc được trạng thái; `pending`: chuyến có lần chạy chưa rõ job nên thẻ nhường màn Thiết lập tối ưu; `storage`: trình duyệt chặn lưu khoá chống tính credit hai lần;
+     * `busy`: một thẻ tối ưu khác của chuyến này đang chạy.
+     */
+    run: {
+      attached: 'Chuyến này đang có một lần tối ưu chưa xong. Thẻ theo dõi lần đó, không tạo lần mới và không tính thêm credit.',
+      long: 'Lần tối ưu vẫn đang chạy, hoặc app chưa đọc được trạng thái của nó. Xem tiến độ ở màn Thiết lập tối ưu; thẻ này không chạy lại.',
+      pending: 'Chuyến này có một lần tối ưu chưa rõ kết quả, nên thẻ không tạo lần mới. Mở màn Thiết lập tối ưu để xem tiếp.',
+      storage: 'Trình duyệt không cho lưu trạng thái lần chạy, nên thẻ không chạy để tránh tính credit hai lần. Chạy ở màn Thiết lập tối ưu.',
+      busy: 'Một thẻ tối ưu khác của chuyến này đang chạy. Chờ nó xong rồi bấm lại.',
+    },
     details: {
       OPTION: 'Phương án',
       OBJECTIVE: 'Mục tiêu',
@@ -303,6 +319,14 @@ export const assistant = {
     },
     objectives: { SHORTEST: 'Quãng đường ngắn nhất', AVOID_CONGESTION: 'Tránh tắc đường', DEADLINE_FIRST: 'Ưu tiên hạn giao' },
     units: { km: '{value} km', minutes: '{value} phút', dateTime: '{time} {date}' },
+  },
+  /**
+   * Chuỗi bước (`assistant-chain.ts`): sau khi một thẻ xong mà còn bước tiếp, app tự gửi lượt `continue` (cũng là chữ hiện trong cuộc trò chuyện, như tin của người dùng) và đánh dấu nó bằng dòng nhỏ `auto`.
+   * Chữ gửi đi là chữ của ngôn ngữ đang chọn.
+   */
+  chain: {
+    continue: 'Tiếp tục các bước còn lại',
+    auto: 'Lumo tự tiếp tục',
   },
   /**
    * Bản tin "Tóm tắt hôm nay" của điều phối viên và quản lý công ty (`AssistantBriefing`, GET /api/assistant/briefing): số do máy chủ đếm,

@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 import { refreshAfterAssign, useAssignBackendRequirementMutation } from '@/features/trips/useBackendTripQuery'
 import { useT } from '@/lib/i18n'
 import { outcomeOf, proposalOnTripScreen, proposalTripPath, stopsRun, type AssistantProposal, type ProposalResult } from './assistant-proposal'
+import { chainWatch, continueChain } from './assistant-chain'
 import { assistantSession } from './assistant-session'
 import { cardReporter } from './cards/card-report'
 import { useOpenAssistantPage } from './useOpenAssistantPage'
@@ -42,6 +43,7 @@ import { viewerEditing } from './viewer-bridge'
  *   đã bấm**: người đăng nhập lúc bấm được nhớ, và `reportOutcome` hỏi lại trước mỗi lần gửi — đăng xuất hay đổi người trong lúc chờ thì không gửi lần nào nữa.
  * - Xong cả mà **mọi yêu cầu đều vào** thì mở màn chuyến qua `useOpenAssistantPage` (cùng các chốt như khi Lumo mở màn người dùng bảo mở), với `askedAt`
  *   là đường dẫn lúc bấm. Có yêu cầu lỗi thì không tự đi đâu: thẻ có nút "Mở chuyến". `onNavigate` là việc đóng khung chat dưới 768 px trước khi mở.
+ * - **Thẻ còn bước tiếp** (`nextSteps`): không tự mở màn chuyến — người dùng ở lại với thẻ, và khi máy chủ đã nhận lời báo `DONE`, chuỗi bước tự gửi lượt "Tiếp tục các bước còn lại" (`assistant-chain.ts`).
  */
 export function useConfirmProposal(entryId: number, proposal: AssistantProposal, onNavigate?: () => void): {
   /** `true` khi việc chạy vừa bắt đầu; `false` khi chưa gửi gì (Planner có bản chỉnh, hay thẻ không còn `open`). */
@@ -103,8 +105,9 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
     const open = everyRequirementIn && ours
     // Báo xong trước mọi việc còn lại: không gì sau đây được phép để thẻ kẹt ở "Đang đưa vào chuyến…"
     assistantSession.endProposal(entryId)
-    // Gửi rồi quên: không chờ, không hiện lỗi; việc chạy đã bị cắt thì không báo
-    if (ours) void report(conversationId, outcomeOf(proposal, results), sender)
+    // Gửi rồi quên: không chờ, không hiện lỗi; việc chạy đã bị cắt thì không báo. Thẻ xong hẳn (`open`) mà còn bước tiếp thì chuỗi bước chờ lời báo này (`assistant-chain.ts`): mốc chụp đồng bộ ngay đây
+    const received = ours ? report(conversationId, outcomeOf(proposal, results), sender) : null
+    if (open && received !== null && proposal.nextSteps.length > 0) void continueChain(chainWatch(entryId, sender), received)
     // Làm mới một lần, không chờ tải xong; sau khi báo xong nhưng trước khi mở màn chuyến (đánh dấu cũ là đồng bộ). Việc này chỉ là phần phụ:
     // nếu nó văng lỗi ngay thì bỏ qua, thẻ đã báo xong và vẫn mở màn chuyến
     if (anyRequestSent) {
@@ -114,7 +117,8 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
         // Bỏ qua: việc làm mới chỉ là phần phụ, thẻ đã báo xong
       }
     }
-    if (open) openPage({ label: t('assistant.proposal.open'), to: proposalTripPath(proposal) }, askedAt, (here) => proposalOnTripScreen(proposal, here))
+    // Còn bước tiếp thì không tự mở màn chuyến: người dùng ở lại với thẻ (có nút "Mở chuyến"), việc dẫn tiếp là của bước sau
+    if (open && proposal.nextSteps.length === 0) openPage({ label: t('assistant.proposal.open'), to: proposalTripPath(proposal) }, askedAt, (here) => proposalOnTripScreen(proposal, here))
   }
 
   return { confirm, dismiss, editsBlocked }

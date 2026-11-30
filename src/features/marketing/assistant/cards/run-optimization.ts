@@ -1,0 +1,185 @@
+import {
+  createBackendOptimizationJob, fetchBackendLoadPlans, fetchBackendOptimizationJob, type BackendOptimizationJob,
+} from '@/features/optimization/backend-optimization-api'
+import {
+  isOptimizationTerminal, reservedJobId, restoreOptimizationAction, saveOptimizationAction,
+  type InitialOptimizationAction, type OptimizationActionScope,
+} from '@/features/optimization/initial-optimization-action'
+import { isApiError, isTransientApiError } from '@/lib/api-client'
+import { outcomeCodeOf, resultUnknown } from '../assistant-proposal'
+import { DONE_OUTCOME, failedOutcome } from './card-outcome'
+import type { CardContext } from './card-executors'
+import type { ActionCard, CardOutcome, RunProgress } from './card-types'
+import { POLL_LIMIT_MS, POLL_MS } from './run-timing'
+
+/**
+ * Việc của thẻ **chạy tối ưu 3D** (`RUN_OPTIMIZATION`). Khác bốn thẻ kia ở chỗ tốn **credit** và dài: một lần tạo lần chạy rồi nhiều lần đọc trạng thái job. Mọi thứ ở đây xoay quanh một điều — **một lần bấm là đúng một
+ * lần tính credit**, và màn Thiết lập tối ưu nối tiếp được đúng lần chạy đó mà không tạo lần thứ hai:
+ *
+ * - **Cùng hành động, cùng chỗ lưu**: khoá một lần (`Idempotency-Key`) lưu vào `sessionStorage` bằng `saveOptimizationAction` — cùng phạm vi người / công ty / chuyến như màn đó — **trước** lời gọi tạo lần chạy, và
+ *   thêm mã job khi máy chủ nhận (như `useInitialOptimizationAction`). Mở màn Thiết lập tối ưu giữa chừng thì nó đọc đúng hành động này, nối theo job đã có, hay gửi lại đúng khoá đó — máy chủ không tính hai lần.
+ * - **Thẻ không bao giờ thử lại bằng khoá khác.** Mất mạng, hết giờ chờ, 502 / 503 / 504, hay phản hồi không có mã job là kết quả **chưa biết**: thẻ không gọi lại, không báo gì (`unreported`) và dặn mở màn Thiết lập
+ *   tối ưu — nơi biết nối tiếp bằng đúng khoá.
+ * - **Chuyến đã có hành động chưa xong thì thẻ không tạo lần chạy mới** (cùng luật `mayStart` của màn đó): hành động chưa có mã job — hay không đọc được job của nó — thì nhường màn Thiết lập tối ưu (`pending`); có job chưa
+ *   xong thì thẻ nối theo job đó (`attached`), không trừ credit thêm; job đã xong thì chạy mới được phép, như bấm "Chạy tối ưu" ở màn đó. Trình duyệt chặn `sessionStorage` (hay hành động lưu hỏng) thì không gọi gì (`storage`).
+ * - **Theo dõi**: đọc job `POLL_MS` một lần, tối đa `POLL_LIMIT_MS`. Lần đọc lỗi tạm thời (mất mạng, hết giờ, 5xx, 408, 429, phản hồi lạ) thử lại tới hết giờ; lỗi dứt khoát (404, 403…) dừng ngay. Quá giờ mà job chưa xong,
+ *   hay không đọc được — thẻ nói "vẫn đang chạy" (`long`) và không báo gì: với Lumo thẻ vẫn mở.
+ * - **Kết cục**: `COMPLETED` / `PARTIAL` → `DONE` (`SUCCESS`, trạng thái cũ, chỉ khi phương án đã lưu của nó có thật — `fetchBackendLoadPlans`, không suy phương án từ trạng thái); `NO_SOLUTION` / `FAILED` / `TIMEOUT` /
+ *   `CANCELLED` → `FAILED` kèm chính trạng thái làm mã; máy chủ từ chối lần tạo (hết credit, chuyến không chạy được…) → `FAILED` kèm mã của nó.
+ * - **Dừng** khi việc chạy không còn là của người bấm (`alive`: đăng xuất, đổi người, "Bắt đầu lại"): không đọc thêm, không gọi gì; nơi gọi bỏ kết cục.
+ *
+ * Không bao giờ ném. `deps` để test thay đồng hồ và hẹn giờ.
+ */
+export type RunDeps = {
+  readonly create: (tripId: string, key: string) => Promise<BackendOptimizationJob>
+  readonly fetchJob: (jobId: string) => Promise<BackendOptimizationJob>
+  readonly fetchPlans: (jobId: string) => Promise<readonly unknown[]>
+  readonly wait: (ms: number) => Promise<void>
+  readonly now: () => number
+}
+
+const DEPS: RunDeps = {
+  create: (tripId, key) => createBackendOptimizationJob(tripId, key),
+  fetchJob: fetchBackendOptimizationJob,
+  fetchPlans: fetchBackendLoadPlans,
+  wait: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  now: () => Date.now(),
+}
+
+/** Job kết thúc mà không có phương án (`NO_SOLUTION`, `FAILED`, `TIMEOUT`, `CANCELLED`): thẻ nói bằng chữ của trạng thái job (`getBackendJobStatusKey`), không bao giờ chữ thô của máy chủ. */
+export class JobEndedError extends Error {
+  readonly status: string
+
+  constructor(status: string) {
+    super(status)
+    this.name = 'JobEndedError'
+    this.status = status
+  }
+}
+
+/** Việc chạy không còn là của người bấm: nơi gọi (`useConfirmCard`) thấy `proposalRunning` sai và bỏ kết cục này. */
+const CUT: CardOutcome = Object.freeze({ status: 'FAILED', okCount: 0, failures: Object.freeze([]), unreported: true })
+
+/** Chưa biết việc đã ra sao: báo `phase` cho thẻ nói, không báo gì về máy chủ. */
+function unfinished(progress: (progress: RunProgress) => void, phase: 'long' | 'pending' | 'storage', error?: unknown): CardOutcome {
+  progress({ phase })
+  return { status: 'FAILED', okCount: 0, failures: [], unreported: true, ...(error === undefined ? {} : { error }) }
+}
+
+/** Trạng thái job, viết hoa. Phản hồi không phải job này (thiếu trạng thái, mã job khác) thì ném — như màn Thiết lập tối ưu coi là `OPTIMIZATION_RESPONSE_UNKNOWN`. */
+async function readStatus(jobId: string, deps: RunDeps): Promise<string> {
+  const dto = await deps.fetchJob(jobId)
+  if (typeof dto?.status !== 'string') throw new Error('OPTIMIZATION_RESPONSE_UNKNOWN')
+  const received = dto.jobId ?? dto.job_uuid ?? dto.job_id
+  if (received !== undefined && received !== jobId) throw new Error('OPTIMIZATION_RESPONSE_UNKNOWN')
+  return dto.status.toUpperCase()
+}
+
+/** Lần đọc lỗi này thử lại được không: không có phản hồi, 5xx, 408, 429, hay phản hồi lạ (không phải `ApiError`). Lỗi dứt khoát của máy chủ (404, 403…) thì không. */
+const retryable = (error: unknown): boolean => !isApiError(error) || isTransientApiError(error) || error.status === 408 || error.status === 429
+
+/** Màn So sánh của lần chạy — nơi màn Thiết lập tối ưu đưa người dùng tới khi lần chạy xong (`BackendOptimizationSetupPage`). */
+const comparePath = ({ tripCode }: ActionCard, jobId: string): string => `/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`
+
+/** Lưu hành động đã có mã job. Hỏng thì bỏ qua: thẻ vẫn theo dõi trong bộ nhớ; chỉ màn Thiết lập tối ưu mở giữa chừng sẽ không thấy mã job (nó gửi lại bằng đúng khoá, máy chủ trả đúng job đó). */
+function remember(scope: OptimizationActionScope, action: InitialOptimizationAction): void {
+  try {
+    saveOptimizationAction(scope, action)
+  } catch {
+    // như trên
+  }
+}
+
+/** Job đã kết thúc: kết cục của thẻ. */
+async function ended(card: ActionCard, jobId: string, status: string, progress: (progress: RunProgress) => void, deps: RunDeps): Promise<CardOutcome> {
+  if (status === 'SUCCESS') {
+    // Trạng thái cũ: không chứng minh có phương án. Đọc phương án đã lưu của nó, không suy từ trạng thái
+    let plans: readonly unknown[]
+    try {
+      plans = await deps.fetchPlans(jobId)
+    } catch (error) {
+      return unfinished(progress, 'long', error)
+    }
+    return plans.length > 0 ? { ...DONE_OUTCOME, openTo: comparePath(card, jobId) } : jobEnded('NO_SOLUTION')
+  }
+  if (status === 'COMPLETED' || status === 'PARTIAL') return { ...DONE_OUTCOME, openTo: comparePath(card, jobId) }
+  return jobEnded(status)
+}
+
+function jobEnded(status: string): CardOutcome {
+  return { status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: outcomeCodeOf(status) }], error: new JobEndedError(status) }
+}
+
+export async function runOptimization(card: ActionCard, { run }: CardContext, deps: RunDeps = DEPS): Promise<CardOutcome> {
+  // Không biết ai bấm hay chuyến của công ty nào thì không có chỗ lưu khoá — và không khoá thì không gọi gì
+  if (run === undefined || run.scope === null) return failedOutcome(new Error('RUN_CONTEXT_MISSING'))
+  const { scope, alive, progress } = run
+
+  // 1. Chuyến đã có hành động chưa xong? Cùng luật `mayStart` của màn Thiết lập tối ưu
+  let existing: InitialOptimizationAction | null
+  try {
+    existing = restoreOptimizationAction(scope)
+  } catch {
+    return unfinished(progress, 'storage')
+  }
+  if (existing !== null) {
+    if (existing.jobId === undefined) return unfinished(progress, 'pending')
+    if (!alive()) return CUT
+    let status: string
+    try {
+      status = await readStatus(existing.jobId, deps)
+    } catch {
+      return alive() ? unfinished(progress, 'pending') : CUT
+    }
+    if (!alive()) return CUT
+    // Job chưa xong: theo nó, không tạo lần chạy mới. Đã xong: bấm "Chạy tối ưu" là lần chạy mới, như ở màn Thiết lập tối ưu
+    if (!isOptimizationTerminal(status)) return follow(card, existing.jobId, status, true, run, deps)
+  }
+
+  // 2. Một khoá một lần, lưu **trước** lời gọi (kể cả khi phản hồi sẽ mất)
+  if (!alive()) return CUT
+  const next: InitialOptimizationAction = { key: crypto.randomUUID(), request: { tripId: scope.tripId } }
+  try {
+    saveOptimizationAction(scope, next)
+  } catch {
+    return unfinished(progress, 'storage')
+  }
+
+  // 3. Tạo lần chạy: đúng một lần, không bao giờ thử lại ở đây
+  let job: BackendOptimizationJob
+  try {
+    job = await deps.create(scope.tripId, next.key)
+  } catch (error) {
+    const reserved = reservedJobId(error, scope.tripId)
+    if (reserved !== null) remember(scope, { ...next, jobId: reserved })
+    // Máy chủ đã trả lời bằng một lời từ chối (có mã) thì dứt khoát; còn lại — mất mạng, hết giờ, cổng chết, phản hồi không có mã job — lần chạy có thể đã được tạo
+    return reserved === null && (!isApiError(error) || resultUnknown(error)) ? { ...failedOutcome(error), unreported: true } : failedOutcome(error)
+  }
+  if (typeof job.job_id !== 'string') return { ...failedOutcome(new Error('OPTIMIZATION_RESPONSE_UNKNOWN')), unreported: true }
+  remember(scope, { ...next, jobId: job.job_id, dispatchStatus: job.dispatch_status })
+  return follow(card, job.job_id, null, false, run, deps)
+}
+
+/**
+ * Đọc job `POLL_MS` một lần tới trạng thái cuối. `first`: trạng thái đã đọc được (nối theo hành động cũ) — `null` là job vừa tạo, chưa đọc lần nào. Hỏi `alive` trước **mỗi** lần đọc và ngay sau nó.
+ */
+async function follow(card: ActionCard, jobId: string, first: string | null, attached: boolean, { alive, progress }: NonNullable<CardContext['run']>, deps: RunDeps): Promise<CardOutcome> {
+  const deadline = deps.now() + POLL_LIMIT_MS
+  progress({ phase: 'waiting', status: first ?? 'PENDING', attached })
+  for (;;) {
+    await deps.wait(POLL_MS)
+    if (!alive()) return CUT
+    let status: string
+    try {
+      status = await readStatus(jobId, deps)
+    } catch (error) {
+      if (!alive()) return CUT
+      if (!retryable(error) || deps.now() >= deadline) return unfinished(progress, 'long')
+      continue
+    }
+    if (!alive()) return CUT
+    progress({ phase: 'waiting', status, attached })
+    if (isOptimizationTerminal(status)) return ended(card, jobId, status, progress, deps)
+    if (deps.now() >= deadline) return unfinished(progress, 'long')
+  }
+}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { isApiError } from '@/lib/api-client'
 import { createBackendOptimizationJob } from './optimization-api'
 import {
-  restoreOptimizationAction, saveOptimizationAction,
+  reservedJobId, restoreOptimizationAction, saveOptimizationAction,
   type InitialOptimizationAction, type OptimizationActionScope,
 } from './initial-optimization-action'
 
@@ -41,17 +41,14 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
     },
     onError: (error, { controller, snapshot }) => {
       if (controller.signal.aborted || active.current?.key !== snapshot.key) return
-      if (isApiError(error) && error.status === 400 && error.code === 'PACKING_PROFILE_ORIENTATION_INVALID') {
-        const id = error.params.job_id
-        if (typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
-          && String(error.params.trip_id) === scope.tripId) {
-          const rejected = { ...snapshot, jobId: id }
-          active.current = rejected
-          setAction(rejected)
-          try { saveOptimizationAction(scope, rejected); setNotice('rejected') }
-          catch { setNotice('storage') }
-          return // Known reserved job: GET, never POST a replacement.
-        }
+      const id = reservedJobId(error, scope.tripId)
+      if (id !== null) {
+        const rejected = { ...snapshot, jobId: id }
+        active.current = rejected
+        setAction(rejected)
+        try { saveOptimizationAction(scope, rejected); setNotice('rejected') }
+        catch { setNotice('storage') }
+        return // Known reserved job: GET, never POST a replacement.
       }
       setNotice(isApiError(error) && error.status === 409 ? 'conflict' : 'uncertain')
     },

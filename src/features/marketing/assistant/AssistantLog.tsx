@@ -33,12 +33,14 @@ type LogProps = {
   onNavigate?: () => void
 }
 
-/** Câu hỏi của khách: dồn phải, nền cyan nhạt. */
-function UserBubble({ who, text }: { who: string; text: string }) {
+/** Câu hỏi của khách: dồn phải, nền cyan nhạt. `auto`: lượt Lumo tự gửi để đi tiếp chuỗi bước — kèm dòng nhỏ "Lumo tự tiếp tục". */
+function UserBubble({ who, text, auto = false }: { who: string; text: string; auto?: boolean }) {
+  const t = useT()
   return (
     <div data-entry="user" className="flex max-w-[88%] flex-col self-end rounded-lg bg-primary-bg px-3.5 py-2.5 text-ink-strong">
       <span className="sr-only">{who}: </span>
       <p className="m-0">{text}</p>
+      {auto ? <p className="m-0 mt-1 text-fine text-ink-3 pointer-coarse:text-body-lg in-[.assistant-touch]:text-body-lg">{t('assistant.chain.auto')}</p> : null}
     </div>
   )
 }
@@ -142,7 +144,7 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
     const says = t('assistant.panel.says', { name })
     switch (entry.kind) {
       case 'user':
-        return <UserBubble key={entry.id} who={t('assistant.panel.you')} text={entry.text} />
+        return <UserBubble key={entry.id} who={t('assistant.panel.you')} text={entry.text} auto={entry.auto === true} />
       case 'answer': {
         const advisorAsk = entry.topicId === 'advisor' && isLast
         const detail = entry.question !== undefined && onEscalate ? { question: entry.question, topicId: entry.topicId } : undefined

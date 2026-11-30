@@ -17,6 +17,7 @@ import {
   type CardType,
   type CardWarning,
   type DetailCode,
+  type RunProgress,
 } from './cards/card-types'
 
 /**
@@ -58,6 +59,8 @@ export type ProposalResult = { readonly ok: true } | { readonly ok: false; reado
 export type ProposalRun = {
   readonly status: 'open' | 'running' | 'done' | 'dismissed'
   readonly results: Readonly<Record<string, ProposalResult>>
+  /** Chỉ thẻ chạy tối ưu 3D: việc chạy đang ở đâu, hay vì sao nó kết thúc mà chưa biết kết quả (`RunProgress`). */
+  readonly progress?: RunProgress
 }
 
 /** Thẻ mới: chưa ai bấm, chưa có kết quả nào. Bất biến, dùng chung được. */
@@ -280,8 +283,11 @@ const OUTCOME_CODE = /^[A-Z0-9_]{1,64}$/
 const OUTCOME_MAX_FAILURES = 10
 const OUTCOME_MAX_OK = 50
 
+/** Một mã (trạng thái job, mã lỗi) như máy chủ nhận: đúng dạng thì giữ, còn lại `OTHER` — không bao giờ chữ tự do. */
+export const outcomeCodeOf = (code: string): string => (OUTCOME_CODE.test(code) ? code : 'OTHER')
+
 /** Mã của lỗi một yêu cầu, như máy chủ nhận: `ApiError.code` khi đúng dạng, còn lại (lỗi lạ, mã lạ) là `OTHER` — không bao giờ chữ tự do. */
-export const failureCodeOf = (error: unknown): string => (isApiError(error) && OUTCOME_CODE.test(error.code) ? error.code : 'OTHER')
+export const failureCodeOf = (error: unknown): string => (isApiError(error) ? outcomeCodeOf(error.code) : 'OTHER')
 
 /** Kết cục của thẻ bị bỏ qua. */
 export const DISMISSED_OUTCOME: CardOutcomeDto = Object.freeze({ status: 'DISMISSED', okCount: 0, failures: Object.freeze([]) })

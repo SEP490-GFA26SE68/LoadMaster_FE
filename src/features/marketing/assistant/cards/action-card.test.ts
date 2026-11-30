@@ -183,12 +183,12 @@ describe('the warning, the credit and the next steps of a card', () => {
 })
 
 describe('which types have a card', () => {
-  test('the executor table is the single source: the four jobs of this release have one, RUN_OPTIMIZATION has none yet', () => {
-    expect(ACTION_CARD_TYPES.filter(hasCard)).toStrictEqual(['OPTIMIZE_ROUTE', 'APPROVE_ROUTE', 'APPROVE_PLAN', 'APPROVE_CLAIM'])
-    expect(Object.keys(CARD_EXECUTORS).sort()).toStrictEqual(['APPROVE_CLAIM', 'APPROVE_PLAN', 'APPROVE_ROUTE', 'OPTIMIZE_ROUTE'])
+  test('the executor table is the single source: the five jobs have one', () => {
+    expect(ACTION_CARD_TYPES.filter(hasCard)).toStrictEqual(['OPTIMIZE_ROUTE', 'APPROVE_ROUTE', 'RUN_OPTIMIZATION', 'APPROVE_PLAN', 'APPROVE_CLAIM'])
+    expect(Object.keys(CARD_EXECUTORS).sort()).toStrictEqual(['APPROVE_CLAIM', 'APPROVE_PLAN', 'APPROVE_ROUTE', 'OPTIMIZE_ROUTE', 'RUN_OPTIMIZATION'])
   })
 
-  test('RUN_OPTIMIZATION is still read by actionCardOf, so the type is known when its executor arrives', () => {
+  test('RUN_OPTIMIZATION is read by actionCardOf', () => {
     expect(actionCardOf(dto({ type: 'RUN_OPTIMIZATION' }))?.type).toBe('RUN_OPTIMIZATION')
   })
 

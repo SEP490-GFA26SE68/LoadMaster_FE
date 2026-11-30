@@ -213,7 +213,7 @@ export const assistant = {
     confirm: {
       OPTIMIZE_ROUTE: 'Confirm route optimization',
       APPROVE_ROUTE: 'Confirm route approval',
-      RUN_OPTIMIZATION: 'Confirm loading optimization',
+      RUN_OPTIMIZATION: 'Run optimization',
       APPROVE_PLAN: 'Confirm plan approval',
       APPROVE_CLAIM: 'Confirm driver approval',
     },
@@ -250,6 +250,16 @@ export const assistant = {
       USES_CREDIT: 'This uses company credits.',
     },
     credit: { one: 'This run uses {count} credit.', other: 'This run uses {count} credits.' },
+    runCredit: { one: 'Run optimization · {count} credit', other: 'Run optimization · {count} credits' },
+    balance: { one: 'Balance: {count} credit', other: 'Balance: {count} credits' },
+    viewProgress: 'View progress',
+    run: {
+      attached: 'This trip already has an optimization that has not finished. The card follows that one, creates no new run and uses no more credits.',
+      long: 'The optimization is still running, or the app could not read its status. Check progress on the optimization setup screen; this card will not run it again.',
+      pending: 'This trip has an optimization run whose result is not known yet, so the card does not create a new one. Open the optimization setup screen to follow it.',
+      storage: 'The browser does not let the app keep the run’s state, so the card did not run to avoid charging credits twice. Run it from the optimization setup screen.',
+      busy: 'Another optimization card for this trip is running. Wait for it to finish, then press again.',
+    },
     details: {
       OPTION: 'Option',
       OBJECTIVE: 'Goal',
@@ -268,6 +278,10 @@ export const assistant = {
     },
     objectives: { SHORTEST: 'Shortest distance', AVOID_CONGESTION: 'Avoid congestion', DEADLINE_FIRST: 'Deadlines first' },
     units: { km: '{value} km', minutes: '{value} min', dateTime: '{time} {date}' },
+  },
+  chain: {
+    continue: 'Continue with the remaining steps',
+    auto: 'Lumo continued on its own',
   },
   briefing: {
     button: 'Today’s summary',
