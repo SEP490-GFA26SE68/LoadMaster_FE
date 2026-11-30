@@ -18,6 +18,11 @@ export type CardRunContext = {
   readonly alive: () => boolean
   /** Báo việc chạy đang ở đâu để thẻ nói ra (`ProposalRun.progress`). */
   readonly progress: (progress: RunProgress) => void
+  /**
+   * Màn Thiết lập tối ưu của chính chuyến này đang mở (đọc `window.location` **lúc hỏi**, không phải đường dẫn lúc bấm)? Thẻ hỏi lại sau mỗi lần chờ trước khi lưu khoá và gọi tạo lần chạy: màn đó không thấy lần chạy của
+   * thẻ, nên chen vào là hai lần tính credit. Vắng: không bao giờ mở.
+   */
+  readonly setupOpen?: () => boolean
 }
 
 /**

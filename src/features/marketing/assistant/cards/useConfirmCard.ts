@@ -24,8 +24,10 @@ import { onSetupScreen } from './setup-screen'
  *   `viewerEditing` đọc lúc bấm), hay khi thẻ duyệt đúng phương án mà Planner đang chỉnh (`viewerEditsPlan`: Planner không duyệt phương án nguồn khi còn bản chỉnh): thẻ giữ nguyên ở `open`,
  *   `editsBlocked` đếm số lần bấm bị chặn để thẻ nói lý do và nói lại ở mỗi lần bấm.
  * - **Thẻ chạy tối ưu 3D của một chuyến chạy từng thẻ một**: có thẻ tối ưu khác của chính chuyến này đang chạy thì bấm không gửi gì (`busyBlocked`, cùng cách như `editsBlocked`). Màn Thiết lập tối ưu của chính chuyến
- *   này đang mở thì cũng không (`setupBlocked`): màn đó chỉ đọc hành động lúc dựng, nút "Chạy tối ưu" của nó vẫn bật nên lần chạy thứ hai là credit thứ hai (thẻ không có nút Xác nhận ở đó; chốt này là lớp
- *   thứ hai, hỏi cả `window.location` phòng lúc trang vừa chuyển mà thẻ chưa vẽ lại). Credit và khoá một lần: `run-optimization.ts`.
+ *   này đang mở thì cũng không: màn đó chỉ đọc hành động lúc dựng, nút "Chạy tối ưu" của nó vẫn bật nên lần chạy thứ hai là credit thứ hai (thẻ không có nút Xác nhận ở đó và nói một dòng chỉ về nút của màn;
+ *   chốt ở đây là lớp thứ hai, hỏi cả `window.location` phòng lúc trang vừa chuyển mà thẻ chưa vẽ lại — bấm lúc đó không gửi gì, không nói gì thêm: thẻ vẽ lại là dòng chỉ về màn hiện ra, và rời màn thì biến mất).
+ *   Màn đó mở **trong lúc thẻ đang chờ** (lần đọc job của hành động cũ) thì việc chạy tự dừng trước khi lưu khoá (`CardOutcome.notStarted`): thẻ về `open` như một lần bấm bị chặn, không báo gì, không tự đi tiếp.
+ *   Credit và khoá một lần: `run-optimization.ts`.
  * - **Đăng xuất, đổi người hay "Bắt đầu lại" giữa lúc chạy** thì không ghi kết quả, không báo, không mở màn, không tự đi tiếp (`proposalRunning`): lời gọi đã đi bằng token người bấm, người khác không báo kết cục thay.
  * - **Báo kết cục về máy chủ** (`DONE` / `FAILED`; `cardReporter`): gửi rồi quên, sau khi thẻ đã báo xong. Kết cục **chưa biết** (`CardOutcome.unreported`: thẻ tối ưu 3D quá 5 phút, mất mạng lúc tạo lần chạy…)
  *   không báo gì — với Lumo thẻ vẫn mở.
@@ -41,8 +43,6 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
   readonly editsBlocked: number
   /** Số lần bấm bị chặn vì một thẻ tối ưu 3D khác của chuyến này đang chạy; cũng là `key` của dòng lý do. */
   readonly busyBlocked: number
-  /** Số lần bấm bị chặn vì màn Thiết lập tối ưu của chính chuyến này đang mở (trang vừa chuyển sang đó mà thẻ chưa vẽ lại); cũng là `key` của dòng lý do. */
-  readonly setupBlocked: number
 } {
   const t = useT()
   const client = useQueryClient()
@@ -51,7 +51,6 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
   const user = useAuthSafe()?.user
   const [editsBlocked, setEditsBlocked] = useState(0)
   const [busyBlocked, setBusyBlocked] = useState(0)
-  const [setupBlocked, setSetupBlocked] = useState(0)
   const { report, dismiss } = cardReporter(entryId, card.id)
 
   /** Phạm vi người / công ty / chuyến của hành động tối ưu trong `sessionStorage`, đúng như màn Thiết lập tối ưu dựng nó; `null` khi người bấm không thuộc công ty nào. */
@@ -66,10 +65,7 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
     }
     if (card.type === 'RUN_OPTIMIZATION') {
       // Màn Thiết lập tối ưu của chính chuyến này đang dựng: chạy ở đó, không chen vào (màn đó không thấy lần chạy của thẻ). Hỏi cả `window.location`: nó đổi đồng bộ khi điều hướng, trước lúc React vẽ lại
-      if (onSetupScreen(card, pathname) || onSetupScreen(card, window.location.pathname)) {
-        setSetupBlocked((count) => count + 1)
-        return false
-      }
+      if (onSetupScreen(card, pathname) || onSetupScreen(card, window.location.pathname)) return false
       if (assistantSession.optimizationRunning(entryId, card.tripId)) {
         setBusyBlocked((count) => count + 1)
         return false
@@ -86,9 +82,20 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
     const execute = CARD_EXECUTORS[card.type]
     const context: CardContext = {
       client,
-      run: { scope, alive: () => assistantSession.proposalRunning(entryId), progress: (progress) => assistantSession.setProposalProgress(entryId, progress) },
+      run: {
+        scope,
+        alive: () => assistantSession.proposalRunning(entryId),
+        progress: (progress) => assistantSession.setProposalProgress(entryId, progress),
+        // Đường dẫn **lúc hỏi**, không phải lúc bấm: người dùng đi nơi khác trong lúc thẻ chờ
+        setupOpen: () => onSetupScreen(card, window.location.pathname),
+      },
     }
     const outcome: CardOutcome = execute === undefined ? failedOutcome(new Error(`Loại thẻ ${card.type} chưa có việc để chạy`)) : await execute(card, context).catch(failedOutcome)
+    // Chưa làm gì (màn Thiết lập tối ưu mở giữa chừng): như lần bấm bị chặn — thẻ về `open`, không kết quả, không báo, không chuỗi bước
+    if (outcome.notStarted === true) {
+      assistantSession.reopenProposal(entryId)
+      return
+    }
     // Hỏi trước khi đánh dấu xong: sau đó thẻ không còn `running`. Còn là việc chạy của người bấm (không bị đăng xuất, đổi người, "Bắt đầu lại" cắt)
     const ours = assistantSession.proposalRunning(entryId)
     const done = outcome.status === 'DONE'
@@ -105,5 +112,5 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
     }
   }
 
-  return { confirm, dismiss, editsBlocked, busyBlocked, setupBlocked }
+  return { confirm, dismiss, editsBlocked, busyBlocked }
 }

@@ -142,3 +142,40 @@ describe('the counters of the chain', () => {
     expect([assistantSession.typedTurns(), assistantSession.autoTurns()]).toStrictEqual([0, 0])
   })
 })
+
+describe('a press that ends before anything was sent', () => {
+  test('puts the card back to open with nothing on it, so it can be pressed again — and it is not "running" any more', () => {
+    assistantSession.append(aiEntry(card(14)), aiEntry(card(14)))
+    const [first, second] = entries().map((entry) => entry.id) as [number, number]
+    assistantSession.startProposal(first)
+    assistantSession.setProposalProgress(first, { phase: 'waiting', status: 'RUNNING', attached: true })
+    expect(assistantSession.optimizationRunning(second, '14')).toBe(true)
+
+    expect(assistantSession.reopenProposal(first)).toBe(true)
+
+    expect(run(first)).toStrictEqual({ status: 'open', results: {} })
+    expect(assistantSession.proposalRunning(first)).toBe(false)
+    expect(assistantSession.optimizationRunning(second, '14')).toBe(false)
+    expect(assistantSession.startProposal(first)).toBe(true)
+  })
+
+  test('does nothing for a card nobody pressed, one already done or dismissed, one cut by a sign-out, or one that is gone', () => {
+    assistantSession.append(aiEntry(card(14)), aiEntry(card(15)), aiEntry(card(16)), aiEntry(card(17)))
+    const [open, done, dismissed, cut] = entries().map((entry) => entry.id) as [number, number, number, number]
+    assistantSession.startProposal(done)
+    assistantSession.endProposal(done)
+    assistantSession.dismissProposal(dismissed)
+    assistantSession.startProposal(cut)
+    assistantSession.setSignedIn(null)
+
+    expect(assistantSession.reopenProposal(open)).toBe(false)
+    expect(assistantSession.reopenProposal(done)).toBe(false)
+    expect(assistantSession.reopenProposal(dismissed)).toBe(false)
+    expect(assistantSession.reopenProposal(cut)).toBe(false)
+    expect(assistantSession.reopenProposal(999)).toBe(false)
+    expect(run(open)).toBe(NEW_RUN)
+    expect(run(done).status).toBe('done')
+    expect(run(dismissed).status).toBe('dismissed')
+    expect(run(cut).status).toBe('running')
+  })
+})

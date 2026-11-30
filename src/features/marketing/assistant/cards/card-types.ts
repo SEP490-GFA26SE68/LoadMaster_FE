@@ -111,6 +111,11 @@ export type CardOutcome = CardOutcomeDto & {
    * không báo gì về máy chủ, để thẻ còn `OPEN` với Lumo và việc chạy tiếp là của màn Thiết lập tối ưu. Vắng: kết cục dứt khoát, báo như mọi thẻ.
    */
   readonly unreported?: boolean
+  /**
+   * `true`: lần bấm **chưa bắt đầu việc gì** — màn Thiết lập tối ưu của chính chuyến này đã mở trong lúc thẻ chờ (`CardRunContext.setupOpen`), nên thẻ không lưu khoá, không gọi, không báo. Nơi gọi
+   * (`useConfirmCard`) đưa thẻ về `open` như một lần bấm bị chặn; vắng: thẻ đã làm việc của nó (kể cả khi kết cục còn chưa biết, `unreported`).
+   */
+  readonly notStarted?: true
   /** Đường dẫn màn nên mở sau khi `DONE` (khi thẻ không còn bước tiếp); vắng thì màn chuyến. Thẻ chạy tối ưu 3D: màn So sánh của lần chạy, như màn Thiết lập tối ưu. */
   readonly openTo?: string
 }

@@ -59,7 +59,7 @@ export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate
   const role = useAuthSafe()?.user?.role
   const allowed = can(role, CARD_PERMISSIONS[card.type])
   const { pathname } = useLocation()
-  const { confirm, dismiss, editsBlocked, busyBlocked, setupBlocked } = useConfirmCard(entryId, card, onLeave)
+  const { confirm, dismiss, editsBlocked, busyBlocked } = useConfirmCard(entryId, card, onLeave)
   const { status, progress } = run
   const result = run.results[ACTION_KEY]
   const waiting = status === 'open' || status === 'running'
@@ -103,8 +103,6 @@ export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate
         {/* `key` đổi theo số lần bấm bị chặn: bấm lại khi vẫn bị chặn thì chữ y hệt, nên mỗi lần bấm là một phần tử mới để vùng `status` có thay đổi cho trình đọc màn hình (chưa thử với trình đọc thật) */}
         {status === 'open' && editsBlocked > 0 ? <p key={editsBlocked} className="m-0 mt-2 font-medium">{t('assistant.proposal.editsPending')}</p> : null}
         {status === 'open' && busyBlocked > 0 ? <p key={`busy-${busyBlocked}`} className="m-0 mt-2 font-medium">{t('assistant.card.run.busy')}</p> : null}
-        {/* Bấm đúng lúc trang vừa chuyển sang màn Thiết lập tối ưu mà thẻ chưa vẽ lại: nói lý do ở đây (đã có dòng cố định thì không nói hai lần) */}
-        {status === 'open' && setupBlocked > 0 && !onSetup ? <p key={`setup-${setupBlocked}`} className="m-0 mt-2 font-medium">{t('assistant.card.run.onSetup')}</p> : null}
         {status === 'running' && progress?.phase === 'waiting' ? (
           <>
             {progress.attached ? <p className={cn('m-0 mt-1 text-small text-ink-3', CHAT_TOUCH)}>{t('assistant.card.run.attached')}</p> : null}

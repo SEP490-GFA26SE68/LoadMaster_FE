@@ -44,11 +44,13 @@ type Setup = {
   create?: (tripId: string, key: string) => Promise<CreatedBackendOptimizationJob>
   plans?: readonly unknown[] | Error
   alive?: () => boolean
+  /** Màn Thiết lập tối ưu của chính chuyến này đang mở không (hỏi sau mỗi lần chờ); mặc định: không. */
+  setupOpen?: () => boolean
   /** Mỗi lần chờ tiến đồng hồ bao nhiêu mili giây (mặc định đúng nhịp đọc). */
   tick?: number
 }
 
-function setup({ jobs = ['COMPLETED'], create, plans = [{ id: 1 }], alive = () => true, tick = POLL_MS }: Setup = {}) {
+function setup({ jobs = ['COMPLETED'], create, plans = [{ id: 1 }], alive = () => true, setupOpen, tick = POLL_MS }: Setup = {}) {
   let clock = 0
   const waits: number[] = []
   const reads: string[] = []
@@ -83,7 +85,7 @@ function setup({ jobs = ['COMPLETED'], create, plans = [{ id: 1 }], alive = () =
     now: () => clock,
   }
   const run = (patch: Record<string, unknown> = {}) =>
-    runOptimization(card(patch), { client: new QueryClient(), run: { scope: SCOPE, alive, progress: (next) => progress.push(next) } }, deps)
+    runOptimization(card(patch), { client: new QueryClient(), run: { scope: SCOPE, alive, progress: (next) => progress.push(next), ...(setupOpen === undefined ? {} : { setupOpen }) } }, deps)
   return { run, created, reads, waits, progress, deps }
 }
 
@@ -271,6 +273,34 @@ describe('the call that creates the run', () => {
     expect(stored()).toBeNull()
   })
 
+  // Máy chủ thật trả 402 **không có `code`** (`GlobalExceptionHandler` dựng phong bì không mã), nên api-client đổi mã theo mã HTTP: `PAYMENT_REQUIRED`. Cái quyết định là mã HTTP, không phải mã chữ
+  test('the real 402, which carries no code of its own and which api-client calls PAYMENT_REQUIRED, is FAILED with that code, reported, and the stored action is gone', async () => {
+    const { run, created, reads } = setup({ create: () => Promise.reject(new ApiError('PAYMENT_REQUIRED', { status: 402 })) })
+
+    const outcome = await run()
+
+    expect(created).toHaveLength(1)
+    expect(reads).toHaveLength(0)
+    expect(outcome).toMatchObject({ status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'PAYMENT_REQUIRED' }] })
+    expect(outcome.unreported).toBeUndefined()
+    // Hết credit thì máy chủ không giữ gì (việc nhận lần chạy hoàn tác): khoá không việc để nối tiếp bị bỏ, để thẻ sau không gặp "chưa rõ kết quả"
+    expect(stored()).toBeNull()
+  })
+
+  test('the real 402 leaves another key’s action alone too', async () => {
+    const other = '5b2d9d2a-9c0e-4d6e-8d7a-0d9a0a8f6a11'
+    const { run } = setup({
+      create: () => {
+        saveOptimizationAction(SCOPE, { key: other, request: { tripId: '14' }, jobId: OTHER_JOB })
+        return Promise.reject(new ApiError('PAYMENT_REQUIRED', { status: 402 }))
+      },
+    })
+
+    await run()
+
+    expect(stored()).toStrictEqual({ key: other, request: { tripId: '14' }, jobId: OTHER_JOB })
+  })
+
   test('the action removed after "not enough credit" is only the one that still holds this card’s key and has no job', async () => {
     const other = '5b2d9d2a-9c0e-4d6e-8d7a-0d9a0a8f6a11'
     const { run } = setup({
@@ -385,6 +415,44 @@ describe('an action of this trip that is already there', () => {
     expect(created).toHaveLength(1)
     expect(created[0]!.key).not.toBe(key)
     expect(stored()?.jobId).toBe(JOB)
+  })
+
+  /**
+   * Chuyến đã có hành động đã xong: thẻ đọc trạng thái job của nó (một lần chờ) rồi mới lưu khoá mới. Trong lúc chờ người dùng có thể đã sang màn Thiết lập tối ưu của chính chuyến này — màn đó
+   * không thấy lần chạy của thẻ. Hỏi lại ngay sau lần chờ, trước khi lưu và gọi: như một lần bấm bị chặn — không tạo gì, không lưu gì, không báo gì.
+   */
+  test('with a job that has ended, a setup screen that opened during the read ends the press: nothing saved, nothing created, nothing reported', async () => {
+    saveOptimizationAction(SCOPE, { key, request: { tripId: '14' }, jobId: OTHER_JOB })
+    const { run, created, reads, progress } = setup({ jobs: ['COMPLETED'], setupOpen: () => reads.length > 0 })
+
+    const outcome = await run()
+
+    expect(reads).toStrictEqual([OTHER_JOB])
+    expect(created).toHaveLength(0)
+    expect(outcome).toMatchObject({ status: 'FAILED', okCount: 0, failures: [], unreported: true, notStarted: true })
+    expect(progress).toStrictEqual([])
+    expect(stored()).toStrictEqual({ key, request: { tripId: '14' }, jobId: OTHER_JOB })
+  })
+
+  test('with a job that has ended and the setup screen still closed after the read, the new run goes on as before', async () => {
+    saveOptimizationAction(SCOPE, { key, request: { tripId: '14' }, jobId: OTHER_JOB })
+    const { run, created } = setup({ jobs: ['COMPLETED'], setupOpen: () => false })
+
+    const outcome = await run()
+
+    expect(created).toHaveLength(1)
+    expect(outcome.notStarted).toBeUndefined()
+  })
+
+  test('a setup screen that is open before anything is stored is the same: not started, nothing stored', async () => {
+    const { run, created, reads } = setup({ setupOpen: () => true })
+
+    const outcome = await run()
+
+    expect(created).toHaveLength(0)
+    expect(reads).toHaveLength(0)
+    expect(outcome).toMatchObject({ unreported: true, notStarted: true })
+    expect(stored()).toBeNull()
   })
 
   test('of another trip, or of another person, does not stand in the way', async () => {

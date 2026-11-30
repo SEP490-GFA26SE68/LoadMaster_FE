@@ -19,10 +19,11 @@ import { POLL_LIMIT_MS, POLL_MS } from './run-timing'
  * - **Cùng hành động, cùng chỗ lưu**: khoá một lần (`Idempotency-Key`) lưu vào `sessionStorage` bằng `saveOptimizationAction` — cùng phạm vi người / công ty / chuyến như màn đó — **trước** lời gọi tạo lần chạy, và
  *   thêm mã job khi máy chủ nhận (như `useInitialOptimizationAction`). Mở màn Thiết lập tối ưu giữa chừng thì nó đọc đúng hành động này, nối theo job đã có, hay gửi lại đúng khoá đó — máy chủ không tính hai lần.
  * - **Thẻ không bao giờ thử lại bằng khoá khác.** Mất mạng, hết giờ chờ, 502 / 503 / 504, hay phản hồi không có mã job (mọi lỗi không phải lời từ chối có mã của máy chủ) là kết quả **chưa biết**: thẻ không gọi lại,
- *   không báo gì (`unreported`), nói một câu chung (`unknown`) và dặn mở màn Thiết lập tối ưu — nơi biết nối tiếp bằng đúng khoá. Riêng `INSUFFICIENT_CREDITS` (402, máy chủ chặn sớm, không tạo job nào): khoá không còn việc để
- *   nối tiếp nên bị bỏ khỏi `sessionStorage` (khi còn là khoá của thẻ này, chưa có mã job) — nếu không, thẻ sau của chuyến sẽ gặp "chưa rõ kết quả" vô cớ.
+ *   không báo gì (`unreported`), nói một câu chung (`unknown`) và dặn mở màn Thiết lập tối ưu — nơi biết nối tiếp bằng đúng khoá. Riêng **402** (hết credit; máy chủ trả phong bì `{ success: false, message }` **không có `code`**, nên api-client gọi nó `PAYMENT_REQUIRED` — thẻ nhận ra theo
+ *   mã HTTP, không theo mã chữ; nơi nhận lần chạy hoàn tác khi hết credit nên không có job nào, không giữ khoá nào): khoá không còn việc để nối tiếp nên bị bỏ khỏi `sessionStorage` (khi còn là khoá của thẻ này, chưa có
+ *   mã job) — nếu không, thẻ sau của chuyến sẽ gặp "chưa rõ kết quả" vô cớ.
  * - **Chuyến đã có hành động chưa xong thì thẻ không tạo lần chạy mới** (cùng luật `mayStart` của màn đó): hành động chưa có mã job — hay không đọc được job của nó — thì nhường màn Thiết lập tối ưu (`pending`); có job chưa
- *   xong thì thẻ nối theo job đó (`attached`), không trừ credit thêm; job đã xong thì chạy mới được phép, như bấm "Chạy tối ưu" ở màn đó. Trình duyệt chặn `sessionStorage` (hay hành động lưu hỏng) thì không gọi gì (`storage`).
+ *   xong thì thẻ nối theo job đó (`attached`), không trừ credit thêm; job đã xong thì chạy mới được phép, như bấm "Chạy tối ưu" ở màn đó — trừ khi màn đó của chính chuyến này đã mở trong lúc thẻ đọc job (`setupOpen`, hỏi ngay sau lần chờ, trước khi lưu khoá): thẻ không làm gì (`notStarted`), như lần bấm bị chặn. Trình duyệt chặn `sessionStorage` (hay hành động lưu hỏng) thì không gọi gì (`storage`).
  * - **Theo dõi**: đọc job `POLL_MS` một lần, tối đa `POLL_LIMIT_MS`. Lần đọc lỗi tạm thời (mất mạng, hết giờ, 5xx, 408, 429, phản hồi lạ) thử lại tới hết giờ; lỗi dứt khoát (404, 403…) dừng ngay. Quá giờ mà job chưa xong,
  *   hay không đọc được — thẻ nói "vẫn đang chạy" (`long`) và không báo gì: với Lumo thẻ vẫn mở.
  * - **Kết cục**: `COMPLETED` / `PARTIAL` → `DONE` (`SUCCESS`, trạng thái cũ, chỉ khi phương án đã lưu của nó có thật — `fetchBackendLoadPlans`, không suy phương án từ trạng thái); `NO_SOLUTION` / `FAILED` / `TIMEOUT` /
@@ -60,6 +61,9 @@ export class JobEndedError extends Error {
 
 /** Việc chạy không còn là của người bấm: nơi gọi (`useConfirmCard`) thấy `proposalRunning` sai và bỏ kết cục này. */
 const CUT: CardOutcome = Object.freeze({ status: 'FAILED', okCount: 0, failures: Object.freeze([]), unreported: true })
+
+/** Lần bấm chưa làm gì (màn Thiết lập tối ưu của chuyến mở giữa chừng): nơi gọi đưa thẻ về `open`, không báo gì, không nói gì. `unreported` phòng nơi nào chưa biết `notStarted` mà báo nhầm. */
+const NOT_STARTED: CardOutcome = Object.freeze({ status: 'FAILED', okCount: 0, failures: Object.freeze([]), unreported: true, notStarted: true })
 
 /** Chưa biết việc đã ra sao: báo `phase` cho thẻ nói, không báo gì về máy chủ. */
 function unfinished(progress: (progress: RunProgress) => void, phase: 'long' | 'pending' | 'storage' | 'unknown', error?: unknown): CardOutcome {
@@ -139,6 +143,8 @@ export async function runOptimization(card: ActionCard, { run }: CardContext, de
 
   // 2. Một khoá một lần, lưu **trước** lời gọi (kể cả khi phản hồi sẽ mất)
   if (!alive()) return CUT
+  // Màn Thiết lập tối ưu của chuyến này mở trong lúc chờ lần đọc ở trên: không lưu khoá, không gọi (màn đó không thấy lần chạy của thẻ). Giữa câu hỏi này và lời gọi không còn lần chờ nào
+  if (run.setupOpen?.() === true) return NOT_STARTED
   let next: InitialOptimizationAction
   try {
     // Không tạo được khoá (trình duyệt không có `crypto.randomUUID`) hay không lưu được: không gọi gì
@@ -160,8 +166,8 @@ export async function runOptimization(card: ActionCard, { run }: CardContext, de
     }
     // Máy chủ đã trả lời bằng một lời từ chối (có mã) thì dứt khoát; còn lại — mất mạng, hết giờ, cổng chết, phản hồi không có mã job — lần chạy có thể đã được tạo
     if (!isApiError(error) || resultUnknown(error)) return unfinished(progress, 'unknown', error)
-    // Hết credit: máy chủ chặn trước khi tạo job, không giữ gì — khoá không còn việc để nối tiếp
-    if (error.code === 'INSUFFICIENT_CREDITS') clearOptimizationAction(scope, next.key)
+    // 402 (hết credit): nơi nhận lần chạy hoàn tác, không tạo job và không giữ khoá — khoá không còn việc để nối tiếp. Mã HTTP quyết định: phong bì thật của 402 không có `code`
+    if (error.status === 402) clearOptimizationAction(scope, next.key)
     return failedOutcome(error)
   }
   remember(scope, { ...next, jobId: job.job_id, dispatchStatus: job.dispatch_status })

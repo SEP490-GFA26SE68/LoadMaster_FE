@@ -123,11 +123,13 @@ type Options = {
   holdOutcome?: boolean
   /** Hành động có sẵn trong `sessionStorage` (màn Thiết lập tối ưu hay thẻ trước đã tạo). */
   seeded?: { jobId?: string }
+  /** Giữ **lần đọc job đầu** (của hành động có sẵn) tới `releaseRead()`: để test đổi trang đúng lúc thẻ đang chờ lần đọc đó. */
+  holdRead?: boolean
   /** Các lời gọi khác của máy chủ giả. */
   routes?: Record<string, FakeReply>
 }
 
-async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, jobs = ['COMPLETED'], holdJob = false, create, holdAssign = false, offline = false, outcome, holdOutcome = false, seeded, routes = {} }: Options = {}) {
+async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, jobs = ['COMPLETED'], holdJob = false, create, holdAssign = false, offline = false, outcome, holdOutcome = false, seeded, holdRead = false, routes = {} }: Options = {}) {
   const cards = proposals ?? [runCard(card)]
   let messages = 0
   let reads = 0
@@ -156,12 +158,21 @@ async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, 
   const held = new Promise<void>((resolve) => { releaseOutcome = resolve })
   let releaseAssign = () => {}
   const heldAssign = new Promise<void>((resolve) => { releaseAssign = resolve })
+  let releaseRead = () => {}
+  const heldRead = new Promise<void>((resolve) => { releaseRead = resolve })
+  let firstRead = true
+  let readWaiting = false
   const respond = globalThis.fetch
   vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
     const { pathname } = new URL(String(args[0]))
     if (pathname === CREATE) {
       created.push({ key: new Headers(args[1]?.headers).get('Idempotency-Key'), stored: sessionStorage.getItem(optimizationActionStorageKey(SCOPE)) })
       if (offline) throw new TypeError('Failed to fetch')
+    }
+    if (holdRead && pathname === JOB_PATH && firstRead) {
+      firstRead = false
+      readWaiting = true
+      await heldRead
     }
     if (holdOutcome && pathname.endsWith('/outcome')) await held
     if (holdAssign && pathname.startsWith('/api/trips/14/delivery-requirements/')) await heldAssign
@@ -191,6 +202,9 @@ async function ask({ role = 'dispatcher', at = '/chuyen', card = {}, proposals, 
     user, router, calls, created, client, say,
     releaseOutcome: () => releaseOutcome(),
     releaseAssign: () => releaseAssign(),
+    releaseRead: () => releaseRead(),
+    /** La lần đọc đã bị giữ lại (thẻ đang chờ nó). */
+    readWaiting: () => readWaiting,
     finishJob: () => { jobHeld = false },
     jobReads: () => calls.filter((call) => call.method === 'GET' && call.path === JOB_PATH).length,
     messages: () => calls.filter((call) => call.path === MESSAGES),
@@ -309,6 +323,22 @@ test('a create call the API rejects (not enough credit) reports FAILED with its 
   await waitFor(() => expect(outcomes(calls)).toHaveLength(1), ANSWER)
   expect(outcomes(calls)).toStrictEqual([{ path: outcomePath('k-1'), body: { status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'INSUFFICIENT_CREDITS' }] } }])
   expect(jobReads()).toBe(0)
+})
+
+/**
+ * Phong bì 402 **thật**: `GlobalExceptionHandler` dựng `{ success: false, message }` không có `code`, nên api-client đổi mã theo mã HTTP (`PAYMENT_REQUIRED`).
+ */
+test('the real 402 (no code in the envelope) says "not enough credit" in the words of the app and reports PAYMENT_REQUIRED, with no job read', async () => {
+  const { user, card, calls, jobReads } = await ask({ create: { status: 402, body: { success: false, message: 'NullPointerException at CreditService.java:12' } } })
+
+  await user.click(card().getByRole('button', press()))
+
+  expect(await card().findByText(/^Chưa thực hiện được: Không đủ credit/, {}, ANSWER)).toBeInTheDocument()
+  expect(screen.queryByText(/NullPointerException/)).not.toBeInTheDocument()
+  await waitFor(() => expect(outcomes(calls)).toHaveLength(1), ANSWER)
+  expect(outcomes(calls)).toStrictEqual([{ path: outcomePath('k-1'), body: { status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'PAYMENT_REQUIRED' }] } }])
+  expect(jobReads()).toBe(0)
+  expect(restoreOptimizationAction(SCOPE)).toBeNull()
 })
 
 test('a network error on the create call says the result is unknown, offers only "Xem tiến độ", reports nothing and never retries', async () => {
@@ -642,17 +672,59 @@ test('the setup screen of another trip does not stop the card', async () => {
 })
 
 test('a press made after the browser has already moved to the setup screen of this trip (the page not redrawn yet) sends nothing and says why', async () => {
-  const { user, card, created, calls } = await ask()
+  const { user, card, created, calls, router } = await ask()
   expect(card().getByRole('button', press())).toBeEnabled()
   window.history.pushState(null, '', `/chuyen/${TRIP}/toi-uu`)
 
   await user.click(card().getByRole('button', press()))
 
+  // Trang vẽ lại ngay sau đó (ở trình duyệt thật là một nhịp sau): màn là màn Thiết lập tối ưu, thẻ nói dòng của màn đó
+  await act(() => router.navigate(`/chuyen/${TRIP}/toi-uu`))
   expect(await card().findByText(SETUP_LINE, {}, ANSWER)).toBeInTheDocument()
   await quiet()
   expect(created).toStrictEqual([])
   expect(calls.map((call) => call.path)).toStrictEqual([MESSAGES])
   expect(entry().run.status).toBe('open')
+})
+
+test('the line about the setup screen goes with the screen: once the person leaves it the card is open again, with its button and no line', async () => {
+  const { user, card, created, calls, router } = await ask()
+  window.history.pushState(null, '', `/chuyen/${TRIP}/toi-uu`)
+  await user.click(card().getByRole('button', press()))
+  await act(() => router.navigate(`/chuyen/${TRIP}/toi-uu`))
+  expect(await card().findByText(SETUP_LINE, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByRole('button', press())).not.toBeInTheDocument()
+
+  window.history.replaceState(null, '', '/chuyen')
+  await act(() => router.navigate('/chuyen'))
+
+  expect(card().queryByText(SETUP_LINE)).not.toBeInTheDocument()
+  expect(card().getByRole('button', press())).toBeEnabled()
+  expect(created).toStrictEqual([])
+  expect(calls.map((call) => call.path)).toStrictEqual([MESSAGES])
+})
+
+/**
+ * Chuyến đã có hành động đã xong: thẻ đọc job của nó rồi mới lưu khoá mới. Người dùng sang màn Thiết lập tối ưu của chính chuyến này **trong lúc chờ lần đọc đó** thì thẻ không tạo gì: như một lần bấm bị chặn —
+ * không lưu khoá, không gọi, không báo, thẻ vẫn là thẻ mở (nút còn nguyên).
+ */
+test('a setup screen of this trip that opens while the card reads the finished job of an earlier action stops the press: nothing saved, nothing created, nothing reported, the card is open again', async () => {
+  const { user, card, created, calls, releaseRead, readWaiting } = await ask({ seeded: { jobId: JOB }, jobs: ['COMPLETED'], holdRead: true })
+
+  await user.click(card().getByRole('button', press()))
+  await waitFor(() => expect(readWaiting()).toBe(true), ANSWER)
+  window.history.pushState(null, '', `/chuyen/${TRIP}/toi-uu`)
+  releaseRead()
+
+  await waitFor(() => expect(entry().run.status).toBe('open'), ANSWER)
+  await quiet()
+  expect(created).toStrictEqual([])
+  expect(calls.some((call) => call.method === 'POST' && call.path === CREATE)).toBe(false)
+  expect(outcomes(calls)).toStrictEqual([])
+  expect(restoreOptimizationAction(SCOPE)).toMatchObject({ key: SEEDED_KEY, jobId: JOB })
+  expect(entry().run).toStrictEqual({ status: 'open', results: {} })
+  expect(card().getByRole('button', press())).toBeEnabled()
+  expect(card().queryByText(UNKNOWN)).not.toBeInTheDocument()
 })
 
 /**
@@ -681,6 +753,31 @@ test('after "not enough credit" nothing stays reserved: the stored action is gon
       creates += 1
       return creates === 1
         ? { status: 402, body: { success: false, code: 'INSUFFICIENT_CREDITS', message: 'no' } }
+        : { body: envelope({ job_id: JOB, dispatch_status: 'ACCEPTED' }) }
+    },
+  })
+  await say('Chạy lại lần nữa')
+  await waitFor(() => expect(screen.getAllByRole('group', { name: TITLE })).toHaveLength(2), ANSWER)
+
+  await user.click(card(0).getByRole('button', press()))
+  expect(await card(0).findByText(/^Chưa thực hiện được: Không đủ credit/, {}, ANSWER)).toBeInTheDocument()
+  expect(restoreOptimizationAction(SCOPE)).toBeNull()
+
+  await user.click(card(1).getByRole('button', press()))
+  expect(await card(1).findByText(DONE, {}, ANSWER)).toBeInTheDocument()
+  expect(card(1).queryByText(PENDING)).not.toBeInTheDocument()
+  expect(created).toHaveLength(2)
+  expect(created[1]!.key).not.toBe(created[0]!.key)
+})
+
+test('after the real 402 (no code in the envelope) nothing stays reserved either: the next card of the trip runs instead of saying it is pending', async () => {
+  let creates = 0
+  const { user, card, created, say } = await ask({
+    proposals: [runCard(), runCard({ id: 'k-2' })],
+    create: () => {
+      creates += 1
+      return creates === 1
+        ? { status: 402, body: { success: false, message: 'Not enough credits' } }
         : { body: envelope({ job_id: JOB, dispatch_status: 'ACCEPTED' }) }
     },
   })

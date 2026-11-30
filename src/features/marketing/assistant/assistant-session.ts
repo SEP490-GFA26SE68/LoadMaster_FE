@@ -384,6 +384,16 @@ export const assistantSession = {
   typedTurns: (): number => typedTurns,
   /** Số lượt Lumo tự gửi liên tiếp kể từ lượt người dùng tự gõ gần nhất; một lượt tự gõ đưa nó về 0. */
   autoTurns: (): number => autoTurns,
+  /**
+   * Lần bấm chưa làm gì (thẻ chạy tối ưu 3D: màn Thiết lập tối ưu của chuyến mở giữa lúc thẻ chờ, `CardOutcome.notStarted`): thẻ từ `running` về `open`, không kết quả, không tiến độ — như một lần bấm bị chặn,
+   * bấm lại được. Chỉ khi việc chạy vẫn là của người bấm (`proposalRunning`): bị đăng xuất, đổi người hay "Bắt đầu lại" cắt thì `false`, không đụng gì.
+   */
+  reopenProposal(id: number): boolean {
+    if (!startedBy.has(id) || cardOf(id)?.run.status !== 'running') return false
+    startedBy.delete(id)
+    setRun(id, { status: 'open', results: {} })
+    return true
+  },
   /** "Bỏ qua": chỉ khi chưa ai bấm Xác nhận. `true` khi thẻ vừa chuyển sang "đã bỏ qua" (nơi gọi báo kết cục đúng một lần); thẻ đã bấm hay đã mất thì `false`. */
   dismissProposal(id: number): boolean {
     if (cardOf(id)?.run.status !== 'open') return false
