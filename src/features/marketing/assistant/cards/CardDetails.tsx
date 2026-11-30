@@ -48,7 +48,8 @@ export function CardDetails({ details }: { details: readonly CardDetail[] }) {
       {details.map((detail) => (
         <div key={detail.code} className="flex flex-wrap gap-x-2">
           <dt className="text-ink-3">{t(`assistant.card.details.${detail.code}`)}</dt>
-          <dd className="m-0 break-words font-medium text-ink-strong tabular-nums">{valueOf(detail, t, format)}</dd>
+          {/* `min-w-0`: `break-words` không co một phần tử flex dưới độ rộng của một chữ liền dài 200 ký tự */}
+          <dd className="m-0 min-w-0 break-words font-medium text-ink-strong tabular-nums">{valueOf(detail, t, format)}</dd>
         </div>
       ))}
     </dl>

@@ -41,7 +41,8 @@ export function CardFrame({ title, tripName, preparedAt, status, children }: {
       </p>
       {tripName === '' && !showPrepared ? null : (
         <p className={cn('m-0 flex flex-wrap gap-x-3 text-small text-ink-3 tabular-nums', CHAT_TOUCH)}>
-          {tripName === '' ? null : <span className="break-words">{clipText(tripName)}</span>}
+          {/* `min-w-0`: `break-words` không co một phần tử flex dưới độ rộng của một chữ liền dài 200 ký tự */}
+          {tripName === '' ? null : <span className="min-w-0 break-words">{clipText(tripName)}</span>}
           {showPrepared ? <span>{t('assistant.proposal.preparedAt', { time: format.time(preparedAt) })}</span> : null}
         </p>
       )}

@@ -863,6 +863,8 @@ test('a text detail of 5000 characters is cut to 200 with "…", and the rest of
 
   const rows = Object.fromEntries(card().getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling?.textContent]))
   expect(rows['Xe']).toBe(`${'x'.repeat(199)}…`)
+  // `break-words` một mình không co phần tử flex dưới độ rộng của chữ liền dài; cần `min-w-0` (đo được 1407 px trong thẻ 340 px)
+  expect(card().getByText(`${'x'.repeat(199)}…`)).toHaveClass('min-w-0', 'break-words')
   expect(rows['Phương án']).toBe('B')
   expect(card().getByRole('button', confirm())).toBeEnabled()
 })
@@ -877,6 +879,7 @@ test('a trip code and a trip name of 5000 characters are cut to 200 and wrap; th
   expect(title).toHaveClass('break-words')
   const name = within(group).getByText(/^N+…$/)
   expect(Array.from(name.textContent ?? '')).toHaveLength(200)
+  expect(name).toHaveClass('min-w-0', 'break-words')
 
   await user.click(within(group).getByRole('button', confirm()))
 
