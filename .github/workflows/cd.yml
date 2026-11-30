@@ -1,0 +1,42 @@
+name: CD - Deploy Frontend Web to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # Cho phép bấm nút "Run workflow" bằng tay trên GitHub giao diện web
+
+jobs:
+  deploy:
+    name: Deploy Frontend Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Deploy Frontend via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            set -e
+            echo "=== [1/3] Kéo mã nguồn Frontend từ nhánh main ==="
+            cd /root/project/LoadMaster_FE
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            echo "=== [2/3] Build lại container Frontend (Nginx Static) ==="
+            cd /root/project/production
+            docker compose build loadmaster-fe
+
+            echo "=== [3/3] Khởi động lại Frontend ==="
+            docker compose up -d loadmaster-fe
+            docker image prune -f
+
+            echo "=== Deploy Frontend Web Thành Công! ==="
