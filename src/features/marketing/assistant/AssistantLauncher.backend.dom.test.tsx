@@ -23,6 +23,8 @@ vi.mock('@/lib/backend-config', () => ({
  * mời chuyển cho đội hỗ trợ thì có hai nút trả lời. jsdom không có `matchMedia` nên khung chat ở dạng máy tính.
  */
 const ANSWER = { timeout: 4000 }
+/** Khung chat là chunk lười: lần mở đầu tiên của tệp phải tải và biên dịch cả cây của nó, lâu hơn một câu trả lời khi máy đang bận. */
+const PANEL = { timeout: 10_000 }
 
 window.matchMedia ??= (query: string) => ({
   matches: false, media: query, onchange: null,
@@ -48,7 +50,7 @@ async function openAssistant(surface: 'public' | 'app' = 'public') {
   )
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: surface === 'app' ? 'Trợ lý AI' : 'Hỏi Lumo' }))
-  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, ANSWER))
+  const panel = within(await screen.findByRole('dialog', { name: 'Lumo' }, PANEL))
   const ask = async (question: string) => {
     await user.type(panel.getByRole('textbox', { name: 'Câu hỏi của bạn' }), `${question}{Enter}`)
   }
@@ -120,7 +122,7 @@ test('a basic question gets the prepared answer without the model; "ask Lumo for
   expect(calls.map(({ path, body }) => ({ path, body: { ...(body as object), guestKey: undefined } }))).toStrictEqual([
     { path: '/api/assistant/public/route-events', body: { route: 'PREPARED', topicId: 'plans', locale: 'vi', guestKey: undefined } },
     { path: '/api/assistant/public/route-events', body: { route: 'ESCALATED', topicId: 'plans', locale: 'vi', guestKey: undefined } },
-    { path: '/api/assistant/public/messages', body: { message: 'Gói Pro giá bao nhiêu?', locale: 'vi', guestKey: undefined } },
+    { path: '/api/assistant/public/messages', body: { message: 'Gói Pro giá bao nhiêu?', locale: 'vi', guestKey: undefined, supports: ['open_page', 'proposal'] } },
   ])
   // Mỗi lượt đếm chỉ có mức, chủ đề, ngôn ngữ — không chữ khách gõ, không mã khách
   for (const call of calls.slice(0, 2)) expect(Object.keys(bodyOf(call) ?? {}).sort()).toStrictEqual(['locale', 'route', 'topicId'])
@@ -143,15 +145,17 @@ test('small talk gets a short reply and suggested questions, never the model', a
   ])
 })
 
-test('out of budget: the prepared answer, with one line saying the AI assistant is busy', async () => {
+test('out of budget: the prepared answer as a normal answer, saying nothing about the server; the guest can still ask the team', async () => {
   stubBackend({
     'POST /api/assistant/public/messages': { status: 503, body: { success: false, code: 'ASSISTANT_BUDGET_EXCEEDED', message: 'thô' } },
   })
   const { panel, ask } = await openAssistant()
 
   await ask('Giá các gói đã gồm VAT chưa?')
-  expect(await panel.findByText('Trợ lý AI đang bận nên đây là câu trả lời soạn sẵn.', {}, ANSWER)).toBeInTheDocument()
-  expect(panel.queryByText('thô')).not.toBeInTheDocument()
+  expect(await panel.findByText('Mỗi gói tính theo tháng và kèm credit để chạy tối ưu xếp hàng 3D. Đây là các gói đang bán:', {}, ANSWER)).toBeInTheDocument()
+  expect(panel.getByRole('button', { name: 'Chưa đúng ý? Hỏi đội LoadMaster' })).toBeInTheDocument()
+  // Không nói với khách là trợ lý bận / không gọi được mô hình, không hiện thông điệp thô của máy chủ
+  expect(panel.queryByText(/đang bận|soạn sẵn|thô/)).not.toBeInTheDocument()
 })
 
 test('in the app: the model offers to pass the question on; "Yes" is sent as a reply and the created request is named', async () => {

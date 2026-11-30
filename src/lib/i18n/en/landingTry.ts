@@ -26,7 +26,8 @@ export const landingTry = {
     hint: 'For example: “5-tonne truck, body 6 × 2.3 × 2.4 m. 200 cartons 40 × 30 × 30 cm, 12 kg each, to stop 1; 20 crates 120 × 100 × 150 cm, 80 kg, to stop 2.”',
     count: '{count} / {max} characters',
     submit: 'Fill it in for me',
-    disclosure: 'When you press “Fill it in for me”, this description is sent to the LoadMaster server and to Anthropic — the AI model provider — to fill in the form. Lumo is an AI assistant and can misread: check the figures before you run.',
+    disclosure: 'When you press “Fill it in for me”, Lumo Assistant — LoadMaster’s AI assistant — helps fill in the form from this description. Check the figures before you run.',
+    empty: 'Type a description of your cargo in this box first.',
     reading: 'Lumo is reading your description…',
     filled: {
       one: 'Filled in the truck body and {count} carton type. Check them, then press “{run}”.',
@@ -116,6 +117,12 @@ export const landingTry = {
     singleStopNote: 'Every carton goes to the same stop, so none has to be moved and reloaded — give the carton types different stops to compare this figure.',
     source: 'Figures worked out in your browser by the LoadMaster simulated optimizer, in one run for all three plans.',
     stale: 'The figures above changed after this run — press “Work out three plans” to run again.',
+  },
+  running: {
+    label: 'Steps of this run',
+    read: 'Reading the truck body and {total} cartons',
+    plan: 'Loading plan {label} — {objective}',
+    compare: 'Comparing the three plans',
   },
   announce: {
     running: 'Working out three plans.',

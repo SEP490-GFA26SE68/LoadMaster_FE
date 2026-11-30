@@ -74,11 +74,30 @@ const values = (section: Section, group: string) =>
 
 const IDLE = 'Bấm “Tính ba phương án” để xem kết quả với số đang nhập.'
 
+test('pressing the button with an empty box sends nothing: the box says to type a description, keeps the example and takes focus', async () => {
+  const { section, user, calls } = renderTry({ body: envelope(FULL) })
+  const box = section.getByRole('textbox', { name: 'Mô tả hàng bằng lời' })
+
+  await user.click(section.getByRole('button', { name: 'Điền giúp tôi' }))
+
+  expect(box).toHaveFocus()
+  expect(box).toBeInvalid()
+  expect(box).toHaveAccessibleDescription(/Gõ mô tả hàng của bạn vào ô này trước\. Ví dụ: “Xe 5 tấn/)
+  expect(calls).toHaveLength(0)
+
+  // Gõ vào là hết báo lỗi
+  await user.type(box, 'Xe 5 tấn')
+  expect(box).toBeValid()
+  expect(box).not.toHaveAccessibleDescription(/Gõ mô tả hàng của bạn/)
+})
+
 test('the server reads the description and the form is filled, but nothing is computed until the visitor presses the run button', async () => {
   const { section, describe, calls } = renderTry({ body: envelope(FULL) })
-  // Ô trống: nút mờ; có mô tả, bộ đếm và dòng nói mô tả đi đâu
-  expect(section.getByRole('button', { name: 'Điền giúp tôi' })).toBeDisabled()
-  expect(section.getByRole('textbox', { name: 'Mô tả hàng bằng lời' })).toHaveAccessibleDescription(/0 \/ 1\.000 ký tự.*máy chủ LoadMaster và Anthropic/)
+  // Ô trống: nút vẫn bấm được; có mô tả, bộ đếm và dòng nói Lumo Assistant điền giúp — không nêu nhà cung cấp mô hình
+  expect(section.getByRole('button', { name: 'Điền giúp tôi' })).toBeEnabled()
+  const box = section.getByRole('textbox', { name: 'Mô tả hàng bằng lời' })
+  expect(box).toHaveAccessibleDescription(/0 \/ 1\.000 ký tự.*Lumo Assistant — trợ lý AI của LoadMaster — sẽ hỗ trợ điền form/)
+  expect(box).not.toHaveAccessibleDescription(/Anthropic/)
   // Dòng riêng tư dưới form không còn nói "không gửi lên máy chủ" khi ngay trên có ô gửi mô tả đi
   expect(section.getByText(/^Số trong form chỉ nằm trên trình duyệt này\. Chỉ mô tả bằng lời ở trên được gửi đi/)).toBeInTheDocument()
   expect(section.queryByText(/không gửi lên máy chủ/)).not.toBeInTheDocument()

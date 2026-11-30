@@ -807,7 +807,7 @@ test('shows total kilograms and KPI achievement with the server bonus in payroll
   renderPayroll()
   expect(await screen.findByRole('columnheader', { name: 'Tổng kg' })).toBeInTheDocument()
   const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-  expect(headers).toEqual(['Tài xế', 'Lương cứng', 'Tổng kg', 'Tiền cước theo kg', 'Tiền bốc dỡ', 'Thưởng KPI', 'Tổng lương'])
+  expect(headers).toEqual(['Tài xế', 'Lương cứng', 'Tổng kg', 'Tiền cước theo kg', 'Tiền bốc dỡ', 'Thưởng KPI', 'Tiền phạt', 'Tổng lương'])
   expect(screen.getByRole('columnheader', { name: 'Thưởng KPI' })).toBeInTheDocument()
   const achievedRow = screen.getByRole('button', { name: 'Nguyen Van An' }).closest('tr')
   const missedRow = screen.getByRole('button', { name: 'Tran Van Binh' }).closest('tr')
@@ -841,4 +841,77 @@ test('hides the KPI column when the rate effective in the period does not use KP
   renderPayroll()
   expect(await screen.findByRole('columnheader', { name: 'Tổng kg' })).toBeInTheDocument()
   expect(screen.queryByRole('columnheader', { name: 'Thưởng KPI' })).not.toBeInTheDocument()
+})
+
+function penaltyRoutes(status: 'DRAFT' | 'LOCKED', penaltyVnd: number, penaltyNote: string | null) {
+  const date = new Date()
+  const period = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+  const driver = (penalty: number, note: string | null) => ({
+    driverId: 21, driverName: 'Nguyen Van An', baseSalaryVnd: 8_000_000, totalKg: 372.5, kgAmountVnd: 27_937,
+    handlingAmountVnd: 18_625, kpiAchieved: false, kpiAmountVnd: 0, penaltyVnd: penalty, penaltyNote: note,
+    totalSalaryVnd: 8_046_562 - penalty,
+  })
+  return {
+    period,
+    routes: {
+      'GET /api/company/payroll/settings': reply([{
+        id: 4, effectiveFrom: `${period}-01`, baseSalaryVnd: 8_000_000, rateVndPerKg: 500, commissionPercent: 15,
+        handlingFeeVndPerKg: 100, handlingDriverPercent: 50, kpiTargetKg: null, kpiBonusVnd: 0, periodStatus: status,
+      }]),
+      [`GET /api/company/payroll/periods/${period}`]: reply({ period, status, drivers: [driver(penaltyVnd, penaltyNote)] }),
+      [`PUT /api/company/payroll/periods/${period}/drivers/21/penalty`]: (call: { body: unknown }) => {
+        const body = call.body as { penaltyVnd: number; note: string | null }
+        return reply({ period, status, drivers: [driver(body.penaltyVnd, body.note)] })
+      },
+    },
+  }
+}
+
+test('manager enters a penalty with its reason for one driver in a draft payroll', async () => {
+  const user = userEvent.setup()
+  const { period, routes } = penaltyRoutes('DRAFT', 0, null)
+  const { calls } = stubBackend(routes)
+
+  renderPayroll()
+  await user.click(await screen.findByRole('button', { name: /^Nhập tiền phạt của Nguyen Van An, hiện / }))
+  const dialog = await screen.findByRole('dialog', { name: 'Tiền phạt · Nguyen Van An' })
+  await user.type(within(dialog).getByLabelText('Tiền phạt'), '50000')
+  await user.type(within(dialog).getByLabelText('Lý do phạt'), 'Giao trễ chuyến TRIP-0BDE')
+  await user.click(within(dialog).getByRole('button', { name: 'Lưu tiền phạt' }))
+
+  await waitFor(() => expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ penaltyVnd: 50_000, note: 'Giao trễ chuyến TRIP-0BDE' }))
+  expect(calls.find((call) => call.method === 'PUT')?.path).toBe(`/api/company/payroll/periods/${period}/drivers/21/penalty`)
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tiền phạt · Nguyen Van An' })).not.toBeInTheDocument())
+  expect(screen.getByRole('button', { name: /^Nhập tiền phạt của Nguyen Van An, hiện 50.000/ })).toHaveTextContent(/50\.000/)
+  expect(screen.getByRole('columnheader', { name: 'Tiền phạt' })).toBeInTheDocument()
+})
+
+test('penalty form says what to fix and sends nothing without a reason', async () => {
+  const user = userEvent.setup()
+  const { routes } = penaltyRoutes('DRAFT', 0, null)
+  const { calls } = stubBackend(routes)
+
+  renderPayroll()
+  await user.click(await screen.findByRole('button', { name: /^Nhập tiền phạt của Nguyen Van An, hiện / }))
+  const dialog = await screen.findByRole('dialog', { name: 'Tiền phạt · Nguyen Van An' })
+  await user.type(within(dialog).getByLabelText('Tiền phạt'), '50000')
+  await user.click(within(dialog).getByRole('button', { name: 'Lưu tiền phạt' }))
+
+  expect(await within(dialog).findByText('Có tiền phạt thì phải ghi lý do phạt.')).toBeInTheDocument()
+  await user.clear(within(dialog).getByLabelText('Tiền phạt'))
+  await user.type(within(dialog).getByLabelText('Tiền phạt'), '100.5')
+  await user.click(within(dialog).getByRole('button', { name: 'Lưu tiền phạt' }))
+  expect(await within(dialog).findByText('Tiền phạt phải là số nguyên đồng, không âm.')).toBeInTheDocument()
+  expect(calls.some((call) => call.method === 'PUT')).toBe(false)
+})
+
+test('a locked payroll shows the penalty but does not let anyone change it', async () => {
+  const { routes } = penaltyRoutes('LOCKED', 50_000, 'Giao trễ')
+  stubBackend(routes)
+
+  renderPayroll()
+  expect(await screen.findByRole('button', { name: 'Nguyen Van An' })).toBeInTheDocument()
+  expect(screen.getByRole('columnheader', { name: 'Tiền phạt' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Nhập tiền phạt của Nguyen Van An, hiện / })).not.toBeInTheDocument()
+  expect(screen.getByText(/50\.000/)).toBeInTheDocument()
 })

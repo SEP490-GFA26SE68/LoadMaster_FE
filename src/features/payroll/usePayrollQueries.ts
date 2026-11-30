@@ -12,7 +12,9 @@ import {
   lockPayrollPeriod,
   unlockPayrollPeriod,
   setDriverBaseSalary,
+  setDriverPenalty,
   setTripPayrollDrivers,
+  type DriverPenaltyInput,
   type PayrollRateInput,
   type SetDriverBaseSalaryInput,
 } from './payroll-api'
@@ -69,6 +71,18 @@ export function useCalculatePayrollPeriodMutation() {
     onSuccess: (period) => {
       client.setQueryData(periodKey(period.period), period)
       return client.invalidateQueries({ queryKey: [...KEY, 'statement', period.period] })
+    },
+  })
+}
+
+/** Tiền phạt của một tài xế trong một tháng nháp: thay bảng lương bằng bản máy chủ trả, đọc lại phiếu chi tiết. */
+export function useSetDriverPenaltyMutation(period: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ driverId, input }: { driverId: number; input: DriverPenaltyInput }) => setDriverPenalty(period, driverId, input),
+    onSuccess: (updated) => {
+      client.setQueryData(periodKey(updated.period), updated)
+      return client.invalidateQueries({ queryKey: [...KEY, 'statement', updated.period] })
     },
   })
 }

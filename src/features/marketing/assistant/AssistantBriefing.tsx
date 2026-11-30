@@ -8,7 +8,7 @@ type BriefingEntry = Extract<AssistantEntry, { kind: 'briefing' }>
  * Bản tin "Tóm tắt hôm nay" trong bong bóng của Lumo: các gạch đầu dòng của máy chủ (một câu — ngày không có việc — thì là một đoạn), giờ
  * máy chủ đếm số (bản tin có thể là bản đệm tới 2 giờ trước), rồi liên kết người xem mở được. Chữ vẽ bằng phần tử thường, không HTML.
  */
-export function BriefingAnswer({ entry, onNavigate }: { entry: BriefingEntry; onNavigate?: () => void }) {
+export function BriefingAnswer({ entry, isLast, onNavigate }: { entry: BriefingEntry; isLast: boolean; onNavigate?: () => void }) {
   const t = useT()
   const format = useFormat()
   const [only] = entry.bullets
@@ -22,7 +22,7 @@ export function BriefingAnswer({ entry, onNavigate }: { entry: BriefingEntry; on
         </ul>
       )}
       <p className="m-0 text-small text-ink-3 in-[.assistant-touch]:text-body-lg">{t('assistant.briefing.generatedAt', { time: format.time(entry.generatedAt) })}</p>
-      <AnswerLinks links={entry.links} onNavigate={onNavigate} />
+      <AnswerLinks links={entry.links} isLast={isLast} onNavigate={onNavigate} />
     </div>
   )
 }

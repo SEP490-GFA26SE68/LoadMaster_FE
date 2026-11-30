@@ -25,6 +25,9 @@ export type PayrollDriverSummary = {
   readonly handlingAmountVnd: number
   readonly kpiAchieved: boolean
   readonly kpiAmountVnd: number
+  /** Tiền phạt quản lý nhập tay cho tài xế này trong tháng (0 khi không phạt; máy chủ cũ không gửi). */
+  readonly penaltyVnd?: number
+  readonly penaltyNote?: string | null
   readonly totalSalaryVnd: number
 }
 
@@ -67,6 +70,8 @@ export type PayrollDriverStatement =
       readonly kpiTargetKg: number | null
       readonly kpiAchieved: boolean
       readonly kpiBonusVnd: number
+      readonly penaltyVnd?: number | null
+      readonly penaltyNote?: string | null
       readonly totalSalaryVnd: number
     })
   | (PayrollDriverStatementBase & {
@@ -92,6 +97,11 @@ export type DriverBaseSalaryResponse = {
   readonly driverName: string
   readonly effectiveFrom: string
   readonly baseSalaryVnd: number
+}
+
+export type DriverPenaltyInput = {
+  readonly penaltyVnd: number
+  readonly note: string | null
 }
 
 export type PayrollRateInput = Omit<PayrollRate, 'id' | 'periodStatus' | 'kpiBonusVnd'> & {
@@ -151,6 +161,13 @@ export function deleteDraftPayrollPeriod(period: string): Promise<void> {
 // GET /api/company/payroll/periods/{period}/drivers/{driverId}
 export function fetchPayrollDriverStatement(period: string, driverId: string): Promise<PayrollDriverStatement> {
   return api().get(`/api/company/payroll/periods/${encodeURIComponent(period)}/drivers/${encodeURIComponent(driverId)}`)
+}
+
+// PUT /api/company/payroll/periods/{period}/drivers/{driverId}/penalty — tiền phạt nhập tay (0 = bỏ phạt), chỉ bảng nháp
+export function setDriverPenalty(period: string, driverId: number, input: DriverPenaltyInput): Promise<PayrollPeriod> {
+  return api().put(`/api/company/payroll/periods/${encodeURIComponent(period)}/drivers/${driverId}/penalty`, {
+    body: { penaltyVnd: input.penaltyVnd, note: input.note },
+  })
 }
 
 // GET /api/company/payroll/trips/{tripId}/drivers

@@ -78,7 +78,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   mười hai mục, **Điều khoản sử dụng** `/dieu-khoan-su-dung` (`marketing/terms/`, nhánh `terms`): mười một mục. Mỗi câu nói đúng điều mã hôm
   nay làm và chọn theo nguồn đang chạy (máy chủ hay bản demo: `usesBackend(…)`, `REGISTRATION_CAPABILITIES`, `backendConfig.authSource`) —
   người đọc yêu cầu liên hệ theo `CONTACT_READER_ROLES` (`contacts/contact-readers.ts`: máy chủ cho thêm quản lý nền tảng), máy chủ trả lời
-  qua email (Brevo), email của máy chủ khi đăng ký, VNPay khi thanh toán thật, Goong khi tìm địa chỉ và tính tuyến, Anthropic khi trợ lý AI nối máy chủ (nhóm `assistant`: câu hỏi cho Lumo và mô tả hàng của bản thử); dấu tích đồng ý chỉ để
+  qua email (Brevo), email của máy chủ khi đăng ký, VNPay khi thanh toán thật, Goong khi tìm địa chỉ và tính tuyến, nhà cung cấp mô hình AI của trợ lý — không nêu tên, chủ dự án chốt 28/11 — khi trợ lý AI nối máy chủ (nhóm `assistant`: câu hỏi cho Lumo và mô tả hàng của bản thử); dấu tích đồng ý chỉ để
   form cho gửi, không gửi đi. Mọi số là tham số từ hằng của code (credit, kỳ gói, ngưỡng sắp hết credit từ `BILLING_CONSTANTS`; hạn ký thoả
   thuận dùng thử, ngày xoá và ngày cập nhật ở `legal/legal-facts.ts`). Hạn lưu trữ chỉ nói thứ code có (dùng thử: khoá sau 72 giờ, xoá 30 ngày
   sau khi hết hạn); dữ liệu khác trên máy chủ ghi "chưa ấn định". Không pháp nhân, địa chỉ, mã số thuế, email hay cam kết tuân thủ nào chưa
@@ -188,15 +188,15 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   tổng tự hết. Form cao hơn một màn hình nên từ 1.280 px (màn cao từ 768 px) cột kết quả dính dưới đầu trang, và tính xong thì cột được cuộn
   vào khung nhìn nếu đang bị cắt (`try/try-scroll.ts`; nhảy thẳng khi giảm chuyển động; cột cao hơn màn hình thì không cuộn).
   **Mô tả hàng bằng lời** (`TryDescribe`, đầu cột form, **chỉ khi nhóm `assistant` nối máy chủ** — kho mẫu, CI, E2E không có ô này): khách
-  gõ mô tả (tối đa 1.000 ký tự, có bộ đếm; một dòng nói mô tả đi tới máy chủ LoadMaster và Anthropic, Lumo có thể đọc nhầm), bấm "Điền giúp
-  tôi" (nút phụ, mờ khi ô trống) → `try-extract-api.ts` (`POST /api/assistant/public/try-extract`, không token, `{ text, locale, guestKey }` —
+  gõ mô tả (tối đa 1.000 ký tự, có bộ đếm; một dòng nói Lumo Assistant — trợ lý AI của LoadMaster — hỗ trợ điền form, nhắc kiểm lại số; không nêu nhà cung cấp mô hình), bấm "Điền giúp
+  tôi" (nút phụ, luôn bấm được: ô trống thì không gửi, ô báo cần gõ mô tả kèm câu ví dụ và nhận focus) → `try-extract-api.ts` (`POST /api/assistant/public/try-extract`, không token, `{ text, locale, guestKey }` —
   cùng mã khách với trợ lý) → `useTryExtract` (mutation; ô và lượt điền giữ ở `LandingTry` qua `useTryDescribe`, đổi tab vẫn còn). Kết quả
   thành chữ của form (`try-extract-values.ts`: không nhóm nghìn, dấu thập phân theo ngôn ngữ, `null` là ô trống; xe `null` giữ thùng xe đang
   có; một tới bốn loại kiện thay loại cũ; điểm giao không đọc được tạm để điểm 1) rồi `form.reset` và chỉ kiểm các ô còn thiếu — `missing` của
   máy chủ cộng ô trống, quá bốn loại, quá 1.000 kiện mà FE tự thấy. **Bộ tối ưu không chạy**: khách kiểm lại rồi tự bấm "Tính ba phương án";
   đã có kết quả thì câu báo kết quả cũ hiện như khi sửa tay. Dưới ô: vùng `status` nói đã điền gì (không toast), "Lumo đã giả định" (chữ của
   máy chủ, giữ nguyên) và "Cần bạn nhập thêm" (nhãn ô của form, `try-extract-text.ts`). Không nhận ra kiện nào, hay máy chủ lỗi (`ASSISTANT_*`,
-  `INVALID_INPUT`, lỗi mạng): form giữ nguyên, một dòng nói chưa điền được. Chính sách bảo mật nói mô tả đi qua máy chủ tới Anthropic; dòng
+  `INVALID_INPUT`, lỗi mạng): form giữ nguyên, một dòng nói chưa điền được. Chính sách bảo mật nói mô tả đi qua máy chủ tới nhà cung cấp mô hình AI của trợ lý (không nêu tên); dòng
   riêng tư cuối form khi có ô này là `form.privacyWithDescribe` (số trong form ở lại trình duyệt, chỉ mô tả được gửi khi bấm "Điền giúp tôi").
   Chỉ chạy khi bấm "Tính ba phương án" — **nút phụ**, nút chính của trang ở phần mở đầu —: `try-api.ts` → `useTryRun` (mutation; bấm lại
   thì huỷ lần cũ) gọi `optimizeCandidates` của chính bộ tối ưu mô phỏng (Web Worker khi có, luồng gọi khi không), một lần chạy ra ba phương
@@ -206,7 +206,16 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   dưới kết quả nói vậy), số kiện dỡ-xếp lại **chỉ khi** hàng có từ hai điểm giao (một điểm thì luôn 0 — bỏ hàng, kèm câu), kiện chưa xếp theo
   loại kèm lý do (`viewer.unplacedReasons`; riêng `DOOR_TOO_SMALL` là "Cao hoặc rộng hơn lòng thùng" — cửa của bản thử bằng lòng thùng,
   nên không nói "lọt cửa"); hai mục tiêu chọn trùng một cách xếp thì thẻ ghi "Giống hệt phương án …" (`try-outcome.ts`).
-  "Tốt nhất" trung tính như màn So sánh. Không nhãn MOCK RESULT: câu nguồn nói số do bộ tối ưu mô phỏng chạy trên trình duyệt tính. Form đổi
+  "Tốt nhất" trung tính như màn So sánh. **Pha "đang tính" và nhịp dựng** (`try/try-build.ts`, `try/try.css`; chỉ khi chuyển động của
+  trang bật, `useRevealMotion` — giảm chuyển động, jsdom: kết quả về ngay, thẻ là hình cuối ngay). **Pha "đang tính"** (chủ dự án yêu cầu
+  29/11/2026: bộ tối ưu mô phỏng xong trong vài trăm mili giây, hiện tức thì trông như giả): `useTryRun({ minMs })` giữ kết quả ít nhất
+  `TRY_THINK_MS` (3 giây; lỗi vẫn báo ngay, bấm lại thì huỷ và bắt đầu lại); cột kết quả có danh sách bước `StepList` "Các bước của lần
+  tính" — đọc thùng xe và n kiện, xếp phương án A, B, C (kèm mục tiêu), so sánh ba phương án — đổi theo hẹn giờ (`TRY_STEP_STARTS`); thẻ giữ
+  chỗ đang được xếp có viền azure và dải sáng (`Skeleton`), thẻ đã xếp có dấu kiểm. **Nhịp dựng**: tính xong, số có đủ ngay (vùng `status`
+  đọc "đã tính xong" không chờ) và ba thẻ **phát lại chỗ xếp thật** lần lượt A → B → C, so le 350 ms — kiện rơi vào chỗ theo thứ tự xếp
+  (vách trước → cửa sau, sàn → nóc: `loadingRanks`, qua `build` của `PlanThumbnail`) trong 1 giây, vạch mảnh dưới hình chạy theo, số lăn tới
+  số thật (`Odometer`: trình đọc màn hình chỉ nhận số cuối), nhãn "Tốt nhất" bật lên cùng lúc khi số của thẻ cuối lăn xong (~2,7 giây; mỗi
+  phần dưới 5 giây của WCAG 2.2.2). Không nhãn MOCK RESULT: câu nguồn nói số do bộ tối ưu mô phỏng chạy trên trình duyệt tính. Form đổi
   sau lần tính thì có câu báo kết quả cũ. Dưới kết quả: "Đăng ký trải nghiệm" khi khách tự đăng ký được, không thì "Nhận tư vấn"; cạnh tiêu
   đề kết quả là liên kết "Xem phương án mẫu ở dạng 3D" (`/phuong-an-mau`). Từ 1.280 px
   form trái, kết quả phải (ba thẻ cạnh nhau từ 640 px); `e2e/landing-try.spec.ts` đo cột kết quả gọn trong một màn hình ở 1.440 × 900 và
@@ -276,7 +285,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   en không dấu (`assistant-match.ts`, dưới ngưỡng thì nói thẳng là chưa có câu trả lời). **Nối máy chủ**: Lumo là **trợ lý AI** và
   dòng dưới ô gõ nói vậy, kèm "có thể nhầm" (`panel.disclaimerAi`, trong ứng dụng `disclaimerAiApp`). Câu cần mô hình đi tới mô hình qua
   `askAssistant` (`assistant-api.ts`, giới hạn 45 giây): khách `POST /api/assistant/public/messages` kèm `guestKey` — mã ngẫu nhiên 32 ký tự giữ
-  ở `sessionStorage` `loadmaster.tro-ly-lumo` —, người đã đăng nhập `POST /api/assistant/messages` kèm đường dẫn và tiêu đề của màn đang mở;
+  ở `sessionStorage` `loadmaster.tro-ly-lumo` —, người đã đăng nhập `POST /api/assistant/messages` kèm đường dẫn và tiêu đề của màn đang mở; cả hai yêu cầu kèm `supports: ['open_page', 'proposal']` (một hằng `ASSISTANT_SUPPORTS` ở `assistant-dto.ts`: bản web này mở được màn Lumo bảo mở và vẽ được thẻ đề xuất — máy chủ chỉ đưa công cụ `open_page` và công cụ soạn thẻ cho mô hình khi yêu cầu nói vậy, nên Mobile và bản web cũ không nhận `navigate` hay `proposal`; máy chủ cũ bỏ qua trường lạ);
   lượt sau gửi `conversationId` máy chủ trả về, "Bắt đầu lại" mở hội thoại mới. **Ba mức trả lời** — bộ định tuyến thuần `routeQuestion` (`assistant-route.ts`,
   trả `{ route, topicId?, reason }`, `reason` là mã): `SMALL_TALK` (chào, cảm ơn, tạm biệt, "ok" → câu ngắn của nhánh `assistant.smallTalk`
   kèm câu hỏi gợi ý ở trang công khai; không gọi mô hình ở mọi bề mặt, kể cả khi đang nói tiếp với mô hình và ở kho mẫu) · `PREPARED` (câu
@@ -287,7 +296,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   kiểu nhắn tin ("ko", "dc", "bn", "thx") mở ở bước chuẩn hoá chung `chatText` (`assistant-chat-text.ts`) của cả bộ khớp và bộ định
   tuyến. Cổng: `assistant-route-corpus.ts` (199 câu khách gõ đã gắn nhãn) — không câu sâu nào bị trả sẵn, không câu soạn sẵn nào sai chủ
   đề, và tỷ lệ câu cơ bản trả sẵn không rớt dưới mức đã chốt; sửa luật thì chạy `assistant-route.test.ts`, không sửa nhãn cho dễ qua. Nối
-  máy chủ, trang công khai: câu gõ đi qua bộ định tuyến; câu gợi ý (chủ đề) là câu soạn sẵn; dưới câu soạn sẵn (khi không `degraded`) có nút
+  máy chủ, trang công khai: câu gõ đi qua bộ định tuyến; câu gợi ý (chủ đề) là câu soạn sẵn; dưới câu soạn sẵn (khi mô hình dùng được) có nút
   phụ "Chưa đúng ý? Hỏi Lumo chi tiết" gửi lại **đúng câu đó** cho mô hình, bỏ qua bộ định tuyến (`escalate`), focus vào vùng trò chuyện như
   nút gợi ý; cạnh nó lối sang form liên hệ đổi chữ thành "Gửi câu hỏi cho đội LoadMaster". Từ lúc có hội thoại với mô hình, câu sau (trừ xã
   giao) nói tiếp với mô hình. Mỗi lượt trang công khai không gọi mô hình (`SMALL_TALK`, `PREPARED`) và mỗi lần bấm "Hỏi Lumo chi tiết"
@@ -295,11 +304,56 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   token, gửi rồi quên, lỗi bỏ qua, không bao giờ có chữ khách gõ hay mã khách; kho mẫu không gửi. Số đếm đó đọc ở màn
   `/nen-tang/tro-ly-lumo` (mục 9 "Nối backend", ý "Số đếm xu hướng của trợ lý Lumo"). Trong ứng dụng chỉ câu xã giao không gọi
   mô hình. Trang Chính sách bảo mật nói đúng điều này. Máy chủ bận, hết
-  ngân sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn kèm một dòng "Trợ lý AI đang bận…" (`degraded`), không hiện thông điệp thô.
+  ngân sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn của chủ đề như câu trả lời thường: không dòng nào nói trợ lý bận hay không gọi được mô hình (chủ dự án chốt 28/11), không hiện thông điệp thô.
   Câu trả lời của mô hình vẽ bằng phần tử thường (`assistant-text.ts`: đoạn, gạch đầu dòng, bước — bỏ dấu Markdown, không bao giờ đưa HTML vào
   trang); liên kết máy chủ gợi ý chỉ giữ đường dẫn trong app mà người xem mở được (`openableLinks` + `canOpenRoute` của `app/route-access.ts`,
-  tối đa ba). Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
-  lượt trả lời, máy chủ tạo yêu cầu hỗ trợ và màn nêu mã; lối "Hỏi đội LoadMaster" sang form liên hệ chỉ có ở trang công khai. Lớp mạng
+  tối đa ba). **Lumo tự mở màn** (chỉ khi người dùng vừa bảo mở — "mở trang đội xe giúp tôi" — hay vừa bấm Xác nhận ở thẻ đề xuất (bên dưới); không bao giờ tự mở khung chat hay tự đưa người dùng đi nơi họ không
+  nhờ): câu trả lời mang thêm `navigate` (một liên kết, cùng đích với liên kết dưới câu trả lời — liên kết đó vẫn còn, là liên kết hoặc là dòng "Bạn đang ở màn …"; máy chủ chưa đưa nó vào danh sách thì `replyOf` thêm vào đầu, để màn bị chốt chặn vẫn có đường mở bằng tay, vẫn tối đa ba liên kết) và màn mở **đúng một lần**, lúc câu trả lời vừa về (`useAskAssistantMutation` gọi `onNavigate`; mở lại khung chat hay dựng lại lịch sử không mở lại), qua `pageToOpen`
+  (`assistant-navigate.ts`, thuần). Chỉ mở khi mọi chốt cùng qua: đường dẫn trong app mà vai trò mở được (`openableLinks` + `canOpenRoute`); người dùng vẫn
+  ở màn lúc hỏi (`askedAt`; đã đi sang màn khác trong lúc chờ thì không kéo về); khung chat còn dựng, còn mở và không bị hộp thoại modal khác che (người dùng vừa bấm một liên kết của thanh điều hướng trên trang có dữ liệu chưa lưu và hộp "Rời trang" đang hỏi:
+  Radix đặt `pointer-events: none` lên khung — `panelCovered` của `useAssistantChat`; không dùng `aria-hidden` vì khung có vùng `aria-live` nên Radix không ẩn nó); Planner không đang Chỉnh sửa và không còn bản chỉnh chưa Duyệt
+  (`viewerEditing`: `ViewerHandle.mode` là Chỉnh sửa **hoặc** `hasEdits` — bấm "Xem" xong bản chỉnh vẫn còn, rời màn là mất mà không hỏi); đích không rời khung ứng dụng (`leavesApp` = `isPublicRoute` của `app/route-access.ts`: route
+  ngoài `RequireAuth` của bảng route, ví dụ Bảng giá — nút trợ lý ở đó là nút công khai, bề mặt khác, `assistantSession.bind` sẽ đóng cuộc trò chuyện vừa có câu trả lời; liên kết vẫn còn để bấm tay); chưa ở đúng màn đó (so đường dẫn **và query**:
+  `/kho?chuyen=42` — phiên đang tải — không phải `/kho`; còn "vẫn ở màn lúc hỏi" chỉ so đường dẫn). Nơi gọi biết thêm một cách gọi khác của cùng màn đó thì truyền `isThere` (thẻ đề xuất: `/chuyen/14` và `/chuyen/TRIP-…` là cùng một chuyến). Một chốt không qua thì không mở gì và không toast — liên kết dưới câu trả lời là đường mở bằng tay. Mở thì
+  `navigate(to)`: trang đang có dữ liệu chưa lưu vẫn hiện hộp "Rời trang" của nó (`useBlocker`); khung chat từ 768 px vẫn mở, dưới 768 px (tờ phủ cả
+  màn) đóng trước, không trả focus về nút mở. **Liên kết tới màn đang mở** (`AnswerLinks`, dùng chung cho câu trả lời và bản tin "Tóm tắt hôm nay"):
+  so `link.to` với đường dẫn **cộng query** của `useLocation()` (`pathname + search`); bằng nhau thì không vẽ chip bấm — bấm cũng không đi đâu — mà vẽ dòng chữ "Bạn đang ở màn {label}"
+  (`assistant.ai.linkHere`, biểu tượng `MapPin` `aria-hidden`, `aria-current="page"`, cùng chiều cao chip, không viền / bóng), và quay lại thành liên kết khi người dùng đi
+  màn khác; liên kết có `#` luôn là liên kết thường, liên kết có `?` chỉ là dòng chữ khi đúng bằng cả đường dẫn lẫn query hiện tại (ở `/kho?chuyen=42` thì liên kết `/kho` vẫn là liên kết thường). Chip ↔ dòng chữ đổi chỗ trong `role="log"`: chỉ câu trả lời cuối được đọc lên (`isLast`; nhóm liên kết của câu cũ `aria-live="off"`). Bấm liên kết khi khung còn mở thì focus chuyển vào vùng trò chuyện (chip bị bấm biến mất; `AssistantLog.navigated`) để Esc vẫn đóng khung; dưới 768 px khung đóng nên trang đích tự đặt focus. Trong ứng dụng, trợ lý tự mời chuyển câu hỏi cho đội hỗ trợ: hai nút "Có, chuyển cho đội hỗ trợ" / "Không cần" gửi đi như một
+  lượt trả lời, máy chủ tạo yêu cầu hỗ trợ và màn nêu mã; lối "Hỏi đội LoadMaster" sang form liên hệ chỉ có ở trang công khai.
+  **Thẻ đề xuất** (câu trả lời mang thêm `proposal`: "Đưa N yêu cầu giao vào chuyến X" — một nhóm có nhãn nằm giữa chữ và liên kết, ngay dưới tiêu đề một dòng
+  nhỏ tên chuyến khi máy chủ gửi `tripName` (máy chủ cũ không gửi, hay tên trống: không có tên; tiêu đề vẫn dùng mã chuyến), cùng dòng đó "Soạn lúc {giờ}" — lúc câu
+  trả lời về tới app (`preparedAt` của mục trong phiên), chỉ khi thẻ còn mở hay đang chạy —, mỗi yêu cầu một dòng
+  khách / điểm đến / hạn / số kiện; **luôn có một dòng cảnh báo** khi thẻ còn mở hay đang chạy: chuyến đang Đã lập kế hoạch thì nói chắc (`backToDraft`, kèm biểu
+  tượng cảnh báo vàng): thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp; không thì nói "nếu"
+  (`mayBackToDraft`, chữ nhỏ xám, không biểu tượng: thẻ soạn lúc chuyến còn Nháp vẫn có thể được bấm sau khi chuyến đã Đã lập kế hoạch).
+  **Máy chủ chỉ soạn thẻ; không có gì được ghi cho tới khi người dùng bấm "Xác nhận đưa vào chuyến"**. Chỉ trong ứng dụng: máy chủ chỉ soạn thẻ khi
+  yêu cầu có `proposal` trong `supports`, và `replyOf` bỏ `proposal` ở bề mặt khách nên trang công khai không bao giờ có thẻ. Nút Xác nhận chỉ có khi người
+  dùng có quyền `trips.edit` (như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có "Bỏ qua"). **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt** (`viewerEditing`, đọc lúc bấm) thì bấm Xác nhận **không gửi gì**
+  (thêm yêu cầu làm phương án của chuyến lỗi thời, bản chỉnh mất công): thẻ giữ nguyên, nút còn đó, vùng `status` nói `editsPending` ("Khung 3D đang ở chế độ Chỉnh sửa hoặc
+  có bản chỉnh chưa duyệt. Duyệt hoặc hoàn tác bản chỉnh, bấm Xem, rồi bấm lại." — đúng cho cả hai ca: chế độ Chỉnh sửa chưa có bản chỉnh nào, và đã bấm Xem mà bản chỉnh còn đó)
+  và nói **lại ở mỗi lần bấm** (`editsBlocked` đếm lần bấm bị chặn, là `key` của dòng lý do: phần tử mới ở mỗi lần bấm để vùng `status` có thay đổi cho trình đọc màn hình; chưa thử với trình đọc thật);
+  hết bản chỉnh và về chế độ Xem rồi bấm lại thì gửi bình thường. Bấm (khi gửi được) thì app gọi **đúng API của màn chuyến**
+  (`POST /api/trips/{chuyến}/delivery-requirements/{yêu cầu}`, `useAssignBackendRequirementMutation`) bằng token của chính người đó, **từng yêu cầu một, mỗi yêu
+  cầu đúng một lần trong một thẻ** (mất mạng thì lời gọi vẫn đi và báo `NETWORK_ERROR` ngay — `networkMode: 'always'`, dùng chung với hộp "Thêm yêu cầu giao" của màn
+  chuyến, không treo ở "đang chờ có mạng"; một yêu cầu có trên hai thẻ thì mỗi thẻ gửi riêng và thẻ sau nhận lời từ chối của máy chủ thành một dòng lỗi): `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, và việc chạy nằm trong phiên (`assistantSession`) chứ không ở state của
+  thành phần — bấm đúp, đóng rồi mở lại khung chat không gửi lại gì. **Thẻ không chờ màn tải lại giữa các yêu cầu**: lời gọi của thẻ tắt việc làm mới của nó
+  (`useAssignBackendRequirementMutation(tripId, { refresh: false })`), và sau yêu cầu cuối danh sách yêu cầu giao cùng các truy vấn của chuyến được làm mới **một lần**
+  (`refreshAfterAssign`, không `await`, chạy sau khi thẻ đã báo xong và đánh dấu cũ trước khi mở màn chuyến; lỗi văng ngay của nó bị bỏ qua, thẻ không kẹt ở "Đang đưa vào chuyến…") — kể cả khi việc chạy bị dừng giữa chừng hay mọi dòng đều lỗi, miễn đã có ít nhất một yêu cầu được gửi
+  (vào được hay lỗi: lỗi mất mạng / hết giờ chờ có thể đã tới máy chủ, lỗi "không còn chờ xếp chuyến" nghĩa là danh sách trên màn đã cũ); chưa gửi yêu cầu nào thì không làm mới. Hộp "Thêm yêu cầu giao" giữ cách cũ (làm mới rồi chờ tải xong). Một dòng lỗi không dừng các dòng còn lại — **trừ mất mạng
+  hay hết giờ chờ** (`NETWORK_ERROR`, `TIMEOUT`; `stopsRun`): các dòng sau cũng sẽ hỏng nên không gửi, chúng là "chưa gửi" và không tự gửi lại khi có mạng; lý do là câu của app (`dataErrorMessage`; riêng `INVALID_DELIVERY_REQUIREMENT_TRANSITION` — yêu cầu không còn chờ xếp chuyến — thẻ nói câu riêng `notWaiting`: "Yêu cầu này không còn chờ xếp chuyến, có thể đã được đưa vào một chuyến (kể cả chuyến này).", vì máy chủ trả mã đó cả khi yêu cầu đã nằm trong chính chuyến này; câu chung ở `apiErrors` không đổi), không
+  bao giờ chữ thô của máy chủ; tên một dòng ở chỗ báo lỗi / "chưa gửi" là khách kèm điểm đến khi có (`lineName`: "An Phát (Bình Dương)"), để hai yêu cầu của một khách
+  phân biệt được. **Việc chạy dừng hẳn** (các dòng còn lại không bao giờ được gửi, đăng nhập lại cũng không chạy tiếp) khi: một yêu cầu báo mất mạng hay hết giờ chờ; "Bắt đầu lại"; đăng xuất; người khác
+  đăng nhập; đi sang trang công khai có nút trợ lý (bề mặt khác nên `assistantSession.bind` đóng cuộc trò chuyện); tải lại trang (cuộc trò chuyện chỉ nằm trong bộ nhớ: yêu cầu đã
+  vào chuyến vẫn ở đó, các dòng chưa gửi không ai gửi nữa). Dòng nào chưa tới lượt thì thẻ ghi "chưa gửi" (không có nút chạy tiếp) — **chỉ khi chính người đó còn,
+  hay đã đăng nhập lại, trong cuộc trò chuyện**; "Bắt đầu lại", người khác, trang công khai và tải lại thì thẻ mất cùng cuộc trò chuyện, không còn gì để ghi. Người đăng nhập do
+  `AssistantSignedIn` báo, một thành phần đặt một lần trong `Providers`, không do các nút mở trợ lý (khung ứng dụng và màn toàn màn hình mỗi nơi một nút, có lúc không nút nào đang dựng). Mọi dòng đã vào thì app mở
+  màn chuyến qua `useOpenAssistantPage` — cùng các chốt như Lumo tự mở màn (chỗ chung của hai việc; `askedAt` là màn lúc bấm). Có dòng lỗi hay chưa gửi, hoặc
+  một chốt không qua, thì không tự đi đâu và thẻ có nút "Mở chuyến" (liên kết qua cùng bước kiểm vai trò và route; vùng bọc `aria-live="off"` như nhóm liên kết của câu cũ,
+  vì vùng `log` đã đọc dòng kết quả). **Đang ở màn chuyến rồi thì không có nút và Lumo không tự đi**: `/chuyen/{mã số}` hay `/chuyen/{mã chuyến}` (bỏ `/` cuối và query;
+  `proposalOnTripScreen`, nhận mã chuyến đã giải mã; mã chuyến không phân biệt hoa thường như màn chuyến đọc nó — `/chuyen/trip-2026-1101` cũng là chuyến `TRIP-2026-1101`) là cùng một màn chuyến, nên `useOpenAssistantPage` nhận thêm `isThere`; màn con như `/chuyen/14/toi-uu` là màn khác, vẫn có nút. Code:
+  `assistant-proposal.ts` (kiểu và `proposalOf`, `resultsOf`, `stopsRun`, `notWaiting` — thuần), `useConfirmProposal.ts` (vòng gửi), `AssistantProposalCard.tsx` (thẻ),
+  `useOpenAssistantPage.ts` (mở màn), `AssistantSignedIn.tsx`. Lớp mạng
   → `useAskAssistantMutation`. **Trong ứng dụng** (`AppAssistant`): nút "Trợ lý AI" 36 px trên **thanh điều hướng**, ngay sau Tìm
   nhanh (ảnh Lumo `wink` trong vòng gradient, tên ở `aria-label` / `title`) — không nổi đè lên bảng như nút góc dưới phải —, **chỉ khi nhóm
   `assistant` nối máy chủ**, người dùng không bị gắn cờ và công ty còn gói hiệu lực (vai trò nền tảng không bị khoá; `appAssistantShown`, thanh
@@ -310,7 +364,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   phương án đã duyệt của kho; `/tai-xe`, điểm giao, tổng kết, màn thông báo (gồm "đã giao xong" của bản máy chủ). Khung chat bản cảm ứng (`data-dock="touch"`, lớp
   `assistant-touch`: chữ 16 px, nút 56 px qua biến thể `in-[.assistant-touch]:`): dưới 768 px phủ cả màn (`100dvh`, modal), từ 768 px neo
   góc phải ngay dưới thanh — nút đo đáy thanh và ghi `--assistant-touch-top` lên `<html>`. Cùng cuộc trò chuyện, câu hỏi gửi kèm màn đang
-  mở (cả `?chuyen=`). **Planner bản máy chủ** (`BackendPlannerSession`) có nút "Trợ lý AI" riêng ở hàng góc dưới phải khung 3D
+  mở (chỉ đường dẫn, không kèm query như `?chuyen=`). **Planner bản máy chủ** (`BackendPlannerSession`) có nút "Trợ lý AI" riêng ở hàng góc dưới phải khung 3D
   (`PlannerAssistant`, mục 7 "Operations"; khung chat `data-dock="planner"` đứng trên hàng nút đó), cùng cuộc trò chuyện. Ở đó câu hỏi gửi kèm
   `viewer` (mã chuyến, mã số phương án, mã kiện đang chọn) và câu trả lời mang `uiActions` — `selectPackage`, `setCameraPreset`, `setStep`,
   `setColorMode`, `openTab` — qua cầu nối thuần `viewer-bridge.ts` (`registerViewer` / `viewerContext` / `dispatchUiActions`, không Three.js):
@@ -322,7 +376,9 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   chỉ gọi `GET /api/assistant/briefing` khi bấm): máy chủ đếm số theo công ty và đệm bản tin 2 giờ, mô hình chỉ viết câu; bản tin vào cuộc
   trò chuyện như câu trả lời của Lumo (gạch đầu dòng, "Số liệu lúc HH:mm", liên kết qua `AnswerLinks`), không toast; lỗi nói đúng lý do bằng
   `apiErrors` (`ASSISTANT_*`, quyền, mạng) — không có câu soạn sẵn thay thế. Cuộc trò chuyện gắn với
-  bề mặt và người xem (`assistantSession.bind`): đổi người đăng nhập hay đi từ trang công khai vào app thì cuộc trò chuyện cũ đóng và mất.
+  bề mặt và người xem (`assistantSession.bind`): đổi người đăng nhập hay đi từ trang công khai vào app thì cuộc trò chuyện cũ đóng và mất. Người xem nhận ra bằng
+  `signedInKey` (mã người dùng **và** email, `signed-in-key.ts`), không bằng mã một mình: ở chế độ Keycloak `User.id` là mã của tài khoản mẫu cùng vai trò
+  (`userFromBackend`), nên hai người thật cùng vai trò dùng chung mã — cùng một khoá cho chủ cuộc trò chuyện và cho người đăng nhập mà `AssistantSignedIn` báo.
   Ngoài khung chat, trợ lý còn đọc tin nhắn đặt giao của khách thành bản nháp ở form tạo yêu cầu giao (mục 9 "Yêu cầu giao"). Trên
   hai trang công khai nút mở góc
   dưới phải (chữ từ 640 px, 48 px / 56 px cảm ứng, chừa vùng an toàn) có **viền gradient quay** kiểu nút trợ lý AI của AWS (`animated gradient border`: `conic-gradient` theo gradient AI của AWS Cloudscape —
@@ -360,7 +416,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   "Hỏi đội LoadMaster" mở form liên hệ (Hỏi thông tin) và điền sẵn câu hỏi qua `state` của điều hướng (không lên URL;
   `ContactSection` đọc một lần mỗi lần điều hướng) — không hứa thời gian trả lời. Cuộc trò chuyện chỉ trong bộ nhớ
   (`assistant-session.ts`): giữ qua hai trang, tải lại là mất; không `localStorage` (nối máy chủ thì máy chủ lưu hội thoại — Chính sách bảo
-  mật nói vậy và nêu Anthropic là bên nhận dữ liệu). Thêm điều sản phẩm làm được thì thêm chủ đề, chỉ nói
+  mật nói vậy và nêu nhà cung cấp mô hình AI của trợ lý là bên nhận dữ liệu, không nêu tên). Thêm điều sản phẩm làm được thì thêm chủ đề, chỉ nói
   điều đang đúng; điều theo nguồn dữ liệu đi qua `AssistantContext` (luật nghỉ bắt buộc chỉ khi giờ đến là của mock).
 - **Số trên trang giới thiệu** đều có nguồn, mỗi số kèm câu nguồn: số dưới bộ chọn của khung 3D, bảng ba phương án và số của điểm 1 ở "Một
   chuyến hàng" — đều của lần chạy mẫu vừa tính; hai số cố định cạnh bảng — credit một lần chạy (`BILLING_CONSTANTS.optimizationCost`) và cổng
@@ -667,6 +723,10 @@ src/
   services/
     optimization/       interface OptimizationService, MockOptimizationService, worker; mock xếp kệ theo vùng điểm giao (`shelf-packer.ts`,
                         `shelf-walls.ts`); ba phương án ứng viên một job (`mock-candidates.ts`, `candidate-layouts.ts`, `mock-plan.ts`)
+  embed/                bản nhúng cho app mobile (WebView), dựng riêng: `pnpm build:embed` (`vite.embed.config.ts` → `dist-embed/`, đúng hai file
+                        tên cố định, không mạng, không biến `VITE_*`). `position/`: khung 3D kho (`PositionViewer showVehicle`) — app gửi lệnh qua
+                        `window.__lmEmbed` (DTO thô, `embed-command.ts`), bản nhúng báo `ready` / `shown` / `select` / `unavailable` qua
+                        `ReactNativeWebView.postMessage` (`embed-events.ts`); scene dựng bằng chính hàm của web (`embed-view.ts`)
   test/                 setup và dữ liệu test dùng chung (setup-dom.ts, spec-13.ts, placements.ts, engine-plans.ts; `intersection-observer.ts`,
                         `match-media.ts` giả hai API trình duyệt cho test chuyển động)
 tests/                  unit test của viewer3d (Vitest)
@@ -1432,7 +1492,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   thanh trên 56 px; chế độ Chỉnh sửa ẩn hàng đó nên không có nút. Khung chat đứng trên hàng nút, từ 1.280 px bên trái cột nổi (thẻ kiện
   đang chọn không bị che). `usePlannerAssistant` đăng ký Planner sau mỗi lần vẽ: chọn kiện theo mã in trên nhãn (tên của placement, chỉ khi
   phương án có đúng một kiện mang mã đó), góc nhìn, bước xếp (đưa mô phỏng về Xếp hàng), chế độ màu; `openTab` mở tab Danh sách của hộp
-  thông tin và cuộn tới khối chưa xếp / đã ghim / đã xếp (`leftTab` → `section` của `PackageListPanel`).
+  thông tin và cuộn tới khối chưa xếp / đã ghim / đã xếp (`leftTab` → `section` của `PackageListPanel`). Planner còn bản chỉnh chưa Duyệt (`editApproval.hasEdits` → `ViewerHandle.hasEdits`, kể cả sau khi bấm "Xem": chế độ về Xem nhưng bản chỉnh vẫn giữ) thì Lumo không tự rời màn để mở màn khác (`viewerEditing` ở mục 1 "Trợ lý"); lệnh giao diện vẫn chỉ phụ thuộc chế độ nên chạy bình thường ở chế độ Xem.
 - **Kiện ghim ở Planner** (FE-BL-02). Phương án có kiện ghim thì hàng dưới phải khung 3D có `PinnedRerun` — nhãn "N kiện đã ghim" (biểu tượng
   ghim + chữ) và nút phụ "Chạy lại giữ ghim", bên trái thẻ xe / "Chi tiết" (từ 768 px, dưới 1.280 px chỉ biểu tượng; chọn chỗ này vì thanh trên không còn chỗ và
   cột nổi bên phải che mọi thứ đặt chồng lên trên nó). Cần quyền `optimization.run` và chuyến Đã lập kế hoạch.
@@ -1487,6 +1547,8 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Xoay camera một vòng (Planner) | 9 s, tốc độ đều | — |
 | Một bước phát lại xếp hàng | 400–700ms | decelerate |
 | Nhịp sáng khi chọn kiện (viền 3D) | 480ms, một lần | nở rồi về |
+| Pha "đang tính" của bản thử (đọc 450 ms, mỗi phương án 750 ms, so sánh 300 ms) | 3 s | — |
+| Dựng phương án của bản thử (một thẻ: kiện rơi 1 s + 300 ms; ba thẻ so le 350 ms) | ~2,7 s cả lượt | decelerate |
 
 Ở Planner, **khoảng chờ giữa hai bước** đi theo thời gian thật ước tính ÷ hệ số (mục 7 "Operations"), không theo bảng này; hình của mỗi
 bước (kiện rơi vào chỗ 500 ms, kiện rời thùng 520 ms) vẫn trong 400–700 ms và không đổi theo hệ số.
@@ -1816,7 +1878,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   gì, không lưu nội dung) trả bản nháp; panel điền bằng `setValue` tên điểm đến + địa chỉ, hạn (giờ Việt Nam của máy chủ qua `isoFromBackend` →
   `deadlineParts`), ưu tiên, số kiện dự kiến, ghi chú (`draftToFormValues`, thuần) — trường máy chủ để trống không đụng tới. **Không bao giờ tự
   lưu** và không chạm khách hàng, kiện, toạ độ: tên bên gửi và danh sách hàng chỉ hiện để đối chiếu, "Cần bạn bổ sung" luôn có ô Khách hàng.
-  Dòng dưới ô dán nói nội dung đi tới máy chủ rồi tới Anthropic; trang Chính sách bảo mật có câu `privacy.company.requirementDraft`. Lỗi
+  Dòng dưới ô dán nói Lumo Assistant — trợ lý AI của LoadMaster — đọc nội dung dán để soạn bản nháp (không nêu nhà cung cấp mô hình); trang Chính sách bảo mật có câu `privacy.company.requirementDraft`. Lỗi
   `ASSISTANT_*` có câu riêng ở `requirements.draft.errors`.
 - **Kho** (`warehouse`; `warehouse-backend-api.ts`, DTO ở `warehouse-dto.ts`, `WAREHOUSE_CAPABILITIES` ở `warehouse-server-api.ts`): `/kho` là
   `ServerWarehouseTripsPage` — `GET /api/warehouse/tasks` trả chuyến chờ xếp và chuyến Đang xếp hàng kèm phiên (`executionId`,

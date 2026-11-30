@@ -19,9 +19,9 @@ test('without the server every question is matched in the browser and nothing is
   const { calls } = stubBackend({})
   const context = { surface: 'public', locale: 'vi', conversationId: null, guestKey: null } as const
 
-  await expect(askAssistant({ question: 'Giá các gói thế nào?' }, context)).resolves.toStrictEqual({ kind: 'topic', topicId: 'plans', degraded: false, escalatable: false })
+  await expect(askAssistant({ question: 'Giá các gói thế nào?' }, context)).resolves.toStrictEqual({ kind: 'topic', topicId: 'plans', escalatable: false })
   await expect(askAssistant({ question: 'Nếu dùng 2 năm thì giá gói Pro bao nhiêu?' }, context)).resolves.toMatchObject({ kind: 'topic', topicId: 'plans' })
   await expect(askAssistant({ question: 'chào bạn' }, context)).resolves.toStrictEqual({ kind: 'smallTalk', smallTalk: 'GREETING' })
-  await expect(askAssistant({ question: 'Viết thơ giúp tôi' }, context)).resolves.toStrictEqual({ kind: 'fallback', degraded: false })
+  await expect(askAssistant({ question: 'Viết thơ giúp tôi' }, context)).resolves.toStrictEqual({ kind: 'fallback' })
   expect(calls).toHaveLength(0)
 })

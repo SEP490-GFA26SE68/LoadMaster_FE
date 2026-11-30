@@ -68,9 +68,6 @@ export type CurrentSubscriptionDto = {
 /** `CreditBalanceResponse`. */
 export type CreditBalanceDto = { readonly companyId: number | null; readonly balance: number | null; readonly isUnlimited: boolean | null }
 
-/** Backend coi hạng Ultimate là không giới hạn credit (không theo `monthlyCredits`). */
-export const UNLIMITED_TIER: PlanTier = 'ULTIMATE'
-
 /** Mốc giờ của backend (cách đọc ở `isoFromBackend`) cho trường có thể vắng: vắng hoặc không đọc được là `null`. */
 export function fromBackendLocalDateTime(value: string | null | undefined): string | null {
   if (value === null || value === undefined || value.trim() === '') return null
@@ -122,7 +119,7 @@ export function planFromDto(dto: PlanDto): SubscriptionPlan {
     name: dto.name,
     tier,
     priceVnd: Math.round(Number(dto.priceVnd ?? 0)),
-    monthlyCredits: tier === UNLIMITED_TIER ? null : (dto.monthlyCredits ?? 0),
+    monthlyCredits: dto.monthlyCredits ?? 0,
     algorithmTier: dto.algorithmTier ?? TIER_ALGORITHM[tier],
     features: featuresOf(dto.features, tier),
     active: dto.active !== false,

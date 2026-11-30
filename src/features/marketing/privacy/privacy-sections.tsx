@@ -30,7 +30,7 @@ const DRIVER_ON_SERVER = usesBackend('driver')
 /** Thoả thuận dịch vụ thử nghiệm (`agreements-api.ts`) và bảng lương tài xế chỉ có khi nhóm của chúng nối máy chủ. */
 const BILLING_ON_SERVER = usesBackend('billing')
 const PAYROLL_ON_SERVER = usesBackend('payroll')
-/** Trợ lý AI: câu hỏi đi qua máy chủ tới Anthropic. Tắt thì Lumo trả lời từ bộ câu soạn sẵn trên trình duyệt. */
+/** Trợ lý AI: câu hỏi đi qua máy chủ tới nhà cung cấp mô hình AI (không nêu tên, chủ dự án chốt 28/11). Tắt thì Lumo trả lời từ bộ câu soạn sẵn trên trình duyệt. */
 const ASSISTANT_ON_SERVER = usesBackend('assistant')
 
 /**
@@ -132,6 +132,7 @@ export function usePrivacySections(): LegalSectionSpec[] {
       content: (
         <>
           <LegalText>{t('privacy.device.gps')}</LegalText>
+          {DRIVER_ON_SERVER ? <LegalText>{t('privacy.device.gpsApp')}</LegalText> : null}
           <LegalText>{t('privacy.device.gpsReaders', { roles: roles(LOCATION_READERS) })}</LegalText>
           {DRIVER_ON_SERVER ? null : <LegalText>{t('privacy.device.gpsDemo')}</LegalText>}
           <LegalText>{t('privacy.device.guidance')}</LegalText>
@@ -159,7 +160,7 @@ export function usePrivacySections(): LegalSectionSpec[] {
           <LegalList>
             {SIGN_IN_ON_SERVER ? <li>{t('privacy.thirdParties.brevo')}</li> : null}
             {SIGN_IN_ON_SERVER ? <li>{t('privacy.thirdParties.vnpay')}</li> : null}
-            {ASSISTANT_ON_SERVER ? <li>{t('privacy.thirdParties.anthropic', { name: LUMO_NAME })}</li> : null}
+            {ASSISTANT_ON_SERVER ? <li>{t('privacy.thirdParties.aiModel', { name: LUMO_NAME })}</li> : null}
             <li>{t('privacy.thirdParties.goong')}</li>
             <li>{t('privacy.thirdParties.google')}</li>
           </LegalList>

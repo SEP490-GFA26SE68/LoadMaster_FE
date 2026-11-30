@@ -26,10 +26,10 @@ const PRO: PlanDto = {
   features: '["OPTIMIZATION_3D","ROUTE_OPTIMIZATION","ADVANCED_ALGORITHM"]', billingCycle: 'MONTHLY', maxVehicles: 20, maxMonthlyJobs: 500,
   active: true, activeCompanyCount: 1,
 }
-const ULTIMATE: PlanDto = { ...PRO, id: 3, planCode: 'ULTIMATE', name: 'Ultimate', priceVnd: 3990000, tier: 'ULTIMATE', monthlyCredits: null, algorithmTier: 'EP_DBLF_GA_AI', activeCompanyCount: 0 }
+const ULTIMATE: PlanDto = { ...PRO, id: 3, planCode: 'ULTIMATE', name: 'Ultimate', priceVnd: 3990000, tier: 'ULTIMATE', monthlyCredits: 30000, algorithmTier: 'EP_DBLF_GA_AI', activeCompanyCount: 0 }
 
-test('backend: credit Ultimate theo hạng (không có công tắc không giới hạn)', () => {
-  expect(PLAN_CATALOG_CAPABILITIES).toStrictEqual({ unlimitedByTier: true })
+test('backend: mọi hạng, kể cả Ultimate, bắt buộc có credit tháng (không có gói không giới hạn)', () => {
+  expect(PLAN_CATALOG_CAPABILITIES).toStrictEqual({ creditsRequired: true })
 })
 
 const pageOf = (data: readonly PlanDto[], page: number, last: boolean) => ({ success: true, data, page, size: 100, totalElements: 3, totalPages: 2, last })
@@ -45,23 +45,23 @@ test('danh sách: mọi gói kể cả gói đã ngừng bán, đọc hết các
   expect(rows.map((row) => [row.plan.id, row.code, row.companies, row.plan.monthlyCredits, row.plan.active])).toStrictEqual([
     ['4', 'PRO-OLD', 0, 500, false],
     ['2', 'PRO', 1, 500, true],
-    ['3', 'ULTIMATE', 0, null, true],
+    ['3', 'ULTIMATE', 0, 30000, true],
   ])
 })
 
-test('thêm: mã gói theo hạng, thuật toán và tính năng của hạng, cờ bán theo form; Ultimate gửi credit rỗng', async () => {
+test('thêm: mã gói theo hạng, thuật toán và tính năng của hạng, cờ bán theo form; Ultimate gửi đúng số credit như mọi hạng', async () => {
   vi.spyOn(Date, 'now').mockReturnValue(1_760_000_000_000)
-  backend.replies = [{ ...ULTIMATE, id: 9, planCode: 'ULTIMATE-MGJ6K3CW', name: 'QA Ultimate' }]
+  backend.replies = [{ ...ULTIMATE, id: 9, planCode: 'ULTIMATE-MGJ6K3CW', name: 'QA Ultimate', monthlyCredits: 50 }]
   const plan = await createSubscriptionPlan({ name: 'QA Ultimate', tier: 'ULTIMATE', priceVnd: 4990000, monthlyCredits: 50, active: false })
   expect(backend.calls[0]).toMatchObject({
     method: 'POST',
     url: 'http://be.test/api/subscription/plans',
     body: {
-      planCode: 'ULTIMATE-MGJ6K3CW', name: 'QA Ultimate', priceVnd: 4990000, tier: 'ULTIMATE', monthlyCredits: null, algorithmTier: 'EP_DBLF_GA_AI',
-      features: '["OPTIMIZATION_3D","ROUTE_OPTIMIZATION","ADVANCED_ALGORITHM","UNLIMITED_CREDITS"]', billingCycle: 'MONTHLY', active: false,
+      planCode: 'ULTIMATE-MGJ6K3CW', name: 'QA Ultimate', priceVnd: 4990000, tier: 'ULTIMATE', monthlyCredits: 50, algorithmTier: 'EP_DBLF_GA_AI',
+      features: '["OPTIMIZATION_3D","ROUTE_OPTIMIZATION","ADVANCED_ALGORITHM"]', billingCycle: 'MONTHLY', active: false,
     },
   })
-  expect(plan).toMatchObject({ id: '9', name: 'QA Ultimate', monthlyCredits: null, provisional: false })
+  expect(plan).toMatchObject({ id: '9', name: 'QA Ultimate', monthlyCredits: 50, provisional: false })
   vi.restoreAllMocks()
 })
 
@@ -90,10 +90,10 @@ test('sửa: đọc gói rồi gửi lại đủ trường, chỉ đổi phần 
   expect(plan).toMatchObject({ name: 'Pro mới', priceVnd: 1590000, monthlyCredits: 600 })
 })
 
-test('sửa gói Ultimate: credit giữ như backend (không giới hạn theo hạng)', async () => {
+test('sửa gói Ultimate: gửi số credit tháng mới như mọi hạng', async () => {
   backend.replies = [ULTIMATE, ULTIMATE]
-  await updateSubscriptionPlan('3', { name: 'Ultimate', priceVnd: 3990000, monthlyCredits: null })
-  expect(backend.calls[1]?.body).toMatchObject({ tier: 'ULTIMATE', monthlyCredits: null })
+  await updateSubscriptionPlan('3', { name: 'Ultimate', priceVnd: 3990000, monthlyCredits: 30000 })
+  expect(backend.calls[1]?.body).toMatchObject({ tier: 'ULTIMATE', monthlyCredits: 30000 })
 })
 
 test('bật / tắt bán: cùng PUT với cờ active', async () => {

@@ -1,13 +1,15 @@
 import { useMutation } from '@tanstack/react-query'
 import { LUMO_NAME } from '@/components/brand/Lumo'
 import { useT, type TFunction } from '@/lib/i18n'
-import { askAssistant, type AssistantAskContext, type AssistantQuestion, type AssistantReply } from './assistant-api'
+import { askAssistant, type AssistantAskContext, type AssistantLink, type AssistantQuestion, type AssistantReply } from './assistant-api'
 import type { AssistantContext } from './assistant-kb'
 import { thinkingPace } from './assistant-pace'
+import { NEW_RUN } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
 import { dispatchUiActions } from './viewer-bridge'
 
-type Ask = AssistantQuestion & { readonly generation: number; readonly context: AssistantAskContext }
+/** `askedAt`: đường dẫn của màn lúc gửi câu hỏi — `onNavigate` cần để biết người dùng có còn ở đó khi câu trả lời về không. */
+type Ask = AssistantQuestion & { readonly generation: number; readonly context: AssistantAskContext; readonly askedAt: string }
 
 const current = (ask: Ask) => ask.generation === assistantSession.generation()
 
@@ -33,14 +35,16 @@ function replyText(reply: AssistantReply, t: TFunction, context: AssistantContex
 /**
  * Hỏi trợ lý. Câu trả lời ghi vào cuộc trò chuyện ở `onSuccess` / `onError` của chính mutation (không phải của từng lần `mutate`), nên
  * khách đóng khung chat giữa lúc chờ thì câu trả lời vẫn vào cuộc trò chuyện; khách đã "Bắt đầu lại" thì câu trả lời về muộn bị bỏ. Câu
- * của mô hình mang mã hội thoại: lượt sau nói tiếp hội thoại đó. Câu hỏi gửi từ Planner (kèm `viewer`) thì lệnh giao diện của câu trả lời
- * chuyển cho Planner qua `viewer-bridge.ts`. Không có khoá Query nào: câu trả lời không lưu ở cache.
+ * của mô hình mang mã hội thoại: lượt sau nói tiếp hội thoại đó; thẻ đề xuất kèm theo (nếu có) vào cùng mục, chưa ai bấm (`NEW_RUN`). Câu hỏi gửi từ Planner (kèm `viewer`) thì lệnh giao diện của câu trả lời
+ * chuyển cho Planner qua `viewer-bridge.ts`. Câu trả lời có lệnh mở màn (`navigate`, người dùng vừa bảo Lumo mở) thì `onNavigate` được gọi một
+ * lần, ngay sau khi câu trả lời vào cuộc trò chuyện, kèm đường dẫn lúc hỏi; có mở thật không là việc của `pageToOpen`. Không có khoá Query
+ * nào: câu trả lời không lưu ở cache.
  *
  * **Nhịp trả lời đặt ở đây, một chỗ** (`assistant-pace.ts`): câu trả lời — gõ, gợi ý hay "Hỏi Lumo chi tiết" — chỉ trả về khi đã qua
  * đích tính từ lúc gửi (2–6 giây theo độ dài câu hỏi và câu sẽ hiện), nên `pending` và hiệu ứng "đang trả lời" kéo dài tới đúng lúc câu
  * hiện. Câu về muộn hơn đích thì hiện ngay; lỗi báo ngay, không chờ. `answerContext` chọn đúng biến thể câu soạn sẵn đang hiện.
  */
-export function useAskAssistantMutation(answerContext: AssistantContext) {
+export function useAskAssistantMutation(answerContext: AssistantContext, onNavigate?: (navigate: AssistantLink, askedAt: string) => void) {
   const t = useT()
   return useMutation({
     mutationFn: async ({ question, topicId, escalate, context }: Ask) => {
@@ -54,23 +58,24 @@ export function useAskAssistantMutation(answerContext: AssistantContext) {
       if (!current(ask)) return
       if (reply.kind === 'text') {
         assistantSession.setConversationId(ask.context.surface, reply.conversationId)
-        const { text, links, handoff, uiActions } = reply
-        assistantSession.append({ kind: 'ai', text, links, handoff, uiActions })
+        const { text, links, handoff, uiActions, navigate, proposal } = reply
+        assistantSession.append({ kind: 'ai', text, links, handoff, uiActions, preparedAt: new Date().toISOString(), proposal, run: NEW_RUN })
         // Lệnh giao diện chạy đúng một lần, khi câu trả lời vừa về — không chạy lại khi mở lại khung chat hay dựng lại lịch sử.
         if (ask.context.viewer) dispatchUiActions(uiActions, ask.context.viewer.loadPlanId)
+        // Mở màn cũng đúng một lần, ở đây: dựng lại lịch sử không đi qua đây nên không mở lại
+        if (navigate !== null) onNavigate?.(navigate, ask.askedAt)
         return
       }
       if (reply.kind === 'smallTalk') {
         assistantSession.append({ kind: 'smallTalk', smallTalk: reply.smallTalk })
         return
       }
-      const degraded = reply.degraded ? ({ degraded: true } as const) : {}
       if (reply.kind === 'fallback') {
-        assistantSession.append({ kind: 'fallback', ...degraded })
+        assistantSession.append({ kind: 'fallback' })
         return
       }
       const question = reply.escalatable ? { question: ask.question } : {}
-      assistantSession.append({ kind: 'answer', topicId: reply.topicId, ...degraded, ...question })
+      assistantSession.append({ kind: 'answer', topicId: reply.topicId, ...question })
     },
     onError: (_error, ask) => {
       if (current(ask)) assistantSession.append({ kind: 'error' })

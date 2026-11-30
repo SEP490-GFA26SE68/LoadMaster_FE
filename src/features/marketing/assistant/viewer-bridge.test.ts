@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UiAction } from './assistant-api'
-import { dispatchUiActions, registerViewer, unregisterViewer, viewerContext, type ViewerHandle } from './viewer-bridge'
+import { dispatchUiActions, registerViewer, unregisterViewer, viewerContext, viewerEditing, type ViewerHandle } from './viewer-bridge'
 
 function handle(over: Partial<ViewerHandle> = {}): ViewerHandle {
   return {
@@ -8,6 +8,7 @@ function handle(over: Partial<ViewerHandle> = {}): ViewerHandle {
     loadPlanId: 41,
     selectedPackageCode: null,
     mode: 'view',
+    hasEdits: false,
     totalSteps: 12,
     placementIdOf: (code) => (code === 'PK-7' ? 'pl-7' : null),
     select: vi.fn(),
@@ -30,6 +31,33 @@ describe('viewer-bridge', () => {
   it('ngữ cảnh chỉ gồm chuyến, phương án và kiện đang chọn', () => {
     registerViewer(handle({ selectedPackageCode: 'PK-7' }))
     expect(viewerContext()).toEqual({ tripCode: 'TRIP-0001', loadPlanId: 41, selectedPackageCode: 'PK-7' })
+  })
+
+  it('chỉ Planner đang Chỉnh sửa mới báo đang chỉnh sửa', () => {
+    expect(viewerEditing()).toBe(false)
+    registerViewer(handle({ mode: 'view' }))
+    expect(viewerEditing()).toBe(false)
+    registerViewer(handle({ mode: 'edit' }))
+    expect(viewerEditing()).toBe(true)
+    unregisterViewer()
+    expect(viewerEditing()).toBe(false)
+  })
+
+  // Nhấn "Xem" khi đang Chỉnh sửa thì chế độ về Xem nhưng bản chỉnh chưa Duyệt vẫn còn: rời màn lúc đó là mất bản chỉnh
+  it('bản chỉnh chưa Duyệt cũng là đang chỉnh sửa, dù chế độ là Xem', () => {
+    registerViewer(handle({ mode: 'view', hasEdits: true }))
+    expect(viewerEditing()).toBe(true)
+    registerViewer(handle({ mode: 'edit', hasEdits: true }))
+    expect(viewerEditing()).toBe(true)
+    registerViewer(handle({ mode: 'view', hasEdits: false }))
+    expect(viewerEditing()).toBe(false)
+  })
+
+  it('lệnh giao diện chỉ phụ thuộc chế độ: có bản chỉnh chưa Duyệt mà đang Xem thì vẫn chạy', () => {
+    const viewer = handle({ mode: 'view', hasEdits: true })
+    registerViewer(viewer)
+    expect(dispatchUiActions([{ type: 'setColorMode', mode: 'khoi-luong' }])).toBe(1)
+    expect(viewer.setColorMode).toHaveBeenCalledWith('khoi-luong')
   })
 
   it('chọn kiện theo mã in trên nhãn', () => {

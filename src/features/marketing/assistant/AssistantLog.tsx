@@ -6,7 +6,7 @@ import { FALLBACK_TOPICS, STARTER_TOPICS, topicOf, type AssistantContext, type T
 import type { AssistantEntry } from './assistant-session'
 import { useAssistantSurface } from './assistant-surface'
 import { AdvisorAsk, AdvisorResult } from './AssistantAdvisor'
-import { AiAnswer, DegradedNote } from './AssistantAiAnswer'
+import { AiAnswer } from './AssistantAiAnswer'
 import { TopicAnswer } from './AssistantAnswer'
 import { AssistantAvatar } from './AssistantAvatar'
 import { BriefingAnswer } from './AssistantBriefing'
@@ -110,6 +110,21 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
     log.current?.focus({ preventScroll: true })
   }
 
+  /**
+   * Bấm liên kết dưới câu trả lời. Khung đóng lại (`onNavigate`, dưới 768 px) thì trang đích tự đặt focus. Khung còn mở thì chip bị bấm thành
+   * dòng "Bạn đang ở màn …" ngay khi route đổi — phần tử có focus biến mất, focus rơi về `<body>` và Esc không còn đóng khung: như các nút gợi
+   * ý, focus chuyển vào vùng trò chuyện.
+   */
+  function navigated() {
+    if (onNavigate) onNavigate()
+    else log.current?.focus({ preventScroll: true })
+  }
+
+  /** Bấm một nút của thẻ đề xuất: nút biến mất, focus vào vùng trò chuyện (như các nút gợi ý) để Esc vẫn đóng khung. */
+  function proposalActed() {
+    log.current?.focus({ preventScroll: true })
+  }
+
   function followUps(topics: readonly TopicId[], detail?: Detail) {
     return (
       <div className="flex flex-col gap-2 self-stretch pl-9">
@@ -131,7 +146,6 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
         return (
           <div key={entry.id} className="contents">
             <LumoBubble who={says}>
-              {entry.degraded ? <DegradedNote /> : null}
               <TopicAnswer topicId={entry.topicId} context={context} onNavigate={onNavigate} />
               {advisorAsk ? <AdvisorAsk onRuns={runs} disabled={pending} /> : null}
             </LumoBubble>
@@ -160,7 +174,6 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
         return (
           <div key={entry.id} className="contents">
             <LumoBubble who={says}>
-              {entry.degraded ? <DegradedNote /> : null}
               <p className="m-0">{t('assistant.fallback')}</p>
               {guest ? <HandoffButton strong onHandoff={onHandoff} /> : null}
             </LumoBubble>
@@ -175,13 +188,13 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
         return (
           <div key={entry.id} className="contents">
             <LumoBubble who={says}>
-              <AiAnswer entry={entry} isLast={isLast} pending={pending} onAsk={ask} onNavigate={onNavigate} />
+              <AiAnswer entry={entry} isLast={isLast} pending={pending} onAsk={ask} onNavigate={navigated} onLeave={onNavigate} onProposalAct={proposalActed} />
             </LumoBubble>
             {isLast && !pending && guest ? <div className="pl-9"><HandoffButton onHandoff={onHandoff} /></div> : null}
           </div>
         )
       case 'briefing':
-        return <LumoBubble key={entry.id} who={says}><BriefingAnswer entry={entry} onNavigate={onNavigate} /></LumoBubble>
+        return <LumoBubble key={entry.id} who={says}><BriefingAnswer entry={entry} isLast={isLast} onNavigate={navigated} /></LumoBubble>
       case 'error': {
         const message = entry.cause === undefined ? t('assistant.panel.error') : dataErrorMessage(entry.cause, t)
         return <LumoBubble key={entry.id} who={says}><p className="m-0">{message}</p></LumoBubble>

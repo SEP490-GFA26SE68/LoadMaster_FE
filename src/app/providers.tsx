@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/Tooltip'
 import { AuthProvider } from '@/features/auth/AuthProvider'
+import { AssistantSignedIn } from '@/features/marketing/assistant/AssistantSignedIn'
 import { I18nProvider } from '@/lib/i18n'
 import { onRemoteDbChange } from '@/lib/mock-db'
 import { TOAST_CLASSES, TOAST_ICONS } from './toast-look'
@@ -32,6 +33,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          {/* Báo cho trợ lý Lumo ai đang đăng nhập: luôn có mặt, ngoài cây route (thẻ đề xuất đang chạy dở cần biết khi người dùng đăng xuất hay đổi người) */}
+          <AssistantSignedIn />
           <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
         </AuthProvider>
         <Toaster

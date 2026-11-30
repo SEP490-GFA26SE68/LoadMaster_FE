@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { AssistantHandoff, AssistantLink, AssistantSurface, UiAction } from './assistant-api'
 import type { TopicId } from './assistant-kb'
+import type { AssistantProposal, ProposalResult, ProposalRun } from './assistant-proposal'
 import type { PanelPlacement } from './panel-position'
 import type { SmallTalkKind } from './assistant-route'
 
@@ -11,14 +12,11 @@ import type { SmallTalkKind } from './assistant-route'
  */
 export type AssistantEntry =
   | { readonly id: number; readonly kind: 'user'; readonly text: string }
-  /**
-   * `degraded`: câu soạn sẵn thay cho câu của mô hình (máy chủ bận, hết ngân sách, không tới được). `question`: câu khách đã hỏi, khi
-   * hỏi lại được mô hình bằng "Hỏi Lumo chi tiết" (nối máy chủ, trang công khai).
-   */
-  | { readonly id: number; readonly kind: 'answer'; readonly topicId: TopicId; readonly degraded?: true; readonly question?: string }
+  /** `question`: câu khách đã hỏi, khi hỏi lại được mô hình bằng "Hỏi Lumo chi tiết" (nối máy chủ, trang công khai). */
+  | { readonly id: number; readonly kind: 'answer'; readonly topicId: TopicId; readonly question?: string }
   /** Câu xã giao của từ điển (chào, cảm ơn, tạm biệt, "ok"). */
   | { readonly id: number; readonly kind: 'smallTalk'; readonly smallTalk: SmallTalkKind }
-  | { readonly id: number; readonly kind: 'fallback'; readonly degraded?: true }
+  | { readonly id: number; readonly kind: 'fallback' }
   | { readonly id: number; readonly kind: 'advisor'; readonly runs: number }
   /** `cause`: lỗi của lượt gọi không có câu soạn sẵn thay thế (bản tin) — màn nói đúng lý do; vắng là câu "chưa trả lời được" chung. */
   | { readonly id: number; readonly kind: 'error'; readonly cause?: unknown }
@@ -37,6 +35,12 @@ export type AssistantEntry =
       readonly links: readonly AssistantLink[]
       readonly handoff: AssistantHandoff
       readonly uiActions: readonly UiAction[]
+      /** Lúc câu trả lời về tới app (mốc ISO), ghi một lần khi nó vào cuộc trò chuyện: thẻ đề xuất nói "Soạn lúc …" theo đó. */
+      readonly preparedAt: string
+      /** Thẻ đề xuất kèm câu trả lời (chỉ trong ứng dụng); `null` là không có thẻ. */
+      readonly proposal: AssistantProposal | null
+      /** Việc chạy của thẻ — ở đây, không ở state của thành phần, nên đóng mở khung chat không làm mất. */
+      readonly run: ProposalRun
     }
 
 /** `id` của khung chat — `aria-controls` của nút mở. */
@@ -70,13 +74,30 @@ let nextId = 1
 let generation = 0
 let conversations: Partial<Record<AssistantSurface, string>> = {}
 let guest: string | null = null
-/** Ai đang trò chuyện (`<bề mặt>:<mã người dùng>`): đổi người hay đổi bề mặt thì cuộc trò chuyện cũ không theo sang. */
+/** Ai đang trò chuyện (`<bề mặt>:<khoá người dùng>`, khoá là `signedInKey`: mã và email): đổi người hay đổi bề mặt thì cuộc trò chuyện cũ không theo sang. */
 let owner: string | null = null
+/**
+ * Khoá (`signedInKey`: mã **và** email — hai người thật cùng vai trò ở chế độ Keycloak có cùng `User.id`) của người đang đăng nhập như `AssistantSignedIn` (một thành phần trong `Providers`, luôn có mặt) báo; `null` là chưa ai báo hay đã đăng xuất. Không phải
+ * một phần của state vẽ ra: không ai vẽ theo nó, chỉ vòng gửi của thẻ đề xuất hỏi.
+ */
+let signedIn: string | null = null
+/** Thẻ đang chạy (mã mục) → người đã bấm Xác nhận lúc đó (`signedIn` lúc bấm). Mất mục là việc chạy đã bị dừng: đăng xuất, đổi người, hay xong. */
+const startedBy = new Map<number, string | null>()
 const listeners = new Set<() => void>()
 
 function update(patch: Partial<AssistantSession>) {
   session = { ...session, ...patch }
   for (const listener of listeners) listener()
+}
+
+/** Mục `ai` có thẻ đề xuất; `null` khi mục không còn (bắt đầu lại, đổi người) hay không có thẻ. */
+function cardOf(id: number) {
+  const entry = session.entries.find((candidate) => candidate.id === id)
+  return entry?.kind === 'ai' && entry.proposal !== null ? entry : null
+}
+
+function setRun(id: number, run: ProposalRun) {
+  update({ entries: session.entries.map((entry) => (entry.id === id && entry.kind === 'ai' ? { ...entry, run } : entry)) })
 }
 
 function newGuestKey(): string {
@@ -127,14 +148,62 @@ export const assistantSession = {
     if (owner !== null && owner !== next) {
       generation += 1
       conversations = {}
+      startedBy.clear()
       update({ entries: [], pending: false, open: false })
     }
     owner = next
+  },
+  /**
+   * Ai đang đăng nhập — `AssistantSignedIn` báo mỗi khi mã đổi, trong **layout effect** (cùng lượt commit với lúc `AuthProvider` đổi người, không trễ
+   * thêm một lượt effect nào). Người khác (kể cả `null`: đăng xuất) với người đã bấm Xác nhận thì việc chạy của thẻ đó dừng **hẳn**:
+   * cùng người đăng nhập lại cũng không chạy tiếp.
+   */
+  setSignedIn(next: string | null) {
+    signedIn = next
+    for (const [entry, by] of startedBy) if (by !== next) startedBy.delete(entry)
+  },
+  /** Người đang đăng nhập như đã báo (`null`: chưa ai báo hay đã đăng xuất). */
+  signedIn: (): string | null => signedIn,
+  /**
+   * Thẻ đề xuất: người dùng bấm Xác nhận. `true` chỉ khi thẻ còn `open` — và trạng thái đổi sang `running` ngay lúc này, trước lời gọi đầu
+   * tiên, nên bấm đúp (hay hai thẻ cùng một mục) không gửi hai lần. Nhớ người đang đăng nhập lúc bấm (`proposalRunning`).
+   */
+  startProposal(id: number): boolean {
+    if (cardOf(id)?.run.status !== 'open') return false
+    startedBy.set(id, signedIn)
+    setRun(id, { status: 'running', results: {} })
+    return true
+  },
+  /** Ghi kết quả của một yêu cầu; mục đã mất (bắt đầu lại, đổi người) hay thẻ không còn chạy thì bỏ im lặng. */
+  setProposalResult(id: number, requirementId: string, result: ProposalResult) {
+    const card = cardOf(id)
+    if (card?.run.status !== 'running') return
+    setRun(id, { ...card.run, results: { ...card.run.results, [requirementId]: result } })
+  },
+  /** Xong (kể cả có yêu cầu lỗi hay bị dừng giữa chừng). Gọi nhiều lần cũng được; mục đã mất thì bỏ. */
+  endProposal(id: number) {
+    startedBy.delete(id)
+    const card = cardOf(id)
+    if (card?.run.status === 'running') setRun(id, { ...card.run, status: 'done' })
+  },
+  /** "Bỏ qua": chỉ khi chưa ai bấm Xác nhận. */
+  dismissProposal(id: number) {
+    if (cardOf(id)?.run.status === 'open') setRun(id, { status: 'dismissed', results: {} })
+  },
+  /**
+   * Vòng gửi của thẻ có được gửi tiếp không: mục của thẻ còn đó và vẫn `running` (mã mục không bao giờ dùng lại, nên "Bắt đầu lại" hay đổi người
+   * — xoá mục — là hết), và người bấm Xác nhận vẫn là người đang đăng nhập (`setSignedIn`). Không phụ thuộc nút mở trợ lý nào đang dựng: đi
+   * giữa khung ứng dụng và màn toàn màn hình làm mọi nút biến mất một lúc mà người dùng vẫn đăng nhập. Nơi không ai báo người đăng nhập (cây
+   * không có `AssistantSignedIn`, như test đơn vị) thì người lúc bấm là `null` và vẫn khớp `null` — việc chạy không bị cắt. Hỏi trước **mỗi** lời gọi.
+   */
+  proposalRunning(id: number): boolean {
+    return startedBy.has(id) && cardOf(id)?.run.status === 'running'
   },
   /** "Bắt đầu lại": xoá cuộc trò chuyện (và hội thoại ở máy chủ), khung vẫn mở. */
   restart() {
     generation += 1
     conversations = {}
+    startedBy.clear()
     update({ entries: [], pending: false })
   },
   /** Về trạng thái đầu (test). */
@@ -145,6 +214,8 @@ export const assistantSession = {
     conversations = {}
     guest = null
     owner = null
+    signedIn = null
+    startedBy.clear()
     for (const listener of listeners) listener()
   },
 }

@@ -48,6 +48,12 @@ export const support = {
     readFailed: 'Could not read the image. Please try again.',
     preview: 'Attachment {index}',
     remove: 'Remove image {index}',
+    list: 'Attachments',
+    open: 'View image {index} full size',
+    previous: 'Previous image',
+    next: 'Next image',
+    counter: '{index}/{total}',
+    close: 'Close',
   },
   thread: {
     body: 'Request',

@@ -127,7 +127,8 @@ export function boxFaces(
   ]
 }
 
-export function sortByDepth(faces: IsoFace[]): IsoFace[] {
+/** Sắp xa trước gần sau; sắp ổn định nên ba mặt của một khối vẫn liền nhau. Giữ nguyên kiểu mặt của nơi gọi (mặt có thêm trường riêng). */
+export function sortByDepth<Face extends IsoFace>(faces: readonly Face[]): Face[] {
   return [...faces].sort((a, b) => a.depth - b.depth)
 }
 

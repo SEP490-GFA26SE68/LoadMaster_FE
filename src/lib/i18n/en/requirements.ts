@@ -141,7 +141,7 @@ export const requirements = {
     title: 'Fill in from the customer’s message',
     intro: 'Paste the customer’s message, email or phone notes. The AI assistant reads a draft and fills in the destination, deadline, priority, package count and note; you review it, pick the customer, then select Create requirement.',
     text: 'Customer’s message',
-    disclosure: 'What you paste is sent to the LoadMaster server, then to Anthropic to read the draft. The server does not keep it. Paste only the part about this delivery.',
+    disclosure: 'Lumo Assistant — LoadMaster’s AI assistant — reads what you paste to prepare the draft. The server does not keep it. Paste only the part about this delivery.',
     count: '{count}/{max} characters',
     submit: 'Read and fill in',
     reading: 'Reading the message…',

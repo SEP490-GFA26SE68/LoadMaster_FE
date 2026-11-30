@@ -70,3 +70,20 @@ export function thumbnailOf(
     placedCount,
   }
 }
+
+/**
+ * Thứ tự xếp của từng khối trong `boxes` (0 = khối vào thùng đầu tiên), cho hình "dựng dần": từ vách trước ra cửa sau (x), rồi từ sàn lên
+ * (z), rồi từ vách trái sang phải (y) — đúng hướng xe được xếp, và đúng thứ tự vẽ xa trước gần sau của phép chiếu. So theo cm để sai số
+ * phẩy động không đảo hai khối cùng hàng. Thuần.
+ */
+export function loadingRanks(boxes: readonly IsoBox[]): number[] {
+  const cm = (value: number) => Math.round(value * CM_PER_M)
+  const order = boxes
+    .map((box, index) => ({ index, x: cm(box.x), z: cm(box.z), y: cm(box.y) }))
+    .sort((a, b) => a.x - b.x || a.z - b.z || a.y - b.y || a.index - b.index)
+  const ranks = new Array<number>(boxes.length)
+  order.forEach((box, rank) => {
+    ranks[box.index] = rank
+  })
+  return ranks
+}

@@ -1,14 +1,16 @@
 import { api, createApiClient, isApiError, isTransientApiError, type ApiClient } from '@/lib/api-client'
 import { backendConfig, usesBackend } from '@/lib/backend-config'
 import type { Locale } from '@/lib/i18n'
-import type {
-  AssistantMessageRequestDto,
-  AssistantPublicMessageRequestDto,
-  AssistantReplyDto,
-  AssistantRouteEventDto,
+import {
+  ASSISTANT_SUPPORTS,
+  type AssistantMessageRequestDto,
+  type AssistantPublicMessageRequestDto,
+  type AssistantReplyDto,
+  type AssistantRouteEventDto,
 } from './assistant-dto'
 import type { TopicId } from './assistant-kb'
 import { matchTopic } from './assistant-match'
+import { proposalOf, type AssistantProposal } from './assistant-proposal'
 import { routeQuestion, type SmallTalkKind } from './assistant-route'
 import type { ViewerContext } from './viewer-bridge'
 
@@ -25,7 +27,8 @@ import type { ViewerContext } from './viewer-bridge'
  * duyệt (`assistant-match.ts`). Lớp này trả câu ngay; nhịp "đang trả lời" (2–6 giây từ lúc gửi) nằm ở `useAskAssistantMutation`. Nối máy chủ, trang
  * công khai: câu gợi ý (kèm `topicId`) và câu gõ mà bộ định tuyến chọn mức soạn sẵn trả câu soạn sẵn (khách bấm "Hỏi Lumo chi tiết" thì
  * cùng câu đó đi tới mô hình, `escalate`), câu còn lại đi tới mô hình; trong ứng dụng câu gõ luôn đi tới mô hình. Máy chủ bận, hết ngân
- * sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn kèm `degraded` để màn nói rõ; lỗi khác ném ra như mọi lượt gọi.
+ * sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn của chủ đề như một câu trả lời thường, không kèm dòng nào nói về lỗi của
+ * máy chủ (chủ dự án chốt 28/11: không nói với khách là trợ lý không gọi được mô hình); lỗi khác ném ra như mọi lượt gọi.
  */
 /** Một lượt trả lời có thể gọi công cụ vài vòng: chờ lâu hơn giới hạn mặc định của client. */
 export const ASSISTANT_TIMEOUT_MS = 45_000
@@ -48,6 +51,7 @@ export type AssistantAskContext = {
   readonly conversationId: string | null
   /** Mã khách của phiên trình duyệt — bắt buộc ở trang công khai khi nối máy chủ. */
   readonly guestKey: string | null
+  /** Màn đang mở trong ứng dụng; `path` chỉ có đường dẫn, không có query. */
   readonly page?: { readonly path: string; readonly title: string }
   /** Planner bản máy chủ đang mở (`viewer-bridge.ts`); vắng khi không có. */
   readonly viewer?: ViewerContext
@@ -68,21 +72,25 @@ export type AssistantHandoff = { readonly offered: boolean; readonly ticketCode:
 
 export type AssistantReply =
   /** `escalatable`: câu soạn sẵn thay cho mô hình đang dùng được — màn mời "Hỏi Lumo chi tiết". */
-  | { readonly kind: 'topic'; readonly topicId: TopicId; readonly degraded: boolean; readonly escalatable: boolean }
+  | { readonly kind: 'topic'; readonly topicId: TopicId; readonly escalatable: boolean }
   | { readonly kind: 'smallTalk'; readonly smallTalk: SmallTalkKind }
-  | { readonly kind: 'fallback'; readonly degraded: boolean }
+  | { readonly kind: 'fallback' }
   | {
       readonly kind: 'text'
       readonly conversationId: string
       readonly text: string
       readonly uiActions: readonly UiAction[]
       readonly links: readonly AssistantLink[]
+      /** Màn người dùng vừa bảo Lumo mở (`pageToOpen` quyết định có mở thật không); `null` là không có lệnh mở. */
+      readonly navigate: AssistantLink | null
+      /** Thẻ đề xuất của máy chủ (chỉ trong ứng dụng); `null` là không có thẻ, hay thẻ app không hiểu — câu trả lời chỉ là chữ. */
+      readonly proposal: AssistantProposal | null
       readonly handoff: AssistantHandoff
     }
 
-function prepared(input: AssistantQuestion, degraded: boolean): AssistantReply {
+function prepared(input: AssistantQuestion): AssistantReply {
   const topicId = input.topicId ?? matchTopic(input.question)
-  return topicId === null ? { kind: 'fallback', degraded } : { kind: 'topic', topicId, degraded, escalatable: false }
+  return topicId === null ? { kind: 'fallback' } : { kind: 'topic', topicId, escalatable: false }
 }
 
 /** Trường `null` của máy chủ thành trường vắng. */
@@ -90,13 +98,27 @@ function uiActionOf(dto: NonNullable<AssistantReplyDto['uiActions']>[number]): U
   return Object.fromEntries(Object.entries(dto).filter(([, value]) => value !== null && value !== undefined)) as UiAction
 }
 
-function replyOf(dto: AssistantReplyDto): AssistantReply {
+/**
+ * Liên kết dưới câu trả lời, có màn Lumo được bảo mở (`navigate`) đứng đầu nếu máy chủ chưa đưa nó vào (so theo đường dẫn). Máy chủ có thể
+ * đã đưa đủ ba liên kết khác mà vẫn có `navigate`; màn tự mở bị chốt chặn (đang Chỉnh sửa, hộp thoại che, rời ứng dụng…) thì liên kết là lối
+ * mở duy nhất. Trần ba liên kết do `openableLinks` giữ lúc vẽ, nên liên kết thừa ở cuối rơi ra, không phải liên kết của màn được bảo mở.
+ */
+function linksOf(dto: AssistantReplyDto, navigate: AssistantLink | null): AssistantLink[] {
+  const links = (dto.links ?? []).map(({ label, to }) => ({ label, to }))
+  return navigate === null || links.some(({ to }) => to === navigate.to) ? links : [navigate, ...links]
+}
+
+/** Thẻ đề xuất chỉ có trong ứng dụng: khách ở trang công khai không có chuyến nào để đưa yêu cầu vào, nên `proposal` bị bỏ ở đó. */
+function replyOf(dto: AssistantReplyDto, surface: AssistantSurface): AssistantReply {
+  const navigate = dto.navigate ? { label: dto.navigate.label, to: dto.navigate.to } : null
   return {
     kind: 'text',
     conversationId: dto.conversationId,
     text: dto.reply,
     uiActions: (dto.uiActions ?? []).map(uiActionOf),
-    links: (dto.links ?? []).map(({ label, to }) => ({ label, to })),
+    links: linksOf(dto, navigate),
+    navigate,
+    proposal: surface === 'app' ? proposalOf(dto.proposal) : null,
     handoff: { offered: dto.handoff?.offered === true, ticketCode: dto.handoff?.ticketCode ?? null },
   }
 }
@@ -105,8 +127,8 @@ async function post(question: string, context: AssistantAskContext, conversation
   const continued = conversationId === null ? {} : { conversationId }
   if (context.surface === 'public') {
     if (context.guestKey === null) throw new Error('Trang công khai gọi trợ lý mà thiếu mã khách')
-    const body: AssistantPublicMessageRequestDto = { ...continued, message: question, locale: context.locale, guestKey: context.guestKey }
-    return replyOf(await api().post<AssistantReplyDto>('/api/assistant/public/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }))
+    const body: AssistantPublicMessageRequestDto = { ...continued, message: question, locale: context.locale, guestKey: context.guestKey, supports: ASSISTANT_SUPPORTS }
+    return replyOf(await api().post<AssistantReplyDto>('/api/assistant/public/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }), 'public')
   }
   const body: AssistantMessageRequestDto = {
     ...continued,
@@ -114,8 +136,9 @@ async function post(question: string, context: AssistantAskContext, conversation
     locale: context.locale,
     ...(context.page ? { page: context.page } : {}),
     ...(context.viewer ? { viewer: context.viewer } : {}),
+    supports: ASSISTANT_SUPPORTS,
   }
-  return replyOf(await api().post<AssistantReplyDto>('/api/assistant/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }))
+  return replyOf(await api().post<AssistantReplyDto>('/api/assistant/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }), 'app')
 }
 
 /** Máy chủ không còn nhận hội thoại cũ (tài khoản khác, hội thoại đã xoá): mở hội thoại mới một lần. */
@@ -148,7 +171,7 @@ async function askModel(input: AssistantQuestion, context: AssistantAskContext):
   try {
     return await askServer(input.question, context)
   } catch (error) {
-    if (isApiError(error) && (error.code.startsWith('ASSISTANT_') || isTransientApiError(error))) return prepared(input, true)
+    if (isApiError(error) && (error.code.startsWith('ASSISTANT_') || isTransientApiError(error))) return prepared(input)
     throw error
   }
 }
@@ -169,10 +192,10 @@ export async function askAssistant(input: AssistantQuestion, context: AssistantA
   const topicId = input.topicId ?? (decision?.route === 'PREPARED' ? decision.topicId : undefined)
   if (guest && topicId !== undefined) {
     recordRoute('PREPARED', topicId, context.locale)
-    return { kind: 'topic', topicId, degraded: false, escalatable: true }
+    return { kind: 'topic', topicId, escalatable: true }
   }
   if (!ON_BACKEND || input.topicId !== undefined) {
-    return prepared(input, false)
+    return prepared(input)
   }
   return askModel(input, context)
 }
