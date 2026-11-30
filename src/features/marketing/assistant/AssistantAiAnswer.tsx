@@ -29,6 +29,14 @@ function Block({ block }: { block: AnswerBlock }) {
 }
 
 /**
+ * Chữ của một câu trả lời của mô hình, vẽ bằng phần tử thường (`answerBlocks`: đoạn, gạch đầu dòng, bước — không bao giờ HTML của mô hình). Dùng chung cho câu
+ * trả lời mới (`AiAnswer`) và chữ nạp lại sau khi tải trang (`restored` ở `AssistantLog`), nên hai nơi vẽ giống hệt nhau.
+ */
+export function AnswerText({ text }: { text: string }) {
+  return <>{answerBlocks(text).map((block, index) => <Block key={index} block={block} />)}</>
+}
+
+/**
  * Liên kết máy chủ gợi ý dưới một câu trả lời (của mô hình hay bản tin): chỉ giữ đường dẫn trong app mà người xem mở được (bảng route thật
  * và quyền của vai trò — `openableLinks`, `canOpenRoute`); không còn liên kết nào thì không vẽ gì. Liên kết tới đúng màn đang mở (`to` bằng
  * đường dẫn cộng query bây giờ) không phải liên kết — bấm vào cũng không đi đâu — mà là dòng chữ "Bạn đang ở màn …" mang `aria-current="page"`.
@@ -85,7 +93,7 @@ export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate, onLeave, o
 
   return (
     <div className="flex flex-col gap-2">
-      {answerBlocks(entry.text).map((block, index) => <Block key={index} block={block} />)}
+      <AnswerText text={entry.text} />
       {ticketCode !== null ? <p className="m-0 font-medium">{t('assistant.ai.ticket', { code: ticketCode })}</p> : null}
       {entry.proposal === null ? null : (
         <ProposalCard entryId={entry.id} proposal={entry.proposal} run={entry.run} preparedAt={entry.preparedAt} onNavigate={onNavigate} onLeave={onLeave} onAct={onProposalAct} />

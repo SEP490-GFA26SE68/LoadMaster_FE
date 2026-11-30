@@ -286,7 +286,12 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   dòng dưới ô gõ nói vậy, kèm "có thể nhầm" (`panel.disclaimerAi`, trong ứng dụng `disclaimerAiApp`). Câu cần mô hình đi tới mô hình qua
   `askAssistant` (`assistant-api.ts`, giới hạn 45 giây): khách `POST /api/assistant/public/messages` kèm `guestKey` — mã ngẫu nhiên 32 ký tự giữ
   ở `sessionStorage` `loadmaster.tro-ly-lumo` —, người đã đăng nhập `POST /api/assistant/messages` kèm đường dẫn và tiêu đề của màn đang mở; cả hai yêu cầu kèm `supports: ['open_page', 'proposal']` (một hằng `ASSISTANT_SUPPORTS` ở `assistant-dto.ts`: bản web này mở được màn Lumo bảo mở và vẽ được thẻ đề xuất — máy chủ chỉ đưa công cụ `open_page` và công cụ soạn thẻ cho mô hình khi yêu cầu nói vậy, nên Mobile và bản web cũ không nhận `navigate` hay `proposal`; máy chủ cũ bỏ qua trường lạ);
-  lượt sau gửi `conversationId` máy chủ trả về, "Bắt đầu lại" mở hội thoại mới. **Ba mức trả lời** — bộ định tuyến thuần `routeQuestion` (`assistant-route.ts`,
+  lượt sau gửi `conversationId` máy chủ trả về, "Bắt đầu lại" mở hội thoại mới. **Trong ứng dụng, cuộc trò chuyện sống qua tải lại trang**: mã hội thoại của bề mặt `app` lưu ở
+  `sessionStorage` `loadmaster.lumo.hoi-thoai` (`{ person, id }` — `person` là `signedInKey`, khoá của `AssistantSignedIn` và chủ cuộc trò chuyện), chỉ đúng người đó đọc lại; khung chat dựng
+  lên (`useRestoredConversation`, một lần mỗi lần tải trang) gọi `GET /api/assistant/conversations/{mã}` và đặt chữ cũ **lên đầu** cuộc trò chuyện dưới một dòng nhỏ "Cuộc trò chuyện trước"
+  (`assistant.panel.previous`): **chỉ chữ** — vẽ bằng cùng `AnswerText` với câu trả lời thường, không liên kết, thẻ, lệnh mở màn hay đánh giá. Chữ về muộn (người dùng đã gõ trước) đứng trên các dòng đã
+  có, không đè và không đảo chỗ dòng mới; bị bỏ nếu "Bắt đầu lại" hay đổi người xảy trước. 404 → cuộc mới, không báo lỗi; lỗi khác (mất mạng, 5xx) → chưa có chữ cũ nhưng vẫn nói tiếp bằng mã đó. Khoá mất khi "Bắt đầu lại",
+  đăng xuất, đổi người, đi sang trang công khai (bề mặt khác). Trang công khai không đổi: mã hội thoại chỉ trong bộ nhớ, mã khách `guestKey` ở `sessionStorage`. **Ba mức trả lời** — bộ định tuyến thuần `routeQuestion` (`assistant-route.ts`,
   trả `{ route, topicId?, reason }`, `reason` là mã): `SMALL_TALK` (chào, cảm ơn, tạm biệt, "ok" → câu ngắn của nhánh `assistant.smallTalk`
   kèm câu hỏi gợi ý ở trang công khai; không gọi mô hình ở mọi bề mặt, kể cả khi đang nói tiếp với mô hình và ở kho mẫu) · `PREPARED` (câu
   soạn sẵn của một chủ đề) · `MODEL`. **Chất lượng trước**: thà gọi mô hình còn hơn trả câu soạn sẵn qua loa hay sai chủ đề — `PREPARED` chỉ
@@ -344,16 +349,20 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   hay hết giờ chờ** (`NETWORK_ERROR`, `TIMEOUT`; `stopsRun`): các dòng sau cũng sẽ hỏng nên không gửi, chúng là "chưa gửi" và không tự gửi lại khi có mạng; lý do là câu của app (`dataErrorMessage`; riêng `INVALID_DELIVERY_REQUIREMENT_TRANSITION` — yêu cầu không còn chờ xếp chuyến — thẻ nói câu riêng `notWaiting`: "Yêu cầu này không còn chờ xếp chuyến, có thể đã được đưa vào một chuyến (kể cả chuyến này).", vì máy chủ trả mã đó cả khi yêu cầu đã nằm trong chính chuyến này; câu chung ở `apiErrors` không đổi), không
   bao giờ chữ thô của máy chủ; tên một dòng ở chỗ báo lỗi / "chưa gửi" là khách kèm điểm đến khi có (`lineName`: "An Phát (Bình Dương)"), để hai yêu cầu của một khách
   phân biệt được. **Việc chạy dừng hẳn** (các dòng còn lại không bao giờ được gửi, đăng nhập lại cũng không chạy tiếp) khi: một yêu cầu báo mất mạng hay hết giờ chờ; "Bắt đầu lại"; đăng xuất; người khác
-  đăng nhập; đi sang trang công khai có nút trợ lý (bề mặt khác nên `assistantSession.bind` đóng cuộc trò chuyện); tải lại trang (cuộc trò chuyện chỉ nằm trong bộ nhớ: yêu cầu đã
+  đăng nhập; đi sang trang công khai có nút trợ lý (bề mặt khác nên `assistantSession.bind` đóng cuộc trò chuyện); tải lại trang (thẻ và việc chạy chỉ nằm trong bộ nhớ: chữ cũ của cuộc trò chuyện được nạp lại nhưng không kèm thẻ; yêu cầu đã
   vào chuyến vẫn ở đó, các dòng chưa gửi không ai gửi nữa). Dòng nào chưa tới lượt thì thẻ ghi "chưa gửi" (không có nút chạy tiếp) — **chỉ khi chính người đó còn,
-  hay đã đăng nhập lại, trong cuộc trò chuyện**; "Bắt đầu lại", người khác, trang công khai và tải lại thì thẻ mất cùng cuộc trò chuyện, không còn gì để ghi. Người đăng nhập do
+  hay đã đăng nhập lại, trong cuộc trò chuyện**; "Bắt đầu lại", người khác, trang công khai và tải lại thì thẻ mất — cùng cuộc trò chuyện, trừ tải lại: chữ cũ về, không kèm thẻ —, không còn gì để ghi. Người đăng nhập do
   `AssistantSignedIn` báo, một thành phần đặt một lần trong `Providers`, không do các nút mở trợ lý (khung ứng dụng và màn toàn màn hình mỗi nơi một nút, có lúc không nút nào đang dựng). Mọi dòng đã vào thì app mở
   màn chuyến qua `useOpenAssistantPage` — cùng các chốt như Lumo tự mở màn (chỗ chung của hai việc; `askedAt` là màn lúc bấm). Có dòng lỗi hay chưa gửi, hoặc
   một chốt không qua, thì không tự đi đâu và thẻ có nút "Mở chuyến" (liên kết qua cùng bước kiểm vai trò và route; vùng bọc `aria-live="off"` như nhóm liên kết của câu cũ,
   vì vùng `log` đã đọc dòng kết quả). **Đang ở màn chuyến rồi thì không có nút và Lumo không tự đi**: `/chuyen/{mã số}` hay `/chuyen/{mã chuyến}` (bỏ `/` cuối và query;
-  `proposalOnTripScreen`, nhận mã chuyến đã giải mã; mã chuyến không phân biệt hoa thường như màn chuyến đọc nó — `/chuyen/trip-2026-1101` cũng là chuyến `TRIP-2026-1101`) là cùng một màn chuyến, nên `useOpenAssistantPage` nhận thêm `isThere`; màn con như `/chuyen/14/toi-uu` là màn khác, vẫn có nút. Code:
-  `assistant-proposal.ts` (kiểu và `proposalOf`, `resultsOf`, `stopsRun`, `notWaiting` — thuần), `useConfirmProposal.ts` (vòng gửi), `AssistantProposalCard.tsx` (thẻ),
-  `useOpenAssistantPage.ts` (mở màn), `AssistantSignedIn.tsx`. Lớp mạng
+  `proposalOnTripScreen`, nhận mã chuyến đã giải mã; mã chuyến không phân biệt hoa thường như màn chuyến đọc nó — `/chuyen/trip-2026-1101` cũng là chuyến `TRIP-2026-1101`) là cùng một màn chuyến, nên `useOpenAssistantPage` nhận thêm `isThere`; màn con như `/chuyen/14/toi-uu` là màn khác, vẫn có nút. **Báo kết cục về máy chủ** (`reportOutcome` ở `assistant-api.ts`, `POST /api/assistant/conversations/{hội thoại}/cards/{thẻ}/outcome`; thẻ có mã
+  `proposal.id` — máy chủ cũ không gửi thì `null`: thẻ vẫn chạy và bỏ qua được, chỉ không báo gì): khi mọi yêu cầu xong (`outcomeOf`: `DONE` / `PARTIAL` / `FAILED`, `okCount` tối đa 50, tối đa 10 dòng lỗi
+  `{ itemIndex, code }` — `itemIndex` là vị trí của dòng trong `proposal.items`, `code` là `ApiError.code` khớp `^[A-Z0-9_]{1,64}$`, còn lại `OTHER`; dòng chưa gửi không tính; kể cả khi việc chạy dừng vì mất mạng) và
+  khi bấm Bỏ qua (`DISMISSED`), tới hội thoại của app lúc bấm; việc chạy bị dừng vì đăng xuất, đổi người hay "Bắt đầu lại" thì **không báo**. **Gửi rồi quên**: sau khi thẻ đã báo xong, màn không chờ và không bao giờ hiện lỗi
+  của nó; mất mạng thì thử lại một lần sau 1,5 giây; hàm trả `Promise<boolean>` (`true`: máy chủ nhận) cho nơi cần chờ. Code:
+  `assistant-proposal.ts` (kiểu và `proposalOf`, `resultsOf`, `outcomeOf`, `stopsRun`, `notWaiting` — thuần), `useConfirmProposal.ts` (vòng gửi), `AssistantProposalCard.tsx` (thẻ),
+  `useOpenAssistantPage.ts` (mở màn), `useRestoredConversation.ts` (nạp lại chữ cũ sau khi tải trang), `AssistantSignedIn.tsx`. Lớp mạng
   → `useAskAssistantMutation`. **Trong ứng dụng** (`AppAssistant`): nút "Trợ lý AI" 36 px trên **thanh điều hướng**, ngay sau Tìm
   nhanh (ảnh Lumo `wink` trong vòng gradient, tên ở `aria-label` / `title`) — không nổi đè lên bảng như nút góc dưới phải —, **chỉ khi nhóm
   `assistant` nối máy chủ**, người dùng không bị gắn cờ và công ty còn gói hiệu lực (vai trò nền tảng không bị khoá; `appAssistantShown`, thanh
@@ -415,7 +424,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   trình duyệt, 15 mức từ 50 tới 10.000, đứng sẵn ở 300); thẻ gói rẻ nhất đủ dùng có viền `--primary` kèm nhãn chữ "Rẻ nhất đủ dùng".
   "Hỏi đội LoadMaster" mở form liên hệ (Hỏi thông tin) và điền sẵn câu hỏi qua `state` của điều hướng (không lên URL;
   `ContactSection` đọc một lần mỗi lần điều hướng) — không hứa thời gian trả lời. Cuộc trò chuyện chỉ trong bộ nhớ
-  (`assistant-session.ts`): giữ qua hai trang, tải lại là mất; không `localStorage` (nối máy chủ thì máy chủ lưu hội thoại — Chính sách bảo
+  (`assistant-session.ts`): giữ qua hai trang, tải lại là mất (riêng bề mặt `app` giữ mã hội thoại ở `sessionStorage` để nạp lại chữ cũ — xem "Trong ứng dụng, cuộc trò chuyện sống qua tải lại trang"); không `localStorage` (nối máy chủ thì máy chủ lưu hội thoại — Chính sách bảo
   mật nói vậy và nêu nhà cung cấp mô hình AI của trợ lý là bên nhận dữ liệu, không nêu tên). Thêm điều sản phẩm làm được thì thêm chủ đề, chỉ nói
   điều đang đúng; điều theo nguồn dữ liệu đi qua `AssistantContext` (luật nghỉ bắt buộc chỉ khi giờ đến là của mock).
 - **Số trên trang giới thiệu** đều có nguồn, mỗi số kèm câu nguồn: số dưới bộ chọn của khung 3D, bảng ba phương án và số của điểm 1 ở "Một

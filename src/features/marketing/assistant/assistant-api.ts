@@ -3,10 +3,12 @@ import { backendConfig, usesBackend } from '@/lib/backend-config'
 import type { Locale } from '@/lib/i18n'
 import {
   ASSISTANT_SUPPORTS,
+  type AssistantConversationDto,
   type AssistantMessageRequestDto,
   type AssistantPublicMessageRequestDto,
   type AssistantReplyDto,
   type AssistantRouteEventDto,
+  type CardOutcomeDto,
 } from './assistant-dto'
 import type { TopicId } from './assistant-kb'
 import { matchTopic } from './assistant-match'
@@ -17,10 +19,12 @@ import type { ViewerContext } from './viewer-bridge'
 /**
  * Lớp mạng của trợ lý "Hỏi Lumo" — nơi duy nhất biết câu trả lời đến từ đâu.
  *
- * | Hàm            | Endpoint                                                                    |
- * |----------------|-----------------------------------------------------------------------------|
- * | `askAssistant` | `POST /api/assistant/public/messages` · `POST /api/assistant/messages`      |
- * | `recordRoute`  | `POST /api/assistant/public/route-events`                                   |
+ * | Hàm                  | Endpoint                                                                         |
+ * |----------------------|----------------------------------------------------------------------------------|
+ * | `askAssistant`       | `POST /api/assistant/public/messages` · `POST /api/assistant/messages`           |
+ * | `recordRoute`        | `POST /api/assistant/public/route-events`                                        |
+ * | `reportOutcome`      | `POST /api/assistant/conversations/{hội thoại}/cards/{thẻ}/outcome`              |
+ * | `loadConversation`   | `GET /api/assistant/conversations/{hội thoại}`                                   |
  *
  * Câu xã giao (chào, cảm ơn, tạm biệt, "ok" — `routeQuestion` của `assistant-route.ts`) luôn trả câu ngắn của từ điển, ở mọi bề mặt, kể
  * cả khi đang nói tiếp với mô hình. Nhóm `assistant` chưa nối máy chủ (kho mẫu): câu còn lại khớp với bộ câu trả lời soạn sẵn ở trình
@@ -144,14 +148,72 @@ async function post(question: string, context: AssistantAskContext, conversation
   return replyOf(await api().post<AssistantReplyDto>('/api/assistant/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }), 'app')
 }
 
+/** Máy chủ không biết hội thoại (tài khoản khác, hội thoại đã xoá, mã lạ): 404 — như không có, không lộ gì. */
+const isUnknownConversation = (error: unknown): boolean => isApiError(error) && (error.code === 'RESOURCE_NOT_FOUND' || error.code === 'NOT_FOUND')
+
 /** Máy chủ không còn nhận hội thoại cũ (tài khoản khác, hội thoại đã xoá): mở hội thoại mới một lần. */
 async function askServer(question: string, context: AssistantAskContext): Promise<AssistantReply> {
   try {
     return await post(question, context, context.conversationId)
   } catch (error) {
-    const unknownConversation = isApiError(error) && (error.code === 'RESOURCE_NOT_FOUND' || error.code === 'NOT_FOUND')
-    if (context.conversationId === null || !unknownConversation) throw error
+    if (context.conversationId === null || !isUnknownConversation(error)) throw error
     return post(question, context, null)
+  }
+}
+
+/** Chờ trước lần thử lại duy nhất của `reportOutcome` khi mất mạng: mạng chập chờn thường chưa về ngay. */
+export const OUTCOME_RETRY_MS = 1500
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Báo kết cục của một thẻ đề xuất về máy chủ, để Lumo biết thẻ vừa soạn đã ra sao ở lượt sau. **Màn gửi rồi quên**: không chờ, không bao giờ hiện lỗi của nó
+ * (thẻ đã chạy xong rồi, người dùng không làm gì được với lời báo hỏng). Trả `true` khi máy chủ nhận; `false` khi không — hội thoại hay thẻ không phải của người
+ * gửi (404), thẻ máy chủ không còn nhớ, lỗi 5xx, hay mất mạng cả hai lần. Mất mạng (`NETWORK_ERROR`) thì thử lại **một** lần sau `OUTCOME_RETRY_MS`; lỗi khác không
+ * thử lại. Không bao giờ ném. Bước sau của chuỗi (Lumo nói tiếp) chờ giá trị này; màn thì không.
+ */
+// POST /api/assistant/conversations/{hội thoại}/cards/{thẻ}/outcome
+export async function reportOutcome(conversationId: string, cardId: string, outcome: CardOutcomeDto): Promise<boolean> {
+  if (!ON_BACKEND) return false
+  const path = `/api/assistant/conversations/${encodeURIComponent(conversationId)}/cards/${encodeURIComponent(cardId)}/outcome`
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await api().post<unknown>(path, { body: outcome })
+      return true
+    } catch (error) {
+      if (attempt >= 2 || !(isApiError(error) && error.code === 'NETWORK_ERROR')) return false
+    }
+    await wait(OUTCOME_RETRY_MS)
+  }
+}
+
+/** Một dòng chữ của cuộc trò chuyện đã có ở máy chủ: người hỏi (`user`) hay Lumo (`assistant`). */
+export type ConversationLine = { readonly role: 'user' | 'assistant'; readonly text: string }
+
+/**
+ * Lịch sử chữ của một hội thoại: `messages` đã có; `gone` máy chủ không biết hội thoại này (404) — màn bắt đầu cuộc mới, không báo lỗi; `failed` chưa đọc được
+ * (mất mạng, lỗi máy chủ) — cuộc trò chuyện vẫn nói tiếp được, chỉ chưa có chữ cũ.
+ */
+export type ConversationHistory =
+  | { readonly kind: 'messages'; readonly messages: readonly ConversationLine[] }
+  | { readonly kind: 'gone' }
+  | { readonly kind: 'failed' }
+
+/** Chỉ chữ của người hỏi và của Lumo; vai khác, dòng trống hay không phải chữ thì bỏ. */
+function linesOf(dto: AssistantConversationDto | null): ConversationLine[] {
+  return (dto?.messages ?? []).flatMap(({ role, content }) =>
+    (role === 'user' || role === 'assistant') && typeof content === 'string' && content.trim() !== '' ? [{ role, text: content }] : [],
+  )
+}
+
+/** Không bao giờ ném: người dùng mở lại khung chat sau khi tải trang, lỗi ở đây không được làm hỏng nó. */
+// GET /api/assistant/conversations/{hội thoại}
+export async function loadConversation(conversationId: string): Promise<ConversationHistory> {
+  try {
+    const dto = await api().get<AssistantConversationDto | null>(`/api/assistant/conversations/${encodeURIComponent(conversationId)}`)
+    return { kind: 'messages', messages: linesOf(dto) }
+  } catch (error) {
+    return isUnknownConversation(error) ? { kind: 'gone' } : { kind: 'failed' }
   }
 }
 

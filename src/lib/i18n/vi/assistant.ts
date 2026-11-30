@@ -50,6 +50,8 @@ export const assistant = {
     starters: 'Câu hỏi gợi ý',
     followUps: 'Hỏi tiếp',
     typing: '{name} đang trả lời…',
+    /** Dòng nhỏ trên chữ nạp lại sau khi tải trang (trong ứng dụng). */
+    previous: 'Cuộc trò chuyện trước',
     you: 'Bạn hỏi',
     says: '{name} trả lời',
     error: 'Chưa trả lời được câu này. Bạn thử gửi lại nhé.',

@@ -6,7 +6,7 @@ import { FALLBACK_TOPICS, STARTER_TOPICS, topicOf, type AssistantContext, type T
 import type { AssistantEntry } from './assistant-session'
 import { useAssistantSurface } from './assistant-surface'
 import { AdvisorAsk, AdvisorResult } from './AssistantAdvisor'
-import { AiAnswer } from './AssistantAiAnswer'
+import { AiAnswer, AnswerText } from './AssistantAiAnswer'
 import { TopicAnswer } from './AssistantAnswer'
 import { AssistantAvatar } from './AssistantAvatar'
 import { BriefingAnswer } from './AssistantBriefing'
@@ -192,6 +192,15 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
             </LumoBubble>
             {isLast && !pending && guest ? <div className="pl-9"><HandoffButton onHandoff={onHandoff} /></div> : null}
           </div>
+        )
+      case 'previous':
+        return <p key={entry.id} className="m-0 text-center text-fine text-ink-3 pointer-coarse:text-body-lg in-[.assistant-touch]:text-body-lg">{t('assistant.panel.previous')}</p>
+      case 'restored':
+        // Chữ nạp lại từ máy chủ: cùng bong bóng và cùng thành phần chữ với câu thường, không liên kết, thẻ, lệnh mở màn hay nút nào
+        return entry.role === 'user' ? (
+          <UserBubble key={entry.id} who={t('assistant.panel.you')} text={entry.text} />
+        ) : (
+          <LumoBubble key={entry.id} who={says}><AnswerText text={entry.text} /></LumoBubble>
         )
       case 'briefing':
         return <LumoBubble key={entry.id} who={says}><BriefingAnswer entry={entry} isLast={isLast} onNavigate={navigated} /></LumoBubble>

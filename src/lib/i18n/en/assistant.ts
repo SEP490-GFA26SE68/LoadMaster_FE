@@ -39,6 +39,7 @@ export const assistant = {
     starters: 'Suggested questions',
     followUps: 'Ask next',
     typing: '{name} is answering…',
+    previous: 'Previous conversation',
     you: 'You asked',
     says: '{name} answered',
     error: 'Could not answer that one. Please try sending it again.',

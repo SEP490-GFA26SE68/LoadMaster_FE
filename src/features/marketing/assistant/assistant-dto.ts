@@ -67,6 +67,8 @@ export type ProposalItemDto = {
  * `tripName`: tên chuyến — máy chủ mới gửi, máy chủ cũ không có khoá này; thiếu hay `null` thì thẻ không nói tên.
  */
 export type ActionProposalDto = {
+  /** Mã thẻ — máy chủ mới gửi (để báo kết cục về `…/cards/{mã}/outcome`); máy chủ cũ không có khoá này, thiếu thì thẻ không báo gì. */
+  readonly id?: string | null
   readonly type: string
   readonly tripId: number
   readonly tripCode: string
@@ -77,6 +79,8 @@ export type ActionProposalDto = {
 
 export type AssistantReplyDto = {
   readonly conversationId: string
+  /** Mã của chính câu trả lời này — máy chủ mới gửi, máy chủ cũ không có; vắng hay `null` là không có mã. */
+  readonly replyId?: string | null
   readonly reply: string
   readonly uiActions?: readonly UiActionDto[] | null
   readonly links?: readonly AssistantLinkDto[] | null
@@ -85,6 +89,26 @@ export type AssistantReplyDto = {
   /** Thẻ đề xuất kèm câu trả lời (chỉ trong ứng dụng, khi yêu cầu có `supports: ['proposal']`); vắng hay `null` là không có thẻ. */
   readonly proposal?: ActionProposalDto | null
   readonly handoff?: HandoffDto | null
+}
+
+/**
+ * Kết cục của một thẻ đề xuất, gửi tới `POST /api/assistant/conversations/{hội thoại}/cards/{thẻ}/outcome` (200 không có dữ liệu; 404 khi hội
+ * thoại không phải của người gửi hay thẻ không có). Chỉ enum, số và mã `^[A-Z0-9_]{1,64}$` — máy chủ tự dựng chữ cho mô hình, từ trình duyệt không
+ * nhận chữ tự do. `itemIndex`: vị trí của dòng trong `proposal.items` (0–9, tối đa 10 dòng lỗi); `okCount` 0–50.
+ */
+export type CardOutcomeDto = {
+  readonly status: 'DONE' | 'PARTIAL' | 'FAILED' | 'DISMISSED'
+  readonly okCount: number
+  readonly failures: readonly { readonly itemIndex: number; readonly code: string }[]
+}
+
+/**
+ * `GET /api/assistant/conversations/{mã}` (chỉ chủ hội thoại; người khác hay mã không có thì 404): chữ của hội thoại theo thứ tự gửi, không có thẻ,
+ * liên kết hay lệnh mở màn. `role`: `user` hoặc `assistant`.
+ */
+export type AssistantConversationDto = {
+  readonly conversationId: string
+  readonly messages?: readonly { readonly role: string; readonly content: string; readonly createdAt?: string | null }[] | null
 }
 
 /**
