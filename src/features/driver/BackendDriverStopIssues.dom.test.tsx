@@ -95,7 +95,7 @@ test('máy chủ chưa có phương án hay giờ của điểm: không có "Xem
   expect(screen.queryByText('Đến kịp hạn')).toBeNull()
 })
 
-test('khách từ chối: ghi sự cố lên máy chủ theo mã kiện; kiện ở lại xe, toast nói mã in trên nhãn', async () => {
+test('báo sự cố: ghi sự cố lên máy chủ theo mã kiện; kiện vẫn phải dỡ, toast nói mã in trên nhãn', async () => {
   const { toast } = await import('sonner')
   routes['POST /api/driver/packages/11/issues'] = () => {
     issues.set(11, { kind: 'REFUSED', note: 'Khách đổi đơn' })
@@ -113,10 +113,11 @@ test('khách từ chối: ghi sự cố lên máy chủ theo mã kiện; kiện 
 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(posts).toStrictEqual([['/api/driver/packages/11/issues', { kind: 'REFUSED', note: 'Khách đổi đơn' }]])
-  expect(toast.warning).toHaveBeenCalledWith('Khách từ chối LB-PK-0007', { description: 'Kiện ở lại xe và thành Hoàn trả khi hoàn tất điểm giao.' })
-  await waitFor(() => expect(row(container, 11)).toHaveAttribute('data-state', 'returned'))
+  expect(toast.warning).toHaveBeenCalledWith('Đã ghi sự cố cho LB-PK-0007', { description: 'Vẫn dỡ và giao cho bên nhận. Bên gửi và bên nhận tự bàn.' })
+  await waitFor(() => expect(row(container, 11)).toHaveAttribute('data-state', 'issue'))
   expect(within(row(container, 11)).getByText('Sự cố: Khách từ chối')).toBeInTheDocument()
   expect(screen.getByText('Cần dỡ 2 kiện · Đã dỡ 0 · Sự cố 1')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toBeDisabled()
 })
 
 test('xác nhận tay: gửi lý do lên máy chủ; kiện ghi đã dỡ chờ duyệt và chặn hoàn tất điểm, lý do ngay trên nút', async () => {

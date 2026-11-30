@@ -17,6 +17,7 @@ import {
   fetchTripRevisions,
   fetchTrips,
   fetchTripsPage,
+  approveBackendRoutePlan,
   optimizeBackendTrip,
   updateTripFrame,
   type BackendTripFrame,
@@ -91,11 +92,20 @@ export function useCreateBackendTripMutation() {
   })
 }
 
-/** Tối ưu tuyến trên máy chủ. */
+/** Tối ưu tuyến trên máy chủ — sinh A · B · C, chưa áp lên chuyến. */
 export function useOptimizeBackendTripMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: () => optimizeBackendTrip(tripId),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
+  })
+}
+
+/** Duyệt một phương án tuyến A · B · C. */
+export function useApproveBackendRoutePlanMutation(tripId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (planId: number) => approveBackendRoutePlan(planId),
     onSuccess: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
   })
 }

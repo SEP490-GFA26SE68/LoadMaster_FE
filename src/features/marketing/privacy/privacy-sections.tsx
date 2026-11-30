@@ -132,6 +132,7 @@ export function usePrivacySections(): LegalSectionSpec[] {
       content: (
         <>
           <LegalText>{t('privacy.device.gps')}</LegalText>
+          {DRIVER_ON_SERVER ? <LegalText>{t('privacy.device.gpsApp')}</LegalText> : null}
           <LegalText>{t('privacy.device.gpsReaders', { roles: roles(LOCATION_READERS) })}</LegalText>
           {DRIVER_ON_SERVER ? null : <LegalText>{t('privacy.device.gpsDemo')}</LegalText>}
           <LegalText>{t('privacy.device.guidance')}</LegalText>

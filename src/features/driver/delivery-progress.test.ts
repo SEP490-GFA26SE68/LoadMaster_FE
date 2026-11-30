@@ -41,7 +41,7 @@ test('before departure: stop 1 in unloading order, packages left at the warehous
   expect([view?.unloadedCount, view?.issueCount, view?.remaining, view?.completedStops.size]).toStrictEqual([0, 0, 2, 0])
 })
 
-test('delivering: the first stop not completed is current; an issue counts as handled, like an unloaded package', () => {
+test('delivering: the first stop not completed is current; an issue is recorded but the package still needs unload', () => {
   const progress = delivery({
     stops: [
       { number: 1, unloadedIds: ['PKG-001-01', 'PKG-001-02', 'PKG-001-03'], arrivedAt: '2026-09-14T01:40:00.000Z', completedAt: '2026-09-14T02:10:00.000Z' },
@@ -52,16 +52,15 @@ test('delivering: the first stop not completed is current; an issue counts as ha
   })
   const view = deliveryView(trip('delivering', progress), stops)
   expect(view?.stop.number).toBe(2)
-  // Sự cố mới nhất của PKG-002-01 là khách từ chối: kiện ở lại xe, thành Hoàn trả khi hoàn tất điểm
+  // Sự cố mới nhất của PKG-002-01 vẫn chỉ là ghi nhận: kiện chưa dỡ thì còn phải dỡ và giao
   expect(view?.items.map((entry) => [entry.item.id, entry.unloaded, entry.issue?.id, entry.returned])).toStrictEqual([
-    ['PKG-002-01', false, 'ISS-003', true],
+    ['PKG-002-01', false, 'ISS-003', false],
     ['PKG-002-02', true, undefined, false],
   ])
   // Giờ đến là của điểm đang giao; điểm chưa bấm "Đã đến" thì chưa có
   expect(view?.arrivedAt).toBe('2026-09-14T02:40:00.000Z')
   expect(deliveryView(trip('delivering', delivery()), stops)?.arrivedAt).toBeUndefined()
-  // PKG-002-01 khách từ chối nên không còn gì để đối chiếu dỡ
-  expect([view?.unloadedCount, view?.issueCount, view?.remaining, view?.verifiable]).toStrictEqual([1, 1, 0, 0])
+  expect([view?.unloadedCount, view?.issueCount, view?.remaining, view?.verifiable]).toStrictEqual([1, 1, 1, 1])
   expect([...(view?.completedStops ?? [])]).toStrictEqual([1])
 })
 
@@ -86,10 +85,10 @@ test('each item carries how it was verified; pending manual confirmations of the
     ['PKG-001-01', true, 'VF-001'], ['PKG-001-02', true, 'VF-002'], ['PKG-001-03', false, 'VF-003'],
   ])
   expect([view?.pendingConfirms, view?.remaining, view?.verifiable]).toStrictEqual([1, 1, 1])
-  // Kiện khách từ chối sau khi đã dỡ (kho bỏ dấu đã dỡ) không còn mang cách đối chiếu cũ
+  // Sự cố không đổi returned: kiện chưa dỡ vẫn phải đối chiếu; kiện đã dỡ giữ cách đối chiếu
   const refused = delivery({ stops: [{ number: 1, unloadedIds: ['PKG-001-02'] }, { number: 2, unloadedIds: [] }, { number: 3, unloadedIds: [] }], issues: [issue(1, 'PKG-001-01', 'refused')] })
   expect(deliveryView({ ...trip('delivering', refused), verifications }, stops)?.items.map((entry) => [entry.returned, entry.verification?.id])).toStrictEqual([
-    [true, undefined], [false, 'VF-002'], [false, 'VF-003'],
+    [false, undefined], [false, 'VF-002'], [false, 'VF-003'],
   ])
 })
 

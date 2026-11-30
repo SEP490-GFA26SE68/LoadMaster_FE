@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { useT } from '@/lib/i18n'
 import { plannerPath } from '@/lib/planner-path'
+import { BackendRouteComparePage } from './BackendRouteComparePage'
 import { BackendRunComparisonPage } from './BackendRunComparisonPage'
 import { CandidateComparison } from './CandidateComparison'
 import { ComparisonMatrix } from './ComparisonMatrix'
@@ -26,6 +27,8 @@ const RUN_PARAM = 'lan-chay'
  * máy chủ (`BackendRunComparisonPage`).
  */
 export function PlanComparisonPage() {
+  const [searchParams] = useSearchParams()
+  if (TRIPS_CAPABILITIES.backend && searchParams.get('tuyen')) return <BackendRouteComparePage />
   return TRIPS_CAPABILITIES.backend ? <BackendRunComparisonPage /> : <StorePlanComparisonPage />
 }
 

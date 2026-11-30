@@ -28,7 +28,7 @@ export const landingRoles = {
     },
     driver: {
       p1: 'Next stop, expected arrival and deadline; one main button per step.',
-      p2: 'Unload each package through a check; refused ones stay on the truck.',
+      p2: 'Unload each package through a check; an issue is only recorded — the package is still handed to the recipient.',
     },
     companyManager: {
       p1: 'Trip figures by period, each number with its source, ready to export.',

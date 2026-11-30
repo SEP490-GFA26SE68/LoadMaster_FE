@@ -37,7 +37,7 @@ export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) 
     if (!view) return false
     try {
       await report.mutateAsync({ stopNumber: view.stop.number, packageInstanceId, kind, note })
-      if (kind === 'refused') toast.warning(t('driver.issue.refusedRecorded', { id: labelOf(view, packageInstanceId) }), { description: t('driver.issue.refusedRecordedDescription') })
+      toast.warning(t('driver.issue.recorded', { id: labelOf(view, packageInstanceId) }), { description: t('driver.issue.recordedDescription') })
       return true
     } catch (error) {
       showError(error)
