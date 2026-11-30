@@ -178,15 +178,19 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * Báo kết cục của một thẻ đề xuất về máy chủ, để Lumo biết thẻ vừa soạn đã ra sao ở lượt sau. **Màn gửi rồi quên**: không chờ, không bao giờ hiện lỗi của nó
  * (thẻ đã chạy xong rồi, người dùng không làm gì được với lời báo hỏng). Trả `true` khi máy chủ nhận; `false` khi không — hội thoại hay thẻ không phải của người
  * gửi (404), thẻ máy chủ không còn nhớ, lỗi 5xx, hay mất mạng cả hai lần. Mất mạng (`NETWORK_ERROR`) thì thử lại **một** lần sau `OUTCOME_RETRY_MS`; lỗi khác không
- * thử lại. Không bao giờ ném. Bước sau của chuỗi (Lumo nói tiếp) chờ giá trị này; màn thì không.
+ * thử lại. Không bao giờ ném (kể cả mã không thành đường dẫn được, như nửa cặp thay thế lẻ). Bước sau của chuỗi (Lumo nói tiếp) chờ giá trị này; màn thì không.
+ *
+ * `stillSender` — "vẫn là người đã bấm?" — được hỏi trước **mỗi** lần gửi, kể cả lần thử lại sau khi chờ: `api()` lấy token lúc gửi, nên người đã đăng xuất
+ * hay người khác đã vào trong lúc chờ thì lời báo không được đi (không token, hay token của người khác). Không còn là người gửi thì trả `false`, không gửi gì.
+ * Mặc định luôn đúng. Nơi gọi tự dựng câu hỏi từ phiên: file này không kéo phiên vào (`assistant-session.ts` chỉ lấy kiểu từ đây).
  */
 // POST /api/assistant/conversations/{hội thoại}/cards/{thẻ}/outcome
-export async function reportOutcome(conversationId: string, cardId: string, outcome: CardOutcomeDto): Promise<boolean> {
+export async function reportOutcome(conversationId: string, cardId: string, outcome: CardOutcomeDto, stillSender: () => boolean = () => true): Promise<boolean> {
   if (!ON_BACKEND) return false
-  const path = `/api/assistant/conversations/${encodeURIComponent(conversationId)}/cards/${encodeURIComponent(cardId)}/outcome`
   for (let attempt = 1; ; attempt += 1) {
     try {
-      await api().post<unknown>(path, { body: outcome })
+      if (!stillSender()) return false
+      await api().post<unknown>(`/api/assistant/conversations/${encodeURIComponent(conversationId)}/cards/${encodeURIComponent(cardId)}/outcome`, { body: outcome })
       return true
     } catch (error) {
       if (attempt >= 2 || !(isApiError(error) && error.code === 'NETWORK_ERROR')) return false

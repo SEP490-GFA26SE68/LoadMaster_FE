@@ -264,6 +264,79 @@ describe('putting the old text back', () => {
     expect(assistantSession.get().entries.filter((entry) => entry.kind === 'user').map((entry) => entry.kind === 'user' && entry.text)).toStrictEqual(['Còn chuyến nào chờ xếp?'])
   })
 
+  /**
+   * Máy chủ trả chữ cũ **sau khi** lượt của người dùng đã xong (GET kẹt lâu): lượt đó đã nằm ở cả hai nơi — cuộc trò chuyện đang hiện và cuối chữ cũ. Cặp cuối của chữ cũ
+   * trùng cặp câu hỏi + câu trả lời đang hiện (so chữ đã cắt khoảng trắng hai đầu) thì bỏ; chỉ ở **đuôi**: câu hỏi gợi ý lặp lại ở giữa chữ cũ thì không đụng.
+   */
+  describe('a turn that is already on screen is not shown twice', () => {
+    const onScreen = () => assistantSession.get().entries.map((entry) => (entry.kind === 'restored' ? `${entry.role}:${entry.text}` : entry.kind))
+
+    test('the last pair of the old text equal to the question and answer on screen is dropped (text trimmed)', () => {
+      const restore = reloaded()
+      assistantSession.append({ kind: 'user', text: 'Còn chuyến nào chờ xếp?' }, aiEntry())
+
+      assistantSession.restoreHistory(restore, [...LINES, { role: 'user', text: ' Còn chuyến nào chờ xếp?  ' }, { role: 'assistant', text: 'Câu mới.\n' }])
+
+      expect(onScreen()).toStrictEqual(['previous', 'user:Chuyến nào đang chạy?', 'assistant:Có 2 chuyến.', 'user', 'ai'])
+    })
+
+    test('several turns on screen: each pair at the tail goes, in order, and only as many as are on screen', () => {
+      const restore = reloaded()
+      assistantSession.append({ kind: 'user', text: 'Một?' }, { ...aiEntry(), text: 'Một.' }, { kind: 'user', text: 'Hai?' }, { ...aiEntry(), text: 'Hai.' })
+
+      assistantSession.restoreHistory(restore, [
+        ...LINES,
+        { role: 'user', text: 'Hai?' }, { role: 'assistant', text: 'Hai cũ.' }, // một lượt cũ giống cặp trên màn
+        { role: 'user', text: 'Một?' }, { role: 'assistant', text: 'Một.' },
+        { role: 'user', text: 'Hai?' }, { role: 'assistant', text: 'Hai.' },
+      ])
+
+      expect(onScreen()).toStrictEqual([
+        'previous', 'user:Chuyến nào đang chạy?', 'assistant:Có 2 chuyến.', 'user:Hai?', 'assistant:Hai cũ.', 'user', 'ai', 'user', 'ai',
+      ])
+    })
+
+    test('the same question in the middle of the old text stays: only the tail is looked at', () => {
+      const restore = reloaded()
+      assistantSession.append({ kind: 'user', text: 'Chuyến nào đang chạy?' }, { ...aiEntry(), text: 'Có 2 chuyến.' })
+
+      assistantSession.restoreHistory(restore, [...LINES, { role: 'user', text: 'Cảm ơn' }, { role: 'assistant', text: 'Không có gì.' }])
+
+      expect(onScreen()).toStrictEqual(['previous', 'user:Chuyến nào đang chạy?', 'assistant:Có 2 chuyến.', 'user:Cảm ơn', 'assistant:Không có gì.', 'user', 'ai'])
+    })
+
+    test('a different answer to the same question is not the same turn: nothing is dropped', () => {
+      const restore = reloaded()
+      assistantSession.append({ kind: 'user', text: 'Chuyến nào đang chạy?' }, { ...aiEntry(), text: 'Bây giờ có 3 chuyến.' })
+
+      assistantSession.restoreHistory(restore, LINES)
+
+      expect(onScreen()).toStrictEqual(['previous', 'user:Chuyến nào đang chạy?', 'assistant:Có 2 chuyến.', 'user', 'ai'])
+    })
+
+    test('nothing on screen but a question without an answer yet: nothing is dropped', () => {
+      const restore = reloaded()
+      assistantSession.append({ kind: 'user', text: 'Chuyến nào đang chạy?' })
+
+      assistantSession.restoreHistory(restore, LINES)
+
+      expect(onScreen()).toStrictEqual(['previous', 'user:Chuyến nào đang chạy?', 'assistant:Có 2 chuyến.', 'user'])
+    })
+
+    test('the old text was only that turn: nothing is added, not even the small line', () => {
+      const restore = reloaded()
+      assistantSession.append({ kind: 'user', text: 'Còn chuyến nào chờ xếp?' }, aiEntry())
+      const listener = vi.fn()
+      const stop = assistantSession.subscribe(listener)
+
+      assistantSession.restoreHistory(restore, [{ role: 'user', text: 'Còn chuyến nào chờ xếp?' }, { role: 'assistant', text: 'Câu mới.' }])
+
+      stop()
+      expect(onScreen()).toStrictEqual(['user', 'ai'])
+      expect(listener).not.toHaveBeenCalled()
+    })
+  })
+
   test('every line gets its own id, none of them one that was used before', () => {
     const restore = reloaded()
     assistantSession.append({ kind: 'user', text: 'Hỏi' })

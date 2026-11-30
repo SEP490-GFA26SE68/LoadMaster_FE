@@ -36,9 +36,11 @@ import { viewerEditing } from './viewer-bridge'
  *   chừng thì không gửi thêm lời gọi nào (người đăng nhập do `AssistantSignedIn` báo, không do nút mở trợ lý còn hay mất: đi giữa khung ứng dụng và
  *   màn toàn màn hình thì việc chạy vẫn tiếp tục); kết quả của mục đã mất bị bỏ im lặng, không lỗi chưa bắt. Yêu cầu chưa tới lượt thì thẻ ghi "chưa gửi".
  * - **Báo kết cục về máy chủ** (`reportOutcome`, thẻ có mã `proposal.id`; máy chủ cũ không gửi mã thì không báo gì): khi mọi yêu cầu đã xong (`DONE` / `PARTIAL` /
- *   `FAILED`, kể cả việc chạy dừng vì mất mạng — dòng gặp lỗi mạng là lỗi, dòng chưa gửi không tính) và khi người dùng bấm Bỏ qua (`DISMISSED`), tới hội thoại của app lúc bấm.
+ *   `FAILED`, kể cả việc chạy dừng vì mất mạng — dòng gặp lỗi mạng là lỗi, dòng chưa gửi không tính) và khi người dùng bấm Bỏ qua (`DISMISSED`), tới hội thoại **ghi trên mục của
+ *   thẻ** (`cardConversationId`: hội thoại lúc câu trả lời kèm thẻ về tới app) — không tới hội thoại hiện tại của phiên, có thể đã khác từ đó.
  *   **Gửi rồi quên**: sau `endProposal` (thẻ đã báo xong), không chờ và không hiện lỗi; thẻ nói xong, làm mới và mở chuyến như không có nó. Việc chạy bị dừng vì đăng xuất,
- *   đổi người hay "Bắt đầu lại" thì **không báo** — người khác không được báo kết cục thay người đã bấm, và cuộc trò chuyện đã bỏ.
+ *   đổi người hay "Bắt đầu lại" thì **không báo** — người khác không được báo kết cục thay người đã bấm, và cuộc trò chuyện đã bỏ. **Lần thử lại khi mất mạng cũng chỉ của người
+ *   đã bấm**: người đăng nhập lúc bấm được nhớ, và `reportOutcome` hỏi lại trước mỗi lần gửi — đăng xuất hay đổi người trong lúc chờ thì không gửi lần nào nữa.
  * - Xong cả mà **mọi yêu cầu đều vào** thì mở màn chuyến qua `useOpenAssistantPage` (cùng các chốt như khi Lumo mở màn người dùng bảo mở), với `askedAt`
  *   là đường dẫn lúc bấm. Có yêu cầu lỗi thì không tự đi đâu: thẻ có nút "Mở chuyến". `onNavigate` là việc đóng khung chat dưới 768 px trước khi mở.
  */
@@ -61,12 +63,14 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
   const [editsBlocked, setEditsBlocked] = useState(0)
 
   /**
-   * Báo kết cục của thẻ này tới hội thoại của app (`conversationId`, đọc lúc bấm). `true` khi máy chủ nhận; `false` khi không báo được — thẻ không có mã (máy chủ cũ),
-   * không có hội thoại, hay máy chủ không nhận. Không bao giờ ném, nên nơi gọi chỉ cần `void` — hay `await` khi bước sau của chuỗi cần biết.
+   * Báo kết cục của thẻ này tới hội thoại của thẻ (`conversationId`: cái ghi trên mục của thẻ, `cardConversationId`) **chỉ khi người đang đăng nhập vẫn là `sender`** — người
+   * đã bấm, đọc lúc bấm (`signedIn`). `reportOutcome` hỏi lại điều đó trước **mỗi** lần gửi, kể cả lần thử lại sau khi mất mạng: token lấy lúc gửi, nên người đã đăng xuất hay
+   * người khác đã vào thì lời báo không được đi (không token, hay token của người khác). `true` khi máy chủ nhận; `false` khi không báo được — thẻ không có mã (máy chủ cũ),
+   * không có hội thoại, không còn là người gửi, hay máy chủ không nhận. Không bao giờ ném, nên nơi gọi chỉ cần `void` — hay `await` khi bước sau của chuỗi cần biết.
    */
-  function report(conversationId: string | null, outcome: CardOutcomeDto): Promise<boolean> {
+  function report(conversationId: string | null, outcome: CardOutcomeDto, sender: string | null): Promise<boolean> {
     if (proposal.id === null || conversationId === null) return Promise.resolve(false)
-    return reportOutcome(conversationId, proposal.id, outcome)
+    return reportOutcome(conversationId, proposal.id, outcome, () => assistantSession.signedIn() === sender)
   }
 
   function confirm(): boolean {
@@ -75,15 +79,15 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
       return false
     }
     if (!assistantSession.startProposal(entryId)) return false
-    void run(pathname, assistantSession.conversationId('app'))
+    void run(pathname, assistantSession.cardConversationId(entryId), assistantSession.signedIn())
     return true
   }
 
   function dismiss() {
-    if (assistantSession.dismissProposal(entryId)) void report(assistantSession.conversationId('app'), DISMISSED_OUTCOME)
+    if (assistantSession.dismissProposal(entryId)) void report(assistantSession.cardConversationId(entryId), DISMISSED_OUTCOME, assistantSession.signedIn())
   }
 
-  async function run(askedAt: string, conversationId: string | null) {
+  async function run(askedAt: string, conversationId: string | null, sender: string | null) {
     const results: Record<string, ProposalResult> = {}
     let everyRequirementIn = true
     // Đã gửi yêu cầu nào chưa (vào được hay lỗi): yêu cầu báo lỗi mất mạng / hết giờ có thể đã tới máy chủ, lỗi "không còn chờ xếp chuyến" nghĩa là danh sách
@@ -113,7 +117,7 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
     // Báo xong trước mọi việc còn lại: không gì sau đây được phép để thẻ kẹt ở "Đang đưa vào chuyến…"
     assistantSession.endProposal(entryId)
     // Gửi rồi quên: không chờ, không hiện lỗi; việc chạy đã bị cắt thì không báo
-    if (ours) void report(conversationId, outcomeOf(proposal, results))
+    if (ours) void report(conversationId, outcomeOf(proposal, results), sender)
     // Làm mới một lần, không chờ tải xong; sau khi báo xong nhưng trước khi mở màn chuyến (đánh dấu cũ là đồng bộ). Việc này chỉ là phần phụ:
     // nếu nó văng lỗi ngay thì bỏ qua, thẻ đã báo xong và vẫn mở màn chuyến
     if (anyRequestSent) {

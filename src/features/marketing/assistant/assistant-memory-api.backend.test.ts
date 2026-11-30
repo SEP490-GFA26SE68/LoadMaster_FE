@@ -98,6 +98,85 @@ describe('reportOutcome', () => {
     await expect(result).resolves.toBe(false)
     expect(attempts).toBe(2)
   })
+
+  /**
+   * Lần thử lại không phải của người gửi nữa: `api()` lấy token **lúc gửi**, nên sau 1,5 giây chờ mà người đó đã đăng xuất hay người khác đã vào thì lời báo
+   * đi không token, hoặc mang token của người khác. Nơi gọi đưa vào một câu hỏi "vẫn là người đã bấm?" — hỏi trước **cả hai** lần gửi.
+   */
+  describe('only for the one who sent it', () => {
+    /** `fetch` mất mạng; mỗi lần gọi ghi lại token nó mang. */
+    function networkDown() {
+      const bearers: (string | null)[] = []
+      vi.stubGlobal('fetch', (_url: unknown, init?: RequestInit) => {
+        bearers.push(new Headers(init?.headers).get('Authorization'))
+        return Promise.reject(new TypeError('Failed to fetch'))
+      })
+      return bearers
+    }
+
+    test('the sender gone when the first try is due: nothing is sent, false', async () => {
+      const bearers = networkDown()
+
+      await expect(reportOutcome('c-9', 'k_1', OUTCOME, () => false)).resolves.toBe(false)
+
+      expect(bearers).toStrictEqual([])
+    })
+
+    test('signing out during the wait: exactly one request, no second try, false', async () => {
+      vi.useFakeTimers()
+      const bearers = networkDown()
+      let sender = true
+
+      const result = reportOutcome('c-9', 'k_1', OUTCOME, () => sender)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(bearers).toStrictEqual(['Bearer token-1'])
+      sender = false // đăng xuất trong lúc chờ
+      connectApiAuth(() => Promise.resolve(null))
+      await vi.advanceTimersByTimeAsync(OUTCOME_RETRY_MS * 5)
+
+      await expect(result).resolves.toBe(false)
+      expect(bearers).toStrictEqual(['Bearer token-1'])
+    })
+
+    test('another person signing in during the wait: exactly one request, and the token of the other person never goes out', async () => {
+      vi.useFakeTimers()
+      const bearers = networkDown()
+      let who = 'US-0002'
+      const sender = who
+
+      const result = reportOutcome('c-9', 'k_1', OUTCOME, () => who === sender)
+      await vi.advanceTimersByTimeAsync(0)
+      who = 'US-0003' // người khác đăng nhập trong lúc chờ
+      connectApiAuth(() => Promise.resolve('token-2'))
+      await vi.advanceTimersByTimeAsync(OUTCOME_RETRY_MS * 5)
+
+      await expect(result).resolves.toBe(false)
+      expect(bearers).toStrictEqual(['Bearer token-1'])
+    })
+
+    test('still the sender at both moments: the second try goes out as before', async () => {
+      vi.useFakeTimers()
+      const bearers = networkDown()
+
+      const result = reportOutcome('c-9', 'k_1', OUTCOME, () => true)
+      await vi.advanceTimersByTimeAsync(OUTCOME_RETRY_MS * 5)
+
+      await expect(result).resolves.toBe(false)
+      expect(bearers).toStrictEqual(['Bearer token-1', 'Bearer token-1'])
+    })
+  })
+
+  /** Không bao giờ ném — kể cả khi mã không thành đường dẫn được (`encodeURIComponent` ném `URIError` với nửa cặp thay thế lẻ). */
+  test.each([
+    ['conversation', '\uD800', 'k_1'],
+    ['card', 'c-9', 'k_\uDC00'],
+  ])('a lone surrogate in the id of the %s: false, nothing thrown, nothing sent', async (_which, conversationId, cardId) => {
+    const { calls } = stubBackend({})
+
+    await expect(reportOutcome(conversationId, cardId, OUTCOME)).resolves.toBe(false)
+
+    expect(calls).toHaveLength(0)
+  })
 })
 
 /**

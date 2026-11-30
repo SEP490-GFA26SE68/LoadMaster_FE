@@ -8,6 +8,7 @@ import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
 import type { Role } from '@/types/user'
 import { AppAssistant } from './AppAssistant'
+import { OUTCOME_RETRY_MS } from './assistant-api'
 import { assistantSession } from './assistant-session'
 import { AssistantSignedIn } from './AssistantSignedIn'
 
@@ -96,9 +97,15 @@ type Options = {
   outcome?: FakeReply
   /** Giữ lời báo kết cục tới `releaseOutcome()`. */
   holdOutcome?: boolean
+  /** Mọi lời báo kết cục đều mất mạng (`fetch` ném `TypeError`): `reportOutcome` thử lại một lần sau `OUTCOME_RETRY_MS`. */
+  outcomeDown?: boolean
+  /** Câu hỏi thứ hai (không kèm thẻ) được trả lời ở hội thoại này — máy chủ đã mở hội thoại mới giữa hai lượt. */
+  secondConversation?: string
 }
 
-async function askForCard({ lines = 2, cardId = 'k_1', refused = {}, offline = [], hold = false, outcome = { body: envelope(null) }, holdOutcome = false }: Options = {}) {
+async function askForCard({
+  lines = 2, cardId = 'k_1', refused = {}, offline = [], hold = false, outcome = { body: envelope(null) }, holdOutcome = false, outcomeDown = false, secondConversation,
+}: Options = {}) {
   const proposal = { ...(cardId === null ? {} : { id: cardId }), type: 'ASSIGN_REQUIREMENTS', tripId: 14, tripCode: TRIP, backToDraft: false, items: LINES.slice(0, lines) }
   const routes = Object.fromEntries(
     LINES.map(({ requirementId }) => [
@@ -111,9 +118,15 @@ async function askForCard({ lines = 2, cardId = 'k_1', refused = {}, offline = [
           },
     ]),
   )
+  let asked = 0
   const { calls } = stubBackend({
-    'POST /api/assistant/messages': {
-      body: envelope({ conversationId: 'c_1', replyId: 'r_1', reply: 'Mình đã soạn thẻ, bạn kiểm rồi bấm Xác nhận nhé.', uiActions: [], links: [], handoff: { offered: false, ticketCode: null }, proposal }),
+    'POST /api/assistant/messages': () => {
+      asked += 1
+      return asked > 1 && secondConversation !== undefined
+        ? { body: envelope({ conversationId: secondConversation, replyId: 'r_2', reply: 'Câu trả lời thứ hai.', uiActions: [], links: [], handoff: { offered: false, ticketCode: null }, proposal: null }) }
+        : {
+            body: envelope({ conversationId: 'c_1', replyId: 'r_1', reply: 'Mình đã soạn thẻ, bạn kiểm rồi bấm Xác nhận nhé.', uiActions: [], links: [], handoff: { offered: false, ticketCode: null }, proposal }),
+          }
     },
     ...routes,
     [`POST ${OUTCOME}`]: outcome,
@@ -136,6 +149,7 @@ async function askForCard({ lines = 2, cardId = 'k_1', refused = {}, offline = [
     if (pathname === OUTCOME) {
       outcomeRequests += 1
       if (holdOutcome) await outcomeHeld
+      if (outcomeDown) throw new TypeError('Failed to fetch')
     }
     return respond(...args)
   })
@@ -320,4 +334,55 @@ test.each([
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   expect(screen.queryByText(/NullPointer|Not found/)).not.toBeInTheDocument()
   expect(within(screen.getByRole('log')).queryByText(/Chưa trả lời được/)).not.toBeInTheDocument()
+})
+
+/** Chờ qua lần thử lại của `reportOutcome` (thời gian thật: `userEvent` và hàng đợi của Query không đi cùng đồng hồ giả). */
+const pastRetry = () => act(() => new Promise((resolve) => setTimeout(resolve, OUTCOME_RETRY_MS + 300)))
+
+/**
+ * Mất mạng ở lời báo thì thử lại một lần sau một lúc — và lần đó chỉ đi khi người đăng nhập vẫn là người đã bấm: `api()` lấy token lúc gửi, nên người đã đăng xuất
+ * hay người khác đã vào thì lời báo sẽ đi không token hay mang token của người khác.
+ */
+test('the network down on the report: the same person is still there after the wait, so it is tried once more', async () => {
+  const { user, card, outcomeRequests } = await askForCard({ outcomeDown: true })
+
+  await user.click(card().getByRole('button', CONFIRM))
+  await waitFor(() => expect(outcomeRequests()).toBe(1), ANSWER)
+  await pastRetry()
+
+  expect(outcomeRequests()).toBe(2)
+})
+
+test.each([
+  ['signing out', () => signInAs(null)],
+  ['another person signing in', () => signInAs(person('US-0003', 'dispatcher'))],
+])('the network down on the report and %s during the wait: the second try never goes out', async (_name, leave) => {
+  const { user, card, outcomeRequests } = await askForCard({ outcomeDown: true })
+  await user.click(card().getByRole('button', CONFIRM))
+  await waitFor(() => expect(outcomeRequests()).toBe(1), ANSWER)
+
+  leave()
+  await pastRetry()
+
+  expect(outcomeRequests()).toBe(1)
+})
+
+/**
+ * Kết cục báo tới hội thoại **của thẻ** (ghi trên mục lúc câu trả lời về), không tới hội thoại hiện tại của phiên: máy chủ có thể đã mở hội thoại mới giữa hai lượt
+ * (hội thoại cũ bị từ chối), và thẻ cũ vẫn bấm được.
+ */
+test.each([
+  ['Xác nhận', CONFIRM, { status: 'DONE', okCount: 2, failures: [] }],
+  ['Bỏ qua', { name: 'Bỏ qua' }, { status: 'DISMISSED', okCount: 0, failures: [] }],
+])('%s on a card of an earlier conversation reports to that conversation, not to the one the session is in by now', async (_name, button, body) => {
+  const { user, card, calls } = await askForCard({ secondConversation: 'c_2' })
+  const dialog = within(await screen.findByRole('dialog', { name: 'Lumo' }))
+  await user.type(dialog.getByRole('textbox', { name: 'Câu hỏi của bạn' }), 'Còn gì nữa không?{Enter}')
+  await dialog.findByText('Câu trả lời thứ hai.', {}, ANSWER)
+  expect(assistantSession.conversationId('app')).toBe('c_2')
+
+  await user.click(card().getByRole('button', button))
+
+  await waitFor(() => expect(outcomes(calls)).toHaveLength(1), ANSWER)
+  expect(outcomes(calls)).toStrictEqual([{ path: OUTCOME, body }])
 })

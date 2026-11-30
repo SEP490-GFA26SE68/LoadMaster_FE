@@ -125,6 +125,25 @@ function cardOf(id: number) {
   return entry?.kind === 'ai' && entry.proposal !== null ? entry : null
 }
 
+/**
+ * Chữ cũ của máy chủ trừ các lượt đã có sẵn trên màn. Từ cuối cuộc trò chuyện đang hiện đi lên, mỗi cặp `user` rồi `ai` liền nhau mà hai dòng **cuối** của chữ cũ là cùng cặp
+ * (chữ đã cắt khoảng trắng hai đầu) thì bỏ hai dòng đó; cặp không khớp là dừng. Chỉ ở đuôi, không tìm khắp chữ cũ: câu hỏi gợi ý lặp lại giữa hai lượt, bỏ theo chữ thì mất
+ * dòng thật.
+ */
+function withoutTurnsOnScreen(lines: readonly ConversationLine[], entries: readonly AssistantEntry[]): readonly ConversationLine[] {
+  let end = lines.length
+  for (let at = entries.length - 2; at >= 0 && end >= 2; at -= 1) {
+    const question = entries[at]
+    const answer = entries[at + 1]
+    if (question?.kind !== 'user' || answer?.kind !== 'ai') continue
+    const askedLine = lines[end - 2]
+    const answeredLine = lines[end - 1]
+    if (askedLine?.role !== 'user' || askedLine.text.trim() !== question.text.trim() || answeredLine?.role !== 'assistant' || answeredLine.text.trim() !== answer.text.trim()) break
+    end -= 2
+  }
+  return lines.slice(0, end)
+}
+
 function setRun(id: number, run: ProposalRun) {
   update({ entries: session.entries.map((entry) => (entry.id === id && entry.kind === 'ai' ? { ...entry, run } : entry)) })
 }
@@ -268,8 +287,11 @@ export const assistantSession = {
   /**
    * Chữ cũ về: đứng **trên đầu** cuộc trò chuyện, dưới một dòng "Cuộc trò chuyện trước", trước mọi dòng đã có — người dùng gõ xong khi máy chủ còn đang trả lời
    * thì dòng của họ không bị đè hay đảo chỗ. Bỏ khi cuộc trò chuyện đã khác (đời của phiên đổi, hay hội thoại đã thay bằng cái mới) hay không có dòng nào.
+   * Máy chủ trả **sau khi** một lượt của người dùng đã xong (GET kẹt lâu) thì lượt đó đã ở cả hai nơi: cặp cuối của chữ cũ trùng câu hỏi + câu trả lời đang hiện thì bỏ
+   * (`withoutTurnsOnScreen`) — không còn dòng nào thì cũng không có dòng "Cuộc trò chuyện trước".
    */
-  restoreHistory(restore: AssistantRestore, lines: readonly ConversationLine[]) {
+  restoreHistory(restore: AssistantRestore, history: readonly ConversationLine[]) {
+    const lines = withoutTurnsOnScreen(history, session.entries)
     if (restore.generation !== generation || conversations.app !== restore.id || lines.length === 0) return
     const restored = [{ kind: 'previous' }, ...lines.map(({ role, text }) => ({ kind: 'restored', role, text }))].map((entry) => ({ ...entry, id: nextId++ }) as AssistantEntry)
     update({ entries: [...restored, ...session.entries] })
@@ -333,6 +355,11 @@ export const assistantSession = {
   proposalRunning(id: number): boolean {
     return startedBy.has(id) && cardOf(id)?.run.status === 'running'
   },
+  /**
+   * Hội thoại của thẻ: cái ghi trên chính mục của nó (lúc câu trả lời về tới app), không phải hội thoại hiện tại của phiên — thẻ cũ có thể thuộc hội thoại mà máy chủ đã
+   * thay bằng cái mới. Kết cục của thẻ báo tới đó. `null` khi mục không còn hay không có thẻ.
+   */
+  cardConversationId: (id: number): string | null => cardOf(id)?.conversationId ?? null,
   /**
    * Người dùng chọn Hữu ích / Chưa tốt (kèm lý do) cho một câu trả lời: nút hiện theo lựa chọn ngay. `true` chỉ khi nơi gọi phải **bắt đầu vòng gửi** (`useReplyFeedback`) — chưa có vòng
    * nào đang chạy; đang gửi thì lựa chọn chỉ được ghi lại và vòng đang chạy lấy nó (`nextRating`), nên mỗi lúc một lời gọi. `false` cũng khi không có gì đổi (bấm lại nút đang chọn),

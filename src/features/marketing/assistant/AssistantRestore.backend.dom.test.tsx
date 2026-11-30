@@ -204,6 +204,32 @@ test('the history still loading when the user sends: the old text lands above th
   expect(sentBodies(calls)).toStrictEqual([expect.objectContaining({ conversationId: OLD_ID })])
 })
 
+test('the history served after the new turn was already answered carries that turn too: it is not on screen twice', async () => {
+  savedFor(PERSON)
+  const served = {
+    ...HISTORY,
+    messages: [
+      ...HISTORY.messages,
+      { role: 'user', content: 'Còn chuyến nào chờ xếp?', createdAt: '2026-11-30T03:05:00Z' },
+      { role: 'assistant', content: 'Có 1 chuyến chờ xếp.', createdAt: '2026-11-30T03:05:03Z' },
+    ],
+  }
+  const { open, user, releaseHistory } = await reload({ holdHistory: true, history: { body: envelope(served) } })
+  const dialog = await open()
+  await type(user, dialog, 'Còn chuyến nào chờ xếp?')
+  await within(dialog).findByText('Có 1 chuyến chờ xếp.', {}, ANSWER)
+
+  releaseHistory()
+
+  await within(dialog).findByText(PREVIOUS, {}, ANSWER)
+  const log = within(screen.getByRole('log'))
+  expect(log.getAllByText('Còn chuyến nào chờ xếp?')).toHaveLength(1)
+  expect(log.getAllByText('Có 1 chuyến chờ xếp.')).toHaveLength(1)
+  // Chữ cũ thật vẫn đứng trên đầu, trên lượt mới
+  const text = screen.getByRole('log').textContent ?? ''
+  expect(text.indexOf('Hiện có 2 chuyến đang chạy:')).toBeLessThan(text.indexOf('Còn chuyến nào chờ xếp?'))
+})
+
 test.each([
   ['404 without a code', { status: 404, body: { success: false, message: 'Not found' } }],
   ['404 RESOURCE_NOT_FOUND', { status: 404, body: { success: false, code: 'RESOURCE_NOT_FOUND', message: 'Not found' } }],

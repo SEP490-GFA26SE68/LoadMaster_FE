@@ -167,3 +167,13 @@ test('a run that has finished is no longer running', () => {
   assistantSession.endProposal(id)
   expect(assistantSession.proposalRunning(id)).toBe(false)
 })
+
+test('the conversation of a card is the one on its own entry, whatever conversation the session is in by now; a missing entry or a card-less one has none', () => {
+  const { id } = card()
+  assistantSession.setConversationId('app', 'c-2')
+
+  expect(assistantSession.cardConversationId(id)).toBe('c-1')
+  expect(assistantSession.cardConversationId(999)).toBeNull()
+  assistantSession.append(aiEntry(null))
+  expect(assistantSession.cardConversationId(card().id)).toBeNull()
+})
