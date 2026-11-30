@@ -3,18 +3,22 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { expect, test } from 'vitest'
+import { AuthProvider } from '@/features/auth/AuthProvider'
 import { I18nProvider } from '@/lib/i18n'
+import { signedInAs } from '@/test/signed-in'
+import type { Role } from '@/types/user'
 import { FleetPage } from './FleetPage'
 import { VehicleDetailPage } from './VehicleDetailPage'
 
 /**
- * Ba ca nghiệm thu của LM-040 / LM-041, chạy qua kho mock thật (không giả lập kho):
+ * Ca nghiệm thu của LM-040 / LM-041, chạy qua kho mock thật (không giả lập kho):
  * cửa rộng hơn lòng thùng, vật cản vượt ra ngoài thùng, và lưu xe mới rồi thấy nó trong danh sách.
+ * LM-089: bật/tắt bảo dưỡng, xe đang chạy chuyến chỉ đọc, quản lý chỉ xem trạng thái.
  */
 
 const SLOW = { timeout: 5000 }
 
-function renderAt(path: string) {
+function renderAt(path: string, role: Role = 'dispatcher') {
   const router = createMemoryRouter(
     [
       { path: '/doi-xe', element: <FleetPage /> },
@@ -24,11 +28,14 @@ function renderAt(path: string) {
     { initialEntries: [path] },
   )
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  signedInAs(role)
   render(
     <I18nProvider>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </AuthProvider>
     </I18nProvider>,
   )
   return userEvent.setup()
@@ -44,7 +51,7 @@ test('a door wider than the cargo space fails on the door field with the Spec se
   const user = renderAt('/doi-xe/VEHICLE-001')
 
   // Truck 6m của Spec mục 12: lòng thùng rộng 240 cm, cửa 220 cm
-  const doorWidth = await screen.findByLabelText('Chiều rộng cửa', {}, SLOW)
+  const doorWidth = await screen.findByLabelText(/^Chiều rộng cửa/, {}, SLOW)
   await retype(user, doorWidth, '250')
   await user.click(screen.getByRole('button', { name: 'Lưu' }))
 
@@ -75,5 +82,53 @@ test('a saved new vehicle shows up in the fleet list without reloading the page'
   await user.click(screen.getByRole('button', { name: 'Lưu' }))
 
   expect(await screen.findByRole('heading', { name: 'Đội xe' }, SLOW)).toBeInTheDocument()
-  expect(await screen.findByText(name, {}, SLOW)).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name }, SLOW)).toBeInTheDocument()
+})
+
+test('a dispatcher puts an available vehicle into maintenance with a required note, then ends it', async () => {
+  const user = renderAt('/doi-xe/VEHICLE-004')
+  const heading = await screen.findByRole('heading', { level: 1, name: 'Hino FC9J đông lạnh · 51C-190.07' }, SLOW)
+  const header = heading.closest('header')!
+  expect(within(header).getByText('Sẵn sàng')).toBeInTheDocument()
+
+  await user.click(within(header).getByRole('button', { name: 'Đưa vào bảo dưỡng' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Đưa xe Hino FC9J đông lạnh · 51C-190.07 vào bảo dưỡng?' })
+  await user.click(within(dialog).getByRole('button', { name: 'Đưa vào bảo dưỡng' }))
+  expect(await within(dialog).findByText('Ghi lý do bảo dưỡng.')).toBeInTheDocument()
+
+  await user.type(within(dialog).getByLabelText('Ghi chú bảo dưỡng'), 'Kiểm tra dàn lạnh')
+  await user.click(within(dialog).getByRole('button', { name: 'Đưa vào bảo dưỡng' }))
+  expect(await within(header).findByText('Bảo dưỡng', {}, SLOW)).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const banner = screen.getByRole('status')
+  expect(banner).toHaveTextContent(/^Xe đang bảo dưỡng từ \d{2}:\d{2} \d{2}\/\d{2}\/\d{4}: chưa gán được cho chuyến nào\./)
+  expect(banner).toHaveTextContent('Ghi chú: Kiểm tra dàn lạnh')
+  // Submit của hộp thoại không lan tới form xe: vẫn ở trang cấu hình, không lưu và rời trang
+  expect(screen.getByRole('heading', { level: 1, name: 'Hino FC9J đông lạnh · 51C-190.07' })).toBeInTheDocument()
+
+  await user.click(within(header).getByRole('button', { name: 'Kết thúc bảo dưỡng' }))
+  expect(await within(header).findByText('Sẵn sàng', {}, SLOW)).toBeInTheDocument()
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(within(header).getByRole('button', { name: 'Đưa vào bảo dưỡng' })).toBeInTheDocument()
+})
+
+test('a vehicle running a trip opens read-only and says which trip locks it', async () => {
+  renderAt('/doi-xe/VEHICLE-007')
+  const banner = await screen.findByRole('status', {}, SLOW)
+  expect(banner).toHaveTextContent('Xe đang chạy chuyến TRIP-011: cấu hình bị khoá tới khi chuyến kết thúc')
+  expect(within(banner).getByRole('link', { name: 'Xem chuyến TRIP-011' })).toHaveAttribute('href', '/chuyen/TRIP-011')
+  expect(screen.getByText('Đang phục vụ chuyến')).toBeInTheDocument()
+  expect(screen.getByLabelText(/^Chiều rộng cửa/)).toBeDisabled()
+  for (const name of ['Lưu', 'Xoá xe', 'Đưa vào bảo dưỡng', 'Kết thúc bảo dưỡng']) {
+    expect(screen.queryByRole('button', { name })).toBeNull()
+  }
+})
+
+test('the manager reads the maintenance note but has no maintenance action', async () => {
+  renderAt('/doi-xe/VEHICLE-008', 'companyManager')
+  const banner = await screen.findByRole('status', {}, SLOW)
+  expect(banner).toHaveTextContent('Ghi chú: Thay má phanh và bảo dưỡng định kỳ 20.000 km')
+  expect(screen.getByText('Bảo dưỡng')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Kết thúc bảo dưỡng' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
 })

@@ -1,21 +1,30 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { pollInterval } from '@/lib/polling'
 import type { CargoPackage } from '@/domain/models'
 import type { DeliveryStop } from '@/lib/mock-db'
+import { liveTripRefetchInterval } from './live-trip-refresh'
+import { deletePackage, duplicateTripPackage, fetchPackages, importPackages, savePackage } from './trip-package-lines-api'
+import { addTripStop, removeTripStop, updateTripStops, type ManualStopInput } from './trip-stops-api'
 import {
+  cancelTrip,
+  createBackendTrip,
   createTrip,
-  deletePackage,
-  duplicateTripPackage,
-  fetchPackages,
+  fetchBackendTripDetail,
+  fetchStoreTrips,
+  fetchTripActivity,
   fetchTripDetail,
+  fetchTripFormOptions,
   fetchTripRevisions,
   fetchTrips,
-  fetchVehicleOptions,
-  removeTripStop,
-  savePackage,
-  setTripVehicle,
+  fetchTripsPage,
+  approveBackendRoutePlan,
+  optimizeBackendTrip,
   updateTripFrame,
-  updateTripStops,
+  type BackendTripFrame,
   type TripFrame,
+  type TripFrameChanges,
+  type TripListPageResult,
+  type TripListParams,
 } from './trips-api'
 
 /** Chuyến và kiện qua TanStack Query — component không gọi API trực tiếp (mục 9). */
@@ -25,8 +34,14 @@ export function useTripsQuery() {
   return useQuery({ queryKey: ['trips', 'list'], queryFn: fetchTrips, staleTime: 0 })
 }
 
-export function useVehicleOptionsQuery() {
-  return useQuery({ queryKey: ['vehicles'], queryFn: fetchVehicleOptions })
+/** Danh sách chuyến của kho mẫu cho hai trang tài liệu — dữ liệu seed, dù nhóm `trips` nối backend. */
+export function useStoreTripsQuery() {
+  return useQuery({ queryKey: ['trips', 'store-list'], queryFn: fetchStoreTrips, staleTime: 0 })
+}
+
+/** Xe (kèm trạng thái bảo dưỡng) và tài xế của form chuyến: đọc lại mỗi lần mở form vì Đội xe và Người dùng đổi chúng. */
+export function useTripFormOptionsQuery() {
+  return useQuery({ queryKey: ['trips', 'form-options'], queryFn: fetchTripFormOptions, staleTime: 0 })
 }
 
 /** Tạo chuyến: làm mới danh sách chuyến và bảng điều khiển. */
@@ -41,10 +56,64 @@ export function useCreateTripMutation() {
   })
 }
 
+/** Danh sách chuyến của máy chủ: phân trang, tìm kiếm, lọc và sắp xếp tại backend (màn của nhóm khi nhóm `trips` nối backend). */
+export function useTripsPageQuery(params: TripListParams) {
+  return useQuery<TripListPageResult>({
+    queryKey: [
+      'trips',
+      'list',
+      'paged',
+      params.page,
+      params.size,
+      params.search ?? '',
+      params.status ?? '',
+      params.fromDate ?? '',
+      params.toDate ?? '',
+      params.vehicleId ?? '',
+      params.driverId ?? '',
+      params.unassignedDriver ?? false,
+      params.sortBy ?? 'departureTime',
+      params.sortDir ?? 'desc',
+    ],
+    queryFn: ({ signal }) => fetchTripsPage(params, signal),
+    staleTime: 0,
+  })
+}
+
+/** Tạo chuyến trên máy chủ (màn của nhóm): làm mới danh sách chuyến và bảng điều khiển. */
+export function useCreateBackendTripMutation() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (frame: BackendTripFrame) => createBackendTrip(frame),
+    onSuccess: () => Promise.all([
+      client.invalidateQueries({ queryKey: ['trips'] }),
+      client.invalidateQueries({ queryKey: ['dashboard'] }),
+    ]),
+  })
+}
+
+/** Tối ưu tuyến trên máy chủ — sinh A · B · C, chưa áp lên chuyến. */
+export function useOptimizeBackendTripMutation(tripId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => optimizeBackendTrip(tripId),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
+  })
+}
+
+/** Duyệt một phương án tuyến A · B · C. */
+export function useApproveBackendRoutePlanMutation(tripId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (planId: number) => approveBackendRoutePlan(planId),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
+  })
+}
+
 export function useUpdateTripFrameMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (frame: Pick<TripFrame, 'name' | 'vehicleId'>) => updateTripFrame(tripId, frame),
+    mutationFn: (changes: TripFrameChanges) => updateTripFrame(tripId, changes),
     onSuccess: () => Promise.all([
       invalidateTrip(client, tripId),
       client.invalidateQueries({ queryKey: ['trips', 'list'] }),
@@ -52,8 +121,41 @@ export function useUpdateTripFrameMutation(tripId: string) {
   })
 }
 
+/** Huỷ chuyến: đổi trạng thái ở chi tiết, danh sách và bảng điều khiển. */
+export function useCancelTripMutation(tripId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (reason: string) => cancelTrip(tripId, reason),
+    onSuccess: () => Promise.all([
+      invalidateTrip(client, tripId),
+      client.invalidateQueries({ queryKey: ['trips', 'list'] }),
+    ]),
+  })
+}
+
+/** Chi tiết chuyến của máy chủ (`GET /api/trips/{id}/detail`, `tripId` là mã số); cùng nhịp đọc lại với bản kho mẫu. */
+export function useBackendTripDetailQuery(tripId: string) {
+  return useQuery({
+    queryKey: ['trips', tripId, 'backend-detail'], queryFn: () => fetchBackendTripDetail(tripId), enabled: tripId !== '',
+    refetchInterval: (query) => pollInterval(query, liveTripRefetchInterval(query.state.data?.trip.status)), refetchOnWindowFocus: true,
+  })
+}
+
 export function useTripDetailQuery(tripId: string) {
-  return useQuery({ queryKey: ['trips', tripId, 'detail'], queryFn: () => fetchTripDetail(tripId), enabled: tripId !== '' })
+  // Chuyến đang xếp / đang giao: đọc lại theo nhịp 30 giây và khi focus lại cửa sổ (`live-trip-refresh.ts`)
+  return useQuery({
+    queryKey: ['trips', tripId, 'detail'], queryFn: () => fetchTripDetail(tripId), enabled: tripId !== '',
+    refetchInterval: (query) => pollInterval(query, liveTripRefetchInterval(query.state.data?.status)), refetchOnWindowFocus: true,
+  })
+}
+
+
+/**
+ * Revision, nhật ký, người dùng cho thẻ Tiến trình. Kho và tài xế ghi tiến độ ở màn khác (không qua hook của màn này), nên đọc lại
+ * mỗi lần mở chi tiết chuyến.
+ */
+export function useTripActivityQuery(tripId: string) {
+  return useQuery({ queryKey: ['trips', tripId, 'activity'], queryFn: () => fetchTripActivity(tripId), enabled: tripId !== '', staleTime: 0 })
 }
 
 /** Khoá nằm dưới `['trips', tripId]` nên mọi mutation của chuyến và lần tối ưu mới đều làm mới danh sách này. */
@@ -84,6 +186,15 @@ export function useTripStopsMutation(tripId: string) {
   })
 }
 
+/** Thêm điểm giao tay cuối tuyến (FE-4b-04). */
+export function useAddStopMutation(tripId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (stop: ManualStopInput) => addTripStop(tripId, stop),
+    onSuccess: () => invalidateTrip(client, tripId),
+  })
+}
+
 export function useRemoveStopMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
@@ -92,18 +203,19 @@ export function useRemoveStopMutation(tripId: string) {
   })
 }
 
-export function useTripVehicleMutation(tripId: string) {
+export function useSavePackageMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (vehicleId: string) => setTripVehicle(tripId, vehicleId),
+    mutationFn: ({ pkg, overrideReason }: { pkg: CargoPackage; overrideReason?: string }) => savePackage(tripId, pkg, overrideReason),
     onSuccess: () => invalidateTrip(client, tripId),
   })
 }
 
-export function useSavePackageMutation(tripId: string) {
+/** Nhập kiện từ file (LM-093): một lần ghi, làm mới chuyến, revision (lỗi thời) và bảng điều khiển như mọi thay đổi kiện. */
+export function useImportPackagesMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (pkg: CargoPackage) => savePackage(tripId, pkg),
+    mutationFn: ({ packages, overrideReason }: { packages: readonly CargoPackage[]; overrideReason?: string }) => importPackages(tripId, packages, overrideReason),
     onSuccess: () => invalidateTrip(client, tripId),
   })
 }

@@ -1,12 +1,80 @@
-/** Năm vai trò trong hệ thống (AGENTS.md mục 1). Tên hiển thị: key `roles.<vai trò>` của từ điển. */
-export const ROLES = ['dispatcher', 'warehouse', 'driver', 'manager', 'admin'] as const
+export const ROLES = [
+  'systemAdmin',
+  'systemManager',
+  'systemSupporter',
+  'companyAdmin',
+  'companyManager',
+  'dispatcher',
+  'warehouse',
+  'driver',
+] as const
 
 export type Role = (typeof ROLES)[number]
 
-/** Tên hiển thị: key `admin.users.status.<trạng thái>` của từ điển (LM-071). */
-export const USER_STATUSES = ['active', 'suspended'] as const
+export const PLATFORM_ROLES = [
+  'systemAdmin',
+  'systemManager',
+  'systemSupporter',
+] as const satisfies readonly Role[]
 
-export type UserStatus = (typeof USER_STATUSES)[number]
+export function isPlatformRole(role: Role): boolean {
+  return PLATFORM_ROLES.some((item) => item === role)
+}
+
+export const COMPANY_ROLES = [
+  'companyAdmin',
+  'companyManager',
+  'dispatcher',
+  'warehouse',
+  'driver',
+] as const satisfies readonly Role[]
+
+/** Các vai trò được phép đăng nhập ở app di động. */
+export const MOBILE_ROLES = ['driver', 'warehouse', 'companyManager'] as const satisfies readonly Role[]
+
+export type MobileRole = (typeof MOBILE_ROLES)[number]
+
+export function isMobileRole(role: string | null | undefined): role is MobileRole {
+  return MOBILE_ROLES.some((mobileRole) => mobileRole === role)
+}
+
+export const BACKEND_ROLE_CODES = {
+  systemAdmin: 'SYSTEM_ADMIN',
+  systemManager: 'SYSTEM_MANAGER',
+  systemSupporter: 'SYSTEM_SUPPORTER',
+
+  companyAdmin: 'ADMIN',
+  companyManager: 'MANAGER',
+
+  dispatcher: 'DISPATCHER',
+  warehouse: 'WAREHOUSE_WORKER',
+  driver: 'DRIVER',
+} as const satisfies Record<Role, string>
+
+export type BackendRoleCode =
+  (typeof BACKEND_ROLE_CODES)[Role]
+
+export const ROLE_FROM_BACKEND = {
+  SYSTEM_ADMIN: 'systemAdmin',
+  SYSTEM_MANAGER: 'systemManager',
+  SYSTEM_SUPPORTER: 'systemSupporter',
+
+  ADMIN: 'companyAdmin',
+  MANAGER: 'companyManager',
+
+  DISPATCHER: 'dispatcher',
+  WAREHOUSE_WORKER: 'warehouse',
+  DRIVER: 'driver',
+} as const satisfies Record<BackendRoleCode, Role>
+
+export const USER_STATUSES = [
+  'active',
+  'suspended',
+  'flagged',
+] as const
+
+export type UserStatus =
+  (typeof USER_STATUSES)[number]
 
 export type User = {
   id: string
@@ -15,15 +83,35 @@ export type User = {
   phone: string
   role: Role
   status: UserStatus
-  /** Kho hoặc chi nhánh người dùng trực thuộc */
-  depot: string
-  /** ISO 8601; null khi chưa đăng nhập lần nào */
+
+  depot?: string
+
   lastActiveAt: string | null
+
+  companyId?: string
+  companyName?: string
+  companyCode?: string
+  companyTaxCode?: string
+  companyBillingEmail?: string
+  companyStatus?: string
+  userType?: 'TRIAL' | 'OFFICIAL'
+  subscriptionExpired?: boolean
 }
 
-/** Chữ viết tắt hiển thị trên nav rail: lấy chữ cái đầu của hai từ cuối. */
+/** Chữ đầu của hai từ cuối trong tên; bỏ qua từ không bắt đầu bằng chữ cái ("(demo)", "-"). */
 export function initialsOf(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean)
+  const parts = fullName
+    .trim()
+    .split(/\s+/)
+    .filter((part) => /^\p{L}/u.test(part))
+
   const picked = parts.slice(-2)
-  return picked.map((part) => part[0]?.toUpperCase() ?? '').join('') || '?'
+
+  return (
+    picked
+      .map((part) =>
+        part[0]?.toUpperCase() ?? '',
+      )
+      .join('') || '?'
+  )
 }

@@ -1,7 +1,7 @@
 import type { Page, TestInfo } from '@playwright/test'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
 import {
-  cameraPreset, closeInspector, enterEdit, hasSceneObject, instancePoint, metrics, openInspector, proxyPoint, sceneSnapshot,
+  cameraPreset, closeInspector, enterEdit, focusStop, hasSceneObject, instancePoint, metrics, openInspector, proxyPoint, sceneSnapshot,
   selectPlacement, settle as settleFor, SOURCE_MODULES, waitCameraSettled, type ViewerMetrics,
 } from './viewer-helpers'
 
@@ -18,7 +18,7 @@ function shooter(page: Page, testInfo: TestInfo) {
   const shot = async (name: string, idle = true) => {
     if (idle) await settle(page)
     await attachScreenshot(page, testInfo, name, { style: '[data-viewer-performance] { visibility: hidden !important; }' })
-    scenes.push({ name, canvas: await page.locator('canvas').boundingBox(), metrics: await metrics(page) })
+    scenes.push({ name, canvas: await page.locator('canvas:not(.maplibregl-canvas)').boundingBox(), metrics: await metrics(page) })
   }
   return { shot, scenes }
 }
@@ -27,8 +27,10 @@ test('planner defaults to the scene; follow step, stop focus, unloading advisory
   const { shot, scenes } = shooter(page, testInfo)
   await login(`${PLANNER_ROUTE}?debug&quality=balanced`); await settle(page)
   expect(await page.getByRole('dialog').count()).toBe(0)
-  expect((await page.locator('canvas').boundingBox())!.width).toBeGreaterThanOrEqual(1580)
-  expect(await hasSceneObject(page, 'stop-distribution')).toBe(false)
+  expect((await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!.width).toBeGreaterThanOrEqual(1580)
+  // Dải vùng điểm giao là cue nghiệp vụ: có sẵn khi mở Planner (FE-5b-07); dấu trọng tâm hàng G thì chỉ khi bật
+  expect(await hasSceneObject(page, 'stop-zone-strips')).toBe(true)
+  expect(await hasSceneObject(page, 'cargo-center-of-mass')).toBe(false)
   await shot('01-planner-default')
   const seedOrders = await page.evaluate(async ({ scene, operations }) => {
     const plan = await ((await import(scene)) as typeof import('@/test/scene')).seedScene()
@@ -45,13 +47,13 @@ test('planner defaults to the scene; follow step, stop focus, unloading advisory
   await button(page, 'Tiến một bước').click(); await settle(page)
   const after = await sceneSnapshot(page)
   expect(after.target).not.toStrictEqual(before.target)
-  const r = (await page.locator('canvas').boundingBox())!
+  const r = (await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!
   await page.mouse.move(r.x + r.width * 0.65, r.y + r.height * 0.5); await page.mouse.down()
   await page.mouse.move(r.x + r.width * 0.65 + 50, r.y + r.height * 0.5 + 20, { steps: 8 }); await page.mouse.up()
   await button(page, 'Tiếp tục theo bước').waitFor(); await page.keyboard.press('Escape')
   await settle(page)
   await button(page, 'Xem toàn xe').click(); await settle(page)
-  await page.getByRole('combobox', { name: 'Tập trung điểm giao', exact: true }).selectOption('2'); await shot('03-stop-two')
+  await focusStop(page, 2); await shot('03-stop-two')
   expect(await page.evaluate(async (url) => {
     const { seedScene } = (await import(url)) as typeof import('@/test/scene')
     return (await seedScene()).placements.find((p) => p.step === Number(document.querySelector<HTMLInputElement>('input[aria-label="Bước xếp"]')!.value))?.stop
@@ -70,7 +72,7 @@ test('planner defaults to the scene; follow step, stop focus, unloading advisory
   await openInspector(page, 'operations')
   expect(await page.getByRole('dialog').innerText(), 'approved seed orders were recomputed on approval (D-32)').toMatch(/tính lại ở FE/)
   await closeInspector(page)
-  await openInspector(page, 'display'); await page.getByRole('dialog').getByRole('button', { name: 'Hiện tâm khối lượng hàng', exact: true }).click()
+  await openInspector(page, 'display'); await page.getByRole('dialog').getByRole('button', { name: 'Hiện trọng tâm hàng (G)', exact: true }).click()
   await closeInspector(page); await cameraPreset(page, 'Góc chéo'); await shot('06-center-of-mass')
   await attachJson(testInfo, 'report', { scenes })
   expect(browserErrors).toStrictEqual([])
@@ -86,7 +88,7 @@ test('hover and double-click focus keep the view; editor shows valid snap and ov
   await cameraPreset(page, 'Trên'); await settle(page); await waitCameraSettled(page)
   const point = await instancePoint(page, 999), cameraBefore = await sceneSnapshot(page)
   await page.mouse.move(point.x, point.y); await page.waitForTimeout(200)
-  expect(await page.locator('canvas').evaluate((el) => (el as HTMLCanvasElement).style.cursor)).toBe('pointer')
+  expect(await page.locator('canvas:not(.maplibregl-canvas)').evaluate((el) => (el as HTMLCanvasElement).style.cursor)).toBe('pointer')
   await page.mouse.dblclick(point.x, point.y); await settle(page); await waitCameraSettled(page)
   const cameraAfter = await sceneSnapshot(page)
   expect(cameraBefore.direction.every((v, i) => Math.abs(v - cameraAfter.direction[i]!) < 0.001)).toBeTruthy()
@@ -121,7 +123,7 @@ async function checkPlannerLayout(page: Page, login: (route: string) => Promise<
   const heights = await cells.evaluateAll((items) => items.map((cell) => cell.getBoundingClientRect().height))
   expect(new Set(heights).size).toBe(1)
   await shot(`09-planner-${page.viewportSize()!.width}`)
-  const canvas = (await page.locator('canvas').boundingBox())!
+  const canvas = (await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!
   for (const callout of await page.locator('[data-scene-callout]').all()) {
     const bounds = await callout.boundingBox()
     if (bounds) expect(bounds.x >= canvas.x - 1 && bounds.x + bounds.width <= canvas.x + canvas.width + 1, 'world labels stay inside the viewport').toBeTruthy()
@@ -145,7 +147,7 @@ test('timeline cells and scene labels stay bounded on tablet and phone', { tag: 
 
 test('driver opens the cargo view on phone', { tag: '@phone' }, async ({ page, login, browserErrors }, testInfo) => {
   const { shot, scenes } = shooter(page, testInfo)
-  await login('/tai-xe/diem-giao?debug&quality=balanced')
+  await login('/tai-xe/diem-giao?chuyen=TRIP-010&debug&quality=balanced', 'driver')
   await button(page, 'Xem vị trí hàng').click(); await shot('10-driver-phone')
   await attachJson(testInfo, 'report', { scenes })
   expect(browserErrors).toStrictEqual([])

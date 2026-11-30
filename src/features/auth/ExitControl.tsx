@@ -1,15 +1,17 @@
 import { ChevronLeft, LogOut } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
-import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAuth } from './AuthProvider'
 import { exitAction } from './exit'
 
 type ExitTarget = {
-  /** Màn chính mà nút này nằm trên (`/kho`, `/tai-xe/diem-giao`). */
+  /**
+   * Đường dẫn màn nút này nằm trên (`/kho`, `/kho?chuyen=TRIP-…`). Trùng màn chính của vai trò thì thoát là đăng xuất; khác thì
+   * về màn chính (`exitAction`).
+   */
   screenHome: string
-  /** Trang của điều phối viên đã mở màn này, ví dụ chi tiết chuyến. */
+  /** Trang đã mở màn này, ví dụ chi tiết chuyến — chỉ vai trò xem được chuyến quay về đó (`exitAction`). */
   contextual?: string
 }
 
@@ -22,11 +24,13 @@ function useExit({ screenHome, contextual }: ExitTarget) {
     await signOut()
     void navigate('/dang-nhap', { replace: true })
   }
-  return { action, handleSignOut, isContextual: action.kind === 'link' && (action.to === contextual || user?.role === 'dispatcher') }
+  return { action, handleSignOut }
 }
 
 /** Nút thoát cỡ cảm ứng ở thanh trên của màn toàn màn hình. */
-export function ExitIconButton({ label, className, iconClassName, ...target }: ExitTarget & {
+export function ExitIconButton({ label, className, iconClassName, tone = 'light', ...target }: ExitTarget & {
+  /** `sky`: nút đặc trên dải trời (kho, V2.3 đợt 6); mặc định nền sáng. */
+  tone?: 'light' | 'sky'
   /** Nhãn khi thoát là quay về trang khác, ví dụ "Thoát phiên xếp hàng". */
   label: string
   className?: string
@@ -35,7 +39,10 @@ export function ExitIconButton({ label, className, iconClassName, ...target }: E
   const t = useT()
   const { action, handleSignOut } = useExit(target)
   const classes = cn(
-    'grid size-14 flex-none place-items-center rounded-md text-text-2 transition-colors duration-(--dur-fast) ease-standard hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+    'grid size-14 flex-none place-items-center rounded-md transition-colors duration-(--dur-fast) ease-standard focus-visible:outline-2 focus-visible:outline-offset-2',
+    tone === 'sky'
+      ? 'border border-sky-solid-border bg-sky-solid text-sky-text hover:bg-sky-solid-hover focus-visible:outline-cyan-300'
+      : 'text-text-2 hover:bg-surface focus-visible:outline-primary',
     className,
   )
   if (action.kind === 'signOut') {
@@ -49,28 +56,5 @@ export function ExitIconButton({ label, className, iconClassName, ...target }: E
     <Link to={action.to} aria-label={label} className={classes}>
       <ChevronLeft className={iconClassName} strokeWidth={2} aria-hidden />
     </Link>
-  )
-}
-
-/** Nút hành động cỡ cảm ứng (trạng thái rỗng, xếp xong): cùng quy tắc thoát, chữ nói đúng việc sẽ xảy ra. */
-export function ExitActionButton({ label, variant = 'primary', ...target }: ExitTarget & {
-  /** Chữ khi điều phối viên quay về trang chuyến, ví dụ "Về chi tiết chuyến". */
-  label: string
-  variant?: 'primary' | 'secondary'
-}) {
-  const t = useT()
-  const { action, handleSignOut, isContextual } = useExit(target)
-  if (action.kind === 'signOut') {
-    return (
-      <Button variant={variant} size="touch" onClick={() => void handleSignOut()}>
-        <LogOut strokeWidth={1.5} aria-hidden />
-        {t('nav.signOut')}
-      </Button>
-    )
-  }
-  return (
-    <Button variant={variant} size="touch" asChild>
-      <Link to={action.to}>{isContextual ? label : t('nav.backHome')}</Link>
-    </Button>
   )
 }

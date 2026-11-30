@@ -22,7 +22,15 @@ type FitCounter = { __previewFits?: number }
 async function startFitCounter(page: Page) {
   await page.evaluate(async (url) => {
     const { _roots } = (await import(url)) as R3FModule
-    const store = _roots.get(document.querySelector('canvas')!)!.store
+    // Canvas có thể vừa được dựng lại: chờ đúng root của canvas đang có mặt, đừng tin cái đã đọc trước đó
+    const store = await new Promise<NonNullable<ReturnType<R3FModule['_roots']['get']>>['store']>((resolve) => {
+      const wait = () => {
+        const canvas = document.querySelector('canvas:not(.maplibregl-canvas)')
+        const root = canvas ? _roots.get(canvas) : undefined
+        if (root) resolve(root.store); else requestAnimationFrame(wait)
+      }
+      wait()
+    })
     const counter = window as unknown as FitCounter
     counter.__previewFits = 0
     let previous = ''
@@ -43,7 +51,7 @@ const fitCount = (page: Page) => page.evaluate(() => (window as unknown as FitCo
 function obstacleColor(page: Page, index: number) {
   return page.evaluate(async ({ url, index }) => {
     const { _roots } = (await import(url)) as R3FModule
-    const s = _roots.get(document.querySelector('canvas')!)!.store.getState()
+    const s = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState()
     const mesh = s.scene.getObjectByName('obstacle-body') as InstancedMesh<BufferGeometry, MeshStandardMaterial>
     // Mượn một `Color` từ vật liệu để không phải nạp riêng module three
     const color = mesh.material.color.clone()
@@ -54,10 +62,10 @@ function obstacleColor(page: Page, index: number) {
 
 async function openPreview(page: Page, login: (route: string) => Promise<void>, route = ROUTE) {
   await login(route)
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('canvas:not(.maplibregl-canvas)')).toBeVisible()
   await page.waitForFunction(async (url) => {
     const { _roots } = (await import(url)) as R3FModule
-    const canvas = document.querySelector('canvas')
+    const canvas = document.querySelector('canvas:not(.maplibregl-canvas)')
     return Boolean(canvas && _roots.get(canvas)?.store.getState().controls)
   }, R3F_DEPS)
   await waitCameraSettled(page)
@@ -74,7 +82,7 @@ test('the fleet list does not request the Three.js chunk; opening a vehicle does
 
   // Đối chứng: cùng bộ lọc bắt được chunk khi mở form xe, nên kết quả rỗng ở trên không phải do lọc sai
   await page.getByText('Hyundai HD210 · 60C-446.32').click()
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('canvas:not(.maplibregl-canvas)')).toBeVisible()
   expect(requests.some((url) => THREE_REQUEST.test(url))).toBe(true)
   expect(browserErrors).toEqual([])
 })
@@ -82,7 +90,7 @@ test('the fleet list does not request the Three.js chunk; opening a vehicle does
 test('typing 600 into the length re-fits the camera once; editing an obstacle does not move it', async ({ page, login, browserErrors }) => {
   await openPreview(page, login)
   await startFitCounter(page)
-  const length = page.getByLabel('Chiều dài lòng thùng', { exact: true })
+  const length = page.getByRole('spinbutton', { name: 'Chiều dài lòng thùng', exact: true })
 
   await length.clear()
   await expect(page.getByText('Đang chờ giá trị hợp lệ', { exact: true })).toBeVisible()
@@ -103,7 +111,7 @@ test('a new vehicle without obstacles: every intermediate length is valid, the d
   // Xe mới bắt đầu từ thùng 600 cm, chưa có vật cản: "6", "60", "600" đều hợp lệ, không debounce thì camera nhảy 3 lần
   await openPreview(page, login, '/doi-xe/moi')
   await startFitCounter(page)
-  const length = page.getByLabel('Chiều dài lòng thùng', { exact: true })
+  const length = page.getByRole('spinbutton', { name: 'Chiều dài lòng thùng', exact: true })
   await length.clear()
   await length.pressSequentially('600', { delay: 80 })
   await page.waitForTimeout(600)
@@ -116,16 +124,18 @@ test('a new vehicle without obstacles: every intermediate length is valid, the d
 test('clicking an obstacle in 3D highlights its row, and clicking a row highlights the obstacle', async ({ page, login, browserErrors }) => {
   await openPreview(page, login)
   const normal = await obstacleColor(page, 1)
+  // Màu làm nổi là token --highlight, đọc từ trang để đổi bảng màu không phải sửa test (V2.3 đổi #FACC15 → #F7CF40)
+  const highlight = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim().slice(1).toLowerCase())
 
   // OBS-002 sát vách phải, phía gần camera ở góc chéo
   const point = await instancePoint(page, 1, 'obstacle-body')
   await page.mouse.click(point.x, point.y)
-  await expect(page.locator('tr[aria-current="true"]')).toContainText('OBS-002')
-  await expect.poll(() => obstacleColor(page, 1)).toBe('facc15')
+  await expect(page.locator('tbody[aria-current="true"]')).toContainText('OBS-002')
+  await expect.poll(() => obstacleColor(page, 1)).toBe(highlight)
 
   await page.getByRole('cell', { name: 'OBS-001', exact: true }).click()
-  await expect(page.locator('tr[aria-current="true"]')).toContainText('OBS-001')
-  await expect.poll(() => obstacleColor(page, 0)).toBe('facc15')
+  await expect(page.locator('tbody[aria-current="true"]')).toContainText('OBS-001')
+  await expect.poll(() => obstacleColor(page, 0)).toBe(highlight)
   expect(await obstacleColor(page, 1)).toBe(normal)
   expect(browserErrors).toEqual([])
 })

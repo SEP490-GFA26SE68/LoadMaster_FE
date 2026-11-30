@@ -8,31 +8,40 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './Select'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { FieldLabel, FieldMessage } from './field-styles'
 
-export type SelectOption = { value: string; label: string }
+/** `disabled`: hiện trong danh sách nhưng không chọn được — nhãn tự nói lý do (xe đang bảo dưỡng, LM-088). */
+export type SelectOption = { value: string; label: string; disabled?: boolean }
 
 /**
  * Select nối vào react-hook-form. Radix Select không phải input gốc nên phải
- * đi qua Controller thay vì register (AGENTS.md mục 9: mọi form dùng RHF).
+ * đi qua Controller thay vì register (AGENTS.md mục 9: mọi form dùng RHF). `TTransformed`: form có schema biến đổi giá trị lúc gửi
+ * (`useForm<Input, unknown, Output>`) vẫn truyền thẳng `form.control`.
  */
-export function SelectField<TValues extends FieldValues>({
+export function SelectField<TValues extends FieldValues, TContext = unknown, TTransformed = TValues>({
   control,
   name,
   label,
   options,
   placeholder,
   hint,
+  required,
   className,
+  disabled = false,
 }: {
-  control: Control<TValues>
+  control: Control<TValues, TContext, TTransformed>
   name: FieldPath<TValues>
   label: ReactNode
   options: readonly SelectOption[]
   placeholder?: string
   hint?: ReactNode
+  /** Dấu * sau nhãn (`aria-hidden`) và `aria-required` trên ô — như `Input required`. */
+  required?: boolean
   className?: string
+  disabled?: boolean
 }) {
   const id = useId()
+  const messageId = `${id}-message`
   const t = useT()
 
   return (
@@ -43,32 +52,28 @@ export function SelectField<TValues extends FieldValues>({
         const message = fieldState.error?.message
         return (
           <div className={cn('flex flex-col gap-1.5', className)}>
-            <label htmlFor={id} className="text-body font-medium text-text">
-              {label}
-            </label>
-            <Select value={field.value ?? ''} onValueChange={field.onChange}>
+            <FieldLabel htmlFor={id} required={required}>{label}</FieldLabel>
+            <Select value={field.value ?? ''} onValueChange={field.onChange} disabled={disabled}>
               <SelectTrigger
                 id={id}
                 ref={field.ref}
                 onBlur={field.onBlur}
                 aria-invalid={message ? true : undefined}
-                className={message ? 'border-danger' : undefined}
+                aria-required={required || undefined}
+                // Gợi ý và lỗi đọc cùng ô, như `Input` và `Textarea`
+                aria-describedby={message || hint ? messageId : undefined}
               >
                 <SelectValue placeholder={placeholder ?? t('common.selectPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
                 {options.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
+                  <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
                     {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {message ? (
-              <span className="text-caption text-danger">{message}</span>
-            ) : hint ? (
-              <span className="text-caption text-text-3">{hint}</span>
-            ) : null}
+            <FieldMessage id={messageId} error={message} hint={hint} />
           </div>
         )
       }}

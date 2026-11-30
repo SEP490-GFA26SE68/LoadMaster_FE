@@ -24,7 +24,7 @@ const poseOf = ({ position, orientation }: ScenePlacement): PlacementPose =>
 
 /**
  * Constraint engine của domain (LM-023) cho editor: dựng một lần cho mỗi snapshot, sau đó chỉ dời cục bộ. Issue của kiện là issue
- * có kiện làm chủ thể hoặc nằm trong `relatedIds`; issue toàn phương án không dính kiện (trọng tâm) không chặn thao tác.
+ * có kiện làm chủ thể hoặc nằm trong `relatedIds`; issue toàn phương án không dính kiện (trọng tâm, tải trục) không chặn thao tác.
  * Scene không có đầu vào engine thì trả `null`; kho và tài xế không có editor.
  */
 export function createEditorEngine(model: ViewerSceneModel): EditorEngine | null {
@@ -57,5 +57,14 @@ export function createEditorEngine(model: ViewerSceneModel): EditorEngine | null
         overlapIds: [...new Set(overlapIds)],
       }
     },
+  }
+}
+
+/** `createEditorEngine` dựng ở lần gọi đầu, rồi dùng lại — editor chỉ trả giá dựng engine khi thật sự kiểm một tư thế (chế độ Chỉnh sửa). */
+export function lazyEditorEngine(model: ViewerSceneModel): () => EditorEngine | null {
+  let engine: EditorEngine | null | undefined
+  return () => {
+    if (engine === undefined) engine = createEditorEngine(model)
+    return engine
   }
 }

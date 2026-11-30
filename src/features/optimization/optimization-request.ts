@@ -1,7 +1,10 @@
 import type { ConstraintIssue } from '@/domain/constraints'
-import type { CargoPackage, OptimizationRequest, VehicleConfig } from '@/domain/models'
+import type { CargoPackage, OptimizationRequest, PackagePlacement, VehicleConfig } from '@/domain/models'
 
-/** Thiết lập tối ưu trên form (Spec 9.4). Chỉ `MOCK` chạy được trong MVP; các phương pháp khác hiện nhưng khoá (LM-047). */
+/**
+ * Thiết lập tối ưu trên form (Spec 9.4). `method` luôn là `MOCK` (chỉ mock chạy được, kết quả mang MOCK RESULT). Mục tiêu và thuật
+ * toán không còn là lựa chọn của người dùng (FE-5b-05, D-77): mỗi lần chạy ra ba phương án theo ba mục tiêu, thuật toán do kho ghi.
+ */
 export type OptimizationSettings = OptimizationRequest['settings']
 
 export const METHODS = ['MOCK', 'EP_DBLF', 'GA', 'SA', 'BBMP_DCS_PQNET'] as const satisfies readonly OptimizationSettings['method'][]
@@ -14,15 +17,23 @@ export const DEFAULT_SETTINGS: OptimizationSettings = {
   prioritizeLowCenterOfGravity: true,
 }
 
+/** Giá trị form của màn thiết lập: đúng thiết lập Spec gửi service. */
+export type SetupValues = OptimizationSettings
+
+export const DEFAULT_SETUP: SetupValues = DEFAULT_SETTINGS
+
 /** Request gửi service: xe đang chọn, kiện của chuyến (đã có `deliveryStop` theo thứ tự điểm giao, LM-046) và thiết lập. */
 export function buildOptimizationRequest(
   trip: { readonly packages: readonly CargoPackage[] },
   vehicle: VehicleConfig,
   settings: OptimizationSettings,
+  pinnedPlacements?: readonly PackagePlacement[],
 ): OptimizationRequest {
-  return { vehicle, packages: [...trip.packages], settings }
+  // Kiện ghim (FE-BL-02): trường chỉ có mặt khi giữ kiện nào đó, để lần chạy thường giữ nguyên request và mã job
+  return { vehicle, packages: [...trip.packages], settings, ...(pinnedPlacements?.length ? { pinnedPlacements: [...pinnedPlacements] } : {}) }
 }
 
+/** Nhóm của `validateRequest`; danh sách kiểm tra của màn có thêm nhóm `route` (chuyến đã tối ưu tuyến) ở `setup-checklist.ts`. */
 export type IssueGroup = 'vehicle' | 'packages' | 'payload'
 
 /** Một dòng của validation summary: issue và nơi sửa nó. */

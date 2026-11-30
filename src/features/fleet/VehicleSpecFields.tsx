@@ -13,7 +13,7 @@ export const NUMERIC_FIELD_PROPS = { type: 'number' as const, numeric: true, inp
 const CM_FIELDS = ['innerLengthCm', 'innerWidthCm', 'innerHeightCm', 'doorWidthCm', 'doorHeightCm'] as const
 
 /**
- * Khối "Kích thước và tải trọng" của form xe (Spec 9.2): lòng thùng, tải trọng, cửa sau, khoảng hở.
+ * Khối "Kích thước và tải trọng" của form xe (Spec 9.2): lòng thùng, tải trọng, cửa sau, khoảng hở (nguồn không có khoảng hở thì bỏ ô).
  * Mọi ô là số có hậu tố đơn vị; câu lỗi do resolver đặt sẵn nên ở đây chỉ hiển thị.
  */
 export function VehicleSpecFields({
@@ -41,6 +41,7 @@ export function VehicleSpecFields({
           <Input
             key={field}
             label={t(`fields.${field}`)}
+            required
             suffix="cm"
             step={CM_STEP}
             error={errors[field]?.message}
@@ -50,6 +51,7 @@ export function VehicleSpecFields({
         ))}
         <Input
           label={t('fields.maxPayloadKg')}
+          required
           suffix="kg"
           step={KG_STEP}
           error={errors.maxPayloadKg?.message}
@@ -58,6 +60,7 @@ export function VehicleSpecFields({
         />
         <Input
           label={t('fleet.form.clearanceCm')}
+          required
           suffix="cm"
           step={CM_STEP}
           hint={t('fleet.form.clearanceHint')}

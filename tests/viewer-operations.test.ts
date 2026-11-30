@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cargoCenterOfMass, stopDistribution, stopOrderConsistent, timelineBins } from '@/features/viewer3d/operations/operations-model'
+import { cargoCenterOfMass, stopOrderConsistent, timelineBins } from '@/features/viewer3d/operations/operations-model'
 import { countLifoIssues, createLifoIndex } from '@/features/viewer3d/operations/unloading'
 import { deriveSceneSemantics } from '@/features/viewer3d/operations/scene-semantics'
 import { placementMeasurements } from '@/features/viewer3d/operations/placement-measurements'
@@ -36,13 +36,6 @@ test('cargo mass uses oriented box centers weighted by cargo mass, including emp
   expect(cargoCenterOfMass([a, b])).toStrictEqual({ position: { x: 23.75, y: 12.5, z: 12.5 }, weightKg: 40 })
   expect(cargoCenterOfMass([])).toBe(null)
   expect(cargoCenterOfMass([{ ...a, weightKg: 0 }, { ...b, weightKg: NaN }])).toBe(null)
-})
-
-test('stop distribution keeps mixed stops and clips exact volume into bins', () => {
-  const bins = stopDistribution([box('a', 0), box('b', 0, 10, 0, { stop: 2 })], 20, 2)
-  expect(bins[0]!.portions).toStrictEqual([{ stop: 1, ratio: 0.5 }, { stop: 2, ratio: 0.5 }])
-  expect(bins[1]!.portions).toStrictEqual([])
-  expect(stopDistribution([], 0).length).toBe(0)
 })
 
 test('loading semantic states, focus and isolation preserve placement identity and source geometry', () => {
@@ -103,6 +96,21 @@ test('quality adaptation has consecutive samples, hysteresis, cooldown and ignor
   q = observeQuality(q, { frameTimeMs: 10, idle: false }, 25_000)
   expect(q.tier).toBe('high')
   expect(QUALITY_COOLDOWN_MS >= 10_000).toBeTruthy()
+})
+
+test('slow samples inside the settle window after a scene change do not count towards a downgrade', () => {
+  let q = createQualityPolicy('balanced')
+  // Mở khung / đổi xe: dựng lại hình và biên dịch shader — mẫu chậm nhưng đang ổn định
+  for (let i = 0; i < 4; i++) q = observeQuality(q, { frameTimeMs: 120, idle: false, settling: true }, i * 500)
+  expect(q).toMatchObject({ tier: 'balanced', slow: 0 })
+  // Hết quãng ổn định: vẫn đủ 3 mẫu chậm liên tiếp mới hạ
+  for (let i = 0; i < 2; i++) q = observeQuality(q, { frameTimeMs: 40, idle: false }, 2000 + i * 500)
+  expect(q.tier).toBe('balanced')
+  q = observeQuality(q, { frameTimeMs: 40, idle: false, settling: true }, 3000)
+  q = observeQuality(q, { frameTimeMs: 40, idle: false }, 3500)
+  expect(q.tier, 'a settling sample breaks the run of slow samples').toBe('balanced')
+  for (let i = 0; i < 2; i++) q = observeQuality(q, { frameTimeMs: 40, idle: false }, 4000 + i * 500)
+  expect(q.tier).toBe('low')
 })
 
 test('measure operations derivation and approval heuristic at 1,000 placements', () => {

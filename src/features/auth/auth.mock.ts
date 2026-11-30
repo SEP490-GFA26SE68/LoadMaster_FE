@@ -1,70 +1,32 @@
-import type { Role, User } from '@/types/user'
+import { QUICK_LOGIN_ACCOUNTS, SEED_COMPANIES, SEED_PASSWORD } from '@/lib/mock-db'
+import { ROLES, type Role } from '@/types/user'
 
 /**
- * Tài khoản mẫu, mỗi vai trò một người — dùng để thử luồng phân quyền khi
- * chưa có backend. Mọi tài khoản dùng chung mật khẩu bên dưới.
+ * Tài khoản dùng thử hiện ở màn đăng nhập khi còn chạy kho mock, chung một mật khẩu, chia nhóm (FE-0-03): tài khoản nền tảng, rồi từng
+ * công ty — mỗi công ty một tài khoản cho mỗi vai trò. Người dùng và mật khẩu thật nằm trong kho (`@/lib/mock-db`, D-42) — tài khoản
+ * quản trị tạo mới cũng đăng nhập được.
  */
-export const DEMO_PASSWORD = 'loadmaster'
+export const DEMO_PASSWORD = SEED_PASSWORD
 
-export const DEMO_USERS: User[] = [
-  {
-    id: 'US-0001',
-    fullName: 'Nguyễn Thanh Tùng',
-    email: 'dieuphoi@loadmaster.vn',
-    phone: '0901 234 567',
-    role: 'dispatcher',
-    status: 'active',
-    depot: 'Kho Long Bình',
-    lastActiveAt: '2026-09-14T08:12:00+07:00',
-  },
-  {
-    id: 'US-0002',
-    fullName: 'Trần Thị Mai',
-    email: 'quanly@loadmaster.vn',
-    phone: '0902 345 678',
-    role: 'manager',
-    status: 'active',
-    depot: 'Trụ sở TP. Hồ Chí Minh',
-    lastActiveAt: '2026-09-14T07:45:00+07:00',
-  },
-  {
-    id: 'US-0003',
-    fullName: 'Lê Văn Hải',
-    email: 'kho@loadmaster.vn',
-    phone: '0903 456 789',
-    role: 'warehouse',
-    status: 'active',
-    depot: 'Kho Long Bình',
-    lastActiveAt: '2026-09-14T06:30:00+07:00',
-  },
-  {
-    id: 'US-0004',
-    fullName: 'Phạm Quốc Dũng',
-    email: 'taixe@loadmaster.vn',
-    phone: '0904 567 890',
-    role: 'driver',
-    status: 'active',
-    depot: 'Kho Long Bình',
-    lastActiveAt: '2026-09-14T05:50:00+07:00',
-  },
-  {
-    id: 'US-0005',
-    fullName: 'Võ Minh Khoa',
-    email: 'quantri@loadmaster.vn',
-    phone: '0905 678 901',
-    role: 'admin',
-    status: 'active',
-    depot: 'Trụ sở TP. Hồ Chí Minh',
-    lastActiveAt: '2026-09-13T17:20:00+07:00',
-  },
-]
+export type DemoHint = { readonly role: Role; readonly email: string }
 
-/** Gợi ý hiển thị dưới form đăng nhập khi còn chạy dữ liệu mẫu. */
-export const DEMO_HINTS: Array<{ role: Role; email: string }> = DEMO_USERS.map(
-  (user) => ({ role: user.role, email: user.email }),
-)
-
-export function findDemoUser(email: string): User | undefined {
-  const normalised = email.trim().toLowerCase()
-  return DEMO_USERS.find((user) => user.email.toLowerCase() === normalised)
+export type DemoGroup = {
+  readonly id: string
+  /** Tên công ty trong seed (tên riêng, không dịch); `null` là nhóm tài khoản nền tảng — màn dịch tên nhóm đó. */
+  readonly company: string | null
+  readonly hints: readonly DemoHint[]
 }
+
+/** Tài khoản của một công ty (`undefined`: nền tảng), theo thứ tự vai trò của `ROLES`. */
+function hintsOf(companyId: string | undefined): DemoHint[] {
+  return QUICK_LOGIN_ACCOUNTS
+    .filter((account) => account.companyId === companyId)
+    .map(({ role, email }) => ({ role, email }))
+    .toSorted((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
+}
+
+/** Nền tảng trước, rồi các công ty logistics theo thứ tự của seed. Công ty không có tài khoản dùng thử thì không thành nhóm. */
+export const DEMO_GROUPS: readonly DemoGroup[] = [
+  { id: 'platform', company: null, hints: hintsOf(undefined) },
+  ...SEED_COMPANIES.map((company) => ({ id: company.id, company: company.name, hints: hintsOf(company.id) })),
+].filter((group) => group.hints.length > 0)

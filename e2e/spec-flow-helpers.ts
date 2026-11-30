@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect } from './fixtures'
+import type { Role } from '@/types/user'
+import { DEMO_EMAILS, DEMO_PASSWORD, expect } from './fixtures'
+import { R3F_DEPS, type R3FModule } from './viewer-helpers'
 
 /**
  * Bước dùng chung của E2E luồng Spec (LM-054). Kho dữ liệu nằm trong bộ nhớ trang: tải lại là mất, nên
@@ -16,6 +18,71 @@ export async function navigateInApp(page: Page, route: string) {
   }, route)
 }
 
+/** Nút tài khoản: ở thanh điều hướng của khung ứng dụng, hoặc ở thanh màn chính của kho và tài xế — mỗi màn đúng một nút. */
+const accountButton = (page: Page) => page.getByRole('button', { name: /^Tài khoản / })
+
+/**
+ * Đăng xuất **trong app** từ bất kỳ màn nào, không tải lại trang: mở Hồ sơ cá nhân (vai trò nào cũng mở được và có thanh điều hướng,
+ * kể cả kho, tài xế và Planner vốn là màn toàn màn hình) rồi đăng xuất bằng menu tài khoản. Giao diện phải đang ở tiếng Việt.
+ *
+ * Chờ màn hồ sơ dựng xong rồi mới mở menu: màn chính của kho và tài xế có nút tài khoản cùng nhãn, mở menu của màn đang rời thì menu
+ * bị gỡ cùng màn đó khi route đổi và mục "Đăng xuất" không bao giờ bấm được.
+ */
+export async function signOutInApp(page: Page) {
+  await navigateInApp(page, '/ho-so')
+  await expect(page.getByRole('heading', { level: 1, name: 'Hồ sơ cá nhân', exact: true })).toBeVisible()
+  await accountButton(page).click()
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click()
+  await page.waitForURL(/\/dang-nhap$/)
+}
+
+/**
+ * Điền form đăng nhập đang mở và chờ màn chính của vai trò dựng xong (màn chính nào cũng có nút tài khoản). Chỉ chờ URL rời
+ * `/dang-nhap` là chưa đủ: màn đăng nhập còn trên trang thì lần chuyển về màn chính của nó có thể đè lên `navigateInApp` gọi ngay sau
+ * đó, trang ở lại màn chính (đỏ ngẫu nhiên, LM-107).
+ */
+export async function signInWith(page: Page, email: string, password = DEMO_PASSWORD) {
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  await page.waitForURL((url) => url.pathname !== '/dang-nhap')
+  await expect(accountButton(page)).toBeVisible()
+}
+
+/**
+ * Đổi sang tài khoản demo của `role` mà không tải lại trang — kho in-memory và mọi thứ vừa ghi được giữ (FE-0-03: không còn vai trò
+ * toàn quyền, mỗi bước của kịch bản do đúng vai trò của nó làm). Xong thì đang ở màn chính của vai trò đó; kịch bản tự mở màn cần
+ * tới bằng thao tác hoặc `navigateInApp`.
+ */
+export async function switchUser(page: Page, role: Role) {
+  await signOutInApp(page)
+  await signInWith(page, DEMO_EMAILS[role])
+}
+
+/**
+ * Chờ scene của canvas đang có mặt dựng xong: canvas vào DOM trước khi R3F tạo root (R3F đo khung rồi mới tạo) và trước khi
+ * camera-controls gắn vào. Gọi sau khi mở lại Planner mà bước kế tiếp đọc thẳng R3F (`waitCameraSettled`, `sceneSnapshot`) — ví dụ
+ * ngay sau khi đổi người dùng trong app, lúc chunk 3D đã nạp sẵn nên không còn quãng chờ tải nào che khoảng trống đó.
+ *
+ * Tự lặp theo animation frame trong `page.evaluate`, không dùng `page.waitForFunction`: hàm kiểm phải `await import(...)` nên là
+ * async, mà `waitForFunction` coi Promise nó trả là "đã đạt" và trả về ngay sau lần gọi đầu, không chờ gì.
+ */
+export async function waitSceneReady(page: Page) {
+  await page.evaluate(async (url) => {
+    const { _roots } = (await import(url)) as R3FModule
+    const started = performance.now()
+    await new Promise<void>((resolve, reject) => {
+      const tick = () => {
+        const canvas = document.querySelector('canvas:not(.maplibregl-canvas)')
+        if (canvas && _roots.get(canvas)?.store.getState().controls) resolve()
+        else if (performance.now() - started > 30_000) reject(new Error('scene was not ready within 30 s'))
+        else requestAnimationFrame(tick)
+      }
+      tick()
+    })
+  }, R3F_DEPS)
+}
+
 export type PackageInput = {
   name: string
   lengthCm: number
@@ -23,6 +90,36 @@ export type PackageInput = {
   heightCm: number
   weightKg: number
   quantity?: number
+}
+
+/**
+ * Thêm một điểm giao tay ở Chi tiết chuyến (FE-4b-04): form tạo chuyến không còn nhập điểm giao, kiện gõ tay cần một điểm giao trước.
+ * Chờ hộp thoại đóng — điểm mới đã nằm trong kho. `place`: chữ tìm trong danh sách địa danh mẫu, khớp đúng một địa danh — điểm lấy
+ * toạ độ của địa danh đó (cần cho tối ưu tuyến, FE-4b-09); vắng thì điểm chưa có toạ độ.
+ */
+export async function addStop(page: Page, input: { name: string; phone?: string; place?: string }) {
+  await page.getByRole('region', { name: 'Sơ đồ tuyến' }).getByRole('button', { name: 'Thêm điểm giao', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Thêm điểm giao' })
+  await dialog.getByRole('textbox', { name: 'Tên điểm giao', exact: true }).fill(input.name)
+  if (input.place !== undefined) {
+    await dialog.getByRole('combobox', { name: 'Tìm địa danh', exact: true }).fill(input.place)
+    await expect(dialog.getByRole('option')).toHaveCount(1)
+    await dialog.getByRole('option').click()
+    await expect(dialog.getByRole('textbox', { name: 'Vĩ độ', exact: true })).not.toHaveValue('')
+  }
+  if (input.phone !== undefined) await dialog.getByRole('textbox', { name: 'Số điện thoại', exact: true }).fill(input.phone)
+  await dialog.getByRole('button', { name: 'Thêm điểm giao', exact: true }).click()
+  await expect(dialog).toBeHidden()
+}
+
+/**
+ * Bấm "Tối ưu tuyến" ở Chi tiết chuyến và chờ kho ghi tuyến (FE-4b-09): chuyến Nháp thành Đã lập kế hoạch. Mọi điểm giao phải có toạ
+ * độ (`addStop` với `place`).
+ */
+export async function optimizeRoute(page: Page) {
+  const route = page.getByRole('region', { name: 'Sơ đồ tuyến' })
+  await route.getByRole('button', { name: /^Tối ưu (lại )?tuyến$/ }).click()
+  await expect(route.getByText('Tuyến đã tối ưu', { exact: true })).toBeVisible()
 }
 
 /** Mở panel "Kiện mới" ở Chi tiết chuyến, điền và lưu. Trả panel để test đọc thêm nếu cần. */
@@ -39,13 +136,35 @@ export async function addPackage(page: Page, input: PackageInput): Promise<Locat
   return panel
 }
 
-/** Bấm Tối ưu ở Thiết lập tối ưu và chờ Planner mở revision mới cùng canvas. */
-export async function optimizeAndOpenPlanner(page: Page) {
+/** Bấm Tối ưu ở Thiết lập tối ưu và chờ màn So sánh của lần chạy mới mở ra với đủ ba thẻ phương án A · B · C (FE-5b-05, FE-5b-06). */
+export async function optimizeAndCompare(page: Page) {
   const optimize = page.getByRole('button', { name: 'Tối ưu', exact: true })
   await expect(optimize).toBeEnabled()
   await optimize.click()
-  await page.waitForURL(/\/phuong-an\?revision=MOCK-/, { timeout: 60_000 })
-  await page.locator('canvas').waitFor()
+  await page.waitForURL(/\/so-sanh\?lan-chay=RUN-\d+$/, { timeout: 60_000 })
+  await expect(page.locator('[data-candidate]')).toHaveCount(3)
+}
+
+/**
+ * Bấm Tối ưu, rồi từ màn So sánh mở một phương án ứng viên trong Planner và chờ canvas. Mặc định phương án C (ít dỡ-xếp lại — xếp theo
+ * vùng điểm giao, cách xếp của mock trước khi có ba phương án).
+ */
+export async function optimizeAndOpenPlanner(page: Page, label: 'A' | 'B' | 'C' = 'C') {
+  await optimizeAndCompare(page)
+  await page.getByRole('link', { name: `Mở phương án ${label} trong Planner`, exact: true }).click()
+  await page.waitForURL(/\/phuong-an\?revision=REV-\d+$/, { timeout: 60_000 })
+  await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
+}
+
+/**
+ * Chờ Planner mở revision **khác** `source` — bản đã duyệt mới sau khi bấm Duyệt. Phương án ứng viên mở từ màn So sánh đã mang mã
+ * `REV-…` trên URL (FE-5b-06), nên chờ theo dạng mã không đủ: phải chờ mã đổi.
+ */
+export async function waitForOtherRevision(page: Page, source: string | null) {
+  await page.waitForURL((url) => {
+    const revision = url.searchParams.get('revision')
+    return url.pathname.endsWith('/phuong-an') && revision !== null && revision.startsWith('REV-') && revision !== source
+  })
 }
 
 /**

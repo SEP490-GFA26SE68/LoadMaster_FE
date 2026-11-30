@@ -1,28 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { CircleCheck, Info, OctagonAlert, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/Tooltip'
 import { AuthProvider } from '@/features/auth/AuthProvider'
+import { AssistantSignedIn } from '@/features/marketing/assistant/AssistantSignedIn'
 import { I18nProvider } from '@/lib/i18n'
-
-/**
- * Toast theo mục "Phản hồi" của bản design: thẻ trắng viền 1px, bóng --e2
- * (toast là lớp nổi), icon 20px màu ngữ nghĩa, tiêu đề 14px/500,
- * mô tả 12px, hành động dạng link, nút đóng 28px góc phải.
- */
-const TOAST_CLASSES = {
-  toast: 'flex w-95 max-w-[calc(100vw-32px)] items-start gap-3 rounded-md border border-border bg-bg p-4 font-sans shadow-e2',
-  icon: 'mt-0.5 flex-none [&_svg]:size-5',
-  content: 'flex min-w-0 flex-1 flex-col gap-0.5',
-  title: 'text-body font-medium text-text',
-  description: 'text-caption text-text-2',
-  actionButton: '!mt-1.5 !h-auto !bg-transparent !p-0 !text-body !font-medium !text-primary',
-  cancelButton: '!mt-1.5 !h-auto !bg-transparent !p-0 !text-body !font-medium !text-text-2',
-  closeButton:
-    '!static !order-last !ml-auto !size-7 !translate-x-0 !translate-y-0 !rounded-sm !border-0 !bg-transparent !text-text-3 hover:!bg-surface [&_svg]:size-4',
-}
+import { onRemoteDbChange } from '@/lib/mock-db'
+import { TOAST_CLASSES, TOAST_ICONS } from './toast-look'
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -38,25 +23,30 @@ export function Providers({ children }: { children: ReactNode }) {
       }),
   )
 
+  // Kho vừa nhận dữ liệu của tab khác (FE-BL-06): làm mới mọi truy vấn đang hiện. Chỉ đánh dấu cũ và tải lại truy vấn đang mở, không đụng
+  // tới state của form nên chữ người dùng đang nhập không mất.
+  useEffect(() => onRemoteDbChange(() => void queryClient.invalidateQueries()), [queryClient])
+
   // Ngôn ngữ bọc ngoài cùng: đổi ngôn ngữ chỉ render lại chữ, không dựng lại
   // router hay cache query nên không mất dữ liệu đang nhập.
   return (
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          {/* Báo cho trợ lý Lumo ai đang đăng nhập: luôn có mặt, ngoài cây route (thẻ đề xuất đang chạy dở cần biết khi người dùng đăng xuất hay đổi người) */}
+          <AssistantSignedIn />
           <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
         </AuthProvider>
         <Toaster
           position="top-right"
           closeButton
           gap={12}
-          offset={16}
-          icons={{
-            success: <CircleCheck className="text-success" strokeWidth={1.5} />,
-            warning: <TriangleAlert className="text-warning" strokeWidth={1.5} />,
-            error: <OctagonAlert className="text-danger" strokeWidth={1.5} />,
-            info: <Info className="text-info" strokeWidth={1.5} />,
-          }}
+          // Dưới nút hành động của dải trời (V2.3): thanh điều hướng 60 px + tiêu đề 32 px + mô tả, nút chính kết thúc ở
+          // khoảng 139 px. Rê chuột lên toast làm nó dừng đếm giờ, nên toast đè nút hành động góc phải thì người dùng không
+          // bấm được nút cho tới khi đóng toast (LM-101). Trước V2.3 là 136 (thanh ngang 56 + tiêu đề 72).
+          offset={{ top: 152, right: 16 }}
+          mobileOffset={{ top: 152, right: 16, left: 16 }}
+          icons={TOAST_ICONS}
           toastOptions={{ unstyled: true, classNames: TOAST_CLASSES, duration: 5000 }}
         />
       </QueryClientProvider>

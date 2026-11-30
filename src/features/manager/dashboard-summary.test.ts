@@ -1,153 +1,102 @@
 import { expect, test } from 'vitest'
-import type { OptimizationRequest, OptimizationResult, VehicleConfig } from '@/domain/models'
-import type { Revision, Trip } from '@/lib/mock-db'
-import { deriveDashboardSummary } from './dashboard-summary'
+import { cargo, DASHBOARD_PERIOD, dashboardData, revision, trip } from '@/test/dashboard-data'
+import { summarizeDashboard } from './dashboard-summary'
 
-/** Xe rỗng: bảng điều khiển chỉ đếm số xe nên nội dung cấu hình không ảnh hưởng. */
-function vehicle(id: string): VehicleConfig {
-  return {
-    id,
-    name: id,
-    innerLengthCm: 600,
-    innerWidthCm: 235,
-    innerHeightCm: 240,
-    maxPayloadKg: 9000,
-    doorWidthCm: 220,
-    doorHeightCm: 230,
-    doorPosition: 'REAR',
-    clearanceCm: 0,
-    obstacles: [],
-  }
-}
+/** Kho thu nhỏ và bảng số tính tay: `src/test/dashboard-data.ts`. */
 
-function trip(id: string, packages: Trip['packages']): Trip {
-  return { id, name: `Chuyến ${id}`, vehicleId: 'VEHICLE-001', stops: [], packages, inputVersion: 1 }
-}
+test('KPI của kỳ: chuyến hoàn thành / tổng, lấp đầy trung bình bản đã duyệt, khối lượng đã giao, kiện không sự cố, xe đang chạy', () => {
+  const summary = summarizeDashboard(dashboardData(), DASHBOARD_PERIOD)
 
-function cargo(id: string, weightKg: number, quantity: number): Trip['packages'][number] {
-  return {
-    id,
-    name: id,
-    lengthCm: 60,
-    widthCm: 40,
-    heightCm: 40,
-    weightKg,
-    quantity,
-    allowedOrientations: ['LWH'],
-    keepUpright: true,
-    fragilityLevel: 'NONE',
-    stackable: true,
-    maxTopLoadKg: 100,
-    minSupportRatio: 0.8,
-    deliveryStop: 1,
-    priority: 1,
-    mustLoad: true,
-  }
-}
-
-function revision(
-  id: string,
-  jobId: string,
-  createdAt: string,
-  overrides: Partial<Revision> = {},
-): Revision {
-  const request = { vehicle: vehicle('VEHICLE-001'), packages: [], settings: {} } as unknown as OptimizationRequest
-  const result: OptimizationResult = {
-    jobId,
-    status: 'COMPLETED',
-    method: 'MOCK',
-    isMockResult: true,
-    placements: [],
-    unplacedPackages: [],
-    metrics: {
-      totalVehicleVolumeCm3: 1000,
-      usedVolumeCm3: 410,
-      volumeUtilizationPercent: 41,
-      maxPayloadKg: 9000,
-      usedPayloadKg: 5844,
-      payloadUtilizationPercent: 62,
-      placedCount: 132,
-      unplacedCount: 0,
-      runtimeMs: 0,
-    },
-  }
-  return {
-    id,
-    jobId,
-    tripId: 'TRIP-A',
-    request,
-    result,
-    inputVersion: 1,
-    createdAt,
-    manuallyEdited: false,
-    ordersRecomputed: false,
-    ...overrides,
-  }
-}
-
-test('counts vehicles, package instances and total weight from the store', () => {
-  const summary = deriveDashboardSummary({
-    vehicles: [vehicle('VEHICLE-001'), vehicle('VEHICLE-002')],
-    trips: [
-      trip('TRIP-A', [cargo('PKG-001', 13.5, 11), cargo('PKG-002', 48, 2)]),
-      trip('TRIP-B', [cargo('PKG-003', 6.5, 3)]),
-    ],
-    revisions: [],
-  })
-
-  expect(summary.vehicleCount).toBe(2)
-  expect(summary.tripCount).toBe(2)
-  // 11 + 2 + 3 instance; 148,5 + 96 + 19,5 kg
-  expect(summary.packageCount).toBe(16)
-  expect(summary.totalWeightKg).toBe(264)
+  expect(summary.period).toStrictEqual(DASHBOARD_PERIOD)
+  // 101, 102, 103, 104, 105, 107, 108 — 106 ngoài kỳ; hoàn thành: 101, 108
+  expect(summary.tripCount).toBe(7)
+  expect(summary.completedCount).toBe(2)
+  // (40 + 60 + 50 + 30) / 4 — bỏ chuyến huỷ 103 và 107 chưa duyệt
+  expect(summary.fill).toStrictEqual({ averagePercent: 45, planCount: 4, isMockResult: true })
+  // 101: 3 × 10 + 1 × 20 = 50 · 102: 3 × 5 + 1 × 15 = 30 · 108: 2 × 8 = 16
+  expect(summary.deliveredWeightKg).toBe(96)
+  // Điểm đã hoàn tất: 101 có 5 kiện (1 từ chối), 102 điểm 1 có 3 kiện (kiện thiếu ở kho không tính), 108 có 2 kiện
+  // (sự cố cả điểm) → 4 + 3 + 0 sạch trên 10
+  expect(summary.delivery).toStrictEqual({ cleanPercent: 70, cleanItems: 7, finishedItems: 10 })
+  // A đang chạy, B sẵn sàng, C bảo dưỡng — cùng ba trạng thái màn Đội xe đếm
+  expect(summary.vehicles).toStrictEqual({ inUse: 1, total: 3, byStatus: { available: 1, in_use: 1, maintenance: 1, retired: 0 } })
 })
 
-test('an empty store has no plan and no packages', () => {
-  const summary = deriveDashboardSummary({ vehicles: [], trips: [], revisions: [] })
-
-  expect(summary).toMatchObject({ vehicleCount: 0, packageCount: 0, totalWeightKg: 0, recentPlans: [] })
-  expect(summary.latestPlan).toBeUndefined()
+test('đội xe: xe chưa có trạng thái trong kho là sẵn sàng, như màn Đội xe', () => {
+  const data = dashboardData()
+  const summary = summarizeDashboard(
+    { ...data, vehicleStates: data.vehicleStates.filter((state) => state.vehicleId !== 'VEHICLE-A') },
+    DASHBOARD_PERIOD,
+  )
+  expect(summary.vehicles).toStrictEqual({ inUse: 0, total: 3, byStatus: { available: 2, in_use: 0, maintenance: 1, retired: 0 } })
 })
 
-test('one job shows once: the approved revision wins over the optimized one', () => {
-  const summary = deriveDashboardSummary({
-    vehicles: [],
-    trips: [trip('TRIP-A', [])],
-    revisions: [
-      revision('REV-001', 'JOB-1', '2026-09-14T01:30:00.000Z'),
-      revision('REV-002', 'JOB-1', '2026-09-14T02:00:00.000Z', {
-        approvedAt: '2026-09-14T02:00:00.000Z',
-        sourceRevisionId: 'REV-001',
-      }),
-    ],
-  })
+test('ba chuỗi biểu đồ: lấp đầy theo ngày, chuyến theo trạng thái, theo xe', () => {
+  const summary = summarizeDashboard(dashboardData(), DASHBOARD_PERIOD)
 
-  expect(summary.recentPlans).toHaveLength(1)
-  expect(summary.latestPlan).toMatchObject({
-    revisionId: 'REV-002',
-    jobId: 'JOB-1',
-    tripName: 'Chuyến TRIP-A',
-    approved: true,
-    volumeUtilizationPercent: 41,
-    runtimeMs: 0,
-  })
-})
-
-test('recent plans are the five newest jobs, newest first', () => {
-  const summary = deriveDashboardSummary({
-    vehicles: [],
-    trips: [trip('TRIP-A', [])],
-    revisions: [1, 2, 3, 4, 5, 6, 7].map((n) =>
-      revision(`REV-00${n}`, `JOB-${n}`, `2026-09-0${n}T00:00:00.000Z`),
-    ),
-  })
-
-  expect(summary.recentPlans.map((plan) => plan.jobId)).toEqual([
-    'JOB-7',
-    'JOB-6',
-    'JOB-5',
-    'JOB-4',
-    'JOB-3',
+  expect(summary.fillByDay).toStrictEqual([
+    { date: '2026-09-08', averagePercent: null, planCount: 0 },
+    { date: '2026-09-09', averagePercent: null, planCount: 0 },
+    { date: '2026-09-10', averagePercent: 40, planCount: 1 },
+    { date: '2026-09-11', averagePercent: 30, planCount: 1 },
+    { date: '2026-09-12', averagePercent: 60, planCount: 1 },
+    { date: '2026-09-13', averagePercent: null, planCount: 0 },
+    { date: '2026-09-14', averagePercent: 50, planCount: 1 },
   ])
-  expect(summary.latestPlan?.jobId).toBe('JOB-7')
+  // Thứ tự vòng đời, chỉ trạng thái có chuyến: 105 nháp · 104 (đã duyệt) và 107 (chờ duyệt) đã lập kế hoạch · 102 đang vận chuyển ·
+  // 101, 108 đã giao · 103 huỷ; không chuyến nào đang xếp hàng
+  expect(summary.tripsByStatus).toStrictEqual([
+    { status: 'DRAFT', count: 1 },
+    { status: 'PLANNED', count: 2 },
+    { status: 'IN_TRANSIT', count: 1 },
+    { status: 'DELIVERED', count: 2 },
+    { status: 'CANCELLED', count: 1 },
+  ])
+  // A: 50 + 30 kg, lấp đầy (40 + 60) / 2 · B: 16 kg, (50 + 30) / 2 · C: chỉ chuyến nháp
+  expect(summary.byVehicle).toStrictEqual([
+    { vehicleId: 'VEHICLE-A', vehicleName: 'Xe A', tripCount: 3, deliveredWeightKg: 80, averageFillPercent: 50 },
+    { vehicleId: 'VEHICLE-B', vehicleName: 'Xe B', tripCount: 3, deliveredWeightKg: 16, averageFillPercent: 40 },
+    { vehicleId: 'VEHICLE-C', vehicleName: 'Xe C', tripCount: 1, deliveredWeightKg: 0, averageFillPercent: null },
+  ])
+})
+
+test('dòng chuyến trong kỳ: ngày chạy mới nhất trước, đủ số của từng chuyến', () => {
+  const { trips } = summarizeDashboard(dashboardData(), DASHBOARD_PERIOD)
+
+  expect(trips.map((row) => row.id)).toStrictEqual(['TRIP-104', 'TRIP-105', 'TRIP-107', 'TRIP-102', 'TRIP-108', 'TRIP-101', 'TRIP-103'])
+  expect(trips.find((row) => row.id === 'TRIP-101')).toMatchObject({
+    name: 'Tuyến TRIP-101', scheduledDate: '2026-09-10', vehicleName: 'Xe A', driverName: 'Phạm Quốc Dũng', status: 'DELIVERED', sub: null,
+    packageCount: 5, cargoWeightKg: 70, volumePercent: 40, deliveredWeightKg: 50, issueCount: 1,
+    plan: { tripId: 'TRIP-101', jobId: 'JOB-REV-101', revisionId: 'REV-101' },
+  })
+  // Đã lập kế hoạch, dòng phụ nói phương án đã duyệt hay còn chờ. Chưa duyệt: không có tỷ lệ lấp đầy, Planner mở bản tối ưu mới nhất
+  expect(trips.find((row) => row.id === 'TRIP-104')).toMatchObject({ status: 'PLANNED', sub: { kind: 'approved' }, volumePercent: 50 })
+  expect(trips.find((row) => row.id === 'TRIP-107')).toMatchObject({
+    status: 'PLANNED', sub: { kind: 'awaitingApproval' }, volumePercent: null, plan: { revisionId: 'REV-107' },
+  })
+  // Nháp không có phương án
+  expect(trips.find((row) => row.id === 'TRIP-105')).toMatchObject({ status: 'DRAFT', sub: null, volumePercent: null, plan: undefined, driverName: null })
+})
+
+test('kỳ không có chuyến: mọi tổng bằng 0, tỷ lệ không có, chuỗi rỗng', () => {
+  const summary = summarizeDashboard(dashboardData(), { from: '2026-07-01', to: '2026-07-03' })
+
+  expect(summary).toMatchObject({
+    tripCount: 0, completedCount: 0, deliveredWeightKg: 0,
+    fill: { averagePercent: null, planCount: 0, isMockResult: false },
+    delivery: { cleanPercent: null, cleanItems: 0, finishedItems: 0 },
+    tripsByStatus: [], byVehicle: [], trips: [],
+  })
+  expect(summary.fillByDay.every((day) => day.averagePercent === null)).toBe(true)
+  // Xe đang chạy là trạng thái lúc này, không theo kỳ
+  expect(summary.vehicles).toStrictEqual({ inUse: 1, total: 3, byStatus: { available: 1, in_use: 1, maintenance: 1, retired: 0 } })
+})
+
+test('không gắn MOCK RESULT khi mọi bản đã duyệt trong kỳ là kết quả thật', () => {
+  const real = trip('TRIP-201', '2026-09-10', 'VEHICLE-A', [cargo('PKG-001', 10, 1)])
+  const summary = summarizeDashboard(
+    { ...dashboardData(), trips: [{ trip: real, revisions: [revision('REV-201', real, 25, { isMockResult: false })] }] },
+    DASHBOARD_PERIOD,
+  )
+  expect(summary.fill).toStrictEqual({ averagePercent: 25, planCount: 1, isMockResult: false })
 })

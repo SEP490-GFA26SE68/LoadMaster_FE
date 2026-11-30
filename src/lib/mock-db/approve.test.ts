@@ -23,8 +23,8 @@ test('approving with a draft creates a new approved revision and leaves the sour
   expect(await db.getRevision(source.id)).toStrictEqual(source)
   expect(await db.listRevisions(trip.id)).toStrictEqual([source, approved])
   expect(approved).toMatchObject({
-    // REV-001/002 are the seeded sample trip, REV-003 the source added above
-    id: 'REV-004',
+    // REV-001 … REV-027 are seeded, REV-028 the source added above
+    id: 'REV-029',
     jobId: source.jobId,
     tripId: trip.id,
     request: source.request,
@@ -84,12 +84,27 @@ test('approving without a draft keeps every result value and the mock flag as th
   expect(approved).toMatchObject({ draftPatches: [], manuallyEdited: false, ordersRecomputed: true })
 })
 
+test('approval re-reads the stop zone of every package and recounts rehandling against the zones of the optimisation run', async () => {
+  const db = createMockDb()
+  // Stop 3 owns x 0–330, stop 1 owns x 340–600. PKG-001-01 (stop 3) is centred at x 180; PKG-002-01 (stop 1) at x 300, in the zone of stop 3
+  const stopZones = [{ id: 'ZONE-1', stopId: 1, startXCm: 340, endXCm: 600 }, { id: 'ZONE-3', stopId: 3, startXCm: 0, endXCm: 330 }]
+  const { revision: source } = await optimizedTwoCartonTrip(db, { ...twoCartonResult(), stopZones })
+  const read = ({ result }: typeof source) => [result.placements.map(({ stopZoneId }) => stopZoneId), result.metrics.rehandlingCount, result.stopZones]
+  const asOptimized = await db.approveRevision(source.id, [])
+  // moved to x 400–520, centred at 460: inside the zone of its own stop
+  const moved = await db.approveRevision(source.id, [{ packageInstanceId: 'PKG-002-01', xCm: 400, yCm: 0, zCm: 0, orientation: 'LWH' }])
+  expect([read(asOptimized), read(moved)]).toStrictEqual([
+    [['ZONE-3', 'ZONE-3'], 1, stopZones],
+    [['ZONE-3', 'ZONE-1'], 0, stopZones],
+  ])
+})
+
 test('approving an approved revision again without a new draft gives the same result and still counts as manually edited', async () => {
   const db = createMockDb()
   const { revision: source } = await optimizedTwoCartonTrip(db)
   const edited = await db.approveRevision(source.id, [LIFT_ONTO_PKG_002])
   const again = await db.approveRevision(edited.id, [])
-  expect(again).toMatchObject({ id: 'REV-005', sourceRevisionId: edited.id, draftPatches: [], manuallyEdited: true })
+  expect(again).toMatchObject({ id: 'REV-030', sourceRevisionId: edited.id, draftPatches: [], manuallyEdited: true })
   expect(again.result).toStrictEqual(edited.result)
 })
 
@@ -132,4 +147,31 @@ test('a draft cannot move a package the revision did not place, and an unknown r
     params: { collection: 'revisions', id: 'REV-404' },
   })
   expect(await db.listRevisions(trip.id)).toStrictEqual([revision])
+})
+
+test('approval records the signed-in user as the approver, in the revision and in the audit log; without a session there is none', async () => {
+  const db = createMockDb()
+  const { trip, revision: source } = await optimizedTwoCartonTrip(db)
+  expect((await db.approveRevision(source.id, [])).approvedBy).toBeNull()
+  await db.authenticate('dieuphoi@loadmaster.vn', 'loadmaster')
+  const approved = await db.approveRevision(source.id, [])
+  expect(approved.approvedBy).toBe('US-0001')
+  expect((await db.listEvents({ targetId: trip.id }))[0]).toMatchObject({
+    action: 'revision.approved',
+    actorId: 'US-0001',
+    params: { revisionId: approved.id, sourceRevisionId: source.id, edits: 0 },
+  })
+})
+
+test('a hand edit reaches the store only as an approved revision: no saved, unapproved edit is left behind (FE-0-07)', async () => {
+  const db = createMockDb()
+  const { trip, revision: source } = await optimizedTwoCartonTrip(db)
+  const approved = await db.approveRevision(source.id, [LIFT_ONTO_PKG_002])
+  const revisions = await db.listRevisions(trip.id)
+  expect(revisions.map((revision) => [revision.id, revision.approvedAt !== undefined, revision.manuallyEdited])).toStrictEqual([
+    [source.id, false, false],
+    [approved.id, true, true],
+  ])
+  expect('saveEditedRevision' in db).toBe(false)
+  expect((await db.listEvents({ targetId: trip.id })).map((event) => event.action)).toStrictEqual(['revision.approved', 'optimization.saved', 'trip.created'])
 })

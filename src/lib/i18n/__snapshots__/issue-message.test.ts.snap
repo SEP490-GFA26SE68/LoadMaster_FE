@@ -11,13 +11,17 @@ exports[`every constraint code has a finished sentence in en > codes whose sente
   "Inner width must be greater than 0 cm.",
   "Length of obstacle OBS-001 must be greater than 0 cm.",
   "Door width 250 cm cannot exceed vehicle inner width 240 cm.",
+  "Cargo center of gravity is 95 cm towards the door from mid-length, beyond the 90 cm limit.",
+  "Front axle load 3,120 kg exceeds the 3,000 kg limit by 120 kg.",
 ]
 `;
 
 exports[`every constraint code has a finished sentence in en > the sentences read as reviewed 1`] = `
 {
+  "AXLE_OVERLOAD": "Rear axle load 6,240.5 kg exceeds the 6,000 kg limit by 240.5 kg.",
   "COG_HIGH": "Cargo center of gravity is 137.5 cm above the floor, beyond the 125 cm limit.",
   "COG_LATERAL": "Cargo center of gravity is 26.4 cm off the centerline, beyond the 24 cm limit.",
+  "COG_LONGITUDINAL": "Cargo center of gravity is 112.5 cm towards the front wall from mid-length, beyond the 90 cm limit.",
   "DIMENSION_NOT_POSITIVE": "Height of package PKG-002 must be greater than 0 cm.",
   "DOOR_EXCEEDS_INNER": "Door height 255.5 cm cannot exceed vehicle inner height 250 cm.",
   "DOOR_TOO_SMALL": "Package PKG-003 cannot pass through the 220 × 230 cm door.",
@@ -36,6 +40,7 @@ exports[`every constraint code has a finished sentence in en > the sentences rea
   "ORIENTATION_NOT_ALLOWED": "PKG-001-02 is placed in orientation HWL, which its package does not allow.",
   "OVERLAP": "PKG-006 overlaps PKG-007 and PKG-009.",
   "PAYLOAD_EXCEEDED": "Total cargo weight 5,320 kg exceeds vehicle payload 5,000 kg.",
+  "PINNED_INSTANCE_UNKNOWN": "Pinned package PKG-001-03 is no longer on the trip, so it cannot be kept.",
   "STACK_COUNT_EXCEEDED": "PKG-001-04 is in a stack of 4 layers, above the limit of 3.",
   "SUPPORT_BELOW_MIN": "PKG-008 support ratio 0.62 is below the required 0.80.",
   "TOP_LOAD_EXCEEDED": "Placement PKG-001-01 carries 120.25 kg on top, above its limit of 90 kg.",
@@ -53,13 +58,17 @@ exports[`every constraint code has a finished sentence in vi > codes whose sente
   "Chiều rộng lòng thùng phải lớn hơn 0 cm.",
   "Chiều dài của vật cản OBS-001 phải lớn hơn 0 cm.",
   "Chiều rộng cửa 250 cm không được lớn hơn chiều rộng lòng thùng 240 cm.",
+  "Trọng tâm hàng dồn về cửa thùng 95 cm so với giữa thùng, vượt ngưỡng 90 cm.",
+  "Tải trục trước 3.120 kg vượt giới hạn 3.000 kg (quá 120 kg).",
 ]
 `;
 
 exports[`every constraint code has a finished sentence in vi > the sentences read as reviewed 1`] = `
 {
+  "AXLE_OVERLOAD": "Tải trục sau 6.240,5 kg vượt giới hạn 6.000 kg (quá 240,5 kg).",
   "COG_HIGH": "Trọng tâm hàng cao 137,5 cm so với sàn, vượt ngưỡng 125 cm.",
   "COG_LATERAL": "Trọng tâm hàng lệch 26,4 cm khỏi đường giữa thùng, vượt ngưỡng 24 cm.",
+  "COG_LONGITUDINAL": "Trọng tâm hàng dồn về đầu thùng 112,5 cm so với giữa thùng, vượt ngưỡng 90 cm.",
   "DIMENSION_NOT_POSITIVE": "Chiều cao của kiện PKG-002 phải lớn hơn 0 cm.",
   "DOOR_EXCEEDS_INNER": "Chiều cao cửa 255,5 cm không được lớn hơn chiều cao lòng thùng 250 cm.",
   "DOOR_TOO_SMALL": "Kiện PKG-003 không lọt qua cửa 220 × 230 cm.",
@@ -78,6 +87,7 @@ exports[`every constraint code has a finished sentence in vi > the sentences rea
   "ORIENTATION_NOT_ALLOWED": "PKG-001-02 được đặt theo hướng HWL, không thuộc các hướng được phép của kiện.",
   "OVERLAP": "PKG-006 chồng lấn PKG-007 và PKG-009.",
   "PAYLOAD_EXCEEDED": "Tổng khối lượng hàng 5.320 kg vượt tải trọng xe 5.000 kg.",
+  "PINNED_INSTANCE_UNKNOWN": "Kiện đã ghim PKG-001-03 không còn trong chuyến nên không giữ được.",
   "STACK_COUNT_EXCEEDED": "PKG-001-04 nằm trong chồng 4 tầng, vượt giới hạn 3 tầng.",
   "SUPPORT_BELOW_MIN": "PKG-008 có tỷ lệ đỡ đáy 0,62, thấp hơn mức yêu cầu 0,80.",
   "TOP_LOAD_EXCEEDED": "Kiện PKG-001-01 chịu 120,25 kg bên trên, vượt mức chịu tải 90 kg.",
