@@ -1,43 +1,9 @@
 import { expect, test } from 'vitest'
 import type { PackagePlacement } from '@/domain/models'
 import { adaptResult } from '@/features/viewer3d/scene-input'
-import type { Revision, Trip } from '@/lib/mock-db'
+import type { DeliveryStop } from '@/lib/mock-db'
 import { twoCartonRequest, twoCartonResult, twoCartonTrip } from '@/test/mock-db-samples'
-import { pickDriverPlan, stopDeliveries } from './driver-plan'
-
-function trip(id: string): Trip {
-  return { ...twoCartonTrip(), id, inputVersion: 1 }
-}
-
-function revision(id: string, tripId: string, approvedAt?: string): Revision {
-  return {
-    id, jobId: `JOB-${id}`, tripId, request: twoCartonRequest(), result: twoCartonResult(), inputVersion: 1,
-    createdAt: '2026-09-14T01:00:00.000Z', manuallyEdited: false, ordersRecomputed: approvedAt !== undefined,
-    ...(approvedAt ? { approvedAt } : {}),
-  }
-}
-
-test('không chỉ định chuyến: lấy chuyến đầu tiên theo thứ tự kho có revision đã duyệt, bản duyệt mới nhất', () => {
-  const plans = [
-    { trip: trip('TRIP-A'), revisions: [revision('REV-001', 'TRIP-A')] },
-    { trip: trip('TRIP-B'), revisions: [revision('REV-002', 'TRIP-B', '2026-09-14T02:00:00.000Z'), revision('REV-003', 'TRIP-B', '2026-09-14T03:00:00.000Z'), revision('REV-004', 'TRIP-B')] },
-    { trip: trip('TRIP-C'), revisions: [revision('REV-005', 'TRIP-C', '2026-09-14T04:00:00.000Z')] },
-  ]
-  const picked = pickDriverPlan(plans)
-  expect(picked?.trip.id).toBe('TRIP-B')
-  expect(picked?.revision.id).toBe('REV-003')
-})
-
-test('?chuyen chỉ định chuyến: chỉ đúng chuyến đó, không rơi sang chuyến khác', () => {
-  const plans = [
-    { trip: trip('TRIP-A'), revisions: [revision('REV-001', 'TRIP-A', '2026-09-14T02:00:00.000Z')] },
-    { trip: trip('TRIP-B'), revisions: [revision('REV-002', 'TRIP-B')] },
-  ]
-  expect(pickDriverPlan(plans, 'TRIP-A')?.revision.id).toBe('REV-001')
-  expect(pickDriverPlan(plans, 'TRIP-B')).toBeUndefined()
-  expect(pickDriverPlan(plans, 'TRIP-X')).toBeUndefined()
-  expect(pickDriverPlan([])).toBeUndefined()
-})
+import { stopDeliveries } from './driver-plan'
 
 test('điểm giao lấy tên, địa chỉ từ chuyến (số = vị trí + 1); kiện của điểm theo unloadingOrder của kết quả', () => {
   const result = twoCartonResult()
@@ -80,4 +46,20 @@ test('lớp: trên sàn, lớp dưới khi tâm thấp hơn nửa chiều cao th
   // Tâm z: 45 + 22,5 = 67,5 < 125 → lớp dưới; 102,5 + 22,5 = 125 = nửa chiều cao → lớp trên
   expect(stops[2]!.items[0]!.layer).toBe('lower')
   expect(stops[0]!.items[0]!.layer).toBe('upper')
+})
+
+test('chuyến đã đổi thứ tự điểm lúc xe đang chạy: kiện của phương án nằm ở đúng điểm theo số điểm hiện tại', () => {
+  const source = twoCartonTrip()
+  const [first, second, third] = source.stops as [DeliveryStop, DeliveryStop, DeliveryStop]
+  // Điểm 3 của phương án lên đầu: điểm 1 và 2 của phương án thành điểm 2 và 3
+  const stops: DeliveryStop[] = [
+    { ...third, planNumber: 3 },
+    { ...first, planNumber: 1 },
+    { ...second, planNumber: 2 },
+  ]
+  const model = adaptResult({ trip: { id: 'TRIP-001', stops }, revision: { request: twoCartonRequest(), result: twoCartonResult(), ordersRecomputed: true } })
+  const byStop = stopDeliveries(stops, model).map((stop) => stop.items.map((item) => item.id))
+  const before = stopDeliveries(source.stops, adaptResult({ trip: { id: 'TRIP-001', stops: source.stops }, revision: { request: twoCartonRequest(), result: twoCartonResult(), ordersRecomputed: true } })).map((stop) => stop.items.map((item) => item.id))
+  expect(byStop).toStrictEqual([before[2], before[0], before[1]])
+  expect(model.stops.map((stop) => stop.number)).toStrictEqual([1, 2, 3])
 })

@@ -1,6 +1,9 @@
 import { attachJson, expect, test } from './fixtures'
-import { addPackage, heightOf, MOCK_DB, navigateInApp, optimizeAndOpenPlanner, SEED_TRIP } from './spec-flow-helpers'
-import { closeInspector, openInspector, renderCameraChange, sceneSnapshot, waitCameraSettled } from './viewer-helpers'
+import { stageInStore } from './operations-helpers'
+import {
+  addPackage, addStop, heightOf, MOCK_DB, navigateInApp, optimizeAndOpenPlanner, optimizeRoute, SEED_TRIP, switchUser, waitForOtherRevision, waitSceneReady,
+} from './spec-flow-helpers'
+import { cameraPreset, closeInspector, openInspector, renderCameraChange, sceneSnapshot, waitCameraSettled } from './viewer-helpers'
 
 /**
  * Luồng Spec đầu cuối (LM-054, Spec mục 15 và 16). Mỗi assertion gắn một dòng checklist Spec §15 ghi dạng
@@ -18,10 +21,11 @@ for (const device of ['desktop', 'tablet'] as const) {
     // ghi ở LM-054, không khẳng định ở đây. Màn 3D và màn kho là màn cảm ứng: khẳng định ≥ 56 px (AGENTS mục 5, 10).
     const heights: Record<string, number> = {}
 
+    // Hai vai trò trên cùng một kho (FE-0-03, đổi người trong app): điều phối viên lập xe, chuyến, tối ưu và duyệt (FE-0-07); kho xếp.
     // Xe "Truck 6m" có hốc bánh xe, tạo ở Đội xe
-    await login('/doi-xe')
+    await login('/doi-xe', 'dispatcher')
     await page.getByRole('link', { name: 'Thêm xe', exact: true }).click()
-    await page.getByRole('textbox', { name: 'Tên xe *' }).fill('Truck 6m')
+    await page.getByRole('textbox', { name: 'Tên xe', exact: true }).fill('Truck 6m')
     // §15 "Tạo xe bằng cm/kg" + "Mọi field hiển thị đơn vị": ô lòng thùng là cm, tải trọng là kg
     const lengthField = page.getByRole('spinbutton', { name: 'Chiều dài lòng thùng', exact: true })
     await expect(lengthField).toHaveValue('600')
@@ -33,7 +37,10 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(page.getByRole('spinbutton', { name: 'Dài OBS-001', exact: true }).locator('xpath=..')).toContainText('cm')
     await page.getByRole('button', { name: 'Lưu', exact: true }).click()
     await page.waitForURL(/\/doi-xe$/)
-    await expect(page.getByRole('row', { name: /Truck 6m VEHICLE-005 600 × 240 × 250 cm 5\.000 kg/ })).toBeVisible()
+    // Seed có 8 xe (LM-083) nên xe mới là VEHICLE-009; dòng của nó: tên · lòng thùng kèm thể tích · tải · vật cản · trạng thái
+    const created = page.getByRole('row', { name: /Truck 6m VEHICLE-009/ })
+    await expect(created).toBeVisible()
+    for (const text of ['600 × 240 × 250 cm', '5.000 kg', '1 vùng', 'Sẵn sàng']) await expect(created).toContainText(text)
 
     // Dashboard → Tạo kế hoạch xếp → form chuyến
     await page.getByRole('link', { name: 'Bảng điều khiển', exact: true }).click()
@@ -43,17 +50,20 @@ for (const device of ['desktop', 'tablet'] as const) {
     await page.getByRole('combobox', { name: 'Xe', exact: true }).click()
     // Seed cũng có một xe tên "Truck 6m"; xe vừa tạo đứng cuối danh sách
     await page.getByRole('option', { name: 'Truck 6m', exact: true }).last().click()
-    await page.getByRole('textbox', { name: 'Tên điểm giao 1', exact: true }).fill('Kho Bình Dương')
     const createTrip = page.getByRole('button', { name: 'Tạo chuyến', exact: true })
     if (tablet) heights.createTrip = await heightOf(createTrip)
     await createTrip.click()
-    await page.waitForURL(/\/chuyen\/TRIP-001$/)
-    await expect(page.getByText('Đã tạo chuyến TRIP-001')).toBeVisible()
+    await page.waitForURL(/\/chuyen\/TRIP-015$/)
+    await expect(page.getByText('Đã tạo chuyến TRIP-015')).toBeVisible()
+    // FE-4b-04: chuyến mới chưa có điểm giao; kiện gõ tay cần một điểm giao thêm tay. FE-5b-05: xếp 3D theo tuyến nên điểm có toạ độ
+    // và chuyến tối ưu tuyến trước (Nháp → Đã lập kế hoạch)
+    await addStop(page, { name: 'Kho Bình Dương', place: 'kcn amata' })
+    await optimizeRoute(page)
 
     // Kiện PKG-001 × 4, rồi nhân bản
     const panel = await addPackage(page, { name: 'Thùng sơn', lengthCm: 120, widthCm: 100, heightCm: 100, weightKg: 200, quantity: 4 })
     // §15 "Mọi field hiển thị đơn vị": form kiện
-    await expect(page.getByRole('row', { name: /PKG-001 Thùng sơn 120 × 100 × 100 cm 200 kg 4/ })).toBeVisible()
+    await expect(page.getByRole('row', { name: /Thùng sơn PKG-001 · 120 × 100 × 100 cm 200 kg 4/ })).toBeVisible()
     await expect(page.getByText('Đã lưu kiện PKG-001')).toBeVisible()
     // §15 "Tự tính tổng khối lượng và thể tích": 4 × 1,2 m³ và 4 × 200 kg
     await expect(page.getByText(/Kiện\s*4\s*Thể tích\s*4,8 m³\s*Khối lượng\s*800 kg/)).toBeVisible()
@@ -64,7 +74,9 @@ for (const device of ['desktop', 'tablet'] as const) {
     // §15 "Thêm/sửa/xóa/nhân bản kiện": nhân bản
     await editPanel.getByRole('button', { name: 'Nhân bản', exact: true }).click()
     await expect(page.getByText('Đã tạo bản sao PKG-002')).toBeVisible()
-    await expect(page.getByRole('row', { name: /PKG-002 Thùng sơn 120 × 100 × 100 cm 200 kg 4/ })).toBeVisible()
+    await expect(page.getByRole('row', { name: /Thùng sơn PKG-002 · 120 × 100 × 100 cm 200 kg 4/ })).toBeVisible()
+    // V2.3: panel kiện chiếm cột phải thay cho Tóm tắt hàng hoá — đóng panel bản sao để đọc lại tổng
+    await page.getByRole('complementary', { name: 'Kiện PKG-002' }).getByRole('button', { name: 'Đóng panel kiện', exact: true }).click()
     await expect(page.getByText(/Kiện\s*8\s*Thể tích\s*9,6 m³\s*Khối lượng\s*1\.600 kg/)).toBeVisible()
     await expect(panel).toHaveCount(0)
 
@@ -75,6 +87,7 @@ for (const device of ['desktop', 'tablet'] as const) {
     const optimize = page.getByRole('button', { name: 'Tối ưu', exact: true })
     if (tablet) heights.optimize = await heightOf(optimize)
     await optimizeAndOpenPlanner(page)
+    const sourceRevision = new URL(page.url()).searchParams.get('revision')
 
     const header = page.locator('header').first()
     // §15 "Mock result có nhãn rõ ràng"
@@ -88,6 +101,8 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(page.getByRole('list', { name: 'Vật cản trong thùng' }))
       .toContainText('Hốc bánh xe OBS-001: Góc tại X 0 cm · Y 0 cm · Z 0 cm, kích thước 100 × 25 × 30 cm')
 
+    // Điều phối viên duyệt ngay phương án vừa tối ưu (FE-0-07). Scene dựng xong rồi mới đọc camera và bấm trong khung 3D
+    await waitSceneReady(page)
     const approve = page.getByRole('button', { name: 'Duyệt phương án', exact: true })
     if (tablet) {
       heights.approve = await heightOf(approve)
@@ -98,7 +113,7 @@ for (const device of ['desktop', 'tablet'] as const) {
       // §15 "Rotate, zoom, pan và reset camera hoạt động"
       await waitCameraSettled(page)
       const initial = await sceneSnapshot(page)
-      const canvas = (await page.locator('canvas').boundingBox())!
+      const canvas = (await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!
       const centre = { x: canvas.x + canvas.width * 0.6, y: canvas.y + canvas.height * 0.5 }
       await renderCameraChange(page, async () => {
         await page.mouse.move(centre.x, centre.y)
@@ -119,9 +134,9 @@ for (const device of ['desktop', 'tablet'] as const) {
         await page.mouse.up({ button: 'right' })
       })
       expect((await sceneSnapshot(page)).target, 'pan').not.toStrictEqual(rotated.target)
-      const presets = page.getByRole('combobox', { name: 'Góc nhìn', exact: true })
-      await renderCameraChange(page, () => presets.selectOption('tren'))
-      await renderCameraChange(page, () => presets.selectOption('goc-cheo'))
+      // Góc nhìn là Select Radix trên thanh công cụ (LM-094)
+      await renderCameraChange(page, () => cameraPreset(page, 'Trên'))
+      await renderCameraChange(page, () => cameraPreset(page, 'Góc chéo'))
       const reset = await sceneSnapshot(page)
       reset.direction.forEach((value, axis) => expect(value, 'reset').toBeCloseTo(initial.direction[axis]!, 2))
     }
@@ -147,19 +162,27 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(page.getByText('Đã duyệt phương án.')).toBeVisible()
 
     // Mở màn kho phía client (LM-060): bước 1 là kiện `loadingOrder = 1` của revision vừa duyệt, đọc thẳng từ kho của trang.
-    await page.waitForURL(/\/phuong-an\?revision=REV-/)
+    await waitForOtherRevision(page, sourceRevision)
     const approved = await page.evaluate(async ({ db, tripId }) => {
       const { getMockDb } = (await import(db)) as typeof import('@/lib/mock-db')
       const revision = (await getMockDb().listRevisions(tripId)).findLast((item) => item.approvedAt !== undefined)
       return { id: revision?.id, first: revision?.result.placements.find((placement) => placement.loadingOrder === 1)?.packageInstanceId, total: revision?.result.placements.length }
-    }, { db: MOCK_DB, tripId: 'TRIP-001' })
+    }, { db: MOCK_DB, tripId: 'TRIP-015' })
     expect(page.url()).toContain(`revision=${approved.id}`)
-    await navigateInApp(page, '/kho?chuyen=TRIP-001')
+    await switchUser(page, 'warehouse')
+    // Vào chuyến là bắt đầu ở bước Soạn hàng (FE-6-02); soạn đủ — ở đây ghi thẳng vào kho của trang — mới tới bước Xếp
+    await navigateInApp(page, '/kho?chuyen=TRIP-015')
+    await expect(page.getByRole('heading', { level: 1, name: `Kiện chưa soạn (${approved.total})`, exact: true })).toBeVisible()
+    await stageInStore(page, 'TRIP-015')
+    await navigateInApp(page, '/kho')
+    await navigateInApp(page, '/kho?chuyen=TRIP-015')
     await expect(page.getByText(`Bước 1 / ${approved.total}`)).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: approved.first, exact: true })).toBeVisible()
     await expect(page.getByText('MOCK RESULT', { exact: true })).toBeVisible()
-    const confirmLoaded = page.getByRole('button', { name: 'Xác nhận đã xếp', exact: true })
+    // Nút chính của bước xếp là đối chiếu kiện: không còn nút xác nhận không đối chiếu (FE-6-05)
+    const confirmLoaded = page.getByRole('button', { name: 'Đối chiếu kiện', exact: true })
     await expect(confirmLoaded).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Xác nhận đã xếp', exact: true })).toHaveCount(0)
     if (tablet) {
       heights.confirmLoaded = await heightOf(confirmLoaded)
       expect(heights.confirmLoaded, 'warehouse primary button is a 56 px touch target').toBeGreaterThanOrEqual(56)
@@ -212,7 +235,7 @@ test('cargo that does not fit lists unplaced packages with a reason in the Plann
   await expect(page.getByRole('row', { name: /PKG-006/ })).toBeVisible()
   // 30 × 1,2 m³ = 36 m³ thêm vào 132 kiện seed, vượt lòng thùng 720 × 235 × 240 cm (≈ 40,6 m³)
   await addPackage(page, { name: 'Pallet gạch', lengthCm: 120, widthCm: 100, heightCm: 100, weightKg: 20, quantity: 30 })
-  await expect(page.getByRole('row', { name: /PKG-007 Pallet gạch/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Pallet gạch PKG-007/ })).toBeVisible()
   await page.getByRole('link', { name: 'Chạy tối ưu', exact: true }).click()
   await optimizeAndOpenPlanner(page)
 
@@ -225,9 +248,10 @@ test('cargo that does not fit lists unplaced packages with a reason in the Plann
 
   // §15 "Hiển thị kiện chưa xếp và lý do"
   const inspector = await openInspector(page, 'packages')
-  const tab = inspector.getByRole('tab', { name: `Kiện chưa xếp ${unplaced}`, exact: true })
-  await expect(tab).toHaveAttribute('aria-selected', 'true')
-  const list = inspector.getByRole('tabpanel', { name: `Kiện chưa xếp ${unplaced}` })
+  // V2.3 (LM-107): tab "Danh sách" xếp các khối chồng nhau — kiện chưa xếp là khối đầu, có số đếm
+  const list = inspector.getByRole('region', { name: 'Kiện chưa xếp', exact: true })
+  await expect(list.getByRole('heading', { name: 'Kiện chưa xếp', exact: true })).toBeVisible()
+  await expect(list).toContainText(String(unplaced))
   await expect(list).toContainText('PKG-007-')
   await expect(list).toContainText('Không vừa chỗ trống còn lại.')
 })
@@ -243,15 +267,16 @@ test('an unavailable optimisation service shows the error dialog and retry', asy
 })
 
 test('editing a package after optimising makes the plan stale and blocks approval', async ({ page, login }) => {
-  await login(`/chuyen/${SEED_TRIP}/toi-uu`)
+  // Điều phối viên tối ưu, sửa kiện rồi bị chặn Duyệt trên chính phương án đó (FE-0-07: điều phối viên là người duyệt)
+  await login(`/chuyen/${SEED_TRIP}/toi-uu`, 'dispatcher')
   await optimizeAndOpenPlanner(page)
   const plannerUrl = page.url()
   // §15 "Mock service trả đúng OptimizationResult": revision vừa lưu qua đúng schema contract Spec
   const parsed = await page.evaluate(async ({ db, models, tripId }) => {
     const { getMockDb } = (await import(db)) as typeof import('@/lib/mock-db')
     const { optimizationResultSchema } = (await import(models)) as typeof import('@/domain/models')
-    const jobId = new URL(location.href).searchParams.get('revision')
-    const revision = (await getMockDb().listRevisions(tripId)).find((item) => item.jobId === jobId)
+    const revisionId = new URL(location.href).searchParams.get('revision')
+    const revision = (await getMockDb().listRevisions(tripId)).find((item) => item.id === revisionId)
     const result = optimizationResultSchema.safeParse(revision?.result)
     return { success: result.success, isMockResult: revision?.result.isMockResult, status: revision?.result.status }
   }, { db: MOCK_DB, models: '/src/domain/models/index.ts', tripId: SEED_TRIP })
@@ -280,26 +305,39 @@ test('editing a package after optimising makes the plan stale and blocks approva
 test('switching to English mid-flow keeps form input and formats numbers the English way', async ({ page, login }) => {
   await login('/chuyen/moi')
   await page.getByRole('textbox', { name: 'Tên chuyến', exact: true }).fill('Tuyến Q.7 – Dĩ An')
-  await page.getByRole('textbox', { name: 'Tên điểm giao 1', exact: true }).fill('Kho Long Bình')
+  // Kho xuất phát mặc định là kho của công ty; đổi tên để thấy ô đang nhập được giữ qua lần đổi ngôn ngữ
+  await expect(page.getByRole('textbox', { name: 'Tên kho', exact: true })).toHaveValue('Kho Long Bình')
+  await page.getByRole('textbox', { name: 'Tên kho', exact: true }).fill('Bãi xe Long Bình 2')
   await page.getByRole('combobox', { name: 'Xe', exact: true }).click()
   await page.getByRole('option', { name: 'Hyundai HD210 · 60C-446.32', exact: true }).click()
-  await expect(page.getByText('9.500 kg', { exact: true })).toBeVisible()
+  await expect(page.locator('form').getByText('9.500 kg', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'EN English', exact: true }).click()
+  // V2.3: ngôn ngữ trên thanh điều hướng là một nút mở menu chọn
+  await page.getByRole('button', { name: 'Ngôn ngữ giao diện', exact: true }).click()
+  await page.getByRole('menuitemradio', { name: 'EN English', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Create trip', exact: true })).toBeVisible()
   // Dữ liệu đang nhập giữ nguyên, không tải lại trang
   await expect(page.getByRole('textbox', { name: 'Trip name', exact: true })).toHaveValue('Tuyến Q.7 – Dĩ An')
-  await expect(page.getByRole('textbox', { name: 'Stop 1 name', exact: true })).toHaveValue('Kho Long Bình')
+  await expect(page.getByRole('textbox', { name: 'Depot name', exact: true })).toHaveValue('Bãi xe Long Bình 2')
   await expect(page.getByRole('combobox', { name: 'Vehicle', exact: true })).toHaveText('Hyundai HD210 · 60C-446.32')
   // Số theo en-US
-  await expect(page.getByText('9,500 kg', { exact: true })).toBeVisible()
-  await expect(page.getByText('720 × 235 × 240 cm', { exact: true })).toBeVisible()
+  await expect(page.locator('form').getByText('9,500 kg', { exact: true })).toBeVisible()
+  // Kích thước lòng thùng có ở ô thông số trong form và ở thẻ Tóm tắt chuyến (V2.3); đọc ô trong form
+  await expect(page.locator('form').getByText('720 × 235 × 240 cm', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Create trip', exact: true }).click()
-  await expect(page.getByText('Created trip TRIP-001')).toBeVisible()
+  await expect(page.getByText('Created trip TRIP-015')).toBeVisible()
+  // Chuyến mới chưa có điểm giao: thêm một điểm tay bằng nhãn tiếng Anh rồi mới thêm kiện
+  await page.getByRole('region', { name: 'Route' }).getByRole('button', { name: 'Add stop', exact: true }).click()
+  const stopDialog = page.getByRole('dialog', { name: 'Add a stop' })
+  await stopDialog.getByRole('textbox', { name: 'Stop name', exact: true }).fill('Kho Long Bình')
+  await stopDialog.getByRole('button', { name: 'Add stop', exact: true }).click()
+  await expect(stopDialog).toBeHidden()
   await addPackageEn(page)
-  await expect(page.getByText(/1\.2 m³/)).toBeVisible()
-  await expect(page.getByText(/1,234\.5 kg/).first()).toBeVisible()
+  // Tổng thể tích ở mục Tóm tắt hàng hoá; ô tỷ lệ bên dưới có thêm "1.2 m³ / 40.6 m³"
+  await expect(page.getByText('1.2 m³', { exact: true })).toBeVisible()
+  // Dòng kiện, không lấy chữ đầu tiên khớp: sơ đồ tuyến cũng có "1 package · 1,234.5 kg"
+  await expect(page.getByRole('row', { name: /Tủ đông .*1,234\.5 kg/ })).toBeVisible()
 })
 
 /** Thêm một kiện bằng nhãn tiếng Anh sau khi đã đổi ngôn ngữ. */

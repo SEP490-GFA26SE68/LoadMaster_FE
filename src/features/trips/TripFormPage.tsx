@@ -1,161 +1,161 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronLeft, Plus, Save, Trash2 } from 'lucide-react'
-import { useMemo } from 'react'
-import { useFieldArray, useForm, useWatch } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Save } from 'lucide-react'
+import { useEffect, useId, useMemo, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
+import { Link, useBlocker, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Input } from '@/components/ui/Input'
-import { SelectField } from '@/components/ui/SelectField'
 import type { Trip } from '@/lib/mock-db'
-import { useFormat, useT } from '@/lib/i18n'
-import { createTripFormSchema, type TripFormValues } from './trip-form.schema'
-import { useCreateTripMutation, useTripDetailQuery, useUpdateTripFrameMutation, useVehicleOptionsQuery } from './useTripsQuery'
+import { dataErrorMessage, useT } from '@/lib/i18n'
+import type { TripStatus, TripSubStatus } from '@/types/trip'
+import { createTripFormSchema, departureAtOf, depotFormValues, depotOf, driverIdOf, tripFormDefaults, type TripFormValues } from './trip-form.schema'
+import { tripFormChoices } from './trip-form-choices'
+import { TripFormAside } from './TripFormAside'
+import { TripFormCargoSection } from './TripFormCargoSection'
+import { TripFormDepotSection } from './TripFormDepotSection'
+import { TripFormInfoSection } from './TripFormInfoSection'
+import { TripFormLeaveDialog } from './TripFormLeaveDialog'
+import { TripFormSection } from './TripFormSection'
+import { TripFormShell } from './TripFormShell'
+import { TripStopsFields } from './TripStopsFields'
+import { BackendTripEditPage } from './BackendTripEditPage'
+import { BackendTripFormPage } from './BackendTripFormPage'
+import { TRIPS_CAPABILITIES } from './trips-capabilities'
+import { useCreateTripMutation, useTripDetailQuery, useTripFormOptionsQuery, useUpdateTripFrameMutation } from './useTripsQuery'
 
 /**
- * Tạo mới hoặc sửa khung chuyến (LM-053): ghi thật vào kho qua mutation, không báo thành công giả.
- * Tạo: tên, xe, điểm giao theo thứ tự. Sửa: tên và xe; điểm giao và kiện sửa ở Chi tiết chuyến.
+ * Tạo mới hoặc sửa khung chuyến (LM-053, LM-088, V2.3 TaoChuyen.jpg / SuaChuyenKhoa.jpg; FE-4b-04): ghi thật vào kho qua mutation,
+ * không báo thành công giả. Tên, ngày và giờ xuất phát, tài xế, xe, kho xuất phát; xe bảo dưỡng không chọn được (D-53). Tạo chuyến
+ * **không nhập điểm giao**: điểm tự sinh khi đưa yêu cầu giao vào chuyến, điểm tay và kiện thêm ở Chi tiết chuyến (D-73); form sửa chỉ
+ * đổi chữ của điểm giao đang có. Nút chính nằm trên dải trời, gửi form qua thuộc tính `form`. Còn thay đổi chưa lưu mà rời trang thì
+ * hỏi lại trước (LM-100).
+ * Nhóm `trips` nối backend thì màn là bản máy chủ: tạo chuyến `BackendTripFormPage`, sửa chuyến `BackendTripEditPage`.
  */
 export function TripFormPage() {
+  const { tripId } = useParams()
+  if (!TRIPS_CAPABILITIES.backend) return <StoreTripFormPage />
+  return tripId === undefined ? <BackendTripFormPage /> : <BackendTripEditPage />
+}
+
+function StoreTripFormPage() {
   const { tripId = '' } = useParams()
   const t = useT()
   const detail = useTripDetailQuery(tripId)
   if (tripId === '') return <TripForm />
-  if (detail.isPending) return <FormShell title={t('trips.create.editTitle', { id: tripId })} backTo={`/chuyen/${tripId}`} />
+  if (detail.isPending) return <TripFormShell trip={{ id: tripId, data: null }} />
   if (!detail.data) {
     return (
-      <FormShell title={t('trips.create.editTitle', { id: tripId })} backTo="/chuyen">
-        <p role="alert" className="text-body text-danger">{t('trips.create.notFound', { id: tripId })}</p>
-      </FormShell>
+      <TripFormShell trip={{ id: tripId, data: null }}>
+        <Card className="p-6">
+          <p role="alert" className="text-body text-danger">{t('trips.create.notFound', { id: tripId })}</p>
+        </Card>
+      </TripFormShell>
     )
   }
-  return <TripForm key={detail.data.trip.id} existing={detail.data.trip} />
+  const { trip, status, sub } = detail.data
+  // Như máy chủ: chỉ chuyến còn lập kế hoạch sửa được; kho đã bắt đầu xếp thì khoá cả chuyến
+  if (trip.phase !== 'planning') {
+    return (
+      <TripFormShell trip={{ id: tripId, data: trip }} status={status} sub={sub}>
+        <Card className="flex flex-col items-start gap-3 p-6">
+          <p role="alert" className="text-body text-text-2">{t('trips.create.notEditable', { id: tripId })}</p>
+          <Button variant="secondary" asChild><Link to={`/chuyen/${tripId}`}>{t('trips.create.back')}</Link></Button>
+        </Card>
+      </TripFormShell>
+    )
+  }
+  return <TripForm key={trip.id} existing={trip} status={status} sub={sub} />
 }
 
-function FormShell({ title, backTo, children }: { title: string; backTo: string; children?: React.ReactNode }) {
+function TripForm({ existing, status, sub }: { existing?: Trip; status?: TripStatus; sub?: TripSubStatus | null }) {
   const t = useT()
-  return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <header className="flex h-18 flex-none items-center gap-4 border-b border-border bg-bg px-6">
-        <Link
-          to={backTo}
-          aria-label={t('trips.create.back')}
-          className="grid size-9 place-items-center rounded-md text-text-2 transition-colors duration-(--dur-fast) ease-standard hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden />
-        </Link>
-        <h1 className="text-h2 font-semibold">{title}</h1>
-      </header>
-      <div className="min-h-0 flex-1 overflow-auto p-6">{children}</div>
-    </div>
-  )
-}
-
-function TripForm({ existing }: { existing?: Trip }) {
-  const t = useT()
-  const format = useFormat()
+  const formId = useId()
   const navigate = useNavigate()
-  const vehicles = useVehicleOptionsQuery()
+  const options = useTripFormOptionsQuery()
   const create = useCreateTripMutation()
   const update = useUpdateTripFrameMutation(existing?.id ?? '')
-  const schema = useMemo(() => createTripFormSchema(t, { withStops: !existing }), [t, existing])
-
-  const form = useForm<TripFormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: existing
-      ? { name: existing.name, vehicleId: existing.vehicleId, stops: [] }
-      : { name: '', vehicleId: '', stops: [{ name: '', address: '' }] },
-  })
-  const stops = useFieldArray({ control: form.control, name: 'stops' })
+  const schema = useMemo(() => createTripFormSchema(t), [t])
+  // Lỗi hiện dưới ô ngay khi rời ô (không đợi bấm lưu), cùng lúc với thẻ kiểm tra bên phải
+  const form = useForm<TripFormValues>({ resolver: zodResolver(schema), defaultValues: tripFormDefaults(existing), mode: 'onTouched' })
   const vehicleId = useWatch({ control: form.control, name: 'vehicleId' })
-  const selectedVehicle = vehicles.data?.find((vehicle) => vehicle.id === vehicleId)
-  const errors = form.formState.errors
+  const choices = useMemo(() => tripFormChoices(options.data, existing, t), [options.data, existing, t])
+  const selected = options.data?.vehicles.find((option) => option.vehicle.id === vehicleId)
+  const { isDirty } = form.formState
   const backTo = existing ? `/chuyen/${existing.id}` : '/chuyen'
   const pending = create.isPending || update.isPending
+  // Lưu xong: rời trang trong effect ở lần render sau, để hộp hỏi "rời trang?" không chặn chính mình (như form xe, LM-041)
+  const [savedPath, setSavedPath] = useState<string | null>(null)
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    isDirty && savedPath === null && currentLocation.pathname !== nextLocation.pathname)
+
+  useEffect(() => {
+    if (savedPath !== null) void navigate(savedPath)
+  }, [savedPath, navigate])
+
+  // Chuyến mới xuất phát từ kho của công ty (D-76): điền khi kho tải xong, trừ khi người dùng đã tự nhập kho đi
+  const companyDepot = options.data?.depot
+  useEffect(() => {
+    if (existing || !companyDepot || form.getFieldState('depot').isDirty) return
+    form.resetField('depot', { defaultValue: depotFormValues(companyDepot) })
+  }, [existing, companyDepot, form])
 
   function handleSubmit(values: TripFormValues) {
-    const onError = () => toast.error(t('trips.create.failed'))
+    const onError = (error: unknown) => toast.error(t('trips.create.failed'), { description: dataErrorMessage(error, t) })
+    const driverId = driverIdOf(values.driverId)
+    const departureAt = departureAtOf(values)
+    const onSuccess = (trip: Trip, message: string) => {
+      toast.success(message)
+      setSavedPath(`/chuyen/${trip.id}`)
+    }
     if (existing) {
-      update.mutate({ name: values.name, vehicleId: values.vehicleId }, {
-        onSuccess: (trip) => { toast.success(t('trips.create.saved', { id: trip.id })); void navigate(`/chuyen/${trip.id}`) },
+      update.mutate({ name: values.name, departureAt, driverId, vehicleId: values.vehicleId, depot: depotOf(values.depot), stops: values.stops }, {
+        onSuccess: (trip) => onSuccess(trip, t('trips.create.saved', { id: trip.id })),
         onError,
       })
       return
     }
-    create.mutate(values, {
-      onSuccess: (trip) => { toast.success(t('trips.create.created', { id: trip.id })); void navigate(`/chuyen/${trip.id}`) },
+    create.mutate({ name: values.name, vehicleId: values.vehicleId, departureAt, depot: depotOf(values.depot), driverId }, {
+      onSuccess: (trip) => onSuccess(trip, t('trips.create.created', { id: trip.id })),
       onError,
     })
   }
 
+  const actions = (
+    <>
+      <Button variant="skyGhost" asChild>
+        <Link to={backTo}>{t('trips.create.cancel')}</Link>
+      </Button>
+      <Button type="submit" form={formId} variant="primary" loading={pending}>
+        {pending ? null : <Save strokeWidth={1.75} />}
+        {existing ? t('trips.create.submitEdit') : t('trips.create.submitCreate')}
+      </Button>
+    </>
+  )
+
   return (
-    <FormShell title={existing ? t('trips.create.editTitle', { id: existing.id }) : t('trips.create.title')} backTo={backTo}>
-      <form noValidate onSubmit={form.handleSubmit(handleSubmit)} className="flex max-w-160 flex-col gap-5">
-        <Card className="flex flex-col gap-4 p-5">
-          <Input label={t('trips.create.name')} placeholder={t('trips.create.namePlaceholder')} error={errors.name?.message} {...form.register('name')} />
-          <SelectField
-            control={form.control}
-            name="vehicleId"
-            label={t('trips.create.vehicle')}
-            placeholder={t('trips.create.vehiclePlaceholder')}
-            options={(vehicles.data ?? []).map((vehicle) => ({ value: vehicle.id, label: vehicle.name }))}
-            hint={t('trips.create.vehicleHint')}
-          />
-          {selectedVehicle ? (
-            <dl className="grid grid-cols-2 gap-3 rounded-md border border-border bg-surface p-4">
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-caption text-text-3">{t('trips.create.cargoSpace')}</dt>
-                <dd className="font-mono text-body font-medium">
-                  {format.dimensions(selectedVehicle.innerLengthCm, selectedVehicle.innerWidthCm, selectedVehicle.innerHeightCm)}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <dt className="text-caption text-text-3">{t('trips.create.payload')}</dt>
-                <dd className="font-mono text-body font-medium">{format.weight(selectedVehicle.maxPayloadKg)}</dd>
-              </div>
-            </dl>
-          ) : null}
-        </Card>
-
-        {existing ? <p className="text-body text-text-2">{t('trips.create.editStopsHint')}</p> : (
-          <Card className="flex flex-col gap-4 p-5">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-h3 font-semibold">{t('trips.create.stopsTitle')}</h2>
-              <p className="text-caption text-text-3">{t('trips.create.stopsHint')}</p>
-            </div>
-            <ol className="m-0 flex list-none flex-col gap-3 p-0">
-              {stops.fields.map((field, index) => (
-                <li key={field.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-                  <Input label={t('trips.create.stopName', { number: index + 1 })} error={errors.stops?.[index]?.name?.message} {...form.register(`stops.${index}.name`)} />
-                  <Input label={t('trips.create.stopAddress', { number: index + 1 })} error={errors.stops?.[index]?.address?.message} {...form.register(`stops.${index}.address`)} />
-                  <Button type="button" variant="ghost" className="size-10 px-0" aria-label={t('trips.create.removeStop', { number: index + 1 })}
-                    disabled={stops.fields.length === 1} onClick={() => stops.remove(index)}>
-                    <Trash2 strokeWidth={1.5} />
-                  </Button>
-                </li>
-              ))}
-            </ol>
-            {errors.stops?.root?.message ?? errors.stops?.message ? (
-              <p role="alert" className="text-caption text-danger">{errors.stops?.root?.message ?? errors.stops?.message}</p>
+    <TripFormShell trip={existing ? { id: existing.id, data: existing } : undefined} status={status} sub={sub} actions={actions}>
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_416px]">
+        <Card className="min-w-0 overflow-hidden">
+          <form id={formId} noValidate onSubmit={form.handleSubmit(handleSubmit)}>
+            <TripFormInfoSection form={form} vehicles={choices.vehicles} drivers={choices.drivers} selected={selected} locked={false} />
+            <TripFormDepotSection form={form} locked={false} />
+            {existing ? (
+              <TripFormSection
+                number={3}
+                title={t('trips.create.stopsTitle')}
+                meta={t('trips.create.stopCount', { count: existing.stops.length })}
+                description={t('trips.create.editStopsHint')}
+              >
+                <TripStopsFields form={form} saved={existing.stops} />
+              </TripFormSection>
             ) : null}
-            <Button type="button" variant="secondary" className="self-start" onClick={() => stops.append({ name: '', address: '' })}>
-              <Plus strokeWidth={1.5} />
-              {t('trips.create.addStop')}
-            </Button>
-          </Card>
-        )}
-
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" loading={pending}>
-            <Save strokeWidth={1.5} />
-            {existing ? t('trips.create.submitEdit') : t('trips.create.submitCreate')}
-          </Button>
-          <Button type="button" variant="secondary" asChild>
-            <Link to={backTo}>{t('trips.create.cancel')}</Link>
-          </Button>
-        </div>
-      </form>
-    </FormShell>
+            <TripFormCargoSection existing={existing} locked={false} />
+          </form>
+        </Card>
+        <TripFormAside form={form} schema={schema} selected={selected} existing={existing} locked={false} />
+      </div>
+      <TripFormLeaveDialog open={blocker.state === 'blocked'} onStay={() => blocker.reset?.()} onLeave={() => blocker.proceed?.()} />
+    </TripFormShell>
   )
 }

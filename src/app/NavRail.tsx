@@ -1,15 +1,9 @@
-import {
-  Box,
-  LayoutDashboard,
-  LogOut,
-  Tablet,
-  Truck,
-  Users,
-  Warehouse,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import { NavLink, useNavigate } from 'react-router'
-import { LanguageSwitch } from '@/components/LanguageSwitch'
+import { LifeBuoy, LogOut, UserRound } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { LogoMark } from '@/components/brand/LogoMark'
+import { LanguageMenu } from '@/components/LanguageMenu'
+import { Badge } from '@/components/ui/Badge'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,34 +13,61 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { useT, type MessageKey } from '@/lib/i18n'
+import { can } from '@/features/auth/permissions'
+import { AppAssistant, appAssistantShown } from '@/features/marketing/assistant/AppAssistant'
+import { EtaRiskWatcher } from '@/features/monitoring/EtaRiskWatcher'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
+import { QuickSearch } from '@/features/search/QuickSearch'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { initialsOf } from '@/types/user'
+import { usesBackend } from '@/lib/backend-config'
+import { logoPath, navItemsFor } from './nav-items'
+import { NavTray } from './NavTray'
 
-type NavItem = {
-  to: string
-  labelKey: MessageKey
-  icon: LucideIcon
+/** Hộp thoại yêu cầu hỗ trợ (FE-8-07) tải khi mở lần đầu: chỉ người dùng công ty mở. */
+const SupportTicketDialog = lazy(() => import('@/features/support/SupportTicketDialog').then((m) => ({ default: m.SupportTicketDialog })))
+
+/** Ảnh đại diện chữ tắt tròn, gradient cyan (V2.3 `.avatar`) — chỉ ở thanh điều hướng và menu tài khoản (AGENTS mục 5). */
+function Avatar({ name, size = 'md' }: { name: string; size?: 'md' | 'lg' }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid flex-none place-items-center rounded-full bg-(image:--avatar-fill) font-semibold text-cyan-950',
+        size === 'md' ? 'size-8.5 text-caption' : 'size-10 text-body',
+      )}
+    >
+      {initialsOf(name)}
+    </span>
+  )
 }
 
-/** Thứ tự và nhãn lấy từ nav rail trong bản design. */
-const NAV_ITEMS = [
-  { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
-  { to: '/chuyen', labelKey: 'nav.trips', icon: Truck },
-  { to: '/kho', labelKey: 'nav.warehouse', icon: Tablet },
-  { to: '/tai-xe/diem-giao', labelKey: 'nav.driver', icon: Box },
-  { to: '/doi-xe', labelKey: 'nav.fleet', icon: Warehouse },
-  { to: '/nguoi-dung', labelKey: 'nav.users', icon: Users },
-] as const satisfies readonly NavItem[]
-
 /**
- * Nav rail 96px: mỗi mục là icon 24px kèm nhãn chữ, vùng bấm ≥ 56px. Mục đang mở có nền `--primary-bg`,
- * chữ đậm màu primary và vạch 4px ở mép trái — không chỉ dựa vào màu nhạt để phân biệt.
+ * Thanh điều hướng 60px trên **dải trời** V2.3 (`ChuyenHang.jpg`, `v3.css` `.topbar`): logo trái, nhóm mục trên kính tối
+ * (`.glass-nav`), tìm nhanh · ngôn ngữ · chuông · tài khoản phải. Nền cyan kính là **chỉ báo trượt theo con trỏ**
+ * (`useGlassFollow`, `.glass-follow`): bám mục đang rê / focus, về mục đang mở khi con trỏ rời thanh. Mục đang mở chỉ có chữ trắng
+ * 600 và icon `--cyan-200`, không nền riêng — hai lớp nền sẽ chồng nhau. Dưới 1.340px mục chỉ còn icon, tên nằm ở `aria-label`.
+ * Mục và thứ tự theo vai trò khai ở `nav-items.ts` (FE-0-04); mục không vừa thanh dồn vào nút "Thêm" (`NavTray`, mẫu priority+).
  */
 export function NavRail() {
   const t = useT()
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const [supportOpen, setSupportOpen] = useState(false)
+  // Mục và thứ tự theo vai trò (`NAV_ITEMS`), chỉ mục vai trò có quyền mở
+  let items = user ? navItemsFor(user.role) : []
+  if (!usesBackend('trips')) items = items.filter((item) => item.to !== '/phieu-xin-chuyen')
+  // Màn chỉ có khi nhóm của nó nối máy chủ (`NavScreen.backend`): kho mẫu không có mục đó
+  items = items.filter((item) => item.backend === undefined || usesBackend(item.backend))
+
+  // Nếu Company Admin có gói cước hết hạn: Chỉ hiển thị duy nhất mục "Gói và Credit" (/goi-cuoc)
+  if (user?.subscriptionExpired && user.role === 'companyAdmin') {
+    items = items.filter((item) => item.to === '/goi-cuoc')
+  }
+
+  const homePath = user?.subscriptionExpired && user.role === 'companyAdmin' ? '/goi-cuoc' : logoPath(user?.role)
+  const assistantShown = appAssistantShown(user)
 
   async function handleSignOut() {
     await signOut()
@@ -54,78 +75,103 @@ export function NavRail() {
   }
 
   return (
-    <nav
-      aria-label={t('nav.label')}
-      className="flex w-24 flex-none flex-col items-center gap-1 overflow-y-auto border-r border-border bg-surface py-3"
-    >
-      <div className="mb-3 grid size-10 place-items-center rounded-md bg-primary">
-        <div className="h-3 w-4.5 rounded-xs border-2 border-t-4 border-white" />
-      </div>
-
-      {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === '/'}
-          className={({ isActive }) =>
-            cn(
-              'group relative flex min-h-16 w-full flex-col items-center justify-center gap-1 px-2 py-2 text-center',
-              'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
-              isActive ? 'text-primary-hover' : 'text-text-2 hover:text-text',
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <span
-                aria-hidden
-                className={cn(
-                  'absolute top-1/2 left-0 h-10 w-1 -translate-y-1/2 rounded-r-sm bg-primary transition-opacity duration-(--dur-fast) ease-standard',
-                  isActive ? 'opacity-100' : 'opacity-0',
-                )}
-              />
-              <span
-                className={cn(
-                  'grid h-8 w-14 place-items-center rounded-md transition-colors duration-(--dur-fast) ease-standard',
-                  isActive ? 'bg-primary-bg' : 'group-hover:bg-border',
-                )}
-              >
-                <Icon className="size-6" strokeWidth={isActive ? 2 : 1.5} aria-hidden />
-              </span>
-              <span className={cn('text-caption leading-4', isActive ? 'font-semibold' : 'font-medium')}>{t(labelKey)}</span>
-            </>
+    <header className="sky flex h-15 flex-none items-center gap-4 px-4 xl:gap-5 xl:px-shell">
+      <Link
+        to={homePath}
+        aria-label={t('nav.home')}
+        className="flex flex-none items-center gap-2.5 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
+      >
+        <LogoMark tone="dark" />
+        {/* Có nút "Trợ lý AI" thì chữ cạnh logo nhường chỗ ở dải mục có chữ mà thanh còn chật (1.340–1.439 px) và ô tìm nhanh chỉ rộng từ
+            1.680 px: tám mục của quản lý công ty vừa khít 1.366 px */}
+        <span
+          aria-hidden
+          className={cn(
+            'hidden font-display text-[18px] leading-none font-bold tracking-[-0.2px] text-(--logo-on-dark) font-stretch-106%',
+            // Hai khoảng không chồng nhau: thứ tự giữa `lg` (rem) và mốc px trong CSS không quyết định gì
+            assistantShown ? 'lg:max-[1339.98px]:inline min-[1440px]:inline' : 'lg:inline',
           )}
-        </NavLink>
-      ))}
+        >
+          Load<span className="text-(--logo-sky)">Master</span>
+        </span>
+      </Link>
 
-      <div className="flex-1" />
-
-      <LanguageSwitch orientation="vertical" className="mb-2" />
-
-      {user ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={t('nav.account', { name: user.fullName })}
-            className="mt-2 grid size-11 place-items-center rounded-full bg-primary-bg text-body font-semibold leading-none text-primary-hover outline-none hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {initialsOf(user.fullName)}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" align="end">
-            <DropdownMenuLabel>
-              <span className="text-body font-medium text-text">{user.fullName}</span>
-              <span className="text-caption text-text-3">{user.email}</span>
-              <span className="text-caption text-text-3">
-                {t(`roles.${user.role}`)} · {user.depot}
-              </span>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void handleSignOut()}>
-              <LogOut strokeWidth={1.5} aria-hidden />
-              {t('nav.signOut')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      {/* Vai trò không có mục nào thì không vẽ khay kính rỗng (hiện cả tám vai trò đều có). Mục không vừa thanh dồn vào nút "Thêm" */}
+      {items.length > 0 ? (
+        <NavTray
+          items={items.map(({ to, labelKey, icon }) => ({
+            to,
+            icon,
+            label: t(to === '/nguoi-dung' && user?.role === 'companyAdmin' ? 'nav.employees' : labelKey),
+          }))}
+        />
       ) : null}
-    </nav>
+
+      <div className="ml-auto flex flex-none items-center gap-2.5">
+        {user?.subscriptionExpired && user.role === 'companyAdmin' && can(user.role, 'support.create') ? (
+          <button
+            type="button"
+            onClick={() => setSupportOpen(true)}
+            className="flex h-9 items-center gap-1.5 rounded-md border border-cyan-300/40 bg-cyan-950/50 px-3 text-small font-semibold text-sky-text transition-colors hover:bg-cyan-900/60 focus-visible:outline-2 focus-visible:outline-cyan-300"
+          >
+            <LifeBuoy className="size-4 text-cyan-200" strokeWidth={1.75} aria-hidden />
+            <span>{t('nav.supportRequests')}</span>
+          </button>
+        ) : null}
+        {!user?.subscriptionExpired ? <QuickSearch wideFrom={assistantShown ? 1680 : 1536} /> : null}
+        <AppAssistant />
+        <LanguageMenu />
+        <NotificationBell />
+        <EtaRiskWatcher />
+
+        {user ? (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
+              aria-label={t('nav.account', { name: user.fullName })}
+              className="rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 data-[state=open]:shadow-[0_0_0_2px_var(--cyan-300)]"
+            >
+              <Avatar name={user.fullName} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="bottom" align="end" className="w-72">
+              <DropdownMenuLabel className="flex-row items-center gap-3 px-2.5 py-2.5">
+                <Avatar name={user.fullName} size="lg" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-body font-semibold text-ink-strong">{user.fullName}</span>
+                  <span className="truncate text-small text-ink-3">{user.email}</span>
+                </span>
+              </DropdownMenuLabel>
+              {/* Người dùng nền tảng không thuộc kho nào (FE-0-03): chỉ còn nhãn vai trò */}
+              <div className="flex flex-wrap items-center gap-1.5 px-2.5 pb-2 text-small text-ink-3">
+                <Badge>{t(`roles.${user.role}`)}</Badge>
+                {user.depot}
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/ho-so">
+                  <UserRound strokeWidth={1.5} aria-hidden />
+                  {t('nav.profile')}
+                </Link>
+              </DropdownMenuItem>
+              {can(user.role, 'support.create') ? (
+                <DropdownMenuItem onSelect={() => setSupportOpen(true)}>
+                  <LifeBuoy strokeWidth={1.5} aria-hidden />
+                  {t('nav.supportRequests')}
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem onSelect={() => void handleSignOut()}>
+                <LogOut strokeWidth={1.5} aria-hidden />
+                {t('nav.signOut')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+      {supportOpen ? (
+        <Suspense fallback={null}>
+          <SupportTicketDialog onClose={() => setSupportOpen(false)} />
+        </Suspense>
+      ) : null}
+    </header>
   )
 }
+

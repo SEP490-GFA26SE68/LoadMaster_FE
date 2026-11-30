@@ -1,44 +1,70 @@
-import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
-import { useT } from '@/lib/i18n'
-import type { StopDelivery } from './driver-plan'
+import { dataErrorMessage, useT } from '@/lib/i18n'
+import type { DeliveryView } from './delivery-progress'
+import type { IssueFormValues } from './issue-form.schema'
+import { useArriveMutation, useCompleteStopMutation, useReportIssueMutation, useStartDeliveryMutation } from './useDriverQueries'
+import { labelOf } from './useUnloadScan'
 
 /**
- * Phiên giao hàng trong trình duyệt (LM-061): bắt đầu ở điểm 1, đánh dấu từng kiện đã dỡ, "Hoàn tất điểm giao" chuyển sang điểm kế tiếp.
- * Chỉ giữ trong phiên của màn — không lưu, không đồng bộ, nên không báo điều gì ngoài việc đã làm ở đây.
+ * Thao tác của tài xế ở điểm giao (LM-087, FE-6-06), ghi thẳng vào kho (D-47): xuất phát, "Đã đến", báo sự cố, hoàn tất điểm (sau hộp
+ * hỏi lại `CompleteStopDialog`) — dỡ hàng đi qua hộp đối chiếu (`useUnloadScan`). Màn cảm ứng không bật toast thành công khi chính màn
+ * đã cho thấy kết quả (banner giờ đến, dòng kiện, bước kế tiếp): chỉ ghi lỗi (lỗi của kho) và cảnh báo khách từ chối mới có toast.
  */
-export function useDeliveryStop(stops: readonly StopDelivery[]) {
+export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) {
   const t = useT()
-  const [index, setIndex] = useState(0)
-  const [done, setDone] = useState<ReadonlySet<string>>(() => new Set())
-  const stop = stops[Math.min(index, stops.length - 1)]
+  const start = useStartDeliveryMutation(tripId)
+  const arrival = useArriveMutation(tripId)
+  const report = useReportIssueMutation(tripId)
+  const complete = useCompleteStopMutation(tripId)
 
-  const toggle = useCallback((id: string) => {
-    setDone((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }, [])
+  function showError(error: unknown) {
+    toast.error(dataErrorMessage(error, t))
+  }
 
-  const total = stop?.items.length ?? 0
-  const doneCount = stop?.items.filter((item) => done.has(item.id)).length ?? 0
-  const remaining = total - doneCount
-  const percent = total === 0 ? 100 : Math.round((doneCount / total) * 100)
-  const isLast = index >= stops.length - 1
+  function startDelivery() {
+    void start.mutateAsync().catch(showError)
+  }
 
-  const complete = useCallback(() => {
-    if (!stop) return
-    if (remaining > 0) {
-      toast.warning(t('driver.remaining', { count: remaining }), { description: t('driver.incompleteDescription') })
-      return
+  /** Ghi giờ đến điểm đang giao: từ lúc này mới dỡ hàng được. */
+  function arrive() {
+    if (view?.mode !== 'delivering') return
+    const number = view.stop.number
+    void arrival.mutateAsync(number).catch(showError)
+  }
+
+  /** `true` khi kho đã ghi sự cố. */
+  async function reportIssue({ packageInstanceId, kind, note }: IssueFormValues): Promise<boolean> {
+    if (!view) return false
+    try {
+      await report.mutateAsync({ stopNumber: view.stop.number, packageInstanceId, kind, note })
+      toast.warning(t('driver.issue.recorded', { id: labelOf(view, packageInstanceId) }), { description: t('driver.issue.recordedDescription') })
+      return true
+    } catch (error) {
+      showError(error)
+      return false
     }
-    toast.success(t('driver.stopDone', { number: stop.number }), {
-      description: isLast ? t('driver.lastStop') : t('driver.nextStop', { number: stop.number + 1 }),
-    })
-    if (!isLast) setIndex(index + 1)
-  }, [stop, remaining, isLast, index, t])
+  }
 
-  return { stop, done, toggle, total, doneCount, remaining, percent, complete }
+  /** `true` khi kho đã hoàn tất điểm đang giao; lỗi thì toast và `false` — hộp hỏi lại giữ nguyên. Không có toast thành công: màn sang điểm kế tiếp. */
+  async function completeStop(): Promise<boolean> {
+    if (!view) return false
+    try {
+      await complete.mutateAsync(view.stop.number)
+      return true
+    } catch (error) {
+      showError(error)
+      return false
+    }
+  }
+
+  return {
+    startDelivery,
+    starting: start.isPending,
+    arrive,
+    arriving: arrival.isPending,
+    reportIssue,
+    reporting: report.isPending,
+    completeStop,
+    completing: complete.isPending,
+  }
 }

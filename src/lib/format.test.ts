@@ -35,6 +35,7 @@ test('a cm value without its unit keeps the 0.1 cm step, for lists that write "c
 test('dimensions read length × width × height with one cm unit at the end', () => {
   expect(vi.dimensions(1203.5, 235, 239.2)).toBe('1.203,5 × 235 × 239,2 cm')
   expect(en.dimensions(1203.5, 235, 239.2)).toBe('1,203.5 × 235 × 239.2 cm')
+  expect(vi.dimensions(2.22, 3.45, 10.55)).toBe('2,22 × 3,45 × 10,55 cm')
 })
 
 test('a door opening reads width × height with one cm unit at the end, as in "the 220 × 230 cm door"', () => {
@@ -58,6 +59,11 @@ test('large volumes given in cm³ can be read in m³, always with one decimal li
   expect(vi.volumeM3(18_400_000)).toBe('18,4 m³')
   expect(en.volumeM3(18_400_000)).toBe('18.4 m³')
   expect(vi.volumeM3(40_000_000)).toBe('40,0 m³')
+})
+
+test('currency is whole VND with the symbol of the language', () => {
+  expect(vi.currency(1_490_000)).toBe('1.490.000 ₫')
+  expect(en.currency(1_490_000)).toBe('₫1,490,000')
 })
 
 test('percent of 0–100 always shows one decimal, like the screens do today', () => {
@@ -88,6 +94,20 @@ test('dates are day-first in Vietnamese and spell the month in English so they c
   expect(vi.date(departure)).toBe('14/09/2026')
   expect(en.date(departure)).toBe('Sep 14, 2026')
   expect(vi.date('2026-09-14T14:30:00')).toBe('14/09/2026')
+})
+
+test('a day and month without the year keeps the same order as the full date of each language', () => {
+  const approved = new Date(2026, 8, 4, 9, 15)
+  expect(vi.dayMonth(approved)).toBe('04/09')
+  expect(en.dayMonth(approved)).toBe('Sep 4')
+})
+
+test('a "YYYY-MM" billing period reads as month and year; anything else is kept as is', () => {
+  expect(vi.monthYear('2026-10')).toBe('10/2026')
+  expect(en.monthYear('2026-10')).toBe('Oct 2026')
+  expect(vi.monthYear('2026-01')).toBe('01/2026')
+  expect(en.monthYear('2026-13')).toBe('2026-13')
+  expect(vi.monthYear('')).toBe('')
 })
 
 test('times use the 24-hour clock in both languages', () => {

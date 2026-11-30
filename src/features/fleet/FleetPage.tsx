@@ -1,107 +1,116 @@
-import { createColumnHelper } from '@tanstack/react-table'
-import { Plus, RotateCcw } from 'lucide-react'
+import { Container, Info, Plus, RotateCcw } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { DataTable, type BaseTableFeatures, type ColumnMeta } from '@/components/DataTable'
+import { DataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
+import { FilterBar } from '@/components/FilterBar'
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
-import type { VehicleConfig } from '@/domain/models'
-import type { Formatter } from '@/lib/format'
-import { useFormat, useT, type TFunction } from '@/lib/i18n'
-import { useVehiclesQuery } from './useVehiclesQuery'
+import { useListUrlState } from '@/components/useListUrlState'
+import { useCan } from '@/features/auth/useCan'
+import { useT } from '@/lib/i18n'
+import { createFleetColumns } from './fleet-columns'
+import { FleetHeroSummary } from './FleetHeroSummary'
+import { FleetSummary } from './FleetSummary'
+import { useVehicleStatesQuery, useVehiclesQuery } from './useVehiclesQuery'
+import { filterVehicleRows, FLEET_STATUSES, vehicleRows, VEHICLE_STATUS_SLUGS, type FleetStatus } from './vehicle-status'
+import { FleetPage as BackendFleetPage } from './backend/FleetPage'
+import { usesBackend } from '@/lib/backend-config'
 
-const helper = createColumnHelper<BaseTableFeatures, VehicleConfig>()
-const mono = 'font-mono text-caption'
+const STATUS_FILTER = 'trang-thai'
 
-/** Cột phụ thuộc ngôn ngữ đang chọn (số và tiêu đề), nên dựng trong component chứ không ở module. */
-function createColumns(t: TFunction, format: Formatter) {
-  return helper.columns([
-    helper.accessor('name', {
-      header: t('fleet.columns.name'),
-      cell: (info) => (
-        <span className="block truncate">
-          {info.getValue()} <span className={`${mono} text-text-3`}>{info.row.original.id}</span>
+/** Chân thẻ danh sách (V2.3): trạng thái lấy từ đâu và cách đọc hình lòng thùng — màu vật cản, cạnh cửa sau. */
+function FleetLegend() {
+  const t = useT()
+  return (
+    <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 bg-surface px-4 py-3 text-small text-ink-3">
+      <p className="flex min-w-0 items-start gap-2">
+        <Info aria-hidden className="mt-0.5 size-4 flex-none" strokeWidth={1.5} />
+        <span>{t('fleet.sourceNote')} {t('fleet.legend.scale')}</span>
+      </p>
+      <p className="flex flex-none items-center gap-4">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="h-1 w-3.5 rounded-xs bg-(--obstacle)" />
+          {t('fleet.legend.obstacle')}
         </span>
-      ),
-    }),
-    helper.accessor('innerLengthCm', {
-      header: t('fleet.columns.inner'),
-      meta: { align: 'right', width: '230px' } satisfies ColumnMeta,
-      cell: (info) => {
-        const vehicle = info.row.original
-        return (
-          <span className={mono}>
-            {format.dimensions(vehicle.innerLengthCm, vehicle.innerWidthCm, vehicle.innerHeightCm)}
-          </span>
-        )
-      },
-    }),
-    helper.accessor('maxPayloadKg', {
-      header: t('fleet.columns.payload'),
-      meta: { align: 'right', width: '130px' } satisfies ColumnMeta,
-      cell: (info) => <span className={mono}>{format.weight(info.getValue())}</span>,
-    }),
-    helper.accessor('doorWidthCm', {
-      header: t('fleet.columns.door'),
-      meta: { align: 'right', width: '160px' } satisfies ColumnMeta,
-      cell: (info) => (
-        <span className={mono}>{format.widthByHeight(info.getValue(), info.row.original.doorHeightCm)}</span>
-      ),
-    }),
-    helper.accessor((vehicle) => vehicle.obstacles.length, {
-      id: 'obstacleCount',
-      header: t('fleet.columns.obstacles'),
-      meta: { align: 'right', width: '100px' } satisfies ColumnMeta,
-      cell: (info) => <span className={mono}>{format.integer(info.getValue())}</span>,
-    }),
-  ])
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="h-3.5 w-1 rounded-xs bg-cyan-500" />
+          {t('fleet.legend.door')}
+        </span>
+      </p>
+    </footer>
+  )
 }
 
 /**
- * Đội xe — danh sách xe đọc qua TanStack Query từ kho mock dùng chung (D-06, LM-040).
- * Bấm một dòng mở trang cấu hình xe; không giữ dữ liệu ở `useState` nữa.
+ * Đội xe — danh sách xe và trạng thái (LM-040, LM-089) đọc qua TanStack Query từ kho mock dùng chung (D-06), bố cục V2:
+ * bốn ô số liệu (ba ô trạng thái bấm để lọc), rồi một thẻ gồm thanh tìm/lọc và bảng.
+ * Tìm bỏ dấu, lọc trạng thái, sắp xếp, phân trang; trạng thái lọc giữ trên URL (`?q=…&trang-thai=bao-duong`, D-52).
+ * Bấm một dòng mở trang cấu hình xe.
  */
-export function FleetPage() {
+function StoreFleetPage() {
   const t = useT()
-  const format = useFormat()
   const navigate = useNavigate()
-  const query = useVehiclesQuery()
-  const columns = useMemo(() => createColumns(t, format), [t, format])
-  const vehicles = query.data ?? []
+  const canEdit = useCan()('fleet.edit')
+  const vehiclesQuery = useVehiclesQuery()
+  const statesQuery = useVehicleStatesQuery()
+  const list = useListUrlState({ filters: [STATUS_FILTER], defaultSort: { id: 'name', desc: false } })
+  const statusSlug = list.filters[STATUS_FILTER]
+  const statuses: readonly FleetStatus[] = FLEET_STATUSES
+
+  const columns = useMemo(() => createFleetColumns(t), [t])
+  const vehicles = useMemo(() => vehicleRows(vehiclesQuery.data ?? [], statesQuery.data ?? []), [vehiclesQuery.data, statesQuery.data])
+  const rows = useMemo(() => filterVehicleRows(vehicles, list.query, statusSlug, statuses), [vehicles, list.query, statusSlug, statuses])
+  const statusOptions = statuses.map((status) => ({ value: VEHICLE_STATUS_SLUGS[status], label: t(`fleet.status.${status}`) }))
+
+  const isPending = vehiclesQuery.isPending || statesQuery.isPending
+  const isError = vehiclesQuery.isError || statesQuery.isError
+
+  function handleRetry() {
+    void vehiclesQuery.refetch()
+    void statesQuery.refetch()
+  }
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <header className="flex h-18 flex-none items-center justify-between gap-4 border-b border-border bg-bg px-6">
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-h2 font-semibold">{t('fleet.title')}</h1>
-          {query.isSuccess ? (
-            <span className="font-mono text-caption text-text-3">
-              {t('fleet.count', { count: vehicles.length })}
-            </span>
-          ) : null}
-        </div>
-        {vehicles.length > 0 ? (
-          <Button variant="primary" asChild>
-            <Link to="/doi-xe/moi">
-              <Plus strokeWidth={1.5} />
-              {t('fleet.add')}
-            </Link>
-          </Button>
-        ) : null}
-      </header>
+      <PageHero
+        title={t('fleet.title')}
+        description={vehiclesQuery.isSuccess ? <FleetHeroSummary vehicles={vehiclesQuery.data} /> : t('pageHero.fleet')}
+        actions={
+          <>
+            {canEdit ? <Button variant="glass" asChild><Link to="/doi-xe/dieu-chuyen">{t('transfers.title')}</Link></Button> : null}
+            {/* Review 1 (LM-104): danh mục loại xe nằm dưới Đội xe, không thêm mục vào thanh điều hướng */}
+            <Button variant="glass" asChild>
+              <Link to="/doi-xe/loai-xe">
+                <Container strokeWidth={1.5} />
+                {t('vehicleTypes.title')}
+              </Link>
+            </Button>
+            {vehicles.length > 0 && canEdit ? (
+              <Button variant="primary" asChild>
+                <Link to="/doi-xe/moi">
+                  <Plus strokeWidth={1.5} />
+                  {t('fleet.add')}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
-      <div className="min-h-0 flex-1 overflow-auto p-6">
-        {query.isPending ? (
+      <div className="min-h-0 flex-1 overflow-auto px-shell py-6">
+        {isPending ? (
           <div className="flex items-center justify-center py-16" role="status" aria-label={t('fleet.loading')}>
             <Spinner />
           </div>
-        ) : query.isError ? (
+        ) : isError ? (
           <EmptyState
+            mascot="error"
             title={t('fleet.error.title')}
             description={t('fleet.error.description')}
             action={
-              <Button variant="secondary" onClick={() => void query.refetch()} loading={query.isFetching}>
+              <Button variant="secondary" onClick={handleRetry} loading={vehiclesQuery.isFetching || statesQuery.isFetching}>
                 <RotateCcw strokeWidth={1.5} />
                 {t('fleet.error.retry')}
               </Button>
@@ -109,31 +118,57 @@ export function FleetPage() {
           />
         ) : vehicles.length === 0 ? (
           <EmptyState
+            mascot="empty"
             title={t('fleet.empty.title')}
             description={t('fleet.empty.description')}
-            action={
+            action={canEdit ? (
               <Button variant="primary" asChild>
                 <Link to="/doi-xe/moi">
                   <Plus strokeWidth={1.5} />
                   {t('fleet.empty.action')}
                 </Link>
               </Button>
-            }
+            ) : undefined}
           />
         ) : (
-          <>
-            <div className="overflow-hidden rounded-md border border-border bg-bg">
+          <div className="flex flex-col gap-4">
+            <FleetSummary vehicles={vehicles} statusSlug={statusSlug} onStatusSlugChange={(slug) => list.setFilter(STATUS_FILTER, slug)} />
+            {/* Một thẻ: thanh tìm/lọc là đầu thẻ, bảng ngay dưới (V2). flex-none: con overflow-hidden của cột flex không được co. */}
+            <section className="relative flex-none overflow-hidden rounded-lg border border-border bg-bg">
+              <FilterBar
+                layout="toolbar"
+                className="min-h-14 border-b border-border px-4 py-2"
+                query={list.query}
+                onQueryChange={list.setQuery}
+                searchLabel={t('fleet.search')}
+                fields={[{ kind: 'select', name: STATUS_FILTER, label: t('fleet.columns.status'), options: statusOptions }]}
+                values={list.filters}
+                onValueChange={list.setFilter}
+                onClear={list.clearAll}
+              />
               <DataTable
-                data={vehicles}
+                data={rows}
                 columns={columns}
-                density="comfortable"
+                getRowId={(row) => row.id}
+                density="spacious"
+                appearance="paper"
+                sorting={list.sorting}
+                onSortingChange={list.setSorting}
+                pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
+                isFiltering={list.isFiltering}
+                onClearFilters={list.clearAll}
                 onRowClick={(vehicle) => void navigate(`/doi-xe/${vehicle.id}`)}
               />
-            </div>
-            <p className="mt-3 text-caption text-text-3">{t('fleet.rowHint')}</p>
-          </>
+              <FleetLegend />
+            </section>
+          </div>
         )}
       </div>
     </div>
   )
+}
+
+/** Nhóm `fleet` nối backend thì màn là bản của nhóm phát triển (`./backend`), đọc ghi máy chủ; không thì là kho mẫu. */
+export function FleetPage() {
+  return usesBackend('fleet') ? <BackendFleetPage /> : <StoreFleetPage />
 }

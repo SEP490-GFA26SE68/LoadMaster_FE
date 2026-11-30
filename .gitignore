@@ -10,7 +10,13 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-embed
 *.local
+
+# biến môi trường (khoá map tiles Goong…): chỉ commit file mẫu, không commit khoá
+.env
+.env.*
+!.env.example
 
 # Editor directories and files
 .vscode/*
@@ -34,10 +40,15 @@ dist
 test-results/
 playwright-report/
 blob-report/
+# ảnh và nhật ký của công cụ Playwright MCP khi kiểm trên trình duyệt thật
+.playwright-mcp/
 
 # cấu hình và thư mục tạm của công cụ soạn thảo trên máy, không thuộc dự án
 .claude/
 CLAUDE.md
 
-# tài liệu nội bộ (PRD, issue, nhật ký, bàn giao, ảnh chụp, số đo) chỉ lưu trên máy, không commit
+# gói bàn giao nén (nội dung đã giải nén vào design/, docs/)
+/*.zip
+
+# tài liệu nội bộ (PRD, issue, nhật ký, bàn giao, ảnh chụp, số đo) chỉ lưu trên máy, không commit — AGENTS mục 13
 docs/

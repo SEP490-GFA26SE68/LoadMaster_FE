@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { nextOrientation, type OrientationCode } from '@/domain/geometry'
+import { nextOrientation, previousOrientation, type OrientationCode } from '@/domain/geometry'
 import type { ScenePlacement, PositionCm } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
 import { orientedSize } from '@/features/viewer3d/scene-input'
@@ -7,7 +7,9 @@ import { useT } from '@/lib/i18n'
 import { roundPosition, type Axis } from './geometry'
 import { useEditorValidation } from './useEditorValidation'
 import { createPreviewStore } from './preview-store'
+import { settleAfterMove } from './gravity'
 import { snapPosition } from './snapping'
+import { editorShortcut, LARGE_NUDGE_CM } from './shortcuts'
 
 export type DragPlane = 'xy' | 'xz' | 'yz'
 export const PLANE_AXES: Record<DragPlane, readonly Axis[]> = { xy: ['x', 'y'], xz: ['x', 'z'], yz: ['y', 'z'] }
@@ -24,13 +26,16 @@ export function useManualEditor(state: LoadPlanViewerState) {
   const patch = selected ? draft.patches.get(selected.id) : undefined
   const manual = Boolean(patch?.position || patch?.orientation !== undefined)
   const inspect = useEditorValidation(sceneModel, placements)
-  const validation = useMemo(() => selected ? inspect(selected) : null, [selected, inspect])
+  // Chỉ chế độ Chỉnh sửa đọc kết quả kiểm (EditorPanel): chế độ Xem không kiểm, nên không dựng constraint engine
+  const validation = useMemo(() => mode === 'edit' && selected ? inspect(selected) : null, [mode, selected, inspect])
 
-  const setMode = (next: 'view' | 'edit') => {
-    state.stopPlaying()
+  // Ba hàm dưới giữ tham chiếu qua bước phát lại và lần chọn kiện không đổi: thanh trên và HUD (memo) không vẽ lại theo chúng
+  const { stopPlaying } = state
+  const setMode = useCallback((next: 'view' | 'edit') => {
+    stopPlaying()
     preview.publish(null, true)
     setModeState(next)
-  }
+  }, [stopPlaying, preview])
   const commitMove = (id: string, position: PositionCm) => {
     const p = placements.find((item) => item.id === id)
     if (!p || p.pinned || mode !== 'edit') return false
@@ -38,8 +43,15 @@ export function useManualEditor(state: LoadPlanViewerState) {
     const result = inspect(candidate)
     preview.publish({ id, position: candidate.position, result, sources: [], dragging: false,
       message: t(result.valid ? 'viewer.editor.placed' : 'viewer.editor.placeRejected') }, true)
-    if (result.valid) state.commitDraft('MOVE', id, { position: candidate.position })
-    return result.valid
+    if (!result.valid) return false
+    // Trọng lực (LM-108): kiện đang tựa lên kiện vừa dời mà mất chỗ đỡ thì rơi xuống; kiện dời và các kiện rơi là một lệnh hoàn tác
+    const fallen = settleAfterMove(id, placements, placements.map((item) => item.id === id ? candidate : item), sceneModel.vehicle.obstacles)
+    if (fallen.length > 0) {
+      state.commitGravityMove(id, { position: candidate.position }, fallen.map((item) => ({ id: item.id, patch: { position: item.position } })))
+    } else {
+      state.commitDraft('MOVE', id, { position: candidate.position })
+    }
+    return true
   }
   const rotate = (orientation: OrientationCode) => {
     if (!selected || selected.pinned || preview.getLatest()?.dragging) return
@@ -49,17 +61,18 @@ export function useManualEditor(state: LoadPlanViewerState) {
       message: t(result.valid ? 'viewer.editor.rotated' : 'viewer.editor.rotateRejected') }, true)
     if (result.valid) state.setOrientation(selected.id, orientation)
   }
-  const nudge = (axis: Axis, direction: number) => {
+  const nudge = (axis: Axis, direction: number, stepCm = nudgeCm) => {
     if (!selected || preview.getLatest()?.dragging) return
-    commitMove(selected.id, { ...selected.position, [axis]: selected.position[axis] + direction * nudgeCm })
+    commitMove(selected.id, { ...selected.position, [axis]: selected.position[axis] + direction * stepCm })
   }
   const snap = () => {
     if (!selected || preview.getLatest()?.dragging) return
     commitMove(selected.id, snapPosition(selected, selected.position, placements, sceneModel.vehicle).position)
   }
-  const focusSelected = () => {
+  const focusSelected = useCallback(() => {
     if (selected && !preview.getLatest()?.dragging) setFocus((current) => ({ placement: selected, request: (current?.request ?? 0) + 1 }))
-  }
+  }, [selected, preview])
+  const resetFocus = useCallback(() => setFocus(null), [])
   const focusPlacement = useCallback((placement: ScenePlacement) => {
     if (!preview.getLatest()?.dragging) setFocus((current) => ({ placement, request: (current?.request ?? 0) + 1 }))
   }, [preview])
@@ -86,22 +99,26 @@ export function useManualEditor(state: LoadPlanViewerState) {
     if (mode !== 'edit') return
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target instanceof HTMLElement ? event.target : null
-      if (target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return
+      // Ô nhập, hộp thoại, menu và danh sách chọn giữ phím của chúng; Esc đã huỷ một cú kéo (preventDefault) thì không bỏ chọn thêm
+      if (event.defaultPrevented || target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], [role="listbox"]')) return
       if (preview.getLatest()?.dragging) return
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+      const shortcut = editorShortcut(event)
+      if (!shortcut) return
+      if (shortcut.kind === 'undo' || shortcut.kind === 'redo') {
         event.preventDefault()
-        if (event.shiftKey) redo(); else undo()
-      } else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-        const movement: Record<string, [Axis, number]> = {
-          ArrowRight: ['x', 1], ArrowLeft: ['x', -1], ArrowUp: ['y', 1], ArrowDown: ['y', -1],
-          PageUp: ['z', 1], PageDown: ['z', -1],
-        }
-        const move = movement[event.key]
-        if (move) { event.preventDefault(); nudge(...move) }
-        if (event.key.toLowerCase() === 'r' && selected) {
-          event.preventDefault(); rotate(nextOrientation({ ...sceneModel.baseDimensionsById.get(selected.id)!, ...sceneModel.orientationRulesById.get(selected.id)! }, selected.orientation))
-        }
+        if (shortcut.kind === 'redo') redo(); else undo()
+        return
       }
+      if (!selected) return
+      event.preventDefault()
+      if (shortcut.kind === 'nudge') nudge(shortcut.axis, shortcut.direction, shortcut.large ? LARGE_NUDGE_CM : nudgeCm)
+      else if (shortcut.kind === 'rotate') {
+        const rules = { ...sceneModel.baseDimensionsById.get(selected.id)!, ...sceneModel.orientationRulesById.get(selected.id)! }
+        rotate((shortcut.back ? previousOrientation : nextOrientation)(rules, selected.orientation))
+      } else if (shortcut.kind === 'pin') togglePin()
+      // Esc: đang tập trung vào kiện thì CameraRig trả góc nhìn trước, editor chỉ quên lần tập trung; lần Esc sau mới bỏ chọn kiện
+      else if (focus) setFocus(null)
+      else { preview.publish(null, true); state.select(null) }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
@@ -109,7 +126,7 @@ export function useManualEditor(state: LoadPlanViewerState) {
 
   return {
     mode, setMode, plane, setPlane, nudgeCm, setNudgeCm, snapping, setSnapping, preview,
-    focus, resetFocus: () => setFocus(null), focusSelected, focusPlacement, followPlacement, inspect, commitMove, rotate, nudge, snap, undo, redo, resetPlacement, resetDraft,
+    focus, resetFocus, focusSelected, focusPlacement, followPlacement, inspect, commitMove, rotate, nudge, snap, undo, redo, resetPlacement, resetDraft,
     togglePin, validation, manual,
   }
 }

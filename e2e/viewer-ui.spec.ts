@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
+import { stageInStore, typeVerifyCode } from './operations-helpers'
+import { MOCK_DB, navigateInApp } from './spec-flow-helpers'
 import { cameraPreset, closeInspector, metrics, openInspector, SOURCE_MODULES, waitIdle, type ViewerMetrics } from './viewer-helpers'
 
 const selectedPanel = (page: Page) => page.getByRole('complementary', { name: 'Kiện đang chọn' })
@@ -7,7 +9,7 @@ const selectedPanel = (page: Page) => page.getByRole('complementary', { name: 'K
 /** Lượt đầu vào route qua form đăng nhập (app quay lại đúng route), các lượt sau điều hướng thẳng. */
 async function openViewer(page: Page, route: string, login?: (route: string) => Promise<void>) {
   await (login ? login(route) : page.goto(route))
-  await page.locator('canvas').waitFor()
+  await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
   await waitIdle(page)
 }
 
@@ -58,11 +60,15 @@ test('planner idles under debug and keeps presets, edit toggles, colour modes, s
   expect(await timeline.inputValue()).toBe('1')
   await page.getByRole('button', { name: 'Tiến một bước', exact: true }).click()
   expect(await timeline.inputValue()).toBe('2')
-  await page.getByRole('combobox', { name: 'Tốc độ phát', exact: true }).selectOption('4')
+  // Phát theo thời gian thật ước tính × hệ số (Spec vật lý 10.1): mặc định ×10, bốn mức; ước tính của lượt nằm cạnh ô chọn
+  const speed = page.getByRole('combobox', { name: 'Tốc độ phát so với thời gian thật', exact: true })
+  expect(await speed.inputValue()).toBe('10')
+  expect(await speed.locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toStrictEqual(['1', '2', '5', '10'])
+  await expect(page.locator('[data-playback-estimate]')).toContainText('Xếp ≈')
   await page.getByRole('button', { name: 'Phát', exact: true }).click()
-  await page.waitForTimeout(1400)
+  // Một bước của seed ≈ 9 giây thật ÷ 10: chờ tới khi qua bước 2 thay vì đoán thời gian (máy CI chậm)
+  await expect.poll(async () => Number(await timeline.inputValue()), { timeout: 10_000 }).toBeGreaterThan(2)
   await page.getByRole('button', { name: 'Tạm dừng', exact: true }).click()
-  expect(Number(await timeline.inputValue())).toBeGreaterThan(2)
   await waitIdle(page)
   await attachJson(testInfo, 'report', { normal, playback: await timeline.inputValue() })
   expect(browserErrors).toStrictEqual([])
@@ -111,26 +117,39 @@ test('explicit quality tiers are honoured, including under reduced motion', asyn
 })
 
 test('benchmark fixture requires debug; warehouse camera, next step and driver 2D route still work', async ({ page, login, browserErrors }, testInfo) => {
+  // Mỗi màn do vai trò của nó mở (FE-0-01); mỗi lượt là một lần tải trang — kho mới — nên đổi vai trò bằng cách bỏ phiên của tab
   await login(`${PLANNER_ROUTE}?packages=1000`)
-  await page.locator('canvas').waitFor()
+  await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
   expect(await page.locator('[data-viewer-performance]').count()).toBe(0)
   expect(await page.locator('header').innerText()).toMatch(/132/)
 
-  await page.goto('/kho')
-  await page.locator('canvas').waitFor()
+  // Tải trang là kho mới: kho bắt đầu chuyến seed và soạn đủ (FE-6-02, ghi thẳng vào kho của trang), vào phiên là bước Xếp 1 (LM-086)
+  await page.evaluate(() => sessionStorage.clear())
+  await login('/kho', 'warehouse')
+  await page.evaluate(async ({ db, tripId }) => {
+    const { getMockDb } = (await import(db)) as typeof import('@/lib/mock-db')
+    await getMockDb().startLoading(tripId)
+  }, { db: MOCK_DB, tripId: 'TRIP-2026-0914' })
+  await stageInStore(page, 'TRIP-2026-0914')
+  await navigateInApp(page, '/kho?chuyen=TRIP-2026-0914')
+  await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
   await page.getByRole('combobox', { name: 'Góc nhìn thùng xe', exact: true }).selectOption('cua-sau')
   await page.waitForTimeout(1000)
   await attachScreenshot(page, testInfo, 'warehouse')
-  // Kho đọc revision đã duyệt của chuyến seed (LM-060): sau xác nhận là kiện `loadingOrder = 2`
-  const second = await page.evaluate(async (url) => {
+  // Kho đọc revision đã duyệt của chuyến seed (LM-060): đối chiếu kiện bước 1 bằng mã của nó, sau đó là kiện `loadingOrder = 2`
+  const [first, second] = await page.evaluate(async (url) => {
     const { seedScene } = (await import(url)) as typeof import('@/test/scene')
-    return (await seedScene()).placements.find((placement) => placement.step === 2)!.id
+    const placements = (await seedScene()).placements
+    return [1, 2].map((step) => placements.find((placement) => placement.step === step)!.id)
   }, SOURCE_MODULES.scene)
-  await page.getByRole('button', { name: 'Xác nhận đã xếp', exact: true }).click()
+  await page.getByRole('button', { name: 'Đối chiếu kiện', exact: true }).click()
+  await typeVerifyCode(page.getByRole('dialog', { name: 'Đối chiếu kiện bước 1' }), first ?? '')
   await expect(page.getByRole('heading', { level: 1, name: second, exact: true })).toBeVisible()
 
-  await page.goto('/tai-xe/diem-giao')
-  await page.getByRole('button', { name: 'Hoàn tất điểm giao', exact: true }).waitFor()
-  expect(await page.locator('canvas').count()).toBe(0)
+  // Chuyến đã xếp xong của tài xế demo (LM-087, tài xế chỉ thấy chuyến của mình): màn điểm giao 2D, chưa tải Three.js
+  await page.evaluate(() => sessionStorage.clear())
+  await login('/tai-xe/diem-giao?chuyen=TRIP-010', 'driver')
+  await page.getByRole('button', { name: 'Xuất phát', exact: true }).waitFor()
+  expect(await page.locator('canvas:not(.maplibregl-canvas)').count()).toBe(0)
   expect(browserErrors).toStrictEqual([])
 })

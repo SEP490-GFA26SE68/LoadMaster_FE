@@ -8,69 +8,223 @@
    Không hardcode hex trong component.
    --------------------------------------------------------------------------- */
 
+/* Archivo (V2.3): tiêu đề màn, tiêu đề card / hộp thoại, số tổng hợp lớn — không dùng cho chữ thân.
+   Font variable (độ đậm 100–900, độ rộng 62–125 %), ba dải như @fontsource: tiếng Việt, latin mở rộng, latin.
+   Be Vietnam Pro và JetBrains Mono vẫn nạp từ Google Fonts ở index.html. */
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('./assets/fonts/archivo-vietnamese-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304,
+    U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('./assets/fonts/archivo-latin-ext-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('./assets/fonts/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Font dự phòng khớp số đo (giảm CLS): trong lúc Archivo (tải trước, `vite.config.ts`) và Be Vietnam Pro (Google Fonts, `swap`) chưa
+   về, chữ vẽ bằng Arial đã chỉnh cỡ và độ cao dòng cho gần bằng font thật — đổi font không làm dòng chữ dài ra, xuống dòng khác hay
+   đẩy nội dung bên dưới. Số đo bằng Chromium 20/10/2026 (bề rộng câu tiêu đề vi + en, đường cơ sở ở 1.000 px): Archivo đậm ở
+   độ rộng 112 % rộng hơn Arial Bold 7,7–10 %, Archivo thường hẹp hơn Arial 3,4 %; ascent 0,878 · descent 0,21 · không line gap.
+   Be Vietnam Pro rộng hơn Arial 7,7–9 % (400–500), hơn Arial Bold 2–4 % (600); ascent 1,0 · descent 0,265. Ghi đè ascent / descent
+   chia cho `size-adjust` vì trình duyệt nhân cả hai với nó. Máy không có Arial (Android) thì bỏ qua họ này, dùng họ kế tiếp. */
+@font-face {
+  font-family: 'Archivo Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 96.6%;
+  ascent-override: 90.9%;
+  descent-override: 21.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Archivo Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Arimo Bold');
+  size-adjust: 108%;
+  ascent-override: 81.3%;
+  descent-override: 19.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro Fallback';
+  font-weight: 100 549;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 108.5%;
+  ascent-override: 92.2%;
+  descent-override: 24.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Be Vietnam Pro Fallback';
+  font-weight: 550 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Arimo Bold');
+  size-adjust: 103%;
+  ascent-override: 97.1%;
+  descent-override: 25.7%;
+  line-gap-override: 0%;
+}
+
+/* V2.3 "Cyan kính" (design/v2.3/tokens/index.v2.3.css). Giữ nguyên tên token cũ để component không phải đổi class;
+   giá trị đổi sang bảng cyan + xám ánh cyan. Đổi token nào thì đo lại tương phản trên nền trắng và nền --app (mục 10). */
 :root {
+  /* thang gốc V2.3 */
+  --cyan-50: #e7fcfd;
+  --cyan-100: #cbf7f9;
+  --cyan-200: #9bedf2;
+  --cyan-300: #5cdbe6;
+  --cyan-400: #00c3d4;
+  --cyan-500: #00a9bb;
+  --cyan-600: #008a9d;
+  --cyan-700: #006f81;
+  --cyan-800: #005464;
+  --cyan-900: #063a48;
+  --cyan-950: #02222d;
+  /* xám ánh cyan */
+  --n-0: #ffffff;
+  --n-25: #f8fcfd;
+  --n-50: #f2f8f9;
+  --n-100: #e7eff1;
+  --n-200: #d9e4e7;
+  --n-300: #c6d4d8;
+  --n-400: #9badb3;
+  --n-500: #70848b;
+  --n-600: #52676f;
+  --n-700: #394d54;
+  --n-800: #213239;
+  --n-900: #0e1c21;
+  /* ngữ nghĩa theo vòng đời chuyến */
+  --amber-50: #fff6e1;
+  --amber-200: #fbd98f;
+  --amber-500: #faab35;
+  --amber-700: #9d580c;
+  --azure-50: #ecf3ff;
+  --azure-200: #c2d6fa;
+  --azure-500: #3a78e6;
+  --azure-700: #1d4fae;
+  --green-50: #e5faeb;
+  --green-200: #b2ebc3;
+  --green-500: #36ac62;
+  --green-700: #156f41;
+  --red-50: #ffefed;
+  --red-200: #f8c3be;
+  --red-500: #db4241;
+  --red-700: #b02a2d;
+  /* gradient trợ lý (theo gradient AI của AWS Cloudscape): CHỈ cho viền nút "Hỏi Lumo" và vạch "đang trả lời" của khung chat — ngoại lệ duy
+     nhất của luật không tím, không thành utility (không nằm trong @theme) */
+  --genai-1: #b8e7ff;
+  --genai-2: #0099ff;
+  --genai-3: #5c7fff;
+  --genai-4: #8575ff;
+  --genai-5: #962eff;
+
   /* nền và chữ */
   --bg: #ffffff;
-  --surface: #f7f8fa;
-  --border: #e5e7eb;
-  --text: #111827;
-  --text-2: #4b5563;
-  --text-3: #6b7280;
+  --surface: var(--n-25);
+  /* nền vùng làm việc dưới dải trời */
+  --app: var(--n-50);
+  --border: var(--n-200);
+  /* đường chia trong card, dòng bảng */
+  --line-soft: var(--n-100);
+  /* viền ô nhập: 3,0:1 trên trắng (WCAG 1.4.11) */
+  --line-strong: #8398a0;
+  --text: var(--n-900);
+  --text-2: var(--n-700);
+  --text-3: var(--n-600);
+  /* chữ trên nền vô hiệu hoá */
+  --text-disabled: var(--n-400);
 
-  /* thương hiệu */
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-bg: #eff6ff;
-
-  /* chữ trên nền vô hiệu hoá — style sheet gọi là --text-disabled */
-  --text-disabled: #9ca3af;
+  /* thương hiệu. --primary (cyan-700, 5,9:1 trên trắng) chỉ cho CHỮ và ĐƯỜNG: link, vòng focus, ô đã chọn, chuỗi biểu đồ.
+     Nút chính không tô --primary: nền gradient --primary-fill-*, chữ tối --on-primary (AGENTS mục 5). */
+  --primary: var(--cyan-700);
+  --primary-hover: var(--cyan-800);
+  --primary-bg: var(--cyan-50);
+  --primary-fill-from: #2ed6e4;
+  --primary-fill-to: var(--cyan-400);
+  --primary-fill-border: #00b5c6;
+  /* rê chuột lên nút chính: gradient trượt xuống một bậc cyan. Bản mẫu V2.3 không vẽ trạng thái này. */
+  --primary-fill-hover-from: var(--cyan-400);
+  --primary-fill-hover-to: var(--cyan-500);
+  /* phản sáng trong 1px + quầng cyan nhẹ của nút chính */
+  --primary-fill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 22px -10px rgba(0, 195, 212, 0.9);
+  --on-primary: var(--cyan-950);
 
   /* rãnh switch khi tắt */
-  --switch-off: #d1d5db;
-
-  /* kiện đang thao tác trên nền canvas tối (màn máy tính bảng kho) */
-  --highlight: #facc15;
+  --switch-off: var(--n-500);
+  /* kiện "Hiện tại" trên nền 3D */
+  --highlight: #f7cf40;
 
   /* ngữ nghĩa */
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --danger-hover: #b91c1c;
-  --info: #0891b2;
+  --success: var(--green-700);
+  --warning: var(--amber-700);
+  --danger: var(--red-700);
+  --danger-hover: #8e2224;
+  --info: var(--cyan-700);
 
-  /* tông badge trạng thái: nền nhạt + chữ đậm + viền cùng tông.
-     Lấy từ mục 4 style sheet, khai báo ở đây để component không hardcode hex. */
-  --badge-neutral-bg: #f7f8fa;
-  --badge-neutral-fg: #4b5563;
-  --badge-neutral-border: #e5e7eb;
-  --badge-info-bg: #eff6ff;
-  --badge-info-fg: #1d4ed8;
-  --badge-info-border: #bfdbfe;
-  --badge-cyan-bg: #ecfeff;
-  --badge-cyan-fg: #0e7490;
-  --badge-cyan-border: #a5f3fc;
-  --badge-success-bg: #ecfdf3;
-  --badge-success-fg: #15803d;
-  --badge-success-border: #bbf7d0;
-  --badge-warning-bg: #fff7ed;
-  --badge-warning-fg: #b45309;
-  --badge-warning-border: #fed7aa;
-  --badge-danger-bg: #fef2f2;
-  --badge-danger-fg: #b91c1c;
-  --badge-danger-border: #fecaca;
+  /* tông badge: nền nhạt + chữ đậm + viền cùng tông. 6 tông cũ + azure (đang chạy / đang tối ưu / đã xếp xong) */
+  --badge-neutral-bg: var(--n-100);
+  --badge-neutral-fg: var(--n-700);
+  --badge-neutral-border: var(--n-200);
+  --badge-info-bg: var(--cyan-50);
+  --badge-info-fg: var(--cyan-800);
+  --badge-info-border: var(--cyan-100);
+  --badge-cyan-bg: var(--cyan-50);
+  --badge-cyan-fg: var(--cyan-800);
+  --badge-cyan-border: var(--cyan-100);
+  --badge-success-bg: var(--green-50);
+  --badge-success-fg: var(--green-700);
+  --badge-success-border: var(--green-200);
+  --badge-warning-bg: var(--amber-50);
+  --badge-warning-fg: var(--amber-700);
+  --badge-warning-border: var(--amber-200);
+  --badge-danger-bg: var(--red-50);
+  --badge-danger-fg: var(--red-700);
+  --badge-danger-border: var(--red-200);
+  --badge-azure-bg: var(--azure-50);
+  --badge-azure-fg: var(--azure-700);
+  --badge-azure-border: var(--azure-200);
 
-  /* vùng 3D, luôn tối */
-  --canvas-1: #1a1d23;
-  --canvas-2: #0f1115;
-  --panel-dark: #1e2228;
-  --border-dark: #2d323b;
+  /* vùng 3D, luôn tối (theme dầu) */
+  --canvas-1: #031f29;
+  --canvas-2: #021c25;
+  --panel-dark: var(--cyan-950);
+  /* ≈ rgba(155,237,242,.16) trên nền tối */
+  --border-dark: #1f4a55;
+  /* kính tối trên khung 3D (.glass-dark của bản mẫu) */
+  --glass-dark: linear-gradient(180deg, rgba(10, 44, 55, 0.62), rgba(4, 30, 39, 0.55));
+  --glass-dark-border: rgba(155, 237, 242, 0.16);
+  --glass-dark-text: #e7fcfd;
+  --glass-dark-muted: rgba(203, 247, 249, 0.7);
 
   /* vật cản trong thùng (hốc bánh, dàn lạnh, vách ngăn, vùng dành riêng) trên canvas tối —
      xám lam, không trùng tám màu điểm giao; nhạt hơn khi vật cản chịu tải (LM-033) */
   --obstacle: #64748b;
   --obstacle-bearing: #a3b1c2;
+  /* trọng tâm hàng G trên canvas tối của Planner (Spec vật lý 10.3) — cyan rất nhạt (= --cyan-100): không trùng tám màu điểm giao,
+     --highlight của kiện hiện tại hay xám của vật cản */
+  --cog-marker: #cbf7f9;
 
-  /* màu định danh điểm giao, an toàn cho người mù màu */
+  /* màu định danh điểm giao Okabe–Ito, an toàn cho người mù màu; chữ trên mốc luôn tối */
   --stop-1: #e69f00;
   --stop-2: #56b4e9;
   --stop-3: #009e73;
@@ -80,15 +234,120 @@
   --stop-7: #cc79a7;
   --stop-8: #555555;
 
-  /* bo góc */
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
+  /* thang mực bốn cấp (V2): tiêu đề và số quan trọng → dữ liệu vận hành → thông tin phụ → chú thích */
+  --ink-strong: var(--n-900);
+  --ink-1: var(--n-800);
+  --ink-2: var(--n-700);
+  --ink-3: var(--n-600);
 
-  /* đổ bóng, chỉ cho lớp nổi */
-  --e1: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --e2: 0 4px 12px rgba(16, 24, 40, 0.1);
-  --e3: 0 12px 32px rgba(16, 24, 40, 0.16);
+  /* năm cặp tint cho nền icon và chip. Nghĩa cố định, không mượn sang mục đích khác:
+     blue = vận hành (V2.3: nay là cyan) · green = sẵn sàng/xong · amber = cần chú ý
+     azure = phân tích phụ · slate = ngữ cảnh (không phải số đo) */
+  --tint-blue: var(--cyan-50);
+  --tint-blue-fg: var(--cyan-800);
+  --tint-green: var(--green-50);
+  --tint-green-fg: var(--green-700);
+  --tint-amber: var(--amber-50);
+  --tint-amber-fg: var(--amber-700);
+  --tint-azure: var(--azure-50);
+  --tint-azure-fg: var(--azure-700);
+  --tint-slate: var(--n-100);
+  --tint-slate-fg: var(--n-700);
+
+  /* dải trời đầu trang: thanh điều hướng + tiêu đề màn + tab nằm trên nền này (.sky, đợt 2) */
+  --sky: radial-gradient(1100px 380px at 12% -60%, rgba(0, 195, 212, 0.42), transparent 62%),
+    radial-gradient(900px 340px at 92% -50%, rgba(0, 138, 157, 0.45), transparent 60%),
+    linear-gradient(180deg, #02222d 0%, #053341 100%);
+  /* màu cuối của --sky: nền dự phòng và phần dải dài hơn ảnh */
+  --sky-end: #053341;
+  /* chiều cao ảnh trời. Thanh điều hướng và thanh tiêu đề cùng gắn ảnh vào khung nhìn (background-attachment: fixed)
+     nên hai phần liền một dải dù là hai phần tử */
+  --sky-h: 360px;
+  /* lưới chấm như sàn kho trên dải trời */
+  --sky-dots: radial-gradient(rgba(155, 237, 242, 0.12) 1px, transparent 1.4px);
+  /* phần card đè lên dải trời */
+  --sky-overlap: 44px;
+  /* chữ và kính sáng trên dải trời */
+  --sky-text: #ffffff;
+  --sky-text-2: rgba(231, 252, 253, 0.72);
+  --sky-text-3: rgba(203, 247, 249, 0.78);
+  --sky-glass: rgba(255, 255, 255, 0.07);
+  --sky-glass-hover: rgba(255, 255, 255, 0.13);
+  --sky-glass-border: rgba(255, 255, 255, 0.14);
+  /* mục điều hướng đang mở: nền cyan trong + viền + quầng */
+  --nav-on: linear-gradient(180deg, rgba(0, 195, 212, 0.34), rgba(0, 195, 212, 0.14));
+  /* điều khiển ĐẶC trên dải trời của màn cảm ứng (kho; V2.3 đợt 6): không kính, không blur — kính chưa đo ngoài thực tế (AGENTS mục 4).
+     Chữ trắng trên nền này 12:1; viền cyan-600 cho khung nút 3:1 trên dải. */
+  --sky-solid: var(--cyan-900);
+  --sky-solid-hover: var(--cyan-800);
+  --sky-solid-border: var(--cyan-600);
+  --nav-on-shadow: inset 0 0 0 1px rgba(92, 219, 230, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 22px -4px rgba(0, 195, 212, 0.65);
+
+  /* Trang giới thiệu công khai (/gioi-thieu, features/marketing) — chỉ dùng ở hai trang công khai. Khối mở đầu tối (.landing-cinema):
+     không gắn ảnh vào khung nhìn như .sky, vệt sáng đi theo nội dung; màu đầu trùng màu đáy của đầu trang (.sky ở y = 64 px) nên hai
+     phần liền một dải. Chỉ cyan và xám ánh cyan của bảng trên. Chữ trắng / --sky-text-2 trên mọi điểm của nền này ≥ 6:1. */
+  --landing-cinema: radial-gradient(48% 58% at 78% 44%, rgba(0, 195, 212, 0.2), transparent 72%),
+    radial-gradient(36% 40% at 4% 2%, rgba(0, 138, 157, 0.26), transparent 70%),
+    linear-gradient(180deg, #02252f 0%, #053341 46%, #031f29 100%);
+  --landing-dots: radial-gradient(rgba(155, 237, 242, 0.09) 1px, transparent 1.4px);
+  /* khung 3D: bề mặt tối đặc (canvas trong suốt vẽ lên nó), viền mảnh sáng, quầng cyan phía sau, phản sáng trong 1 px */
+  --landing-stage: linear-gradient(180deg, #073a47 0%, #031f29 64%, #021c25 100%);
+  --landing-stage-border: rgba(155, 237, 242, 0.18);
+  --landing-stage-glow: radial-gradient(closest-side, rgba(0, 195, 212, 0.3), rgba(0, 195, 212, 0.07) 60%, transparent);
+  --landing-stage-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 40px 90px -40px rgba(0, 0, 0, 0.75);
+  /* đường kẻ mảnh trên nền tối của trang giới thiệu (khung 3D, dải số liệu, dải liên hệ) — trang trí, không làm viền điều khiển */
+  --landing-hairline: rgba(155, 237, 242, 0.14);
+  /* dải liên hệ cuối trang: tối đặc, vệt cyan bên phải, tắt hẳn trước mép dưới (100% − 60% ≥ 0,7 × 55%) để nối liền với nền phẳng
+     --panel-dark của chân trang, không có vết cắt */
+  --landing-closing: radial-gradient(60% 55% at 100% 60%, rgba(0, 138, 157, 0.3), transparent 70%),
+    linear-gradient(180deg, #053341 0%, #02222d 100%);
+  /* chuyển động lò xo của chỉ báo kính trên thanh điều hướng: vượt nhẹ rồi lắng lại */
+  --spring: linear(0, .0069 1.15%, .1135 5.18%, .5977 15.84%, .9676 28.8%, 1.0352 36.29%, 1.046 42.05%, 1.0118 61.63%, .9981 80.35%, 1);
+  /* logo LoadMaster (LM-105): ba màu gốc của biểu tượng khối — nắp, chữ L, chữ n. Chỉ dùng trong logo, giao diện vẫn cyan.
+     Trên nền tối chữ n đổi sang --logo-on-dark (navy chìm vào dải trời); chữ "Master" trên nền tối dùng --logo-sky (5,4:1 trên --cyan-950). */
+  --logo-sky: #0196fd;
+  --logo-blue: #0052fc;
+  --logo-navy: #00276f;
+  --logo-on-dark: #ffffff;
+  /* ảnh đại diện trên dải trời */
+  --avatar-fill: linear-gradient(145deg, #9bedf2, #00a9bb);
+  /* lớp phủ hộp thoại */
+  --scrim: rgba(2, 34, 45, 0.5);
+  /* quầng của nút nguy hiểm, bóng nhẹ của nút phụ */
+  --danger-shadow: 0 8px 20px -12px rgba(176, 42, 45, 0.8);
+  /* thanh tiến độ, thước đo */
+  --meter-fill: linear-gradient(90deg, var(--cyan-300), var(--cyan-600));
+  /* quầng focus của ô nhập */
+  --focus-ring: 0 0 0 3px rgba(0, 195, 212, 0.22);
+  --error-ring: 0 0 0 3px rgba(219, 66, 65, 0.12);
+  /* trường nền của trang. V2.3 bỏ hai vệt xanh của V2, còn nền phẳng --app. Vẫn là ảnh (không phải màu)
+     vì AppShell đọc nó qua bg-(image:--field). */
+  --field: linear-gradient(var(--n-50), var(--n-50));
+
+  /* bề rộng tối đa vùng làm việc. Màn 2K trở lên không kéo giãn nội dung:
+     điều phối cần thêm dòng, không cần thêm chiều ngang */
+  --shell-max: 1680px;
+
+  /* nền tiêu đề cột của bảng (DataTable appearance="paper") */
+  --table-head: var(--n-25);
+
+  /* bo góc V2.3 */
+  --r-sm: 6px; /* tag, mốc điểm giao */
+  --r-md: 10px; /* nút, ô nhập, chip */
+  --r-lg: 14px; /* card, toast */
+  --r-xl: 18px; /* hộp thoại, bề mặt kính lớn */
+
+  /* bóng: card được bóng rất nhẹ (V2.3, AGENTS mục 5); lớp nổi giữ e1–e3 */
+  --card-shadow: 0 1px 2px rgba(2, 34, 45, 0.05), 0 10px 28px -14px rgba(2, 34, 45, 0.18);
+  --e1: 0 1px 2px rgba(2, 34, 45, 0.06);
+  --e2: 0 18px 40px -16px rgba(2, 34, 45, 0.35), 0 0 0 1px rgba(2, 34, 45, 0.07);
+  --e3: 0 30px 80px -24px rgba(2, 34, 45, 0.6), 0 0 0 1px rgba(2, 34, 45, 0.06);
+
+  /* chữ */
+  /* `… Fallback`: Arial chỉnh theo số đo của font thật, chỉ hiện trong lúc font chưa tải xong (khối @font-face đầu file) */
+  --font-display: 'Archivo Variable', 'Archivo', 'Archivo Fallback', 'Be Vietnam Pro', sans-serif; /* tiêu đề, số lớn */
+  --font-text: 'Be Vietnam Pro', 'Be Vietnam Pro Fallback', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* mã, số đo */
 
   /* chuyển động */
   --dur-fast: 120ms;
@@ -97,7 +356,18 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  /* chuyển động của trang giới thiệu, chỉ features/marketing dùng (AGENTS mục 8): chữ và khối hiện ra một lần khi cuộn tới, số lăn
+     của dải số liệu, Lumo đổi tư thế; độ nhô lên lúc hiện và độ so le giữa từng từ / từng khối */
+  --dur-reveal: 600ms;
+  --dur-reveal-long: 700ms;
+  --dur-odometer: 1100ms;
+  --dur-pose: 220ms;
+  --reveal-rise: 24px;
+  --stagger-word: 40ms;
+  --stagger-item: 70ms;
 }
+
 
 /* ---------------------------------------------------------------------------
    Cầu nối sang Tailwind. `inline` = utility trỏ thẳng vào var() ở trên,
@@ -112,12 +382,99 @@
   --color-text-2: var(--text-2);
   --color-text-3: var(--text-3);
   --color-text-disabled: var(--text-disabled);
+  --container-shell: var(--shell-max);
+  --color-ink-strong: var(--ink-strong);
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-blue-fg: var(--tint-blue-fg);
+  --color-tint-green: var(--tint-green);
+  --color-tint-green-fg: var(--tint-green-fg);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-amber-fg: var(--tint-amber-fg);
+  --color-tint-azure: var(--tint-azure);
+  --color-tint-azure-fg: var(--tint-azure-fg);
+  --color-tint-slate: var(--tint-slate);
+  --color-tint-slate-fg: var(--tint-slate-fg);
+  --color-table-head: var(--table-head);
   --color-switch-off: var(--switch-off);
   --color-highlight: var(--highlight);
+  --color-cog-marker: var(--cog-marker);
+  --color-app: var(--app);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
 
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-bg: var(--primary-bg);
+  --color-primary-fill-from: var(--primary-fill-from);
+  --color-primary-fill-to: var(--primary-fill-to);
+  --color-primary-fill-border: var(--primary-fill-border);
+  --color-primary-fill-hover-from: var(--primary-fill-hover-from);
+  --color-primary-fill-hover-to: var(--primary-fill-hover-to);
+  --color-on-primary: var(--on-primary);
+  --color-sky-end: var(--sky-end);
+  --color-landing-hairline: var(--landing-hairline);
+  --color-landing-stage-border: var(--landing-stage-border);
+  --color-sky-text: var(--sky-text);
+  --color-sky-text-2: var(--sky-text-2);
+  --color-sky-text-3: var(--sky-text-3);
+  --color-sky-solid: var(--sky-solid);
+  --color-sky-solid-hover: var(--sky-solid-hover);
+  --color-sky-solid-border: var(--sky-solid-border);
+  --color-sky-glass: var(--sky-glass);
+  --color-sky-glass-hover: var(--sky-glass-hover);
+  --color-sky-glass-border: var(--sky-glass-border);
+  --color-scrim: var(--scrim);
+
+  /* thang V2.3. Xoá thang mặc định cùng tên của Tailwind trước: `bg-cyan-600`, `text-red-300`… chỉ được là màu của
+     bảng token, không lẫn màu Tailwind (mục 5 "Không dùng màu ngoài bảng token"). */
+  --color-cyan-*: initial;
+  --color-amber-*: initial;
+  --color-violet-*: initial;
+  --color-purple-*: initial;
+  --color-green-*: initial;
+  --color-red-*: initial;
+  --color-cyan-50: var(--cyan-50);
+  --color-cyan-100: var(--cyan-100);
+  --color-cyan-200: var(--cyan-200);
+  --color-cyan-300: var(--cyan-300);
+  --color-cyan-400: var(--cyan-400);
+  --color-cyan-500: var(--cyan-500);
+  --color-cyan-600: var(--cyan-600);
+  --color-cyan-700: var(--cyan-700);
+  --color-cyan-800: var(--cyan-800);
+  --color-cyan-900: var(--cyan-900);
+  --color-cyan-950: var(--cyan-950);
+  --color-n-0: var(--n-0);
+  --color-n-25: var(--n-25);
+  --color-n-50: var(--n-50);
+  --color-n-100: var(--n-100);
+  --color-n-200: var(--n-200);
+  --color-n-300: var(--n-300);
+  --color-n-400: var(--n-400);
+  --color-n-500: var(--n-500);
+  --color-n-600: var(--n-600);
+  --color-n-700: var(--n-700);
+  --color-n-800: var(--n-800);
+  --color-n-900: var(--n-900);
+  --color-amber-50: var(--amber-50);
+  --color-amber-200: var(--amber-200);
+  --color-amber-500: var(--amber-500);
+  --color-amber-700: var(--amber-700);
+  --color-azure-50: var(--azure-50);
+  --color-azure-200: var(--azure-200);
+  --color-azure-500: var(--azure-500);
+  --color-azure-700: var(--azure-700);
+  --color-green-50: var(--green-50);
+  --color-green-200: var(--green-200);
+  --color-green-500: var(--green-500);
+  --color-green-700: var(--green-700);
+  --color-red-50: var(--red-50);
+  --color-red-200: var(--red-200);
+  --color-red-500: var(--red-500);
+  --color-red-700: var(--red-700);
 
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -143,11 +500,17 @@
   --color-badge-danger-bg: var(--badge-danger-bg);
   --color-badge-danger-fg: var(--badge-danger-fg);
   --color-badge-danger-border: var(--badge-danger-border);
+  --color-badge-azure-bg: var(--badge-azure-bg);
+  --color-badge-azure-fg: var(--badge-azure-fg);
+  --color-badge-azure-border: var(--badge-azure-border);
 
   --color-canvas-1: var(--canvas-1);
   --color-canvas-2: var(--canvas-2);
   --color-panel-dark: var(--panel-dark);
   --color-border-dark: var(--border-dark);
+  --color-glass-dark-border: var(--glass-dark-border);
+  --color-glass-dark-text: var(--glass-dark-text);
+  --color-glass-dark-muted: var(--glass-dark-muted);
 
   --color-stop-1: var(--stop-1);
   --color-stop-2: var(--stop-2);
@@ -161,17 +524,27 @@
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
 
   --shadow-e1: var(--e1);
   --shadow-e2: var(--e2);
   --shadow-e3: var(--e3);
+  --shadow-card: var(--card-shadow);
+  --shadow-primary-fill: var(--primary-fill-shadow);
+  --shadow-danger: var(--danger-shadow);
+  --shadow-focus: var(--focus-ring);
+  --shadow-error: var(--error-ring);
+  --shadow-nav-on: var(--nav-on-shadow);
 
   --ease-standard: var(--ease-standard);
   --ease-decelerate: var(--ease-decelerate);
   --ease-accelerate: var(--ease-accelerate);
 
-  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* `font-display` (Archivo), `font-sans`, `font-mono`. `--font-mono`/`--font-display` trùng tên biến ở :root: khối :root
+     không nằm trong layer nên thắng bản Tailwind sinh ra trong layer theme — không thành vòng tham chiếu. */
+  --font-sans: var(--font-text);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
 
   /* type scale — display 32/40 · h1 24/32 · h2 20/28 · h3 16/24
      body 14/20 · body-lg 16/24 · caption 12/16 */
@@ -189,6 +562,38 @@
   --text-body-lg--line-height: 24px;
   --text-caption: 12px;
   --text-caption--line-height: 16px;
+  /* micro 11/14 — ghi chú nguồn của ô số liệu, nhãn trục, nhãn trong panel nổi */
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  /* hai bậc lẻ của V2: note 11,5 — ghi chú nguồn của ô số liệu; lede 13,5 — mô tả dưới tiêu đề màn */
+  --text-note: 11.5px;
+  --text-note--line-height: 17px;
+  --text-lede: 13.5px;
+  --text-lede--line-height: 22px;
+  /* hai bậc V2.3: small 13 — chữ phụ trong card, nút nhỏ, meta; fine 12,5 — chip trạng thái, gợi ý và lỗi dưới ô nhập */
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-fine: 12.5px;
+  --text-fine--line-height: 18px;
+  /* Trang giới thiệu công khai (features/marketing): cỡ chữ co giãn theo bề ngang — tiêu đề trang 34 → 68 px, tiêu đề phần 28 → 44 px,
+     số lớn của dải số liệu 36 → 52 px — và câu mở đầu 18/28. Dòng 1,1 trở lên: dấu tiếng Việt chồng hai tầng (ế, ộ, ữ) không chạm dòng
+     trên. Không dùng trong khung ứng dụng. */
+  --text-hero: clamp(2.125rem, 1.25rem + 3vw, 4.25rem);
+  --text-hero--line-height: 1.1;
+  --text-section: clamp(1.75rem, 1.2rem + 1.6vw, 2.75rem);
+  --text-section--line-height: 1.15;
+  --text-figure: clamp(2.25rem, 1.75rem + 1.3vw, 3.25rem);
+  --text-figure--line-height: 1.05;
+  --text-intro: 18px;
+  --text-intro--line-height: 28px;
+}
+
+/* Lề ngang của vùng làm việc (V2): 24px, và từ khi cột rộng hơn --shell-max thì nội dung
+   dừng ở --shell-max, căn giữa. Dùng padding thay vì bọc thêm một div max-w, để vùng cuộn
+   vẫn rộng hết cột (thanh cuộn nằm ở mép) và thanh tiêu đề giữ nền dải trời tràn ngang —
+   chỉ nội dung dừng lại. `100%` là bề rộng khối chứa, tức cột của màn. */
+@utility px-shell {
+  padding-inline: max(1.5rem, calc((100% - var(--shell-max)) / 2 + 1.5rem));
 }
 
 @keyframes lm-spin {
@@ -210,6 +615,13 @@
   }
 }
 
+/* Tờ trượt từ đáy của màn tài xế (`DialogContent sheet`, V2.3 đợt 6) */
+@keyframes lm-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 /* Skeleton: dải sáng chạy ngang trên nền sáng; nhấp nháy nhẹ trên nền tối */
 @keyframes lm-shimmer {
   0% {
@@ -227,6 +639,39 @@
   }
   50% {
     opacity: 0.7;
+  }
+}
+
+/* Hình của hộp thoại chạy tối ưu (`RunFigure`): một khối hạ xuống chỗ của nó khi phần việc của nó xong */
+@keyframes lm-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Chế độ không xác định của `RunFigure`: một dải khối chạy từ vách trước ra cửa sau rồi lặp lại — không nói mức đầy nào */
+@keyframes lm-run-wave {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  8%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Biểu đồ điểm của So sánh bản máy chủ (`ScoreBars`): thanh mọc một lần từ mép trái; giảm chuyển động thì đứng yên ở độ dài cuối */
+@keyframes lm-bar-grow {
+  from {
+    transform: scaleX(0);
   }
 }
 
@@ -349,11 +794,25 @@
   }
 }
 
+/*
+ * Vòng focus của thành phần viết `outline-none focus-visible:outline-2 …` (Button, Input, Select… — mục 5: vòng 2px
+ * --primary cách 2px). Ở Tailwind v4, `outline-none` đặt `--tw-outline-style: none` và `outline-2` vẽ theo biến đó, nên
+ * vòng không hiện (LM-085 phát hiện khi kiểm bàn phím). Để ngoài @layer để thắng lớp utilities; `outline-none` và
+ * `focus-visible:outline-none` vẫn tắt vòng như cũ vì chúng ghi thẳng `outline-style`, không qua biến.
+ */
+:focus-visible {
+  --tw-outline-style: solid;
+}
+
 /* Mục 8 — mọi thời lượng trên 200ms rút về 100ms, tắt chuyển động lớn */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-md: 100ms;
     --dur-slow: 100ms;
+    --dur-reveal: 100ms;
+    --dur-reveal-long: 100ms;
+    --dur-odometer: 100ms;
+    --dur-pose: 100ms;
   }
 
   *,
@@ -364,4 +823,164 @@
     transition-duration: 100ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Vật liệu V2.3 (design/v2.3/tokens/v3.css). Kính chỉ có hai chỗ: kính tối trên dải trời (thanh điều hướng, nút trên
+   dải, hộp tìm nhanh) và trên khung 3D (.glass-dark). Bảng, form, card đọc lâu giữ nền đặc (AGENTS mục 5).
+   --------------------------------------------------------------------------- */
+
+/* Dải trời. Thanh điều hướng (AppShell) và thanh tiêu đề (PageHero) là hai phần tử: ảnh gắn vào khung nhìn nên hai
+   phần nối liền một dải, hai vệt cyan không bị cắt ở ranh giới. Phần dài hơn ảnh lấy màu cuối --sky-end. */
+.sky {
+  background-color: var(--sky-end);
+  background-image: var(--sky-dots), var(--sky);
+  background-size:
+    22px 22px,
+    100% var(--sky-h),
+    100% var(--sky-h),
+    100% var(--sky-h);
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  background-attachment: fixed;
+  color: var(--sky-text);
+}
+
+/* Nhóm mục điều hướng trên dải trời */
+.glass-nav {
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 30px -12px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(18px) saturate(1.6);
+}
+
+/* Chỉ báo kính trượt theo con trỏ trong thanh điều hướng (`components/useGlassFollow.ts`). Vị trí và kích thước do hook đặt inline;
+   ở đây chỉ có vật liệu và chuyển động. V2.3: kính cyan trong + viền cyan + quầng (`--nav-on`) — nằm dưới mục đang mở khi con trỏ
+   ở ngoài thanh, bám mục đang rê / focus khi con trỏ ở trong. Mục đang mở không có nền riêng: chỉ báo là phản hồi nền duy nhất. */
+.glass-follow {
+  position: absolute;
+  top: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--nav-on);
+  box-shadow: var(--nav-on-shadow);
+  backdrop-filter: blur(6px) saturate(1.4);
+}
+/* Phản sáng góc trên — thứ làm bề mặt trông như kính chứ không phải ô màu. */
+.glass-follow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 18% 0, rgba(255, 255, 255, 0.28), transparent 60%);
+}
+/* Chỉ bật chuyển động sau khi hook đã đặt đúng chỗ ở frame đầu, nếu không lúc tải trang chỉ báo sẽ trượt từ mép trái vào mục
+   đang mở. Giảm chuyển động: khối toàn cục ép transition 100ms (mục 8) nên chỉ báo nhảy tới gần như tức thì. */
+.glass-nav[data-follow='ready'] .glass-follow {
+  transition:
+    transform 1s var(--spring),
+    left 1s var(--spring),
+    width 1s var(--spring),
+    height 1s var(--spring);
+}
+
+/* Bề mặt kính tối: panel nổi trên khung 3D, hộp tìm nhanh */
+.glass-dark {
+  border: 1px solid var(--glass-dark-border);
+  background: var(--glass-dark);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 40px -18px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(20px) saturate(1.5);
+  color: var(--glass-dark-text);
+}
+
+/* Trình duyệt thiếu backdrop-filter, hoặc người dùng xin bớt trong suốt: nền đặc tối */
+@supports not (backdrop-filter: blur(5px)) {
+  .glass-nav {
+    background: var(--cyan-900);
+  }
+  .glass-follow {
+    background: var(--cyan-800);
+  }
+  .glass-dark {
+    background: var(--panel-dark);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-nav {
+    background: var(--cyan-900);
+    backdrop-filter: none;
+  }
+  .glass-follow {
+    background: var(--cyan-800);
+    backdrop-filter: none;
+  }
+  .glass-dark {
+    background: var(--panel-dark);
+    backdrop-filter: none;
+  }
+}
+
+/* Nội dung đè lên dải trời: phần ngay dưới dải kéo lên --sky-overlap, card đầu tiên nằm nửa trên dải. Chỉ còn ở hai trang công
+   khai và trang tài liệu (dải tự chừa khoảng đó ở đáy); màn trong khung ứng dụng không đè lên dải (AGENTS.md mục 5). */
+@utility sky-overlap {
+  position: relative;
+  margin-top: calc(var(--sky-overlap) * -1);
+}
+
+/* ---------------------------------------------------------------------------
+   Trang giới thiệu công khai (/gioi-thieu, features/marketing). Không dùng trong khung ứng dụng. Các khối tối là nền đặc nhiều lớp
+   (không kính), nên không cần nền dự phòng cho trình duyệt thiếu backdrop-filter hay người xin bớt trong suốt.
+   --------------------------------------------------------------------------- */
+
+/* Khối mở đầu tối: phần mở đầu, khung 3D, dải số liệu. Vệt sáng tràn ra ngoài khung thì bị cắt ngang ở đây (không cuộn ngang trang). */
+.landing-cinema {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background-color: var(--sky-end);
+  background-image: var(--landing-cinema);
+  color: var(--sky-text);
+}
+/* Lưới chấm như sàn kho, mờ dần xuống dưới để phần chữ phía dưới đọc trên nền phẳng */
+.landing-cinema::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--landing-dots);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 72%);
+}
+
+/* Khung 3D: bề mặt tối đặc, quầng cyan nằm sau khung (không sau chữ) */
+.landing-stage-surface {
+  border: 1px solid var(--landing-stage-border);
+  background: var(--landing-stage);
+  box-shadow: var(--landing-stage-shadow);
+}
+.landing-stage-glow {
+  position: absolute;
+  inset: -14% -10%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--landing-stage-glow);
+}
+
+/* Dải nguyên tắc xếp hàng giữa Tính năng và Cách hoạt động (StatementBand): nền tối đặc như panel trên khung 3D */
+.landing-statement {
+  background: var(--panel-dark);
+}
+
+/* Dải liên hệ cuối trang */
+.landing-closing {
+  position: relative;
+  overflow-x: clip;
+  background-color: var(--cyan-950);
+  background-image: var(--landing-closing);
+  color: var(--sky-text);
 }
