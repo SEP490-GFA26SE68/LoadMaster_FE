@@ -63,4 +63,5 @@ export const titles = {
   guestRegistration: 'Đăng ký dùng ngay',
   registrationSuccess: 'Đăng ký thành công',
   assistantStats: 'Trợ lý Lumo — số đếm xu hướng',
+  assistantLearning: 'Lumo học',
 } as const

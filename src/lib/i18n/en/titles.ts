@@ -57,4 +57,5 @@ export const titles = {
   guestRegistration: 'Get started',
   registrationSuccess: 'Registration completed',
   assistantStats: 'Lumo assistant — trend counts',
+  assistantLearning: 'Lumo learning',
 } satisfies Dictionary<typeof source>

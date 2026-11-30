@@ -23,6 +23,8 @@ export const nav = {
   trialRequests: 'Đơn dùng thử',
   /** Số đếm xu hướng của trợ lý Lumo ở trang công khai: hai vai trò nền tảng, chỉ khi nhóm `assistant` nối máy chủ. */
   assistantStats: 'Trợ lý Lumo',
+  /** Duyệt kiến thức của Lumo từ câu trả lời yếu: quản trị hệ thống, hỗ trợ khách hàng; chỉ khi nhóm `assistant` nối máy chủ. */
+  assistantLearning: 'Lumo học',
   billing: 'Gói và credit',
   payroll: 'Bảng lương',
   payrollOwn: 'Phiếu lương',

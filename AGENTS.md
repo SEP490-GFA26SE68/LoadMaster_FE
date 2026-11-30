@@ -16,9 +16,9 @@ tảng, năm vai trò của công ty logistics (khách hàng của app); `ROLES`
 
 | Vai trò (mã FE · mã backend) | Thiết bị | Đặc điểm |
 |---|---|---|
-| Quản trị hệ thống (`systemAdmin` · `SYSTEM_ADMIN`) | Desktop | Nền tảng: công ty `/nen-tang/cong-ty` (FE-8-06), người dùng, nhật ký, ma trận quyền, liên hệ của khách `/lien-he-khach`, số đếm xu hướng của trợ lý Lumo `/nen-tang/tro-ly-lumo`; không có quyền vận hành |
+| Quản trị hệ thống (`systemAdmin` · `SYSTEM_ADMIN`) | Desktop | Nền tảng: công ty `/nen-tang/cong-ty` (FE-8-06), người dùng, nhật ký, ma trận quyền, liên hệ của khách `/lien-he-khach`, số đếm xu hướng của trợ lý Lumo `/nen-tang/tro-ly-lumo`, Lumo học `/nen-tang/lumo-hoc`; không có quyền vận hành |
 | Quản lý nền tảng (`systemManager` · `SYSTEM_MANAGER`) | Desktop | Nền tảng: danh mục gói cước `/nen-tang/goi` (FE-8-02), lịch sử gói `/nen-tang/lich-su-goi`, công ty, yêu cầu dùng thử, số đếm xu hướng của trợ lý Lumo `/nen-tang/tro-ly-lumo` |
-| Hỗ trợ khách hàng (`systemSupporter` · `SYSTEM_SUPPORTER`) | Desktop | Nền tảng: yêu cầu hỗ trợ của mọi công ty `/ho-tro` (FE-8-07), liên hệ của khách `/lien-he-khach` |
+| Hỗ trợ khách hàng (`systemSupporter` · `SYSTEM_SUPPORTER`) | Desktop | Nền tảng: yêu cầu hỗ trợ của mọi công ty `/ho-tro` (FE-8-07), liên hệ của khách `/lien-he-khach`, Lumo học `/nen-tang/lumo-hoc` |
 | Quản trị công ty (`companyAdmin` · `COMPANY_ADMIN`) | Desktop | Người dùng, nhật ký, gói cước và credit `/goi-cuoc` (FE-8-03), thông tin công ty `/cong-ty` |
 | Quản lý công ty (`companyManager` · `MANAGER`) | Desktop / tablet | Dashboard `/tong-quan`, biểu đồ, xuất báo cáo; kho của công ty `/quan-ly-kho`; bảng lương tài xế, điều phối và kho `/bang-luong`; xem yêu cầu giao, chuyến và phương án chỉ đọc |
 | Điều phối viên (`dispatcher` · `DISPATCHER`) | Desktop | Dữ liệu dày, phiên làm việc dài, bảng nhiều cột; lập yêu cầu giao, lập chuyến, tối ưu, duyệt phương án, in nhãn QR |
@@ -38,10 +38,10 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
 
 **Phân quyền**
 
-- Ma trận `features/auth/permissions.ts`: **một bảng** `ROLE_PERMISSIONS` theo PRD v2 mục 5.2 cộng `contacts.handle`, `companyProfile.manage`, `trialRequests.manage`, `companyWarehouses.manage`, `payroll.manage`, `payroll.viewOwn`, `assistantStats.view`, đúng 38 quyền; đọc quyền qua
+- Ma trận `features/auth/permissions.ts`: **một bảng** `ROLE_PERMISSIONS` theo PRD v2 mục 5.2 cộng `contacts.handle`, `companyProfile.manage`, `trialRequests.manage`, `companyWarehouses.manage`, `payroll.manage`, `payroll.viewOwn`, `assistantStats.view`, `assistantLearning.manage`, đúng 39 quyền; đọc quyền qua
   `can`/`permissionsOf`; thứ tự `PERMISSIONS` là thứ tự dòng của Ma trận quyền. Ba vai trò nền tảng **không có quyền vận hành**: quản trị hệ
-  thống có `companies.manage`, `users.manage`, `audit.view`, `contacts.handle`, `trialRequests.manage`, `assistantStats.view`; quản lý nền tảng `subscriptionPlans.manage`,
-  `companies.manage`, `trialRequests.manage`, `assistantStats.view`; hỗ trợ khách hàng `support.handle`, `contacts.handle`. Quản trị công ty có `companyProfile.manage`,
+  thống có `companies.manage`, `users.manage`, `audit.view`, `contacts.handle`, `trialRequests.manage`, `assistantStats.view`, `assistantLearning.manage`; quản lý nền tảng `subscriptionPlans.manage`,
+  `companies.manage`, `trialRequests.manage`, `assistantStats.view`; hỗ trợ khách hàng `support.handle`, `contacts.handle`, `assistantLearning.manage`. Quản trị công ty có `companyProfile.manage`,
   `users.manage`, `audit.view`, `billing.manage`, `support.create`. Quản lý công ty thêm `companyWarehouses.manage` (`/quan-ly-kho`) và `payroll.manage` (`/bang-luong`). Điều phối viên và nhân viên kho thêm `payroll.viewOwn` (`/phieu-luong`).
 - Mỗi nhóm route bọc `RequirePermission` trong `app/App.tsx`, thiếu quyền là màn 403 (`app/ForbiddenPage.tsx`) có nút về màn chính; thanh
   điều hướng chỉ hiện mục có quyền; nút ghi ẩn qua `useCan()`. Backend thật phải kiểm lại ở server. Màn mới thêm route vào đúng nhóm quyền.
@@ -56,6 +56,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   `labels.print` mở In nhãn `/kien-hang/nhan`, `packages.lookup` mở Tra cứu kiện `/tra-cuu-kien` — điều phối viên và nhân viên kho.
   `trialRequests.manage`: `/nen-tang/yeu-cau-dung-thu`; `subscriptionPlans.manage` còn mở `/nen-tang/lich-su-goi`. `assistantStats.view`:
   `/nen-tang/tro-ly-lumo` (quản trị hệ thống, quản lý nền tảng; chỉ khi nhóm `assistant` nối máy chủ — mục 9 "Nối backend").
+  `assistantLearning.manage`: `/nen-tang/lumo-hoc` (quản trị hệ thống, hỗ trợ khách hàng; cùng điều kiện nhóm `assistant`).
   `routes.optimize`: nút "Tối ưu tuyến" ở Chi tiết chuyến (điều phối viên, FE-4b-09). `manualConfirm.approve`: Duyệt / Từ chối ở thẻ "Xác nhận
   tay chờ duyệt" (điều phối viên, FE-6-04). `subscriptionPlans.manage`: `/nen-tang/goi`
   (FE-8-02). `payroll.manage`: `/bang-luong` (quản lý công ty: tab Tài xế, Điều phối và Kho). `payroll.viewOwn`: `/phieu-luong` (điều phối viên và nhân viên kho xem phiếu lương của mình — `PayslipPage` chọn phiếu theo `warehouse.operate`; nhân viên kho mở từ thanh điều hướng hoặc menu tài khoản 56 px của `/kho`, màn cảm ứng có nút "Về màn kho"). `billing.manage`: `/goi-cuoc`, `/thanh-toan/gia-lap` và `/thanh-toan/ket-qua` (FE-8-03, FE-8-04). `companies.manage`: `/nen-tang/cong-ty`
@@ -78,7 +79,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   mười hai mục, **Điều khoản sử dụng** `/dieu-khoan-su-dung` (`marketing/terms/`, nhánh `terms`): mười một mục. Mỗi câu nói đúng điều mã hôm
   nay làm và chọn theo nguồn đang chạy (máy chủ hay bản demo: `usesBackend(…)`, `REGISTRATION_CAPABILITIES`, `backendConfig.authSource`) —
   người đọc yêu cầu liên hệ theo `CONTACT_READER_ROLES` (`contacts/contact-readers.ts`: máy chủ cho thêm quản lý nền tảng), máy chủ trả lời
-  qua email (Brevo), email của máy chủ khi đăng ký, VNPay khi thanh toán thật, Goong khi tìm địa chỉ và tính tuyến, nhà cung cấp mô hình AI của trợ lý — không nêu tên, chủ dự án chốt 28/11 — khi trợ lý AI nối máy chủ (nhóm `assistant`: câu hỏi cho Lumo và mô tả hàng của bản thử); dấu tích đồng ý chỉ để
+  qua email (Brevo), email của máy chủ khi đăng ký, VNPay khi thanh toán thật, Goong khi tìm địa chỉ và tính tuyến, nhà cung cấp mô hình AI của trợ lý — không nêu tên, chủ dự án chốt 28/11 — khi trợ lý AI nối máy chủ (nhóm `assistant`: câu hỏi cho Lumo và mô tả hàng của bản thử; câu hỏi đó có thể được đội hỗ trợ xem lại ở màn Lumo học, email và số điện thoại đã che — một câu riêng của mục "Bản thử trên trang giới thiệu và trợ lý"); dấu tích đồng ý chỉ để
   form cho gửi, không gửi đi. Mọi số là tham số từ hằng của code (credit, kỳ gói, ngưỡng sắp hết credit từ `BILLING_CONSTANTS`; hạn ký thoả
   thuận dùng thử, ngày xoá và ngày cập nhật ở `legal/legal-facts.ts`). Hạn lưu trữ chỉ nói thứ code có (dùng thử: khoá sau 72 giờ, xoá 30 ngày
   sau khi hết hạn); dữ liệu khác trên máy chủ ghi "chưa ấn định". Không pháp nhân, địa chỉ, mã số thuế, email hay cam kết tuân thủ nào chưa
@@ -709,7 +710,8 @@ src/
     vehicle-types/      danh mục loại xe
     billing/            gói cước và credit của công ty `/goi-cuoc`, trang thanh toán giả lập `/thanh-toan/gia-lap`
     platform/           màn của nền tảng: danh mục gói cước `/nen-tang/goi`, Công ty `/nen-tang/cong-ty`, số đếm xu hướng của trợ lý
-                        Lumo `assistant-stats/` (`/nen-tang/tro-ly-lumo`, luật thuần `assistant-stats.ts`)
+                        Lumo `assistant-stats/` (`/nen-tang/tro-ly-lumo`, luật thuần `assistant-stats.ts`), màn duyệt câu Lumo trả lời yếu
+                        `assistant-learning/` (`/nen-tang/lumo-hoc`, luật thuần `assistant-learning.ts`)
     support/            yêu cầu hỗ trợ: màn `/ho-tro`, hộp thoại `SupportTicketDialog` của người dùng công ty, cuộc trao đổi dùng chung `TicketThread`
     marketing/          bốn trang công khai ngoài `RequireAuth`: giới thiệu `/gioi-thieu` (kèm form liên hệ của khách `ContactForm`), bảng giá
                         `/bang-gia`, chính sách bảo mật `privacy/` (`PrivacyPage`, `/chinh-sach-bao-mat`) và điều khoản sử dụng `terms/`
@@ -1989,6 +1991,24 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   là một dòng). Chủ đề từ 30 % hỏi chi tiết với ít nhất 5 lượt soạn sẵn mang nhãn "Nên xem lại câu soạn sẵn" (`needsReview`, luật thuần
   `assistant-stats.ts`). `partial` (máy chủ không đọc được nơi lưu bền) là banner cảnh báo; tổng 0 là trạng thái rỗng. Không chuỗi theo
   ngày nên không biểu đồ; số không chứa chữ khách gõ hay mã khách, màn nói điều đó.
+- **Lumo học** (`/nen-tang/lumo-hoc`, `assistantLearning.manage`: quản trị hệ thống, hỗ trợ khách hàng; chỉ khi nhóm `assistant` nối máy chủ — kho mẫu
+  không có bảng học nên không có mục điều hướng, mở thẳng đường dẫn là về màn chính; `platform/assistant-learning/`, DTO ở
+  `assistant-learning-dto.ts`, luật thuần ở `assistant-learning.ts`, lớp mạng `assistant-learning-api.ts` trên `/api/assistant/learning`): nhân viên
+  xem số liệu và câu Lumo trả lời yếu của 14 ngày gần nhất (`GET /signals`; câu yếu kèm loại, lý do, kênh), cho Lumo soạn nháp từ các câu đó
+  (`POST /drafts`: chờ tới 95 giây — `ASSISTANT_TIMEOUT_MS` —, nút khoá khi đang chạy, không tự thử lại, bấm đôi không gửi lần hai), thêm / sửa
+  mục kiến thức (tiêu đề ≤ 120, nội dung ≤ 600, câu hỏi và đáp án kiểm ≤ 500 chữ), hỏi thử (`POST /knowledge/{id}/try`, chỉ nháp và đã duyệt),
+  duyệt, từ chối, gỡ, và chép ca kiểm (nút "Chép ca eval", `GET /eval-cases` vào clipboard; clipboard lỗi thì hiện JSON trong ô chỉ-đọc; chữ
+  trên màn gọi là "câu hỏi kiểm tra", "eval" chỉ còn ở tên nút; hai nút đầu màn có hai khoá riêng). Danh sách đọc **bốn lần** `GET /knowledge?status=`
+  (DRAFT, APPROVED, REJECTED, RETIRED): một lần đọc chung bị cắt ở 200 mục mới nhất của mọi trạng thái, làm rơi mục đã duyệt cũ khỏi danh sách và
+  không còn gỡ được. Ba tab Nháp · Đã duyệt · Đã gỡ (đã bỏ và đã gỡ gộp, mới nhất trước); danh sách nào trả đủ 200 mục thì tab của nó nói chỉ liệt
+  kê 200 mục mới nhất (tab gộp giữ đúng 200 mục mới nhất của cả hai). **Duyệt** luôn qua hộp xác nhận hiện đối tượng,
+  tiêu đề và nội dung đầy đủ (thân cuộn là vùng có tên, focus được bằng bàn phím) rồi gửi `{ updatedAt }` y nguyên của bản đang hiện; **sửa** cũng gửi `updatedAt` của bản người sửa đã mở. Gỡ cũng
+  xác nhận; từ chối và sửa thì không. 409 `ASSISTANT_KNOWLEDGE_STATE` khi duyệt: đóng hộp, tải lại danh sách, báo "Nội dung vừa đổi, hãy đọc
+  lại rồi duyệt"; khi sửa: form vẫn mở với chữ đã gõ, tải lại danh sách, nút Lưu khoá (bản đã mở là bản cũ) — không mất chữ nào. Câu yếu của
+  kênh `APP` không bao giờ mang `reply` (chữ của công ty khách không lên màn nền tảng) nên chỉ hiện câu hỏi. Mọi chữ từ máy chủ vẽ thành text,
+  không HTML hay Markdown có liên kết; câu trả lời của Hỏi thử nằm trong vùng `role="status"` có mặt từ đầu. Xong thao tác với mục kiến thức, focus đi tới
+  thông báo kết quả (nút vừa bấm thường đã sang tab khác), không rơi về body. 503 `ASSISTANT_LEARNING_UNAVAILABLE` (chưa chạy V63) là một trạng thái rỗng "Chưa bật phần học (chưa chạy
+  V63)" và ẩn các nút thao tác. Đầu màn có một câu nói câu hỏi đã che email, số điện thoại và câu trả lời của công ty khách không hiện ở đây.
 - **Đội xe, loại xe** (`fleet`; DTO ở `fleet-dto.ts`): đọc `/api/vehicles`, `/api/vehicle-types` (đủ mọi trang), cấu hình một xe
   `/api/vehicles/{id}/config`; xe ghép kích thước, cửa, vật cản, giới hạn của loại đang gắn; `RETIRED` là "Ngừng sử dụng". Điều phối viên và
   quản lý công ty đọc được (`fleet.view`, như `VEHICLES_READ` của backend). Ghi theo `fleet.edit` qua `fleet/backend/`, `vehicle-types/backend/`:

@@ -16,6 +16,7 @@ import { optimization } from './en/optimization'
 import { trips } from './en/trips'
 import { tripClaims } from './en/tripClaims'
 import { assistantStats } from './en/assistantStats'
+import { assistantLearning } from './en/assistantLearning'
 import { warehouse } from './en/warehouse'
 import { viewer } from './en/viewer'
 import { plannerRecovery } from './en/plannerRecovery'
@@ -97,6 +98,7 @@ export const en = {
   trips,
   tripClaims,
   assistantStats,
+  assistantLearning,
   warehouse,
   viewer,
   plannerRecovery,

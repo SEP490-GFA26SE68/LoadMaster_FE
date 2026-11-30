@@ -14,6 +14,7 @@ import { optimization } from './vi/optimization'
 import { trips } from './vi/trips'
 import { tripClaims } from './vi/tripClaims'
 import { assistantStats } from './vi/assistantStats'
+import { assistantLearning } from './vi/assistantLearning'
 import { warehouse } from './vi/warehouse'
 import { viewer } from './vi/viewer'
 import { plannerRecovery } from './vi/plannerRecovery'
@@ -103,6 +104,7 @@ export const vi = {
   trips,
   tripClaims,
   assistantStats,
+  assistantLearning,
   warehouse,
   viewer,
   plannerRecovery,

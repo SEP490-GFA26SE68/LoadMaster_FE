@@ -35,4 +35,5 @@ export const pageHero = {
   supportStatusOnly: 'Yêu cầu hỗ trợ của mọi công ty: đọc nội dung và đổi trạng thái.',
   contacts: 'Yêu cầu khách gửi từ trang giới thiệu: nhận việc, đổi trạng thái và ghi chú nội bộ.',
   assistantStats: 'Khách hỏi Lumo gì ở trang công khai, bao nhiêu câu trả lời ngay không cần mô hình, và chủ đề nào nên sửa câu soạn sẵn.',
+  assistantLearning: 'Xem những câu Lumo trả lời yếu, soạn nháp kiến thức từ đó và duyệt trước khi Lumo dùng để trả lời khách.',
 } as const

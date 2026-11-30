@@ -121,6 +121,8 @@ test('the demo build says what it does: no public sign-up, sample sign-in, sessi
   const local = screen.getByRole('region', { name: 'Bản thử trên trang giới thiệu và trợ lý' })
   expect(local).toHaveTextContent('Lumo trả lời ngay trên trình duyệt')
   expect(local).not.toHaveTextContent('Mô tả hàng bằng lời')
+  // Kho mẫu không gửi câu hỏi tới máy chủ nên không có ai xem lại
+  expect(local).not.toHaveTextContent('đội hỗ trợ xem lại')
   expect(screen.getByRole('region', { name: 'Bên thứ ba nhận dữ liệu' })).not.toHaveTextContent('Nhà cung cấp mô hình AI')
   const retention = screen.getByRole('region', { name: 'Thời gian lưu' })
   expect(retention).toHaveTextContent('đóng hoặc tải lại mọi thẻ là mọi thứ trở về dữ liệu mẫu')

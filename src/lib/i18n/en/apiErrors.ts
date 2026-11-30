@@ -233,4 +233,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   ASSISTANT_UNAVAILABLE: 'The AI assistant cannot answer right now. Try again in a few minutes.',
   ASSISTANT_RATE_LIMITED: 'You have asked the assistant too many times this hour. Try again later.',
   ASSISTANT_BUDGET_EXCEEDED: 'The AI assistant has used up today’s allowance. Try again tomorrow.',
+  ASSISTANT_LEARNING_UNAVAILABLE: 'Learning is not turned on (V63 has not run).',
+  ASSISTANT_KNOWLEDGE_STATE: 'This entry has just changed its status or content. The list has been reloaded, take another look and try again.',
+  ASSISTANT_KNOWLEDGE_FULL: 'The approved knowledge for this audience is full (too many entries or too long). Remove another entry or shorten it, then approve again.',
 } satisfies Dictionary<typeof source>
