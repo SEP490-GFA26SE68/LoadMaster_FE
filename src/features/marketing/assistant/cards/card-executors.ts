@@ -1,16 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { approveTripClaim } from '@/features/trips/trip-claims-api'
-import { optimizeBackendTrip } from '@/features/trips/trips-api'
-import { approveBackendLoadPlan } from '@/features/viewer3d/viewer-backend-api'
 import { failureCodeOf } from '../assistant-proposal'
-import { approveRoutePlan } from './card-actions-api'
+import { approveLoadPlan, approveRoutePlan, optimizeTripRoute } from './card-actions-api'
 import type { ActionCard, ActionCardType, CardOutcome, CardTarget } from './card-types'
 
 /** Thứ một executor cần ngoài thẻ: kho truy vấn của app, để làm mới màn sau khi gọi. */
 export type CardContext = { readonly client: QueryClient }
 
 /**
- * Việc của một thẻ: **một lần gọi API sẵn có** của app bằng token của người đang đăng nhập, trả kết cục như máy chủ nhận. Không bao giờ ném: lỗi của lời gọi thành `FAILED`.
+ * Việc của một thẻ: **một lần gọi API** (`card-actions-api.ts`, hay hàm sẵn có của màn tương ứng) bằng token của người đang đăng nhập, trả kết cục như máy chủ nhận. Không bao giờ ném: lỗi của lời gọi thành `FAILED`.
  * Chạy đúng một lần cho mỗi lần bấm Xác nhận — nơi gọi (`useConfirmCard`) giữ điều đó bằng `startProposal`.
  */
 export type CardExecutor = (card: ActionCard, ctx: CardContext) => Promise<CardOutcome>
@@ -62,12 +60,12 @@ function targetOf({ type, target }: ActionCard, key: keyof CardTarget): string {
  * thẻ chạy tối ưu 3D (có credit): thêm mục của nó vào đây là xong phần "loại nào có thẻ".
  */
 export const CARD_EXECUTORS: { readonly [Type in ActionCardType]?: CardExecutor } = {
-  // POST /api/trips/{id}/optimize-route
-  OPTIMIZE_ROUTE: (card, ctx) => perform(ctx, () => optimizeBackendTrip(card.tripId)),
+  // POST /api/trips/{id}/optimize-route — chờ tới 60 giây, không đọc thân
+  OPTIMIZE_ROUTE: (card, ctx) => perform(ctx, () => optimizeTripRoute(card.tripId)),
   // POST /api/route-plans/{id}/approve
   APPROVE_ROUTE: (card, ctx) => perform(ctx, () => approveRoutePlan(targetOf(card, 'routePlanId'))),
-  // POST /api/load-plans/{id}/approve
-  APPROVE_PLAN: (card, ctx) => perform(ctx, () => approveBackendLoadPlan(targetOf(card, 'loadPlanId'))),
+  // POST /api/load-plans/{id}/approve — không đọc thân
+  APPROVE_PLAN: (card, ctx) => perform(ctx, () => approveLoadPlan(targetOf(card, 'loadPlanId'))),
   // POST /api/trips/{tripId}/claims/{claimId}/approve
   APPROVE_CLAIM: (card, ctx) => perform(ctx, () => approveTripClaim(card.tripId, targetOf(card, 'claimId'))),
 }

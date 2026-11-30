@@ -5,6 +5,7 @@ import {
   ACTION_CARD_TYPES,
   CARD_TYPES,
   CARD_WARNINGS,
+  clipText,
   DETAIL_CODES,
   NEXT_STEPS_MAX,
   REQUIRED_TARGET,
@@ -162,7 +163,8 @@ function detailsOf(value: unknown): readonly CardDetail[] {
     const { code, value: text } = line as Record<string, unknown>
     if (!isDetailCode(code) || typeof text !== 'string' || details.some((kept) => kept.code === code)) continue
     const trimmed = text.trim()
-    if (DETAIL_FORMS[code](trimmed)) details.push({ code, value: trimmed })
+    // Chữ dài vô tận của máy chủ bị cắt (`clipText`, 200 ký tự) sau khi đã kiểm dạng
+    if (DETAIL_FORMS[code](trimmed)) details.push({ code, value: clipText(trimmed) })
   }
   return details
 }
@@ -243,6 +245,14 @@ export function proposalOnTripScreen({ tripId, tripCode }: Pick<AssistantProposa
  */
 export function stopsRun(error: unknown): boolean {
   return isApiError(error) && (error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT')
+}
+
+/**
+ * Kết quả của một việc (thẻ một việc) là **chưa biết** — lời gọi có thể đã chạy xong ở phía sau: mất mạng, hết giờ chờ (`stopsRun`), và 502 / 503 / 504 **không kèm mã nghiệp vụ** (cổng hay máy chủ phía sau
+ * chết giữa chừng; `ApiError` mang mã `SERVER_ERROR` theo HTTP). Mã nghiệp vụ thì máy chủ đã trả lời — một lời từ chối rõ ràng; 500 không kèm mã là máy chủ nói nó lỗi.
+ */
+export function resultUnknown(error: unknown): boolean {
+  return stopsRun(error) || (isApiError(error) && error.code === 'SERVER_ERROR' && (error.status === 502 || error.status === 503 || error.status === 504))
 }
 
 /**

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { openableLinks } from '../assistant-links'
 import { proposalOnTripScreen, proposalTripPath, type AssistantProposal, type ProposalRun } from '../assistant-proposal'
 import { ACTION, CHAT_TOUCH } from '../AssistantChips'
+import { clipText } from './card-types'
 
 /**
  * Những mảnh chung của mọi thẻ trong cuộc trò chuyện — thẻ đưa yêu cầu giao vào chuyến (`AssistantProposalCard`) và thẻ một việc (`AssistantActionCard`): khung có nhãn
@@ -18,7 +19,7 @@ import { ACTION, CHAT_TOUCH } from '../AssistantChips'
 
 /**
  * Khung của thẻ: một nhóm có nhãn, tiêu đề là `title`; ngay dưới là một dòng nhỏ tên chuyến (khi có) và "Soạn lúc {giờ}" — lúc câu trả lời mang thẻ về tới app, chỉ khi thẻ còn chờ
- * bấm hay đang chạy (mốc hỏng thì không nói: `format.time` ném lỗi với ngày sai).
+ * bấm hay đang chạy (mốc hỏng thì không nói: `format.time` ném lỗi với ngày sai). Tiêu đề và tên chuyến là chữ của máy chủ nên bị cắt ở 200 ký tự (`clipText`) và ngắt chữ dài (`break-words`).
  */
 export function CardFrame({ title, tripName, preparedAt, status, children }: {
   title: string
@@ -35,12 +36,12 @@ export function CardFrame({ title, tripName, preparedAt, status, children }: {
   const showPrepared = (status === 'open' || status === 'running') && !Number.isNaN(Date.parse(preparedAt))
   return (
     <div role="group" aria-labelledby={titleId} className="flex flex-col rounded-md border border-line-soft bg-bg p-3">
-      <p id={titleId} className="m-0 font-semibold text-ink-strong">
-        {title}
+      <p id={titleId} className="m-0 break-words font-semibold text-ink-strong">
+        {clipText(title)}
       </p>
       {tripName === '' && !showPrepared ? null : (
         <p className={cn('m-0 flex flex-wrap gap-x-3 text-small text-ink-3 tabular-nums', CHAT_TOUCH)}>
-          {tripName === '' ? null : <span className="break-words">{tripName}</span>}
+          {tripName === '' ? null : <span className="break-words">{clipText(tripName)}</span>}
           {showPrepared ? <span>{t('assistant.proposal.preparedAt', { time: format.time(preparedAt) })}</span> : null}
         </p>
       )}

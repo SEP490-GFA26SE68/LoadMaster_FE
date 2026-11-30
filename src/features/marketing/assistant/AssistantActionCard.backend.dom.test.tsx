@@ -108,8 +108,8 @@ const NO_PERMISSION = 'Tài khoản của bạn không có quyền thực hiện
 const DISMISS = { name: 'Bỏ qua' }
 
 /** Planner bản máy chủ đang mở (đăng ký với cầu nối của trợ lý), có hay không bản chỉnh chưa duyệt. */
-const planner = (state: { mode?: 'view' | 'edit'; hasEdits?: boolean }): ViewerHandle => ({
-  tripCode: TRIP, loadPlanId: 7, selectedPackageCode: null, mode: state.mode ?? 'view', hasEdits: state.hasEdits ?? false, totalSteps: 0,
+const planner = (state: { mode?: 'view' | 'edit'; hasEdits?: boolean; loadPlanId?: number }): ViewerHandle => ({
+  tripCode: TRIP, loadPlanId: state.loadPlanId ?? 7, selectedPackageCode: null, mode: state.mode ?? 'view', hasEdits: state.hasEdits ?? false, totalSteps: 0,
   placementIdOf: () => null, select: () => {}, setCameraPreset: () => {}, setStep: () => {}, setColorMode: () => {}, setLeftTab: () => {},
 })
 
@@ -142,11 +142,13 @@ type Options = {
   refused?: { status: number; code: string | null }
   /** Lời gọi việc của thẻ mất mạng (`fetch` ném `TypeError`); lời gọi vẫn được tính là đã đi. */
   offline?: boolean
+  /** Lời gọi việc của thẻ hết giờ chờ (client huỷ lượt gọi, app đổi thành `TIMEOUT`): các hẹn giờ 15 / 60 giây của client chạy ngay. */
+  timeout?: boolean
   /** Bỏ mã thẻ (`id`) như máy chủ cũ: thẻ vẫn chạy, không báo kết cục. */
   noCardId?: boolean
 }
 
-async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/chuyen', card = {}, hold = false, refused, offline = false, noCardId = false }: Options = {}) {
+async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/chuyen', card = {}, hold = false, refused, offline = false, timeout = false, noCardId = false }: Options = {}) {
   const proposal = { ...(noCardId ? {} : { id: 'k-1' }), tripId: 14, tripCode: TRIP, tripName: '', backToDraft: false, creditCost: null, creditBalance: null, nextSteps: [], ...CARDS[type], ...card }
   const ok = (path: string) => (path === '/api/load-plans/7/approve' ? { body: envelope({ id: 7, tripId: 14, approved: true }) } : { body: envelope(null) })
   const reply = (path: string) => refused === undefined
@@ -164,12 +166,21 @@ async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/
   let release = () => {}
   const held = new Promise<void>((resolve) => { release = resolve })
   const respond = globalThis.fetch
+  if (timeout) {
+    // Hẹn giờ của client (15 giây mặc định, 60 giây của tối ưu tuyến) chạy ngay; hai con số này không trùng hẹn giờ nào khác của test
+    const real = globalThis.setTimeout
+    vi.stubGlobal('setTimeout', ((handler: TimerHandler, ms?: number, ...rest: unknown[]) => real(handler, ms === 15_000 || ms === 60_000 ? 0 : ms, ...rest)) as typeof setTimeout)
+  }
   vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
     const { pathname } = new URL(String(args[0]))
     if ((Object.values(ACTIONS) as string[]).includes(pathname)) {
       sent.push(pathname)
       if (hold) await held
       if (offline) throw new TypeError('Failed to fetch')
+      if (timeout) {
+        const signal = args[1]?.signal
+        await new Promise<never>((_resolve, reject) => signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))
+      }
     }
     return respond(...args)
   })
@@ -538,6 +549,52 @@ test('a call that never got an answer says the app does not know whether it went
 })
 
 /**
+ * Hết giờ chờ, và 502 / 503 / 504 không kèm mã nghiệp vụ (cổng hay máy chủ phía sau chết giữa chừng — việc có thể đã chạy xong): cùng câu "chưa biết" như mất mạng, và nút "Mở chuyến" để kiểm; báo `FAILED` kèm mã
+ * app có (`TIMEOUT`; `SERVER_ERROR`). Mã nghiệp vụ thì là một lời từ chối rõ ràng; 500 không kèm mã là máy chủ nói nó lỗi.
+ */
+test.each(['OPTIMIZE_ROUTE', 'APPROVE_ROUTE'] as const)('a %s card whose call timed out says the app does not know, and reports TIMEOUT', async (type) => {
+  const { user, card, router, sent, calls, confirm } = await askForCard({ type, timeout: true })
+
+  await user.click(card().getByRole('button', confirm()))
+
+  expect(await card().findByText(UNKNOWN, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText(/^Chưa thực hiện được:/)).not.toBeInTheDocument()
+  expect(card().queryByText(DONE[type])).not.toBeInTheDocument()
+  await waitFor(() => expect(outcomes(calls)).toHaveLength(1), ANSWER)
+  expect(outcomes(calls)[0]?.body).toStrictEqual({ status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'TIMEOUT' }] })
+  await quiet()
+  expect(sent).toStrictEqual([ACTIONS[type]])
+  expect(pathOf(router)).toBe('/chuyen')
+  expect(card().getByRole('link', { name: 'Mở chuyến' })).toBeInTheDocument()
+})
+
+test.each([502, 503, 504])('a %s with no business code says the app does not know, offers the trip to check, and reports SERVER_ERROR', async (status) => {
+  const { user, card, router, calls, confirm } = await askForCard({ type: 'APPROVE_PLAN', refused: { status, code: null } })
+
+  await user.click(card().getByRole('button', confirm()))
+
+  expect(await card().findByText(UNKNOWN, {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText(/^Chưa thực hiện được:/)).not.toBeInTheDocument()
+  expect(card().queryByText(/NullPointer/)).not.toBeInTheDocument()
+  await waitFor(() => expect(outcomes(calls)).toHaveLength(1), ANSWER)
+  expect(outcomes(calls)[0]?.body).toStrictEqual({ status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'SERVER_ERROR' }] })
+  await quiet()
+  expect(pathOf(router)).toBe('/chuyen')
+  expect(card().getByRole('link', { name: 'Mở chuyến' })).toBeInTheDocument()
+})
+
+test('a 503 that carries a business code is an answer: the card says it in the words of the app, not "unknown"', async () => {
+  const { user, card, calls, confirm } = await askForCard({ type: 'APPROVE_ROUTE', refused: { status: 503, code: 'ROUTE_PLAN_ALREADY_APPROVED' } })
+
+  await user.click(card().getByRole('button', confirm()))
+
+  expect(await card().findByText('Chưa thực hiện được: Phương án tuyến này đã được duyệt.', {}, ANSWER)).toBeInTheDocument()
+  expect(card().queryByText(UNKNOWN)).not.toBeInTheDocument()
+  await waitFor(() => expect(outcomes(calls)).toHaveLength(1), ANSWER)
+  expect(outcomes(calls)[0]?.body).toMatchObject({ failures: [{ itemIndex: 0, code: 'ROUTE_PLAN_ALREADY_APPROVED' }] })
+})
+
+/**
  * Quyền: nút Xác nhận chỉ hiện với người có quyền của màn tương ứng (Điều phối viên có cả bốn); không có thì thẻ vẫn cho xem chi tiết và có "Bỏ qua", kèm một dòng nói lý do — **không** có nút bấm không được.
  */
 test.each([
@@ -624,9 +681,75 @@ test('pressing again while the 3D view still blocks it puts the reason in the st
   expect(sent).toStrictEqual([])
 })
 
+/**
+ * Duyệt tuyến luôn chờ khung 3D: nó làm mọi phương án xếp hàng của chuyến lỗi thời, **dù máy chủ có gửi `warning` hay không** (trường tuỳ chọn, máy chủ cũ hay một thẻ khác có thể để trống).
+ */
+test.each([null, 'NO_UNDO', 'USES_CREDIT'])('approving a route with the warning %s is held back while the 3D view has unapproved edits', async (warning) => {
+  const { user, card, sent, confirm } = await askForCard({ type: 'APPROVE_ROUTE', card: { warning } })
+  registerViewer(planner({ hasEdits: true }))
+
+  await user.click(card().getByRole('button', confirm()))
+  await quiet()
+
+  expect(sent).toStrictEqual([])
+  expect(card().getByRole('status')).toHaveTextContent(EDITS_PENDING)
+  expect(entry().run.status).toBe('open')
+})
+
+test('approving a route with no warning at all (the key missing) is held back by the edit mode too, and goes in once the 3D view is free', async () => {
+  const { user, card, sent, confirm } = await askForCard({ type: 'APPROVE_ROUTE', card: { warning: undefined } })
+  registerViewer(planner({ mode: 'edit' }))
+
+  await user.click(card().getByRole('button', confirm()))
+  await quiet()
+  expect(sent).toStrictEqual([])
+
+  unregisterViewer()
+  await user.click(card().getByRole('button', confirm()))
+
+  expect(await card().findByText(DONE.APPROVE_ROUTE, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual([ACTIONS.APPROVE_ROUTE])
+})
+
+/**
+ * Duyệt phương án mà Planner đang mở **chính phương án đó** với bản chỉnh chưa duyệt: Planner không bao giờ duyệt phương án nguồn khi còn bản chỉnh (chỉ duyệt bản nháp), nên thẻ cũng không — cùng câu
+ * `editsPending`. Planner mở phương án khác, hay chỉ ở chế độ Chỉnh sửa mà chưa chỉnh gì, thì không chặn.
+ */
+test('approving a plan whose own unapproved edits are open in the 3D view sends nothing, says why, and goes in once the edits are gone', async () => {
+  const { user, card, sent, confirm } = await askForCard({ type: 'APPROVE_PLAN' })
+  registerViewer(planner({ loadPlanId: 7, hasEdits: true }))
+
+  await user.click(card().getByRole('button', confirm()))
+  await quiet()
+
+  expect(sent).toStrictEqual([])
+  expect(card().getByRole('status')).toHaveTextContent(EDITS_PENDING)
+  expect(card().getByRole('button', confirm())).toBeEnabled()
+  expect(entry().run.status).toBe('open')
+
+  unregisterViewer()
+  await user.click(card().getByRole('button', confirm()))
+
+  expect(await card().findByText(DONE.APPROVE_PLAN, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual([ACTIONS.APPROVE_PLAN])
+})
+
+test.each([
+  ['edits of another plan', { loadPlanId: 8, hasEdits: true }],
+  ['edit mode with no edit yet', { loadPlanId: 7, mode: 'edit' as const }],
+  ['a plan open in view mode', { loadPlanId: 7 }],
+])('approving a plan is not held back by %s in the 3D view', async (_name, state) => {
+  const { user, card, sent, confirm } = await askForCard({ type: 'APPROVE_PLAN' })
+  registerViewer(planner(state))
+
+  await user.click(card().getByRole('button', confirm()))
+
+  expect(await card().findByText(DONE.APPROVE_PLAN, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual([ACTIONS.APPROVE_PLAN])
+})
+
 test.each([
   ['a card with no warning', 'APPROVE_CLAIM', {}],
-  ['a card that cannot be undone', 'APPROVE_PLAN', { warning: 'NO_UNDO' }],
   ['a card that uses credit', 'OPTIMIZE_ROUTE', { warning: 'USES_CREDIT' }],
 ] as const)('%s is not held back by an unapproved edit of the 3D view', async (_name, type, patch) => {
   const { user, card, sent, confirm } = await askForCard({ type, card: patch })
@@ -730,4 +853,46 @@ test('the app tells the server it can draw these cards', async () => {
   const { calls } = await askForCard()
 
   expect(calls.find((call) => call.path === '/api/assistant/messages')?.body).toMatchObject({ supports: ['open_page', 'proposal', 'proposal_v2'] })
+})
+
+/**
+ * Chữ của máy chủ trong thẻ có giới hạn 200 ký tự: dài hơn thì cắt và có "…", không vỡ bố cục (tiêu đề và dòng kết quả ngắt chữ dài); HTML chỉ là chữ, không bao giờ thành phần tử.
+ */
+test('a text detail of 5000 characters is cut to 200 with "…", and the rest of the card is still there', async () => {
+  const { card, confirm } = await askForCard({ type: 'APPROVE_ROUTE', card: { details: [{ code: 'VEHICLE', value: 'x'.repeat(5000) }, { code: 'OPTION', value: 'B' }] } })
+
+  const rows = Object.fromEntries(card().getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling?.textContent]))
+  expect(rows['Xe']).toBe(`${'x'.repeat(199)}…`)
+  expect(rows['Phương án']).toBe('B')
+  expect(card().getByRole('button', confirm())).toBeEnabled()
+})
+
+test('a trip code and a trip name of 5000 characters are cut to 200 and wrap; the card still opens the trip by its whole code', async () => {
+  const long = 'T'.repeat(5000)
+  const { user, router, sent, confirm } = await askForCard({ type: 'APPROVE_ROUTE', card: { tripCode: long, tripName: 'N'.repeat(5000) } })
+  const group = within(screen.getByRole('log')).getByRole('group')
+  const title = within(group).getByText(/^Duyệt tuyến cho chuyến T+…$/)
+
+  expect(Array.from(title.textContent ?? '')).toHaveLength(200)
+  expect(title).toHaveClass('break-words')
+  const name = within(group).getByText(/^N+…$/)
+  expect(Array.from(name.textContent ?? '')).toHaveLength(200)
+
+  await user.click(within(group).getByRole('button', confirm()))
+
+  const done = await within(group).findByText(/^Đã duyệt tuyến cho chuyến T+….$/, {}, ANSWER)
+  expect(done).toHaveClass('break-words')
+  expect(Array.from(done.textContent ?? '').length).toBeLessThan(260)
+  expect(sent).toStrictEqual([ACTIONS.APPROVE_ROUTE])
+  await waitFor(() => expect(pathOf(router)).toBe(`/chuyen/${long}`), ANSWER)
+})
+
+test('HTML in a detail or in the trip name is shown as text, never as elements', async () => {
+  const html = '<img src="x" onerror="alert(1)"><b>đậm</b>'
+  await askForCard({ type: 'APPROVE_ROUTE', card: { tripName: html, details: [{ code: 'DRIVER', value: html }] } })
+  const group = within(screen.getByRole('log')).getByRole('group')
+
+  expect(within(group).getAllByText(html)).toHaveLength(2)
+  expect(document.querySelector('img[src="x"]')).toBeNull()
+  expect(group.querySelector('b')).toBeNull()
 })

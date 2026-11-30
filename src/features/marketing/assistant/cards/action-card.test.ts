@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import { ApiError } from '@/lib/api-client'
 import type { ActionProposalDto } from '../assistant-dto'
-import { actionCardOf, proposalOf } from '../assistant-proposal'
+import { actionCardOf, proposalOf, resultUnknown } from '../assistant-proposal'
+import { registerViewer, unregisterViewer, viewerEditsPlan, type ViewerHandle } from '../viewer-bridge'
 import { CARD_EXECUTORS, failedOutcome, hasCard } from './card-executors'
-import { ACTION_CARD_TYPES, blocksWhileEditing, CARD_PERMISSIONS, wireOutcome } from './card-types'
+import { ACTION_CARD_TYPES, blocksWhileEditing, CARD_PERMISSIONS, clipText, wireOutcome } from './card-types'
 
 /**
  * `actionCardOf`: thẻ một việc của máy chủ (`proposal` của câu trả lời) thành kiểu của màn. Chặt ở những gì làm thẻ sai việc — loại lạ, mã chuyến sai dạng, thiếu mã số của thứ thẻ tác động
@@ -201,12 +202,99 @@ describe('which types have a card', () => {
     })
   })
 
-  test('only a card that stales the load plan or sends the trip back to Draft waits for the 3D view', () => {
-    expect(blocksWhileEditing({ warning: 'STALES_PLANS' })).toBe(true)
-    expect(blocksWhileEditing({ warning: 'BACK_TO_DRAFT' })).toBe(true)
-    expect(blocksWhileEditing({ warning: 'NO_UNDO' })).toBe(false)
-    expect(blocksWhileEditing({ warning: 'USES_CREDIT' })).toBe(false)
-    expect(blocksWhileEditing({ warning: null })).toBe(false)
+  test('a card that stales the load plan or sends the trip back to Draft waits for the 3D view', () => {
+    expect(blocksWhileEditing({ type: 'OPTIMIZE_ROUTE', warning: 'STALES_PLANS' })).toBe(true)
+    expect(blocksWhileEditing({ type: 'OPTIMIZE_ROUTE', warning: 'BACK_TO_DRAFT' })).toBe(true)
+    expect(blocksWhileEditing({ type: 'APPROVE_CLAIM', warning: 'NO_UNDO' })).toBe(false)
+    expect(blocksWhileEditing({ type: 'OPTIMIZE_ROUTE', warning: 'USES_CREDIT' })).toBe(false)
+    expect(blocksWhileEditing({ type: 'OPTIMIZE_ROUTE', warning: null })).toBe(false)
+  })
+
+  test('approving a route always waits for the 3D view, whatever warning the server did or did not send: it stales every load plan of the trip', () => {
+    for (const warning of [null, 'NO_UNDO', 'USES_CREDIT', 'STALES_PLANS', 'BACK_TO_DRAFT'] as const) expect(blocksWhileEditing({ type: 'APPROVE_ROUTE', warning })).toBe(true)
+    for (const type of ['OPTIMIZE_ROUTE', 'APPROVE_PLAN', 'APPROVE_CLAIM', 'RUN_OPTIMIZATION'] as const) expect(blocksWhileEditing({ type, warning: null })).toBe(false)
+  })
+})
+
+/**
+ * Bản chỉnh chưa duyệt **của chính phương án này**: Planner không bao giờ duyệt phương án nguồn khi còn bản chỉnh (`plannerAccess`: có chỉnh thì duyệt bản nháp), nên thẻ duyệt phương án cũng không.
+ * Chế độ Chỉnh sửa mà chưa có bản chỉnh, hay Planner đang mở phương án khác, thì không chặn.
+ */
+describe('viewerEditsPlan', () => {
+  const planner = (state: { loadPlanId: number; mode?: 'view' | 'edit'; hasEdits?: boolean }): ViewerHandle => ({
+    tripCode: 'TRIP-2026-1101', selectedPackageCode: null, mode: state.mode ?? 'view', hasEdits: state.hasEdits ?? false, totalSteps: 0, loadPlanId: state.loadPlanId,
+    placementIdOf: () => null, select: () => {}, setCameraPreset: () => {}, setStep: () => {}, setColorMode: () => {}, setLeftTab: () => {},
+  })
+  afterEach(() => unregisterViewer())
+
+  test('is true only while the Planner of that very plan has unapproved edits', () => {
+    expect(viewerEditsPlan('7')).toBe(false)
+    registerViewer(planner({ loadPlanId: 7, hasEdits: true }))
+    expect(viewerEditsPlan('7')).toBe(true)
+    expect(viewerEditsPlan('8')).toBe(false)
+    expect(viewerEditsPlan(undefined)).toBe(false)
+  })
+
+  test('edit mode without any edit is not an edit of the plan, and neither is a Planner in view mode', () => {
+    registerViewer(planner({ loadPlanId: 7, mode: 'edit' }))
+    expect(viewerEditsPlan('7')).toBe(false)
+    unregisterViewer()
+    registerViewer(planner({ loadPlanId: 7 }))
+    expect(viewerEditsPlan('7')).toBe(false)
+  })
+})
+
+/**
+ * Kết quả **chưa biết**: mất mạng, hết giờ chờ, và 502 / 503 / 504 không kèm mã nghiệp vụ (cổng hay máy chủ phía sau chết giữa chừng — lời gọi có thể đã chạy xong ở phía sau). Mã nghiệp vụ thì là máy chủ đã
+ * trả lời: một lời từ chối rõ ràng.
+ */
+describe('resultUnknown', () => {
+  test.each([
+    ['a network failure', new ApiError('NETWORK_ERROR'), true],
+    ['a timeout', new ApiError('TIMEOUT'), true],
+    ['a 502 with no business code', new ApiError('SERVER_ERROR', { status: 502 }), true],
+    ['a 503 with no business code', new ApiError('SERVER_ERROR', { status: 503 }), true],
+    ['a 504 with no business code', new ApiError('SERVER_ERROR', { status: 504 }), true],
+    ['a 500 with no business code is the server saying it failed', new ApiError('SERVER_ERROR', { status: 500 }), false],
+    ['a 503 that carries a business code is an answer', new ApiError('PLAN_STALE', { status: 503 }), false],
+    ['a 409 refusal', new ApiError('ROUTE_PLAN_ALREADY_APPROVED', { status: 409 }), false],
+    ['an error that is not an ApiError', new Error('boom'), false],
+    ['nothing', undefined, false],
+  ])('%s', (_name, error, unknown) => {
+    expect(resultUnknown(error)).toBe(unknown)
+  })
+
+  test('the code reported for a 502 / 503 / 504 is the one the app has: SERVER_ERROR', () => {
+    for (const status of [502, 503, 504]) expect(failedOutcome(new ApiError('SERVER_ERROR', { status })).failures).toStrictEqual([{ itemIndex: 0, code: 'SERVER_ERROR' }])
+  })
+})
+
+/**
+ * Chữ của máy chủ vào thẻ có giới hạn 200 ký tự (tính theo ký tự, không cắt đôi cặp thay thế): dài hơn thì cắt và có "…", để bố cục không vỡ.
+ */
+describe('text of the server in a card', () => {
+  test('clipText keeps a text of 200 characters or less and cuts a longer one to 200 characters ending in "…"', () => {
+    expect(clipText('a'.repeat(200))).toBe('a'.repeat(200))
+    expect(clipText('ngắn')).toBe('ngắn')
+    const long = clipText('a'.repeat(5000))
+    expect(Array.from(long)).toHaveLength(200)
+    expect(long).toBe(`${'a'.repeat(199)}…`)
+  })
+
+  test('clipText does not cut a surrogate pair in half', () => {
+    const cut = clipText('😀'.repeat(300))
+    expect(Array.from(cut)).toHaveLength(200)
+    expect(cut).toBe(`${'😀'.repeat(199)}…`)
+  })
+
+  test('a text detail of the server is cut to 200 characters, and a short one is left alone', () => {
+    const card = actionCardOf(dto({ details: [{ code: 'VEHICLE', value: 'x'.repeat(5000) }, { code: 'DRIVER', value: 'Trần Văn Bình' }] }))
+    expect(card?.details[0]?.value).toBe(`${'x'.repeat(199)}…`)
+    expect(card?.details[1]?.value).toBe('Trần Văn Bình')
+  })
+
+  test('a long trip code is not cut where it is used to find the trip', () => {
+    expect(actionCardOf(dto({ tripCode: 'T'.repeat(500) }))?.tripCode).toBe('T'.repeat(500))
   })
 })
 

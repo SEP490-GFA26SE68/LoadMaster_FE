@@ -80,8 +80,25 @@ export const CARD_PERMISSIONS: Readonly<Record<ActionCardType, Permission>> = {
   APPROVE_CLAIM: 'trips.edit',
 }
 
-/** Thẻ làm phương án xếp hàng lỗi thời hay đưa chuyến về Nháp thì không gửi khi Planner đang Chỉnh sửa hay còn bản chỉnh chưa duyệt (`viewerEditing`), như thẻ đưa yêu cầu vào chuyến. */
-export const blocksWhileEditing = (card: Pick<ActionCard, 'warning'>): boolean => card.warning === 'STALES_PLANS' || card.warning === 'BACK_TO_DRAFT'
+/**
+ * Thẻ làm phương án xếp hàng lỗi thời hay đưa chuyến về Nháp thì không gửi khi Planner đang Chỉnh sửa hay còn bản chỉnh chưa duyệt (`viewerEditing`), như thẻ đưa yêu cầu vào chuyến. Duyệt tuyến **luôn**
+ * thuộc loại đó (nó làm mọi phương án xếp hàng của chuyến lỗi thời) — không dựa vào `warning`, một trường tuỳ chọn mà máy chủ có thể không gửi. Duyệt phương án có chốt riêng cho chính phương án đang
+ * chỉnh (`viewerEditsPlan`, `useConfirmCard`).
+ */
+export const blocksWhileEditing = (card: Pick<ActionCard, 'type' | 'warning'>): boolean =>
+  card.type === 'APPROVE_ROUTE' || card.warning === 'STALES_PLANS' || card.warning === 'BACK_TO_DRAFT'
+
+/** Chữ của máy chủ trong thẻ (giá trị chi tiết, tên và mã chuyến ở tiêu đề) dài tối đa chừng này ký tự. */
+export const TEXT_MAX = 200
+
+/**
+ * Cắt chữ của máy chủ tới `TEXT_MAX` ký tự, ký tự cuối là "…" — để một giá trị dài vô tận không làm vỡ bố cục. Đếm theo ký tự (điểm mã), không cắt đôi cặp thay thế. Chữ ngắn hơn giữ nguyên.
+ * Chỉ dùng để **hiện**: mã chuyến dùng để tìm chuyến thì không cắt.
+ */
+export function clipText(text: string, max: number = TEXT_MAX): string {
+  const chars = Array.from(text)
+  return chars.length <= max ? text : `${chars.slice(0, max - 1).join('')}…`
+}
 
 /**
  * Kết cục của một thẻ một việc, như máy chủ nhận (`CardOutcomeDto`): `DONE` (`okCount` 1) hay `FAILED` (`okCount` 0, một dòng lỗi ở vị trí 0 kèm mã). `error` là lỗi gốc của lời gọi — chỉ để

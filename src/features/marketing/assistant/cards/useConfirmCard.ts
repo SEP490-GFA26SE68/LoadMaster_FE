@@ -5,7 +5,7 @@ import { useT } from '@/lib/i18n'
 import { proposalOnTripScreen, proposalTripPath } from '../assistant-proposal'
 import { assistantSession } from '../assistant-session'
 import { useOpenAssistantPage } from '../useOpenAssistantPage'
-import { viewerEditing } from '../viewer-bridge'
+import { viewerEditing, viewerEditsPlan } from '../viewer-bridge'
 import { cardReporter } from './card-report'
 import { CARD_EXECUTORS, failedOutcome } from './card-executors'
 import { ACTION_KEY, blocksWhileEditing, wireOutcome, type ActionCard, type CardOutcome } from './card-types'
@@ -16,7 +16,8 @@ import { ACTION_KEY, blocksWhileEditing, wireOutcome, type ActionCard, type Card
  *
  * - **Một lần**: `startProposal` đổi thẻ sang `running` ngay lúc bấm, đồng bộ, trước lời gọi — bấm đúp, hay đóng rồi mở lại khung chat, không gửi lại gì. Việc chạy nằm trong closure và
  *   ghi kết quả vào phiên (`assistantSession`), không vào state của thành phần: đóng khung chat giữa chừng không làm mất kết quả.
- * - **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt thì không gửi gì** khi thẻ làm phương án xếp hàng lỗi thời (`blocksWhileEditing`, `viewerEditing` đọc lúc bấm): thẻ giữ nguyên ở `open`,
+ * - **Planner đang Chỉnh sửa hay còn bản chỉnh chưa Duyệt thì không gửi gì** khi thẻ làm phương án xếp hàng lỗi thời (`blocksWhileEditing`: duyệt tuyến luôn, và thẻ có cảnh báo `STALES_PLANS` / `BACK_TO_DRAFT`;
+ *   `viewerEditing` đọc lúc bấm), hay khi thẻ duyệt đúng phương án mà Planner đang chỉnh (`viewerEditsPlan`: Planner không duyệt phương án nguồn khi còn bản chỉnh): thẻ giữ nguyên ở `open`,
  *   `editsBlocked` đếm số lần bấm bị chặn để thẻ nói lý do và nói lại ở mỗi lần bấm.
  * - **Đăng xuất, đổi người hay "Bắt đầu lại" giữa lúc chạy** thì không ghi kết quả, không báo, không mở màn (`proposalRunning`): lời gọi đã đi bằng token người bấm, người khác không báo kết cục thay.
  * - **Báo kết cục về máy chủ** (`DONE` / `FAILED`; `cardReporter`): gửi rồi quên, sau khi thẻ đã báo xong.
@@ -38,7 +39,7 @@ export function useConfirmCard(entryId: number, card: ActionCard, onNavigate?: (
   const { report, dismiss } = cardReporter(entryId, card.id)
 
   function confirm(): boolean {
-    if (blocksWhileEditing(card) && viewerEditing()) {
+    if ((blocksWhileEditing(card) && viewerEditing()) || (card.type === 'APPROVE_PLAN' && viewerEditsPlan(card.target?.loadPlanId))) {
       setEditsBlocked((count) => count + 1)
       return false
     }
