@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ActionProposalDto } from './assistant-dto'
 import { ApiError } from '@/lib/api-client'
-import { deadlineIso, NEW_RUN, notWaiting, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf, stopsRun } from './assistant-proposal'
+import { deadlineIso, DISMISSED_OUTCOME, NEW_RUN, notWaiting, outcomeOf, proposalOf, proposalOnTripScreen, proposalTripPath, resultsOf, stopsRun } from './assistant-proposal'
 
 /**
  * `proposalOf`: thẻ đề xuất của máy chủ (`proposal` của câu trả lời) thành kiểu của màn. Mã số trên đường truyền là số JSON, màn giữ
@@ -15,6 +15,7 @@ describe('proposalOf', () => {
   test('turns the numeric ids of the wire into strings and keeps the rest', () => {
     expect(proposalOf(dto({ backToDraft: true, items: [item, { ...item, requirementId: 32, deadline: null, packages: 3 }] }))).toStrictEqual({
       type: 'ASSIGN_REQUIREMENTS',
+      id: null,
       tripId: '14',
       tripCode: 'TRIP-2026-1101',
       tripName: '',
@@ -35,6 +36,19 @@ describe('proposalOf', () => {
     'a trip name that is %s is an empty name, not the text "null", and it never drops the card',
     (_name, tripName) => {
       expect(proposalOf(dto({ tripName }))?.tripName).toBe('')
+    },
+  )
+
+  test('the card id of the server is kept as the text it is', () => {
+    expect(proposalOf(dto({ id: 'k_7Hq2x9' }))?.id).toBe('k_7Hq2x9')
+  })
+
+  test.each([['missing', undefined], ['null', null], ['empty', ''], ['only spaces', '  '], ['a number', 7], ['an object', {}], ['too long', 'k'.repeat(101)]])(
+    'a card id that is %s is no id: an older server, so the card never reports its outcome, and the card itself stays',
+    (_name, id) => {
+      const proposal = proposalOf(dto({ id }))
+      expect(proposal).not.toBeNull()
+      expect(proposal?.id).toBeNull()
     },
   )
 
@@ -216,4 +230,80 @@ describe('stopsRun', () => {
       expect(stopsRun(error)).toBe(false)
     },
   )
+})
+
+/**
+ * `outcomeOf`: kết cục của một thẻ đã chạy xong, theo đúng hợp đồng gửi lên máy chủ (`POST …/cards/{mã thẻ}/outcome`). `itemIndex` là vị trí của dòng trong
+ * `proposal.items`; mã lỗi là `ApiError.code` khi khớp `^[A-Z0-9_]{1,64}$`, mã khác là `OTHER`. Dòng "chưa gửi" không phải thành công cũng không phải lỗi.
+ */
+describe('outcomeOf', () => {
+  const lines = (count: number) => Array.from({ length: count }, (_, index) => ({ ...item, requirementId: 31 + index }))
+  const proposalOfLines = (count: number) => {
+    const proposal = proposalOf(dto({ items: lines(count) }))
+    if (proposal === null) throw new Error('proposal expected')
+    return proposal
+  }
+  const ok = { ok: true } as const
+  const failed = (error: unknown) => ({ ok: false, error }) as const
+
+  test('every line in: DONE with the count and no failure', () => {
+    expect(outcomeOf(proposalOfLines(3), { 31: ok, 32: ok, 33: ok })).toStrictEqual({ status: 'DONE', okCount: 3, failures: [] })
+  })
+
+  test('some in, some not: PARTIAL, each failure at the position of its line on the card, with the code of the error', () => {
+    const results = { 31: ok, 32: failed(new ApiError('INVALID_DELIVERY_REQUIREMENT_TRANSITION', { status: 400 })), 33: ok }
+    expect(outcomeOf(proposalOfLines(3), results)).toStrictEqual({
+      status: 'PARTIAL',
+      okCount: 2,
+      failures: [{ itemIndex: 1, code: 'INVALID_DELIVERY_REQUIREMENT_TRANSITION' }],
+    })
+  })
+
+  test('none in: FAILED', () => {
+    const results = { 31: failed(new ApiError('SERVER_ERROR', { status: 500 })), 32: failed(new ApiError('BAD_REQUEST', { status: 400 })) }
+    expect(outcomeOf(proposalOfLines(2), results)).toStrictEqual({
+      status: 'FAILED',
+      okCount: 0,
+      failures: [{ itemIndex: 0, code: 'SERVER_ERROR' }, { itemIndex: 1, code: 'BAD_REQUEST' }],
+    })
+  })
+
+  test('the failures come in the order of the card, whatever the order the results arrived in', () => {
+    const results = { 33: failed(new ApiError('CONFLICT', { status: 409 })), 31: failed(new ApiError('BAD_REQUEST', { status: 400 })) }
+    expect(outcomeOf(proposalOfLines(3), results).failures.map(({ itemIndex }) => itemIndex)).toStrictEqual([0, 2])
+  })
+
+  test.each([
+    ['an error that is not an ApiError', new TypeError('boom')],
+    ['a code in lower case', new ApiError('server error')],
+    ['a code with a space', new ApiError('NOT FOUND')],
+    ['an empty code', new ApiError('')],
+    ['a code of 65 characters', new ApiError('A'.repeat(65))],
+    ['nothing', undefined],
+  ])('%s is the code OTHER: nothing the server did not define, nothing free-form, is ever sent', (_name, error) => {
+    expect(outcomeOf(proposalOfLines(1), { 31: failed(error) }).failures).toStrictEqual([{ itemIndex: 0, code: 'OTHER' }])
+  })
+
+  test('a code of 64 characters is still a code', () => {
+    const code = 'A'.repeat(64)
+    expect(outcomeOf(proposalOfLines(1), { 31: failed(new ApiError(code)) }).failures).toStrictEqual([{ itemIndex: 0, code }])
+  })
+
+  test('a line that was never sent is neither in nor failed: after the network went down only the line that met it is a failure', () => {
+    const results = { 31: ok, 32: failed(new ApiError('NETWORK_ERROR')) }
+    expect(outcomeOf(proposalOfLines(3), results)).toStrictEqual({ status: 'PARTIAL', okCount: 1, failures: [{ itemIndex: 1, code: 'NETWORK_ERROR' }] })
+  })
+
+  test('at most ten failures, none of them past position 9, and at most 50 lines counted in', () => {
+    const everyLineFailed = Object.fromEntries(lines(12).map(({ requirementId }) => [requirementId, failed(new ApiError('BAD_REQUEST'))]))
+    const outcome = outcomeOf(proposalOfLines(12), everyLineFailed)
+    expect(outcome.failures.map(({ itemIndex }) => itemIndex)).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+
+    const everyLineIn = Object.fromEntries(lines(60).map(({ requirementId }) => [requirementId, ok]))
+    expect(outcomeOf(proposalOfLines(60), everyLineIn)).toStrictEqual({ status: 'DONE', okCount: 50, failures: [] })
+  })
+
+  test('skipping a card is DISMISSED with nothing counted', () => {
+    expect(DISMISSED_OUTCOME).toStrictEqual({ status: 'DISMISSED', okCount: 0, failures: [] })
+  })
 })

@@ -12,6 +12,7 @@ import { AssistantPanelHeader } from './AssistantPanelHeader'
 import { useAssistantChat, useAssistantContext } from './useAssistantChat'
 import type { AssistantDock } from './useAssistantLauncher'
 import { usePanelPlacement } from './usePanelPlacement'
+import { useRestoredConversation } from './useRestoredConversation'
 
 const PHONE_QUERY = '(max-width: 767.98px)'
 const hasMatchMedia = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -57,6 +58,7 @@ export default function AssistantPanel({ launcherRef, skipInitialFocus = false, 
     assistantSession.setOpen(false)
   }
   const chat = useAssistantChat(leave, phone)
+  useRestoredConversation()
   const { panelRef, gripRef, announcement, resetPlacement, headerHandlers, handleGripKeyDown } = usePanelPlacement({ contentRef, phone, placement, expanded, surface, dock })
 
   function handleRestart() {

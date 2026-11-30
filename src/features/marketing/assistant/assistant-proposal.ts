@@ -1,6 +1,6 @@
 import { isApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
-import type { ActionProposalDto } from './assistant-dto'
+import type { ActionProposalDto, CardOutcomeDto } from './assistant-dto'
 
 /**
  * Thẻ đề xuất của Lumo ("đưa N yêu cầu giao vào chuyến") theo kiểu của màn, và việc chạy thẻ (thuần). Máy chủ chỉ soạn thẻ, không ghi
@@ -17,6 +17,8 @@ export type ProposalItem = {
 }
 
 export type AssistantProposal = {
+  /** Mã thẻ của máy chủ, để báo kết cục (`reportOutcome`); `null` khi máy chủ cũ không gửi — thẻ vẫn chạy, chỉ không báo gì. */
+  readonly id: string | null
   readonly type: 'ASSIGN_REQUIREMENTS'
   readonly tripId: string
   readonly tripCode: string
@@ -49,6 +51,10 @@ const isId = (value: unknown): value is number => typeof value === 'number' && N
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
 
+/** Mã thẻ đi vào đường dẫn của lời báo kết cục: chữ không trống, không khoảng trắng hai đầu, không dài quá mức (máy chủ cũ không gửi mã → `null`). */
+const CARD_ID_MAX = 100
+const cardIdOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' && value.length <= CARD_ID_MAX ? value : null)
+
 /**
  * `proposal` của máy chủ thành thẻ của màn. Loại lạ, danh sách rỗng, mã sai dạng (mã chuyến hay mã một yêu cầu nào đó), mã chuyến trống, hay một
  * yêu cầu xuất hiện hai lần thì **không có thẻ** (`null`): câu trả lời hiện như chữ thường. Một yêu cầu xuất hiện hai lần sẽ bị gửi hai lần và
@@ -73,7 +79,15 @@ export function proposalOf(dto: ActionProposalDto | null | undefined): Assistant
       packages: typeof packages === 'number' && Number.isSafeInteger(packages) && packages >= 0 ? packages : 0,
     })
   }
-  return { type: ASSIGN_REQUIREMENTS, tripId: String(tripId), tripCode, tripName: textOf(dto.tripName).trim(), backToDraft: dto.backToDraft === true, items: lines }
+  return {
+    id: cardIdOf(dto.id),
+    type: ASSIGN_REQUIREMENTS,
+    tripId: String(tripId),
+    tripCode,
+    tripName: textOf(dto.tripName).trim(),
+    backToDraft: dto.backToDraft === true,
+    items: lines,
+  }
 }
 
 /** Màn chuyến của thẻ, theo mã chuyến (màn chuyến mở được bằng mã chuyến, `resolveBackendTripId`). */
@@ -128,6 +142,33 @@ export function deadlineIso(deadline: string | null): string | null {
   } catch {
     return null
   }
+}
+
+/** Mã nghiệp vụ của máy chủ (và mã truyền tải của lớp gọi API) có dạng này; mã khác không đi lên máy chủ. */
+const OUTCOME_CODE = /^[A-Z0-9_]{1,64}$/
+/** Giới hạn của máy chủ: 10 dòng lỗi (vị trí 0–9), 50 yêu cầu vào được. */
+const OUTCOME_MAX_FAILURES = 10
+const OUTCOME_MAX_OK = 50
+
+/** Mã của lỗi một yêu cầu, như máy chủ nhận: `ApiError.code` khi đúng dạng, còn lại (lỗi lạ, mã lạ) là `OTHER` — không bao giờ chữ tự do. */
+const failureCodeOf = (error: unknown): string => (isApiError(error) && OUTCOME_CODE.test(error.code) ? error.code : 'OTHER')
+
+/** Kết cục của thẻ bị bỏ qua. */
+export const DISMISSED_OUTCOME: CardOutcomeDto = Object.freeze({ status: 'DISMISSED', okCount: 0, failures: Object.freeze([]) })
+
+/**
+ * Kết cục của thẻ đã chạy xong để báo về máy chủ: `DONE` mọi yêu cầu vào, `FAILED` không yêu cầu nào vào, còn lại `PARTIAL`. `itemIndex` là vị trí của dòng
+ * trong `proposal.items` (đúng thứ tự trên thẻ, không theo thứ tự kết quả về). Dòng chưa gửi (việc chạy dừng vì mất mạng) không phải thành công cũng không
+ * phải lỗi nên không có mặt ở đâu cả. Chỉ gửi những gì máy chủ nhận: tối đa 10 dòng lỗi ở vị trí 0–9, và 50 yêu cầu vào.
+ */
+export function outcomeOf(proposal: AssistantProposal, results: ProposalRun['results']): CardOutcomeDto {
+  const failures = proposal.items.flatMap((item, itemIndex) => {
+    const result = results[item.requirementId]
+    return result !== undefined && !result.ok && itemIndex < OUTCOME_MAX_FAILURES ? [{ itemIndex, code: failureCodeOf(result.error) }] : []
+  })
+  const done = proposal.items.filter((item) => results[item.requirementId]?.ok === true).length
+  const status = done === proposal.items.length ? 'DONE' : done === 0 ? 'FAILED' : 'PARTIAL'
+  return { status, okCount: Math.min(done, OUTCOME_MAX_OK), failures }
 }
 
 /**

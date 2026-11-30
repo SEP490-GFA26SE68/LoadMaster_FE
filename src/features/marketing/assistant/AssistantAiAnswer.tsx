@@ -11,6 +11,7 @@ import { openableLinks } from './assistant-links'
 import type { AssistantEntry } from './assistant-session'
 import { answerBlocks, type AnswerBlock } from './assistant-text'
 import { ACTION, CHAT_TOUCH } from './AssistantChips'
+import { AssistantFeedback } from './AssistantFeedback'
 import { ProposalCard } from './AssistantProposalCard'
 
 type AiEntry = Extract<AssistantEntry, { kind: 'ai' }>
@@ -26,6 +27,14 @@ function Block({ block }: { block: AnswerBlock }) {
       {block.items.map((item, index) => <li key={index}>{item}</li>)}
     </List>
   )
+}
+
+/**
+ * Chữ của một câu trả lời của mô hình, vẽ bằng phần tử thường (`answerBlocks`: đoạn, gạch đầu dòng, bước — không bao giờ HTML của mô hình). Dùng chung cho câu
+ * trả lời mới (`AiAnswer`) và chữ nạp lại sau khi tải trang (`restored` ở `AssistantLog`), nên hai nơi vẽ giống hệt nhau.
+ */
+export function AnswerText({ text }: { text: string }) {
+  return <>{answerBlocks(text).map((block, index) => <Block key={index} block={block} />)}</>
 }
 
 /**
@@ -68,10 +77,11 @@ export function AnswerLinks({ links, isLast, onNavigate }: { links: readonly Ass
  * Câu trả lời của mô hình. Chữ vẽ bằng phần tử thường (`answerBlocks`), không bao giờ là HTML của mô hình; liên kết qua `AnswerLinks`.
  * Trợ lý hỏi có chuyển cho đội hỗ trợ không thì lượt cuối có hai nút trả lời, bấm là gửi câu đó như người dùng gõ; yêu cầu hỗ trợ đã tạo
  * thì có một dòng kèm mã. Máy chủ soạn thẻ đề xuất (`proposal`) thì thẻ nằm giữa chữ và liên kết (`ProposalCard`): `onLeave` đóng khung dưới
- * 768 px trước khi Lumo mở chuyến, `onProposalAct` đưa focus vào vùng trò chuyện sau khi bấm một nút của thẻ.
+ * 768 px trước khi Lumo mở chuyến, `onProposalAct` đưa focus vào vùng trò chuyện sau khi bấm một nút của thẻ. Cuối bong bóng là hai nút đánh giá (`AssistantFeedback`, chỉ khi câu có
+ * mã của máy chủ); `onFeedbackGone` đưa focus vào vùng trò chuyện khi máy chủ tắt đánh giá và nút đang có focus biến mất.
  * Lệnh giao diện (`uiActions`) chưa dùng ở đây.
  */
-export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate, onLeave, onProposalAct }: {
+export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate, onLeave, onProposalAct, onFeedbackGone }: {
   entry: AiEntry
   isLast: boolean
   pending: boolean
@@ -79,13 +89,14 @@ export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate, onLeave, o
   onNavigate?: () => void
   onLeave?: () => void
   onProposalAct?: () => void
+  onFeedbackGone?: () => void
 }) {
   const t = useT()
   const { offered, ticketCode } = entry.handoff
 
   return (
     <div className="flex flex-col gap-2">
-      {answerBlocks(entry.text).map((block, index) => <Block key={index} block={block} />)}
+      <AnswerText text={entry.text} />
       {ticketCode !== null ? <p className="m-0 font-medium">{t('assistant.ai.ticket', { code: ticketCode })}</p> : null}
       {entry.proposal === null ? null : (
         <ProposalCard entryId={entry.id} proposal={entry.proposal} run={entry.run} preparedAt={entry.preparedAt} onNavigate={onNavigate} onLeave={onLeave} onAct={onProposalAct} />
@@ -101,6 +112,7 @@ export function AiAnswer({ entry, isLast, pending, onAsk, onNavigate, onLeave, o
           </Button>
         </div>
       ) : null}
+      <AssistantFeedback entry={entry} onGone={onFeedbackGone} />
     </div>
   )
 }

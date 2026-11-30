@@ -49,7 +49,7 @@ const answered = () => assistantSession.get().entries.filter((entry) => entry.ki
 const advanceTo = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms - Date.now()))
 
 const text = (body: string, navigate: AssistantLink | null = null): AssistantReply => ({
-  kind: 'text', conversationId: 'c-1', text: body, uiActions: [], links: [], navigate, proposal: null, handoff: { offered: false, ticketCode: null },
+  kind: 'text', conversationId: 'c-1', replyId: null, text: body, uiActions: [], links: [], navigate, proposal: null, handoff: { offered: false, ticketCode: null },
 })
 
 beforeEach(() => {

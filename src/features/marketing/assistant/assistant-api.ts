@@ -3,11 +3,16 @@ import { backendConfig, usesBackend } from '@/lib/backend-config'
 import type { Locale } from '@/lib/i18n'
 import {
   ASSISTANT_SUPPORTS,
+  type AssistantConversationDto,
+  type AssistantFeedbackRequestDto,
   type AssistantMessageRequestDto,
+  type AssistantPublicFeedbackRequestDto,
   type AssistantPublicMessageRequestDto,
   type AssistantReplyDto,
   type AssistantRouteEventDto,
+  type CardOutcomeDto,
 } from './assistant-dto'
+import type { RatingChoice } from './assistant-feedback'
 import type { TopicId } from './assistant-kb'
 import { matchTopic } from './assistant-match'
 import { proposalOf, type AssistantProposal } from './assistant-proposal'
@@ -17,10 +22,13 @@ import type { ViewerContext } from './viewer-bridge'
 /**
  * Lớp mạng của trợ lý "Hỏi Lumo" — nơi duy nhất biết câu trả lời đến từ đâu.
  *
- * | Hàm            | Endpoint                                                                    |
- * |----------------|-----------------------------------------------------------------------------|
- * | `askAssistant` | `POST /api/assistant/public/messages` · `POST /api/assistant/messages`      |
- * | `recordRoute`  | `POST /api/assistant/public/route-events`                                   |
+ * | Hàm                  | Endpoint                                                                         |
+ * |----------------------|----------------------------------------------------------------------------------|
+ * | `askAssistant`       | `POST /api/assistant/public/messages` · `POST /api/assistant/messages`           |
+ * | `recordRoute`        | `POST /api/assistant/public/route-events`                                        |
+ * | `reportOutcome`      | `POST /api/assistant/conversations/{hội thoại}/cards/{thẻ}/outcome`              |
+ * | `loadConversation`   | `GET /api/assistant/conversations/{hội thoại}`                                   |
+ * | `sendFeedback`       | `POST /api/assistant/feedback` · `POST /api/assistant/public/feedback`           |
  *
  * Câu xã giao (chào, cảm ơn, tạm biệt, "ok" — `routeQuestion` của `assistant-route.ts`) luôn trả câu ngắn của từ điển, ở mọi bề mặt, kể
  * cả khi đang nói tiếp với mô hình. Nhóm `assistant` chưa nối máy chủ (kho mẫu): câu còn lại khớp với bộ câu trả lời soạn sẵn ở trình
@@ -81,6 +89,8 @@ export type AssistantReply =
   | {
       readonly kind: 'text'
       readonly conversationId: string
+      /** Mã của chính câu trả lời này (để đánh giá nó); `null` khi máy chủ không gửi (máy chủ cũ) — câu đó không có nút đánh giá. */
+      readonly replyId: string | null
       readonly text: string
       readonly uiActions: readonly UiAction[]
       readonly links: readonly AssistantLink[]
@@ -117,6 +127,8 @@ function replyOf(dto: AssistantReplyDto, surface: AssistantSurface): AssistantRe
   return {
     kind: 'text',
     conversationId: dto.conversationId,
+    // Vắng, `null` hay chuỗi rỗng đều là không có mã
+    replyId: dto.replyId || null,
     text: dto.reply,
     uiActions: (dto.uiActions ?? []).map(uiActionOf),
     links: linksOf(dto, navigate),
@@ -144,14 +156,76 @@ async function post(question: string, context: AssistantAskContext, conversation
   return replyOf(await api().post<AssistantReplyDto>('/api/assistant/messages', { body, timeoutMs: ASSISTANT_TIMEOUT_MS }), 'app')
 }
 
+/** Máy chủ không biết hội thoại (tài khoản khác, hội thoại đã xoá, mã lạ): 404 — như không có, không lộ gì. */
+const isUnknownConversation = (error: unknown): boolean => isApiError(error) && (error.code === 'RESOURCE_NOT_FOUND' || error.code === 'NOT_FOUND')
+
 /** Máy chủ không còn nhận hội thoại cũ (tài khoản khác, hội thoại đã xoá): mở hội thoại mới một lần. */
 async function askServer(question: string, context: AssistantAskContext): Promise<AssistantReply> {
   try {
     return await post(question, context, context.conversationId)
   } catch (error) {
-    const unknownConversation = isApiError(error) && (error.code === 'RESOURCE_NOT_FOUND' || error.code === 'NOT_FOUND')
-    if (context.conversationId === null || !unknownConversation) throw error
+    if (context.conversationId === null || !isUnknownConversation(error)) throw error
     return post(question, context, null)
+  }
+}
+
+/** Chờ trước lần thử lại duy nhất của `reportOutcome` khi mất mạng: mạng chập chờn thường chưa về ngay. */
+export const OUTCOME_RETRY_MS = 1500
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Báo kết cục của một thẻ đề xuất về máy chủ, để Lumo biết thẻ vừa soạn đã ra sao ở lượt sau. **Màn gửi rồi quên**: không chờ, không bao giờ hiện lỗi của nó
+ * (thẻ đã chạy xong rồi, người dùng không làm gì được với lời báo hỏng). Trả `true` khi máy chủ nhận; `false` khi không — hội thoại hay thẻ không phải của người
+ * gửi (404), thẻ máy chủ không còn nhớ, lỗi 5xx, hay mất mạng cả hai lần. Mất mạng (`NETWORK_ERROR`) thì thử lại **một** lần sau `OUTCOME_RETRY_MS`; lỗi khác không
+ * thử lại. Không bao giờ ném (kể cả mã không thành đường dẫn được, như nửa cặp thay thế lẻ). Bước sau của chuỗi (Lumo nói tiếp) chờ giá trị này; màn thì không.
+ *
+ * `stillSender` — "vẫn là người đã bấm?" — được hỏi trước **mỗi** lần gửi, kể cả lần thử lại sau khi chờ: `api()` lấy token lúc gửi, nên người đã đăng xuất
+ * hay người khác đã vào trong lúc chờ thì lời báo không được đi (không token, hay token của người khác). Không còn là người gửi thì trả `false`, không gửi gì.
+ * Mặc định luôn đúng. Nơi gọi tự dựng câu hỏi từ phiên: file này không kéo phiên vào (`assistant-session.ts` chỉ lấy kiểu từ đây).
+ */
+// POST /api/assistant/conversations/{hội thoại}/cards/{thẻ}/outcome
+export async function reportOutcome(conversationId: string, cardId: string, outcome: CardOutcomeDto, stillSender: () => boolean = () => true): Promise<boolean> {
+  if (!ON_BACKEND) return false
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      if (!stillSender()) return false
+      await api().post<unknown>(`/api/assistant/conversations/${encodeURIComponent(conversationId)}/cards/${encodeURIComponent(cardId)}/outcome`, { body: outcome })
+      return true
+    } catch (error) {
+      if (attempt >= 2 || !(isApiError(error) && error.code === 'NETWORK_ERROR')) return false
+    }
+    await wait(OUTCOME_RETRY_MS)
+  }
+}
+
+/** Một dòng chữ của cuộc trò chuyện đã có ở máy chủ: người hỏi (`user`) hay Lumo (`assistant`). */
+export type ConversationLine = { readonly role: 'user' | 'assistant'; readonly text: string }
+
+/**
+ * Lịch sử chữ của một hội thoại: `messages` đã có; `gone` máy chủ không biết hội thoại này (404) — màn bắt đầu cuộc mới, không báo lỗi; `failed` chưa đọc được
+ * (mất mạng, lỗi máy chủ) — cuộc trò chuyện vẫn nói tiếp được, chỉ chưa có chữ cũ.
+ */
+export type ConversationHistory =
+  | { readonly kind: 'messages'; readonly messages: readonly ConversationLine[] }
+  | { readonly kind: 'gone' }
+  | { readonly kind: 'failed' }
+
+/** Chỉ chữ của người hỏi và của Lumo; vai khác, dòng trống hay không phải chữ thì bỏ. */
+function linesOf(dto: AssistantConversationDto | null): ConversationLine[] {
+  return (dto?.messages ?? []).flatMap(({ role, content }) =>
+    (role === 'user' || role === 'assistant') && typeof content === 'string' && content.trim() !== '' ? [{ role, text: content }] : [],
+  )
+}
+
+/** Không bao giờ ném: người dùng mở lại khung chat sau khi tải trang, lỗi ở đây không được làm hỏng nó. */
+// GET /api/assistant/conversations/{hội thoại}
+export async function loadConversation(conversationId: string): Promise<ConversationHistory> {
+  try {
+    const dto = await api().get<AssistantConversationDto | null>(`/api/assistant/conversations/${encodeURIComponent(conversationId)}`)
+    return { kind: 'messages', messages: linesOf(dto) }
+  } catch (error) {
+    return isUnknownConversation(error) ? { kind: 'gone' } : { kind: 'failed' }
   }
 }
 
@@ -169,6 +243,33 @@ export function recordRoute(route: AssistantRouteEventDto['route'], topicId: Top
   const body: AssistantRouteEventDto = { route, topicId, locale }
   publicApi().post('/api/assistant/public/route-events', { body }).catch(() => undefined)
 }
+
+/** Nơi gửi một lời đánh giá: câu trả lời nào (`replyId`, của hội thoại `conversationId` lúc câu về tới app) ở bề mặt nào. `guestKey`: bắt buộc ở trang công khai. */
+export type FeedbackTarget = {
+  readonly surface: AssistantSurface
+  readonly conversationId: string
+  readonly replyId: string
+  readonly guestKey: string | null
+}
+
+/**
+ * Gửi (hay đổi) đánh giá của một câu trả lời. Người đã đăng nhập: token của họ. Khách: `guestKey` trong thân, **không token** — kể cả khi đang đăng nhập (client không gắn token
+ * như `recordRoute`). Lỗi ném nguyên cho nơi gọi (`useReplyFeedback`): màn cần phân biệt `isLearningUnavailable` với lỗi khác.
+ */
+// POST /api/assistant/feedback (trong ứng dụng) · POST /api/assistant/public/feedback (trang công khai)
+export async function sendFeedback({ surface, conversationId, replyId, guestKey }: FeedbackTarget, { rating, reason }: RatingChoice): Promise<void> {
+  const body: AssistantFeedbackRequestDto = { conversationId, replyId, rating, ...(reason === null ? {} : { reason }) }
+  if (surface === 'app') {
+    await api().post<unknown>('/api/assistant/feedback', { body })
+    return
+  }
+  if (guestKey === null) throw new Error('Trang công khai đánh giá câu trả lời mà thiếu mã khách')
+  const guestBody: AssistantPublicFeedbackRequestDto = { ...body, guestKey }
+  await publicApi().post<unknown>('/api/assistant/public/feedback', { body: guestBody })
+}
+
+/** Máy chủ chưa có bảng học (503 `ASSISTANT_LEARNING_UNAVAILABLE`): không đánh giá được ở phiên này — màn ẩn nút, không báo lỗi. Mọi lỗi khác là lỗi thường. */
+export const isLearningUnavailable = (error: unknown): boolean => isApiError(error) && error.status === 503 && error.code === 'ASSISTANT_LEARNING_UNAVAILABLE'
 
 async function askModel(input: AssistantQuestion, context: AssistantAskContext): Promise<AssistantReply> {
   try {

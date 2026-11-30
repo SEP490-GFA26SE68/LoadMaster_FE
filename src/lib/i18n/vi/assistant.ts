@@ -50,6 +50,8 @@ export const assistant = {
     starters: 'Câu hỏi gợi ý',
     followUps: 'Hỏi tiếp',
     typing: '{name} đang trả lời…',
+    /** Dòng nhỏ trên chữ nạp lại sau khi tải trang (trong ứng dụng). */
+    previous: 'Cuộc trò chuyện trước',
     you: 'Bạn hỏi',
     says: '{name} trả lời',
     error: 'Chưa trả lời được câu này. Bạn thử gửi lại nhé.',
@@ -189,6 +191,18 @@ export const assistant = {
     handoffYesMessage: 'Có, chuyển cho đội hỗ trợ.',
     handoffNoMessage: 'Không cần chuyển.',
     ticket: 'Đã tạo yêu cầu hỗ trợ {code}. Đội hỗ trợ trả lời ở mục “Yêu cầu hỗ trợ” của menu tài khoản.',
+  },
+  /**
+   * Hai nút đánh giá dưới câu trả lời của mô hình (`AssistantFeedback`): `up` / `down` là tên (và chú thích) của nút icon; chọn `down` thì hiện hàng lý do (`reasonLabel`, `reasons`).
+   * `failed` là một dòng ngắn khi lời đánh giá chưa gửi được (nút đã về như trước, không toast). Máy chủ chưa bật tính năng này thì nút ẩn, không có câu nào.
+   */
+  feedback: {
+    label: 'Đánh giá câu trả lời',
+    up: 'Câu trả lời hữu ích',
+    down: 'Câu trả lời chưa tốt',
+    reasonLabel: 'Vì sao chưa tốt?',
+    reasons: { WRONG: 'Sai', MISSING: 'Thiếu thông tin', UNCLEAR: 'Khó hiểu', OTHER: 'Khác' },
+    failed: 'Chưa gửi được đánh giá',
   },
   /**
    * Thẻ đề xuất "đưa yêu cầu giao vào chuyến" (`AssistantProposalCard`): máy chủ chỉ soạn thẻ, **không ghi gì**; việc ghi bắt đầu khi người dùng
