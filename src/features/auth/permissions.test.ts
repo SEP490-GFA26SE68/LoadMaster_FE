@@ -7,9 +7,9 @@ import { can, permissionsOf, PERMISSIONS, ROLE_PERMISSIONS, type Permission } fr
  * từ bảng trong code.
  */
 const EXPECTED: Readonly<Record<Role, readonly Permission[]>> = {
-  systemAdmin: ['companies.manage', 'users.manage', 'audit.view', 'contacts.handle', 'trialRequests.manage', 'assistantStats.view'],
+  systemAdmin: ['companies.manage', 'users.manage', 'audit.view', 'contacts.handle', 'trialRequests.manage', 'assistantStats.view', 'assistantLearning.manage'],
   systemManager: ['companies.manage', 'subscriptionPlans.manage', 'trialRequests.manage', 'assistantStats.view'],
-  systemSupporter: ['support.handle', 'contacts.handle'],
+  systemSupporter: ['support.handle', 'contacts.handle', 'assistantLearning.manage'],
   companyAdmin: ['companyProfile.manage', 'users.manage', 'audit.view', 'billing.manage', 'support.create'],
   companyManager: [
     'payroll.manage',
@@ -54,11 +54,11 @@ test('exactly the eight roles of the backend, each with its backend code; manufa
   })
 })
 
-test('one table: 38 permissions, each granted to at least one role; a role lists each of its permissions once, in the order of the matrix rows', () => {
-  // 33 quyền của ma trận PRD v2 cộng `contacts.handle`, `companyProfile.manage`, `trialRequests.manage`, `companyWarehouses.manage`, `payroll.manage`, `payroll.viewOwn`, `assistantStats.view`; ba
-  // quyền của nhà sản xuất và logistics đã bỏ (FE-0-06), hai quyền đơn hàng tạm đã bỏ (FE-4b-01), hai quyền nhận hàng dọc đường đã bỏ
-  expect(PERMISSIONS).toHaveLength(38)
-  expect(new Set(PERMISSIONS).size).toBe(38)
+test('one table: 39 permissions, each granted to at least one role; a role lists each of its permissions once, in the order of the matrix rows', () => {
+  // 33 quyền của ma trận PRD v2 cộng `contacts.handle`, `companyProfile.manage`, `trialRequests.manage`, `companyWarehouses.manage`, `payroll.manage`, `payroll.viewOwn`, `assistantStats.view`,
+  // `assistantLearning.manage`; ba quyền của nhà sản xuất và logistics đã bỏ (FE-0-06), hai quyền đơn hàng tạm đã bỏ (FE-4b-01), hai quyền nhận hàng dọc đường đã bỏ
+  expect(PERMISSIONS).toHaveLength(39)
+  expect(new Set(PERMISSIONS).size).toBe(39)
   expect(PERMISSIONS.filter((permission) => /^(packages\.register|shipments\.|receiving\.|orders\.)/.test(permission))).toStrictEqual([])
   expect(PERMISSIONS.slice(-2)).toStrictEqual(['warehouse.operate', 'driver.operate'])
   for (const permission of PERMISSIONS) expect(ROLES.some((role) => can(role, permission)), permission).toBe(true)
@@ -110,4 +110,10 @@ test('the dispatcher edits and approves plans, the company manager only reads th
 test('guest contact requests are handled by the system administrator and customer support only (contacts.handle)', () => {
   expect(ROLES.filter((role) => can(role, 'contacts.handle'))).toStrictEqual(['systemAdmin', 'systemSupporter'])
   expect(PERMISSIONS.indexOf('contacts.handle')).toBe(PERMISSIONS.indexOf('support.handle') + 1)
+})
+
+test('the Lumo learning screen (review weak answers, approve knowledge) belongs to the system administrator and customer support only (assistantLearning.manage)', () => {
+  expect(ROLES.filter((role) => can(role, 'assistantLearning.manage'))).toStrictEqual(['systemAdmin', 'systemSupporter'])
+  // Đứng ngay sau số đếm xu hướng của trợ lý: cùng khu vực của ma trận quyền
+  expect(PERMISSIONS.indexOf('assistantLearning.manage')).toBe(PERMISSIONS.indexOf('assistantStats.view') + 1)
 })

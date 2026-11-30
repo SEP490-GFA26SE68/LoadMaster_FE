@@ -21,6 +21,7 @@ export const nav = {
   subscriptionHistory: 'Subscription History',
   trialRequests: 'Trial requests',
   assistantStats: 'Lumo assistant',
+  assistantLearning: 'Lumo learning',
   billing: 'Plan and credits',
   payroll: 'Payroll',
   payrollOwn: 'Payslip',

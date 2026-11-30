@@ -32,4 +32,5 @@ export const pageHero = {
   supportStatusOnly: 'Support requests from every company: read them and change their status.',
   contacts: 'Requests that guests send from the website: take them on, change the status and keep internal notes.',
   assistantStats: 'What guests ask Lumo on the public website, how many answers need no model, and which topics need a better prepared answer.',
+  assistantLearning: 'See the questions Lumo answered weakly, draft knowledge from them and approve it before Lumo uses it to answer customers.',
 } satisfies Dictionary<typeof source>

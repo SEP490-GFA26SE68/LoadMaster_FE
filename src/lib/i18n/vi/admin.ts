@@ -247,6 +247,7 @@ export const admin = {
       contacts: { handle: 'Xử lý yêu cầu liên hệ của khách' },
       trialRequests: { manage: 'Duyệt yêu cầu dùng thử' },
       assistantStats: { view: 'Xem số đếm xu hướng của trợ lý Lumo' },
+      assistantLearning: { manage: 'Xem câu trả lời yếu của Lumo, soạn và duyệt kiến thức cho Lumo' },
       dashboard: { view: 'Xem bảng điều khiển' },
       reports: { export: 'Xuất báo cáo .xlsx' },
       requirements: { view: 'Xem yêu cầu giao', edit: 'Tạo, sửa yêu cầu giao' },

@@ -24,7 +24,7 @@ function cellsOf(matrix: HTMLElement, label: string) {
 const NO = 'Không'
 const YES = 'Có'
 
-test('tám cột vai trò theo thứ tự nền tảng → công ty, 38 dòng quyền kèm mã; không còn nhà sản xuất, logistics và quyền của họ', () => {
+test('tám cột vai trò theo thứ tự nền tảng → công ty, 39 dòng quyền kèm mã; không còn nhà sản xuất, logistics và quyền của họ', () => {
   const matrix = renderMatrix()
   expect(within(matrix).getAllByRole('columnheader').map((cell) => cell.textContent)).toStrictEqual([
     'Quyền', 'Quản trị hệ thống', 'Quản lý nền tảng', 'Hỗ trợ khách hàng', 'Quản trị công ty', 'Quản lý công ty', 'Điều phối viên',
@@ -34,7 +34,7 @@ test('tám cột vai trò theo thứ tự nền tảng → công ty, 38 dòng qu
   expect(within(matrix).getAllByRole('row')).toHaveLength(2 + PERMISSION_GROUPS.length + PERMISSIONS.length)
   // Dòng quyền có chín ô (tên + tám vai trò); dòng khu vực chỉ một ô, dòng tổng tám ô
   const permissionRows = within(matrix).getAllByRole('row').filter((row) => within(row).queryAllByRole('cell').length === 9)
-  expect(permissionRows).toHaveLength(38)
+  expect(permissionRows).toHaveLength(39)
   // Dòng đầu và dòng cuối của ma trận; mã quyền nằm ngay dưới tên
   const labels = permissionRows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)
   expect([labels[0], labels.at(-1)]).toStrictEqual(['Tạo và quản lý công ty khách hàngcompanies.manage', 'Giao hàngdriver.operate'])
@@ -53,6 +53,9 @@ test('quản trị hệ thống và quản trị công ty quản lý người d�
   expect(cellsOf(matrix, 'Xem nhật ký hệ thống')).toStrictEqual([YES, NO, NO, YES, NO, NO, NO, NO])
   expect(cellsOf(matrix, 'Tạo, sửa gói cước và chính sách credit')).toStrictEqual([NO, YES, NO, NO, NO, NO, NO, NO])
   expect(cellsOf(matrix, 'Xử lý yêu cầu hỗ trợ')).toStrictEqual([NO, NO, YES, NO, NO, NO, NO, NO])
+  // Duyệt kiến thức Lumo học từ câu trả lời yếu: quản trị hệ thống và hỗ trợ khách hàng; số đếm xu hướng vẫn của hai vai trò quản trị / quản lý nền tảng
+  expect(cellsOf(matrix, 'Xem câu trả lời yếu của Lumo, soạn và duyệt kiến thức cho Lumo')).toStrictEqual([YES, NO, YES, NO, NO, NO, NO, NO])
+  expect(cellsOf(matrix, 'Xem số đếm xu hướng của trợ lý Lumo')).toStrictEqual([YES, YES, NO, NO, NO, NO, NO, NO])
   expect(cellsOf(matrix, 'Gửi yêu cầu hỗ trợ')).toStrictEqual([NO, NO, NO, YES, YES, YES, YES, YES])
   expect(cellsOf(matrix, 'Xem chuyến hàng')).toStrictEqual([NO, NO, NO, NO, YES, YES, NO, NO])
   expect(cellsOf(matrix, 'Xếp hàng tại kho')).toStrictEqual([NO, NO, NO, NO, NO, NO, YES, NO])

@@ -222,6 +222,7 @@ export const admin = {
       contacts: { handle: 'Handle guest contact requests' },
       trialRequests: { manage: 'Review trial requests' },
       assistantStats: { view: 'View Lumo assistant trend counts' },
+      assistantLearning: { manage: 'Review weak Lumo answers, draft and approve knowledge for Lumo' },
       dashboard: { view: 'View the dashboard' },
       reports: { export: 'Export .xlsx reports' },
       requirements: { view: 'View delivery requirements', edit: 'Create and edit delivery requirements' },

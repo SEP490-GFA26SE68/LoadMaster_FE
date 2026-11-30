@@ -63,11 +63,11 @@ test('the AI assistant button sits on the nav bar right after quick search and o
   expect(assistant).toHaveFocus()
 })
 
-/** Số đếm xu hướng của trợ lý Lumo chỉ có khi nhóm `assistant` nối máy chủ: mục cuối của hai vai trò nền tảng có quyền xem. */
-test.each([
-  ['systemManager', ['Gói cước', 'Lịch sử gói cước', 'Công ty', 'Đơn dùng thử', 'Trợ lý Lumo']],
-  ['systemAdmin', ['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách', 'Đơn dùng thử', 'Trợ lý Lumo']],
-] as const)('the %s nav ends with the Lumo assistant counts when the assistant is on the server', (role, items) => {
+/**
+ * Số đếm xu hướng của trợ lý Lumo và màn Lumo học chỉ có khi nhóm `assistant` nối máy chủ: mục cuối của các vai trò nền tảng có quyền xem —
+ * số đếm cho quản trị hệ thống và quản lý nền tảng, Lumo học (duyệt kiến thức) cho quản trị hệ thống và hỗ trợ khách hàng.
+ */
+function renderNav(role: Parameters<typeof signedInAs>[0]) {
   signedInAs(role)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -83,7 +83,20 @@ test.each([
       </I18nProvider>
     </QueryClientProvider>,
   )
-  const nav = screen.getByRole('navigation')
+  return screen.getByRole('navigation')
+}
+
+test.each([
+  ['systemManager', ['Gói cước', 'Lịch sử gói cước', 'Công ty', 'Đơn dùng thử', 'Trợ lý Lumo']],
+  ['systemAdmin', ['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách', 'Đơn dùng thử', 'Trợ lý Lumo', 'Lumo học']],
+  ['systemSupporter', ['Hỗ trợ', 'Liên hệ của khách', 'Lumo học']],
+] as const)('the %s nav ends with the Lumo assistant screens its permissions open when the assistant is on the server', (role, items) => {
+  const nav = renderNav(role)
   expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toStrictEqual(items)
+})
+
+test('the Lumo assistant nav links go to the counts screen and the learning screen', () => {
+  const nav = renderNav('systemAdmin')
   expect(within(nav).getByRole('link', { name: 'Trợ lý Lumo' })).toHaveAttribute('href', '/nen-tang/tro-ly-lumo')
+  expect(within(nav).getByRole('link', { name: 'Lumo học' })).toHaveAttribute('href', '/nen-tang/lumo-hoc')
 })
