@@ -10,13 +10,16 @@ export type VehicleClass = 'van' | 'light' | 'medium' | 'heavy'
 
 /**
  * Ngưỡng theo xe chở hàng thường gặp ở Việt Nam:
- * - Van: xe van / xe tải siêu nhẹ chở tới khoảng 1 tấn (Suzuki Blind Van 580 kg, Towner Van 945 kg), thùng ngắn.
+ * - Van: xe van / xe tải siêu nhẹ chở tới khoảng 1 tấn (Suzuki Blind Van 580 kg, Towner Van 945 kg, Transit 308 cm chở 1.200 kg); thùng
+ *   ngắn còn là van tới `VAN_SHORT_MAX_PAYLOAD_KG`, chở nặng hơn là xe tải thùng ngắn.
  * - Tải nhẹ: dòng N / 300 (Hino XZU 3,5 t, Isuzu NQR 5,5 t) — cabin lật hẹp, sàn thấp.
  * - Tải trung: dòng F / 500 (Hino FC 6 t, Isuzu FVR 9 t, Hyundai HD210 9,5 t).
  * - Tải nặng: từ 3 trục, chở trên 12 t, hoặc thùng từ 9 m (xe 3–4 chân, xe container).
  */
 export const VAN_MAX_PAYLOAD_KG = 1200
 export const VAN_MAX_LENGTH_CM = 300
+/** Thùng không dài quá `VAN_MAX_LENGTH_CM` mà chở quá mức này là xe tải thùng ngắn (theo tải nhẹ / trung / nặng), không phải van. */
+export const VAN_SHORT_MAX_PAYLOAD_KG = 2000
 /** Tải nhỏ mà thùng dài hơn mức này là xe tải nhẹ thùng dài (mũi van kéo thùng 5 m thì không còn giống xe nào), không phải van. */
 export const VAN_PAYLOAD_MAX_LENGTH_CM = 420
 export const LIGHT_MAX_PAYLOAD_KG = 5500
@@ -41,7 +44,8 @@ export function vehicleClassOf(vehicle: VehicleClassInput): VehicleClass {
     return length <= LIGHT_MAX_LENGTH_CM ? 'light' : length <= MEDIUM_MAX_LENGTH_CM ? 'medium' : 'heavy'
   }
   if (payload > MEDIUM_MAX_PAYLOAD_KG) return 'heavy'
-  if (length <= VAN_MAX_LENGTH_CM || (payload <= VAN_MAX_PAYLOAD_KG && length <= VAN_PAYLOAD_MAX_LENGTH_CM)) return 'van'
+  if (length <= VAN_MAX_LENGTH_CM && payload <= VAN_SHORT_MAX_PAYLOAD_KG) return 'van'
+  if (length <= VAN_PAYLOAD_MAX_LENGTH_CM && payload <= VAN_MAX_PAYLOAD_KG) return 'van'
   return payload <= LIGHT_MAX_PAYLOAD_KG ? 'light' : 'medium'
 }
 
