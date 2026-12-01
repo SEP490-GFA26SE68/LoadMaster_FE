@@ -3,7 +3,7 @@ import { computeMetrics } from '@/domain/metrics'
 import type { CargoPackage, OptimizationRequest, OptimizationResult, PackagePlacement, VehicleConfig } from '@/domain/models'
 import { stopVolumes, stopZones, zonePlacements } from '@/domain/zones'
 import type { DeliveryStop } from '@/lib/mock-db'
-import { isTruckBodyStyle, parseVehicleBodyStyle, type TruckBodyStyle } from '@/types/vehicle-body-style'
+import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
 
 export const BENCHMARK_COUNTS = [132, 300, 500, 1000] as const
 export type BenchmarkCount = (typeof BENCHMARK_COUNTS)[number]
@@ -33,14 +33,13 @@ export function benchmarkStopCountFromSearch(search: string): BenchmarkStopCount
 }
 
 /**
- * `?debug&packages=N&body=TRUCK_BOX|TRUCK_CANVAS|TRUCK_FLATBED|TRUCK_REEFER`: vẽ xe của fixture với kiểu thân đó, để đo draw call của
- * từng thân. Chỉ đổi hình xe minh hoạ (prop `vehicleBodyStyle`), không vào request hay kết quả.
+ * `?debug&packages=N&body=<kiểu thân>` (bốn kiểu xe tải, bốn kiểu van): vẽ xe của fixture với kiểu thân đó, để đo draw call của từng
+ * thân. Chỉ đổi hình xe minh hoạ (prop `vehicleBodyStyle`), không vào request hay kết quả.
  */
-export function benchmarkBodyStyleFromSearch(search: string): TruckBodyStyle | undefined {
+export function benchmarkBodyStyleFromSearch(search: string): VehicleBodyStyle | undefined {
   const params = new URLSearchParams(search)
   if (!params.has('debug')) return undefined
-  const body = parseVehicleBodyStyle(params.get('body'))
-  return isTruckBodyStyle(body) ? body : undefined
+  return parseVehicleBodyStyle(params.get('body'))
 }
 const SIZES = [[0.86, 0.84, 0.8], [0.7, 0.94, 0.9], [0.92, 0.75, 0.72]] as const
 

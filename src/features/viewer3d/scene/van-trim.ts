@@ -87,7 +87,6 @@ export function addSills(parts: BufferGeometry[], surface: VanSurface, length: n
       const arc = archSweep({ ...shape, sillY: Math.max(sillY, wheelY) }, detail ? 26 : 8)
       const radius = R + ARCH_LIP / 2 - 0.004
       const path = [[axle - radius, sillY], ...arc.map((a): P2 => [axle + radius * Math.cos(a), wheelY + radius * Math.sin(a)]), [axle + radius, sillY]] as P2[]
-      // Cung đi từ mũi qua đỉnh về đuôi nên mặt của dải ngược với dải đi thẳng
       add(ribbonOf(path, ARCH_LIP, detail ? 0.08 : 0.3, on(0.007), flip), m.chassis)
     })
   }

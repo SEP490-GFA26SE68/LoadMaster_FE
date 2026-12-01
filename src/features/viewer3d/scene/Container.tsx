@@ -55,13 +55,13 @@ export function Container({
   const { innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles } = vehicle
   const { van, body, tailgate } = useMemo(() => truckLayout({ innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles }, bodyStyle),
     [innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles, bodyStyle])
-  const frameColor = van ? materials.cab : body === 'TRUCK_REEFER' ? materials.insulated : materials.skirt
+  const frameColor = van ? materials.vanPaint : body === 'TRUCK_REEFER' ? materials.insulated : materials.skirt
   const still = reducedMotion || !detail
 
   return (
     <group>
       {van ? <VanBody box={{ length: L, width: W, height: H }} shape={van} materials={materials} detail={detail} reducedMotion={reducedMotion}
-        door={door} doorsClosed={doorsClosed} edgeOpacity={edgeOpacity} />
+        door={door} doorsClosed={doorsClosed} edgeOpacity={edgeOpacity} preview={doorOpening} />
         : <TruckBody box={{ length: L, width: W, height: H }} body={body ?? 'TRUCK_BOX'} materials={materials} detail={detail} edgeOpacity={edgeOpacity} />}
       {/* Vách sau quanh ô cửa: hộp đặc nhìn được từ cả hai phía, vì góc nhìn mặc định nhìn vào mặt này từ bên ngoài */}
       {door.jamb > MIN_FRAME ? [door.jamb / 2, W - door.jamb / 2].map((z) => (

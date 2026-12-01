@@ -4,9 +4,11 @@ import { SPEC_TRUCK_6M } from '@/domain/fixtures/spec-samples'
 import { sceneMaterials } from '@/features/viewer3d/scene/materials'
 import { truckLayout, vehicleFrameKey } from '@/features/viewer3d/scene/truck-layout'
 import { toScene } from '@/features/viewer3d/scene/units'
-import { vanExterior, vanShell } from '@/features/viewer3d/scene/van-body'
+import { vanShell } from '@/features/viewer3d/scene/van-body'
 import { vanDetails, vanSimpleDetails } from '@/features/viewer3d/scene/van-details'
+import { vanFrame, vanGhost } from '@/features/viewer3d/scene/van-ghost'
 import { liftgateTip, vanShapeOf, vanStyleOf, type VanShapeInput } from '@/features/viewer3d/scene/van-shape'
+import { vanSurface } from '@/features/viewer3d/scene/van-surface'
 import { doorOpening, vehicleSpecMarks } from '@/features/viewer3d/scene/vehicle-spec-marks'
 import { VAN_BODY_STYLES, type VanBodyStyle } from '@/types/vehicle-body-style'
 
@@ -177,28 +179,19 @@ describe('van body geometry keeps the cargo visible', () => {
     for (let i = 0; i < shell.normals.length; i += 3) expect(shell.normals[i]).not.toBe(-1)
   })
 
-  test.each(VAN_BODY_STYLES)('no exterior piece or detail vertex of %s enters the cargo box', (style) => {
+  test.each(VAN_BODY_STYLES)('no body or detail vertex of %s enters the cargo box', (style) => {
     const vehicle = van(253, 176, 134, 1000)
     const layout = truckLayout(vehicle, style), shape = layout.van!
     const inside = (x: number, y: number, z: number) =>
       x > 1e-3 && x < box.length - 1e-3 && y > 1e-3 && y < box.height - 1e-3 && z > 1e-3 && z < box.width - 1e-3
-    for (const piece of vanExterior(box, shape)) {
-      if (piece.kind === 'rod') {
-        // Thanh tròn dọc x: tiết diện không chạm vào khoảng (0, H) × (0, W) của lòng thùng
-        const apart = piece.y - piece.radius >= box.height - 1e-9 || piece.z + piece.radius <= 1e-9 || piece.z - piece.radius >= box.width - 1e-9
-        expect(apart).toBe(true)
-        continue
-      }
-      const { min, max } = piece
-      const apart = max[0] <= 1e-9 || min[0] >= box.length - 1e-9 || max[1] <= 1e-9 || min[1] >= box.height - 1e-9
-        || max[2] <= 1e-9 || min[2] >= box.width - 1e-9
-      expect(apart).toBe(true)
-    }
-    const materials = sceneMaterials()
-    for (const geometry of [vanDetails(box.length, box.width, box.height, layout, materials), vanSimpleDetails(box.length, box.width, layout, materials)]) {
+    const materials = sceneMaterials(), surface = vanSurface(shape, box.width, box.height)
+    const bodies = [true, false].flatMap((detail) => [vanGhost(surface, box.length, detail), vanFrame(surface, box.length, materials, detail)])
+    for (const geometry of [...bodies, vanDetails(box.length, box.width, box.height, layout, materials), vanSimpleDetails(box.length, box.width, layout, materials)]) {
       const position = geometry.getAttribute('position')
-      for (let i = 0; i < position.count; i++) expect(inside(position.getX(i), position.getY(i), position.getZ(i))).toBe(false)
-      expect(geometry.getAttribute('color').count).toBe(position.count)
+      let entered = 0
+      for (let i = 0; i < position.count; i++) if (inside(position.getX(i), position.getY(i), position.getZ(i))) entered++
+      expect(entered).toBe(0)
+      if (!bodies.includes(geometry)) expect(geometry.getAttribute('color').count).toBe(position.count)
       geometry.dispose()
     }
   })

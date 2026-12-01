@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { TRIPS_CAPABILITIES } from '@/features/trips/trips-capabilities'
 import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQuery'
 import { useT } from '@/lib/i18n'
-import type { TruckBodyStyle } from '@/types/vehicle-body-style'
+import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 import {
   benchmarkBodyStyleFromSearch, benchmarkCountFromSearch, benchmarkStopCountFromSearch, createBenchmarkInput, type BenchmarkCount,
   type BenchmarkStopCount,
@@ -44,7 +44,7 @@ export function ViewerPage() {
  * giao (FE-5b-07), `body` vẽ xe với kiểu thân xe tải đó.
  */
 function BenchmarkSession({ count, obstacles, stops, body }: {
-  count: BenchmarkCount; obstacles: BenchmarkObstacleCount; stops?: BenchmarkStopCount; body?: TruckBodyStyle
+  count: BenchmarkCount; obstacles: BenchmarkObstacleCount; stops?: BenchmarkStopCount; body?: VehicleBodyStyle
 }) {
   const model = useMemo(() => {
     const input = withBenchmarkObstacles(createBenchmarkInput(count, stops), obstacles)
