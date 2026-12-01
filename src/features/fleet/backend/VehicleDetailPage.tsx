@@ -157,13 +157,9 @@ function VehiclePreviewSection({ vehicleConfig }: { vehicleConfig: ReturnType<ty
   const t = useT()
   const [highlightedObstacleId, setHighlightedObstacleId] =
     useState<string | null>(null)
-  const [toolbarHost, setToolbarHost] =
-    useState<HTMLDivElement | null>(null)
 
   return (
     <section className="flex flex-col gap-3">
-      <div ref={setToolbarHost} className="min-h-12" />
-
       <div
         className="relative h-[520px] overflow-hidden rounded-xl border border-border-dark bg-canvas-1"
         role="region"
@@ -180,7 +176,6 @@ function VehiclePreviewSection({ vehicleConfig }: { vehicleConfig: ReturnType<ty
             <VehiclePreviewViewer
               vehicle={vehicleConfig}
               frameVehicle={vehicleConfig}
-              toolbarHost={toolbarHost}
               highlightedObstacleId={highlightedObstacleId}
               onObstacleSelect={setHighlightedObstacleId}
             />

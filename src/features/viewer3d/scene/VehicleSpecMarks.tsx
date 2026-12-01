@@ -67,7 +67,8 @@ export function VehicleSpecMarks({ vehicle, hidden = NONE, bodyStyle }: {
 function Mark({ position, tone = 'plain', data, below = false, className, children }: {
   position: Vec3; tone?: SceneTagTone; data: string; below?: boolean; className?: string; children: ReactNode
 }) {
-  return <Html position={position} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+  // Dưới thanh góc nhìn (z-10) của khung xem trước
+  return <Html position={position} zIndexRange={[9, 0]} style={{ pointerEvents: 'none' }}>
     <span data-spec-mark={data} className={cn('block w-max -translate-x-1/2', below ? className : '-translate-y-1/2')}>
       <SceneTag tone={tone} mono title={children} className={TAG} />
     </span>

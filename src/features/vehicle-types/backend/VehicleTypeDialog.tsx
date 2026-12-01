@@ -104,9 +104,6 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
   const previewIssues = getVehicleTypePreviewIssues(values)
 
   const [preview, setPreview] = useState(EMPTY_PREVIEW)
-  const [toolbarHost, setToolbarHost] =
-    useState<HTMLDivElement | null>(null)
-
   const [highlightedObstacleId, setHighlightedObstacleId] =
     useState<string | null>(null)
 
@@ -487,11 +484,6 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
               {preview.vehicle && preview.frame ? (
                 <>
                   <div
-                    ref={setToolbarHost}
-                    className="min-h-16"
-                  />
-
-                  <div
                     role="region"
                     aria-label={t('fleet.preview.label')}
                     className="relative h-[520px] lg:h-[min(70vh,720px)] overflow-hidden rounded-xl border border-border-dark bg-canvas-1"
@@ -507,7 +499,6 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
                         <VehiclePreviewViewer
                           vehicle={preview.vehicle}
                           frameVehicle={preview.frame}
-                          toolbarHost={toolbarHost}
                           highlightedObstacleId={highlightedObstacleId}
                           onObstacleSelect={setHighlightedObstacleId}
                           vehicleBodyStyle={parseVehicleBodyStyle(values.bodyStyle)}
