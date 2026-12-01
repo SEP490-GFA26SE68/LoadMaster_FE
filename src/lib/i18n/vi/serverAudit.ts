@@ -49,6 +49,7 @@ export const serverAudit = {
     STAGING_SHORTAGE_RESOLVED: 'Điều phối quyết định kiện kho báo thiếu',
     LOADING_DAMAGE_REPORTED: 'Kho báo kiện hỏng khi xếp',
     PACKAGE_FOUND: 'Kho tìm thấy lại kiện',
+    DELIVERY_PROOF_ADDED: 'Tài xế ghi bằng chứng giao hàng',
   },
   /** Mã `entityName` của máy chủ. */
   entities: {

@@ -7,6 +7,7 @@ import { notFound } from './vi/notFound'
 import { common } from './vi/common'
 import { status } from './vi/status'
 import { manager } from './vi/manager'
+import { deliveryProof } from './vi/deliveryProof'
 import { driver } from './vi/driver'
 import { fleet } from './vi/fleet'
 import { issues } from './vi/issues'
@@ -97,6 +98,7 @@ export const vi = {
   common,
   status,
   manager,
+  deliveryProof,
   driver,
   fleet,
   issues,

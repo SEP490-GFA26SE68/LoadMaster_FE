@@ -1,5 +1,5 @@
 import {
-  Boxes, ClipboardList, Coins, KeyRound, LifeBuoy, Lock, LockOpen, MapPin, Package, PackageCheck, PackageX, Pin, PinOff, QrCode, Route,
+  Boxes, Camera, ClipboardList, Coins, KeyRound, LifeBuoy, Lock, LockOpen, MapPin, Package, PackageCheck, PackageX, Pin, PinOff, QrCode, Route,
   ScrollText, Timer,
   TriangleAlert, UserCog, UserMinus, UserPen, UserPlus, type LucideIcon,
 } from 'lucide-react'
@@ -23,7 +23,7 @@ export const SERVER_AUDIT_ACTIONS = [
   'USER_UNLOCKED', 'USER_STATUS_CHANGED', 'USER_PASSWORD_RESET', 'USER_DELETED', 'DELIVERY_ISSUE_REPORTED', 'MANUAL_CONFIRM_REQUESTED',
   'MANUAL_CONFIRM_APPROVED', 'MANUAL_CONFIRM_REJECTED', 'TRIP_EXCEPTION_REPORTED', 'TRIP_EXCEPTION_ESCALATED', 'DEADLINE_RENEGOTIATED',
   'DELIVERY_ETA_RISK', 'CREDIT_LOW_BALANCE', 'SUPPORT_TICKET_UPDATED', 'TRIP_STOPS_REORDERED',
-  'STAGING_SHORTAGE_REPORTED', 'STAGING_SHORTAGE_RESOLVED', 'LOADING_DAMAGE_REPORTED', 'PACKAGE_FOUND',
+  'STAGING_SHORTAGE_REPORTED', 'STAGING_SHORTAGE_RESOLVED', 'LOADING_DAMAGE_REPORTED', 'PACKAGE_FOUND', 'DELIVERY_PROOF_ADDED',
 ] as const
 export type ServerAuditAction = (typeof SERVER_AUDIT_ACTIONS)[number]
 
@@ -85,6 +85,7 @@ const LOOK: Readonly<Record<ServerAuditAction, { icon: LucideIcon; tone: KpiTone
   STAGING_SHORTAGE_RESOLVED: { icon: PackageX, tone: 'blue' },
   LOADING_DAMAGE_REPORTED: { icon: PackageX, tone: 'amber' },
   PACKAGE_FOUND: { icon: PackageCheck, tone: 'green' },
+  DELIVERY_PROOF_ADDED: { icon: Camera, tone: 'green' },
 }
 
 /** Dòng của bảng nhật ký máy chủ, chữ đã dịch. Đối tượng không có liên kết: máy chủ chỉ trả mã số và mã chuyến, màn chỉ ghi chữ. */

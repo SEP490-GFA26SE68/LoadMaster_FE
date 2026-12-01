@@ -9,6 +9,7 @@ import { notFound } from './en/notFound'
 import { common } from './en/common'
 import { status } from './en/status'
 import { manager } from './en/manager'
+import { deliveryProof } from './en/deliveryProof'
 import { driver } from './en/driver'
 import { fleet } from './en/fleet'
 import { issues } from './en/issues'
@@ -91,6 +92,7 @@ export const en = {
   common,
   status,
   manager,
+  deliveryProof,
   driver,
   fleet,
   issues,

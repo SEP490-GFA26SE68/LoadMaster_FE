@@ -63,6 +63,7 @@ export const privacy = {
     data: 'Khi dùng ứng dụng, công ty nhập dữ liệu vận hành của mình: xe, kiện hàng, khách gửi hàng, yêu cầu giao (nơi nhận, địa chỉ, toạ độ, hạn giao), chuyến, phương án xếp hàng và tiến độ xếp, giao.',
     requirementDraft: 'Khi máy chủ bật trợ lý AI, điều phối viên có thể dán tin nhắn đặt giao của khách — có thể có tên, số điện thoại, địa chỉ người nhận — vào form tạo yêu cầu giao: nội dung đó đi tới máy chủ của LoadMaster rồi tới nhà cung cấp mô hình AI của trợ lý để đọc ra bản nháp; máy chủ không lưu nội dung dán vào, và bản nháp chỉ điền sẵn các ô của form cho điều phối viên xem lại và tự lưu.',
     payroll: 'Quản lý công ty tính và chốt bảng lương trên máy chủ: đơn giá tài xế theo chuyến, lương cứng / tăng ca / KPI của điều phối viên, và số tiền theo tháng.',
+    deliveryProof: 'Ở mỗi điểm giao, tài xế có thể ghi bằng chứng giao hàng bằng ứng dụng điện thoại: ảnh chụp, tên và chữ ký của người nhận. Bằng chứng lưu ở máy chủ của LoadMaster; điều phối viên, quản lý công ty của cùng công ty và tài xế của chuyến xem được.',
     support: 'Yêu cầu hỗ trợ người dùng công ty gửi từ menu tài khoản — tiêu đề, nội dung, ảnh đính kèm và các lần trả lời — do bộ phận hỗ trợ khách hàng của LoadMaster đọc và trả lời; người gửi chỉ thấy yêu cầu của chính mình.',
     recipients: 'Thông tin về nơi nhận hàng và khách của công ty do công ty nhập và chịu trách nhiệm; ứng dụng chỉ dùng nó để chạy các chức năng của chính công ty đó.',
     tenancy: 'Tài khoản của một công ty chỉ đọc được xe, kiện, chuyến, người dùng của công ty mình. Đội LoadMaster đọc được danh sách công ty, tài khoản và nhật ký của mọi công ty (để khoá, mở khoá, đặt lại mật khẩu), cùng gói, credit và yêu cầu hỗ trợ khi xử lý hỗ trợ; đội không mở được xe, kiện, chuyến của công ty nào.',
@@ -75,6 +76,7 @@ export const privacy = {
     gpsDemo: 'Ở bản demo này, vị trí chỉ hiện trong chính trình duyệt này, không gửi tới máy chủ nào.',
     guidance: 'Màn điểm giao của tài xế còn đọc vị trí của điện thoại để chỉ đường tới điểm kế tiếp (trình duyệt hỏi quyền trước). Vị trí đó chỉ dùng ngay trên điện thoại, không được gửi đi.',
     camera: 'Quét mã QR dùng camera của thiết bị ngay trong trình duyệt: ứng dụng chỉ đọc mã trên nhãn, không lưu và không gửi hình ảnh từ camera.',
+    phoneApp: 'Ứng dụng điện thoại chỉ gửi ảnh mà tài xế chụp làm bằng chứng giao hàng. Để tài xế làm tiếp khi mất mạng, ứng dụng giữ trên máy bản chép của chuyến đang chạy và những việc chưa gửi được, kể cả ảnh bằng chứng; bản chép của chuyến bị xoá khi đăng xuất, việc chưa gửi ở lại máy tới khi gửi được hoặc tài xế bỏ.',
   },
   local: {
     title: 'Bản thử trên trang giới thiệu và trợ lý',
@@ -93,6 +95,7 @@ export const privacy = {
     vnpay: 'VNPay — cổng thanh toán, khi máy chủ dùng cổng thật.',
     aiModel: 'Nhà cung cấp mô hình AI của trợ lý {name} — soạn câu trả lời và đọc mô tả hàng của bản thử, khi máy chủ bật trợ lý AI.',
     goong: 'Goong — ảnh nền bản đồ, tìm địa chỉ và tính tuyến.',
+    push: 'Expo và dịch vụ thông báo của Google hoặc Apple — chuyển thông báo đẩy của ứng dụng điện thoại (mã của máy và câu thông báo ngắn), chỉ khi máy chủ bật thông báo đẩy và bạn bật ở Cài đặt của ứng dụng.',
     google: 'Google Fonts — phông chữ của giao diện.',
     demo: 'Bản demo này không có máy chủ, nên không gửi gì tới dịch vụ gửi email hay cổng thanh toán.',
     maps: 'Bản đồ chỉ có trong ứng dụng, không có trên trang công khai. Khi bản cài đặt có khoá bản đồ, trình duyệt tải ảnh nền bản đồ từ Goong — nhà cung cấp bản đồ; không có khoá thì không tải gì. Ô tìm địa chỉ không gọi Goong từ trình duyệt: khi nối máy chủ, máy chủ của LoadMaster gửi chữ bạn gõ tới Goong để tìm địa chỉ, và gửi toạ độ các điểm giao tới Goong để tính tuyến.',
