@@ -6,3 +6,7 @@ export const FORM_ALERT = 'rounded-md border border-badge-danger-border bg-badge
 
 /** Câu mô tả cạnh tiêu đề thẻ form (V2.3: thẻ có đầu `CardHeader`, hai thẻ độc lập, không đánh số). Nhận 16px từ vỏ màn khi con trỏ là ngón tay. */
 export const SECTION_TEXT = 'text-ink-3 pointer-coarse:text-body-lg'
+
+/** Liên kết chữ trong thẻ của Hồ sơ ("Quên mật khẩu?", "Mở Thông tin công ty"). */
+export const PROFILE_LINK =
+  'inline-flex min-h-11 items-center self-start rounded-sm text-primary hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary pointer-coarse:min-h-14 pointer-coarse:text-body-lg'

@@ -208,3 +208,24 @@ test('an account without a phone number on the server shows only the email', asy
   const identity = await screen.findByRole('complementary', { name: 'Tài khoản' })
   expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn', 'Loại tài khoản', 'Chính thức'])
 })
+
+test('the company card shows what the server says about the company of the account, with no extra request', async () => {
+  const fetchMock = backendWith(['Trần Văn Kho'], null, {
+    companyName: 'Vận tải Long Bình', companyCode: 'LB', companyTaxCode: '0312345678', companyBillingEmail: 'ketoan@longbinh.vn', companyStatus: 'ACTIVE',
+  })
+  renderProfile()
+  const company = await screen.findByRole('region', { name: 'Công ty' })
+  expect(factsOf(company)).toStrictEqual([
+    'Tên công ty', 'Vận tải Long Bình', 'Mã công ty', 'LB', 'Mã số thuế', '0312345678',
+    'Email thanh toán', 'ketoan@longbinh.vn', 'Trạng thái', 'Đang hoạt động',
+  ])
+  expect(within(company).queryByRole('link')).toBeNull()
+  expect(fetchMock.mock.calls.every(([url]) => String(url).endsWith('/api/users/me'))).toBe(true)
+})
+
+test('an account whose company the server does not name has no company card', async () => {
+  backendWith(['Trần Văn Kho'], null)
+  renderProfile()
+  await screen.findByRole('region', { name: 'Tuỳ chọn' })
+  expect(screen.queryByRole('region', { name: 'Công ty' })).toBeNull()
+})

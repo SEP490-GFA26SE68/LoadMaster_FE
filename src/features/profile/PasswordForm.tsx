@@ -10,7 +10,7 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { MIN_PASSWORD_LENGTH } from '@/lib/mock-db'
 import { isIncorrectPassword } from './profile-api'
 import { passwordSchema, PROFILE_ERRORS, translateProfileError, type PasswordValues } from './profile-form.schema'
-import { FORM_ALERT, SECTION_TEXT, TOUCH_CONTROL } from './profile-styles'
+import { FORM_ALERT, PROFILE_LINK, SECTION_TEXT, TOUCH_CONTROL } from './profile-styles'
 import { useChangePasswordMutation } from './useProfileMutations'
 
 const EMPTY: PasswordValues = { currentPassword: '', nextPassword: '', confirmPassword: '' }
@@ -85,7 +85,7 @@ export function PasswordForm({ className, forgotPath }: { className?: string; fo
               {forgotPath ? (
                 <Link
                   to={forgotPath}
-                  className="inline-flex min-h-11 items-center rounded-sm text-primary hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary pointer-coarse:min-h-14 pointer-coarse:text-body-lg"
+                  className={PROFILE_LINK}
                 >
                   {t('profile.password.forgot')}
                 </Link>

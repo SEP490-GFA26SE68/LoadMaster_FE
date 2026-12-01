@@ -5,8 +5,11 @@ import { useAuth, useCurrentUser } from '@/features/auth/AuthProvider'
 import { passwordResetPath } from '@/features/auth/landing'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { PasswordForm } from './PasswordForm'
+import { ProfileCompanyCard } from './ProfileCompanyCard'
 import { ProfileDetailsForm } from './ProfileDetailsForm'
 import { ProfileIdentity } from './ProfileIdentity'
+import { ProfilePermissionsCard } from './ProfilePermissionsCard'
+import { ProfilePreferencesCard } from './ProfilePreferencesCard'
 
 /**
  * Hồ sơ cá nhân `/ho-so` (LM-096, D-42) — mọi người đã đăng nhập, ở cả hai nguồn: sửa họ tên, số điện thoại và đổi mật khẩu của chính
@@ -27,11 +30,16 @@ export function ProfilePage() {
       <PageHero title={t('profile.title')} description={t('pageHero.profile')} />
 
       <main className="min-h-0 flex-1 overflow-y-auto px-shell py-6 max-sm:px-4">
-        <div className="grid grid-cols-1 items-start gap-4 pointer-coarse:text-body-lg lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-5">
+        <div className="grid grid-cols-1 items-start gap-4 pointer-coarse:text-body-lg lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-5 2xl:grid-cols-[300px_minmax(0,1fr)_360px]">
           <ProfileIdentity user={user} serverManaged={serverManaged} />
-          <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-5">
             <ProfileDetailsForm key={user.id} user={user} />
             <PasswordForm key={`${user.id}-mat-khau`} {...(serverManaged ? { forgotPath: passwordResetPath(user.email) } : {})} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-2 lg:gap-5 2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
+            <ProfileCompanyCard user={user} />
+            <ProfilePreferencesCard />
+            <ProfilePermissionsCard role={user.role} />
           </div>
         </div>
       </main>

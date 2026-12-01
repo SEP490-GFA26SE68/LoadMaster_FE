@@ -33,6 +33,9 @@ export const profile = {
     changed: 'Password changed',
     forgot: 'Forgot your password?',
   },
+  company: { title: 'Company', status: 'Status', open: 'Open company information' },
+  preferences: { title: 'Preferences', language: 'Language', languageHint: 'Changes at once, without reloading.' },
+  permissions: { title: 'What you can do', count: { one: '{count} permission from your role', other: '{count} permissions from your role' } },
   errors: {
     fullNameRequired: 'Enter your full name',
     fullNameTooLong: 'Full name can be at most 80 characters',

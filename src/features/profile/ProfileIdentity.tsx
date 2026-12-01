@@ -1,5 +1,6 @@
 import { AtSign, BadgeCheck, Building2, Lock, Mail, Phone, type LucideIcon } from 'lucide-react'
 import { RoleBadge } from '@/components/RoleBadge'
+import { UserStatusBadge } from '@/features/admin/user-look'
 import { useT } from '@/lib/i18n'
 import { phoneText } from '@/lib/phone'
 import { initialsOf, type User } from '@/types/user'
@@ -45,9 +46,10 @@ export function ProfileIdentity({ user, serverManaged = false }: { user: User; s
           {user.fullName}
         </h2>
 
-        <span className="pointer-coarse:[&>span]:min-h-7 pointer-coarse:[&>span]:text-body-lg">
+        <div className="flex flex-wrap items-center gap-2 pointer-coarse:[&>span]:min-h-7 pointer-coarse:[&>span]:text-body-lg">
           <RoleBadge role={user.role} />
-        </span>
+          <UserStatusBadge status={user.status} />
+        </div>
       </div>
 
       <dl className="m-0 flex flex-col gap-3 border-t border-line-soft pt-4">
