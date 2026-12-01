@@ -30,7 +30,7 @@ export const COMPANY_ROLES = [
 ] as const satisfies readonly Role[]
 
 /** Các vai trò được phép đăng nhập ở app di động. */
-export const MOBILE_ROLES = ['driver', 'warehouse', 'companyManager'] as const satisfies readonly Role[]
+export const MOBILE_ROLES = ['driver', 'warehouse', 'companyManager', 'dispatcher'] as const satisfies readonly Role[]
 
 export type MobileRole = (typeof MOBILE_ROLES)[number]
 
