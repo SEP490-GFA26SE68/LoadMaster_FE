@@ -60,6 +60,7 @@ export const privacy = {
     data: 'While using the app, a company enters its own operational data: vehicles, packages, shippers, delivery requirements (destination, address, coordinates, deadline), trips, load plans and loading and delivery progress.',
     requirementDraft: 'When the server has the AI assistant turned on, a dispatcher can paste a customer’s delivery order message — which may include the recipient’s name, phone number and address — into the new delivery requirement form: it goes to the LoadMaster server, then to the assistant’s AI model provider to read a draft; the server does not keep the pasted text, and the draft only fills in the form for the dispatcher to review and save.',
     payroll: 'Company managers calculate and lock payroll on the server: driver trip rates, each dispatcher’s fixed salary, overtime and monthly KPI, and the amounts per month.',
+    deliveryProof: 'At each stop the driver can capture a proof of delivery with the phone app: photos, and the recipient’s name and signature. It is stored on the LoadMaster server; the same company’s dispatchers and company managers, and the trip’s driver, can see it.',
     support: 'Support requests that company users send from the account menu — subject, message, attached images and every reply — are read and answered by LoadMaster’s customer support; senders only see their own requests.',
     recipients: 'Information about destinations and the company’s customers is entered by the company, which is responsible for it; the app uses it only to run that company’s own features.',
     tenancy: 'A company account can only read its own company’s vehicles, packages, trips and users. The LoadMaster team can read the list of companies, every company’s accounts and audit log (to lock, unlock and reset passwords), and plans, credit and support requests while handling support; the team cannot open any company’s vehicles, packages or trips.',
@@ -72,6 +73,7 @@ export const privacy = {
     gpsDemo: 'In this demo the position is shown only in this browser and is not sent to any server.',
     guidance: 'The driver’s stop screen also reads the phone’s location to give directions to the next stop (the browser asks for permission first). That location is used only on the phone and is not sent anywhere.',
     camera: 'Scanning a QR code uses the device camera right in the browser: the app only reads the code on the label, and neither stores nor sends camera images.',
+    phoneApp: 'The phone app sends only the photos a driver takes as proof of delivery. So that drivers can keep working without a connection, the app keeps on the phone a copy of the running trip and the actions not sent yet, including proof photos; the copy of the trip is deleted at sign-out, and unsent actions stay on the phone until they are sent or the driver discards them.',
   },
   local: {
     title: 'The try-out on the About page and the assistant',
@@ -88,6 +90,7 @@ export const privacy = {
     vnpay: 'VNPay — the payment gateway, when the server uses a real gateway.',
     aiModel: 'The AI model provider of the {name} assistant — writes the answers and reads the cargo description of the try-out, when the server has the AI assistant turned on.',
     goong: 'Goong — map tiles, address search and route planning.',
+    push: 'Expo and Google’s or Apple’s notification service — deliver the phone app’s push notifications (a device token and a short notification text), only when the server has push notifications on and you turn them on in the app’s Settings.',
     google: 'Google Fonts — the interface fonts.',
     demo: 'This demo has no server, so nothing is sent to an email delivery service or a payment gateway.',
     maps: 'Maps appear only inside the app, not on the public pages. When the installation has a map key, the browser loads map tiles from Goong, the map provider; without a key nothing is loaded. The address search box never calls Goong from the browser: when connected to a server, the LoadMaster server sends what you type to Goong to find the address, and sends the delivery stops’ coordinates to Goong to plan the route.',

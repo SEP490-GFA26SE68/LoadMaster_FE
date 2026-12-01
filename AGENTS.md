@@ -79,7 +79,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   mười hai mục, **Điều khoản sử dụng** `/dieu-khoan-su-dung` (`marketing/terms/`, nhánh `terms`): mười một mục. Mỗi câu nói đúng điều mã hôm
   nay làm và chọn theo nguồn đang chạy (máy chủ hay bản demo: `usesBackend(…)`, `REGISTRATION_CAPABILITIES`, `backendConfig.authSource`) —
   người đọc yêu cầu liên hệ theo `CONTACT_READER_ROLES` (`contacts/contact-readers.ts`: máy chủ cho thêm quản lý nền tảng), máy chủ trả lời
-  qua email (Brevo), email của máy chủ khi đăng ký, VNPay khi thanh toán thật, Goong khi tìm địa chỉ và tính tuyến, nhà cung cấp mô hình AI của trợ lý — không nêu tên, chủ dự án chốt 28/11 — khi trợ lý AI nối máy chủ (nhóm `assistant`: câu hỏi cho Lumo và mô tả hàng của bản thử; câu hỏi đó có thể được đội hỗ trợ xem lại ở màn Lumo học, email và số điện thoại đã che — một câu riêng của mục "Bản thử trên trang giới thiệu và trợ lý"); dấu tích đồng ý chỉ để
+  qua email (Brevo), email của máy chủ khi đăng ký, VNPay khi thanh toán thật, Goong khi tìm địa chỉ và tính tuyến, nhà cung cấp mô hình AI của trợ lý — không nêu tên, chủ dự án chốt 28/11 — khi trợ lý AI nối máy chủ (nhóm `assistant`: câu hỏi cho Lumo và mô tả hàng của bản thử; câu hỏi đó có thể được đội hỗ trợ xem lại ở màn Lumo học, email và số điện thoại đã che — một câu riêng của mục "Bản thử trên trang giới thiệu và trợ lý"), Expo cùng dịch vụ thông báo của Google / Apple khi máy chủ bật thông báo đẩy của app điện thoại, bằng chứng giao hàng và bản chép offline của app điện thoại (nhóm `driver`); dấu tích đồng ý chỉ để
   form cho gửi, không gửi đi. Mọi số là tham số từ hằng của code (credit, kỳ gói, ngưỡng sắp hết credit từ `BILLING_CONSTANTS`; hạn ký thoả
   thuận dùng thử, ngày xoá và ngày cập nhật ở `legal/legal-facts.ts`). Hạn lưu trữ chỉ nói thứ code có (dùng thử: khoá sau 72 giờ, xoá 30 ngày
   sau khi hết hạn); dữ liệu khác trên máy chủ ghi "chưa ấn định". Không pháp nhân, địa chỉ, mã số thuế, email hay cam kết tuân thủ nào chưa
@@ -1699,7 +1699,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
 - **Người dùng, công ty, hồ sơ** (`users`, `companies`): màn Người dùng đọc ghi `/api/users*`, bỏ kho và lần hoạt động (backend không có);
   Nhật ký đọc `GET /api/audit-logs` theo trang của máy chủ (`ServerAuditLogPage`; bộ lọc `tu`, `den`, `nguoi-lam`, `hanh-dong`, `cong-ty`, `q`;
   không tóm tắt, không sắp xếp, không liên kết đối tượng — cột Đối tượng ghi mã chuyến `entityCode` khi máy chủ trả, không thì mã số; mã hành động
-  dịch ở nhánh `serverAudit` (`SERVER_AUDIT_ACTIONS`, gồm `STOP_ARRIVED` và bảy mã `USER_*` của tài khoản), mã lạ hiện nguyên mã); `/ho-so` chỉ đọc, đổi mật khẩu bằng mã qua email ở
+  dịch ở nhánh `serverAudit` (`SERVER_AUDIT_ACTIONS`, gồm `STOP_ARRIVED`, `DELIVERY_PROOF_ADDED` và bảy mã `USER_*` của tài khoản), mã lạ hiện nguyên mã); `/ho-so` chỉ đọc, đổi mật khẩu bằng mã qua email ở
   `/quen-mat-khau`; `userFromBackend` không chép kho của tài khoản mẫu. Màn Công ty đọc `/api/companies`, `/api/contracts` (cột gói), `/api/users`
   (số người dùng); tạo công ty rồi tạo quản trị đầu tiên bằng `POST /api/users` (hai lượt gọi); tạm dừng / mở lại bằng `PATCH …/status`; bỏ
   địa chỉ, điện thoại, kho xuất phát. **Thông tin công ty `/cong-ty`** (`companyProfile.manage`): kho mẫu `getCompanyProfile` (công ty của
@@ -1786,7 +1786,10 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   `POST /api/driver/trips/{id}/exceptions` theo mã số chuyến (tiêu đề ghi mã chuyến; 400 là chuyến không còn đang vận chuyển). Điều phối viên
   duyệt / từ chối xác nhận tay ở thẻ `ManualConfirmCard server` của Chi tiết chuyến máy chủ và của Giám sát (`manual-confirm-backend-api.ts`:
   `GET /api/trips/{id}/manual-confirmations`, `POST …/{cid}/approve`, `POST …/{cid}/reject` — `{id}` là mã số hoặc mã chuyến; quản lý công ty chỉ
-  xem). App không có nhận hàng dọc đường (chủ sản phẩm đã bỏ tính năng): `current-stop` của chuyến cũ còn mang `stopType: PICKUP` và
+  xem). **Bằng chứng giao hàng** (ảnh, tên và chữ ký người nhận) chỉ ghi ở app điện thoại; web chỉ xem: thẻ `DeliveryProofCard` của Chi tiết chuyến
+  máy chủ (`delivery-proof-api.ts`: `GET /api/trips/{id}/proofs`, ảnh `…/proofs/files/{fileId}` tải bằng token khi bấm "Xem"; chuyến Đang vận
+  chuyển, Đã giao, Đã huỷ). Bằng chứng là tuỳ chọn, không chặn hoàn tất điểm; chưa có, hay máy chủ cũ (404), thì không có thẻ. App không có nhận
+  hàng dọc đường (chủ sản phẩm đã bỏ tính năng): `current-stop` của chuyến cũ còn mang `stopType: PICKUP` và
   `pickupPackages` thì app không đọc hai trường đó — điểm như vậy là một điểm không có kiện phải dỡ, tài xế bấm "Đã đến" rồi hoàn tất như
   điểm giao (`driver-dto.ts`). `DRIVER_CAPABILITIES`
   (`useDriverCapabilities`) ẩn xuất phát ở màn điểm giao, chuông (trừ khi `notifications` nối), vị trí xe mô phỏng; `qrVerify`, `manualConfirm`, `deliveryIssues` và `tripExceptions` bật ở cả hai nguồn.

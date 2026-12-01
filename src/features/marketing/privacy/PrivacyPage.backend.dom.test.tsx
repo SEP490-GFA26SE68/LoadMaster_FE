@@ -84,6 +84,16 @@ test('with the AI assistant on the server, the policy says support staff may rev
   expect(english).not.toMatch(/Anthropic/i)
 })
 
+test('with drivers on the server, the policy covers proof of delivery, offline copies on the phone and push notifications', () => {
+  renderPrivacy()
+  const company = screen.getByRole('region', { name: 'Dữ liệu vận hành của công ty' })
+  expect(company).toHaveTextContent('tài xế có thể ghi bằng chứng giao hàng bằng ứng dụng điện thoại: ảnh chụp, tên và chữ ký của người nhận')
+  const device = screen.getByRole('region', { name: 'Vị trí và camera của thiết bị' })
+  expect(device).toHaveTextContent('bản chép của chuyến bị xoá khi đăng xuất')
+  const recipients = screen.getByRole('region', { name: 'Bên thứ ba nhận dữ liệu' })
+  expect(recipients).toHaveTextContent('Expo và dịch vụ thông báo của Google hoặc Apple')
+})
+
 test('with drivers on the server, the policy says the phone app turns GPS on at departure and keeps sending in the background', () => {
   renderPrivacy()
   const device = screen.getByRole('region', { name: 'Vị trí và camera của thiết bị' })
