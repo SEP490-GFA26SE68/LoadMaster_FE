@@ -77,3 +77,18 @@ test('a trial account of a company whose plan has expired keeps both flags from 
   }
   expect(userFromBackend(profile, 'dispatcher', standIn)).toMatchObject({ userType: 'TRIAL', subscriptionExpired: true })
 })
+
+test('a user name other than the email is kept, and the company comes from the backend only — never from the sample account', () => {
+  const standIn: User = {
+    id: 'US-0001', fullName: 'Trần Thị Hoa', email: 'dieuphoi@loadmaster.vn', phone: '', role: 'dispatcher', status: 'active',
+    lastActiveAt: null, companyId: 'LOG-001', companyName: 'Công ty của tài khoản mẫu', companyCode: 'LOG-001', companyTaxCode: '0300000000',
+  }
+  const profile: BackendUserProfile = {
+    id: 6, keycloakId: 'kc-6', username: 'an.nguyen', email: 'an@fastmove.vn', fullName: 'Nguyễn Hoài An', phoneNumber: null, companyId: 2,
+    companyName: 'FastMove', companyTaxCode: null, userRoleType: 'DISPATCHER', status: 'ACTIVE',
+  }
+  const user = userFromBackend(profile, 'dispatcher', standIn)
+  expect(user).toMatchObject({ username: 'an.nguyen', companyName: 'FastMove' })
+  expect(user).not.toHaveProperty('companyCode')
+  expect(user).not.toHaveProperty('companyTaxCode')
+})

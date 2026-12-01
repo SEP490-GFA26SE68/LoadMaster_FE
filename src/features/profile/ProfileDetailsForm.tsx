@@ -1,36 +1,41 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId } from 'react'
+import { useId, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { dataErrorMessage, useT } from '@/lib/i18n'
+import { phoneText } from '@/lib/phone'
 import { cn } from '@/lib/utils'
 import type { User } from '@/types/user'
-import { profileSchema, translateProfileError, type ProfileInput, type ProfileValues } from './profile-form.schema'
+import { profileSchemaFor, translateProfileError, type ProfileInput, type ProfileValues } from './profile-form.schema'
 import { FORM_ALERT, SECTION_TEXT, TOUCH_CONTROL } from './profile-styles'
 import { useSaveProfileMutation } from './useProfileMutations'
 
 /**
  * Thông tin cá nhân (LM-096): họ tên và số điện thoại sửa được. Email, vai trò, kho trực thuộc chỉ đọc và nằm ở cột nhận diện
- * (`ProfileIdentity`), không lặp lại ở đây. Lưu xong thì form lấy giá trị kho vừa lưu (số điện thoại dạng "0901 234 567") làm
- * mốc, nút Lưu tắt tới lần sửa sau.
+ * (`ProfileIdentity`), không lặp lại ở đây. Lưu xong thì form lấy giá trị vừa lưu (số điện thoại dạng "0901 234 567") làm mốc, nút Lưu
+ * tắt tới lần sửa sau. Hồ sơ được đọc lại (mở màn ở chế độ máy chủ) thì ô chưa sửa theo bản mới, ô đang sửa giữ chữ đang nhập.
  */
 export function ProfileDetailsForm({ user }: { user: User }) {
   const t = useT()
   const titleId = useId()
   const save = useSaveProfileMutation()
+  const currentPhone = phoneText(user.phone)
+  const schema = useMemo(() => profileSchemaFor(currentPhone), [currentPhone])
   const form = useForm<ProfileInput, unknown, ProfileValues>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: { fullName: user.fullName, phone: user.phone },
+    resolver: zodResolver(schema),
+    values: { fullName: user.fullName, phone: currentPhone },
+    resetOptions: { keepDirtyValues: true },
   })
   const { errors, isDirty, isSubmitting } = form.formState
 
   async function handleValid(values: ProfileValues) {
     try {
-      const saved = await save.mutateAsync(values)
-      form.reset({ fullName: saved.fullName, phone: saved.phone })
+      const saved = await save.mutateAsync({ ...values, phoneChanged: values.phone !== currentPhone })
+      // Ghi đè `resetOptions`: vừa lưu xong thì ô đã sửa cũng lấy giá trị đã lưu
+      form.reset({ fullName: saved.fullName, phone: saved.phone }, { keepDirtyValues: false })
       toast.success(t('profile.details.saved'))
     } catch {
       // Câu lỗi hiện dưới form từ `save.error`; dữ liệu đang nhập giữ nguyên

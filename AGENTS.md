@@ -119,7 +119,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
 - **Đăng nhập ở màn của app** — kho mẫu lẫn Keycloak: một form email + mật khẩu (mục 9 "Nối backend"). Ngoại lệ duy nhất: client của realm
   chưa bật Direct Access Grants (`login-not-enabled`) thì app chuyển sang trang đăng nhập của Keycloak (authorization code + PKCE S256, quay về
   `/dang-nhap`, `keycloak-session.ts`). Đăng nhập bằng máy chủ có thêm `/quen-mat-khau` (`PasswordResetPage`, ngoài `RequireAuth`, không đòi quyền): email → mã 6 chữ số
-  gửi qua email → mật khẩu mới; mở từ "Quên mật khẩu?" của màn đăng nhập, từ lỗi mật khẩu tạm và từ thẻ Mật khẩu của Hồ sơ (`?email=` điền
+  gửi qua email → mật khẩu mới; mở từ "Quên mật khẩu?" của màn đăng nhập, từ lỗi mật khẩu tạm và từ thẻ Đổi mật khẩu của Hồ sơ (`?email=` điền
   sẵn). Kho mẫu không gửi được mã nên chế độ kho mẫu không có liên kết đó, và mở `/quen-mat-khau` là về `/dang-nhap`.
 - **Đầu trang công khai** (`PublicHeader`, dải trời dính trên cùng): mục của trang thành hàng từ 1.024 px với chuột, từ 1.366 px trên máy cảm
   ứng (điều khiển 56 px: ở 1.024–1.365 px hàng mục đè lên nút ngôn ngữ khi có nút đăng ký) — nơi bốn mục vừa cả hai ngôn ngữ —, hẹp hơn thì gom
@@ -1049,7 +1049,15 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
 - **Ô mật khẩu** dùng `components/ui/PasswordInput`: nút mắt `type="button"` có `aria-pressed`, tên "Hiện mật khẩu" / "Ẩn mật khẩu"
   (`auth.passwordToggle`); khi đang hiện thì tắt soát chính tả / tự sửa chữ, và tự ẩn lại lúc form gửi đi. Tên truy cập của ô vẫn là chữ nhãn.
 - **Nhãn, gợi ý và lỗi của ô nhập** (`field-styles.tsx`) lên 16 px trên máy có con trỏ cảm ứng; máy bàn giữ 13 / 12,5 px.
-- **Hồ sơ**: thẻ nhận diện bên trái, hai thẻ form riêng bên phải, nằm dưới dải trời. **Màn lỗi** 404 / 403 / lỗi tải dùng
+- **Hồ sơ** `/ho-so` (`features/profile`): từ 1.536 px ba cột, 1.024–1.535 px hai cột (nhóm thẻ bên phải xuống dưới thẻ nhận diện), hẹp hơn một
+  cột; nằm dưới dải trời. Cột trái thẻ nhận diện (`ProfileIdentity`: ảnh chữ cái, vai trò, trạng thái, email; máy chủ thêm điện thoại, tên đăng nhập, loại tài khoản, kho mẫu thêm kho trực thuộc); cột giữa *Thông
+  tin cá nhân* ("Lưu" là nút chính duy nhất) → *Công việc của bạn* → *Đổi mật khẩu*; cột phải *Công ty* (vai trò công ty) → *Tuỳ chọn* (ngôn ngữ) →
+  *Quyền của bạn* (đọc `permissionsOf`; quá tám quyền thì hiện các khu vực đầu kèm nút mở hết).
+  **Công việc của bạn** (`ProfileWorkCard`, dòng ở `profile/work/`): mỗi vai trò vài dòng, mỗi dòng một truy
+  vấn sẵn có của màn đích và là liên kết tới màn đó (phiếu lương tài xế không có màn web nên chỉ là chữ; "Yêu cầu hỗ trợ" mở hộp thoại); dòng tải
+  lỗi ghi "—" kèm lý do, dòng khác không bị ảnh hưởng; nguồn không có dữ liệu thì không có dòng (`PROFILE_WORK_SOURCES`), không còn dòng nào thì
+  không có thẻ. Chuyến của máy chủ chỉ đọc `totalElements` (`size=1`). Không đọc giám sát ở đây: mỗi lần đọc gọi dịch vụ chỉ đường.
+- **Màn lỗi** 404 / 403 / lỗi tải dùng
   `ErrorScreen`: card trắng bo 18 giữa trang, Lumo, chip mã, "Về màn chính" là nút chính; ngoài khung ứng dụng có dải trời mang logo.
 
 ### Thanh tiêu đề màn
@@ -1699,8 +1707,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
 - **Người dùng, công ty, hồ sơ** (`users`, `companies`): màn Người dùng đọc ghi `/api/users*`, bỏ kho và lần hoạt động (backend không có);
   Nhật ký đọc `GET /api/audit-logs` theo trang của máy chủ (`ServerAuditLogPage`; bộ lọc `tu`, `den`, `nguoi-lam`, `hanh-dong`, `cong-ty`, `q`;
   không tóm tắt, không sắp xếp, không liên kết đối tượng — cột Đối tượng ghi mã chuyến `entityCode` khi máy chủ trả, không thì mã số; mã hành động
-  dịch ở nhánh `serverAudit` (`SERVER_AUDIT_ACTIONS`, gồm `STOP_ARRIVED`, `DELIVERY_PROOF_ADDED` và bảy mã `USER_*` của tài khoản), mã lạ hiện nguyên mã); `/ho-so` chỉ đọc, đổi mật khẩu bằng mã qua email ở
-  `/quen-mat-khau`; `userFromBackend` không chép kho của tài khoản mẫu. Màn Công ty đọc `/api/companies`, `/api/contracts` (cột gói), `/api/users`
+  dịch ở nhánh `serverAudit` (`SERVER_AUDIT_ACTIONS`, gồm `STOP_ARRIVED`, `DELIVERY_PROOF_ADDED` và bảy mã `USER_*` của tài khoản), mã lạ hiện nguyên mã); `/ho-so` tự sửa họ tên, số điện thoại
+  (`PUT /api/users/me`) và đổi mật khẩu (`POST /api/users/me/change-password`) theo nguồn của phiên, hồ sơ đọc lại `GET /api/users/me` lúc mở màn (thông
+  tin công ty của thẻ Công ty nằm ngay trong đó), lối "Quên mật khẩu?" mở `/quen-mat-khau`; `userFromBackend` không chép kho của tài khoản mẫu. Màn Công ty đọc `/api/companies`, `/api/contracts` (cột gói), `/api/users`
   (số người dùng); tạo công ty rồi tạo quản trị đầu tiên bằng `POST /api/users` (hai lượt gọi); tạm dừng / mở lại bằng `PATCH …/status`; bỏ
   địa chỉ, điện thoại, kho xuất phát. **Thông tin công ty `/cong-ty`** (`companyProfile.manage`): kho mẫu `getCompanyProfile` (công ty của
   phiên) / `updateCompanyProfile` (chỉ quản trị công ty; tên, địa chỉ, số điện thoại; ghi `company.updated { fields }`, không đổi thì không

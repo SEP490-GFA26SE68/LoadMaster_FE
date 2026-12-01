@@ -20,3 +20,9 @@ export function phoneDigits(value: string): string {
 export function formatPhone(digits: string): string {
   return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`
 }
+
+/** Số để hiện: dạng của kho khi là số Việt Nam quen thuộc, không thì nguyên như máy chủ lưu. */
+export function phoneText(phone: string): string {
+  const digits = phoneDigits(phone)
+  return PHONE_PATTERN.test(digits) ? formatPhone(digits) : phone.trim()
+}

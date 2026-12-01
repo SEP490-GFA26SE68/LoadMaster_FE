@@ -5,6 +5,7 @@ import {
   calculatePayrollPeriod,
   createPayrollRate,
   deleteDraftPayrollPeriod,
+  fetchOwnDriverPayroll,
   fetchPayrollDriverStatement,
   fetchPayrollPeriod,
   fetchPayrollRates,
@@ -27,6 +28,16 @@ const tripDriversKey = (tripId: number) => [...KEY, 'trip-drivers', tripId] as c
 
 export function usePayrollRatesQuery() {
   return useQuery({ queryKey: RATES_KEY, queryFn: fetchPayrollRates, enabled: PAYROLL_CAPABILITIES.server, staleTime: 0 })
+}
+
+/** Phiếu lương của chính tài xế đang đăng nhập. */
+export function useOwnDriverPayrollQuery(period: string) {
+  return useQuery({
+    queryKey: [...KEY, 'own-driver', period],
+    queryFn: () => fetchOwnDriverPayroll(period),
+    enabled: PAYROLL_CAPABILITIES.server,
+    staleTime: 0,
+  })
 }
 
 export function usePayrollPeriodQuery(period: string, enabled = true) {
