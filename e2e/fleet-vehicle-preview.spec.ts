@@ -121,6 +121,46 @@ test('a new vehicle without obstacles: every intermediate length is valid, the d
   expect(browserErrors).toEqual([])
 })
 
+/** Khung (px của trang) của một phần tử và có chồng lên khung khác không. */
+type Box = { x: number; y: number; width: number; height: number }
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+/** Thanh góc nhìn nổi trong khung 3D: mọi góc nhìn giữ nhãn kích thước ngoài thanh, nút không tràn khỏi khung. */
+async function expectViewBarClear(page: Page, minHeight: number) {
+  const region = page.getByRole('region', { name: 'Xem trước 3D của xe theo số đang nhập', exact: true })
+  const bar = region.getByRole('group', { name: 'Góc nhìn', exact: true })
+  await region.scrollIntoViewIfNeeded()
+  for (const label of ['Bên hông', 'Cửa sau', 'Trên', 'Góc chéo']) {
+    const button = bar.getByRole('button', { name: label, exact: true })
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await waitCameraSettled(page)
+    const marks = region.locator('[data-spec-mark]')
+    await expect(marks.first()).toBeVisible()
+    const frame = (await region.boundingBox())!, strip = (await bar.boundingBox())!
+    expect(strip.x).toBeGreaterThanOrEqual(frame.x)
+    expect(strip.x + strip.width).toBeLessThanOrEqual(frame.x + frame.width)
+    expect(strip.y).toBeGreaterThanOrEqual(frame.y)
+    for (const item of await bar.getByRole('button').all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(minHeight)
+    for (const mark of await marks.all()) {
+      const box = await mark.boundingBox()
+      if (box) expect(overlaps(box, strip), `${label}: nhãn "${await mark.textContent()}" nằm dưới thanh góc nhìn`).toBe(false)
+    }
+  }
+}
+
+test('the view buttons float inside the 3D frame and no measurement label sits under them', async ({ page, login, browserErrors }) => {
+  await openPreview(page, login, '/doi-xe/moi')
+  await expectViewBarClear(page, 44)
+  expect(browserErrors).toEqual([])
+})
+
+test('on a phone the view buttons keep 56 px in two columns and stay clear of the labels @phone', async ({ page, login, browserErrors }) => {
+  await openPreview(page, login, '/doi-xe/moi')
+  await expectViewBarClear(page, 56)
+  expect(browserErrors).toEqual([])
+})
+
 test('clicking an obstacle in 3D highlights its row, and clicking a row highlights the obstacle', async ({ page, login, browserErrors }) => {
   await openPreview(page, login)
   const normal = await obstacleColor(page, 1)

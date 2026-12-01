@@ -34,8 +34,6 @@ export function VehiclePreview({
   const values = useWatch({ control })
   const [preview, setPreview] = useState(() => nextPreview(EMPTY_PREVIEW, previewVehicle(values)))
   const [facts, setFacts] = useState(() => previewFacts(values))
-  // Hàng nút chọn góc nhìn: chunk 3D vẽ nút vào đây (portal), ngoài khung hình. Chiều cao giữ sẵn (điện thoại: hai hàng nút 56 px)
-  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -46,15 +44,14 @@ export function VehiclePreview({
   }, [values])
 
   const { vehicle, frame, pending } = preview
-  const live = Boolean(vehicle && frame && HAS_WEBGL)
   return (
     <div className="flex flex-col gap-3">
-      {live ? <div ref={setToolbarHost} className="min-h-31 sm:min-h-16 xl:min-h-10" /> : null}
-      {/* Tỉ lệ 4:3 theo bề rộng cột, thấp lại trên màn thấp: ở 1.366 × 768 cả thẻ dính (hình + bảng số) nằm trọn trong vùng cuộn của form */}
+      {/* Cao theo bề rộng cột, thấp lại trên màn thấp: ở 1.366 × 768 cả thẻ dính (hình + bảng số) nằm trọn trong vùng cuộn của form.
+          Thanh góc nhìn nổi ở mép trên khung nên khung cao hơn 4:3; dưới 640 px thanh có hai hàng nút 56 px, khung cao cố định */}
       <div
         role="region"
         aria-label={t('fleet.preview.label')}
-        className="relative aspect-4/3 max-h-120 overflow-hidden xl:min-h-56 xl:max-h-[min(30rem,calc(100dvh-31.75rem))] rounded-md border border-border-dark bg-canvas-1"
+        className="relative h-100 overflow-hidden sm:aspect-8/7 sm:h-auto sm:max-h-132 xl:min-h-69 xl:max-h-[min(33rem,calc(100dvh-28.5rem))] rounded-md border border-border-dark bg-canvas-1"
         data-preview-pending={pending}
       >
         {vehicle && frame && HAS_WEBGL ? (
@@ -68,7 +65,6 @@ export function VehiclePreview({
             <VehiclePreviewViewer
               vehicle={vehicle}
               frameVehicle={frame}
-              toolbarHost={toolbarHost}
               highlightedObstacleId={highlightedObstacleId}
               onObstacleSelect={onHighlightObstacle}
             />
