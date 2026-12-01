@@ -1,14 +1,8 @@
-import { Building2, Lock, Mail, Phone } from 'lucide-react'
+import { AtSign, BadgeCheck, Building2, Lock, Mail, Phone, type LucideIcon } from 'lucide-react'
 import { RoleBadge } from '@/components/RoleBadge'
 import { useT } from '@/lib/i18n'
-import { formatPhone, PHONE_PATTERN, phoneDigits } from '@/lib/phone'
+import { phoneText } from '@/lib/phone'
 import { initialsOf, type User } from '@/types/user'
-
-/** Số điện thoại của máy chủ là chữ số liền ("0901234567"): hiện theo dạng của app khi đúng 10 số, còn lại giữ nguyên. */
-function phoneText(phone: string): string {
-  const digits = phoneDigits(phone)
-  return PHONE_PATTERN.test(digits) ? formatPhone(digits) : phone.trim()
-}
 
 /**
  * Thẻ nhận diện của Hồ sơ (V2.3 `HoSo.jpg`): chữ viết tắt trong ô vuông bo góc (ảnh đại diện trong nội dung là ô vuông, hình tròn chỉ ở
@@ -16,17 +10,23 @@ function phoneText(phone: string): string {
  * ghi chú. Email chỉ hiện ở đây — form bên cạnh không lặp lại. Không thêm lần đăng nhập, thiết bị hay xác thực hai bước: kho không
  * có nguồn cho chúng. Tên đọc từ người dùng của phiên, nên đổi theo sau khi lưu chứ không theo từng phím gõ.
  *
- * `serverManaged` (đăng nhập bằng Keycloak): thông tin là của tài khoản trên máy chủ — thêm số điện thoại, bỏ kho trực thuộc (backend chưa
- * có kho; giá trị đang có là của tài khoản mẫu đứng thay) và ghi chú nói ai sửa được gì.
+ * `serverManaged` (đăng nhập bằng Keycloak): thông tin là của tài khoản trên máy chủ — thêm số điện thoại, tên đăng nhập (khi khác email), loại
+ * tài khoản; bỏ kho trực thuộc (backend chưa có kho; giá trị đang có là của tài khoản mẫu đứng thay) và ghi chú nói ai sửa được gì.
  */
 export function ProfileIdentity({ user, serverManaged = false }: { user: User; serverManaged?: boolean }) {
   const t = useT()
   const phone = phoneText(user.phone)
-  // Người dùng nền tảng không thuộc kho nào (FE-0-03): không có dòng kho thay vì một dòng trống
-  const extra = serverManaged
-    ? (phone ? [{ label: t('profile.identity.phone'), value: phone, icon: Phone }] : [])
-    : (user.depot ? [{ label: t('profile.identity.depot'), value: user.depot, icon: Building2 }] : [])
-  const facts = [{ label: t('profile.identity.email'), value: user.email, icon: Mail }, ...extra]
+  // Không có giá trị thì không có dòng: người dùng nền tảng không thuộc kho nào (FE-0-03), tài khoản máy chủ có thể chưa có số
+  const facts: { label: string; value: string | undefined; icon: LucideIcon }[] = [
+    { label: t('profile.identity.email'), value: user.email, icon: Mail },
+    ...(serverManaged
+      ? [
+          { label: t('profile.identity.phone'), value: phone, icon: Phone },
+          { label: t('profile.identity.username'), value: user.username, icon: AtSign },
+          { label: t('profile.identity.userType'), value: user.userType && t(`profile.identity.userTypes.${user.userType}`), icon: BadgeCheck },
+        ]
+      : [{ label: t('profile.identity.depot'), value: user.depot, icon: Building2 }]),
+  ]
 
   return (
     <aside
@@ -51,7 +51,7 @@ export function ProfileIdentity({ user, serverManaged = false }: { user: User; s
       </div>
 
       <dl className="m-0 flex flex-col gap-3 border-t border-line-soft pt-4">
-        {facts.map(({ label, value, icon: Icon }) => (
+        {facts.filter((fact) => fact.value).map(({ label, value, icon: Icon }) => (
           <div
             key={label}
             className="flex min-w-0 flex-col gap-0.5"

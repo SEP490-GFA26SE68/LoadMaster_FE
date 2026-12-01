@@ -9,12 +9,10 @@ export const profile = {
     depot: 'Depot',
     note: 'Your email, role and depot are changed by an administrator.',
     phone: 'Phone number',
-    serverNote: 'Your name, email and phone number belong to your account on the server. An administrator edits the name and phone number on the Users screen.',
-  },
-  account: {
-    title: 'Password',
-    description: 'Change your password with a code sent to the email of your account.',
-    changePassword: 'Change password',
+    username: 'Username',
+    userType: 'Account type',
+    userTypes: { OFFICIAL: 'Full account', TRIAL: 'Trial' },
+    serverNote: 'Your email and role are changed by an administrator.',
   },
   details: {
     title: 'Personal details',
@@ -33,6 +31,7 @@ export const profile = {
     confirm: 'Confirm new password',
     submit: 'Change password',
     changed: 'Password changed',
+    forgot: 'Forgot your password?',
   },
   errors: {
     fullNameRequired: 'Enter your full name',

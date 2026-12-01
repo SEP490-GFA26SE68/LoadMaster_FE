@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth/AuthProvider'
@@ -10,9 +11,10 @@ import { getMockDb } from '@/lib/mock-db'
 import { ProfilePage } from './ProfilePage'
 
 const toastError = vi.hoisted(() => vi.fn())
-vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), warning: vi.fn(), info: vi.fn() } }))
+const toastSuccess = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({ toast: { error: toastError, success: toastSuccess, warning: vi.fn(), info: vi.fn() } }))
 
-/** Hồ sơ khi đăng nhập bằng Keycloak: danh tính là của tài khoản trên máy chủ (`GET /api/users/me`), mật khẩu đổi bằng mã gửi qua email. */
+/** Hồ sơ khi đăng nhập bằng Keycloak: danh tính là của tài khoản trên máy chủ (`/api/users/me`), tự sửa được họ tên, số điện thoại, mật khẩu. */
 const session = {
   start: vi.fn(() => Promise.resolve(true)),
   login: vi.fn((_email: string, _password: string) => Promise.resolve()),
@@ -23,17 +25,42 @@ const session = {
   onEnded: vi.fn(() => () => undefined),
 } satisfies KeycloakSession
 
-/** Backend giả chỉ có `GET /api/users/me`; mỗi lần đọc lấy họ tên kế tiếp trong `names` — như khi quản trị viên vừa sửa trên máy chủ. */
-function backendWith(names: readonly string[], phoneNumber: string | null) {
+type Account = { fullName: string; phoneNumber: string | null }
+
+const reply = (status: number, body: unknown) =>
+  Promise.resolve({ ok: status < 400, status, text: () => Promise.resolve(JSON.stringify(body)) } as Response)
+
+/**
+ * Backend giả của tài khoản đang đăng nhập: đọc lần thứ n lấy họ tên thứ n trong `names` — như khi quản trị viên vừa sửa trên máy chủ —,
+ * `PUT /api/users/me` sửa rồi các lần đọc sau theo bản đã sửa (số `null` là giữ nguyên), đổi mật khẩu sai thì 400 `PASSWORD_INCORRECT`.
+ */
+function backendWith(names: readonly string[], phoneNumber: string | null, more: Record<string, unknown> = {}) {
   let reads = 0
-  const fetchMock = vi.fn((_input: RequestInfo | URL, _init?: RequestInit) => {
-    const fullName = names[Math.min(reads, names.length - 1)]
-    reads += 1
-    const data = { id: 9, keycloakId: 'kc-9', username: 'kho@loadmaster.vn', email: 'kho@loadmaster.vn', fullName, phoneNumber, companyId: 1, status: 'ACTIVE', userRoleType: 'WAREHOUSE_WORKER' }
-    return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify({ success: true, data })) } as Response)
+  let saved: Partial<Account> = {}
+  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const method = init?.method ?? 'GET'
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, string | null>) : {}
+    if (method === 'POST' && String(input).endsWith('/api/users/me/change-password')) {
+      if (body.currentPassword !== 'mat-khau-cu') return reply(400, { success: false, code: 'PASSWORD_INCORRECT', message: 'Wrong password' })
+      return reply(200, { success: true, data: null })
+    }
+    if (method === 'PUT') saved = { fullName: body.fullName ?? '', ...(body.phoneNumber ? { phoneNumber: body.phoneNumber } : {}) }
+    const data = {
+      id: 9, keycloakId: 'kc-9', username: 'kho@loadmaster.vn', email: 'kho@loadmaster.vn', fullName: names[Math.min(reads, names.length - 1)],
+      phoneNumber, companyId: 1, status: 'ACTIVE', userRoleType: 'WAREHOUSE_WORKER', ...more, ...saved,
+    }
+    if (method === 'GET') reads += 1
+    return reply(200, { success: true, data })
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
+}
+
+/** Thân của các lượt ghi đã gửi tới một đường, theo thứ tự. */
+function sentTo(fetchMock: ReturnType<typeof backendWith>, method: string, path: string): unknown[] {
+  return fetchMock.mock.calls
+    .filter(([url, init]) => String(url).endsWith(path) && init?.method === method)
+    .map(([, init]) => JSON.parse(typeof init?.body === 'string' ? init.body : 'null') as unknown)
 }
 
 function renderProfile() {
@@ -57,12 +84,14 @@ function renderProfile() {
 const factsOf = (identity: HTMLElement) => [...identity.querySelectorAll('dt, dd')].map((cell) => cell.textContent)
 
 beforeEach(() => {
+  toastError.mockClear()
+  toastSuccess.mockClear()
   sessionStorage.clear()
   getMockDb().restoreSession(null)
 })
 afterEach(() => vi.unstubAllGlobals())
 
-test('the profile shows the server account, read again on opening, and links to setting a new password in the app instead of the two forms', async () => {
+test('the profile shows the server account, read again on opening, with the two forms and a way back in when the password is forgotten', async () => {
   const fetchMock = backendWith(['Trần Văn Kho', 'Trần Văn Khoa'], '0912345678')
   renderProfile()
 
@@ -73,15 +102,92 @@ test('the profile shows the server account, read again on opening, and links to 
   expect(fetchMock.mock.calls.every(([url]) => String(url).endsWith('/api/users/me'))).toBe(true)
   expect(within(identity).getByText('Nhân viên kho')).toBeInTheDocument()
   // Số điện thoại của máy chủ thay cho kho trực thuộc — kho đang có là của tài khoản mẫu đứng thay, backend chưa có kho
-  expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn', 'Số điện thoại', '0912 345 678'])
-  expect(within(identity).getByText(/Quản trị viên sửa họ tên và số điện thoại ở màn Người dùng/)).toBeInTheDocument()
+  expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn', 'Số điện thoại', '0912 345 678', 'Loại tài khoản', 'Chính thức'])
 
-  // Backend chưa có lối tự sửa hồ sơ hay đổi mật khẩu bằng mật khẩu cũ: không có hai form; đổi mật khẩu bằng mã gửi qua email, ngay trong app
-  expect(screen.queryByRole('region', { name: 'Thông tin cá nhân' })).not.toBeInTheDocument()
-  expect(screen.queryByLabelText('Mật khẩu hiện tại')).not.toBeInTheDocument()
-  const link = within(screen.getByRole('region', { name: 'Mật khẩu' })).getByRole('link', { name: 'Đổi mật khẩu' })
+  // Form theo bản vừa đọc lại, không theo bản của lúc mở phiên
+  const details = screen.getByRole('region', { name: 'Thông tin cá nhân' })
+  expect(within(details).getByLabelText('Họ và tên')).toHaveValue('Trần Văn Khoa')
+  expect(within(details).getByLabelText('Số điện thoại')).toHaveValue('0912 345 678')
+  const security = screen.getByRole('region', { name: 'Đổi mật khẩu' })
+  expect(within(security).getByLabelText('Mật khẩu hiện tại')).toBeInTheDocument()
+  const link = within(security).getByRole('link', { name: 'Quên mật khẩu?' })
   expect(link).toHaveAttribute('href', '/quen-mat-khau?email=kho%40loadmaster.vn')
   expect(link).not.toHaveAttribute('target')
+})
+
+test('saving sends the name and the bare digits of the phone number, and the account on screen follows the server', async () => {
+  const user = userEvent.setup()
+  const fetchMock = backendWith(['Trần Văn Kho'], '0912345678')
+  renderProfile()
+  const details = await screen.findByRole('region', { name: 'Thông tin cá nhân' })
+  const save = within(details).getByRole('button', { name: 'Lưu thay đổi' })
+  expect(save).toBeDisabled()
+
+  const name = within(details).getByLabelText('Họ và tên')
+  await user.clear(name)
+  await user.type(name, 'Trần Văn Khôi')
+  const phone = within(details).getByLabelText('Số điện thoại')
+  await user.clear(phone)
+  await user.type(phone, '0987 654321')
+  await user.click(save)
+
+  const identity = screen.getByRole('complementary', { name: 'Tài khoản' })
+  expect(await within(identity).findByRole('heading', { level: 2, name: 'Trần Văn Khôi' })).toBeInTheDocument()
+  expect(sentTo(fetchMock, 'PUT', '/api/users/me')).toStrictEqual([{ fullName: 'Trần Văn Khôi', phoneNumber: '0987654321' }])
+  expect(within(identity).getByText('0987 654 321')).toBeInTheDocument()
+  expect(toastSuccess).toHaveBeenCalledWith('Đã lưu hồ sơ')
+  expect(save).toBeDisabled()
+})
+
+test('an account without a phone number on the server can still change its name; the number is left alone', async () => {
+  const user = userEvent.setup()
+  const fetchMock = backendWith(['Trần Văn Kho'], null)
+  renderProfile()
+  const details = await screen.findByRole('region', { name: 'Thông tin cá nhân' })
+  await user.type(within(details).getByLabelText('Họ và tên'), 'a')
+  await user.click(within(details).getByRole('button', { name: 'Lưu thay đổi' }))
+  await vi.waitFor(() => expect(sentTo(fetchMock, 'PUT', '/api/users/me')).toStrictEqual([{ fullName: 'Trần Văn Khoa', phoneNumber: null }]))
+})
+
+test('a number the server already has cannot be emptied (the server would keep it), and one it has in another form does not block the name', async () => {
+  const user = userEvent.setup()
+  const fetchMock = backendWith(['Trần Văn Kho'], '+1 415 555 0100')
+  renderProfile()
+  const details = await screen.findByRole('region', { name: 'Thông tin cá nhân' })
+  const phone = within(details).getByLabelText('Số điện thoại')
+  expect(phone).toHaveValue('+1 415 555 0100')
+  await user.type(within(details).getByLabelText('Họ và tên'), 'a')
+  await user.click(within(details).getByRole('button', { name: 'Lưu thay đổi' }))
+  await vi.waitFor(() => expect(sentTo(fetchMock, 'PUT', '/api/users/me')).toStrictEqual([{ fullName: 'Trần Văn Khoa', phoneNumber: null }]))
+
+  await user.clear(phone)
+  await user.click(within(details).getByRole('button', { name: 'Lưu thay đổi' }))
+  expect(await within(details).findByText('Nhập số điện thoại')).toBeInTheDocument()
+  expect(phone).toBeInvalid()
+  expect(sentTo(fetchMock, 'PUT', '/api/users/me')).toHaveLength(1)
+})
+
+test('changing the password: a wrong current password is said at its field, the right one is sent to the server', async () => {
+  const user = userEvent.setup()
+  const fetchMock = backendWith(['Trần Văn Kho'], null)
+  renderProfile()
+  const security = await screen.findByRole('region', { name: 'Đổi mật khẩu' })
+  const fill = async (current: string) => {
+    const field = within(security).getByLabelText('Mật khẩu hiện tại')
+    await user.clear(field)
+    await user.type(field, current)
+  }
+  await fill('sai-roi')
+  await user.type(within(security).getByLabelText('Mật khẩu mới'), 'mat-khau-moi')
+  await user.type(within(security).getByLabelText('Nhập lại mật khẩu mới'), 'mat-khau-moi')
+  await user.click(within(security).getByRole('button', { name: 'Đổi mật khẩu' }))
+  await vi.waitFor(() => expect(within(security).getByLabelText('Mật khẩu hiện tại')).toBeInvalid())
+
+  await fill('mat-khau-cu')
+  await user.click(within(security).getByRole('button', { name: 'Đổi mật khẩu' }))
+  await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Đã đổi mật khẩu'))
+  expect(sentTo(fetchMock, 'POST', '/api/users/me/change-password').at(-1)).toStrictEqual({ currentPassword: 'mat-khau-cu', newPassword: 'mat-khau-moi' })
+  expect(within(security).getByLabelText('Mật khẩu hiện tại')).toHaveValue('')
 })
 
 test('reading the account again fails on the server: the account on screen stays and the error is said, not a sign-out', async () => {
@@ -100,5 +206,5 @@ test('an account without a phone number on the server shows only the email', asy
   backendWith(['Trần Văn Kho'], null)
   renderProfile()
   const identity = await screen.findByRole('complementary', { name: 'Tài khoản' })
-  expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn'])
+  expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn', 'Loại tài khoản', 'Chính thức'])
 })

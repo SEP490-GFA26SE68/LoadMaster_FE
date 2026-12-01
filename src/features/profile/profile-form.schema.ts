@@ -22,19 +22,26 @@ const NEXT_TOO_SHORT = 'profile.errors.nextTooShort' satisfies MessageKey
 
 export const PROFILE_ERRORS = { ...ERRORS, nextTooShort: NEXT_TOO_SHORT } as const
 
-export const profileSchema = z.object({
-  fullName: z.string().trim().min(1, ERRORS.fullNameRequired).max(80, ERRORS.fullNameTooLong),
-  phone: z
-    .string()
-    .trim()
-    .min(1, ERRORS.phoneRequired)
-    .transform(phoneDigits)
-    .refine((value) => PHONE_PATTERN.test(value), ERRORS.phoneInvalid)
-    .transform(formatPhone),
-})
+/**
+ * Số điện thoại để nguyên như đang có thì qua — tài khoản máy chủ có thể chưa có số, hoặc có số ở dạng khác, và điều đó không được chặn
+ * việc sửa họ tên. Sửa số thì phải là số hợp lệ; đang có số thì không xoá trống được (máy chủ sẽ giữ số cũ).
+ */
+export function profileSchemaFor(currentPhone: string) {
+  return z.object({
+    fullName: z.string().trim().min(1, ERRORS.fullNameRequired).max(80, ERRORS.fullNameTooLong),
+    phone: z.string().trim().transform((value, context) => {
+      if (value === currentPhone) return value
+      const digits = phoneDigits(value)
+      if (PHONE_PATTERN.test(digits)) return formatPhone(digits)
+      context.addIssue({ code: 'custom', message: value === '' ? ERRORS.phoneRequired : ERRORS.phoneInvalid })
+      return z.NEVER
+    }),
+  })
+}
 
-export type ProfileInput = z.input<typeof profileSchema>
-export type ProfileValues = z.infer<typeof profileSchema>
+type ProfileSchema = ReturnType<typeof profileSchemaFor>
+export type ProfileInput = z.input<ProfileSchema>
+export type ProfileValues = z.infer<ProfileSchema>
 
 export const passwordSchema = z
   .object({
