@@ -216,14 +216,15 @@ export function creditBalanceOf(dto: CreditBalanceDto): CreditBalance {
 }
 
 /**
- * Trạng thái gói của app từ `/current`; `null` khi công ty chưa từng có gói (hoặc ở trạng thái app không có, như `TRIAL`). Backend huỷ
- * gói chỉ tắt tự gia hạn — gói vẫn `ACTIVE` tới hết kỳ — nên `ACTIVE` đã tắt tự gia hạn là "Đã huỷ — còn hiệu lực"; gói quá hạn mà lịch
- * hằng ngày của backend chưa chạy tới là "Đã hết hạn" (`effectiveSubscriptionStatus`, như kho mẫu).
+ * Trạng thái gói của app từ `/current`; `null` khi công ty chưa từng có gói (hoặc ở trạng thái app không có, như `TRIAL`). `ACTIVE` là
+ * đang hoạt động kể cả khi đã tắt tự gia hạn (web không còn nút Huỷ gói; backend vẫn cho gia hạn và nâng hạng gói đó tới hết kỳ); gói quá
+ * hạn mà lịch hằng ngày của backend chưa chạy tới là "Đã hết hạn" (`effectiveSubscriptionStatus`, như kho mẫu).
  */
 export function subscriptionStatusOf(dto: CurrentSubscriptionDto, nowIso: string): SubscriptionStatus | null {
   if (dto.status === 'EXPIRED' || dto.status === 'CANCELLED') return 'EXPIRED'
   if (dto.status !== 'ACTIVE') return null
-  const status: SubscriptionStatus = (dto.autoRenew === false && !dto.isTrial) ? 'CANCELLED' : 'ACTIVE'
+  // Tắt tự gia hạn không làm gói thôi hoạt động: backend vẫn để ACTIVE và vẫn cho gia hạn / nâng hạng tới hết kỳ
+  const status: SubscriptionStatus = 'ACTIVE'
   const expiresAt = fromBackendLocalDateTime(dto.expiresAt)
   return expiresAt === null ? status : effectiveSubscriptionStatus({ status, expiresAt }, nowIso)
 }

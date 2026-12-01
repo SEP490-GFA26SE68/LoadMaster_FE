@@ -38,7 +38,6 @@ export const billing = {
     price: 'Giá mỗi tháng',
     yearlyPrice: 'Giá gia hạn năm',
     credits: 'Credit mỗi tháng',
-    cancel: 'Huỷ gói',
     upgradeTrial: 'Nâng cấp tài khoản chính thức',
     /** Chỉ khi nối backend: tự gia hạn đúng gói đang dùng. */
     renew: 'Gia hạn thêm một kỳ',
@@ -90,16 +89,9 @@ export const billing = {
   },
   credit: {
     balance: 'Số dư',
-    note: 'Mỗi lần chạy tối ưu dùng {cost} credit, kể cả chạy lại giữ kiện đã ghim.',
+    note: 'Chạy tối ưu lần đầu dùng {cost} credit, mỗi lần chạy lại giữ kiện đã ghim dùng {rerunCost} credit.',
     unlimitedNote: 'Gói không giới hạn nên số dư không bị trừ khi chạy tối ưu.',
   },
-  cancelDialog: {
-    title: 'Huỷ gói {plan}?',
-    description: 'Gói vẫn dùng được tới hết {date}, sau đó hết hạn và không tự gia hạn. Số dư credit được giữ lại.',
-    cancel: 'Giữ gói',
-    confirm: 'Huỷ gói',
-  },
-  cancelled: 'Đã huỷ gói {plan}. Gói dùng được tới hết {date}.',
   /** Gói miễn phí: máy chủ kích hoạt ngay, không qua thanh toán. */
   activated: 'Đã kích hoạt gói {plan}',
   agreementSigned: 'Đã ký thoả thuận dịch vụ',

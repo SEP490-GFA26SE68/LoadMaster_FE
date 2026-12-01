@@ -5,6 +5,7 @@ import { Badge, type BadgeDot, type BadgeTone } from '@/components/ui/Badge'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { Formatter } from '@/lib/format'
 import type { Invoice, InvoiceStatus } from './billing-api'
+import { invoicePeriodLabel } from './invoice-period'
 
 const helper = createColumnHelper<BaseTableFeatures, Invoice>()
 const mono = 'font-mono text-caption text-ink-1 tabular-nums'
@@ -26,7 +27,8 @@ function columnsOf(t: TFunction, format: Formatter) {
       cell: (info) => <span className="text-ink-1 tabular-nums">{format.date(info.getValue())} {format.time(info.getValue())}</span>,
     }),
     helper.accessor('number', { id: 'number', header: t('billing.invoices.columns.number'), cell: (info) => <span className={mono}>{info.getValue()}</span> }),
-    helper.accessor('period', { id: 'period', header: t('billing.invoices.columns.period'), meta: { width: '110px' } satisfies ColumnMeta, cell: (info) => <span className={mono}>{format.monthYear(info.getValue())}</span> }),
+    // Kỳ backend là khoảng ngày ("01/12/2026 – 01/01/2027"): cột đủ rộng cho hai ngày và không xuống dòng để khỏi đè sang cột Gói
+    helper.accessor('period', { id: 'period', header: t('billing.invoices.columns.period'), meta: { width: '220px' } satisfies ColumnMeta, cell: (info) => <span className={`${mono} whitespace-nowrap`}>{invoicePeriodLabel(info.getValue(), format)}</span> }),
     helper.accessor('planName', { id: 'plan', header: t('billing.invoices.columns.plan'), meta: { width: '140px' } satisfies ColumnMeta, cell: (info) => <span className="text-ink-1">{info.getValue()}</span> }),
     helper.accessor('amountVnd', {
       id: 'amount',

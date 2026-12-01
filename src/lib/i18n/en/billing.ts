@@ -33,7 +33,6 @@ export const billing = {
     price: 'Price per month',
     yearlyPrice: 'Yearly renewal price',
     credits: 'Credits per month',
-    cancel: 'Cancel plan',
     upgradeTrial: 'Upgrade to Official Account',
     renew: 'Renew for another period',
     renewYear: 'Renew for a year',
@@ -82,16 +81,9 @@ export const billing = {
   },
   credit: {
     balance: 'Balance',
-    note: 'Each optimisation run uses {cost} credits, including a re-run that keeps pinned packages.',
+    note: 'The first optimisation run uses {cost} credits; each re-run that keeps pinned packages uses {rerunCost} credit.',
     unlimitedNote: 'The plan is unlimited, so the balance is not reduced by optimisation runs.',
   },
-  cancelDialog: {
-    title: 'Cancel plan {plan}?',
-    description: 'The plan stays usable until {date}, then expires and does not renew. The credit balance is kept.',
-    cancel: 'Keep the plan',
-    confirm: 'Cancel plan',
-  },
-  cancelled: 'Plan {plan} cancelled. It can be used until {date}.',
   activated: 'Plan {plan} is active',
   agreementSigned: 'Service agreement signed',
   topUpDialog: {

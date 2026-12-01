@@ -111,8 +111,8 @@ test('the brand block: logo, a secondary consultation link and the language cont
   expect(within(footer).queryByText(/Mã số thuế/)).not.toBeInTheDocument()
 
   expect(within(footer).getByText(`© ${new Date().getFullYear()} LoadMaster`)).toBeInTheDocument()
-  // Ghi công thiết kế thay câu về bản demo; không nhãn MOCK RESULT
-  expect(within(footer).getByText('Design by Kangnahyun')).toBeInTheDocument()
+  // Không còn dòng ghi công thiết kế; không nhãn MOCK RESULT
+  expect(within(footer).queryByText(/Design by/)).not.toBeInTheDocument()
   expect(within(footer).queryByText(/MOCK/)).not.toBeInTheDocument()
 })
 

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Fragment, StrictMode } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { Toaster } from 'sonner'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -46,19 +47,21 @@ const LEDGER = envelope({
 })
 const INVOICE = {
   id: 1, invoiceNumber: 'INV-1-1792203135003', companyId: 1, companyName: 'Vận tải Long Bình', companySubscriptionId: 1, planName: 'Pro',
-  amount: 1490000, status: 'PAID', billingPeriod: '2026-10', createdAt: '2026-10-01T01:05:00Z', paidAt: '2026-10-01T08:05:00',
+  amount: 1490000, status: 'PAID', billingPeriod: '2026-10-01/2026-11-01', createdAt: '2026-10-01T01:05:00Z', paidAt: '2026-10-01T08:05:00',
 }
 
 function PaymentProbe() {
   return <p>Đang ở {useLocation().pathname}{useLocation().search}</p>
 }
 
-function renderBilling() {
+function renderBilling(url = '/goi-cuoc', strict = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const Shell = strict ? StrictMode : Fragment
   render(
+    <Shell>
     <QueryClientProvider client={client}>
       <I18nProvider>
-        <MemoryRouter initialEntries={['/goi-cuoc']}>
+        <MemoryRouter initialEntries={[url]}>
           <Routes>
             <Route path="/goi-cuoc" element={<BillingPage />} />
             <Route path="/thanh-toan/ket-qua" element={<PaymentProbe />} />
@@ -66,7 +69,8 @@ function renderBilling() {
         </MemoryRouter>
         <Toaster />
       </I18nProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
+    </Shell>,
   )
 }
 
@@ -113,7 +117,7 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   expect(plan.queryByText('Giá trị tạm — chờ chốt')).toBeNull()
   expect(plan.queryByText('Tự gia hạn')).toBeNull()
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('1.200')).toBeInTheDocument()
-  expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('Mỗi lần chạy tối ưu dùng 2 credit, kể cả chạy lại giữ kiện đã ghim.')).toBeInTheDocument()
+  expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('Chạy tối ưu lần đầu dùng 2 credit, mỗi lần chạy lại giữ kiện đã ghim dùng 1 credit.')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Chọn gói' })).toBeNull()
 
   await waitFor(() => expect(rowsOf()).toHaveLength(2), SLOW)
@@ -127,7 +131,7 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   await user.click(screen.getByRole('tab', { name: /Hoá đơn/ }))
   await waitFor(() => expect(rowsOf()).toHaveLength(1))
   expect(within(rowsOf()[0] as HTMLElement).getAllByRole('cell').map((cell) => cell.textContent?.replace(/\s+/g, ' ')).slice(1))
-    .toStrictEqual(['INV-1-1792203135003', '10/2026', 'Pro', '1.490.000 ₫', 'Đã trả'])
+    .toStrictEqual(['INV-1-1792203135003', '01/10/2026 – 01/11/2026', 'Pro', '1.490.000 ₫', 'Đã trả'])
 
   await user.click(screen.getByRole('tab', { name: /Trừ \/ Hoàn credit/ }))
   await waitFor(() => expect(rowsOf()).toHaveLength(2))
@@ -230,6 +234,32 @@ test('a waiting plan payment of the server has a banner whose Pay opens its conf
   expect(await screen.findByText('Đang ở /thanh-toan/ket-qua?ma=MOCK_WAIT1&loai=goi', {}, SLOW)).toBeInTheDocument()
 })
 
+test('coming back from VNPay with paymentStatus=success shows the success toast once, even while the data refreshes (StrictMode)', async () => {
+  serve(ACTIVE, 1200)
+  renderBilling('/goi-cuoc?paymentStatus=success&txnRef=MOCK_PAID1', true)
+  const message = 'Thanh toán thành công qua VNPay! Gói cước và số dư credit đã được cập nhật.'
+  await screen.findByText(message, {}, SLOW)
+  // Chờ màn có dữ liệu và các lượt đọc lại sau thanh toán lắng xuống rồi mới đếm
+  await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW)
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  expect(screen.getAllByText(message)).toHaveLength(1)
+})
+
+test('a running plan whose auto-renew was turned off is still an active plan: no "cancelled" badge, no Cancel button, upgrade to a higher tier offered', async () => {
+  serve({ ...ACTIVE, autoRenew: false }, 1200)
+  const ULTIMATE: PlanDto = { ...BASIC, id: 3, planCode: 'ULTIMATE', name: 'Ultimate', priceVnd: 4990000, tier: 'ULTIMATE', monthlyCredits: null, algorithmTier: 'EP_DBLF_GA_AI' }
+  backend.routes['GET /api/subscription/plans'] = [PRO, BASIC, ULTIMATE]
+  renderBilling()
+
+  const planRegion = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
+  expect(planRegion.getByText('Đang hoạt động')).toBeInTheDocument()
+  expect(planRegion.queryByText('Đã huỷ — còn hiệu lực')).toBeNull()
+  expect(planRegion.queryByRole('button', { name: 'Huỷ gói' })).toBeNull()
+  const choose = within(await screen.findByRole('region', { name: 'Chọn gói' }, SLOW))
+  expect(choose.getByRole('button', { name: 'Nâng cấp lên gói Ultimate' })).toBeInTheDocument()
+  expect(choose.queryByText('Basic')).toBeNull()
+})
+
 test('a plan still running renews itself; upgrading to a higher tier warns about credit reset to 0 and subscribes directly', async () => {
   const user = userEvent.setup()
   serve(ACTIVE, 1200)
@@ -265,7 +295,7 @@ test('renews current plan by year from PlanSummaryCard and allows selecting year
   const planRegion = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
   expect(planRegion.getByText('16.390.000 ₫')).toBeInTheDocument()
   const buttons = planRegion.getAllByRole('button').map((b) => b.textContent)
-  expect(buttons).toStrictEqual(['Gia hạn thêm một kỳ', 'Gia hạn theo năm', 'Huỷ gói'])
+  expect(buttons).toStrictEqual(['Gia hạn thêm một kỳ', 'Gia hạn theo năm'])
 
   // 1) Bấm Nâng cấp -> mở dialog có lựa chọn Theo tháng / Theo năm
   const choose = within(screen.getByRole('region', { name: 'Chọn gói' }))

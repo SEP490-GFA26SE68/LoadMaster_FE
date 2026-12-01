@@ -3,7 +3,6 @@ import { isApiError } from '@/lib/api-client'
 import { isMockDbError } from '@/lib/mock-db'
 import {
   BILLING_CAPABILITIES,
-  cancelSubscription,
   getCreditBalance,
   getRenewal,
   getSubscriptionView,
@@ -84,11 +83,6 @@ export function useSubscribeMutation() {
 export function useRenewMutation() {
   const client = useQueryClient()
   return useMutation({ mutationFn: renewSubscription, onSuccess: () => refresh(client) })
-}
-
-export function useCancelSubscriptionMutation() {
-  const client = useQueryClient()
-  return useMutation({ mutationFn: cancelSubscription, onSuccess: () => refresh(client) })
 }
 
 /** Gói vừa hết hạn giữa lúc mở hộp nạp (`SUBSCRIPTION_EXPIRED`): đọc lại gói và điều kiện nạp để màn và hộp thoại theo đúng máy chủ. */
