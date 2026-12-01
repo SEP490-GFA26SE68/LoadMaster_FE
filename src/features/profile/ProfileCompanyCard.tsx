@@ -3,11 +3,11 @@ import { Banner } from '@/components/Banner'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useCan } from '@/features/auth/useCan'
-import { useCompanyProfileQuery } from '@/features/company-profile/useCompanyProfileQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { isPlatformRole, type User } from '@/types/user'
 import { ProfileCard, ProfileFacts, type ProfileFact } from './ProfileCard'
 import { PROFILE_LINK } from './profile-styles'
+import { useOwnCompanyQuery } from './useOwnCompanyQuery'
 
 /** Trạng thái công ty của máy chủ đã có nhãn; mã khác đọc là "Không rõ", không hiện mã thô. */
 const COMPANY_STATUSES = ['ACTIVE', 'SUSPENDED', 'EXPIRED'] as const
@@ -42,8 +42,8 @@ function ServerCompanyCard({ user }: { user: User }) {
 
 function MockCompanyCard() {
   const t = useT()
-  const { data, error } = useCompanyProfileQuery()
-  const company = data?.source === 'mock' ? data.company : undefined
+  const { data: company, error } = useOwnCompanyQuery()
+  if (company === null) return null
   return (
     <CompanyCard
       problem={error ? dataErrorMessage(error, t) : undefined}

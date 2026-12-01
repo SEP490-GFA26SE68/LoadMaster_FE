@@ -35,7 +35,12 @@ export const profile = {
   },
   company: { title: 'Company', status: 'Status', open: 'Open company information' },
   preferences: { title: 'Preferences', language: 'Language', languageHint: 'Changes at once, without reloading.' },
-  permissions: { title: 'What you can do', count: { one: '{count} permission from your role', other: '{count} permissions from your role' } },
+  permissions: {
+    title: 'What you can do',
+    count: { one: '{count} permission from your role', other: '{count} permissions from your role' },
+    showAll: { one: 'See all {count} permission', other: 'See all {count} permissions' },
+    collapse: 'Show less',
+  },
   work: {
     title: 'Your work',
     plan: 'Plan',

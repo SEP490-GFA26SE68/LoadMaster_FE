@@ -10,7 +10,7 @@ export const pageHero = {
   dashboard: 'Chuyến, tỷ lệ lấp đầy và khối lượng đã giao trong kỳ đang xem.',
   users: 'Tài khoản, vai trò và quyền trong hệ thống.',
   audit: 'Sự kiện ghi lại từ các thao tác có ghi dữ liệu.',
-  profile: 'Thông tin cá nhân và mật khẩu đăng nhập.',
+  profile: 'Thông tin cá nhân, việc của bạn và mật khẩu đăng nhập.',
   // Review 1 (LM-104)
   packageTypes: 'Khuôn kích thước, khối lượng và cách xếp gắn cho kiện của kho kiện.',
   packages: 'Kiện của công ty: thêm lẻ hoặc nhập file, in nhãn QR, theo dõi trạng thái tới khi giao.',

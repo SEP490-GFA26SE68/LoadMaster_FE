@@ -35,7 +35,12 @@ export const profile = {
   },
   company: { title: 'Công ty', status: 'Trạng thái', open: 'Mở Thông tin công ty' },
   preferences: { title: 'Tuỳ chọn', language: 'Ngôn ngữ', languageHint: 'Đổi ngay, không phải tải lại trang.' },
-  permissions: { title: 'Quyền của bạn', count: { one: '{count} quyền theo vai trò', other: '{count} quyền theo vai trò' } },
+  permissions: {
+    title: 'Quyền của bạn',
+    count: { one: '{count} quyền theo vai trò', other: '{count} quyền theo vai trò' },
+    showAll: { one: 'Xem cả {count} quyền', other: 'Xem cả {count} quyền' },
+    collapse: 'Thu gọn',
+  },
   /** Thẻ "Công việc của bạn": mỗi vai trò vài dòng; nhãn đứng đầu tên truy cập của dòng. */
   work: {
     title: 'Công việc của bạn',
