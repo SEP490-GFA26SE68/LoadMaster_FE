@@ -10,7 +10,7 @@ import { containerSize, toScene } from './units'
  * Số tham chiếu: `ghi-chu/xe-tham-chieu-2026-11-27.md` mục A (bảng số đo) và C (tỷ lệ). Chỗ ghi "ước" là số nguồn không có (KTT).
  */
 
-type P2 = readonly [number, number]
+export type P2 = readonly [number, number]
 export type VanRearDoor = 'liftgate' | 'swing'
 
 type VanStyleSpec = {
