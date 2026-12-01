@@ -158,6 +158,11 @@ export function deleteDraftPayrollPeriod(period: string): Promise<void> {
   return api().delete(`/api/company/payroll/periods/${encodeURIComponent(period)}`)
 }
 
+// GET /api/driver/payroll?period=
+export function fetchOwnDriverPayroll(period: string): Promise<PayrollDriverStatement> {
+  return api().get('/api/driver/payroll', { query: { period } })
+}
+
 // GET /api/company/payroll/periods/{period}/drivers/{driverId}
 export function fetchPayrollDriverStatement(period: string, driverId: string): Promise<PayrollDriverStatement> {
   return api().get(`/api/company/payroll/periods/${encodeURIComponent(period)}/drivers/${encodeURIComponent(driverId)}`)

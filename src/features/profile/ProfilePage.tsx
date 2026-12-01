@@ -10,6 +10,7 @@ import { ProfileDetailsForm } from './ProfileDetailsForm'
 import { ProfileIdentity } from './ProfileIdentity'
 import { ProfilePermissionsCard } from './ProfilePermissionsCard'
 import { ProfilePreferencesCard } from './ProfilePreferencesCard'
+import { ProfileWorkCard } from './ProfileWorkCard'
 
 /**
  * Hồ sơ cá nhân `/ho-so` (LM-096, D-42) — mọi người đã đăng nhập, ở cả hai nguồn: sửa họ tên, số điện thoại và đổi mật khẩu của chính
@@ -34,6 +35,7 @@ export function ProfilePage() {
           <ProfileIdentity user={user} serverManaged={serverManaged} />
           <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-5">
             <ProfileDetailsForm key={user.id} user={user} />
+            <ProfileWorkCard role={user.role} />
             <PasswordForm key={`${user.id}-mat-khau`} {...(serverManaged ? { forgotPath: passwordResetPath(user.email) } : {})} />
           </div>
           <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-2 lg:gap-5 2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
