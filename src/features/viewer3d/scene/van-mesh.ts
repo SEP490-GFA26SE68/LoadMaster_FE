@@ -56,7 +56,7 @@ export function patchOf(outline: readonly P2[], step: number, at: (p: P2) => P3,
   for (let i = 0; i < n; i++) {
     if (flip) index.push(0, id(1, i + 1), id(1, i))
     else index.push(0, id(1, i), id(1, i + 1))
-    for (let r = 1; r < rings; r++) quad(index, id(r, i + 1), id(r, i), id(r + 1, i + 1), id(r + 1, i), !flip)
+    for (let r = 1; r < rings; r++) quad(index, id(r, i + 1), id(r, i), id(r + 1, i + 1), id(r + 1, i), flip)
   }
   return indexed(positions, index)
 }
