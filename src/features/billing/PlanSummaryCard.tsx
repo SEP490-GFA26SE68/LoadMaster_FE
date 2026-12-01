@@ -25,8 +25,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * Gói hiện tại của công ty (FE-8-03): tên, hạng, nhãn "Giá trị tạm" khi gói mang cờ tạm, trạng thái, ngày bắt đầu và hết hạn, tự gia hạn,
- * giá và credit mỗi tháng. Gói đang dùng có nút Huỷ gói (secondary — nút chính của màn là Nạp credit); gói đã huỷ hay hết hạn nói rõ
- * hệ quả bằng một dòng. Nối backend thì công ty tự gia hạn gói đang dùng thêm một kỳ (`onRenew`, nút phụ).
+ * giá và credit mỗi tháng. Không có nút Huỷ gói (đã bỏ: gói trả phí tự hết hạn khi không gia hạn, đổi gói thì nâng hạng ở thẻ Chọn gói);
+ * gói đã huỷ (chỉ còn ở kho mẫu) hay hết hạn nói rõ hệ quả bằng một dòng. Nối backend thì công ty tự gia hạn gói đang dùng thêm một kỳ
+ * (`onRenew`, nút phụ).
  */
 export function purchasedMonthsOf(startedAt: string, expiresAt: string): number {
   const start = new Date(startedAt)
@@ -39,7 +40,6 @@ export function purchasedMonthsOf(startedAt: string, expiresAt: string): number 
 
 export function PlanSummaryCard({
   current,
-  onCancel,
   onRenew,
   renewPending = false,
   onRenewYear,
@@ -47,7 +47,6 @@ export function PlanSummaryCard({
   isTrial = false,
 }: {
   current: CurrentSubscription
-  onCancel: () => void
   onRenew?: () => void
   renewPending?: boolean
   onRenewYear?: () => void
@@ -109,7 +108,6 @@ export function PlanSummaryCard({
           <div className="flex flex-wrap gap-2">
             {onRenew ? <Button variant="secondary" disabled={atMaxYearCap} loading={renewPending} onClick={onRenew}>{t('billing.plan.renew')}</Button> : null}
             {onRenewYear ? <Button variant="secondary" disabled={atMaxYearCap} loading={renewYearPending} onClick={onRenewYear}>{t('billing.plan.renewYear')}</Button> : null}
-            {subscription.status === 'ACTIVE' ? <Button variant="secondary" onClick={onCancel}>{t('billing.plan.cancel')}</Button> : null}
           </div>
         ) : null}
       </div>

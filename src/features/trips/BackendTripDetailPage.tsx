@@ -15,6 +15,8 @@ import { BackendRequirementAssignDialog } from './BackendRequirementAssignDialog
 import { backendDateTimeText } from './backend-date-text'
 import { BackendTripRouteCard } from './BackendTripRouteCard'
 import { BackendTripWriteActions, isEditableStatus, RemoveRequirementButton } from './BackendTripWriteActions'
+import { canHaveDeliveryProof } from './delivery-proof-api'
+import { DeliveryProofCard } from './DeliveryProofCard'
 import { SERVER_MANUAL_CONFIRMS } from './manual-confirm-backend-api'
 import { ManualConfirmCard } from './ManualConfirmCard'
 import { TripClaimsCard } from './TripClaimsCard'
@@ -207,6 +209,7 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
           {SERVER_MANUAL_CONFIRMS ? <ManualConfirmCard tripId={tripId} server live={live} /> : null}
           {trip.driverId === null && (trip.status === 'DRAFT' || trip.status === 'PLANNED') ? <TripClaimsCard tripId={tripId} /> : null}
           {SERVER_SHORTAGES ? <MissingPackagesCard tripId={tripId} server live={live} /> : null}
+          {canHaveDeliveryProof(trip.status) ? <DeliveryProofCard tripId={tripId} live={live} /> : null}
 
           <BackendTripRouteCard
             trip={trip}

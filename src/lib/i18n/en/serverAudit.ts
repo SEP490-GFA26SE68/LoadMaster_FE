@@ -47,6 +47,7 @@ export const serverAudit = {
     STAGING_SHORTAGE_RESOLVED: 'Dispatcher decided on a package reported missing',
     LOADING_DAMAGE_REPORTED: 'Warehouse reported a damaged package while loading',
     PACKAGE_FOUND: 'Warehouse found the package again',
+    DELIVERY_PROOF_ADDED: 'Driver captured a proof of delivery',
   },
   entities: {
     Trip: 'Trip',

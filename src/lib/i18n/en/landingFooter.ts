@@ -36,8 +36,6 @@ export const landingFooter = {
   },
   copyright: '© {year} {name}',
   taxCode: 'Tax code {code}',
-  /** Ghi công thiết kế: giữ nguyên chữ ở mọi ngôn ngữ (tên riêng). */
-  credit: 'Design by Kangnahyun',
   backToTop: 'Back to top',
   pageTop: 'Top of page',
 } satisfies Dictionary<typeof source>

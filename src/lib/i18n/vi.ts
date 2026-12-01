@@ -7,6 +7,7 @@ import { notFound } from './vi/notFound'
 import { common } from './vi/common'
 import { status } from './vi/status'
 import { manager } from './vi/manager'
+import { deliveryProof } from './vi/deliveryProof'
 import { driver } from './vi/driver'
 import { fleet } from './vi/fleet'
 import { issues } from './vi/issues'
@@ -14,6 +15,7 @@ import { optimization } from './vi/optimization'
 import { trips } from './vi/trips'
 import { tripClaims } from './vi/tripClaims'
 import { assistantStats } from './vi/assistantStats'
+import { assistantLearning } from './vi/assistantLearning'
 import { warehouse } from './vi/warehouse'
 import { viewer } from './vi/viewer'
 import { plannerRecovery } from './vi/plannerRecovery'
@@ -96,6 +98,7 @@ export const vi = {
   common,
   status,
   manager,
+  deliveryProof,
   driver,
   fleet,
   issues,
@@ -103,6 +106,7 @@ export const vi = {
   trips,
   tripClaims,
   assistantStats,
+  assistantLearning,
   warehouse,
   viewer,
   plannerRecovery,

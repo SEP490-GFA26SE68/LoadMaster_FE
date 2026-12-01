@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { refreshAfterAssign, useAssignBackendRequirementMutation } from '@/features/trips/useBackendTripQuery'
 import { useT } from '@/lib/i18n'
-import { reportOutcome } from './assistant-api'
-import type { CardOutcomeDto } from './assistant-dto'
-import { DISMISSED_OUTCOME, outcomeOf, proposalOnTripScreen, proposalTripPath, stopsRun, type AssistantProposal, type ProposalResult } from './assistant-proposal'
+import { outcomeOf, proposalOnTripScreen, proposalTripPath, stopsRun, type AssistantProposal, type ProposalResult } from './assistant-proposal'
+import { chainWatch, continueChain, type ChainWatch } from './assistant-chain'
 import { assistantSession } from './assistant-session'
+import { cardReporter } from './cards/card-report'
 import { useOpenAssistantPage } from './useOpenAssistantPage'
 import { viewerEditing } from './viewer-bridge'
 
@@ -43,6 +43,7 @@ import { viewerEditing } from './viewer-bridge'
  *   đã bấm**: người đăng nhập lúc bấm được nhớ, và `reportOutcome` hỏi lại trước mỗi lần gửi — đăng xuất hay đổi người trong lúc chờ thì không gửi lần nào nữa.
  * - Xong cả mà **mọi yêu cầu đều vào** thì mở màn chuyến qua `useOpenAssistantPage` (cùng các chốt như khi Lumo mở màn người dùng bảo mở), với `askedAt`
  *   là đường dẫn lúc bấm. Có yêu cầu lỗi thì không tự đi đâu: thẻ có nút "Mở chuyến". `onNavigate` là việc đóng khung chat dưới 768 px trước khi mở.
+ * - **Thẻ còn bước tiếp** (`nextSteps`): không tự mở màn chuyến — người dùng ở lại với thẻ, và khi máy chủ đã nhận lời báo `DONE`, chuỗi bước tự gửi lượt "Tiếp tục các bước còn lại" (`assistant-chain.ts`).
  */
 export function useConfirmProposal(entryId: number, proposal: AssistantProposal, onNavigate?: () => void): {
   /** `true` khi việc chạy vừa bắt đầu; `false` khi chưa gửi gì (Planner có bản chỉnh, hay thẻ không còn `open`). */
@@ -62,16 +63,8 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
   const { pathname } = useLocation()
   const [editsBlocked, setEditsBlocked] = useState(0)
 
-  /**
-   * Báo kết cục của thẻ này tới hội thoại của thẻ (`conversationId`: cái ghi trên mục của thẻ, `cardConversationId`) **chỉ khi người đang đăng nhập vẫn là `sender`** — người
-   * đã bấm, đọc lúc bấm (`signedIn`). `reportOutcome` hỏi lại điều đó trước **mỗi** lần gửi, kể cả lần thử lại sau khi mất mạng: token lấy lúc gửi, nên người đã đăng xuất hay
-   * người khác đã vào thì lời báo không được đi (không token, hay token của người khác). `true` khi máy chủ nhận; `false` khi không báo được — thẻ không có mã (máy chủ cũ),
-   * không có hội thoại, không còn là người gửi, hay máy chủ không nhận. Không bao giờ ném, nên nơi gọi chỉ cần `void` — hay `await` khi bước sau của chuỗi cần biết.
-   */
-  function report(conversationId: string | null, outcome: CardOutcomeDto, sender: string | null): Promise<boolean> {
-    if (proposal.id === null || conversationId === null) return Promise.resolve(false)
-    return reportOutcome(conversationId, proposal.id, outcome, () => assistantSession.signedIn() === sender)
-  }
+  // Báo kết cục (chỉ khi người đang đăng nhập vẫn là người đã bấm) và Bỏ qua: chỗ chung với thẻ một việc, `cards/card-report.ts`
+  const { report, dismiss } = cardReporter(entryId, proposal.id)
 
   function confirm(): boolean {
     if (viewerEditing()) {
@@ -79,15 +72,13 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
       return false
     }
     if (!assistantSession.startProposal(entryId)) return false
-    void run(pathname, assistantSession.cardConversationId(entryId), assistantSession.signedIn())
+    const sender = assistantSession.signedIn()
+    // Mốc của chuỗi bước chụp **ngay lúc bấm**: câu người dùng gõ trong lúc các yêu cầu đang vào chuyến ("dừng lại") cũng dừng chuỗi
+    void run(pathname, assistantSession.cardConversationId(entryId), sender, chainWatch(entryId, sender))
     return true
   }
 
-  function dismiss() {
-    if (assistantSession.dismissProposal(entryId)) void report(assistantSession.cardConversationId(entryId), DISMISSED_OUTCOME, assistantSession.signedIn())
-  }
-
-  async function run(askedAt: string, conversationId: string | null, sender: string | null) {
+  async function run(askedAt: string, conversationId: string | null, sender: string | null, watch: ChainWatch) {
     const results: Record<string, ProposalResult> = {}
     let everyRequirementIn = true
     // Đã gửi yêu cầu nào chưa (vào được hay lỗi): yêu cầu báo lỗi mất mạng / hết giờ có thể đã tới máy chủ, lỗi "không còn chờ xếp chuyến" nghĩa là danh sách
@@ -116,8 +107,9 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
     const open = everyRequirementIn && ours
     // Báo xong trước mọi việc còn lại: không gì sau đây được phép để thẻ kẹt ở "Đang đưa vào chuyến…"
     assistantSession.endProposal(entryId)
-    // Gửi rồi quên: không chờ, không hiện lỗi; việc chạy đã bị cắt thì không báo
-    if (ours) void report(conversationId, outcomeOf(proposal, results), sender)
+    // Gửi rồi quên: không chờ, không hiện lỗi; việc chạy đã bị cắt thì không báo. Thẻ xong hẳn (`open`) mà còn bước tiếp thì chuỗi bước chờ lời báo này (`assistant-chain.ts`), với mốc chụp lúc bấm
+    const received = ours ? report(conversationId, outcomeOf(proposal, results), sender) : null
+    if (open && received !== null && proposal.nextSteps.length > 0) void continueChain(watch, received)
     // Làm mới một lần, không chờ tải xong; sau khi báo xong nhưng trước khi mở màn chuyến (đánh dấu cũ là đồng bộ). Việc này chỉ là phần phụ:
     // nếu nó văng lỗi ngay thì bỏ qua, thẻ đã báo xong và vẫn mở màn chuyến
     if (anyRequestSent) {
@@ -127,7 +119,8 @@ export function useConfirmProposal(entryId: number, proposal: AssistantProposal,
         // Bỏ qua: việc làm mới chỉ là phần phụ, thẻ đã báo xong
       }
     }
-    if (open) openPage({ label: t('assistant.proposal.open'), to: proposalTripPath(proposal) }, askedAt, (here) => proposalOnTripScreen(proposal, here))
+    // Còn bước tiếp thì không tự mở màn chuyến: người dùng ở lại với thẻ (có nút "Mở chuyến"), việc dẫn tiếp là của bước sau
+    if (open && proposal.nextSteps.length === 0) openPage({ label: t('assistant.proposal.open'), to: proposalTripPath(proposal) }, askedAt, (here) => proposalOnTripScreen(proposal, here))
   }
 
   return { confirm, dismiss, editsBlocked }

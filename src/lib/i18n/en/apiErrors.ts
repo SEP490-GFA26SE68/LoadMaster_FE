@@ -121,6 +121,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   ROUTE_LEG_NOT_FOUND: 'The route leg was not found.',
   ROUTE_SUGGESTION_NOT_FOUND: 'The suggested route was not found.',
   INVALID_REROUTE_INDEX: 'The chosen alternative route is no longer valid.',
+  MISSING_STOP_COORDINATES: 'Some delivery stops have no coordinates, so the route can’t be optimized yet.',
   INVALID_TRIP_STATUS_TRANSITION: 'The trip cannot move to this status.',
   TRIP_NOT_EDITABLE: 'The trip is already in operation and can no longer be edited.',
   TRIP_NOT_CANCELLABLE: 'A trip in this status cannot be cancelled.',
@@ -232,4 +233,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   ASSISTANT_UNAVAILABLE: 'The AI assistant cannot answer right now. Try again in a few minutes.',
   ASSISTANT_RATE_LIMITED: 'You have asked the assistant too many times this hour. Try again later.',
   ASSISTANT_BUDGET_EXCEEDED: 'The AI assistant has used up today’s allowance. Try again tomorrow.',
+  ASSISTANT_LEARNING_UNAVAILABLE: 'Learning is not turned on (V63 has not run).',
+  ASSISTANT_KNOWLEDGE_STATE: 'This entry has just changed its status or content. The list has been reloaded, take another look and try again.',
+  ASSISTANT_KNOWLEDGE_FULL: 'The approved knowledge for this audience is full (too many entries or too long). Remove another entry or shorten it, then approve again.',
 } satisfies Dictionary<typeof source>

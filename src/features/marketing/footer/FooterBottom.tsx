@@ -22,7 +22,6 @@ export function FooterBottom() {
           <span>{t('landingFooter.copyright', { year, name: SITE_INFO.name })}</span>
           {SITE_INFO.taxCode ? <span className="font-normal text-sky-text-3">{t('landingFooter.taxCode', { code: SITE_INFO.taxCode })}</span> : null}
         </p>
-        <p className="m-0 max-w-200 text-small text-pretty text-sky-text-3 pointer-coarse:text-body-lg">{t('landingFooter.credit')}</p>
       </div>
       <Button variant="glass" className={cn('h-11 flex-none', PUBLIC_TOUCH, SKY_FOCUS)} onClick={scrollToPageTop} data-assistant-avoid>
         <ArrowUp aria-hidden strokeWidth={1.5} />

@@ -11,6 +11,9 @@ export type BackendOptimizationJob = Partial<Omit<OptimizationJobDto, 'status'>>
   creditStatus?: string | null
 }
 
+/** Lần chạy vừa tạo (`createBackendOptimizationJob`): luôn có mã job — không có thì hàm ném `OPTIMIZATION_RESPONSE_UNKNOWN`. */
+export type CreatedBackendOptimizationJob = BackendOptimizationJob & { job_id: string }
+
 export type BackendPackagePlacement = {
   id: number
   package_id: string
@@ -66,7 +69,7 @@ export async function createBackendOptimizationJob(
   idempotencyKey: string,
   signal?: AbortSignal,
   keepPinsFromPlanId?: string,
-): Promise<BackendOptimizationJob> {
+): Promise<CreatedBackendOptimizationJob> {
   if (!idempotencyKey.trim()) throw new Error('OPTIMIZATION_ACTION_KEY_REQUIRED')
   signal?.throwIfAborted()
   const response = await apiFetch<

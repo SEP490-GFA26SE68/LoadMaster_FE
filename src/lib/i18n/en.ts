@@ -9,6 +9,7 @@ import { notFound } from './en/notFound'
 import { common } from './en/common'
 import { status } from './en/status'
 import { manager } from './en/manager'
+import { deliveryProof } from './en/deliveryProof'
 import { driver } from './en/driver'
 import { fleet } from './en/fleet'
 import { issues } from './en/issues'
@@ -16,6 +17,7 @@ import { optimization } from './en/optimization'
 import { trips } from './en/trips'
 import { tripClaims } from './en/tripClaims'
 import { assistantStats } from './en/assistantStats'
+import { assistantLearning } from './en/assistantLearning'
 import { warehouse } from './en/warehouse'
 import { viewer } from './en/viewer'
 import { plannerRecovery } from './en/plannerRecovery'
@@ -90,6 +92,7 @@ export const en = {
   common,
   status,
   manager,
+  deliveryProof,
   driver,
   fleet,
   issues,
@@ -97,6 +100,7 @@ export const en = {
   trips,
   tripClaims,
   assistantStats,
+  assistantLearning,
   warehouse,
   viewer,
   plannerRecovery,

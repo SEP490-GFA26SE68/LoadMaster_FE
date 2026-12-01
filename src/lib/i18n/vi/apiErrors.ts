@@ -130,6 +130,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   ROUTE_LEG_NOT_FOUND: 'Không tìm thấy chặng của tuyến.',
   ROUTE_SUGGESTION_NOT_FOUND: 'Không tìm thấy tuyến gợi ý.',
   INVALID_REROUTE_INDEX: 'Tuyến thay thế đã chọn không còn hợp lệ.',
+  MISSING_STOP_COORDINATES: 'Còn điểm giao chưa có toạ độ nên chưa tối ưu tuyến được.',
   INVALID_TRIP_STATUS_TRANSITION: 'Chuyến không chuyển được sang trạng thái này.',
   TRIP_NOT_EDITABLE: 'Chuyến đã sang pha vận hành, không sửa được nữa.',
   TRIP_NOT_CANCELLABLE: 'Chuyến ở trạng thái này không huỷ được.',
@@ -249,4 +250,8 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   ASSISTANT_UNAVAILABLE: 'Trợ lý AI tạm thời không trả lời được. Thử lại sau ít phút.',
   ASSISTANT_RATE_LIMITED: 'Bạn đã hỏi trợ lý quá nhiều lần trong một giờ. Thử lại sau.',
   ASSISTANT_BUDGET_EXCEEDED: 'Trợ lý AI đã dùng hết hạn mức hôm nay. Thử lại vào ngày mai.',
+  // Màn Lumo học: chưa có bảng học (V63); mục kiến thức đã đổi; phần kiến thức đã duyệt của một đối tượng đã đầy (số mục hay độ dài — không nêu số)
+  ASSISTANT_LEARNING_UNAVAILABLE: 'Chưa bật phần học (chưa chạy V63).',
+  ASSISTANT_KNOWLEDGE_STATE: 'Mục này vừa đổi trạng thái hoặc nội dung. Danh sách đã tải lại, hãy xem lại rồi thử lại.',
+  ASSISTANT_KNOWLEDGE_FULL: 'Phần kiến thức đã duyệt của đối tượng này đã đầy (quá nhiều mục hoặc quá dài). Gỡ bớt mục khác hoặc rút gọn rồi duyệt lại.',
 } as const

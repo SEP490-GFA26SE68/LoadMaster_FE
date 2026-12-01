@@ -120,6 +120,7 @@ export function usePrivacySections(): LegalSectionSpec[] {
           <LegalText>{t('privacy.company.data')}</LegalText>
           {ASSISTANT_ON_SERVER ? <LegalText>{t('privacy.company.requirementDraft')}</LegalText> : null}
           {PAYROLL_ON_SERVER ? <LegalText>{t('privacy.company.payroll')}</LegalText> : null}
+          {DRIVER_ON_SERVER ? <LegalText>{t('privacy.company.deliveryProof')}</LegalText> : null}
           <LegalText>{t('privacy.company.support')}</LegalText>
           <LegalText>{t('privacy.company.recipients')}</LegalText>
           <LegalText>{t('privacy.company.tenancy')}</LegalText>
@@ -137,6 +138,7 @@ export function usePrivacySections(): LegalSectionSpec[] {
           {DRIVER_ON_SERVER ? null : <LegalText>{t('privacy.device.gpsDemo')}</LegalText>}
           <LegalText>{t('privacy.device.guidance')}</LegalText>
           <LegalText>{t('privacy.device.camera')}</LegalText>
+          {DRIVER_ON_SERVER ? <LegalText>{t('privacy.device.phoneApp')}</LegalText> : null}
         </>
       ),
     },
@@ -148,6 +150,7 @@ export function usePrivacySections(): LegalSectionSpec[] {
           <LegalText>{t('privacy.local.tryOut')}</LegalText>
           {ASSISTANT_ON_SERVER ? <LegalText>{t('privacy.local.tryDescribe')}</LegalText> : null}
           <LegalText>{t(ASSISTANT_ON_SERVER ? 'privacy.local.assistantAi' : 'privacy.local.assistant', { name: LUMO_NAME })}</LegalText>
+          {ASSISTANT_ON_SERVER ? <LegalText>{t('privacy.local.assistantReview', { name: LUMO_NAME })}</LegalText> : null}
         </>
       ),
     },
@@ -162,6 +165,7 @@ export function usePrivacySections(): LegalSectionSpec[] {
             {SIGN_IN_ON_SERVER ? <li>{t('privacy.thirdParties.vnpay')}</li> : null}
             {ASSISTANT_ON_SERVER ? <li>{t('privacy.thirdParties.aiModel', { name: LUMO_NAME })}</li> : null}
             <li>{t('privacy.thirdParties.goong')}</li>
+            {SIGN_IN_ON_SERVER ? <li>{t('privacy.thirdParties.push')}</li> : null}
             <li>{t('privacy.thirdParties.google')}</li>
           </LegalList>
           {SIGN_IN_ON_SERVER ? null : <LegalText>{t('privacy.thirdParties.demo')}</LegalText>}

@@ -39,7 +39,7 @@ function leafRoutes(list: readonly RouteObject[], parentPath = ''): { path: stri
 test('the route table is what these checks think it is: known screens exist, removed and future screens do not', () => {
   expect([
     '/', '/chuyen', '/chuyen/TRIP-001/phuong-an', '/phieu-xin-chuyen', '/ho-so', '/kho', '/tai-xe/diem-giao', '/yeu-cau-giao', '/giam-sat', '/nen-tang/goi', '/nen-tang/cong-ty',
-    '/cong-ty', '/ho-tro', '/lien-he-khach', '/gioi-thieu', '/bang-gia', '/chinh-sach-bao-mat', '/phuong-an-mau', '/nen-tang/yeu-cau-dung-thu', '/nen-tang/tro-ly-lumo',
+    '/cong-ty', '/ho-tro', '/lien-he-khach', '/gioi-thieu', '/bang-gia', '/chinh-sach-bao-mat', '/phuong-an-mau', '/nen-tang/yeu-cau-dung-thu', '/nen-tang/tro-ly-lumo', '/nen-tang/lumo-hoc',
   ].filter((path) => !routeAccess(path).exists)).toStrictEqual([])
   expect(['/duyet', '/lo-hang', '/nhan-hang'].filter((path) => routeAccess(path).exists))
     .toStrictEqual([])
@@ -56,6 +56,8 @@ test('the route table is what these checks think it is: known screens exist, rem
   expect(routeAccess('/nen-tang/yeu-cau-dung-thu').permissions).toStrictEqual(['trialRequests.manage'])
   // Số đếm xu hướng của trợ lý Lumo: quản trị hệ thống, quản lý nền tảng (chỉ khi nối máy chủ)
   expect(routeAccess('/nen-tang/tro-ly-lumo').permissions).toStrictEqual(['assistantStats.view'])
+  // Lumo học (duyệt kiến thức từ câu trả lời yếu): quản trị hệ thống, hỗ trợ khách hàng (chỉ khi nối máy chủ)
+  expect(routeAccess('/nen-tang/lumo-hoc').permissions).toStrictEqual(['assistantLearning.manage'])
   // Công ty (FE-8-06): quản trị hệ thống
   expect(routeAccess('/nen-tang/cong-ty').permissions).toStrictEqual(['companies.manage'])
   // Thông tin công ty của chính mình: quản trị công ty
@@ -189,6 +191,12 @@ test('warehouse vehicle presence route keeps the existing Warehouse-only permiss
   expect(routeAccess('/kho/xe').permissions).toEqual(['warehouse.operate'])
   expect(canOpen('warehouse', '/kho/xe')).toBe(true)
   for (const role of ROLES.filter(role => role !== 'warehouse')) expect(canOpen(role, '/kho/xe')).toBe(false)
+})
+
+test('the Lumo learning route (review weak answers, approve knowledge) opens for the system administrator and customer support only', () => {
+  expect(ROLES.filter((role) => canOpen(role, '/nen-tang/lumo-hoc'))).toStrictEqual(['systemAdmin', 'systemSupporter'])
+  // Số đếm xu hướng vẫn là của quản trị hệ thống và quản lý nền tảng: hai quyền không lẫn nhau
+  expect(ROLES.filter((role) => canOpen(role, '/nen-tang/tro-ly-lumo'))).toStrictEqual(['systemAdmin', 'systemManager'])
 })
 
 test('warehouse vehicles screen has a return link rather than logging out at the back button', async () => {

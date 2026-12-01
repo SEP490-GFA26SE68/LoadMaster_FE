@@ -103,7 +103,7 @@ Phần backend chưa có vẫn chạy kho mẫu (xem "Trạng thái"); `VITE_API
   chiếu kiện theo ba mức trong một hộp dùng chung: quét QR, gõ mã (mã QR hoặc mã của bên gửi khi nó duy nhất trong chuyến), hoặc xác
   nhận tay kèm lý do khi nhãn không đọc được — mỗi lần đối chiếu ghi cách, người, thời điểm. Xác nhận tay chờ điều phối viên duyệt ở Chi
   tiết chuyến (có chuông); còn chờ thì kho chưa xong xếp, tài xế chưa hoàn tất điểm giao được; bị từ chối thì người gửi được báo và
-  phải kiểm lại kiện. Màn chính của kho và tài xế chia chuyến theo trạng thái (kho: đang xếp, chờ soạn, xếp xong, chờ tối ưu lại; tài
+  phải kiểm lại kiện. Khi nối máy chủ, Chi tiết chuyến hiện thêm ảnh và chữ ký người nhận mà tài xế ghi bằng ứng dụng điện thoại. Màn chính của kho và tài xế chia chuyến theo trạng thái (kho: đang xếp, chờ soạn, xếp xong, chờ tối ưu lại; tài
   xế: đang vận chuyển, xếp xong, kho đang xếp — chỉ xem, đã giao gần đây). Màn của quản lý nền tảng và hỗ trợ khách hàng làm ở các
   bước sau.
   Xe mẫu khai hai trục với số ước lượng theo cỡ xe (chưa đối chiếu thông số nhà sản xuất) để bản demo có tải trục. Chuyến Đang vận

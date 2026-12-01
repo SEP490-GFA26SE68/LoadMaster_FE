@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth/AuthProvider'
-import { I18nProvider } from '@/lib/i18n'
+import { createTranslator, I18nProvider, loadLocale } from '@/lib/i18n'
 import { TRIAL_AGREEMENT_HOURS, TRIAL_PURGE_DAYS } from '../legal/legal-facts'
 import { PrivacyPage } from './PrivacyPage'
 
@@ -71,6 +71,27 @@ test('with the AI assistant on the server, the policy says questions go through 
   const recipients = screen.getByRole('region', { name: 'Bên thứ ba nhận dữ liệu' })
   expect(recipients).toHaveTextContent('Nhà cung cấp mô hình AI của trợ lý Lumo — soạn câu trả lời và đọc mô tả hàng của bản thử')
   expect(document.body).not.toHaveTextContent('Anthropic')
+})
+
+test('with the AI assistant on the server, the policy says support staff may review the questions, with email and phone numbers masked, in both languages and without naming the provider', async () => {
+  renderPrivacy()
+  const assistant = screen.getByRole('region', { name: 'Bản thử trên trang giới thiệu và trợ lý' })
+  expect(assistant).toHaveTextContent('Câu hỏi bạn gửi cho Lumo có thể được đội hỗ trợ xem lại để cải thiện câu trả lời; email và số điện thoại trong câu hỏi đã được che.')
+
+  await loadLocale('en')
+  const english = createTranslator('en')('privacy.local.assistantReview', { name: 'Lumo' })
+  expect(english).toBe('Questions you send to Lumo may be reviewed by the support team to improve its answers; emails and phone numbers in them are masked.')
+  expect(english).not.toMatch(/Anthropic/i)
+})
+
+test('with drivers on the server, the policy covers proof of delivery, offline copies on the phone and push notifications', () => {
+  renderPrivacy()
+  const company = screen.getByRole('region', { name: 'Dữ liệu vận hành của công ty' })
+  expect(company).toHaveTextContent('tài xế có thể ghi bằng chứng giao hàng bằng ứng dụng điện thoại: ảnh chụp, tên và chữ ký của người nhận')
+  const device = screen.getByRole('region', { name: 'Vị trí và camera của thiết bị' })
+  expect(device).toHaveTextContent('bản chép của chuyến bị xoá khi đăng xuất')
+  const recipients = screen.getByRole('region', { name: 'Bên thứ ba nhận dữ liệu' })
+  expect(recipients).toHaveTextContent('Expo và dịch vụ thông báo của Google hoặc Apple')
 })
 
 test('with drivers on the server, the policy says the phone app turns GPS on at departure and keeps sending in the background', () => {

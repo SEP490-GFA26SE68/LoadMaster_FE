@@ -3,7 +3,6 @@
  *   getSubscriptionView     → GET /api/subscription/current (+ GET /api/subscription/plans/{id} khi gói còn hiệu lực)
  *   listPlansOnSale         → GET /api/subscription/plans (backend chỉ trả gói đang bán)
  *   subscribe               → POST /api/subscription/subscribe (trả URL thanh toán)
- *   cancelSubscription      → POST /api/subscription/cancel, rồi đọc lại gói
  *   getCreditBalance        → GET /api/credits/balance
  *   listCreditTransactions  → GET /api/credits/transactions (đọc hết các trang; FE phân trang trên danh sách đã đọc)
  *   topUpCredits            → POST /api/credits/topup (trả URL thanh toán)
@@ -30,7 +29,6 @@ import {
   listCreditTransactionDtos,
   planFromDto,
   subscriptionStatusOf,
-  withBusinessCode,
 } from '@/lib/billing-backend-api'
 import {
   BILLING_CONSTANTS,
@@ -170,16 +168,6 @@ export async function subscribe(planId: string, billingCycle?: 'MONTHLY' | 'YEAR
     CONFLICT: 'ACTIVE_SUBSCRIPTION_ALREADY_EXISTS',
     NOT_FOUND: 'SUBSCRIPTION_PLAN_NOT_FOUND',
   })
-}
-
-/** Huỷ gói: còn hiệu lực tới hết kỳ, không tự gia hạn. Gói không còn đang dùng: `SUBSCRIPTION_STATUS_INVALID` (backend: `NO_ACTIVE_SUBSCRIPTION`). */
-// POST /api/subscription/cancel, rồi GET /api/subscription/current
-export async function cancelSubscription(): Promise<CompanySubscription> {
-  if (!ON_BACKEND) return getMockDb().cancelSubscription()
-  await withBusinessCode(api().post<null>('/api/subscription/cancel'), { NOT_FOUND: 'NO_ACTIVE_SUBSCRIPTION' })
-  const { current } = await getSubscriptionView()
-  if (current === null) throw new ApiError('NO_ACTIVE_SUBSCRIPTION')
-  return current.subscription
 }
 
 // GET /api/credits/balance

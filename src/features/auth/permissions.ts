@@ -29,6 +29,7 @@ export const PERMISSIONS = [
   'contacts.handle',
   'trialRequests.manage',
   'assistantStats.view',
+  'assistantLearning.manage',
   'dashboard.view',
   'reports.export',
   'requirements.view',
@@ -82,12 +83,16 @@ export type Permission = (typeof PERMISSIONS)[number]
  *
  * `assistantStats.view` mở số đếm xu hướng của trợ lý Lumo ở trang công khai `/nen-tang/tro-ly-lumo` cho Quản trị hệ thống và Quản lý
  * nền tảng, như `GET /api/assistant/route-stats` của backend; màn chỉ có khi nhóm `assistant` nối máy chủ.
+ *
+ * `assistantLearning.manage` mở Lumo học `/nen-tang/lumo-hoc` — xem câu trả lời yếu, soạn nháp, duyệt kiến thức của Lumo — cho Quản trị hệ
+ * thống và Hỗ trợ khách hàng, như `/api/assistant/learning/**` của backend (`SYSTEM_ADMIN`, `SYSTEM_SUPPORTER`); màn chỉ có khi nhóm
+ * `assistant` nối máy chủ.
  */
 
 export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
-  systemAdmin: ['companies.manage', 'users.manage', 'audit.view', 'contacts.handle', 'trialRequests.manage', 'assistantStats.view'],
+  systemAdmin: ['companies.manage', 'users.manage', 'audit.view', 'contacts.handle', 'trialRequests.manage', 'assistantStats.view', 'assistantLearning.manage'],
   systemManager: ['companies.manage', 'subscriptionPlans.manage', 'trialRequests.manage', 'assistantStats.view'],
-  systemSupporter: ['support.handle', 'contacts.handle'],
+  systemSupporter: ['support.handle', 'contacts.handle', 'assistantLearning.manage'],
   companyAdmin: ['companyProfile.manage', 'users.manage', 'audit.view', 'billing.manage', 'support.create'],
 
   companyManager: [
