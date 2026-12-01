@@ -6,6 +6,8 @@ import { vanGlass } from '@/features/viewer3d/scene/van-glass'
 import { vanShapeOf } from '@/features/viewer3d/scene/van-shape'
 import { vanSkin } from '@/features/viewer3d/scene/van-skin'
 import { vanSurface } from '@/features/viewer3d/scene/van-surface'
+import { addUnderbody } from '@/features/viewer3d/scene/van-underbody'
+import { truckLayout } from '@/features/viewer3d/scene/truck-layout'
 import { VAN_BODY_STYLES } from '@/types/vehicle-body-style'
 
 const BOXES = [[150, 120, 110], [170, 127, 119], [253, 176, 134], [308, 178, 189], [330, 180, 200], [420, 190, 210], [120, 100, 80]] as const
@@ -35,6 +37,23 @@ function faces(geometry: BufferGeometry) {
   })
 }
 
+/** Trung điểm của những cạnh chỉ một tam giác dùng: mép hở của lưới. */
+function openEdges(geometry: BufferGeometry) {
+  const all = vertices(geometry)
+  const key = (p: readonly number[]) => p.map((v) => Math.round(v * 2e3)).join(',')
+  const edges = new Map<string, { count: number; at: readonly number[] }>()
+  for (let i = 0; i < all.length; i += 3) {
+    for (const [p, q] of [[all[i]!, all[i + 1]!], [all[i + 1]!, all[i + 2]!], [all[i + 2]!, all[i]!]] as const) {
+      const [a, b] = [key(p), key(q)].sort()
+      if (a === b) continue
+      const found = edges.get(`${a}|${b}`)
+      if (found) found.count++
+      else edges.set(`${a}|${b}`, { count: 1, at: p.map((v, k) => (v + q[k]!) / 2) })
+    }
+  }
+  return [...edges.values()].filter((edge) => edge.count === 1).map((edge) => edge.at)
+}
+
 describe.each(CASES)('van skin of %s %j', (style, box) => {
   const { shape, surface, length, width, height } = van(style, box)
   const parts = {
@@ -57,12 +76,57 @@ describe.each(CASES)('van skin of %s %j', (style, box) => {
     }
   })
 
+  it('closes each wheel well down to the foot of the body', () => {
+    for (const x of shape.axles) {
+      for (const side of [-1, 1] as const) {
+        const z = width / 2 + side * (surface.halfWidth(x, shape.wheelY) - 0.304)
+        const wall = vertices(parts.skin).filter(([vx, vy, vz]) => Math.abs(vx - x) < 0.1 && Math.abs(vy - shape.sillY) < 0.02 && Math.abs(vz - z) < 0.01)
+        expect(x + shape.archRadius < length ? wall.length : 1).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('keeps tank, muffler, pipe and engine out of the wheel wells', () => {
+    const layout = truckLayout({ innerLengthCm: box[0], innerWidthCm: box[1], innerHeightCm: box[2], maxPayloadKg: 900 } as never, style)
+    const under: BufferGeometry[] = []
+    addUnderbody(under, surface, layout, length, materials)
+    const loose = under.map(vertices).filter((all) => Math.max(...all.map((p) => p[2])) - Math.min(...all.map((p) => p[2])) < width * 0.8)
+    for (const x of shape.axles) {
+      const inner = surface.halfWidth(x, shape.wheelY) - 0.3
+      for (const all of loose) {
+        const [from, to] = [Math.min(...all.map((p) => p[0])), Math.max(...all.map((p) => p[0]))]
+        const reach = Math.max(...all.map((p) => Math.abs(p[2] - width / 2)))
+        expect(to > x - shape.archRadius && from < x + shape.archRadius && reach > inner, `${from} ${to} ${reach}`).toBe(false)
+      }
+    }
+  })
+
   it('opens a wheel arch on both sides: no skin outside the wheel inside the arch circle', () => {
     for (const x of shape.axles) {
       const hits = vertices(parts.skin).filter(([vx, vy, vz]) => Math.abs(vz - width / 2) > width / 2 - 0.02
         && Math.hypot(vx - x, vy - shape.wheelY) < shape.archRadius - 2e-3)
       expect(hits).toEqual([])
     }
+  })
+
+  it('runs the arch edges straight down below the axle, with the dark well behind them down to the sill', () => {
+    const { sillY, wheelY, archRadius: r } = shape
+    if (sillY >= wheelY) return
+    for (const x of shape.axles.filter((axle) => axle + r < length)) {
+      const all = vertices(parts.skin)
+      expect(all.filter(([vx, vy, vz]) => vy < wheelY - 1e-3 && Math.abs(vx - x) < r - 2e-3
+        && Math.abs(vz - width / 2) > width / 2 - 0.02)).toEqual([])
+      for (const end of [-1, 1]) {
+        expect(all.some(([vx, vy, vz]) => Math.abs(vx - x - end * r) < 2e-3 && Math.abs(vy - sillY) < 2e-3
+          && Math.abs(vz - width / 2) < width / 2 - 0.2)).toBe(true)
+      }
+    }
+  })
+
+  it('closes the front bumper corner: no open edge between the nose and the first panel', () => {
+    const { sillY, archRadius: r, axles } = shape
+    const open = openEdges(parts.skin).filter(([x, y]) => y > sillY + 2e-3 && y < -2e-3 && x < axles[0]! - r - 2e-3)
+    expect(open).toEqual([])
   })
 
   it('reaches from the nose to the rear and from the sill to the roof', () => {

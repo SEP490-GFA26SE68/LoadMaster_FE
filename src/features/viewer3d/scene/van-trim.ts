@@ -2,20 +2,24 @@ import { CylinderGeometry, SphereGeometry, type BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
 import { tintGeometry } from './tint-geometry'
 import { sideWindows } from './van-glass'
-import { patchOf, ribbonOf, roundedOutline } from './van-mesh'
-import { archSweep } from './van-skin'
+import { gridOf, patchOf, ribbonOf, roundedOutline, steps } from './van-mesh'
+import { archSweep, lowerRows, noseColumns } from './van-skin'
 import type { P2 } from './van-shape'
 import type { Side, VanSurface } from './van-surface'
 
 /**
  * Chi tiết dán trên thân van: mũi (ga-lăng, hốc gió, đèn sương mù, nẹp đen chân cản, gạt mưa) và hai hông (viền vòm bánh, nẹp sàn, khe cửa,
- * cửa lùa kèm ray, tay nắm, nắp xăng, gương). Mọi miếng lấy điểm từ `VanSurface` nên bám mặt cong và nằm ngoài lòng thùng.
+ * cửa lùa kèm ray, tay nắm, gương). Mọi miếng lấy điểm từ `VanSurface` nên bám mặt cong và nằm ngoài lòng thùng.
  */
 
 /** Cửa lùa: ray sau cửa ở tỷ lệ này của chiều cao lòng thùng. */
 const SLIDING_RAIL_RATIO = 0.58
 const SEAM = 0.009
 const ARCH_LIP = 0.03
+/** Nẹp sàn và nẹp cản bắt đầu ở đây tính từ mép vòm: chồng lên viền vòm nên không hở sơn. */
+const LIP_REACH = ARCH_LIP - 0.008
+/** Nẹp chân cản nhô khỏi sơn chừng này. */
+const CHIN_LIFT = 0.008
 
 type Add = (part: BufferGeometry, color: string) => void
 const adder = (parts: BufferGeometry[]): Add => (part, color) => parts.push(tintGeometry(part, color))
@@ -32,9 +36,17 @@ export function addFace(parts: BufferGeometry[], surface: VanSurface, m: SceneMa
   const rounded = (corners: P2[], radius: number) => roundedOutline(corners, radius, detail ? 5 : 2)
   const { sillY } = shape
   const bumper = profile.bumperTop - sillY
-  // Nẹp đen dưới chân cản, ôm hết hai góc
+  // Nẹp đen dưới chân cản, ôm hết hai góc rồi vòng ra hông tới vòm bánh trước; cùng hàng cột với vỏ sơn để không bị vỏ chọc xuyên
   const chin = Math.min(0.1, bumper * 0.28)
-  add(ribbonOf([[-0.985 * half, sillY + chin / 2], [0.985 * half, sillY + chin / 2]], chin, step, on(0.005)), m.chassis)
+  const chinRows = [...lowerRows(surface, detail).filter((y) => y < sillY + chin - 1e-3), sillY + chin]
+  add(gridOf(noseColumns(detail), chinRows, (sigma, y) => surface.frontPoint(y, sigma, CHIN_LIFT)), m.chassis)
+  const firstArch = shape.axles[0]! - shape.archRadius - LIP_REACH
+  for (const side of [-1, 1] as const) {
+    add(gridOf(steps(0, 1, 4), chinRows, (u, y) => {
+      const from = surface.nose(y, side)[0]
+      return surface.sidePoint(from + (firstArch - from) * u, y, side, CHIN_LIFT)
+    }, side < 0), m.chassis)
+  }
   // Hốc gió giữa cản
   const intake0 = sillY + chin + bumper * 0.1, intake1 = sillY + chin + bumper * 0.42
   if (intake1 - intake0 > 0.03) add(patchOf(rounded(rect(-0.5 * half, intake0, 0.5 * half, intake1), 0.03), step, on(0.005)), m.chassis)
@@ -62,7 +74,7 @@ export function addFace(parts: BufferGeometry[], surface: VanSurface, m: SceneMa
     add(patchOf(disc(radius), 0.05, on(0.01)), m.light)
   }
   // Nẹp đen chân kính và hai gạt mưa
-  add(ribbonOf([[-0.84 * half, profile.cowl + 0.012], [0.84 * half, profile.cowl + 0.012]], 0.034, step, on(0.007)), m.chassis)
+  add(ribbonOf([[-0.78 * half, profile.cowl + 0.012], [0.78 * half, profile.cowl + 0.012]], 0.034, step, on(0.007)), m.chassis)
   const reach = Math.min(0.5 * half, (profile.glassTop - profile.cowl) * 0.8)
   for (const at of [-0.62, 0.02]) {
     add(ribbonOf([[at * half, profile.cowl + 0.03], [at * half + reach, profile.cowl + 0.075]], 0.016, 0.05, on(0.02)), m.outline)
@@ -80,7 +92,7 @@ export function addSills(parts: BufferGeometry[], surface: VanSurface, length: n
   for (const side of [-1, 1] as const) {
     const on = (by: number) => ([x, y]: P2) => surface.sidePoint(x, y, side, by)
     const flip = side < 0
-    const gap = R + ARCH_LIP
+    const gap = R + LIP_REACH
     arches.forEach((axle, i) => {
       const to = i + 1 < arches.length ? arches[i + 1]! - gap : length - 0.06
       if (to - axle - gap > 0.1) add(ribbonOf([[axle + gap, sillY + tall / 2], [to, sillY + tall / 2]], tall, step, on(0.006), flip), m.chassis)
@@ -92,21 +104,20 @@ export function addSills(parts: BufferGeometry[], surface: VanSurface, length: n
   }
 }
 
-/** Khe cửa trước vòng quanh kính và tránh vòm bánh; cửa lùa, ray, tay nắm, nắp xăng, gương. */
+/** Khe cửa trước vòng quanh kính và tránh vòm bánh; cửa lùa, ray, tay nắm, gương. */
 export function addSides(parts: BufferGeometry[], surface: VanSurface, length: number, m: SceneMaterials) {
   const add = adder(parts)
-  const { shape, height, shoulderY } = surface
+  const { shape, shoulderY } = surface
   const { sillY, wheelY, archRadius: R } = shape
   const windows = sideWindows(surface)
   const floorLine = sillY + Math.min(0.09, -sillY * 0.35)
-  const above = (x: number) => Math.max(floorLine, ...shape.axles.map((axle) => {
-    const reach = R + ARCH_LIP + 0.025
-    return Math.abs(x - axle) < reach ? wheelY + Math.sqrt(reach * reach - (x - axle) ** 2) : floorLine
-  }))
-  const bottomEdge = (from: number, to: number): P2[] => Array.from({ length: 25 }, (_, i) => {
-    const x = from + ((to - from) * i) / 24
-    return [x, above(x)]
-  })
+  const reach = R + ARCH_LIP + 0.025
+  const above = (x: number) => Math.max(floorLine, ...shape.axles.map((axle) =>
+    Math.abs(x - axle) < reach ? wheelY + Math.sqrt(reach * reach - (x - axle) ** 2) : floorLine))
+  // Điểm dày dần ở hai đầu cung, nơi khe dựng đứng theo vòm
+  const bottomEdge = (from: number, to: number): P2[] => [from, to, ...shape.axles.flatMap((axle) =>
+    steps(Math.PI, 0, 24).map((a) => axle + reach * Math.cos(a)))]
+    .filter((x) => x >= from && x <= to).sort((a, b) => a - b).map((x) => [x, above(x)])
   for (const side of [-1, 1] as const) {
     const on = (by: number) => ([x, y]: P2) => surface.sidePoint(x, y, side, by)
     const flip = side < 0
@@ -132,10 +143,6 @@ export function addSides(parts: BufferGeometry[], surface: VanSurface, length: n
     }
     const slides = side < 0 || shape.style === 'VAN_MINI_FLAT' || shape.style === 'VAN_MINI_HOOD'
     if (slides) addSlidingDoor(add, surface, length, side, m, { seam, handle, bottomEdge })
-    if (side > 0) {
-      const x = Math.min(0.35, length * 0.15), y = height * 0.18
-      seam(roundedOutline(rect(x, y, x + 0.16, y + 0.16), 0.03), true)
-    }
   }
 }
 

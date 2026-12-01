@@ -2,7 +2,7 @@ import type { BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
 import { tintGeometry } from './tint-geometry'
 import { gridOf, mergedFlat, smoothUnion, steps } from './van-mesh'
-import type { VanShape } from './van-shape'
+import type { P2, VanShape } from './van-shape'
 import type { P3, Side, VanSurface } from './van-surface'
 
 /**
@@ -11,7 +11,7 @@ import type { P3, Side, VanSurface } from './van-surface'
  */
 
 /** Hốc bánh tối, sâu chừng này vào trong. */
-const WELL_DEPTH = 0.3
+export const WELL_DEPTH = 0.3
 const WELL_STEPS = 14
 
 /** Cao độ của các hàng lưới: mọi điểm mặt cắt mũi, chia đều và vai nóc; hàng sát nhau quá thì bỏ. */
@@ -24,7 +24,8 @@ function heights(surface: VanSurface, from: number, to: number, gap: number): nu
   return [...rows, to]
 }
 
-/** σ dày dần về hai góc mũi, nơi mặt quay nhanh. */
+/** Cột σ của mũi, dày dần về hai góc nơi mặt quay nhanh; nẹp dán trên mũi dùng cùng cột nên không bị sơn chọc xuyên. */
+export const noseColumns = (detail: boolean) => sigmas(detail ? 20 : 6)
 const sigmas = (half: number) => {
   const right = Array.from({ length: half + 1 }, (_, i) => Math.sin(((i / half) * Math.PI) / 2) ** 0.72)
   return [...right.slice(1).reverse().map((s) => -s), ...right]
@@ -33,7 +34,7 @@ const sigmas = (half: number) => {
 function cabin(surface: VanSurface, detail: boolean): BufferGeometry[] {
   const { shape } = surface
   const rows = heights(surface, 0, shape.roofY, detail ? 0.012 : 0.07)
-  const across = sigmas(detail ? 20 : 6)
+  const across = noseColumns(detail)
   const along = steps(0, 1, detail ? 8 : 3)
   const flank = (t: number, y: number, side: Side): P3 => {
     const x = surface.nose(y, side)[0] * (1 - t)
@@ -57,51 +58,62 @@ export function archSweep({ sillY, wheelY, archRadius }: VanShape, count: number
   return steps(Math.PI - foot, foot, count)
 }
 
-/** Thân dưới sàn: mũi, hai hông cắt hốc bánh, mặt đuôi. */
+/** Hàng cao độ của thân dưới sàn, từ chân thân tới sàn; mũi và hai hông cùng hàng nên góc cản khép kín. */
+export function lowerRows(surface: VanSurface, detail: boolean): number[] {
+  const { sillY, wheelY } = surface.shape
+  const rows = heights(surface, sillY, 0, detail ? 0.012 : 0.07)
+  if (sillY >= wheelY) return rows
+  return [...rows.filter((y) => Math.abs(y - wheelY) > 0.006 || y === sillY), wheelY].sort((a, b) => a - b)
+}
+
+/** Nửa bề rộng vòm ở chân vòm: dưới trục mép vòm chạy thẳng xuống chân thân. */
+function archFoot({ sillY, wheelY, archRadius: R }: VanShape) {
+  const bottom = Math.max(sillY, wheelY)
+  return { bottom, half: Math.sqrt(Math.max(0, R * R - (bottom - wheelY) ** 2)) }
+}
+
+/** Thân dưới sàn: mũi, hai hông cắt hốc bánh. */
 function lower(surface: VanSurface, length: number, detail: boolean): BufferGeometry[] {
   const { shape } = surface
-  const { sillY, wheelY, archRadius: R } = shape
-  const parts = [gridOf(sigmas(detail ? 20 : 6), heights(surface, sillY, 0, detail ? 0.012 : 0.07), (sigma, y) => surface.nose(y, sigma))]
-  const rise = steps(0, 1, detail ? 5 : 2)
-  // Mép panen quanh vòm: dưới trục theo đường tròn, từ trục trở lên thẳng đứng ở ±R (vòm tự lấp phần trên)
-  const edge = (y: number) => (sillY < wheelY && y >= wheelY ? R : Math.sqrt(Math.max(0, R * R - (Math.min(y, Math.max(sillY, wheelY)) - wheelY) ** 2)))
+  const { wheelY, archRadius: R } = shape
+  const rows = lowerRows(surface, detail)
+  const parts = [gridOf(noseColumns(detail), rows, (sigma, y) => surface.nose(y, sigma))]
+  const { bottom, half } = archFoot(shape)
+  const rise = rows.filter((y) => y >= bottom - 1e-6).map((y) => (y - bottom) / -bottom)
+  const sweep = archSweep({ ...shape, sillY: bottom }, detail ? WELL_STEPS * 2 : 8)
   const arches = shape.axles.filter((x) => x + R < length)
   for (const side of [-1, 1] as const) {
     const flip = side < 0
+    const panel = (from: (y: number) => number, to: number) => parts.push(gridOf(steps(0, 1, 4), rows,
+      (u, y) => surface.sidePoint(from(y) + (to - from(y)) * u, y, side), flip))
     arches.forEach((axle, i) => {
-      const before = i === 0 ? null : arches[i - 1]!
-      parts.push(gridOf(steps(0, 1, 4), rise, (u, v) => {
-        const y = sillY * (1 - v)
-        const from = before === null ? surface.nose(y, side)[0] : before + edge(y)
-        return surface.sidePoint(from + (axle - edge(y) - from) * u, y, side)
-      }, flip))
-      const sweep = archSweep({ ...shape, sillY: Math.max(sillY, wheelY) }, detail ? WELL_STEPS * 2 : 8)
+      panel(i === 0 ? (y) => surface.nose(y, side)[0] : () => arches[i - 1]! + half, axle - half)
       parts.push(gridOf(sweep, rise, (angle, v) => {
-        const bottom = wheelY + R * Math.sin(angle)
-        return surface.sidePoint(axle + R * Math.cos(angle), bottom * (1 - v), side)
+        const foot = wheelY + R * Math.sin(angle)
+        return surface.sidePoint(axle + R * Math.cos(angle), foot * (1 - v), side)
       }, flip))
     })
-    const rear = arches.length ? arches[arches.length - 1]! : null
-    parts.push(gridOf(steps(0, 1, 4), rise, (u, v) => {
-      const y = sillY * (1 - v)
-      const from = rear === null ? surface.nose(y, side)[0] : rear + edge(y)
-      return surface.sidePoint(from + (length - from) * u, y, side)
-    }, flip))
+    const rear = arches.at(-1)
+    panel(rear === undefined ? (y) => surface.nose(y, side)[0] : () => rear + half, length)
   }
   return parts
 }
 
-/** Lòng hốc bánh: nửa trụ tối cùng một vách tối phía trong. */
+/** Lòng hốc bánh: lót tối theo vòm rồi thẳng xuống chân thân, cùng một vách tối phía trong. */
 function wells(surface: VanSurface, length: number, detail: boolean): BufferGeometry[] {
   const { shape, width } = surface
-  const { wheelY, archRadius: R, axles } = shape
-  const sweep = archSweep(shape, detail ? WELL_STEPS : 6)
+  const { sillY, wheelY, archRadius: R, axles } = shape
+  const { bottom, half } = archFoot(shape)
+  const arc = archSweep({ ...shape, sillY: bottom }, detail ? WELL_STEPS : 6).map((a): P2 => [R * Math.cos(a), R * Math.sin(a)])
+  const path = bottom > sillY ? [[-half, sillY - wheelY] as P2, ...arc, [half, sillY - wheelY] as P2] : arc
+  const index = path.map((_, i) => i)
+  const foot = path[0]![1]
   return axles.filter((x) => x + R < length).flatMap((axle) => ([-1, 1] as const).flatMap((side) => {
-    const arc = (angle: number, inward: number, k = 1): P3 => [axle + R * k * Math.cos(angle), wheelY + R * k * Math.sin(angle),
+    const at = (i: number, inward: number, k = 1): P3 => [axle + path[i]![0] * k, wheelY + foot + (path[i]![1] - foot) * k,
       width / 2 + side * (surface.halfWidth(axle, wheelY) - 0.004 - inward)]
     return [
-      gridOf(sweep, [0, WELL_DEPTH], (angle, inward) => arc(angle, inward), side > 0),
-      gridOf(sweep, [0.02, 1], (angle, k) => arc(angle, WELL_DEPTH, k), side > 0),
+      gridOf(index, [0, WELL_DEPTH], (i, inward) => at(i, inward), side > 0),
+      gridOf(index, [0.02, 1], (i, k) => at(i, WELL_DEPTH, k), side > 0),
     ]
   }))
 }

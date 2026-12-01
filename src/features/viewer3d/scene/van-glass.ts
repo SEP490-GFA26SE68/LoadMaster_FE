@@ -52,10 +52,29 @@ export function headlamp(surface: VanSurface): readonly P2[] {
 }
 
 const LAMP_SPAN: Record<VanShape['style'], readonly [number, number]> = {
-  VAN_MINI_FLAT: [0.58, 0.95],
-  VAN_MINI_HOOD: [0.56, 0.96],
-  VAN_MID: [0.54, 0.97],
-  VAN_LARGE: [0.52, 0.97],
+  VAN_MINI_FLAT: [0.58, 0.93],
+  VAN_MINI_HOOD: [0.56, 0.94],
+  VAN_MID: [0.54, 0.95],
+  VAN_LARGE: [0.52, 0.95],
+}
+
+/** Góc mũi cong nhanh ở đèn nên miếng đèn chia mịn hơn kính. */
+const LAMP_STEP = 0.02
+
+/** Trong chụp đèn: hai chóa tròn và dải sáng ban ngày dọc mép dưới (mép dưới là cạnh đầu của `headlamp`). */
+function lampParts(lamp: readonly P2[], m: SceneMaterials): [P2[], string][] {
+  const [a, b, c, d] = lamp as [P2, P2, P2, P2]
+  const at = (u: number, v: number): P2 => {
+    const low: P2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
+    const high: P2 = [d[0] + (c[0] - d[0]) * u, d[1] + (c[1] - d[1]) * u]
+    return [low[0] + (high[0] - low[0]) * v, low[1] + (high[1] - low[1]) * v]
+  }
+  const radius = Math.min((at(0.5, 1)[1] - at(0.5, 0)[1]) * 0.3, (b[0] - a[0]) * 0.2)
+  const bowl = (u: number): P2[] => {
+    const [x, y] = at(u, 0.58)
+    return Array.from({ length: 18 }, (_, i): P2 => [x + radius * Math.cos((i * Math.PI) / 9), y + radius * Math.sin((i * Math.PI) / 9)])
+  }
+  return [[bowl(0.3), m.light], [bowl(0.7), m.light], [[at(0.06, 0.09), at(0.94, 0.09), at(0.94, 0.18), at(0.06, 0.18)], m.light]]
 }
 
 const grown = (corners: readonly P2[], by: number): P2[] => {
@@ -91,8 +110,10 @@ export function vanGlass(surface: VanSurface, m: SceneMaterials, detail: boolean
   const lamp = headlamp(surface)
   for (const side of [-1, 1] as const) {
     const place = (by: number) => ([q, y]: P2) => surface.frontPoint(y, (side * q) / half, by * lift)
-    if (detail) add(patchOf(roundedOutline(grown(lamp, 0.014), 0.05), 0.04, place(0.004), side < 0), m.outline)
-    add(patchOf(roundedOutline(lamp, 0.045, detail ? 5 : 2), detail ? 0.04 : 0.2, place(0.008), side < 0), m.light)
+    if (!detail) { add(patchOf(roundedOutline(lamp, 0.045, 2), 0.2, place(0.008), side < 0), m.light); continue }
+    add(patchOf(roundedOutline(grown(lamp, 0.012), 0.05), LAMP_STEP, place(0.008), side < 0), m.outline)
+    add(patchOf(roundedOutline(lamp, 0.045), LAMP_STEP, place(0.013), side < 0), m.windshield)
+    for (const [outline, color] of lampParts(lamp, m)) add(patchOf(outline, LAMP_STEP, place(0.018), side < 0), color)
   }
   return mergedFlat(parts)
 }
