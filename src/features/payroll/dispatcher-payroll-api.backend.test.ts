@@ -11,6 +11,7 @@ import {
   fetchOwnDispatcherPayroll,
   kpiBonusForPeriod,
   lockDispatcherPayrollPeriod,
+  setDispatcherPenalty,
   updateDispatcherPayrollLine,
 } from './dispatcher-payroll-api'
 
@@ -77,6 +78,10 @@ test('creates a dispatcher rate, calculates, updates overtime and KPI, and locks
       dispatchers: [{ ...period.dispatchers[0], overtimeDays: 4, overtimeAmountVnd: 400_000, totalSalaryVnd: 11_400_000 }],
     }),
     'POST /api/company/dispatcher-payroll/periods/2026-11/lock': reply({ ...period, status: 'LOCKED' }),
+    'PUT /api/company/dispatcher-payroll/periods/2026-11/dispatchers/31/penalty': reply({
+      ...period,
+      dispatchers: [{ ...period.dispatchers[0], penaltyVnd: 50_000, penaltyNote: 'Đi muộn', totalSalaryVnd: 11_250_000 }],
+    }),
   })
 
   await createDispatcherPayrollRate({
@@ -89,12 +94,14 @@ test('creates a dispatcher rate, calculates, updates overtime and KPI, and locks
   })
   await calculateDispatcherPayrollPeriod('2026-11')
   await updateDispatcherPayrollLine('2026-11', 31, { overtimeDays: 4, kpiAmountVnd: 1_000_000 })
+  await setDispatcherPenalty('2026-11', 31, { penaltyVnd: 50_000, note: 'Đi muộn' })
   await lockDispatcherPayrollPeriod('2026-11')
 
   expect(calls.map(({ method, path }) => `${method} ${path}`)).toStrictEqual([
     'PUT /api/company/dispatcher-payroll/settings',
     'POST /api/company/dispatcher-payroll/periods/2026-11/calculate',
     'PUT /api/company/dispatcher-payroll/periods/2026-11/dispatchers/31',
+    'PUT /api/company/dispatcher-payroll/periods/2026-11/dispatchers/31/penalty',
     'POST /api/company/dispatcher-payroll/periods/2026-11/lock',
   ])
 })

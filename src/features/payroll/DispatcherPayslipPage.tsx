@@ -62,8 +62,14 @@ export function DispatcherPayslipPage() {
                   <Metric label={t('payroll.dispatcher.overtimeDays')} value={format.integer(statement.data.overtimeDays)} />
                   <Metric label={t('payroll.dispatcher.overtimeAmount')} value={format.currency(statement.data.overtimeAmountVnd)} />
                   <Metric label={t('payroll.dispatcher.kpi')} value={format.currency(statement.data.kpiAmountVnd)} />
+                  {(statement.data.penaltyVnd ?? 0) > 0 ? (
+                    <Metric label={t('payroll.statement.penalty')} value={`−${format.currency(statement.data.penaltyVnd ?? 0)}`} />
+                  ) : null}
                   <Metric label={t('payroll.statement.totalSalary')} value={format.currency(statement.data.totalSalaryVnd)} />
                 </div>
+                {(statement.data.penaltyVnd ?? 0) > 0 && statement.data.penaltyNote ? (
+                  <p className="m-0 text-small text-ink-2">{t('payroll.statement.penaltyNote', { note: statement.data.penaltyNote })}</p>
+                ) : null}
                 <p className="text-small text-ink-2">
                   {t('payroll.dispatcher.overtimeFormula', {
                     rate: format.currency(statement.data.overtimeVndPerHour),

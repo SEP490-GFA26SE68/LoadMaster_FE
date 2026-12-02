@@ -133,7 +133,17 @@ function WarehouseRateVersionsDialog({ rates, onSelectRate, onLockVersion, onUnl
               const usesKpi = rate.kpiTargetKg != null
               return (
                 <tr key={rate.id} className="border-b border-line-soft">
-                  <td className={`${cell} font-semibold text-ink-strong`}>{period}</td>
+                  <td className={cell}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectRate(rate)}
+                      aria-label={t('payroll.rate.selectVersion', { period })}
+                      title={t('payroll.rate.clickToEdit')}
+                      className="rounded-sm text-left font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {period}
+                    </button>
+                  </td>
                   <td className={`${cell} text-right tabular-nums`}>{format.currency(rate.baseSalaryVnd)}</td>
                   <td className={`${cell} text-right tabular-nums`}>{format.currency(rate.rateVndPerKg)}</td>
                   <td className={`${cell} text-right tabular-nums`}>{usesKpi ? format.weight(rate.kpiTargetKg ?? 0) : '—'}</td>

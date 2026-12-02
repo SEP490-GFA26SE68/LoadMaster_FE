@@ -96,14 +96,15 @@ test('manager calculates warehouse payroll, locks it, then reads a worker statem
   renderPayroll()
   await user.click(await screen.findByRole('tab', { name: 'Kho' }))
   expect(await screen.findByText('Mức lương nhân viên kho')).toBeInTheDocument()
-  expect(await screen.findByText('Vui lòng vào chọn phiên bản chốt bảng lương')).toBeInTheDocument()
+  expect(await screen.findByText('Tháng này chưa chốt lương')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Tính bảng lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain(
     `POST /api/company/warehouse-payroll/periods/${period}/calculate`,
   ))
-  // Bản nháp chưa hiện bảng: bảng lương chỉ hiện phiên bản đã chốt, như hai tab kia
-  expect(screen.queryByRole('button', { name: 'Lê Văn Hải' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Lê Văn Hải' })).toBeInTheDocument()
+  expect(screen.getByRole('columnheader', { name: 'Tiền phạt' })).toBeInTheDocument()
+  expect(screen.getByRole('combobox', { name: 'KPI tháng của Lê Văn Hải' })).toBeEnabled()
 
   await user.click(await screen.findByRole('button', { name: 'Chốt bảng lương' }))
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Chốt bảng lương' }))
@@ -119,4 +120,106 @@ test('manager calculates warehouse payroll, locks it, then reads a worker statem
   expect(await within(details).findByText('TRIP-2026-1105')).toBeInTheDocument()
   expect(details).toHaveTextContent('Tiền theo kg =')
   expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương cứng' })).toBeInTheDocument()
+  await user.click(within(details).getByRole('button', { name: 'Đóng' }))
+
+  await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))
+  const versions = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
+  expect(within(versions).getByRole('button', { name: `Chọn phiên bản ${period}` })).toBeInTheDocument()
+  await user.click(within(versions).getByRole('button', { name: `Chọn phiên bản ${period}` }))
+  expect(screen.queryByRole('dialog', { name: 'Các phiên bản đã lưu' })).not.toBeInTheDocument()
+  expect(screen.getByLabelText(/Áp dụng từ tháng/)).toHaveValue(period)
+})
+
+function warehousePenaltyRoutes(status: 'DRAFT' | 'LOCKED', penaltyVnd: number, penaltyNote: string | null) {
+  const period = currentMonth()
+  const worker = (penalty: number, note: string | null) => ({
+    workerId: 15,
+    workerName: 'Lê Văn Hải',
+    baseSalaryVnd: 7_000_000,
+    loadedPackages: 120,
+    loadedKg: 1840.5,
+    loadedAmountVnd: 184_050,
+    kpiAchieved: true,
+    kpiBonusVnd: 500_000,
+    penaltyVnd: penalty,
+    penaltyNote: note,
+    totalSalaryVnd: 7_684_050 - penalty,
+  })
+  return {
+    period,
+    routes: {
+      'GET /api/company/payroll/settings': reply([]),
+      [`GET /api/company/payroll/periods/${period}`]: notFound,
+      'GET /api/company/warehouse-payroll/settings': reply([{
+        id: 3, effectiveFrom: `${period}-01`, baseSalaryVnd: 7_000_000, rateVndPerKg: 100,
+        kpiTargetKg: 1500, kpiBonusVnd: 500_000, periodStatus: status,
+      }]),
+      [`GET /api/company/warehouse-payroll/periods/${period}`]: reply({
+        period, status, workers: [worker(penaltyVnd, penaltyNote)],
+      }),
+      [`PUT /api/company/warehouse-payroll/periods/${period}/workers/15/penalty`]: (call: { body: unknown }) => {
+        const body = call.body as { penaltyVnd: number; note: string | null }
+        return reply({ period, status, workers: [worker(body.penaltyVnd, body.note)] })
+      },
+      [`PUT /api/company/warehouse-payroll/periods/${period}/workers/15`]: (call: { body: unknown }) => {
+        const body = call.body as { kpiAchieved: boolean }
+        return reply({
+          period,
+          status,
+          workers: [{ ...worker(penaltyVnd, penaltyNote), kpiAchieved: body.kpiAchieved, kpiBonusVnd: body.kpiAchieved ? 500_000 : 0 }],
+        })
+      },
+    },
+  }
+}
+
+test('manager enters a penalty with its reason for one warehouse worker in a draft payroll', async () => {
+  const user = userEvent.setup()
+  const { period, routes } = warehousePenaltyRoutes('DRAFT', 0, null)
+  const { calls } = stubBackend(routes)
+
+  renderPayroll()
+  await user.click(await screen.findByRole('tab', { name: 'Kho' }))
+  await user.click(await screen.findByRole('button', { name: /^Nhập tiền phạt của Lê Văn Hải, hiện / }))
+  const dialog = await screen.findByRole('dialog', { name: 'Tiền phạt · Lê Văn Hải' })
+  await user.type(within(dialog).getByLabelText('Tiền phạt'), '50000')
+  await user.type(within(dialog).getByLabelText('Lý do phạt'), 'Làm rơi kiện')
+  await user.click(within(dialog).getByRole('button', { name: 'Lưu tiền phạt' }))
+
+  await waitFor(() => expect(calls.find((call) => call.method === 'PUT' && String(call.path).endsWith('/penalty'))?.body).toEqual({
+    penaltyVnd: 50_000, note: 'Làm rơi kiện',
+  }))
+  expect(calls.find((call) => call.method === 'PUT' && String(call.path).endsWith('/penalty'))?.path)
+    .toBe(`/api/company/warehouse-payroll/periods/${period}/workers/15/penalty`)
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tiền phạt · Lê Văn Hải' })).not.toBeInTheDocument())
+  expect(screen.getByRole('button', { name: /^Nhập tiền phạt của Lê Văn Hải, hiện 50.000/ })).toHaveTextContent(/50\.000/)
+  expect(screen.getByRole('columnheader', { name: 'Tiền phạt' })).toBeInTheDocument()
+})
+
+test('a locked warehouse payroll shows the penalty but does not let anyone change it', async () => {
+  const { routes } = warehousePenaltyRoutes('LOCKED', 50_000, 'Làm rơi kiện')
+  stubBackend(routes)
+
+  renderPayroll()
+  await userEvent.setup().click(await screen.findByRole('tab', { name: 'Kho' }))
+  expect(await screen.findByRole('button', { name: 'Lê Văn Hải' })).toBeInTheDocument()
+  expect(screen.getByRole('columnheader', { name: 'Tiền phạt' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Nhập tiền phạt của Lê Văn Hải, hiện / })).not.toBeInTheDocument()
+  expect(screen.getByText(/^50\.000/)).toBeInTheDocument()
+})
+
+test('manager can mark warehouse KPI as missed from the dropdown', async () => {
+  const user = userEvent.setup()
+  const { period, routes } = warehousePenaltyRoutes('DRAFT', 0, null)
+  const { calls } = stubBackend(routes)
+
+  renderPayroll()
+  await user.click(await screen.findByRole('tab', { name: 'Kho' }))
+  const kpi = await screen.findByRole('combobox', { name: 'KPI tháng của Lê Văn Hải' })
+  await user.click(kpi)
+  await user.click(await screen.findByRole('option', { name: 'Chưa đạt' }))
+  await waitFor(() => expect(calls.find((call) => call.method === 'PUT' && !String(call.path).endsWith('/penalty'))?.body)
+    .toEqual({ kpiAchieved: false }))
+  expect(calls.find((call) => call.method === 'PUT' && !String(call.path).endsWith('/penalty'))?.path)
+    .toBe(`/api/company/warehouse-payroll/periods/${period}/workers/15`)
 })

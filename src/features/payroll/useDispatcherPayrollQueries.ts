@@ -12,7 +12,9 @@ import {
   lockDispatcherPayrollPeriod,
   unlockDispatcherPayrollPeriod,
   setDispatcherBaseSalary,
+  setDispatcherPenalty,
   updateDispatcherPayrollLine,
+  type DispatcherPenaltyInput,
   type DispatcherPayrollLineInput,
   type DispatcherPayrollRateInput,
   type SetDispatcherBaseSalaryInput,
@@ -128,6 +130,19 @@ export function useUpdateDispatcherPayrollLineMutation() {
     onSuccess: (result) => {
       client.setQueryData(periodKey(result.period), result)
       return client.invalidateQueries({ queryKey: [...KEY, 'statement', result.period] })
+    },
+  })
+}
+
+/** Tiền phạt của một điều phối viên trong một tháng nháp: thay bảng lương bằng bản máy chủ trả, đọc lại phiếu chi tiết. */
+export function useSetDispatcherPenaltyMutation(period: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ dispatcherId, input }: { dispatcherId: number; input: DispatcherPenaltyInput }) =>
+      setDispatcherPenalty(period, dispatcherId, input),
+    onSuccess: (updated) => {
+      client.setQueryData(periodKey(updated.period), updated)
+      return client.invalidateQueries({ queryKey: [...KEY, 'statement', updated.period] })
     },
   })
 }

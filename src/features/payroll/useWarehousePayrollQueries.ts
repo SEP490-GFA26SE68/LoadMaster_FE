@@ -11,10 +11,14 @@ import {
   fetchWarehousePayrollStatement,
   lockWarehousePayrollPeriod,
   setWarehouseWorkerBaseSalary,
+  setWarehouseWorkerPenalty,
   unlockWarehousePayrollPeriod,
+  updateWarehousePayrollLine,
   type SetWarehouseBaseSalaryInput,
+  type WarehousePayrollLineInput,
   type WarehousePayrollPeriod,
   type WarehousePayrollRateInput,
+  type WarehousePenaltyInput,
 } from './warehouse-payroll-api'
 
 const KEY = ['warehouse-payroll'] as const
@@ -103,5 +107,37 @@ export function useSetWarehouseBaseSalaryMutation() {
   return useMutation({
     mutationFn: (input: SetWarehouseBaseSalaryInput) => setWarehouseWorkerBaseSalary(input),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+export function useUpdateWarehousePayrollLineMutation() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      period,
+      workerId,
+      input,
+    }: {
+      readonly period: string
+      readonly workerId: string
+      readonly input: WarehousePayrollLineInput
+    }) => updateWarehousePayrollLine(period, workerId, input),
+    onSuccess: (result) => {
+      client.setQueryData(periodKey(result.period), result)
+      return client.invalidateQueries({ queryKey: [...KEY, 'statement', result.period] })
+    },
+  })
+}
+
+/** Tiền phạt của một nhân viên kho trong một tháng nháp: thay bảng lương bằng bản máy chủ trả, đọc lại phiếu chi tiết. */
+export function useSetWarehousePenaltyMutation(period: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ workerId, input }: { workerId: string; input: WarehousePenaltyInput }) =>
+      setWarehouseWorkerPenalty(period, workerId, input),
+    onSuccess: (updated) => {
+      client.setQueryData(periodKey(updated.period), updated)
+      return client.invalidateQueries({ queryKey: [...KEY, 'statement', updated.period] })
+    },
   })
 }

@@ -114,7 +114,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   PAYROLL_INVALID_AMOUNT: 'Khối lượng, quãng đường và đơn giá phải là số không âm.',
   PAYROLL_INVALID_OVERTIME_DAYS: 'Số ngày tăng ca phải từ 0 đến số ngày của tháng lương.',
   PAYROLL_PENALTY_NOTE_REQUIRED: 'Có tiền phạt thì phải ghi lý do phạt.',
-  PAYROLL_PENALTY_EXCEEDS_SALARY: 'Tiền phạt không được lớn hơn tổng lương tháng của tài xế này.',
+  PAYROLL_PENALTY_EXCEEDS_SALARY: 'Tiền phạt không được lớn hơn tổng lương tháng của nhân viên này.',
   DELIVERY_REQUIREMENT_NOT_FOUND: 'Không tìm thấy yêu cầu giao.',
   DELIVERY_REQUIREMENT_NOT_PENDING: 'Chỉ xoá được yêu cầu còn chờ xếp chuyến và chưa giữ kiện nào.',
   INVALID_DELIVERY_REQUIREMENT_TRANSITION: 'Yêu cầu giao không chuyển được sang trạng thái này.',
@@ -212,7 +212,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   SUPPORT_TICKET_LOCKED: 'Phiếu hỗ trợ này đang được xử lý bởi nhân viên khác. Bạn không thể thao tác trên phiếu này.',
   SUPPORT_TICKET_CLOSED: 'Phiếu hỗ trợ đã đóng, chỉ có thể xem lại lịch sử. Vui lòng tạo phiếu hỗ trợ mới.',
 
-  // Chỉ FE: chặn trước khi gọi vì backend chưa hỗ trợ
+  // Đổi email trên PUT /api/users/{id} trùng tài khoản khác
   EMAIL_CHANGE_UNSUPPORTED: 'Máy chủ chưa cho đổi email của tài khoản.',
   TRIP_NOT_LOADING: 'Chuyến không còn ở Đang xếp hàng, không mở được phiên xếp.',
 

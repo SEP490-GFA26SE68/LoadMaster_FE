@@ -19,7 +19,7 @@ import {
   type DispatcherPayrollRateFormInput,
   type DispatcherPayrollRateFormValues,
 } from './dispatcher-payroll-rate-form'
-import { isFuturePayrollMonth, lockedPayrollMonth } from './payroll-version-row'
+import { isFuturePayrollMonth } from './payroll-version-row'
 import {
   useCalculateDispatcherPayrollPeriodMutation,
   useCreateDispatcherPayrollRateMutation,
@@ -47,11 +47,9 @@ export function DispatcherPayrollPanel() {
   const [confirmVersionUnlock, setConfirmVersionUnlock] = useState<string | null>(null)
   const rates = useDispatcherPayrollRatesQuery()
   const payroll = useDispatcherPayrollPeriodQuery(period)
+  const board = payroll.data
   const isFuturePeriod = isFuturePayrollMonth(period)
-  const lockedMonth = lockedPayrollMonth(rates.data ?? [], period, payroll.data?.status)
-  const lockedBoard = useDispatcherPayrollPeriodQuery(lockedMonth ?? period, lockedMonth != null)
-  const board = lockedBoard.data?.status === 'LOCKED' ? lockedBoard.data : null
-  const statement = useDispatcherPayrollStatementQuery(board?.period ?? period, selectedDispatcherId)
+  const statement = useDispatcherPayrollStatementQuery(period, selectedDispatcherId)
   const createRate = useCreateDispatcherPayrollRateMutation()
   const calculate = useCalculateDispatcherPayrollPeriodMutation()
   const lock = useLockDispatcherPayrollPeriodMutation()
@@ -175,14 +173,14 @@ export function DispatcherPayrollPanel() {
           {calculate.error || lock.error || unlock.error || deleteDraft.error ? (
             <p role="alert" className="text-small text-danger">{dataErrorMessage(calculate.error ?? lock.error ?? unlock.error ?? deleteDraft.error, t)}</p>
           ) : null}
-          {rates.isPending || payroll.isPending || (lockedMonth != null && lockedBoard.isPending) ? (
+          {rates.isPending || payroll.isPending ? (
             <div role="status" aria-label={t('payroll.loading')} className="flex justify-center py-16"><Spinner /></div>
-          ) : payroll.isError || lockedBoard.isError ? (
+          ) : payroll.isError ? (
             <EmptyState
               mascot="error"
               title={t('payroll.loadErrorTitle')}
-              description={dataErrorMessage(payroll.error ?? lockedBoard.error, t)}
-              action={<Button variant="secondary" onClick={() => void (lockedBoard.isError ? lockedBoard.refetch() : payroll.refetch())}>{t('payroll.retry')}</Button>}
+              description={dataErrorMessage(payroll.error, t)}
+              action={<Button variant="secondary" onClick={() => void payroll.refetch()}>{t('payroll.retry')}</Button>}
             />
           ) : board ? (
             <DispatcherPayrollResults
@@ -194,14 +192,8 @@ export function DispatcherPayrollPanel() {
               selectedDispatcherId={selectedDispatcherId}
               onSelectDispatcher={setSelectedDispatcherId}
             />
-          ) : hasRates ? (
-            <EmptyState
-              mascot="empty"
-              title={t('payroll.selectVersionToLockTitle')}
-              description={t('payroll.selectVersionToLock')}
-            />
           ) : (
-            <EmptyState mascot="empty" title={t('payroll.noPeriodTitle')} description={t('payroll.dispatcher.noPeriodDescription')} />
+            <EmptyState mascot="empty" title={t('payroll.unlockedPeriodTitle')} description={t('payroll.unlockedPeriodDescription')} />
           )}
         </section>
       </div>
