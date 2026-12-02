@@ -30,8 +30,21 @@ describe('vehicleClassOf', () => {
     expect(vehicleClassOf(truck(520, 1000))).toBe('light')
   })
 
-  test('a short box is a van, a long box or three axles is heavy, whatever the payload', () => {
-    expect(vehicleClassOf(truck(300, 3000))).toBe('van')
+  test('a short box is a van only up to the short-box payload; above it the payload classes apply', () => {
+    expect(vehicleClassOf(truck(300, 2000))).toBe('van')
+    expect(vehicleClassOf(truck(300, 2001))).toBe('light')
+    expect(vehicleClassOf(truck(280, 5000))).toBe('light')
+    expect(vehicleClassOf(truck(280, 5501))).toBe('medium')
+  })
+
+  test('the reference vans stay vans', () => {
+    const vans: [name: string, lengthCm: number, payloadKg: number][] = [
+      ['Transit', 308, 1200], ['HiAce', 253, 1000], ['Towner Van', 208, 945], ['Kenbo', 211, 945], ['Suzuki Blind Van', 178, 580],
+    ]
+    for (const [name, lengthCm, payloadKg] of vans) expect(vehicleClassOf(truck(lengthCm, payloadKg)), name).toBe('van')
+  })
+
+  test('a long box or three axles is heavy, whatever the payload', () => {
     expect(vehicleClassOf(truck(900, 3000))).toBe('heavy')
     expect(vehicleClassOf(truck(600, 3000, { axles: [axle('A', -100), axle('B', 400), axle('C', 530)] }))).toBe('heavy')
   })

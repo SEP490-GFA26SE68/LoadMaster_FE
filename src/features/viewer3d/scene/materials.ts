@@ -10,6 +10,8 @@ export type SceneMaterials = {
   wall: string
   skirt: string
   cab: string
+  /** Sơn thân van: trắng ngà, sáng hơn cabin xe tải để mặt cong nhận bóng rõ */
+  vanPaint: string
   chassis: string
   wheel: string
   windshield: string
@@ -46,6 +48,7 @@ export function sceneMaterials(lift = 1): SceneMaterials {
     wall: derive('--border-dark', '#2d323b', 1.25 * lift),
     skirt: derive('--border-dark', '#2d323b', 1.9 * lift),
     cab: derive('--bg', '#ffffff', 0.62),
+    vanPaint: derive('--bg', '#ffffff', 0.8),
     chassis: derive('--panel-dark', '#1e2228', 0.9),
     wheel: derive('--canvas-2', '#0f1115', 1.1),
     windshield: `#${info.multiplyScalar(0.24).getHexString()}`,

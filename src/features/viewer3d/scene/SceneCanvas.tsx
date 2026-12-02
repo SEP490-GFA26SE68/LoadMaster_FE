@@ -2,8 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode, type Ref } from 'react'
 import type { Group } from 'three'
 import type { CameraPreset, ColorMode } from '@/features/viewer3d/viewer-types'
-import type { ScenePlacement } from '@/features/viewer3d/scene-input'
-import type { SceneZone, ViewerSceneModel } from '@/features/viewer3d/scene-input'
+import type { ScenePlacement, SceneZone, ViewerSceneModel } from '@/features/viewer3d/scene-input'
 import type { VehicleConfig } from '@/domain/models'
 import type { ExperienceMode,PerformanceFlags } from '../usePerformanceFlags'
 import type { SceneSemantics } from '../operations/scene-semantics'
@@ -28,7 +27,7 @@ import { SceneLighting } from './SceneLighting'
 import { PerfProbe, type PerfSample } from './PerfProbe'
 import { RestDpr } from './RestDpr'
 import { containerCenter } from './units'
-import type { FramePoints } from './frame-fit'
+import type { FramePoints, Insets } from './frame-fit'
 import { ContextLossWatch } from './context-loss'
 import { createViewerPointerEvents } from './pointer-events'
 import { ContextLostOverlay } from '../overlays/ContextLostOverlay'
@@ -89,6 +88,8 @@ export type SceneCanvasProps = {
   onObstacleSelect?: (id: string | null) => void
   /** Xem trước ở form xe: vách sau có ô cửa đúng kích thước cửa của xe và viền thùng rõ hơn; mặc định cánh cửa phủ cả mặt sau. */
   specView?: boolean
+  /** Lề (px) của thanh nút nổi trên khung khi `specView`: camera canh xe vào phần còn lại. */
+  frameInsets?: Insets
   /**
    * `false`: khung hình không nhận con trỏ, chạm hay lăn chuột (trang giới thiệu) — cuộn trang đi xuyên qua, camera chỉ đổi theo
    * `preset`. R3F đặt `pointer-events` ngay trên phần tử bọc canvas nên CSS của phần tử cha không ghi đè được: phải đặt ở `style`.
@@ -141,7 +142,7 @@ export function SceneCanvas({
   experience, model, vehicleBodyStyle, placements, flags, preset, focus, onUserControl, spinning = false, onSpinEnd, selectedId, onSelect, onFocus, warningSignal = 0,
   colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId,
   animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, zones, unloadMotion, onPerfSample, obstaclePicking = true,
-  frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, interactive = true, frameZoom = 1,
+  frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, interactive = true, frameZoom = 1,
   fov = 38, framePoints, zoneLabels = true, vehicleRef, vehicleChildren, doorsClosed = false, children,
 }: SceneCanvasProps) {
   const materials = useMemo(() => sceneMaterials(specView ? SPEC_VIEW_LIFT : 1), [specView])
@@ -196,9 +197,9 @@ export function SceneCanvas({
   const zoneParts = useMemo(() => zones?.length
     ? <ZoneStrips zones={zones} vehicle={vehicle} reducedMotion={reducedMotion} labels={zoneLabels} /> : null, [zones, vehicle, reducedMotion, zoneLabels])
   const cameraRig = useMemo(() => <CameraRig preset={preset} reducedMotion={reducedMotion} vehicle={frameVehicle ?? vehicle} bodyStyle={vehicleBodyStyle} fit fitRequest={fitRequest}
-    specFrame={specView} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
+    specFrame={specView} frameInsets={frameInsets} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
     onUserControl={onUserControl} spinning={spinning} onSpinEnd={onSpinEnd} />, [preset, reducedMotion, frameVehicle, vehicle, vehicleBodyStyle, fitRequest, specView,
-    focus, decoration, frameZoom, framePoints, landing, onUserControl, spinning, onSpinEnd])
+    frameInsets, focus, decoration, frameZoom, framePoints, landing, onUserControl, spinning, onSpinEnd])
   const otherParts = <>
     {/* Mặt đất + bóng tiếp xúc khi có xe; trang giới thiệu có sân kho riêng */}
     {ground}
@@ -242,8 +243,7 @@ export function SceneCanvas({
     onPointerMissed={handleMissed} style={interactive ? CANVAS_STYLE : STATIC_CANVAS_STYLE}>
     <SceneChannelContent channel={channel} />
   </Canvas>, [canvasKey, experience, flags.dpr, interactive, flags.shadows, camera, handleMissed, channel])
-  return <>{canvas}
-  {contextLost ? <ContextLostOverlay onReload={handleReloadCanvas} /> : null}
+  return <>{canvas}{contextLost ? <ContextLostOverlay onReload={handleReloadCanvas} /> : null}
   <ObstacleDescriptions obstacles={model.vehicle.obstacles} />
   {centerOfGravity ? <CargoMassDescription placements={centerOfGravity} vehicle={model.vehicle} /> : null}
   </>

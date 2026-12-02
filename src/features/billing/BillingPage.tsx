@@ -1,5 +1,5 @@
 import { Coins, LifeBuoy, RotateCcw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Banner } from '@/components/Banner'
@@ -26,7 +26,6 @@ import type { SignAgreementRequest } from './agreements-api'
 import { useMyAgreementQuery, useSignAgreementMutation } from './useAgreementQuery'
 import { ViewAgreementDialog } from './ViewAgreementDialog'
 import {
-  useCancelSubscriptionMutation,
   useCreditBalanceQuery,
   usePaymentsQuery,
   usePlansOnSaleQuery,
@@ -98,9 +97,7 @@ export function BillingPage() {
   const renewal = useRenewalQuery()
   const renew = useRenewMutation()
   const topUp = useTopUpMutation()
-  const cancel = useCancelSubscriptionMutation()
   const [topUpOpen, setTopUpOpen] = useState(false)
-  const [cancelOpen, setCancelOpen] = useState(false)
   const [supportOpen, setSupportOpen] = useState(false)
   const [upgradePlan, setUpgradePlan] = useState<SubscriptionPlan | null>(null)
   const [upgradeCycle, setUpgradeCycle] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY')
@@ -108,10 +105,17 @@ export function BillingPage() {
   const agreement = useMyAgreementQuery().data ?? null
   const sign = useSignAgreementMutation()
 
+  // Một lần quay về từ cổng thanh toán chỉ báo một lần: effect chạy lại mỗi khi các query đọc lại (và hai lần ở StrictMode) trong lúc
+  // tham số chưa kịp xoá khỏi URL, nên nhớ lượt đã báo theo txnRef và cho toast một id cố định
+  const handledPayment = useRef<string | null>(null)
   useEffect(() => {
     const paymentStatus = searchParams.get('paymentStatus')
+    if (paymentStatus !== 'success' && paymentStatus !== 'failed') return
+    const paymentKey = `${paymentStatus}:${searchParams.get('txnRef') ?? ''}`
+    if (handledPayment.current === paymentKey) return
+    handledPayment.current = paymentKey
     if (paymentStatus === 'success') {
-      toast.success(t('billing.paymentSuccess'))
+      toast.success(t('billing.paymentSuccess'), { id: 'billing-payment-result' })
       void Promise.all([subscription.refetch(), balance.refetch(), payments.refetch(), renewal.refetch()])
       setSearchParams(
         (prev) => {
@@ -122,8 +126,8 @@ export function BillingPage() {
         },
         { replace: true }
       )
-    } else if (paymentStatus === 'failed') {
-      toast.error(t('billing.paymentFailed'))
+    } else {
+      toast.error(t('billing.paymentFailed'), { id: 'billing-payment-result' })
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev)
@@ -227,19 +231,6 @@ export function BillingPage() {
     })
   }
 
-  function handleCancel() {
-    cancel.mutate(undefined, {
-      onSuccess: (cancelled) => {
-        setCancelOpen(false)
-        toast.success(t('billing.cancelled', { plan: current?.plan.name ?? '', date: format.date(cancelled.expiresAt) }))
-      },
-      onError: (error) => {
-        setCancelOpen(false)
-        showError(error)
-      },
-    })
-  }
-
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <PageHero
@@ -297,7 +288,6 @@ export function BillingPage() {
                 <PlanSummaryCard
                   current={current}
                   isTrial={isTrial}
-                  onCancel={() => setCancelOpen(true)}
                   onRenew={BILLING_CAPABILITIES.contractRenewal ? () => handleSubscribe(current.plan, 'MONTHLY') : undefined}
                   renewPending={
                     subscribe.isPending &&
@@ -425,17 +415,6 @@ export function BillingPage() {
           </div>
         ) : null}
       </ConfirmDialog>
-      <ConfirmDialog
-        open={cancelOpen}
-        onOpenChange={setCancelOpen}
-        title={t('billing.cancelDialog.title', { plan: current?.plan.name ?? '' })}
-        description={t('billing.cancelDialog.description', { date: current ? format.date(current.subscription.expiresAt) : '' })}
-        cancelLabel={t('billing.cancelDialog.cancel')}
-        confirmLabel={t('billing.cancelDialog.confirm')}
-        danger
-        pending={cancel.isPending}
-        onConfirm={handleCancel}
-      />
     </div>
   )
 }

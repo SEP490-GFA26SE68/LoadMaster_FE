@@ -3,7 +3,6 @@ import { getCreditPricing, type CurrentSubscriptionDto, type PlanDto } from '@/l
 import { envelope, failure, useFakeBackend } from '@/test/billing-backend-fetch'
 import {
   BILLING_CAPABILITIES,
-  cancelSubscription,
   getCreditBalance,
   getRenewal,
   getSubscriptionView,
@@ -125,10 +124,10 @@ test('gói đang dùng: đọc gói hiện tại rồi gói cước của nó, g
   })
 })
 
-test('huỷ ở backend chỉ tắt tự gia hạn: ACTIVE tắt tự gia hạn là "đã huỷ — còn hiệu lực"; quá hạn mà backend chưa đổi là hết hạn', async () => {
+test('ACTIVE tắt tự gia hạn vẫn là gói đang hoạt động (backend vẫn cho nâng hạng); quá hạn mà backend chưa đổi là hết hạn', async () => {
   freezeAt('2026-10-17T03:00:00Z')
   backend.replies = [envelope({ ...ACTIVE, autoRenew: false }), PRO, envelope({ ...ACTIVE, expiresAt: '2026-10-17T09:00:00' }), PRO]
-  expect((await getSubscriptionView()).current?.subscription.status).toBe('CANCELLED')
+  expect((await getSubscriptionView()).current?.subscription).toMatchObject({ status: 'ACTIVE', autoRenew: false })
   expect((await getSubscriptionView()).current?.subscription.status).toBe('EXPIRED')
 })
 
@@ -155,17 +154,6 @@ test('đăng ký gói miễn phí: backend kích hoạt ngay; đang có gói (40
   expect(await subscribe('4')).toStrictEqual({ kind: 'activated' })
   await expect(subscribe('2')).rejects.toMatchObject({ code: 'ACTIVE_SUBSCRIPTION_ALREADY_EXISTS', status: 409 })
   await expect(subscribe('9')).rejects.toMatchObject({ code: 'SUBSCRIPTION_PLAN_NOT_FOUND', status: 404 })
-})
-
-test('huỷ gói: POST rồi đọc lại gói để biết hạn; không có gói đang dùng (404) là NO_ACTIVE_SUBSCRIPTION', async () => {
-  freezeAt('2026-10-17T03:00:00Z')
-  backend.replies = [{ success: true, message: 'Subscription cancelled successfully' }, envelope({ ...ACTIVE, autoRenew: false }), PRO, failure(404)]
-  expect(await cancelSubscription()).toMatchObject({ status: 'CANCELLED', expiresAt: '2026-11-01T01:00:00.000Z', autoRenew: false })
-  expect(backend.calls.map((call) => `${call.method} ${call.url}`).slice(0, 2)).toStrictEqual([
-    'POST http://be.test/api/subscription/cancel',
-    'GET http://be.test/api/subscription/current',
-  ])
-  await expect(cancelSubscription()).rejects.toMatchObject({ code: 'NO_ACTIVE_SUBSCRIPTION' })
 })
 
 test('số dư: không giới hạn theo cờ của backend', async () => {

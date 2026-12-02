@@ -6,7 +6,7 @@ import type { CameraPreset } from '@/features/viewer3d/viewer-types'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { VehicleConfig } from '@/domain/models'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
-import { fitFrame, insetFrame, NO_INSETS, VEHICLE_FIT_MARGIN, vehicleFitCorners, type FramePoints } from './frame-fit'
+import { fitInsetFrame, insetFrame, NO_INSETS, VEHICLE_FIT_MARGIN, vehicleFitCorners, type FramePoints, type Insets } from './frame-fit'
 import { boxCenter, containerCenter, SCENE_SCALE, type Vec3 } from './units'
 import { specFramePoints } from './vehicle-spec-marks'
 import { truckLayout, vehicleFrameKey } from './truck-layout'
@@ -67,6 +67,7 @@ export function CameraRig({
   fit = false,
   fitRequest = 0,
   specFrame = false,
+  frameInsets = NO_INSETS,
   vehicleDecoration = false,
   zoom = 1,
   framePoints,
@@ -86,6 +87,8 @@ export function CameraRig({
   fitRequest?: number
   /** Xem trước ở form xe: canh khung theo đúng những điểm hình vẽ chạm tới (`specFramePoints`) thay cho hộp bao rộng rãi. */
   specFrame?: boolean
+  /** Lề (px) của thanh nút nổi trên khung, chỉ dùng với `specFrame`: xe canh vào phần còn lại. Đổi lề không tự canh lại camera. */
+  frameInsets?: Insets
   vehicleDecoration?: boolean
   /** Lớn hơn 1: camera đứng gần hơn khung vừa khít (trang giới thiệu: khung hình không có HUD nên không cần chừa lề rộng). */
   zoom?: number
@@ -137,13 +140,11 @@ export function CameraRig({
     }
     if (fit && specFrame && vehicle && camera instanceof PerspectiveCamera) {
       const center = containerCenter(vehicle)
-      const tanHalfV = Math.tan(camera.fov * Math.PI / 360)
       const points = specFramePoints(vehicle, bodyStyle).map((p): Vec3 => [p[0] - center[0], p[1] - center[1], p[2] - center[2]])
-      const { distance, target } = fitFrame(points, [x, y, z], {
-        tanHalfH: tanHalfV * size.width / Math.max(1, size.height), tanHalfV, margin: SPEC_FRAME_MARGIN, minDistance: 3,
+      const { position, target } = fitInsetFrame(points, [x, y, z], {
+        fovDeg: camera.fov, width: size.width, height: size.height, insets: frameInsets, margin: SPEC_FRAME_MARGIN, minDistance: 3,
       })
-      const scale = distance / Math.hypot(x, y, z)
-      void controls.setLookAt(target[0] + x * scale, target[1] + y * scale, target[2] + z * scale, ...target, transition)
+      void controls.setLookAt(...position, ...target, transition)
       invalidate()
       return
     }
@@ -170,7 +171,7 @@ export function CameraRig({
     const targetY = below !== undefined && vehicle ? -containerCenter(vehicle)[1] + truckLayout(vehicle, bodyStyle).groundY * below : 0
     void controls.setLookAt(x, y + targetY, z, 0, targetY, 0, transition)
     invalidate()
-  }, [preset, reducedMotion, vehicle, bodyStyle, fit, fitRequest, specFrame, vehicleDecoration, zoom, framePoints, jumpFirst, size.width, size.height, camera, invalidate])
+  }, [preset, reducedMotion, vehicle, bodyStyle, fit, fitRequest, specFrame, frameInsets, vehicleDecoration, zoom, framePoints, jumpFirst, size.width, size.height, camera, invalidate])
 
   // Lấy nét theo kích thước lòng thùng, không theo tham chiếu xe: object xe mới cùng kích thước không lấy nét lại
   const innerLengthCm = vehicle?.innerLengthCm, innerWidthCm = vehicle?.innerWidthCm, innerHeightCm = vehicle?.innerHeightCm
