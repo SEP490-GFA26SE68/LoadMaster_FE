@@ -12,6 +12,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import { nextMonthPeriod } from './payroll-api'
 import type { DispatcherPayrollPeriod, DispatcherPayrollStatement, DispatcherPayrollSummary } from './dispatcher-payroll-api'
+import { DispatcherPenaltyDialog } from './DispatcherPenaltyDialog'
 import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } from './payroll-dialog-pager'
 import { useSetDispatcherBaseSalaryMutation, useUpdateDispatcherPayrollLineMutation } from './useDispatcherPayrollQueries'
 
@@ -39,6 +40,8 @@ export function DispatcherPayrollResults({
   const total = period.dispatchers.reduce((sum, dispatcher) => sum + dispatcher.totalSalaryVnd, 0)
   const locked = period.status === 'LOCKED'
   const page = usePagedPayrollItems(period.dispatchers, PAYROLL_TABLE_PAGE_SIZE)
+  const [penaltyDispatcherId, setPenaltyDispatcherId] = useState<number | null>(null)
+  const penaltyDispatcher = locked ? undefined : period.dispatchers.find((dispatcher) => dispatcher.dispatcherId === penaltyDispatcherId)
 
   useEffect(() => {
     if (selectedDispatcherId === null) return
@@ -64,13 +67,14 @@ export function DispatcherPayrollResults({
           </div>
           {period.dispatchers.length === 0 ? <p className="text-small text-ink-2">{t('payroll.dispatcher.noDispatchers')}</p> : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-left text-small">
+              <table className="w-full min-w-[860px] border-collapse text-left text-small">
                 <thead><tr className="border-b border-line-strong text-ink-2">
                   <th className="px-3 py-2">{t('payroll.dispatcher.person')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.rate.baseShort')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.dispatcher.overtimeDays')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.dispatcher.overtimeAmount')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.dispatcher.kpi')}</th>
+                  <th className="px-3 py-2 text-right">{t('payroll.results.penalty')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.results.total')}</th>
                 </tr></thead>
                 <tbody>
@@ -80,8 +84,10 @@ export function DispatcherPayrollResults({
                       period={period.period}
                       dispatcher={dispatcher}
                       kpiBonus={kpiBonus}
+                      locked={locked}
                       selected={selectedDispatcherId === String(dispatcher.dispatcherId)}
                       onSelect={() => onSelectDispatcher(selectedDispatcherId === String(dispatcher.dispatcherId) ? null : String(dispatcher.dispatcherId))}
+                      onEditPenalty={() => setPenaltyDispatcherId(dispatcher.dispatcherId)}
                     />
                   ))}
                 </tbody>
@@ -101,6 +107,10 @@ export function DispatcherPayrollResults({
           )}
         </CardBody>
       </Card>
+
+      {penaltyDispatcher ? (
+        <DispatcherPenaltyDialog period={period.period} dispatcher={penaltyDispatcher} onClose={() => setPenaltyDispatcherId(null)} />
+      ) : null}
 
       <Dialog open={selectedDispatcherId !== null} onOpenChange={(open) => { if (!open) onSelectDispatcher(null) }}>
         {selectedDispatcherId === null ? null : (
@@ -124,8 +134,14 @@ export function DispatcherPayrollResults({
                     <Metric label={t('payroll.dispatcher.overtimeAmount')} value={format.currency(statement.overtimeAmountVnd)} />
                     <Metric label={t('payroll.dispatcher.kpi')} value={statement.kpiAmountVnd > 0 ? t('payroll.dispatcher.kpiAchieved') : t('payroll.dispatcher.kpiMissed')} />
                     <Metric label={t('payroll.dispatcher.kpiBonus')} value={format.currency(statement.kpiAmountVnd)} />
+                    {(statement.penaltyVnd ?? 0) > 0 ? (
+                      <Metric label={t('payroll.statement.penalty')} value={`−${format.currency(statement.penaltyVnd ?? 0)}`} />
+                    ) : null}
                     <Metric label={t('payroll.statement.totalSalary')} value={format.currency(statement.totalSalaryVnd)} />
                   </div>
+                  {(statement.penaltyVnd ?? 0) > 0 && statement.penaltyNote ? (
+                    <p className="m-0 text-small text-ink-2">{t('payroll.statement.penaltyNote', { note: statement.penaltyNote })}</p>
+                  ) : null}
                   <p className="text-small text-ink-2">
                     {t('payroll.dispatcher.overtimeFormula', {
                       rate: format.currency(statement.overtimeVndPerHour),
@@ -133,9 +149,11 @@ export function DispatcherPayrollResults({
                       days: format.integer(statement.overtimeDays),
                     })}
                   </p>
-                  {locked ? null : (
-                    <DispatcherBaseSalaryAdjustment dispatcherId={statement.dispatcherId} currentBaseSalary={statement.baseSalaryVnd} />
-                  )}
+                  <DispatcherBaseSalaryAdjustment
+                    period={statement.period}
+                    dispatcherId={statement.dispatcherId}
+                    currentBaseSalary={statement.baseSalaryVnd}
+                  />
                 </div>
               </>
             ) : (
@@ -157,14 +175,18 @@ function DispatcherPayrollRow({
   period,
   dispatcher,
   kpiBonus,
+  locked,
   selected,
   onSelect,
+  onEditPenalty,
 }: {
   period: string
   dispatcher: DispatcherPayrollSummary
   kpiBonus: number
+  locked: boolean
   selected: boolean
   onSelect: () => void
+  onEditPenalty: () => void
 }) {
   const t = useT()
   const format = useFormat()
@@ -253,20 +275,38 @@ function DispatcherPayrollRow({
           </SelectContent>
         </Select>
       </td>
+      <td className="px-3 py-2 text-right">
+        <PenaltyCell
+          locked={locked}
+          amount={format.currency(dispatcher.penaltyVnd ?? 0)}
+          hasPenalty={(dispatcher.penaltyVnd ?? 0) > 0}
+          note={dispatcher.penaltyNote ?? null}
+          editLabel={t('payroll.results.penaltyEdit', { name: dispatcher.dispatcherName, amount: format.currency(dispatcher.penaltyVnd ?? 0) })}
+          onEdit={onEditPenalty}
+        />
+      </td>
       <td className="px-3 py-2 text-right font-semibold">{format.currency(dispatcher.totalSalaryVnd)}</td>
     </tr>
   )
 }
 
 function DispatcherBaseSalaryAdjustment({
+  period,
   dispatcherId,
   currentBaseSalary,
 }: {
+  period: string
   dispatcherId: number
   currentBaseSalary: number
 }) {
   const t = useT()
-  const nextMonth = nextMonthPeriod()
+  const year = Number(period.slice(0, 4))
+  const month = Number(period.slice(5, 7))
+  const nextMonthAfterSelectedPeriod = nextMonthPeriod(new Date(year, month - 1, 1))
+  const nextMonthAfterCurrentPeriod = nextMonthPeriod()
+  const nextMonth = nextMonthAfterSelectedPeriod > nextMonthAfterCurrentPeriod
+    ? nextMonthAfterSelectedPeriod
+    : nextMonthAfterCurrentPeriod
   const [amount, setAmount] = useState('')
   const [saved, setSaved] = useState(false)
   const mutation = useSetDispatcherBaseSalaryMutation()
@@ -326,6 +366,30 @@ function DispatcherBaseSalaryAdjustment({
       {saved ? <p className="mt-2 text-small text-cyan-800">{t('payroll.dispatcher.baseSalarySaved')}</p> : null}
       {mutation.error ? <p role="alert" className="mt-2 text-small text-danger">{dataErrorMessage(mutation.error, t)}</p> : null}
     </section>
+  )
+}
+
+/** Ô tiền phạt của một dòng: bảng nháp là nút mở hộp nhập (tên đọc được nói rõ của ai), bảng chốt chỉ là số. Lý do hiện khi rê chuột. */
+function PenaltyCell({ locked, amount, hasPenalty, note, editLabel, onEdit }: {
+  locked: boolean
+  amount: string
+  hasPenalty: boolean
+  note: string | null
+  editLabel: string
+  onEdit: () => void
+}) {
+  const text = <span className={hasPenalty ? 'text-danger' : 'text-ink-3'}>{amount}</span>
+  if (locked) return <span title={note ?? undefined}>{text}</span>
+  return (
+    <button
+      type="button"
+      aria-label={editLabel}
+      title={note ?? undefined}
+      onClick={onEdit}
+      className="rounded-sm underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {text}
+    </button>
   )
 }
 

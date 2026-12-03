@@ -11,6 +11,8 @@ import {
   fetchWarehousePayrollStatement,
   lockWarehousePayrollPeriod,
   setWarehouseWorkerBaseSalary,
+  setWarehouseWorkerPenalty,
+  updateWarehousePayrollLine,
 } from './warehouse-payroll-api'
 
 vi.mock('@/lib/backend-config', () => ({
@@ -82,6 +84,8 @@ test('a month without payroll is null; calculate and lock map the worker rows', 
     loadedAmountVnd: 184_050,
     kpiAchieved: true,
     kpiBonusVnd: 500_000,
+    penaltyVnd: 0,
+    penaltyNote: null,
     totalSalaryVnd: 7_684_050,
   }
   await expect(calculateWarehousePayrollPeriod('2026-11')).resolves.toStrictEqual({ period: '2026-11', status: 'DRAFT', workers: [worker] })
@@ -135,6 +139,31 @@ test('a locked statement carries the figures and the trips loaded', async () => 
   })
   expect(statement.calculated && statement.trips).toStrictEqual([
     { tripId: '42', tripCode: 'TRIP-2026-1105', loadedAt: expect.stringMatching(/^2026-11-05T/), loadedPackages: 80, loadedKg: 1200 },
+  ])
+})
+
+test('updating KPI and entering a penalty go to the worker line of that month', async () => {
+  const { calls } = stubBackend({
+    'PUT /api/company/warehouse-payroll/periods/2026-11/workers/15': reply(periodDto),
+    'PUT /api/company/warehouse-payroll/periods/2026-11/workers/15/penalty': reply({
+      ...periodDto,
+      workers: [{ ...periodDto.workers[0], penaltyVnd: 50_000, penaltyNote: 'Làm rơi kiện', totalSalaryVnd: 7_634_050 }],
+    }),
+  })
+
+  await updateWarehousePayrollLine('2026-11', '15', { kpiAchieved: false })
+  await setWarehouseWorkerPenalty('2026-11', '15', { penaltyVnd: 50_000, note: 'Làm rơi kiện' })
+  expect(calls).toEqual([
+    expect.objectContaining({
+      method: 'PUT',
+      path: '/api/company/warehouse-payroll/periods/2026-11/workers/15',
+      body: { kpiAchieved: false },
+    }),
+    expect.objectContaining({
+      method: 'PUT',
+      path: '/api/company/warehouse-payroll/periods/2026-11/workers/15/penalty',
+      body: { penaltyVnd: 50_000, note: 'Làm rơi kiện' },
+    }),
   ])
 })
 

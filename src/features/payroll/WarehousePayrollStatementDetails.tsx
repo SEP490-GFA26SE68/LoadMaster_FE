@@ -28,8 +28,16 @@ export function WarehousePayrollStatementDetails({ statement, touch = false }: {
             value={statement.kpiAchieved ? format.currency(statement.kpiBonusVnd) : t('payroll.results.kpiMissed')}
           />
         ) : null}
+        {(statement.penaltyVnd ?? 0) > 0 ? (
+          <Metric touch={touch} label={t('payroll.statement.penalty')} value={`−${format.currency(statement.penaltyVnd ?? 0)}`} />
+        ) : null}
         <Metric touch={touch} label={t('payroll.statement.totalSalary')} value={format.currency(statement.totalSalaryVnd)} />
       </div>
+      {(statement.penaltyVnd ?? 0) > 0 && statement.penaltyNote ? (
+        <p className={cn('text-ink-2', touch ? 'text-body-lg' : 'text-small')}>
+          {t('payroll.statement.penaltyNote', { note: statement.penaltyNote })}
+        </p>
+      ) : null}
       <p className={cn('text-ink-2', touch ? 'text-body-lg' : 'text-small')}>
         {t('payroll.warehouse.formula', { rate: format.currency(statement.rateVndPerKg), kg: format.weight(statement.loadedKg) })}
       </p>

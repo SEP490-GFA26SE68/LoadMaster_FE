@@ -76,6 +76,7 @@ export const admin = {
       company: 'Công ty', allCompanies: 'Mọi công ty',
     },
     updated: 'Đã cập nhật {name}',
+    updatedEmail: 'Đã cập nhật {name}. Mật khẩu tạm thời mới đã được gửi tới {email}.',
     locked: 'Đã khoá tài khoản {name}',
     unlocked: 'Đã mở khoá tài khoản {name}',
     deleted: 'Đã xoá tài khoản {name}',

@@ -21,6 +21,9 @@ export type DispatcherPayrollSummary = {
   readonly overtimeDays: number
   readonly overtimeAmountVnd: number
   readonly kpiAmountVnd: number
+  /** Tiền phạt quản lý nhập tay cho điều phối viên này trong tháng (0 khi không phạt; máy chủ cũ không gửi). */
+  readonly penaltyVnd?: number
+  readonly penaltyNote?: string | null
   readonly totalSalaryVnd: number
 }
 
@@ -47,6 +50,8 @@ export type DispatcherPayrollStatement =
       readonly overtimeDays: number
       readonly overtimeAmountVnd: number
       readonly kpiAmountVnd: number
+      readonly penaltyVnd?: number | null
+      readonly penaltyNote?: string | null
       readonly totalSalaryVnd: number
     })
   | (DispatcherStatementBase & {
@@ -78,6 +83,11 @@ export type SetDispatcherBaseSalaryInput = {
 export type DispatcherPayrollLineInput = {
   readonly overtimeDays: number
   readonly kpiAmountVnd: number
+}
+
+export type DispatcherPenaltyInput = {
+  readonly penaltyVnd: number
+  readonly note: string | null
 }
 
 export function fetchDispatcherPayrollRates(): Promise<DispatcherPayrollRate[]> {
@@ -127,6 +137,18 @@ export function updateDispatcherPayrollLine(
   return api().put(`/api/company/dispatcher-payroll/periods/${encodeURIComponent(period)}/dispatchers/${dispatcherId}`, {
     body: input,
   })
+}
+
+/** PUT /api/company/dispatcher-payroll/periods/{period}/dispatchers/{dispatcherId}/penalty — tiền phạt nhập tay (0 = bỏ phạt), chỉ bảng nháp */
+export function setDispatcherPenalty(
+  period: string,
+  dispatcherId: number,
+  input: DispatcherPenaltyInput,
+): Promise<DispatcherPayrollPeriod> {
+  return api().put(
+    `/api/company/dispatcher-payroll/periods/${encodeURIComponent(period)}/dispatchers/${dispatcherId}/penalty`,
+    { body: { penaltyVnd: input.penaltyVnd, note: input.note } },
+  )
 }
 
 export function setDispatcherBaseSalary(input: SetDispatcherBaseSalaryInput): Promise<unknown> {

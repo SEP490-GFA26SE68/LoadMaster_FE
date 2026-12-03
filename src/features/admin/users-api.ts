@@ -169,20 +169,25 @@ export async function createServerUser(input: NewUser): Promise<TemporaryPasswor
   }
 }
 
-/** `current` là tài khoản trước khi sửa: backend chưa đổi được email, nên đổi email bị từ chối thay vì bỏ qua im lặng. */
+/** `current` là tài khoản trước khi sửa: ô trống lấy giá trị cũ. Đổi email gửi lên `PUT /api/users/{id}`; trùng thì `EMAIL_ALREADY_EXISTS`. */
 // PUT /api/users/{id}
 export async function updateUser(id: string, changes: UserChanges, current?: User): Promise<User> {
   if (!ON_BACKEND) return getMockDb().updateUser(id, changes)
   if (current === undefined) throw new Error('updateUser cần tài khoản trước khi sửa khi nối backend')
-  if (changes.email !== undefined && changes.email.toLowerCase() !== current.email.toLowerCase()) throw new ApiError('EMAIL_CHANGE_UNSUPPORTED')
-  const result = await api().put<BackendUser>(`/api/users/${id}`, {
-    body: {
-      fullName: changes.fullName ?? current.fullName,
-      phoneNumber: phoneDigits(changes.phone ?? current.phone),
-      role: backendRole(changes.role ?? current.role),
-    },
-  })
-  return requiredUserOf(result)
+  try {
+    const result = await api().put<BackendUser>(`/api/users/${id}`, {
+      body: {
+        fullName: changes.fullName ?? current.fullName,
+        phoneNumber: phoneDigits(changes.phone ?? current.phone),
+        role: backendRole(changes.role ?? current.role),
+        email: changes.email ?? current.email,
+      },
+    })
+    return requiredUserOf(result)
+  } catch (error) {
+    if (isApiError(error) && error.code === 'CONFLICT') throw new ApiError('EMAIL_ALREADY_EXISTS', { status: error.status, params: error.params })
+    throw error
+  }
 }
 
 // PATCH /api/users/{id}/status

@@ -38,16 +38,31 @@ export function penaltyFormErrors(amountText: string, note: string): PenaltyErro
   return {}
 }
 
-/** Hộp nhập tiền phạt của một tài xế trong bảng lương nháp (quản lý công ty). */
-export function DriverPenaltyDialog({ period, driver, onClose }: {
+type PenaltySaveInput = { readonly penaltyVnd: number; readonly note: string | null }
+
+/** Hộp nhập tiền phạt của một nhân viên trong bảng lương nháp (quản lý công ty). */
+export function PayrollPenaltyDialog({
+  period,
+  name,
+  penaltyVnd,
+  penaltyNote,
+  pending,
+  error,
+  onClose,
+  onSave,
+}: {
   period: string
-  driver: PayrollDriverSummary
+  name: string
+  penaltyVnd: number
+  penaltyNote: string | null
+  pending: boolean
+  error: unknown
   onClose: () => void
+  onSave: (input: PenaltySaveInput) => void
 }) {
   const t = useT()
-  const mutation = useSetDriverPenaltyMutation(period)
-  const [amount, setAmount] = useState(String(driver.penaltyVnd ?? 0))
-  const [note, setNote] = useState(driver.penaltyNote ?? '')
+  const [amount, setAmount] = useState(String(penaltyVnd))
+  const [note, setNote] = useState(penaltyNote ?? '')
   const [errors, setErrors] = useState<PenaltyErrors>({})
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -55,16 +70,8 @@ export function DriverPenaltyDialog({ period, driver, onClose }: {
     const found = penaltyFormErrors(amount, note)
     setErrors(found)
     if (found.amount || found.note) return
-    const penaltyVnd = parsePenaltyAmount(amount) ?? 0
-    mutation.mutate(
-      { driverId: driver.driverId, input: { penaltyVnd, note: penaltyVnd > 0 ? note.trim() : null } },
-      {
-        onSuccess: () => {
-          toast.success(t('payroll.penalty.saved'))
-          onClose()
-        },
-      },
-    )
+    const nextAmount = parsePenaltyAmount(amount) ?? 0
+    onSave({ penaltyVnd: nextAmount, note: nextAmount > 0 ? note.trim() : null })
   }
 
   return (
@@ -73,7 +80,7 @@ export function DriverPenaltyDialog({ period, driver, onClose }: {
         <DialogHeader
           icon={CircleMinus}
           tone="warning"
-          title={t('payroll.penalty.title', { name: driver.driverName })}
+          title={t('payroll.penalty.title', { name })}
           description={t('payroll.penalty.description', { period })}
         />
         <form onSubmit={handleSubmit} noValidate>
@@ -95,16 +102,46 @@ export function DriverPenaltyDialog({ period, driver, onClose }: {
               hint={t('payroll.penalty.noteHint')}
               error={errors.note ? t(errors.note) : undefined}
             />
-            {mutation.error ? <p role="alert" className="m-0 text-small text-danger">{dataErrorMessage(mutation.error, t)}</p> : null}
+            {error ? <p role="alert" className="m-0 text-small text-danger">{dataErrorMessage(error, t)}</p> : null}
           </div>
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="secondary">{t('payroll.close')}</Button>
             </DialogClose>
-            <Button type="submit" loading={mutation.isPending}>{t('payroll.penalty.save')}</Button>
+            <Button type="submit" loading={pending}>{t('payroll.penalty.save')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Hộp nhập tiền phạt của một tài xế trong bảng lương nháp (quản lý công ty). */
+export function DriverPenaltyDialog({ period, driver, onClose }: {
+  period: string
+  driver: PayrollDriverSummary
+  onClose: () => void
+}) {
+  const t = useT()
+  const mutation = useSetDriverPenaltyMutation(period)
+  return (
+    <PayrollPenaltyDialog
+      period={period}
+      name={driver.driverName}
+      penaltyVnd={driver.penaltyVnd ?? 0}
+      penaltyNote={driver.penaltyNote ?? null}
+      pending={mutation.isPending}
+      error={mutation.error}
+      onClose={onClose}
+      onSave={(input) => mutation.mutate(
+        { driverId: driver.driverId, input },
+        {
+          onSuccess: () => {
+            toast.success(t('payroll.penalty.saved'))
+            onClose()
+          },
+        },
+      )}
+    />
   )
 }

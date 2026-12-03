@@ -6,18 +6,21 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import { nextMonthPeriod } from './payroll-api'
 import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } from './payroll-dialog-pager'
-import type { WarehousePayrollPeriod, WarehousePayrollStatement } from './warehouse-payroll-api'
+import type { WarehousePayrollPeriod, WarehousePayrollStatement, WarehousePayrollSummary } from './warehouse-payroll-api'
+import { WarehousePenaltyDialog } from './WarehousePenaltyDialog'
 import { Metric, WarehousePayrollStatementDetails } from './WarehousePayrollStatementDetails'
-import { useSetWarehouseBaseSalaryMutation } from './useWarehousePayrollQueries'
+import { useSetWarehouseBaseSalaryMutation, useUpdateWarehousePayrollLineMutation } from './useWarehousePayrollQueries'
 
 type WarehousePayrollResultsProps = {
   period: WarehousePayrollPeriod
   hasKpi: boolean
+  kpiBonus: number
   statement: WarehousePayrollStatement | undefined
   statementLoading: boolean
   statementError: string | null
@@ -25,15 +28,17 @@ type WarehousePayrollResultsProps = {
   onSelectWorker: (workerId: string | null) => void
 }
 
-/** Bảng lương kho của một tháng (một dòng mỗi nhân viên) và hộp chi tiết của người đang chọn — như bảng lương tài xế. */
+/** Bảng lương kho của một tháng (một dòng mỗi nhân viên) và hộp chi tiết của người đang chọn — như bảng lương điều phối. */
 export function WarehousePayrollResults({
-  period, hasKpi, statement, statementLoading, statementError, selectedWorkerId, onSelectWorker,
+  period, hasKpi, kpiBonus, statement, statementLoading, statementError, selectedWorkerId, onSelectWorker,
 }: WarehousePayrollResultsProps) {
   const t = useT()
   const format = useFormat()
   const total = period.workers.reduce((sum, worker) => sum + worker.totalSalaryVnd, 0)
   const locked = period.status === 'LOCKED'
   const page = usePagedPayrollItems(period.workers, PAYROLL_TABLE_PAGE_SIZE)
+  const [penaltyWorkerId, setPenaltyWorkerId] = useState<string | null>(null)
+  const penaltyWorker = locked ? undefined : period.workers.find((worker) => worker.workerId === penaltyWorkerId)
 
   useEffect(() => {
     if (selectedWorkerId === null) return
@@ -59,7 +64,7 @@ export function WarehousePayrollResults({
           </div>
           {period.workers.length === 0 ? <p className="text-small text-ink-2">{t('payroll.warehouse.noWorkers')}</p> : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-left text-small">
+              <table className="w-full min-w-[860px] border-collapse text-left text-small">
                 <thead><tr className="border-b border-line-strong text-ink-2">
                   <th className="px-3 py-2">{t('payroll.warehouse.person')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.rate.baseShort')}</th>
@@ -67,33 +72,22 @@ export function WarehousePayrollResults({
                   <th className="px-3 py-2 text-right">{t('payroll.warehouse.loadedKg')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.warehouse.loadedAmount')}</th>
                   {hasKpi ? <th className="px-3 py-2 text-right">{t('payroll.results.kpiBonus')}</th> : null}
+                  <th className="px-3 py-2 text-right">{t('payroll.results.penalty')}</th>
                   <th className="px-3 py-2 text-right">{t('payroll.results.total')}</th>
                 </tr></thead>
                 <tbody>
                   {page.items.map((worker) => (
-                    <tr key={worker.workerId} className="border-b border-line-soft">
-                      <td className="px-3 py-2">
-                        <button
-                          type="button"
-                          className="text-left font-semibold text-primary underline-offset-2 hover:underline"
-                          aria-pressed={selectedWorkerId === worker.workerId}
-                          onClick={() => onSelectWorker(selectedWorkerId === worker.workerId ? null : worker.workerId)}>
-                          {worker.workerName}
-                        </button>
-                      </td>
-                      <td className="px-3 py-2 text-right">{format.currency(worker.baseSalaryVnd)}</td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">{format.integer(worker.loadedPackages)}</td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">{format.weight(worker.loadedKg)}</td>
-                      <td className="px-3 py-2 text-right">{format.currency(worker.loadedAmountVnd)}</td>
-                      {hasKpi ? (
-                        <td className="px-3 py-2 text-right">
-                          {worker.kpiAchieved
-                            ? `${t('payroll.results.kpiAchieved')}: ${format.currency(worker.kpiBonusVnd)}`
-                            : <span className="text-ink-3">{t('payroll.results.kpiMissed')}</span>}
-                        </td>
-                      ) : null}
-                      <td className="px-3 py-2 text-right font-semibold">{format.currency(worker.totalSalaryVnd)}</td>
-                    </tr>
+                    <WarehousePayrollRow
+                      key={worker.workerId}
+                      period={period.period}
+                      worker={worker}
+                      hasKpi={hasKpi}
+                      kpiBonus={kpiBonus}
+                      locked={locked}
+                      selected={selectedWorkerId === worker.workerId}
+                      onSelect={() => onSelectWorker(selectedWorkerId === worker.workerId ? null : worker.workerId)}
+                      onEditPenalty={() => setPenaltyWorkerId(worker.workerId)}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -113,6 +107,10 @@ export function WarehousePayrollResults({
         </CardBody>
       </Card>
 
+      {penaltyWorker ? (
+        <WarehousePenaltyDialog period={period.period} worker={penaltyWorker} onClose={() => setPenaltyWorkerId(null)} />
+      ) : null}
+
       <Dialog open={selectedWorkerId !== null} onOpenChange={(open) => { if (!open) onSelectWorker(null) }}>
         {selectedWorkerId === null ? null : (
           <DialogContent className="flex max-h-[min(90dvh,52rem)] w-[min(48rem,calc(100vw-3rem))] flex-col">
@@ -128,7 +126,11 @@ export function WarehousePayrollResults({
                 <DialogHeader icon={Wallet} title={t('payroll.statement.title', { name: statement.workerName })} />
                 <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 py-5">
                   <WarehousePayrollStatementDetails statement={statement} />
-                  <WarehouseBaseSalaryAdjustment workerId={statement.workerId} currentBaseSalary={statement.baseSalaryVnd} />
+                  <WarehouseBaseSalaryAdjustment
+                    period={statement.period}
+                    workerId={statement.workerId}
+                    currentBaseSalary={statement.baseSalaryVnd}
+                  />
                 </div>
               </>
             ) : (
@@ -146,10 +148,121 @@ export function WarehousePayrollResults({
   )
 }
 
-/** Mức lương cứng riêng của một nhân viên kho, áp dụng từ đầu tháng sau (máy chủ lấy số lớn hơn giữa mức riêng và mức chung). */
-function WarehouseBaseSalaryAdjustment({ workerId, currentBaseSalary }: { workerId: string; currentBaseSalary: number }) {
+function WarehousePayrollRow({
+  period,
+  worker,
+  hasKpi,
+  kpiBonus,
+  locked,
+  selected,
+  onSelect,
+  onEditPenalty,
+}: {
+  period: string
+  worker: WarehousePayrollSummary
+  hasKpi: boolean
+  kpiBonus: number
+  locked: boolean
+  selected: boolean
+  onSelect: () => void
+  onEditPenalty: () => void
+}) {
   const t = useT()
-  const nextMonth = nextMonthPeriod()
+  const format = useFormat()
+  const update = useUpdateWarehousePayrollLineMutation()
+  const [kpiAchieved, setKpiAchieved] = useState(worker.kpiAchieved)
+
+  useEffect(() => {
+    setKpiAchieved(worker.kpiAchieved)
+  }, [worker.kpiAchieved])
+
+  function changeKpi(value: string) {
+    const nextAchieved = value === 'achieved'
+    if (nextAchieved && kpiBonus <= 0) {
+      toast.error(t('payroll.warehouse.kpiBonusRequired'))
+      return
+    }
+    if (nextAchieved === worker.kpiAchieved) return
+    setKpiAchieved(nextAchieved)
+    update.mutate(
+      { period, workerId: worker.workerId, input: { kpiAchieved: nextAchieved } },
+      {
+        onError: (error) => {
+          setKpiAchieved(worker.kpiAchieved)
+          toast.error(dataErrorMessage(error, t))
+        },
+      },
+    )
+  }
+
+  return (
+    <tr className="border-b border-line-soft">
+      <td className="px-3 py-2">
+        <button
+          type="button"
+          className="text-left font-semibold text-primary underline-offset-2 hover:underline"
+          aria-pressed={selected}
+          onClick={onSelect}>
+          {worker.workerName}
+        </button>
+      </td>
+      <td className="px-3 py-2 text-right">{format.currency(worker.baseSalaryVnd)}</td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums">{format.integer(worker.loadedPackages)}</td>
+      <td className="px-3 py-2 text-right font-mono tabular-nums">{format.weight(worker.loadedKg)}</td>
+      <td className="px-3 py-2 text-right">{format.currency(worker.loadedAmountVnd)}</td>
+      {hasKpi ? (
+        <td className="px-3 py-2 text-right">
+          <Select
+            value={kpiAchieved ? 'achieved' : 'missed'}
+            onValueChange={changeKpi}
+            disabled={update.isPending}
+          >
+            <SelectTrigger
+              aria-label={t('payroll.warehouse.kpiStatusOf', { name: worker.workerName })}
+              className="ml-auto h-8 w-36 px-2 text-small"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="missed">{t('payroll.results.kpiMissed')}</SelectItem>
+              <SelectItem value="achieved">{t('payroll.results.kpiAchieved')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </td>
+      ) : null}
+      <td className="px-3 py-2 text-right">
+        <PenaltyCell
+          locked={locked}
+          amount={format.currency(worker.penaltyVnd ?? 0)}
+          hasPenalty={(worker.penaltyVnd ?? 0) > 0}
+          note={worker.penaltyNote ?? null}
+          editLabel={t('payroll.results.penaltyEdit', { name: worker.workerName, amount: format.currency(worker.penaltyVnd ?? 0) })}
+          onEdit={onEditPenalty}
+        />
+      </td>
+      <td className="px-3 py-2 text-right font-semibold">{format.currency(worker.totalSalaryVnd)}</td>
+    </tr>
+  )
+}
+
+/** Mức lương cứng riêng của một nhân viên kho: tháng sau của kỳ đang xem, không sớm hơn tháng sau hôm nay. */
+function WarehouseBaseSalaryAdjustment({
+  period,
+  workerId,
+  currentBaseSalary,
+}: {
+  period: string
+  workerId: string
+  currentBaseSalary: number
+}) {
+  const t = useT()
+  const year = Number(period.slice(0, 4))
+  const month = Number(period.slice(5, 7))
+  const nextMonthAfterSelectedPeriod = nextMonthPeriod(new Date(year, month - 1, 1))
+  const nextMonthAfterCurrentPeriod = nextMonthPeriod()
+  const nextMonth = nextMonthAfterSelectedPeriod > nextMonthAfterCurrentPeriod
+    ? nextMonthAfterSelectedPeriod
+    : nextMonthAfterCurrentPeriod
   const [amount, setAmount] = useState('')
   const [saved, setSaved] = useState(false)
   const mutation = useSetWarehouseBaseSalaryMutation()
@@ -199,5 +312,29 @@ function WarehouseBaseSalaryAdjustment({ workerId, currentBaseSalary }: { worker
       {saved ? <p className="mt-2 text-small text-cyan-800">{t('payroll.warehouse.baseSalarySaved')}</p> : null}
       {mutation.error ? <p role="alert" className="mt-2 text-small text-danger">{dataErrorMessage(mutation.error, t)}</p> : null}
     </section>
+  )
+}
+
+/** Ô tiền phạt của một dòng: bảng nháp là nút mở hộp nhập, bảng chốt chỉ là số. Lý do hiện khi rê chuột. */
+function PenaltyCell({ locked, amount, hasPenalty, note, editLabel, onEdit }: {
+  locked: boolean
+  amount: string
+  hasPenalty: boolean
+  note: string | null
+  editLabel: string
+  onEdit: () => void
+}) {
+  const text = <span className={hasPenalty ? 'text-danger' : 'text-ink-3'}>{amount}</span>
+  if (locked) return <span title={note ?? undefined}>{text}</span>
+  return (
+    <button
+      type="button"
+      aria-label={editLabel}
+      title={note ?? undefined}
+      onClick={onEdit}
+      className="rounded-sm underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {text}
+    </button>
   )
 }
