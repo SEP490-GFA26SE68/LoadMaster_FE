@@ -220,6 +220,7 @@ export const serverPlans = {
       LUMO_R1: 'AI · Lumo-R1',
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (bản thử nghiệm)',
+      LUMO_ULTIMATE: 'AI · Lumo Ultimate — tìm kiếm từ kho lời giải học từ dữ liệu',
     },
     run: {
       EP_DBLF: 'EP + DBLF',

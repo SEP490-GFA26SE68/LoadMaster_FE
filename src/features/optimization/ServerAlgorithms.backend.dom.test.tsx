@@ -113,3 +113,13 @@ test('hộp chạy của Thiết lập tối ưu ghi hạng của gói máy ch�
   expect(await within(dialog).findByText('EP + DBLF + GA/SA')).toBeInTheDocument()
   expect(within(dialog).getByText('Thuật toán của gói')).toBeInTheDocument()
 })
+
+test('Lumo Ultimate (mã LUMO_ULTIMATE của gói ULTIMATE) có tên đọc được, không hiện nguyên mã', async () => {
+  stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [
+    plan(1, 'A', 'MAX_VOLUME', 'LUMO_ULTIMATE', 'EP_DBLF_GA_AI'),
+  ] }) } })
+  renderAt('/x', '/x', <BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms />)
+
+  expect(await screen.findByText('Thuật toán tạo phương án: AI · Lumo Ultimate — tìm kiếm từ kho lời giải học từ dữ liệu')).toBeInTheDocument()
+  expect(screen.queryByText(/LUMO_ULTIMATE/)).not.toBeInTheDocument()
+})
