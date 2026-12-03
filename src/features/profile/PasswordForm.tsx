@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
@@ -9,16 +10,17 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { MIN_PASSWORD_LENGTH } from '@/lib/mock-db'
 import { isIncorrectPassword } from './profile-api'
 import { passwordSchema, PROFILE_ERRORS, translateProfileError, type PasswordValues } from './profile-form.schema'
-import { FORM_ALERT, SECTION_TEXT, TOUCH_CONTROL } from './profile-styles'
+import { FORM_ALERT, PROFILE_LINK, SECTION_TEXT, TOUCH_CONTROL } from './profile-styles'
 import { useChangePasswordMutation } from './useProfileMutations'
 
 const EMPTY: PasswordValues = { currentPassword: '', nextPassword: '', confirmPassword: '' }
 
 /**
  * Đổi mật khẩu của chính mình (LM-096, D-42): mật khẩu hiện tại, mật khẩu mới (tối thiểu theo kho), nhập lại. Kho báo sai mật
- * khẩu hiện tại thì lỗi hiện tại đúng ô đó và con trỏ quay về ô; đổi xong thì xoá cả ba ô.
+ * khẩu hiện tại thì lỗi hiện tại đúng ô đó và con trỏ quay về ô; đổi xong thì xoá cả ba ô. `forgotPath` (chỉ khi đăng nhập bằng máy
+ * chủ, nơi gửi được mã qua email) là lối cho người không nhớ mật khẩu hiện tại.
  */
-export function PasswordForm({ className }: { className?: string }) {
+export function PasswordForm({ className, forgotPath }: { className?: string; forgotPath?: string }) {
   const t = useT()
   const titleId = useId()
   const change = useChangePasswordMutation()
@@ -76,10 +78,18 @@ export function PasswordForm({ className }: { className?: string }) {
 
             {failure ? <p role="alert" className={FORM_ALERT}>{dataErrorMessage(failure, t)}</p> : null}
 
-            <div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               <Button type="submit" variant="secondary" loading={isSubmitting} className={TOUCH_CONTROL}>
                 {t('profile.password.submit')}
               </Button>
+              {forgotPath ? (
+                <Link
+                  to={forgotPath}
+                  className={PROFILE_LINK}
+                >
+                  {t('profile.password.forgot')}
+                </Link>
+              ) : null}
             </div>
           </form>
         </CardBody>

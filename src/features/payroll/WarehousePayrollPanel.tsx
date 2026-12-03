@@ -10,7 +10,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
 import { nextMonthPeriod } from './payroll-api'
-import { isFuturePayrollMonth, lockedPayrollMonth } from './payroll-version-row'
+import { isFuturePayrollMonth } from './payroll-version-row'
 import type { WarehousePayrollRate } from './warehouse-payroll-api'
 import {
   EMPTY_WAREHOUSE_RATE_FORM,
@@ -50,11 +50,9 @@ export function WarehousePayrollPanel() {
   const [confirm, setConfirm] = useState<WarehouseConfirm | null>(null)
   const rates = useWarehousePayrollRatesQuery()
   const payroll = useWarehousePayrollPeriodQuery(period)
+  const board = payroll.data
   const isFuturePeriod = isFuturePayrollMonth(period)
-  const lockedMonth = lockedPayrollMonth(rates.data ?? [], period, payroll.data?.status)
-  const lockedBoard = useWarehousePayrollPeriodQuery(lockedMonth ?? period, lockedMonth != null)
-  const board = lockedBoard.data?.status === 'LOCKED' ? lockedBoard.data : null
-  const statement = useWarehousePayrollStatementQuery(board?.period ?? period, selectedWorkerId)
+  const statement = useWarehousePayrollStatementQuery(period, selectedWorkerId)
   const createRate = useCreateWarehousePayrollRateMutation()
   const calculate = useCalculateWarehousePayrollPeriodMutation()
   const lock = useLockWarehousePayrollPeriodMutation()
@@ -75,6 +73,7 @@ export function WarehousePayrollPanel() {
     return latest === null || rate.effectiveFrom > latest.effectiveFrom ? rate : latest
   }, null)
   const hasKpi = rateForPeriod?.kpiTargetKg != null || board?.workers.some((worker) => worker.kpiAchieved) === true
+  const kpiBonus = rateForPeriod?.kpiTargetKg != null ? rateForPeriod.kpiBonusVnd : 0
 
   useEffect(() => {
     if (rates.data && !isDirty) rateForm.setValue('effectiveFrom', minMonth)
@@ -150,19 +149,20 @@ export function WarehousePayrollPanel() {
           {calculate.error || lock.error || unlock.error || deleteDraft.error ? (
             <p role="alert" className="text-small text-danger">{dataErrorMessage(calculate.error ?? lock.error ?? unlock.error ?? deleteDraft.error, t)}</p>
           ) : null}
-          {rates.isPending || payroll.isPending || (lockedMonth != null && lockedBoard.isPending) ? (
+          {rates.isPending || payroll.isPending ? (
             <div role="status" aria-label={t('payroll.loading')} className="flex justify-center py-16"><Spinner /></div>
-          ) : payroll.isError || lockedBoard.isError ? (
+          ) : payroll.isError ? (
             <EmptyState
               mascot="error"
               title={t('payroll.loadErrorTitle')}
-              description={dataErrorMessage(payroll.error ?? lockedBoard.error, t)}
-              action={<Button variant="secondary" onClick={() => void (lockedBoard.isError ? lockedBoard.refetch() : payroll.refetch())}>{t('payroll.retry')}</Button>}
+              description={dataErrorMessage(payroll.error, t)}
+              action={<Button variant="secondary" onClick={() => void payroll.refetch()}>{t('payroll.retry')}</Button>}
             />
           ) : board ? (
             <WarehousePayrollResults
               period={board}
               hasKpi={hasKpi}
+              kpiBonus={kpiBonus}
               statement={statement.data}
               statementLoading={statement.isPending && selectedWorkerId !== null}
               statementError={statement.error ? dataErrorMessage(statement.error, t) : null}
@@ -170,7 +170,7 @@ export function WarehousePayrollPanel() {
               onSelectWorker={setSelectedWorkerId}
             />
           ) : hasRates ? (
-            <EmptyState mascot="empty" title={t('payroll.selectVersionToLockTitle')} description={t('payroll.selectVersionToLock')} />
+            <EmptyState mascot="empty" title={t('payroll.unlockedPeriodTitle')} description={t('payroll.unlockedPeriodDescription')} />
           ) : (
             <EmptyState mascot="empty" title={t('payroll.noPeriodTitle')} description={t('payroll.warehouse.noPeriodDescription')} />
           )}

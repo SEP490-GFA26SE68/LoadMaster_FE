@@ -86,6 +86,9 @@ export type User = {
 
   depot?: string
 
+  /** Tên đăng nhập của máy chủ, chỉ khi khác email. */
+  username?: string
+
   lastActiveAt: string | null
 
   companyId?: string

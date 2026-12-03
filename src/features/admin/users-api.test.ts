@@ -83,18 +83,35 @@ test('tạo: gửi số điện thoại không khoảng trắng và tên vai tr�
   expect(result).toStrictEqual({ user: AS_USER, temporaryPassword: 'Tmp#12345' })
 })
 
-test('sửa: gửi đủ tên, số điện thoại, vai trò; đổi email bị từ chối trước khi gọi', async () => {
+test('sửa: gửi đủ tên, số điện thoại, vai trò và email', async () => {
   reply = envelope({ ...DISPATCHER, fullName: 'Tên mới', userRoleType: 'WAREHOUSE_WORKER' })
   const updated = await updateUser('11', { fullName: 'Tên mới', role: 'warehouse' }, AS_USER)
   expect(calls[0]).toMatchObject({
     method: 'PUT',
     url: 'http://be.test/api/users/11',
-    body: { fullName: 'Tên mới', phoneNumber: '0900000003', role: 'WAREHOUSE_WORKER' },
+    body: { fullName: 'Tên mới', phoneNumber: '0900000003', role: 'WAREHOUSE_WORKER', email: 'thu.contract2@loadmaster.local' },
   })
   expect(updated).toMatchObject({ fullName: 'Tên mới', role: 'warehouse' })
+})
 
-  await expect(updateUser('11', { email: 'khac@loadmaster.local' }, AS_USER)).rejects.toMatchObject({ code: 'EMAIL_CHANGE_UNSUPPORTED' })
-  expect(calls).toHaveLength(1)
+test('sửa email: gửi email mới; 409 không mang mã là email đã có', async () => {
+  reply = envelope({ ...DISPATCHER, email: 'khac@loadmaster.local' })
+  const updated = await updateUser('11', { email: 'khac@loadmaster.local' }, AS_USER)
+  expect(calls[0]).toMatchObject({
+    method: 'PUT',
+    url: 'http://be.test/api/users/11',
+    body: {
+      fullName: 'Điều phối hợp đồng',
+      phoneNumber: '0900000003',
+      role: 'DISPATCHER',
+      email: 'khac@loadmaster.local',
+    },
+  })
+  expect(updated).toMatchObject({ email: 'khac@loadmaster.local' })
+
+  reply = new Response(JSON.stringify({ success: false, message: 'Email đã được sử dụng' }), { status: 409 })
+  await expect(updateUser('11', { email: 'trung@loadmaster.local' }, AS_USER))
+    .rejects.toMatchObject({ name: 'ApiError', code: 'EMAIL_ALREADY_EXISTS', status: 409 })
 })
 
 test('khoá, mở khoá, xoá, đặt lại mật khẩu', async () => {

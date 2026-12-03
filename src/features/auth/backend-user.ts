@@ -9,11 +9,11 @@ export type BackendUserProfile = {
   readonly fullName: string
   readonly phoneNumber: string | null
   readonly companyId: number | null
-  readonly companyName?: string
-  readonly companyCode?: string
-  readonly companyTaxCode?: string
-  readonly companyBillingEmail?: string
-  readonly companyStatus?: string
+  readonly companyName?: string | null
+  readonly companyCode?: string | null
+  readonly companyTaxCode?: string | null
+  readonly companyBillingEmail?: string | null
+  readonly companyStatus?: string | null
   readonly userRoleType: string
   readonly userType?: string
   readonly status: string
@@ -56,7 +56,10 @@ export function isActiveOnBackend(status: string): boolean {
  * feature nối backend thật, dữ liệu của nó đến theo token, không theo `standIn`.
  */
 export function userFromBackend(profile: BackendUserProfile, role: Role, standIn: User): User {
-  const { depot: _sampleDepot, ...sample } = standIn
+  const {
+    depot: _sampleDepot, companyName: _name, companyCode: _code, companyTaxCode: _taxCode, companyBillingEmail: _billingEmail, companyStatus: _status,
+    ...sample
+  } = standIn
   const status = profile.status === 'FLAGGED' ? 'flagged' : 'active'
   return {
     ...sample,
@@ -65,13 +68,14 @@ export function userFromBackend(profile: BackendUserProfile, role: Role, standIn
     email: profile.email,
     phone: profile.phoneNumber ?? '',
     status,
-    // Thông tin công ty (thẻ tài khoản của app mobile): chỉ đặt trường có giá trị, không để khoá `undefined` trong người dùng
+    // Công ty là của máy chủ, không bao giờ của tài khoản mẫu; trường máy chủ không có thì bỏ hẳn khoá
     ...definedOnly({
-      companyName: profile.companyName ?? sample.companyName,
-      companyCode: profile.companyCode ?? sample.companyCode,
-      companyTaxCode: profile.companyTaxCode ?? sample.companyTaxCode,
-      companyBillingEmail: profile.companyBillingEmail ?? sample.companyBillingEmail,
-      companyStatus: profile.companyStatus ?? sample.companyStatus,
+      username: profile.username === profile.email ? undefined : profile.username,
+      companyName: profile.companyName ?? undefined,
+      companyCode: profile.companyCode ?? undefined,
+      companyTaxCode: profile.companyTaxCode ?? undefined,
+      companyBillingEmail: profile.companyBillingEmail ?? undefined,
+      companyStatus: profile.companyStatus ?? undefined,
     }),
     userType: profile.userType === 'TRIAL' ? 'TRIAL' : 'OFFICIAL',
     subscriptionExpired: Boolean(profile.subscriptionExpired),

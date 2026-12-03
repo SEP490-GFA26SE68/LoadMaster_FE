@@ -9,7 +9,7 @@ export const pageHero = {
   dashboard: 'Trips, fill rate and delivered weight for the period in view.',
   users: 'Accounts, roles and permissions in the system.',
   audit: 'Events recorded from actions that write data.',
-  profile: 'Your personal details and sign-in password.',
+  profile: 'Your personal details, your work and your sign-in password.',
   packageTypes: 'Size, weight and stacking templates set on pool packages.',
   packages: 'Your company packages: add one by one or import a file, print QR labels, follow status until delivery.',
   labels: 'QR labels of pool packages, printed to stick on each package.',

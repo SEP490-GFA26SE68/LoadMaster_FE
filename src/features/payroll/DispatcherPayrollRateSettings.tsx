@@ -156,7 +156,17 @@ function DispatcherRateVersionsDialog({
               const period = payrollVersionMonth(rate.effectiveFrom)
               return (
                 <tr key={rate.id} className="border-b border-line-soft">
-                  <td className="whitespace-nowrap px-2 py-2.5 font-semibold text-ink-strong">{period}</td>
+                  <td className="whitespace-nowrap px-2 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onSelect(rate)}
+                      aria-label={t('payroll.rate.selectVersion', { period })}
+                      title={t('payroll.rate.clickToEdit')}
+                      className="rounded-sm text-left font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {period}
+                    </button>
+                  </td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{format.currency(rate.baseSalaryVnd)}</td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{format.currency(rate.overtimeVndPerHour)}</td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{rate.overtimeHoursPerDay}</td>

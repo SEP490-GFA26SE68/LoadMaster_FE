@@ -24,26 +24,24 @@ export function FloorScale({ length, width, color }: { length: number; width: nu
 /**
  * Door opening is presentation only; no state is written to the domain plan. `width` × `height` là cả ô cửa (hai cánh),
  * `hingeZ` là vị trí bản lề của cánh này theo chiều ngang thùng. `closed` (mặc định tắt) cho cánh quay về 0° — đóng kín mặt sau.
- * Van hai cánh (`leafColor` màu thân, `hardware` tắt): cánh trơn, không thanh khoá của thùng tải. `variant` `reefer` (thân đông lạnh):
- * cánh cách nhiệt dày 6 cm màu trắng, gioăng tối quanh mép, bốn bản lề (`doorHardware`).
+ * `variant` `reefer` (thân đông lạnh): cánh cách nhiệt dày 6 cm màu trắng, gioăng tối quanh mép, bốn bản lề (`doorHardware`).
  */
-export function ContainerDoor({ length, height, width, hingeZ, side, materials, detail, reducedMotion, closed = false, leafColor, hardware: withHardware = true, variant = 'box' }: {
+export function ContainerDoor({ length, height, width, hingeZ, side, materials, detail, reducedMotion, closed = false, variant = 'box' }: {
   length: number; height: number; width: number; hingeZ: number; side: -1 | 1
-  materials: SceneMaterials; detail: boolean; reducedMotion: boolean; closed?: boolean; leafColor?: string; hardware?: boolean
+  materials: SceneMaterials; detail: boolean; reducedMotion: boolean; closed?: boolean
   variant?: DoorVariant
 }) {
   const invalidate = useThree((state) => state.invalidate)
   const spring = useSpring({ from: { angle: side * Math.PI / 2 }, angle: closed ? 0 : side * 110 * Math.PI / 180,
     immediate: reducedMotion, config: { duration: 500, easing: easings.easeOutCubic }, onChange: () => invalidate() })
-  const showHardware = detail && withHardware
-  const hardware = useMemo(() => showHardware ? doorHardware(height, width, side, variant, materials) : null,
-    [showHardware, height, width, side, variant, materials])
+  const hardware = useMemo(() => detail ? doorHardware(height, width, side, variant, materials) : null,
+    [detail, height, width, side, variant, materials])
   useDisposeOnChange(hardware)
   const thickness = DOOR_LEAF[variant]
   return <animated.group position={[length, 0, hingeZ]} rotation-y={spring.angle}>
     <mesh position={[thickness / 2, height / 2, side * width / 4]} castShadow>
       <boxGeometry args={[thickness, height, width / 2]} />
-      <meshStandardMaterial color={leafColor ?? (variant === 'reefer' ? materials.insulated : materials.wall)} roughness={0.82} />
+      <meshStandardMaterial color={variant === 'reefer' ? materials.insulated : materials.wall} roughness={0.82} />
     </mesh>
     {hardware ? <mesh geometry={hardware}>
       <meshStandardMaterial vertexColors roughness={0.5} metalness={0.4} />

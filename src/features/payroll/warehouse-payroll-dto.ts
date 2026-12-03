@@ -31,6 +31,8 @@ export type WarehousePayrollSummaryDto = {
   readonly loadedAmountVnd: Decimal
   readonly kpiAchieved: boolean
   readonly kpiBonusVnd: Decimal
+  readonly penaltyVnd?: Decimal | null
+  readonly penaltyNote?: string | null
   readonly totalSalaryVnd: Decimal
 }
 
@@ -64,6 +66,8 @@ export type WarehousePayrollStatementDto = {
   readonly kpiTargetKg?: Decimal
   readonly kpiAchieved?: boolean
   readonly kpiBonusVnd?: Decimal
+  readonly penaltyVnd?: Decimal | null
+  readonly penaltyNote?: string | null
   readonly totalSalaryVnd?: Decimal
   readonly trips?: readonly WarehousePayrollTripLineDto[]
 }
@@ -92,6 +96,8 @@ export function fromSummaryDto(dto: WarehousePayrollSummaryDto): WarehousePayrol
     loadedAmountVnd: amount(dto.loadedAmountVnd),
     kpiAchieved: dto.kpiAchieved,
     kpiBonusVnd: amount(dto.kpiBonusVnd),
+    penaltyVnd: amount(dto.penaltyVnd),
+    penaltyNote: dto.penaltyNote ?? null,
     totalSalaryVnd: amount(dto.totalSalaryVnd),
   }
 }
@@ -123,6 +129,8 @@ export function fromStatementDto(dto: WarehousePayrollStatementDto): WarehousePa
     kpiTargetKg: dto.kpiTargetKg == null ? null : Number(dto.kpiTargetKg),
     kpiAchieved: dto.kpiAchieved ?? false,
     kpiBonusVnd: amount(dto.kpiBonusVnd),
+    penaltyVnd: amount(dto.penaltyVnd),
+    penaltyNote: dto.penaltyNote ?? null,
     totalSalaryVnd: amount(dto.totalSalaryVnd),
     trips: (dto.trips ?? []).map(fromTripLineDto),
   }

@@ -69,6 +69,7 @@ export const admin = {
       company: 'Company', allCompanies: 'All companies',
     },
     updated: 'Updated {name}',
+    updatedEmail: 'Updated {name}. A new temporary password has been sent to {email}.',
     locked: 'Locked the account of {name}',
     unlocked: 'Unlocked the account of {name}',
     deleted: 'Deleted the account of {name}',

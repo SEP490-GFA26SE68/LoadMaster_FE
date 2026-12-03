@@ -227,6 +227,9 @@ export type TripVehicleConfigResponse = {
   emptyFrontAxleLoadKg: number | null
   emptyRearAxleLoadKg: number | null
 
+  /** Kiểu thân của loại xe (tên enum); vắng hay `null` là tự chọn theo kích thước. Đọc bằng `parseVehicleBodyStyle`. */
+  bodyStyle?: string | null
+
   obstacles: {
     id: number
     name: string

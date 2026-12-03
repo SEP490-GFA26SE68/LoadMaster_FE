@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { adaptBackendVehicle } from '@/features/viewer3d/backend-scene-adapter'
+import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
 
 import { VehicleStateBanner } from '../VehicleStateBanner'
 import { VehicleForm } from './VehicleForm'
@@ -126,7 +127,7 @@ function BackendVehicleDetail({
 
       <VehicleStateBanner state={fleetStateOf(vehicle)} serverSource />
 
-      <VehiclePreviewSection vehicleConfig={vehicleConfig} />
+      <VehiclePreviewSection vehicleConfig={vehicleConfig} vehicleBodyStyle={parseVehicleBodyStyle(config.bodyStyle)} />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <DetailField
@@ -153,17 +154,17 @@ function BackendVehicleDetail({
   )
 }
 
-function VehiclePreviewSection({ vehicleConfig }: { vehicleConfig: ReturnType<typeof adaptBackendVehicle> }) {
+function VehiclePreviewSection({ vehicleConfig, vehicleBodyStyle }: {
+  vehicleConfig: ReturnType<typeof adaptBackendVehicle>
+  /** Kiểu thân của loại xe (cấu hình xe đã đọc); vắng là tự chọn dáng theo kích thước */
+  vehicleBodyStyle?: VehicleBodyStyle
+}) {
   const t = useT()
   const [highlightedObstacleId, setHighlightedObstacleId] =
     useState<string | null>(null)
-  const [toolbarHost, setToolbarHost] =
-    useState<HTMLDivElement | null>(null)
 
   return (
     <section className="flex flex-col gap-3">
-      <div ref={setToolbarHost} className="min-h-12" />
-
       <div
         className="relative h-[520px] overflow-hidden rounded-xl border border-border-dark bg-canvas-1"
         role="region"
@@ -180,9 +181,9 @@ function VehiclePreviewSection({ vehicleConfig }: { vehicleConfig: ReturnType<ty
             <VehiclePreviewViewer
               vehicle={vehicleConfig}
               frameVehicle={vehicleConfig}
-              toolbarHost={toolbarHost}
               highlightedObstacleId={highlightedObstacleId}
               onObstacleSelect={setHighlightedObstacleId}
+              vehicleBodyStyle={vehicleBodyStyle}
             />
           </Suspense>
         ) : (
