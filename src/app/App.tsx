@@ -264,12 +264,14 @@ export const routes: RouteObject[] = [
                   { path: '/ho-so', element: <ProfilePage />, handle: titled((t) => t('titles.profile')) },
                   // Kho kiện (FE-3b-03): điều phối viên quản lý, quản lý công ty xem (`packages.view`); loại kiện là của điều phối viên
                   guarded('packages.view', [{ path: '/kien-hang', element: <PackagesPage />, handle: titled((t) => t('titles.packages')) }]),
+                  // Khách gửi hàng và Xe trong kho của nhân viên kho: màn trong khung ứng dụng (máy bàn và máy tính bảng ở kho)
                   guarded('warehouse.operate', [
                     {
                       path: '/kho-khach-hang',
                       element: <WarehouseCustomersPage />,
                       handle: titled((t) => t('warehouseCustomers.title')),
                     },
+                    { path: '/kho/xe', element: <WarehouseVehiclesPage />, handle: titled((t) => t('warehouse.presence.pageTitle')) },
                   ]),
                   guarded('packages.manage', [
                     { path: '/loai-kien', element: <PackageTypesPage />, handle: titled((t) => t('titles.packageTypes')) },
@@ -307,7 +309,7 @@ export const routes: RouteObject[] = [
                 path: '/kho',
                 element: <WarehousePage />,
                 handle: titled((t, s) => withSearchId(s, 'chuyen', (id) => t('titles.loading', { id }), t('titles.warehouse'))),
-              }, { path: '/kho/xe', element: <WarehouseVehiclesPage />, handle: titled((t) => t('warehouse.presence.pageTitle')) }]),
+              }]),
               // `/tai-xe` là "Chuyến của tôi"; `/tai-xe/diem-giao?chuyen=<mã>` là một chuyến; đường dẫn lạ về danh sách (LM-087).
               guarded('driver.operate', [
                 { path: '/tai-xe', element: <MyTripsPage />, handle: titled((t) => t('titles.driverTrips')) },

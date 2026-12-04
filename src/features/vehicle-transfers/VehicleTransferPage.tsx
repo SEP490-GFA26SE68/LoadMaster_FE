@@ -1,21 +1,35 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { ChevronLeft, ChevronRight, Server } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { ForbiddenPage } from '@/app/ForbiddenPage'
-import { Button } from '@/components/ui/Button'
+import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { EmptyState } from '@/components/EmptyState'
+import { NativeSelectField } from '@/components/NativeSelectField'
+import { PageHero } from '@/components/PageHero'
+import { TOUCH_CONTROL, TOUCH_ICON_BUTTON } from '@/components/touch-control'
+import { Button } from '@/components/ui/Button'
+import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Textarea } from '@/components/ui/Textarea'
+import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { usesBackend } from '@/lib/backend-config'
 import { useT, dataErrorMessage } from '@/lib/i18n'
 import { transferWarehouses, transferCandidates } from './vehicle-transfer-api'
 import { useTransferAction } from './useTransferAction'
 import { TransferList } from './TransferList'
+
+/**
+ * Điều chuyển xe (`/doi-xe/dieu-chuyen`, điều phối viên, bản máy chủ): thẻ trái là form tạo yêu cầu (kho nguồn, xe đủ điều kiện ở kho
+ * đó, kho đích, lý do — hỏi lại trước khi gửi), thẻ phải là danh sách yêu cầu của công ty. Từ 1.280 px hai cột, hẹp hơn một cột.
+ */
 export function VehicleTransferPage() {
   const user = useAuthSafe()?.user
   return user?.role === 'dispatcher' && user.companyId ? <Page key={`${user.companyId}:${user.id}`} scope={[user.companyId, user.id]} /> : <ForbiddenPage />
 }
+
 function Page({ scope }: { scope: string[] }) {
   const t = useT()
+  const formTitleId = useId()
   const [source, setSource] = useState('')
   const [destination, setDestination] = useState('')
   const [vehicle, setVehicle] = useState('')
@@ -28,23 +42,67 @@ function Page({ scope }: { scope: string[] }) {
   const action = useTransferAction()
   const busy = Boolean(action.attempt)
   const valid = !busy && source !== destination && Boolean(source && destination && vehicle && reason.trim()) && vehicles.isSuccess && !vehicles.isFetching && vehicles.data.data.some(v => String(v.id) === vehicle)
-  return <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-    <Button asChild variant="secondary"><Link to="/doi-xe">{t('transfers.fleet')}</Link></Button><h1 className="my-4 text-h1 font-bold">{t('transfers.title')}</h1><p>{t('transfers.policy')}</p>
-    {!backend ? <p>{t('transfers.backendOnly')}</p> : <>
-      <form className="my-4 grid min-w-0 gap-4 rounded-lg border border-line bg-surface p-4" onSubmit={e => { e.preventDefault(); if (valid) setConfirm(true) }}>
-        <label>{t('transfers.source')}<select className="block min-h-14 w-full rounded border border-line" value={source} disabled={busy} required onChange={e => { setSource(e.target.value); setVehicle(''); setPage(0) }}><option value="">{t('transfers.choose')}</option>{warehouses.data?.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-        <label>{t('transfers.vehicle')}<select className="block min-h-14 w-full rounded border border-line" required value={vehicle} disabled={busy || vehicles.isFetching} onChange={e => setVehicle(e.target.value)}><option value="">{t('transfers.choose')}</option>{vehicles.data?.data.map(v => <option key={v.id} value={v.id}>{v.license_plate} · {v.name}</option>)}</select></label>
-        {vehicles.isSuccess && !vehicles.data.data.length ? <p>{t('transfers.noCandidates')}</p> : null}
-        <div className="flex flex-wrap gap-3"><Button type="button" variant="secondary" disabled={busy || page === 0} onClick={() => { setPage(page - 1); setVehicle('') }}>{t('transfers.previous')}</Button><Button type="button" variant="secondary" disabled={busy || !vehicles.data || vehicles.data.last || vehicles.isFetching} onClick={() => { setPage(page + 1); setVehicle('') }}>{t('transfers.next')}</Button></div>
-        <label>{t('transfers.destination')}<select className="block min-h-14 w-full rounded border border-line" required value={destination} disabled={busy} onChange={e => setDestination(e.target.value)}><option value="">{t('transfers.choose')}</option>{warehouses.data?.filter(w => String(w.id) !== source).map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-        <label>{t('transfers.reason')}<textarea className="block min-h-20 w-full rounded border border-line" required maxLength={500} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} /></label>
-        <Button type="submit" size="touch" disabled={!valid}>{t('transfers.request')}</Button>
-      </form>
-      {warehouses.isError || vehicles.isError ? <p role="alert">{dataErrorMessage(warehouses.error ?? vehicles.error, t)}<Button variant="secondary" onClick={() => { void warehouses.refetch(); if (source) void vehicles.refetch() }}>{t('transfers.refresh')}</Button></p> : null}
-      {action.error ? <p role="alert">{dataErrorMessage(action.error, t)} {t('transfers.uncertain')}<Button variant="secondary" disabled={action.pending} onClick={action.retry}>{t('transfers.retry')}</Button></p> : null}
-      {action.success ? <p role="status">{t('transfers.recorded')}</p> : null}
-      <TransferList />
+  const touch = `${TOUCH_CONTROL} pointer-coarse:px-5`
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <PageHero title={t('transfers.title')} description={t('pageHero.vehicleTransfers')} back={{ to: '/doi-xe', label: t('transfers.toFleet') }} />
+      <main aria-label={t('transfers.title')} className="min-h-0 flex-1 overflow-auto px-shell py-6">
+        {!backend ? (
+          <EmptyState icon={Server} title={t('transfers.backendOnlyTitle')} description={t('transfers.backendOnly')} />
+        ) : (
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+            <Card role="region" aria-labelledby={formTitleId} className="min-w-0">
+              <CardHeader><CardTitle as="h2" id={formTitleId}>{t('transfers.formTitle')}</CardTitle></CardHeader>
+              <form className="flex flex-col gap-4 p-4.5" onSubmit={e => { e.preventDefault(); if (valid) setConfirm(true) }}>
+                <Banner tone="info">{t('transfers.policy')}</Banner>
+                <NativeSelectField label={t('transfers.source')} required value={source} disabled={busy} onChange={e => { setSource(e.target.value); setVehicle(''); setPage(0) }}>
+                  <option value="">{t('transfers.choose')}</option>
+                  {warehouses.data?.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                </NativeSelectField>
+                <div className="flex items-end gap-2">
+                  <NativeSelectField className="flex-1" label={t('transfers.vehicle')} required value={vehicle} disabled={busy || vehicles.isFetching} onChange={e => setVehicle(e.target.value)}
+                    hint={vehicles.isSuccess && !vehicles.data.data.length ? t('transfers.noCandidates') : undefined}>
+                    <option value="">{t('transfers.choose')}</option>
+                    {vehicles.data?.data.map(v => <option key={v.id} value={v.id}>{v.license_plate} · {v.name}</option>)}
+                  </NativeSelectField>
+                  {vehicles.data && (page > 0 || !vehicles.data.last) ? (
+                    <div className="flex flex-none gap-2 self-end">
+                      <Button type="button" variant="secondary" size="icon" aria-label={t('transfers.vehiclePrevious')} className={`size-10 ${TOUCH_ICON_BUTTON}`} disabled={busy || page === 0} onClick={() => { setPage(page - 1); setVehicle('') }}>
+                        <ChevronLeft strokeWidth={1.5} />
+                      </Button>
+                      <Button type="button" variant="secondary" size="icon" aria-label={t('transfers.vehicleNext')} className={`size-10 ${TOUCH_ICON_BUTTON}`} disabled={busy || vehicles.data.last || vehicles.isFetching} onClick={() => { setPage(page + 1); setVehicle('') }}>
+                        <ChevronRight strokeWidth={1.5} />
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+                <NativeSelectField label={t('transfers.destination')} required value={destination} disabled={busy} onChange={e => setDestination(e.target.value)}>
+                  <option value="">{t('transfers.choose')}</option>
+                  {warehouses.data?.filter(w => String(w.id) !== source).map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                </NativeSelectField>
+                <Textarea label={t('transfers.reason')} className="pointer-coarse:text-body-lg" required maxLength={500} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} />
+                <Button type="submit" className={`${touch} self-start`} disabled={!valid}>{t('transfers.request')}</Button>
+              </form>
+              <div className="flex flex-col gap-3 px-4.5 pb-4.5 empty:hidden">
+                {warehouses.isError || vehicles.isError ? (
+                  <Banner tone="danger" role="alert" action={<Button size="sm" variant="secondary" className={touch} onClick={() => { void warehouses.refetch(); if (source) void vehicles.refetch() }}>{t('transfers.reloadChoices')}</Button>}>
+                    {dataErrorMessage(warehouses.error ?? vehicles.error, t)}
+                  </Banner>
+                ) : null}
+                {action.error ? (
+                  <Banner tone="danger" role="alert" action={<Button size="sm" variant="secondary" className={touch} disabled={action.pending} onClick={action.retry}>{t('transfers.retry')}</Button>}>
+                    {dataErrorMessage(action.error, t)} {t('transfers.uncertain')}
+                  </Banner>
+                ) : null}
+                {action.success ? <Banner tone="info">{t('transfers.recorded')}</Banner> : null}
+              </div>
+            </Card>
+            <TransferList />
+          </div>
+        )}
+      </main>
       <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={t('transfers.request')} description={t('transfers.policy')} cancelLabel={t('transfers.back')} confirmLabel={t('transfers.confirm')} onConfirm={() => { action.submit({ kind: 'request', payload: { vehicleId: Number(vehicle), sourceWarehouseId: Number(source), destinationWarehouseId: Number(destination), reason: reason.trim() }, key: crypto.randomUUID() }); setConfirm(false) }} />
-    </>}
-  </main>
+    </div>
+  )
 }

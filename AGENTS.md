@@ -397,7 +397,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   cũng hỏi hàm này để chừa chỗ). Khung chat neo **góc dưới phải khung nhìn**, cách mép 24 px, cao 560 px (màn thấp hơn thì tới dưới thanh 60 px
   cộng khe 8 px) — không theo chỗ nút, không theo cột `--shell-max` (`data-surface="app"`; trước đây neo theo cột nên màn 2K đẩy khung vào giữa trang). **Màn cảm ứng kho, tài xế**
   (không có thanh điều hướng) có nút "Trợ lý AI" 56 px trên thanh dải trời `TouchTopBar` (`TouchAssistant`, prop `assistant`; điều khiển đặc
-  `--sky-solid` như các nút của thanh, cùng điều kiện `appAssistantShown` — kho mẫu không có nút): `/kho`, `/kho/xe`, soạn, xếp, xếp xong,
+  `--sky-solid` như các nút của thanh, cùng điều kiện `appAssistantShown` — kho mẫu không có nút): `/kho`, soạn, xếp, xếp xong,
   phương án đã duyệt của kho; `/tai-xe`, điểm giao, tổng kết, màn thông báo (gồm "đã giao xong" của bản máy chủ). Khung chat bản cảm ứng (`data-dock="touch"`, lớp
   `assistant-touch`: chữ 16 px, nút 56 px qua biến thể `in-[.assistant-touch]:`): dưới 768 px phủ cả màn (`100dvh`, modal), từ 768 px neo
   góc phải ngay dưới thanh — nút đo đáy thanh và ghi `--assistant-touch-top` lên `<html>`. Cùng cuộc trò chuyện, câu hỏi gửi kèm màn đang
@@ -682,7 +682,8 @@ src/
                         StopChip / StopDot (số điểm giao trên màu định danh), VehicleName (tên xe không bẻ biển số), PageHero (thanh tiêu đề màn),
                         TouchTopBar (thanh dải trời điều khiển đặc của màn cảm ứng, kho và tài xế), KpiTile (ô số liệu),
                         QrCode / QrScanDialog (vẽ và quét mã QR), PackageVerify (đối chiếu kiện ba mức), CargoArtwork (thùng xe đẳng cự
-                        xếp dần của màn đăng nhập, hình dự phòng của khung 3D trang giới thiệu), HowComputed ("Tính thế nào?")...
+                        xếp dần của màn đăng nhập, hình dự phòng của khung 3D trang giới thiệu), HowComputed ("Tính thế nào?"),
+                        NativeSelectField (ô chọn gốc tô theo ô nhập V2.3), touch-control.ts (điều khiển 40 px máy bàn, 56 px cảm ứng)...
   components/map/       bản đồ dùng chung: RouteMap (kho, điểm giao, tuyến, xe), nơi duy nhất import maplibre-gl; CoordinatePicker
                         (ô chọn toạ độ), `places-api.ts` (tìm địa chỉ, qua `/api/places/*` khi nối máy chủ)
   features/
@@ -1982,6 +1983,18 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   Khung 3D vị trí kiện dựng từ phiên (`server-session-scene.ts`; kiểu thân xe là `bodyStyle` của phiên), chỉ khi có lòng thùng và mọi kiện có điểm giao; khối lượng kiện
   (`placements[].weightKg`) và tải trọng xe (`maxPayloadKg`) vào khung, thẻ kiện cần xếp hiện khối lượng như kho mẫu (không có tổng tải; máy chủ
   không trả thì bỏ dòng). Chuông `variant="touch"` chỉ khi `notifications` nối (`WAREHOUSE_CAPABILITIES.notifications`).
+- **Xe trong kho, điều chuyển xe** (`warehouse/vehicle-presence-api.ts`, `vehicle-transfers/vehicle-transfer-api.ts`; kho mẫu chỉ có trạng
+  thái rỗng nói màn cần máy chủ). `/kho/xe` (`warehouse.operate`, mục "Xe trong kho") là màn **trong khung ứng dụng**, không phải màn cảm ứng
+  toàn màn hình: thanh điều hướng, `PageHero` có nút về `/kho` và "Làm mới" (thẻ xe đặt vào `actions` bằng portal, chỉ khi đã chọn kho; chỉ
+  đọc lại xe và điều chuyển). Điều khiển 40 px trên máy bàn, 56 px và chữ 16 px trên máy cảm ứng (`components/touch-control.ts`); ô chọn là
+  `NativeSelectField`. Từ 1.536 px hai cột: trái thẻ "Xác nhận xe có mặt tại kho" — một hàng công cụ (kho được phân công, tìm xe, công tắc "Chỉ
+  xe đang ở kho đã chọn"), bảng `PresenceTable` (ô khai ở cấp module, giá trị đổi qua context; xe · hiện diện kèm tên kho · trạng thái khai thác
+  · lần ghi nhận gần nhất · lịch sử + xác nhận), phân trang 20 xe —; phải thẻ "Điều chuyển xe" (`TransferList`, nhóm rỗng thì ẩn). Hẹp hơn là
+  một cột, bảng cuộn ngang trong thẻ. Lịch sử xác nhận là hộp thoại (`PresenceHistoryDialog`). Luật khoá nút xác nhận là hàm thuần
+  `confirmBlocked` (`presence-view.ts`); lần xác nhận giữ khoá chống gửi trùng, "Thử lại lần xác nhận" gửi lại đúng khoá đó. Màn không hiện mã
+  thô của máy chủ (`AVAILABLE`, `#id`, mã người làm): nhãn đã dịch, tên kho, giờ qua `isoFromBackendOrNull`. `/doi-xe/dieu-chuyen`
+  (`fleet.edit`, nhóm `fleet`; mở từ Đội xe): `PageHero` có nút về `/doi-xe`; từ 1.280 px form "Tạo yêu cầu điều chuyển" trong thẻ bên trái,
+  danh sách điều chuyển bên phải.
 - **Chuông thông báo** (`notifications`; `notifications-api.ts`, DTO ở `notifications-dto.ts`, dòng ở `server-notifications.ts`): máy chủ dựng
   thông báo **lúc đọc** từ nhật ký của công ty (7 ngày, 20 dòng), lọc theo vai trò và người (tài xế: chuyến nêu `driverId` của mình; người
   gửi xác nhận tay, yêu cầu hỗ trợ: `requestedBy`), không gồm việc chính mình làm; "đã đọc" lưu ở máy chủ. `GET /api/notifications`,
