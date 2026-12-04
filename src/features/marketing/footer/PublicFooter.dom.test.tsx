@@ -203,3 +203,11 @@ test('with reduced motion, or without IntersectionObserver, the truck is simply 
   const again = renderWith(<PublicFooter />)
   expect(again.container.querySelector<HTMLElement>('.footer-road')?.dataset.road).toBeUndefined()
 })
+
+test('hàng cuối ghi phiên bản của web, lấy từ version của package.json', async () => {
+  const { default: pkg } = await import('../../../../package.json', { with: { type: 'json' } })
+  renderWith(<PublicFooter />)
+  const footer = screen.getByRole('contentinfo')
+  expect(within(footer).getByText(`Phiên bản v${pkg.version}`)).toBeInTheDocument()
+  expect(pkg.version).toBe('1.5.0')
+})

@@ -142,6 +142,20 @@ test('409 displays a conflict, preserves key, and never silently starts another 
   expect(runButton()).toBeDisabled(); expect(crypto.randomUUID).toHaveBeenCalledTimes(1)
 })
 
+test('402 (no job, nothing reserved) says why, drops the stored action, and the next click is a new action with a new key', async () => {
+  postResponse = async () => json(null, 402)
+  mount(); fireEvent.click(runButton())
+  expect(await screen.findByRole('alert')).toHaveTextContent('Không đủ credit hoặc gói cước không còn hiệu lực')
+  expect(screen.queryByText(/Chưa xác nhận được/)).not.toBeInTheDocument()
+  expect(saved()).toEqual([])
+  postResponse = async () => json({ job_id: 'job-1', dispatch_status: 'ACCEPTED' })
+  await waitFor(() => expect(runButton()).toBeEnabled())
+  fireEvent.click(runButton())
+  await waitFor(() => expect(posts).toHaveLength(2))
+  expect(posts[1]?.key).toBe(KEY_B)
+  await waitFor(() => expect(screen.queryByText(/Không đủ credit/)).not.toBeInTheDocument())
+})
+
 test.each(['COMPLETED', 'FAILED', 'TIMEOUT', 'PARTIAL', 'NO_SOLUTION', 'SUCCESS'])(
   'only an explicit click after confirmed %s starts a new action with a new key', async terminal => {
     const view = mount(); fireEvent.click(runButton())

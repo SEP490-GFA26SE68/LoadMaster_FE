@@ -1,9 +1,10 @@
-import { Pin } from 'lucide-react'
+import { Pin, RefreshCw } from 'lucide-react'
 import { useMemo } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { PageHero } from '@/components/PageHero'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { BackendRerunAction } from '@/features/optimization/BackendRerunAction'
 import { computationTime } from '@/features/optimization/computation-time'
 import { packageCodeIndex, type DataWarning } from '@/features/optimization/data-warnings'
 import { DataWarningsBanner } from '@/features/optimization/DataWarningsBanner'
@@ -21,7 +22,8 @@ export { bestPlanIds } from './run-plan-best'
 /**
  * So sánh phương án khi nhóm `trips` nối backend: các phương án của một lần chạy (`?lan-chay=<mã job>`, không có thì lần chạy mới nhất của
  * chuyến), mỗi phương án một thẻ theo thứ tự A · B · C với đúng chỉ số máy chủ trả (`BackendRunPlanCard`: hồ sơ, ảnh cách xếp từ chỗ xếp
- * thật, chỉ số, thanh tải trục, biểu đồ điểm và "Tính thế nào?"). Không có nút chính: mỗi thẻ mở Planner, duyệt ở đó. Kết quả của máy chủ
+ * thật, chỉ số, thanh tải trục, biểu đồ điểm và "Tính thế nào?"). Không có nút chính: mỗi thẻ mở Planner, duyệt ở đó; nút phụ "Chạy lại
+ * tối ưu" (`BackendRerunAction`) tạo lần chạy mới với hạt giống mới, và lần chạy lại mang một dòng nói vậy. Kết quả của máy chủ
  * không mang MOCK RESULT. Cảnh báo dữ liệu của lần chạy (đọc trạng thái job; đọc lỗi thì bỏ qua) nằm trên các thẻ. Xe của phương án
  * (`useRunVehiclesQuery`) đọc lỗi thì chỉ mất ảnh và thanh tải trục, màn vẫn hiện.
  */
@@ -71,8 +73,10 @@ function RunPlans({ plans, tripParam, jobId, job, warnings }: {
   const pinned = plans[0]?.placements.filter((placement) => placement.pinned).length ?? 0
   return (
     <div className="flex flex-col gap-4">
+      <BackendRerunAction tripParam={tripParam} viewedJobId={jobId} stale={plans.some((plan) => plan.stale)} />
       <DataWarningsBanner warnings={warnings} codes={packageCodeIndex(plans)} />
       <RunCard plans={plans} job={job} />
+      {job?.rerun ? <p data-run-rerun className="flex items-center gap-1.5 text-small text-ink-2"><RefreshCw className="size-4" strokeWidth={1.5} aria-hidden />{t('serverRun.rerun.tag')}</p> : null}
       {pinned > 0 ? <p data-run-pinned className="flex items-center gap-1.5 text-small text-ink-2"><Pin className="size-4" strokeWidth={1.5} aria-hidden />{t('trips.compare.candidates.pinned', { count: pinned })}</p> : null}
       {plans.some((plan) => plan.score) ? <p data-score-note className="text-small text-pretty text-ink-2">{t('serverPlans.score.noBest')}</p> : null}
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-y-3">

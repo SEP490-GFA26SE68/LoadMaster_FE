@@ -15,7 +15,7 @@ export const ENTRY_LIFT_MAX_M = 0.35
 /** Độ nhấc tối thiểu (m): kiện sát nóc vẫn nhấc chừng này, nên nhô quá nóc thùng tối đa đúng bằng nó. */
 export const ENTRY_LIFT_MIN_M = 0.06
 export const ENTRY_ROOF_OVERSHOOT_M = ENTRY_LIFT_MIN_M
-/** Thời lượng một bước (ms) — AGENTS.md mục 8: 400–700 ms, giảm tốc. */
+/** Thời lượng một bước tự bấm (ms) — AGENTS.md mục 8: 400–700 ms, giảm tốc. Khi Planner đang phát thì theo khoảng chờ (`playbackEntryMs`). */
 export const ENTRY_DURATION_MS = 600
 /** Phần thời gian kiện chạy theo X; sau mốc này kiện đã ở đúng X. */
 const X_END = 0.8

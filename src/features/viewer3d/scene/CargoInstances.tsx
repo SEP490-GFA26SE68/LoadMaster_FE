@@ -38,13 +38,15 @@ type Props = {
   zoneMarks?: boolean
   /** Lòng thùng: có thì bước phát lại ở chất lượng `full` đưa kiện vào từ cửa sau (`cargo-entry.ts`). */
   entry?: CargoInterior | null
+  /** Thời lượng đường vào (ms) khi Planner đang phát; vắng là một bước 600 ms (`useCargoMatrices`). */
+  entryMs?: number
 }
 
 /** Three cargo draws at most: solid, ghost, inverted hull (general outlines, unload blockers and out-of-zone marks share it). One selected outline. */
 export function CargoInstances({
   placements, colorMode, colorContext, sliceCm, step, selectedId, onSelect, onFocus,
   outlines, outlineColor, reducedMotion, animationQuality = 'full', hiddenId, semantics, xraySelection = false, surfaceDetail = false, warningSignal = 0,
-  zoneMarks = false, entry = null,
+  zoneMarks = false, entry = null, entryMs,
 }: Props) {
   const opaque = useRef<InstancedMesh>(null)
   const dim = useRef<InstancedMesh>(null)
@@ -76,7 +78,7 @@ export function CargoInstances({
   const markZones = zoneMarks && !semantics?.inspectionId
   const showHull = outlines || Boolean(semantics?.blockers.length) || (markZones && placements.some((p) => p.outOfZone))
 
-  useCargoMatrices({ meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, markZones, entry })
+  useCargoMatrices({ meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, markZones, entry, entryMs })
   useCargoColors(meshes, layout, colorMode, colorContext, outlineColor, showHull, semantics, markZones)
 
   useEffect(() => () => {

@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
+import pkg from './package.json' with { type: 'json' }
 import { defineConfig, normalizePath, type Plugin } from 'vite'
 import { resolveSiteUrl, robotsTxt, sitemapXml, withAbsoluteShareImage } from './src/lib/seo/site-files.ts'
 
@@ -33,6 +34,8 @@ function seoPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), seoPlugin()],
+  // Phiên bản của web lấy từ `version` trong package.json — đổi số ở đó, không ở code (`lib/app-version.ts`)
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

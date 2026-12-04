@@ -116,7 +116,8 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
     ? t('plannerRecovery.planVehicle', { vehicle: planVehicle.name })
     : shown.otherVehicle ? t('plannerRecovery.otherVehicle') : t('viewer.plan.staleApprove')
   const flags = usePerformanceFlags(debugQualityTier(searchParams))
-  const state = useLoadPlanViewer(model, { initialSelectedId: model.placements[0]?.id })
+  // Mở Planner là tự phát lượt xếp từ bước 1, trừ khi người xem chọn giảm chuyển động (như phiên kho mẫu)
+  const state = useLoadPlanViewer(model, { initialSelectedId: model.placements[0]?.id, autoPlay: !flags.reducedMotion })
   const editor = useManualEditor(state)
   const operations = useOperations(state)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =

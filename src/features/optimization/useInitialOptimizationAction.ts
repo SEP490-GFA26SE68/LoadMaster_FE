@@ -3,11 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 import { isApiError } from '@/lib/api-client'
 import { createBackendOptimizationJob } from './optimization-api'
 import {
-  reservedJobId, restoreOptimizationAction, saveOptimizationAction,
+  clearOptimizationAction, isDefinitiveRejection, reservedJobId, restoreOptimizationAction, saveOptimizationAction,
   type InitialOptimizationAction, type OptimizationActionScope,
 } from './initial-optimization-action'
 
 type Notice = 'uncertain' | 'conflict' | 'storage' | 'rejected' | null
+
+/** Một lần bấm: chạy thường, giữ ghim của một phương án, hay chạy lại với hạt giống mới (không đi cùng giữ ghim). */
+export type OptimizationStartOptions = { readonly keepPinsFromPlanId?: string; readonly rerun?: boolean }
 
 /** One mounted instance belongs to exactly one user/company/trip (the screen keys that boundary). */
 export function useInitialOptimizationAction(scope: OptimizationActionScope) {
@@ -20,6 +23,8 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
   })
   const [action, setAction] = useState<InitialOptimizationAction | null>(restored.action)
   const [notice, setNotice] = useState<Notice>(restored.notice)
+  // Lời từ chối dứt khoát của máy chủ (hết credit, chạy lại không còn được): hành động đã bỏ, màn nói lý do bằng câu của app
+  const [rejection, setRejection] = useState<unknown>(null)
   const active = useRef(action)
   const locked = useRef(false)
   const request = useRef<AbortController | null>(null)
@@ -28,7 +33,7 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
   const mutation = useMutation({
     retry: false, // A retry is an explicit action using the immutable snapshot below.
     mutationFn: ({ snapshot, controller }: { snapshot: InitialOptimizationAction; controller: AbortController }) =>
-      createBackendOptimizationJob(snapshot.request.tripId, snapshot.key, controller.signal, snapshot.request.keepPinsFromPlanId),
+      createBackendOptimizationJob(snapshot.request.tripId, snapshot.key, controller.signal, snapshot.request.keepPinsFromPlanId, snapshot.request.rerun === true),
     onSuccess: (job, { snapshot, controller }) => {
       if (controller.signal.aborted || active.current?.key !== snapshot.key) return
       const acknowledged = { ...snapshot, jobId: job.job_id, dispatchStatus: job.dispatch_status }
@@ -50,6 +55,15 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
         catch { setNotice('storage') }
         return // Known reserved job: GET, never POST a replacement.
       }
+      if (isDefinitiveRejection(error)) {
+        // Máy chủ không tạo job và không giữ khoá: bỏ hành động để lần bấm sau là một hành động mới (khoá mới), không kẹt ở "thử lại"
+        clearOptimizationAction(scope, snapshot.key)
+        active.current = null
+        setAction(null)
+        setNotice(null)
+        setRejection(error)
+        return
+      }
       setNotice(isApiError(error) && error.status === 409 ? 'conflict' : 'uncertain')
     },
     onSettled: () => { locked.current = false },
@@ -59,15 +73,22 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
     const controller = new AbortController()
     request.current = controller
     locked.current = true // Synchronous, before React renders the pending state.
+    setRejection(null)
     mutation.mutate({ snapshot, controller })
   }
 
-  function handleStartNew(resolvedJobId: string | null, keepPinsFromPlanId?: string) {
+  function handleStartNew(resolvedJobId: string | null, options: OptimizationStartOptions = {}) {
     if (locked.current || notice === 'storage') return
     const previous = active.current
     if (previous && (!previous.jobId || previous.jobId !== resolvedJobId)) return
     try {
-      const next: InitialOptimizationAction = { key: crypto.randomUUID(), request: { tripId: scope.tripId, ...(keepPinsFromPlanId ? { keepPinsFromPlanId } : {}) } }
+      const next: InitialOptimizationAction = {
+        key: crypto.randomUUID(),
+        request: {
+          tripId: scope.tripId,
+          ...(options.rerun ? { rerun: true as const } : options.keepPinsFromPlanId ? { keepPinsFromPlanId: options.keepPinsFromPlanId } : {}),
+        },
+      }
       saveOptimizationAction(scope, next) // Persist BEFORE POST, even if the response will be lost.
       active.current = next
       setAction(next)
@@ -83,5 +104,5 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
     submit(snapshot)
   }
 
-  return { action, notice, isPending: mutation.isPending, handleStartNew, handleRetry }
+  return { action, notice, rejection, isPending: mutation.isPending, handleStartNew, handleRetry }
 }

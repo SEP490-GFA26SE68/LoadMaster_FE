@@ -60,4 +60,16 @@ export const serverRun = {
       text: 'Same layout as plan {label}: identical picture and figures. The score may differ because this plan is scored by its own profile.',
     },
   },
+  rerun: {
+    button: { one: 'Rerun optimization · {count} credit', other: 'Rerun optimization · {count} credits' },
+    buttonFree: 'Rerun optimization',
+    confirmTitle: 'Rerun optimization?',
+    confirmBody: 'The server recomputes plans A · B · C for this trip with a new random seed, to look for layouts different from last time. The run you are viewing is kept and can still be opened.',
+    confirmSame: 'For a trip with few or easy packages, the result may be identical to last time.',
+    cost: { one: 'This rerun uses {count} credit · {left} left', other: 'This rerun uses {count} credits · {left} left' },
+    confirm: 'Rerun',
+    cancel: 'Cancel',
+    busy: 'This trip has an optimization run that has not finished — wait for it before rerunning.',
+    tag: 'Rerun with a new seed',
+  },
 } satisfies Dictionary<typeof source>

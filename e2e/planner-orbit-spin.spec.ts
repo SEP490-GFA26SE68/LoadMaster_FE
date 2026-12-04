@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, PLANNER_ROUTE, test } from './fixtures'
-import { R3F_DEPS, SCENE_WAIT_MS, waitCameraSettled, waitDemandIdle, waitIdle, type CameraControlsImpl, type R3FModule } from './viewer-helpers'
+import { R3F_DEPS, SCENE_WAIT_MS, showWholePlan, waitCameraSettled, waitDemandIdle, waitIdle, type CameraControlsImpl, type R3FModule } from './viewer-helpers'
 
 /** Tư thế camera đọc thẳng R3F: vị trí, tâm nhìn và góc phương vị của camera-controls. */
 function cameraPose(page: Page): Promise<{ position: number[]; target: number[]; azimuth: number }> {
@@ -27,6 +27,7 @@ test.describe('orbit once', () => {
   test('spins around the view centre, stops on the toggle, Esc and a drag, and a full turn ends on the starting pose', async ({ page, login, browserErrors }) => {
     test.setTimeout(180_000)
     await login(`${PLANNER_ROUTE}?debug`)
+    await showWholePlan(page)
     await waitIdle(page)
     await waitCameraSettled(page)
     const button = spinButton(page)

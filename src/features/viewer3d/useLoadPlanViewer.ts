@@ -4,7 +4,7 @@ import type { OrientationCode } from '@/domain/geometry'
 import type { ViewerSceneModel } from '@/features/viewer3d/scene-input'
 import { resolveEffectiveScene, type PlacementPatch } from './viewer-draft'
 import { commitCommand, commitGravityMove, createDraftHistory, travelHistory, type CommandType } from './editor/draft-history'
-import { createPlannerTiming, playbackDelayMs } from './operations/handling-schedule'
+import { createPlannerTiming, playbackDelayMs, playbackEntryMs } from './operations/handling-schedule'
 
 /**
  * Toàn bộ state tương tác của màn xem phương án 3D.
@@ -13,9 +13,22 @@ import { createPlannerTiming, playbackDelayMs } from './operations/handling-sche
 
 export type LeftTab = 'unplaced' | 'pinned' | 'placed'
 
+/** Bước mà bộ hẹn giờ phát vừa đưa tới, kèm thời lượng kiện của bước đó bay vào thùng (ms). */
+type PlaybackEntry = { step: number; ms: number }
+
 export function useLoadPlanViewer(
   sceneModel: ViewerSceneModel,
-  { initialSelectedId }: { initialSelectedId?: string } = {},
+  {
+    initialSelectedId,
+    autoPlay = false,
+  }: {
+    initialSelectedId?: string
+    /**
+     * Mở phiên là phát lượt xếp từ bước 1 (phương án có hơn một bước). Nơi gọi bật khi người xem không chọn giảm chuyển động; mở
+     * kèm một kiện cụ thể (liên kết tới kiện) thì không bật, để người xem thấy đúng kiện đó trong trọn phương án.
+     */
+    autoPlay?: boolean
+  } = {},
 ) {
   // ViewerPage keys each session by snapshot. No draft is carried to another plan.
   const totalSteps = useMemo(() => Math.max(0, ...sceneModel.placements.map((p) => p.step)), [sceneModel.placements])
@@ -33,9 +46,15 @@ export function useLoadPlanViewer(
   const [slice, setSlice] = useState({ lengthCm: innerLengthCm, cm: innerLengthCm })
   const sliceCm = slice.lengthCm === innerLengthCm ? slice.cm : innerLengthCm
   const setSliceCm = useCallback((cm: number) => setSlice({ lengthCm: innerLengthCm, cm }), [innerLengthCm])
-  // Mở màn là thấy trọn phương án; timeline chỉ tua khi người dùng chủ động.
-  const [step, setStepState] = useState(totalSteps)
-  const [playing, setPlaying] = useState(false)
+  // Mở phiên (`autoPlay`) là phát lượt xếp từ bước 1, một lần — phiên mới chỉ có khi đổi phương án (ViewerPage key theo snapshot).
+  // Không tự phát (giảm chuyển động, mở kèm một kiện, phương án một bước) thì thấy trọn phương án; timeline chỉ tua khi người dùng chủ động.
+  const opensPlaying = autoPlay && totalSteps > 1
+  const [step, setStepState] = useState(opensPlaying ? 1 : totalSteps)
+  const [playing, setPlaying] = useState(opensPlaying)
+  // Bước do bộ hẹn giờ phát đưa tới: kiện của bước đó bay vào gần suốt khoảng chờ tới bước sau. Bước người dùng tự đặt (bấm bước,
+  // kéo thanh, ←/→) không có nó nên giữ hình một bước 600 ms.
+  const [playbackEntry, setPlaybackEntry] = useState<PlaybackEntry | null>(null)
+  const entryMs = playbackEntry?.step === step ? playbackEntry.ms : undefined
   const [timeScale, setTimeScale] = useState<TimeScale>(DEFAULT_TIME_SCALE)
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelected?.id ?? null,
@@ -48,15 +67,16 @@ export function useLoadPlanViewer(
   // Thời gian thật ước tính theo bản đang xem, kể cả bản đang chỉnh tay (quãng bê đổi theo chỗ đặt)
   const timing = useMemo(() => createPlannerTiming(placements, innerLengthCm), [placements, innerLengthCm])
 
-  const setStep = useCallback(
-    (next: number) => setStepState(Math.min(totalSteps, Math.max(totalSteps > 0 ? 1 : 0, next))),
-    [totalSteps],
-  )
+  const setStep = useCallback((next: number) => {
+    setPlaybackEntry(null)
+    setStepState(Math.min(totalSteps, Math.max(totalSteps > 0 ? 1 : 0, next)))
+  }, [totalSteps])
 
-  const stepForward = useCallback(() => setStepState((s) => Math.min(totalSteps, s + 1)), [totalSteps])
-  const stepBackward = useCallback(() => setStepState((s) => Math.max(1, s - 1)), [])
+  const stepForward = useCallback(() => { setPlaybackEntry(null); setStepState((s) => Math.min(totalSteps, s + 1)) }, [totalSteps])
+  const stepBackward = useCallback(() => { setPlaybackEntry(null); setStepState((s) => Math.max(1, s - 1)) }, [])
   const goToStart = useCallback(() => {
     setPlaying(false)
+    setPlaybackEntry(null)
     setStepState(1)
   }, [])
 
@@ -69,14 +89,20 @@ export function useLoadPlanViewer(
   }, [step, totalSteps])
 
   // Phát theo thời gian thật × hệ số (Spec vật lý 10.3): chờ đúng thời gian ước tính của kiện kế tiếp ÷ hệ số rồi mới sang bước
-  // đó; kiện vẫn rơi vào chỗ trong 500 ms như cũ (mục 8)
+  // đó. Kiện của bước mới bay vào trong ~0,9 khoảng chờ tới bước sau nữa (`playbackEntryMs`; bước cuối: khoảng chờ của chính nó), nên
+  // cảnh không đứng im giữa hai bước, ở mọi tier (`entryMotion="always"`; giảm chuyển động thì kiện hiện ngay chỗ)
   useEffect(() => {
     if (!playing) return
+    const seconds = timing.loading().secondsByStep
     const next = step + 1
     const id = window.setTimeout(() => {
-      if (next <= totalSteps) setStepState(next)
+      if (next <= totalSteps) {
+        const following = next < totalSteps ? next + 1 : next
+        setPlaybackEntry({ step: next, ms: playbackEntryMs(playbackDelayMs(seconds.get(following), timeScale)) })
+        setStepState(next)
+      }
       if (next >= totalSteps) setPlaying(false)
-    }, playbackDelayMs(timing.loading().secondsByStep.get(next), timeScale))
+    }, playbackDelayMs(seconds.get(next), timeScale))
     return () => window.clearTimeout(id)
   }, [playing, step, totalSteps, timing, timeScale])
 
@@ -141,6 +167,8 @@ export function useLoadPlanViewer(
     stepBackward,
     goToStart,
     playing,
+    /** Thời lượng (ms) kiện của bước đang xem bay vào khi bước đó do phát lại đưa tới; vắng là một bước 600 ms. */
+    entryMs,
     togglePlaying,
     timeScale,
     setTimeScale,

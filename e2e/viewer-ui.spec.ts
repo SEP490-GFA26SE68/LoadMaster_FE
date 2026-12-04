@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
 import { stageInStore, typeVerifyCode } from './operations-helpers'
 import { MOCK_DB, navigateInApp } from './spec-flow-helpers'
-import { cameraPreset, closeInspector, metrics, openInspector, SOURCE_MODULES, waitIdle, type ViewerMetrics } from './viewer-helpers'
+import { cameraPreset, closeInspector, metrics, openInspector, showWholePlan, SOURCE_MODULES, waitIdle, type ViewerMetrics } from './viewer-helpers'
 
 const selectedPanel = (page: Page) => page.getByRole('complementary', { name: 'Kiện đang chọn' })
 
@@ -15,6 +15,7 @@ async function openViewer(page: Page, route: string, login?: (route: string) => 
 
 test('planner idles under debug and keeps presets, edit toggles, colour modes, slice and playback working', async ({ page, login, browserErrors }, testInfo) => {
   await login(`${PLANNER_ROUTE}?debug&quality=balanced`)
+  await showWholePlan(page)
   await waitIdle(page)
   const normal = await metrics(page)
   expect(normal.placementCount).toBe('132')

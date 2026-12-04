@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { navigateInApp, switchUser } from './spec-flow-helpers'
-import { closeInspector, openInspector } from './viewer-helpers'
+import { closeInspector, openInspector, showWholePlan } from './viewer-helpers'
 
 /**
  * Planner đọc revision thật và Duyệt (LM-049, LM-050): chỉ số, Duyệt tạo revision approved mới, kết quả lỗi thời chặn Duyệt.
@@ -29,6 +29,7 @@ function revisionCount(page: Page) {
 test('approving the seed source revision creates a new approved revision and reopens it', async ({ page, login, browserErrors }) => {
   await login(PLANNER, 'dispatcher')
   await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
+  await showWholePlan(page)
   const header = page.locator('header').first()
   await expect(header).toContainText('MOCK RESULT')
   // Người duyệt do kho ghi vào revision đã duyệt (`approvedBy`), kể cả bản seed

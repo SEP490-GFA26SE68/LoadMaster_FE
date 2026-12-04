@@ -50,7 +50,7 @@ function BenchmarkSession({ count, obstacles, stops, body }: {
     const input = withBenchmarkObstacles(createBenchmarkInput(count, stops), obstacles)
     return adaptResult({ trip: input.trip, revision: input })
   }, [count, obstacles, stops])
-  return <ViewerSession key={`${model.tripId}:${obstacles}`} model={model} vehicleBodyStyle={body} />
+  return <ViewerSession key={`${model.tripId}:${obstacles}`} model={model} vehicleBodyStyle={body} autoPlay={false} />
 }
 
 /** Phương án đã lưu của chuyến: revision đã duyệt mới nhất, hoặc `?revision=<jobId>`. */

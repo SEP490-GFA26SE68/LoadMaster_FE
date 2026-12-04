@@ -55,3 +55,13 @@ test('account switch cancellation during token refresh prevents the old POST', a
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   expect(fetchMock).not.toHaveBeenCalled()
 })
+
+test('rerun sends { rerun: true } as JSON with the same key, never together with kept pins', async () => {
+  await createBackendOptimizationJob('7', KEY, undefined, undefined, true)
+  const [, init] = fetchMock.mock.calls[0]!
+  expect(JSON.parse(String(init?.body))).toEqual({ rerun: true })
+  expect(new Headers(init?.headers).get('Idempotency-Key')).toBe(KEY)
+  expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json')
+  await expect(createBackendOptimizationJob('7', KEY, undefined, '12', true)).rejects.toThrow('OPTIMIZATION_RERUN_WITH_PINS')
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
