@@ -1092,6 +1092,13 @@ không số, không trạng thái. Ngoại lệ (LM-103): dòng dưới tiêu đ
 2 cần bạn xử lý") hoặc **dòng dữ liệu của đối tượng** (chi tiết chuyến: ngày chạy · xe · tài xế) — không bao giờ là số nghĩ ra. Chi tiết chuyến
 dùng `PageHero` với tên tuyến, `crumbs` ("Chuyến hàng / TRIP-…"), `badge` (chip trạng thái, nằm ngoài `<h1>`) và `children` là bước tiến trình +
 banner theo pha. Thanh 56 px của Planner vẫn là header riêng theo lề `px-shell`. Không đưa hoạ tiết đường nét phía sau tiêu đề vào production.
+**Nút quay lại** (`back`): nút kính `ChevronLeft` 36 px (48 px trên máy cảm ứng, vòng focus `--cyan-300`) ở cột trái, **cùng hàng với `<h1>`**
+(nằm ngoài nó, trong cùng `<header>`); đường dẫn và mô tả thẳng cột với tiêu đề. Màn có `crumbs` mà không truyền `back` thì nút **tự trỏ về mục
+cuối có liên kết** của đường dẫn (So sánh "Chuyến hàng / TRIP-…" → Chi tiết chuyến; Chi tiết chuyến → Chuyến hàng), tên và `title` "Quay lại
+<mục đó>" (`pageHero.backTo`) — khác chữ của mục đường dẫn, nên test tìm liên kết "Chuyến hàng" bằng chữ nguyên vẫn chỉ thấy một. `back` truyền
+tường minh thắng, `back={false}` tắt. Màn con không có đường dẫn tự truyền `back`: Tra cứu kiện của điều phối viên về Kho kiện (nhân viên kho giữ
+nút "Về màn kho"), Hồ sơ về màn chính của vai trò (`homeScreen` ở `app/nav-items.ts`); lỗi đọc chuyến của Thiết lập tối ưu bản máy chủ vẫn có
+dải trời kèm đường dẫn về chuyến. Màn con mới thêm `crumbs` (hoặc `back`), không để màn nào không có lối về.
 **Dải trời nối liền**: thanh điều hướng và `PageHero` là hai phần tử cùng lớp `.sky` gắn ảnh vào khung nhìn (`background-attachment: fixed`), không
 phải một khối bọc. **Nội dung không đè lên dải**: màn trong khung ứng dụng bắt đầu ngay dưới dải trời — vùng cuộn có lề trên 24 px (`py-6`),
 `PageHero` không còn prop `overlap`; dải có tab của màn chừa 16 px dưới tab. Card đè lên dải (V2.3) đã bỏ theo quyết định của chủ sản phẩm

@@ -106,3 +106,8 @@ export function navItemsFor(role: Role): readonly NavScreen[] {
 export function logoPath(role: Role | undefined): string {
   return role === undefined || can(role, 'dashboard.view') ? '/tong-quan' : ROLE_HOME[role]
 }
+
+/** Mục điều hướng của màn chính `role` (`ROLE_HOME`): tên của nút quay lại ở màn không thuộc nhánh nào, như Hồ sơ. */
+export function homeScreen(role: Role): NavScreen | undefined {
+  return Object.values<NavScreen>(NAV_SCREENS).find((screen) => screen.to === ROLE_HOME[role])
+}

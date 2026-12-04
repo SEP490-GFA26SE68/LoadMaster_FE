@@ -22,12 +22,25 @@ export { BackendInitialActionPanel as BackendOptimizationSetupPage } from './Bac
 /** Mã trên URL có thể là mã chuyến (liên kết từ Giám sát, nhật ký): đổi sang mã số của máy chủ trước. */
 export function BackendOptimizationSetupRoute() {
   const { tripId = '' } = useParams()
-  const t = useT()
   const user = useCurrentUser()
   const resolved = useBackendTripIdQuery(tripId)
-  if (resolved.isError) return <p role="alert" className="px-shell py-8 text-body text-danger">{dataErrorMessage(resolved.error, t)}</p>
+  if (resolved.isError) return <SetupError tripParam={tripId} error={resolved.error} />
   if (resolved.data === undefined) return <div className="grid flex-1 place-items-center"><Spinner /></div>
   return <BackendTripOptimizationPage key={JSON.stringify([user.id, user.companyId, resolved.data])} tripId={resolved.data} />
+}
+
+/** Đọc chuyến lỗi: vẫn có dải trời với đường dẫn về chuyến (mã trên URL) để có lối về, rồi câu lỗi. */
+function SetupError({ tripParam, error }: { tripParam: string; error: unknown }) {
+  const t = useT()
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <PageHero
+        title={t('serverPlans.setup.title')}
+        crumbs={[{ label: t('nav.trips'), to: '/chuyen' }, { label: tripParam, to: `/chuyen/${encodeURIComponent(tripParam)}`, mono: true }]}
+      />
+      <p role="alert" className="px-shell py-8 text-body text-danger">{dataErrorMessage(error, t)}</p>
+    </div>
+  )
 }
 
 /**
@@ -42,6 +55,8 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const client = useQueryClient()
   const reasonId = useId()
   const detail = useBackendTripDetailQuery(tripId)
+  // Mã trên URL (mã chuyến hay mã số): đường dẫn về chuyến khi chưa đọc được mã chuyến
+  const { tripId: tripParam = tripId } = useParams()
   const [params] = useSearchParams()
   const keepFrom = params.get('giu-ghim')
   const plans = useTripLoadPlansQuery(keepFrom === null ? '' : tripId)
@@ -78,7 +93,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   }, [finished, hasPlans, jobId, tripId, tripCode, dialogOpen, client, navigate])
 
   if (detail.isPending) return <div className="grid flex-1 place-items-center"><Spinner /></div>
-  if (detail.isError) return <p role="alert" className="px-shell py-8 text-body text-danger">{dataErrorMessage(detail.error, t)}</p>
+  if (detail.isError) return <SetupError tripParam={tripParam} error={detail.error} />
 
   const { trip, stops } = detail.data
   const editable = trip.status === 'DRAFT' || trip.status === 'PLANNED'
