@@ -84,7 +84,7 @@ test('a plan the backend reports expired: the balance, not "no plan"; the run st
   expect(await panel.findByText('Lần chạy này dùng 2 credit · còn 40')).toBeInTheDocument()
   expect(panel.queryByText('Công ty chưa có gói cước.')).toBeNull()
   expect(panel.getByText('Hạng thuật toán lúc này')).toBeInTheDocument()
-  expect(panel.getByText('Gói đã hết hạn nên chỉ dùng hạng Cơ bản (EP + DBLF). Số dư credit vẫn dùng được.')).toBeInTheDocument()
+  expect(panel.getByText('Gói đã hết hạn nên chỉ dùng hạng Cơ bản (EP-DBLF + Heuristic-4). Số dư credit vẫn dùng được.')).toBeInTheDocument()
   expect(panel.queryByRole('alert')).toBeNull()
   expect(runButton()).toBeEnabled()
 })

@@ -64,7 +64,7 @@ test('So sánh: thẻ lần chạy ghi hạng của gói, mỗi thẻ ghi thuậ
   const headings = await screen.findAllByRole('heading', { level: 2 })
   const runCard = document.querySelector<HTMLElement>('[data-run-card]')!
   expect(within(runCard).getByText('Thuật toán của gói')).toBeInTheDocument()
-  expect(within(runCard).getByText('EP + DBLF + GA/SA + AI (Lumo-R1, R1.1, R2)')).toBeInTheDocument()
+  expect(within(runCard).getByText('EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)')).toBeInTheDocument()
   const rowOf = (index: number) => within(cardOf(headings[index]!)).getByText('Thuật toán tạo phương án').nextElementSibling?.textContent
   expect(rowOf(0)).toBe('GA — giải thuật di truyền (giải mã bằng EP + DBLF)')
   expect(rowOf(1)).toBe('AI · Lumo-R2 (bản thử nghiệm)')
@@ -80,7 +80,7 @@ test('So sánh: phương án cũ không có thuật toán riêng đọc theo h�
 
   const headings = await screen.findAllByRole('heading', { level: 2 })
   expect(document.querySelector('[data-run-card]')).toBeNull()
-  expect(within(cardOf(headings[0]!)).getByText('EP + DBLF + GA/SA')).toBeInTheDocument()
+  expect(within(cardOf(headings[0]!)).getByText('EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ')).toBeInTheDocument()
   expect(within(cardOf(headings[1]!)).getByText('EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt')).toBeInTheDocument()
 })
 
@@ -88,7 +88,7 @@ test('bảng lần chạy: Thiết lập tối ưu ghi thuật toán, Chi tiết
   stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: RUN }) } })
   renderAt('/x', '/x', <><BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms /><div data-detail><BackendLoadPlansCard tripId="42" tripCode="TRIP-42" /></div></>)
 
-  expect(await screen.findByText('Thuật toán của gói: EP + DBLF + GA/SA + AI (Lumo-R1, R1.1, R2)')).toBeInTheDocument()
+  expect(await screen.findByText('Thuật toán của gói: EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)')).toBeInTheDocument()
   const rows = [...document.querySelectorAll('[data-plan-algorithm]')].map((node) => node.textContent)
   expect(rows).toEqual([
     'Thuật toán tạo phương án: GA — giải thuật di truyền (giải mã bằng EP + DBLF)',
@@ -110,7 +110,7 @@ test('hộp chạy của Thiết lập tối ưu ghi hạng của gói máy ch�
 
   await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
   const dialog = await screen.findByRole('dialog')
-  expect(await within(dialog).findByText('EP + DBLF + GA/SA')).toBeInTheDocument()
+  expect(await within(dialog).findByText('EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ')).toBeInTheDocument()
   expect(within(dialog).getByText('Thuật toán của gói')).toBeInTheDocument()
 })
 
