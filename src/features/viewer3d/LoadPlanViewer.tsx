@@ -13,7 +13,10 @@ import { EditorFloorGrid } from './editor/EditorGuides'
 /** Hình một kiện rời thùng khi dỡ: cố định trong khoảng 400–700 ms của mục 8, không theo hệ số thời gian thật. */
 const UNLOAD_MOTION_MS = 520
 
-/** Planner composes the shared renderer with its one edit proxy. */
+/**
+ * Planner composes the shared renderer with its one edit proxy. Xe luôn bản đủ (`vehicleDetail="full"`): hạ tier lúc phát không đổi
+ * cabin, khung gầm sang bản gọn. `entryMs`: kiện của bước do phát lại đưa tới bay vào theo khoảng chờ tới bước sau.
+ */
 export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample, vehicleBodyStyle }: {
   state: LoadPlanViewerState; flags: PerformanceFlags; editor: ManualEditor; operations: OperationsState
   onPerfSample?: (sample: PerfSample) => void
@@ -35,6 +38,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
     colorMode={state.colorMode} sliceCm={editing ? state.sceneModel.vehicle.innerLengthCm : state.sliceCm}
     step={editing ? state.totalSteps : state.step} semantics={editing ? undefined : operations.semantics}
     hiddenId={editing ? state.selectedId : null} obstaclePicking={!editing} animateLoading={!editing && operations.kind === 'loading' && operations.focusStop === null} entryMotion
+    entryMs={state.entryMs} vehicleDetail="full"
     centerOfGravity={operations.showMass ? editing ? state.placements : operations.cargo.placements : undefined}
     zones={operations.showZones ? state.sceneModel.zones : undefined} onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle}
     unloadMotion={!editing && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,

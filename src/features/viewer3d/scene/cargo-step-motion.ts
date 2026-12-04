@@ -20,10 +20,13 @@ export function stepMotionFor(id: string, quality: AnimationQuality, interior: C
   return { id, kind: 'drop', height: quality === 'full' ? DROP_HEIGHT : REDUCED_DROP_HEIGHT }
 }
 
-/** Spring `t` 0 → 1: đường vào tự giảm tốc trong `cargoEntryOffset` nên `t` chạy đều; rơi ngắn giảm tốc bằng easing. */
-export function stepMotionConfig(motion: StepMotion) {
+/**
+ * Spring `t` 0 → 1: đường vào tự giảm tốc trong `cargoEntryOffset` nên `t` chạy đều; rơi ngắn giảm tốc bằng easing. `entryMs`: thời
+ * lượng đường vào khi Planner đang phát (`playbackEntryMs`); vắng là một bước 600 ms. Rơi ngắn không đổi theo nó.
+ */
+export function stepMotionConfig(motion: StepMotion, entryMs: number = ENTRY_DURATION_MS) {
   return motion.kind === 'entry'
-    ? { duration: ENTRY_DURATION_MS, easing: easings.linear }
+    ? { duration: entryMs, easing: easings.linear }
     : { duration: DROP_DURATION_MS, easing: easings.easeOutCubic }
 }
 

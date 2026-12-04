@@ -2,7 +2,7 @@ import type { Page, TestInfo } from '@playwright/test'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
 import {
   cameraPreset, closeInspector, enterEdit, focusStop, hasSceneObject, instancePoint, metrics, openInspector, proxyPoint, sceneSnapshot,
-  selectPlacement, settle as settleFor, SOURCE_MODULES, waitCameraSettled, type ViewerMetrics,
+  selectPlacement, settle as settleFor, showWholePlan, SOURCE_MODULES, waitCameraSettled, type ViewerMetrics,
 } from './viewer-helpers'
 
 type SceneShot = { name: string; canvas: Awaited<ReturnType<ReturnType<Page['locator']>['boundingBox']>>; metrics: ViewerMetrics }
@@ -25,7 +25,7 @@ function shooter(page: Page, testInfo: TestInfo) {
 
 test('planner defaults to the scene; follow step, stop focus, unloading advisory and centre of mass', async ({ page, login, browserErrors }, testInfo) => {
   const { shot, scenes } = shooter(page, testInfo)
-  await login(`${PLANNER_ROUTE}?debug&quality=balanced`); await settle(page)
+  await login(`${PLANNER_ROUTE}?debug&quality=balanced`); await showWholePlan(page); await settle(page)
   expect(await page.getByRole('dialog').count()).toBe(0)
   expect((await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!.width).toBeGreaterThanOrEqual(1580)
   // Dải vùng điểm giao là cue nghiệp vụ: có sẵn khi mở Planner (FE-5b-07); dấu trọng tâm hàng G thì chỉ khi bật

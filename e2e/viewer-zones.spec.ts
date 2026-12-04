@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
-import { closeInspector, hasSceneObject, metrics, openInspector, selectPlacement, settle, SOURCE_MODULES, visibleCargo, waitCameraSettled, waitIdle } from './viewer-helpers'
+import { closeInspector, hasSceneObject, metrics, openInspector, selectPlacement, settle, showWholePlan, SOURCE_MODULES, visibleCargo, waitCameraSettled, waitIdle } from './viewer-helpers'
 
 /**
  * Vùng theo điểm giao trong Planner (FE-5b-07): dải vùng trên sàn và nhãn của từng vùng, bật / tắt ở hộp Hiển thị; hộp Chi tiết có
@@ -102,6 +102,7 @@ test('the seed plan shows a strip and a label per stop zone; the Display box tur
 
 test('packages outside the zone of their stop: counted in Details, marked in the list, in the package card and by an outline that the low tier keeps', async ({ page, login, browserErrors }, testInfo) => {
   await login(`${REHANDLING_ROUTE}?debug&quality=low`)
+  await showWholePlan(page)
   await restingDrawCalls(page)
   const seed = await seedOutOfZone(page, 'TRIP-005')
   expect(seed.ids.length).toBeGreaterThan(0)

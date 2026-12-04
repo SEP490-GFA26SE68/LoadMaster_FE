@@ -2,7 +2,8 @@ import { expect, test } from 'vitest'
 import { Vector3 } from 'three'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { cargoBounds } from '@/features/viewer3d/scene/cargo-buffers'
-import { cargoEntryOffset, ENTRY_GAP_M, ENTRY_LIFT_MAX_M, ENTRY_ROOF_OVERSHOOT_M } from '@/features/viewer3d/scene/cargo-entry'
+import { cargoEntryOffset, ENTRY_DURATION_MS, ENTRY_GAP_M, ENTRY_LIFT_MAX_M, ENTRY_ROOF_OVERSHOOT_M } from '@/features/viewer3d/scene/cargo-entry'
+import { stepMotionConfig, stepMotionFor } from '@/features/viewer3d/scene/cargo-step-motion'
 import { boxCenter, boxSize, toScene } from '@/features/viewer3d/scene/units'
 import { selectPulseGrowth, SELECT_PULSE_MS, SELECT_PULSE_PEAK_M } from '@/features/viewer3d/scene/select-pulse'
 
@@ -85,4 +86,12 @@ test('the selection pulse grows once and returns to the resting outline', () => 
   expect(selectPulseGrowth(1.5)).toBe(0)
   expect(selectPulseGrowth(0.5)).toBeCloseTo(SELECT_PULSE_PEAK_M, 9)
   expect(SELECT_PULSE_MS).toBeLessThanOrEqual(600)
+})
+
+test('the entry spring runs for the requested duration; without one it keeps the 600 ms step, and the short drop is unchanged', () => {
+  const entry = stepMotionFor('P', 'full', INTERIOR)
+  expect(stepMotionConfig(entry).duration).toBe(ENTRY_DURATION_MS)
+  expect(stepMotionConfig(entry, 1800).duration).toBe(1800)
+  const drop = stepMotionFor('P', 'reduced', INTERIOR)
+  expect(stepMotionConfig(drop, 1800).duration).toBe(stepMotionConfig(drop).duration)
 })

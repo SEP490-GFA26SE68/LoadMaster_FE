@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { cargoAtStep } from '@/features/viewer3d/operations/cargo-at-step'
 import { GRAVITY_MARK_FLOATS, writeGravityMark } from '@/features/viewer3d/operations/gravity-mark'
 import { formatDuration } from '@/features/viewer3d/operations/handling-format'
-import { createPlannerTiming, playbackDelayMs } from '@/features/viewer3d/operations/handling-schedule'
+import { createPlannerTiming, playbackDelayMs, playbackEntryMs } from '@/features/viewer3d/operations/handling-schedule'
 import { createTranslator } from '@/lib/i18n'
 import { createFormatter } from '@/lib/format'
 import { sceneBox } from '@/test/scene'
@@ -28,6 +28,17 @@ test('playback waits real seconds ÷ factor; a step without a package waits the 
   expect(playbackDelayMs(20, 10)).toBe(2000)
   expect(playbackDelayMs(8.4583, 1)).toBeCloseTo(8458.3, 1)
   expect(playbackDelayMs(undefined, 10)).toBe(400)
+})
+
+test('while playing, a box flies in for ~0.9 of the wait before the next step, kept within 400–4000 ms', () => {
+  // 1.200 ms chờ → 1.080 ms bay; chờ quá ngắn hay quá dài thì kẹp
+  expect(playbackEntryMs(1200)).toBe(1080)
+  expect(playbackEntryMs(2000)).toBe(1800)
+  expect(playbackEntryMs(300)).toBe(400)
+  expect(playbackEntryMs(400)).toBe(400)
+  expect(playbackEntryMs(9708.3)).toBe(4000)
+  // luôn là số nguyên ms
+  expect(playbackEntryMs(845.83)).toBe(761)
 })
 
 test('cargo at the viewed step: loaded so far while loading, not yet unloaded while unloading, otherwise the whole plan', () => {

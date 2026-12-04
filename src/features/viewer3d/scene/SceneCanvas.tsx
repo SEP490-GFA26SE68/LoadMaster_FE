@@ -4,7 +4,7 @@ import type { Group } from 'three'
 import type { CameraPreset, ColorMode } from '@/features/viewer3d/viewer-types'
 import type { ScenePlacement, SceneZone, ViewerSceneModel } from '@/features/viewer3d/scene-input'
 import type { VehicleConfig } from '@/domain/models'
-import type { ExperienceMode,PerformanceFlags } from '../usePerformanceFlags'
+import type { ExperienceMode, PerformanceFlags, VehicleDetail } from '../usePerformanceFlags'
 import type { SceneSemantics } from '../operations/scene-semantics'
 import { RearDoorCue } from '../operations/OperationsCues'
 import { CargoMassDescription, CargoMassMarker } from '../operations/CargoMassMarker'
@@ -59,6 +59,10 @@ export type SceneCanvasProps = {
   animateLoading?: boolean
   /** Bước phát lại xếp hàng đưa kiện vào từ cửa sau theo đường cong (chất lượng `full`); vắng thì kiện rơi ngắn tại chỗ. Planner, phương án mẫu. */
   entryMotion?: boolean
+  /** Đường vào (ms) khi Planner đang phát (`playbackEntryMs`), đổi cùng bước; vắng (bấm bước tay, mọi màn khác) là một bước 600 ms. */
+  entryMs?: number
+  /** Ghi đè mức chi tiết xe của tier (`flags.vehicleDetail`): Planner truyền `full` để hạ tier lúc phát không đổi xe sang bản gọn. */
+  vehicleDetail?: VehicleDetail
   /** `false`: không vẽ cabin, bánh (kho, tài xế). Có xe thì xe được vẽ ở mọi tier — tier chỉ đổi mức chi tiết (`vehicleDetail`). */
   decoration?: boolean
   xraySelection?: boolean
@@ -140,7 +144,7 @@ const REST_SAMPLE = { frameTimeMs: null, idle: true } as const
 /** Shared renderer; experience wrappers own controls/workflows, not another scene engine. */
 export function SceneCanvas({
   experience, model, vehicleBodyStyle, placements, flags, preset, focus, onUserControl, spinning = false, onSpinEnd, selectedId, onSelect, onFocus, warningSignal = 0,
-  colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId,
+  colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId, entryMs, vehicleDetail: vehicleDetailOverride,
   animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, zones, unloadMotion, onPerfSample, obstaclePicking = true,
   frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, interactive = true, frameZoom = 1,
   fov = 38, framePoints, zoneLabels = true, vehicleRef, vehicleChildren, doorsClosed = false, children,
@@ -183,7 +187,8 @@ export function SceneCanvas({
   // Phần tĩnh của cảnh (thùng, mặt đất, cabin, vật cản, cửa sau, dải vùng, camera) là element giữ nguyên qua bước phát lại và chọn kiện:
   // React bỏ qua cả nhánh khi element không đổi, R3F không đối chiếu lại các mesh, `Line` và `<Html>` của chúng mỗi lần khung 3D vẽ lại
   const { vehicle } = model
-  const { decoration: detail, reducedMotion, shadows, vehicleDetail } = flags
+  const { decoration: detail, reducedMotion, shadows } = flags
+  const vehicleDetail = vehicleDetailOverride ?? flags.vehicleDetail
   const container = useMemo(() => <Container vehicle={vehicle} bodyStyle={vehicleBodyStyle} materials={materials} detail={detail} reducedMotion={reducedMotion}
     doorOpening={specView} edgeOpacity={specView ? 0.6 : undefined} doorsClosed={doorsClosed} />, [vehicle, vehicleBodyStyle, materials, detail, reducedMotion, specView, doorsClosed])
   const ground = useMemo(() => decoration && !landing ? <GroundPlane footprint={groundFootprintOf(vehicle, vehicleBodyStyle)}
@@ -208,7 +213,7 @@ export function SceneCanvas({
       step={step} selectedId={selected?.id ?? null} onSelect={handleSelect} onFocus={onFocus} outlines={flags.outlines} outlineColor={materials.outline}
       reducedMotion={flags.reducedMotion} animationQuality={animateLoading ? flags.animationQuality : 'none'} hiddenId={hiddenId}
       semantics={semantics} warningSignal={warningSignal} xraySelection={xraySelection} surfaceDetail={flags.decoration}
-      zoneMarks={Boolean(zones?.length)} entry={entryMotion ? model.vehicle : null} />
+      zoneMarks={Boolean(zones?.length)} entry={entryMotion ? model.vehicle : null} entryMs={entryMs} />
     {obstacleParts}
     {obstacle ? <ObstacleCallout key={obstacle.id} obstacle={obstacle} /> : null}
     {doorCue}
