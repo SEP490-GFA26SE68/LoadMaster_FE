@@ -76,7 +76,7 @@ export const landing = {
     credits: '{count} credit mỗi tháng',
     compare: 'So sánh các gói',
     /** Một câu dưới tiêu đề thay nhãn "Giá trị tạm" trên từng thẻ; `names` là tên các gói mang cờ tạm. */
-    provisional: 'Giá và credit của gói {names} là giá trị tạm, chờ chốt.',
+    provisional: 'Giá và credit của {names} là giá trị tạm, chờ chốt.',
     loading: 'Đang tải danh sách gói',
     error: 'Chưa tải được danh sách gói. Bảng giá có đủ thông tin của từng gói.',
     /** Thanh kéo "số lần chạy mỗi tháng" dưới các gói — cùng phép tính với trợ lý Lumo (`assistant-advisor.ts`). */
@@ -87,7 +87,7 @@ export const landing = {
         one: '{count} lần × {cost} credit = {credits} credit mỗi tháng.',
         other: '{count} lần × {cost} credit = {credits} credit mỗi tháng.',
       },
-      pick: 'Gói rẻ nhất đủ dùng: {name}.',
+      pick: 'Rẻ nhất mà đủ dùng: {name}.',
       none: 'Chưa có gói đang bán nào đủ {credits} credit mỗi tháng — để lại thông tin ở form liên hệ để được tư vấn.',
       /** Nhãn trên thẻ gói rẻ nhất đủ dùng. */
       fits: 'Rẻ nhất đủ dùng',

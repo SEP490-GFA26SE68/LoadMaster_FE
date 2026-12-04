@@ -54,7 +54,7 @@ async function askAdvisor(page: Page, runs: string, plan: string) {
   const quick = panel.getByRole('group', { name: 'Chọn nhanh số lần chạy mỗi tháng' })
   await expect(quick).toBeVisible(ANSWER)
   await quick.getByRole('button', { name: runs }).click()
-  await expect(panel.getByText(new RegExp(`^Gói rẻ nhất đủ dùng: ${plan} — `))).toBeVisible()
+  await expect(panel.getByText(new RegExp(`^Rẻ nhất mà đủ dùng: ${plan} — `))).toBeVisible()
 }
 
 test.describe('desktop', () => {
@@ -81,11 +81,11 @@ test.describe('desktop', () => {
     }).toStrictEqual([true, true, true])
 
     await panel.getByRole('button', { name: 'Giá các gói?' }).click()
-    await expect(panel.getByText(/^Basic: .+ mỗi tháng/)).toBeVisible(ANSWER)
+    await expect(panel.getByText(/^Gói Cơ bản: .+ mỗi tháng/)).toBeVisible(ANSWER)
     await expect(panel.getByRole('link', { name: 'Mở bảng giá' })).toBeVisible()
     await attachScreenshot(page, testInfo, 'assistant-1440-plans')
 
-    await askAdvisor(page, '2.000 lần mỗi tháng', 'Pro')
+    await askAdvisor(page, '2.000 lần mỗi tháng', 'Gói Chuyên nghiệp')
     await expect(panel.getByText('2.000 lần × 2 credit mỗi lần = 4.000 credit mỗi tháng.')).toBeVisible()
     await attachScreenshot(page, testInfo, 'assistant-1440-advisor')
 
@@ -120,7 +120,7 @@ test('@phone the launcher is a 56 px icon clear of the hero CTA and back-to-top;
   await expect.poll(async () => boxOf(panel)).toStrictEqual({ x: 0, y: 0, width: 390, height: 844 })
   expect(await horizontalOverflow(page)).toBe(0)
 
-  await askAdvisor(page, '300 lần mỗi tháng', 'Basic')
+  await askAdvisor(page, '300 lần mỗi tháng', 'Gói Cơ bản')
   await expect(panel.getByText('300 lần × 2 credit mỗi lần = 600 credit mỗi tháng.')).toBeVisible()
   expect(await horizontalOverflow(page)).toBe(0)
   await attachScreenshot(page, testInfo, 'assistant-390-advisor')

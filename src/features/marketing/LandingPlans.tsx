@@ -11,6 +11,7 @@ import { BILLING_CONSTANTS, type SubscriptionPlan } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
 import { advise } from './assistant/assistant-advisor'
 import { DEFAULT_STOP, PlanAdvisorSlider, runsAt } from './PlanAdvisorSlider'
+import { publicPlanName } from './plan-names'
 import { PUBLIC_TOUCH, PUBLIC_TOUCH_TAG } from './public-chrome'
 import { SectionHeading } from './SectionHeading'
 import { usePublicPlansQuery } from './useMarketingQuery'
@@ -20,7 +21,7 @@ import { useNearViewport } from './useNearViewport'
 const COLUMNS: Readonly<Record<number, string>> = { 1: 'md:max-w-120', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3' }
 
 /**
- * Một gói: tên, giá theo tháng và credit mỗi tháng — số của danh mục gói (gói mang cờ tạm được nói một lần dưới tiêu đề của phần, không
+ * Một gói: tên theo hạng (`publicPlanName`), giá theo tháng và credit mỗi tháng — số của danh mục gói (gói mang cờ tạm được nói một lần dưới tiêu đề của phần, không
  * gắn nhãn trên từng thẻ). `advised`:
  * gói rẻ nhất đủ dùng cho số lần chạy đang chọn ở thanh kéo — viền `--primary` kèm nhãn chữ, không chỉ màu.
  */
@@ -32,7 +33,7 @@ function PlanTile({ plan, advised }: { plan: SubscriptionPlan; advised: boolean 
     <Card role="group" aria-labelledby={titleId} data-advised={advised || undefined}
       className={cn('flex flex-col gap-3 p-4 sm:gap-4 sm:p-6', advised && 'border-primary ring-1 ring-primary')}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id={titleId} className="m-0 font-display text-h2 font-[650] text-ink-strong font-stretch-108%">{plan.name}</h3>
+        <h3 id={titleId} className="m-0 font-display text-h2 font-[650] text-ink-strong font-stretch-108%">{publicPlanName(plan, t)}</h3>
         {advised ? <Badge shape="tag" tone="cyan" className={PUBLIC_TOUCH_TAG}>{t('landing.plans.advisor.fits')}</Badge> : null}
       </div>
       <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 text-ink-strong">
@@ -62,7 +63,7 @@ export function LandingPlans() {
   const list = plans.data ?? []
   const [stop, setStop] = useState(DEFAULT_STOP)
   const advice = advise(runsAt(stop), list)
-  const provisional = list.filter((plan) => plan.provisional).map((plan) => plan.name)
+  const provisional = list.filter((plan) => plan.provisional).map((plan) => publicPlanName(plan, t))
   return (
     <section ref={sectionRef} id="goi-cuoc" aria-labelledby="landing-plans" className="scroll-mt-24 px-4 py-8 sm:py-12 md:px-shell lg:py-16">
       <SectionHeading id="landing-plans" title={t('landing.plans.title')} lede={t('landing.plans.lede')} />

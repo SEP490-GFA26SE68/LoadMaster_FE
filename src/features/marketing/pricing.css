@@ -1,0 +1,66 @@
+/*
+ * Thẻ gói của Bảng giá (`PlanCard`). Gói có hạng thuật toán AI (Lumo Ultimate) mang viền gradient AI — cùng `--genai-*` với nút trợ lý
+ * "Hỏi Lumo" (ngoại lệ của luật không tím, chủ sản phẩm cho phép 04/12/2026): lớp giả ::before là viền 2 px thay viền xám của card (mask
+ * cắt phần giữa), không đổi bố cục, không bóng, không nâng thẻ. Viền đứng yên; quay chậm khi rê chuột hay focus vào trong thẻ — như nút
+ * trợ lý. Giảm chuyển động: đứng yên.
+ */
+@property --plan-ai-turn {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes plan-ai-turn {
+  to {
+    --plan-ai-turn: 360deg;
+  }
+}
+
+.plan-card-ai {
+  border-color: transparent;
+  animation: plan-ai-turn 6s linear infinite paused;
+}
+
+.plan-card-ai::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--plan-ai-turn),
+    var(--genai-1) 0%,
+    var(--genai-2) 10%,
+    var(--genai-3) 24%,
+    var(--genai-4) 50%,
+    var(--genai-5) 76%,
+    var(--genai-2) 90%,
+    var(--genai-1) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.plan-card-ai:is(:hover, :focus-within) {
+  animation-play-state: running;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-card-ai {
+    animation: none;
+  }
+}
+
+/* Ô "Điểm khác của gói" của gói AI: nền nhạt theo gradient AI, chữ vẫn mực thường (tương phản như nền trắng) */
+.plan-edge-ai {
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(120deg, var(--genai-1), var(--genai-3), var(--genai-5)) border-box;
+  border-color: transparent;
+}

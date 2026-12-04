@@ -9,7 +9,8 @@ import { PricingPage } from './PricingPage'
 
 /**
  * Lối vào hai luồng đăng ký công khai khi nhóm `registration` nối backend (danh mục gói vẫn đọc kho mẫu): đầu trang có hai nút kính, thẻ
- * gói có "Đăng ký dùng ngay" (mọi gói) và "Đăng ký trải nghiệm" (chỉ gói Basic), tất cả là nút phụ — nút chính vẫn là "Nhận tư vấn".
+ * gói có "Đăng ký dùng ngay" (mọi gói) và "Đăng ký trải nghiệm" (chỉ gói Basic). "Đăng ký dùng ngay" của thẻ rẻ nhất đủ dùng là nút chính
+ * duy nhất của trang; "Nhận tư vấn" ở dải trời lùi thành nút kính.
  */
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['registration']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -17,6 +18,7 @@ vi.mock('@/lib/backend-config', () => ({
 }))
 
 const SLOW = { timeout: 5000 }
+const PRIMARY = 'from-primary-fill-from'
 
 function renderPricing() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -38,38 +40,42 @@ afterEach(() => sessionStorage.clear())
 
 test('guests see the sign-up entry points: header buttons and plan-card links, trial only on Basic', async () => {
   renderPricing()
-  await screen.findByRole('heading', { level: 2, name: 'Pro' }, SLOW)
+  await screen.findByRole('heading', { level: 2, name: 'Gói Chuyên nghiệp' }, SLOW)
 
   const header = screen.getByRole('banner')
   expect(within(header).getByRole('link', { name: 'Đăng ký trải nghiệm' })).toHaveAttribute('href', '/dang-ky-trai-nghiem')
   expect(within(header).getByRole('link', { name: 'Đăng ký dùng ngay' })).toHaveAttribute('href', '/dang-ky')
 
-  const basic = screen.getByRole('group', { name: 'Basic' })
-  expect(within(basic).getByRole('link', { name: 'Đăng ký dùng ngay gói Basic' })).toHaveAttribute('href', '/dang-ky?planId=PLAN-001')
-  expect(within(basic).getByRole('link', { name: 'Đăng ký trải nghiệm gói Basic' })).toHaveAttribute('href', '/dang-ky-trai-nghiem?planId=PLAN-001')
-  expect(within(basic).getByRole('link', { name: 'Liên hệ tư vấn gói Basic' })).toBeInTheDocument()
+  const basic = screen.getByRole('group', { name: 'Gói Cơ bản' })
+  const register = within(basic).getByRole('link', { name: 'Đăng ký dùng ngay Gói Cơ bản' })
+  expect(register).toHaveAttribute('href', '/dang-ky?planId=PLAN-001')
+  expect(within(basic).getByRole('link', { name: 'Đăng ký trải nghiệm Gói Cơ bản' })).toHaveAttribute('href', '/dang-ky-trai-nghiem?planId=PLAN-001')
+  expect(within(basic).getByRole('link', { name: 'Liên hệ tư vấn Gói Cơ bản' })).toBeInTheDocument()
+  // 300 lần mỗi tháng: Basic rẻ nhất đủ dùng — nút đăng ký của nó là nút chính duy nhất
+  expect(register).toHaveClass(PRIMARY)
+  expect(document.querySelectorAll(`.${PRIMARY}`)).toHaveLength(1)
 
-  const pro = screen.getByRole('group', { name: 'Pro' })
-  expect(within(pro).getByRole('link', { name: 'Đăng ký dùng ngay gói Pro' })).toHaveAttribute('href', '/dang-ky?planId=PLAN-002')
+  const pro = screen.getByRole('group', { name: 'Gói Chuyên nghiệp' })
+  expect(within(pro).getByRole('link', { name: 'Đăng ký dùng ngay Gói Chuyên nghiệp' })).toHaveAttribute('href', '/dang-ky?planId=PLAN-002')
   expect(within(pro).queryByRole('link', { name: /Đăng ký trải nghiệm/ })).not.toBeInTheDocument()
-  expect(within(pro).getByRole('link', { name: 'Liên hệ tư vấn gói Pro' })).toHaveAttribute('href', '/gioi-thieu?goi=PLAN-002&loai=bao-gia#lien-he')
+  expect(within(pro).getByRole('link', { name: 'Liên hệ tư vấn Gói Chuyên nghiệp' })).toHaveAttribute('href', '/gioi-thieu?goi=PLAN-002&loai=bao-gia#lien-he')
 })
 
 test('someone signed in sees no sign-up entry point: not in the header, not on a plan card', async () => {
   signedInAs('companyAdmin')
   renderPricing()
-  await screen.findByRole('heading', { level: 2, name: 'Pro' }, SLOW)
+  await screen.findByRole('heading', { level: 2, name: 'Gói Chuyên nghiệp' }, SLOW)
 
   expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Vào ứng dụng' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /Đăng ký/ })).not.toBeInTheDocument()
-  // Thẻ còn đúng một nút: "Liên hệ tư vấn", là nút phụ như ở kho mẫu
-  const basic = screen.getByRole('group', { name: 'Basic' })
-  expect(within(basic).getAllByRole('link').map((link) => link.textContent)).toStrictEqual(['Liên hệ tư vấn gói Basic'])
+  // Thẻ còn đúng một nút: "Liên hệ tư vấn" — ở thẻ rẻ nhất đủ dùng là nút chính
+  const basic = screen.getByRole('group', { name: 'Gói Cơ bản' })
+  expect(within(basic).getAllByRole('link').map((link) => link.textContent)).toStrictEqual(['Liên hệ tư vấn Gói Cơ bản'])
 })
 
 test('the note under the plans tells guests they can register themselves, not that the team opens the account', async () => {
   renderPricing()
-  await screen.findByRole('heading', { level: 2, name: 'Pro' }, SLOW)
+  await screen.findByRole('heading', { level: 2, name: 'Gói Chuyên nghiệp' }, SLOW)
   expect(screen.getByText(/tự đăng ký tài khoản công ty/)).toBeInTheDocument()
   expect(screen.queryByText(/đội LoadMaster mở tài khoản công ty sau khi trao đổi/)).not.toBeInTheDocument()
 })

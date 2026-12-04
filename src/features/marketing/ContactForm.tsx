@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/Textarea'
 import { PUBLIC_PRIVACY } from '@/features/auth/landing'
 import { dataErrorMessage, useLocale, useT } from '@/lib/i18n'
 import { CONTACT_REQUEST_TYPES, type GuestContact, type SubscriptionPlan } from '@/lib/mock-db'
+import { publicPlanName } from './plan-names'
 import { contactFormSchema, looksAutomated, NO_PLAN, toNewContact, translateContactError, type ContactFormValues } from './contact-form'
 import { PUBLIC_TOUCH } from './public-chrome'
 import { useSendContactMutation } from './useMarketingQuery'
@@ -141,7 +142,7 @@ export function ContactForm({ plans, initial, focusFirst = false, onSent }: {
         label={t('landing.contact.form.plan')}
         options={[
           { value: NO_PLAN, label: t('landing.contact.form.noPlan') },
-          ...plans.map((plan) => ({ value: plan.id, label: plan.name })),
+          ...plans.map((plan) => ({ value: plan.id, label: publicPlanName(plan, t) })),
         ]}
         className={TOUCH_SELECT}
       />

@@ -16,15 +16,15 @@ test('a guest picks a plan on the pricing page and sends a request; customer sup
   await page.getByRole('main').getByRole('link', { name: 'So sánh các gói', exact: true }).click()
   await page.waitForURL(/\/bang-gia$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Bảng giá', exact: true })).toBeVisible()
-  const pro = page.getByRole('group', { name: 'Pro', exact: true })
+  const pro = page.getByRole('group', { name: 'Gói Chuyên nghiệp', exact: true })
   await expect(pro).toContainText('Giá trị tạm — chờ chốt')
-  await pro.getByRole('link', { name: 'Liên hệ tư vấn gói Pro', exact: true }).click()
+  await pro.getByRole('link', { name: 'Liên hệ tư vấn Gói Chuyên nghiệp', exact: true }).click()
 
   // Form liên hệ cuộn vào khung nhìn, chọn sẵn loại yêu cầu và gói vừa bấm
   await page.waitForURL(/\/gioi-thieu\?goi=PLAN-002&loai=bao-gia#lien-he$/)
   await expect(page.getByRole('heading', { level: 2, name: 'Liên hệ với LoadMaster', exact: true })).toBeInViewport()
   await expect(page.getByRole('combobox', { name: 'Bạn cần gì', exact: true })).toHaveText('Hỗ trợ tư vấn')
-  await expect(page.getByRole('combobox', { name: 'Gói quan tâm', exact: true })).toHaveText('Pro')
+  await expect(page.getByRole('combobox', { name: 'Gói quan tâm', exact: true })).toHaveText('Gói Chuyên nghiệp')
   await page.getByRole('textbox', { name: 'Họ tên', exact: true }).fill('Đỗ Văn Hưng')
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill('hung.do@vantaisongtien.vn')
   await page.getByRole('textbox', { name: 'Tên công ty', exact: true }).fill('Vận tải Sông Tiền')

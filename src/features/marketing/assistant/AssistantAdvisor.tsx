@@ -9,6 +9,7 @@ import { useFormat, useT, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { usePublicPlansQuery } from '../useMarketingQuery'
 import { advise, isValidRuns, MAX_RUNS, QUICK_RUNS } from './assistant-advisor'
+import { publicPlanName } from '../plan-names'
 import { planCredits } from './AssistantFacts'
 import { CHAT_TOUCH, Chip, HandoffButton } from './AssistantChips'
 
@@ -81,7 +82,7 @@ export function AdvisorResult({ runs, onHandoff }: { runs: number; onHandoff: ()
       {plans.isSuccess && advice.plan ? (
         <p className="m-0">
           {t('assistant.advisor.pick', {
-            name: advice.plan.name,
+            name: publicPlanName(advice.plan, t),
             price: format.currency(advice.plan.priceVnd),
             credits: planCredits(advice.plan, t, format.integer),
           })}
