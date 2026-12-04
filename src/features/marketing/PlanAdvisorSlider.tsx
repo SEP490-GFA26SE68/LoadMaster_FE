@@ -1,6 +1,8 @@
 import { useId } from 'react'
 import { useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import type { PlanAdvice } from './assistant/assistant-advisor'
+import { publicPlanName } from './plan-names'
 
 /**
  * Các mức của thanh kéo "số lần chạy mỗi tháng": không đều, dày ở dải thấp; có 1.500 và 5.000 — chỗ đổi gói của danh mục mẫu (3.000 và
@@ -13,16 +15,22 @@ export const DEFAULT_STOP = 3
 export const runsAt = (stop: number): number => RUN_STOPS[stop] ?? RUN_STOPS[DEFAULT_STOP]
 
 /**
- * Thanh kéo dưới các gói của trang giới thiệu: khách chọn số lần chạy tối ưu 3D mỗi tháng, thấy phép tính credit và gói rẻ nhất đủ dùng —
+ * Thanh kéo của phần Gói cước (trang giới thiệu, dưới các gói) và của Bảng giá (trên lưới thẻ): khách chọn số lần chạy tối ưu 3D mỗi tháng, thấy phép tính credit và gói rẻ nhất đủ dùng —
  * cùng phép tính `advise` với trợ lý Lumo. Thanh kéo gốc của trình duyệt (phím mũi tên, `aria-valuetext` là số lần chạy); chỉ câu gói
  * gợi ý được đọc lại khi đổi (`aria-live`), thẻ gói tương ứng mang nhãn "Rẻ nhất đủ dùng".
  */
-export function PlanAdvisorSlider({ stop, advice, onStop }: { stop: number; advice: PlanAdvice; onStop: (stop: number) => void }) {
+export function PlanAdvisorSlider({ stop, advice, onStop, className = 'mt-6' }: {
+  stop: number
+  advice: PlanAdvice
+  onStop: (stop: number) => void
+  /** Lề ngoài theo chỗ đặt: dưới các gói ở trang giới thiệu, trên lưới thẻ ở Bảng giá. */
+  className?: string
+}) {
   const t = useT()
   const id = useId()
   const runs = t('landing.plans.advisor.runs', { count: advice.runs })
   return (
-    <div className="mt-6 flex flex-col gap-3 rounded-lg border border-border bg-bg p-5 sm:p-6" data-plan-advisor="">
+    <div className={cn('flex flex-col gap-3 rounded-lg border border-border bg-bg p-5 sm:p-6', className)} data-plan-advisor="">
       <label htmlFor={id} className="text-body-lg font-semibold text-ink-strong">{t('landing.plans.advisor.label')}</label>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
         <input
@@ -43,7 +51,7 @@ export function PlanAdvisorSlider({ stop, advice, onStop }: { stop: number; advi
       </p>
       <p aria-live="polite" className="m-0 text-body-lg font-semibold text-ink-strong">
         {advice.plan
-          ? t('landing.plans.advisor.pick', { name: advice.plan.name })
+          ? t('landing.plans.advisor.pick', { name: publicPlanName(advice.plan, t) })
           : t('landing.plans.advisor.none', { credits: advice.credits })}
       </p>
       <p className="m-0 text-small text-ink-3 pointer-coarse:text-body-lg">{t('landing.plans.advisor.caveat')}</p>

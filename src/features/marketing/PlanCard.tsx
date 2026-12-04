@@ -1,55 +1,93 @@
-import { Check } from 'lucide-react'
-import { Link } from 'react-router'
+import { Boxes, GitCompareArrows, Sparkles, type LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
 import { Card, CardTitle } from '@/components/ui/Card'
 import { useFormat, useT } from '@/lib/i18n'
+import type { AlgorithmTier, SubscriptionPlan } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
-import type { SubscriptionPlan } from '@/lib/mock-db'
-import { tierBesideName } from '@/lib/plan-tier'
-import { useAuthSafe } from '@/features/auth/AuthProvider'
-import { GUEST_REGISTRATION, TRIAL_REGISTRATION } from '@/features/auth/landing'
-import { REGISTRATION_CAPABILITIES } from '@/features/registration/useRegistrationQuery'
-import { contactPath } from './contact-form'
-import { PUBLIC_TOUCH, PUBLIC_TOUCH_TAG } from './public-chrome'
+import type { PlanFigures } from './plan-figures'
+import { publicPlanName, publicTierTag } from './plan-names'
+import { PlanCardActions } from './PlanCardActions'
+import { PUBLIC_TOUCH_TAG } from './public-chrome'
+import { Odometer } from './reveal'
+import './pricing.css'
 
-/** Mã tính năng của gói có câu ở `pricing.features`; mã lạ (gói tạo sau, chưa có câu) không hiện thay vì hiện mã thô. */
-const FEATURES = ['OPTIMIZATION_3D', 'ROUTE_OPTIMIZATION', 'ADVANCED_ALGORITHM'] as const
-type KnownFeature = (typeof FEATURES)[number]
-const isKnownFeature = (code: string): code is KnownFeature => (FEATURES as readonly string[]).includes(code)
+/** Icon của ô "Điểm khác của gói" theo hạng thuật toán. */
+const EDGE_ICON: Readonly<Record<AlgorithmTier, LucideIcon>> = { EP_DBLF: Boxes, EP_DBLF_GA: GitCompareArrows, EP_DBLF_GA_AI: Sparkles }
 
-/**
- * Thẻ một gói đang bán ở Bảng giá: tên (kèm hạng khi tên gói khác tên hạng), nhãn "Giá trị tạm — chờ chốt" khi gói mang cờ tạm, giá
- * theo tháng, credit mỗi tháng, hạng thuật toán (Cơ bản / Nâng cao — không tên thuật toán), tính năng, và nút phụ "Liên hệ tư vấn" mở
- * form liên hệ đã chọn sẵn gói; tên gói trong nút chỉ cho trình đọc màn hình, nên tên truy cập bắt đầu bằng đúng chữ hiện ra. Khi nối
- * backend (`REGISTRATION_CAPABILITIES`) khách chưa đăng nhập thấy thêm nút phụ "Đăng ký dùng ngay" (tự đăng ký trả phí) và, chỉ ở gói
- * Basic — gói duy nhất của chương trình dùng thử —, "Đăng ký trải nghiệm"; "Liên hệ tư vấn" lùi thành nút ghost. Người đã đăng nhập (đã
- * có tài khoản) và kho mẫu chỉ có "Liên hệ tư vấn". Thẻ không có nút chính — nút chính là của trang.
- */
-export function PlanCard({ plan }: { plan: SubscriptionPlan }) {
+/** Hai dòng số phụ dưới giá: giá mỗi lần tối ưu và số lần chạy lại — chỉ dòng có số. */
+function FigureNotes({ figures }: { figures: PlanFigures }) {
   const t = useT()
   const format = useFormat()
-  // `useAuthSafe`: thẻ dựng được cả ở nơi không có `AuthProvider`
-  const user = useAuthSafe()?.user
-  const signUp = REGISTRATION_CAPABILITIES.publicSignUp && !user
-  const tierLabel = tierBesideName(plan.name, t(`common.planTiers.${plan.tier}`))
+  if (figures.perRunVnd === null && figures.reruns === null) return null
+  return (
+    <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-body text-ink-2 pointer-coarse:text-body-lg">
+      {figures.perRunVnd === null ? null : <li>{t('pricing.figures.perRun', { price: format.currency(figures.perRunVnd) })}</li>}
+      {figures.reruns === null ? null : <li>{t('pricing.figures.reruns', { count: figures.reruns })}</li>}
+    </ul>
+  )
+}
+
+/**
+ * Thẻ một gói đang bán ở Bảng giá. Từ trên xuống: tên theo hạng (`publicPlanName`, kèm nhãn hạng khi tên không nói hạng), nhãn "Rẻ nhất đủ
+ * dùng" khi thanh kéo chỉ ra gói này, nhãn "Giá trị tạm — chờ chốt" khi gói mang cờ tạm; con số lớn "≈ N lần tối ưu 3D mỗi tháng" (hay
+ * "Không giới hạn lần tối ưu"); giá tháng kèm giá mỗi lần — mọi số tính bằng `planFigures` từ giá và credit của gói, lăn số một lần
+ * (`Odometer`) khi thẻ hiện ra; credit tháng và hạng thuật toán; ô "Điểm khác của gói" (tên thuật toán của hạng); rồi nút. Gói hạng AI có
+ * viền gradient AI (`pricing.css`). Thẻ không nâng lên khi rê chuột.
+ */
+export function PlanCard({ plan, figures, advised, primary }: { plan: SubscriptionPlan; figures: PlanFigures; advised: boolean; primary: boolean }) {
+  const t = useT()
+  const format = useFormat()
+  const name = publicPlanName(plan, t)
+  const tierTag = publicTierTag(plan, t)
   const titleId = `plan-${plan.id}`
-  const planName = t('pricing.contactPlanName', { name: plan.name })
+  const ai = plan.algorithmTier === 'EP_DBLF_GA_AI'
+  const EdgeIcon = EDGE_ICON[plan.algorithmTier]
 
   return (
-    <Card role="group" aria-labelledby={titleId} className="flex h-full flex-col gap-5 p-5 lg:p-6">
+    <Card
+      role="group"
+      aria-labelledby={titleId}
+      data-advised={advised || undefined}
+      className={cn(
+        'relative flex h-full flex-col gap-5 p-5 lg:p-6',
+        ai && 'plan-card-ai',
+        advised && 'ring-2 ring-primary ring-offset-2 ring-offset-app',
+      )}
+    >
       <div className="flex flex-col items-start gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle as="h2" id={titleId} className="text-h2 leading-7">{plan.name}</CardTitle>
-          {tierLabel === null ? null : <Badge tone="cyan" shape="tag" className={PUBLIC_TOUCH_TAG}>{tierLabel}</Badge>}
+          <CardTitle as="h2" id={titleId} className="text-h2 leading-7">{name}</CardTitle>
+          {tierTag === null ? null : <Badge tone="cyan" shape="tag" className={PUBLIC_TOUCH_TAG}>{tierTag}</Badge>}
         </div>
-        {plan.provisional ? <Badge shape="tag" tone="warning" outlined className={PUBLIC_TOUCH_TAG}>{t('common.provisionalPlan')}</Badge> : null}
+        {advised || plan.provisional ? (
+          <div className="flex flex-wrap gap-2">
+            {advised ? <Badge shape="tag" tone="cyan" className={PUBLIC_TOUCH_TAG}>{t('landing.plans.advisor.fits')}</Badge> : null}
+            {plan.provisional ? <Badge shape="tag" tone="warning" outlined className={PUBLIC_TOUCH_TAG}>{t('common.provisionalPlan')}</Badge> : null}
+          </div>
+        ) : null}
       </div>
 
-      <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 text-ink-strong">
-        <span className="font-display text-[26px] leading-8 font-bold tabular-nums">{format.currency(plan.priceVnd)}</span>
-        <span className="text-body text-ink-2 pointer-coarse:text-body-lg">{t('pricing.perMonth')}</span>
+      {/* Con số lớn của thẻ: số lần tối ưu mỗi tháng */}
+      <p className="m-0 flex flex-col text-ink-strong">
+        {figures.runs === null ? (
+          <span className="font-display text-h2 leading-8 font-bold font-stretch-108%">{t('pricing.figures.unlimited')}</span>
+        ) : (
+          <>
+            <span className="font-display text-figure leading-none font-bold tracking-[-0.02em] tabular-nums font-stretch-108%">
+              ≈ <Odometer value={format.integer(figures.runs)} />
+            </span>
+            <span className="mt-1.5 text-body-lg font-medium text-ink-2">{t('pricing.figures.runsLabel')}</span>
+          </>
+        )}
       </p>
+
+      <div className="flex flex-col gap-1">
+        <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 text-ink-strong">
+          <span className="font-display text-[26px] leading-8 font-bold tabular-nums"><Odometer value={format.currency(plan.priceVnd)} delay={120} /></span>
+          <span className="text-body text-ink-2 pointer-coarse:text-body-lg">{t('pricing.perMonth')}</span>
+        </p>
+        <FigureNotes figures={figures} />
+      </div>
 
       {/* Nhãn không xuống dòng; giá trị không vừa bên cạnh thì xuống hàng riêng, căn phải (thẻ hẹp ở điện thoại) */}
       <dl className="m-0 flex flex-col divide-y divide-line-soft border-y border-line-soft text-body pointer-coarse:text-body-lg">
@@ -65,44 +103,17 @@ export function PlanCard({ plan }: { plan: SubscriptionPlan }) {
         </div>
       </dl>
 
-      <div className="flex flex-col gap-2.5">
-        <h3 className="m-0 text-small font-semibold text-ink-2 pointer-coarse:text-body-lg">{t('pricing.includes')}</h3>
-        <ul className="m-0 flex list-none flex-col gap-2 p-0 text-body text-ink-1 pointer-coarse:text-body-lg">
-          {plan.features.filter(isKnownFeature).map((code) => (
-            <li key={code} className="flex items-start gap-2.5">
-              <Check aria-hidden className="mt-0.5 size-4 flex-none text-success" strokeWidth={1.5} />
-              {t(`pricing.features.${code}`)}
-            </li>
-          ))}
-        </ul>
+      <div className={cn('flex items-start gap-3 rounded-md border p-3.5', ai ? 'plan-edge-ai' : 'border-cyan-200 bg-primary-bg')}>
+        <span className={cn('flex size-9 flex-none items-center justify-center rounded-md', ai ? 'bg-azure-50 text-azure-700' : 'bg-bg text-primary')}>
+          <EdgeIcon aria-hidden className="size-5" strokeWidth={1.5} />
+        </span>
+        <div className="flex flex-col gap-0.5">
+          <h3 className="m-0 text-small font-medium text-ink-2 pointer-coarse:text-body-lg">{t('pricing.edgeLabel')}</h3>
+          <p className="m-0 text-body font-semibold text-ink-strong pointer-coarse:text-body-lg">{t(`pricing.edge.${plan.algorithmTier}`)}</p>
+        </div>
       </div>
 
-      <div className="mt-auto flex flex-col gap-2">
-        {signUp ? (
-          <>
-            <Button asChild variant="secondary" className={cn('w-full', PUBLIC_TOUCH)}>
-              <Link to={`${GUEST_REGISTRATION}?planId=${encodeURIComponent(plan.id)}`}>
-                {t('landing.header.registerNow')}{' '}
-                <span className="sr-only">{planName}</span>
-              </Link>
-            </Button>
-            {plan.tier === 'BASIC' ? (
-              <Button asChild variant="secondary" className={cn('w-full', PUBLIC_TOUCH)}>
-                <Link to={`${TRIAL_REGISTRATION}?planId=${encodeURIComponent(plan.id)}`}>
-                  {t('landing.header.trial')}{' '}
-                  <span className="sr-only">{planName}</span>
-                </Link>
-              </Button>
-            ) : null}
-          </>
-        ) : null}
-        <Button asChild variant={signUp ? 'ghost' : 'secondary'} className={cn('w-full', PUBLIC_TOUCH)}>
-          <Link to={contactPath({ planId: plan.id, type: 'PRICING' })}>
-            {t('pricing.contactPlan')}{' '}
-            <span className="sr-only">{planName}</span>
-          </Link>
-        </Button>
-      </div>
+      <PlanCardActions plan={plan} name={name} primary={primary} />
     </Card>
   )
 }

@@ -218,7 +218,7 @@ for (const viewport of VIEWPORTS) {
 
     await page.getByRole('main').getByRole('link', { name: 'Compare the plans', exact: true }).click()
     await page.waitForURL((url) => url.pathname === '/bang-gia')
-    await expect(page.getByRole('heading', { level: 2, name: 'Ultimate', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Ultimate AI', exact: true })).toBeVisible()
     await check(page, testInfo, `${viewport.name}-pricing`, DATA_NAMES)
 
     await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy policy', exact: true }).click()

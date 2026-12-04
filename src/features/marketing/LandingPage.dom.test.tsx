@@ -118,10 +118,10 @@ test('every number on the page has a source: code constants, the plan catalogue 
   for (const source of sources) expect(source?.trim()).not.toBe('')
 
   const plans = within(screen.getByRole('region', { name: 'Gói cước' }))
-  expect(await plans.findByRole('group', { name: 'Pro' }, SLOW)).toHaveTextContent('10.000 credit mỗi tháng')
-  expect(plans.getByRole('group', { name: 'Ultimate' })).toHaveTextContent('30.000 credit mỗi tháng')
+  expect(await plans.findByRole('group', { name: 'Gói Chuyên nghiệp' }, SLOW)).toHaveTextContent('10.000 credit mỗi tháng')
+  expect(plans.getByRole('group', { name: 'Gói Toàn diện AI' })).toHaveTextContent('30.000 credit mỗi tháng')
   // Một câu dưới tiêu đề thay ba nhãn "Giá trị tạm" trên từng thẻ
-  expect(plans.getByText('Giá và credit của gói Basic, Pro và Ultimate là giá trị tạm, chờ chốt.')).toBeInTheDocument()
+  expect(plans.getByText('Giá và credit của Gói Cơ bản, Gói Chuyên nghiệp và Gói Toàn diện AI là giá trị tạm, chờ chốt.')).toBeInTheDocument()
   expect(plans.queryByText('Giá trị tạm — chờ chốt')).not.toBeInTheDocument()
   expect(plans.getByRole('link', { name: 'So sánh các gói' })).toHaveAttribute('href', '/bang-gia')
 
@@ -129,13 +129,13 @@ test('every number on the page has a source: code constants, the plan catalogue 
   const slider = plans.getByRole('slider', { name: 'Mỗi tháng công ty bạn chạy tối ưu 3D khoảng bao nhiêu lần?' })
   expect(slider).toHaveAttribute('aria-valuetext', '300 lần mỗi tháng')
   expect(plans.getByText('300 lần × 2 credit = 600 credit mỗi tháng.')).toBeInTheDocument()
-  expect(plans.getByText('Gói rẻ nhất đủ dùng: Basic.')).toBeInTheDocument()
-  expect(plans.getByRole('group', { name: 'Basic' })).toHaveTextContent('Rẻ nhất đủ dùng')
+  expect(plans.getByText('Rẻ nhất mà đủ dùng: Gói Cơ bản.')).toBeInTheDocument()
+  expect(plans.getByRole('group', { name: 'Gói Cơ bản' })).toHaveTextContent('Rẻ nhất đủ dùng')
   fireEvent.change(slider, { target: { value: '8' } })
   expect(slider).toHaveAttribute('aria-valuetext', '2.000 lần mỗi tháng')
-  expect(plans.getByText('Gói rẻ nhất đủ dùng: Pro.')).toBeInTheDocument()
-  expect(plans.getByRole('group', { name: 'Pro' })).toHaveTextContent('Rẻ nhất đủ dùng')
-  expect(plans.getByRole('group', { name: 'Basic' })).not.toHaveTextContent('Rẻ nhất đủ dùng')
+  expect(plans.getByText('Rẻ nhất mà đủ dùng: Gói Chuyên nghiệp.')).toBeInTheDocument()
+  expect(plans.getByRole('group', { name: 'Gói Chuyên nghiệp' })).toHaveTextContent('Rẻ nhất đủ dùng')
+  expect(plans.getByRole('group', { name: 'Gói Cơ bản' })).not.toHaveTextContent('Rẻ nhất đủ dùng')
   expect(plans.getAllByText('Rẻ nhất đủ dùng')).toHaveLength(1)
 })
 
@@ -204,7 +204,7 @@ test('the contact form needs a name, a valid email and the privacy consent, refu
   expect(screen.getByRole('heading', { level: 2, name: 'Liên hệ với LoadMaster' })).toHaveFocus()
   const submit = await screen.findByRole('button', { name: 'Gửi yêu cầu' }, SLOW)
   expect(screen.getByRole('combobox', { name: 'Bạn cần gì' })).toHaveTextContent('Hỗ trợ tư vấn')
-  expect(screen.getByRole('combobox', { name: 'Gói quan tâm' })).toHaveTextContent('Pro')
+  expect(screen.getByRole('combobox', { name: 'Gói quan tâm' })).toHaveTextContent('Gói Chuyên nghiệp')
 
   await user.click(submit)
   const name = screen.getByRole('textbox', { name: 'Họ tên' })
@@ -269,7 +269,7 @@ test('the contact form needs a name, a valid email and the privacy consent, refu
   await user.click(screen.getByRole('button', { name: 'Gửi yêu cầu khác' }))
   await waitFor(() => expect(screen.getByRole('textbox', { name: 'Họ tên' })).toHaveFocus())
   expect(screen.getByRole('textbox', { name: 'Họ tên' })).toHaveValue('')
-  expect(screen.getByRole('combobox', { name: 'Gói quan tâm' })).toHaveTextContent('Pro')
+  expect(screen.getByRole('combobox', { name: 'Gói quan tâm' })).toHaveTextContent('Gói Chuyên nghiệp')
 
   const db = getMockDb()
   db.restoreSession('US-NT-02')

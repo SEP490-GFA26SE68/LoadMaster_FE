@@ -449,7 +449,8 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   `localStorage`. Dưới 768 px (tờ phủ cả màn) không có tay nắm, không kéo. `e2e/assistant-drag.spec.ts` đo ở 1.366 × 768. Mỗi câu trả lời tối đa ba câu kèm liên kết tới phần của trang hay Bảng giá; lối đăng ký chỉ khi khách tự đăng ký được. Tính
   gói: số lần chạy × `BILLING_CONSTANTS.optimizationCost` → gói đang bán rẻ nhất đủ credit (`assistant-advisor.ts`), không nói tiết kiệm.
   Phần Gói cước của trang giới thiệu dùng cùng phép tính cho thanh kéo "số lần chạy mỗi tháng" (`PlanAdvisorSlider`: thanh kéo gốc của
-  trình duyệt, 15 mức từ 50 tới 10.000, đứng sẵn ở 300); thẻ gói rẻ nhất đủ dùng có viền `--primary` kèm nhãn chữ "Rẻ nhất đủ dùng".
+  trình duyệt, 15 mức từ 50 tới 10.000, đứng sẵn ở 300); thẻ gói rẻ nhất đủ dùng có viền `--primary` kèm nhãn chữ "Rẻ nhất đủ dùng". Bảng
+  giá có cùng thanh kéo, đặt trên lưới thẻ (mục 9 "Liên hệ của khách").
   "Hỏi đội LoadMaster" mở form liên hệ (Hỏi thông tin) và điền sẵn câu hỏi qua `state` của điều hướng (không lên URL;
   `ContactSection` đọc một lần mỗi lần điều hướng) — không hứa thời gian trả lời. Cuộc trò chuyện chỉ trong bộ nhớ
   (`assistant-session.ts`): giữ qua hai trang, tải lại là mất (riêng bề mặt `app` giữ mã hội thoại ở `sessionStorage` để nạp lại chữ cũ — xem "Trong ứng dụng, cuộc trò chuyện sống qua tải lại trang"); không `localStorage` (nối máy chủ thì máy chủ lưu hội thoại — Chính sách bảo
@@ -989,8 +990,9 @@ Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanC
   hoàn thành, đã huỷ chip đỏ trọn (không gạch chữ). Xe: sẵn sàng xanh lá, đang phục vụ chuyến xanh lam có quầng, bảo dưỡng xám. Tài khoản: đang
   hoạt động xanh lá, đã khoá xám. `shape="tag"` (20 px) cho phiên bản, "Đã chỉnh tay" (xanh lam) và **MOCK RESULT** (`tone="mock"`).
   Thang **xanh lam** `--azure-*` (khác hẳn cyan thương hiệu) cho "đang chạy"; `@theme` xoá thang `violet`/`purple` của Tailwind: không dùng tím ở
-  đâu trong app — ngoại lệ duy nhất: gradient trợ lý `--genai-*` của trợ lý "Hỏi Lumo" (viền nút mở, vòng ảnh đầu khung chat, vạch và chữ
-  "đang trả lời" — mục 1). "Đã huỷ" là chip đỏ trọn, không gạch chữ.
+  đâu trong app — ngoại lệ duy nhất: gradient AI `--genai-*` của trợ lý "Hỏi Lumo" (viền nút mở, vòng ảnh đầu khung chat, vạch và chữ
+  "đang trả lời" — mục 1) và của thẻ gói hạng AI ở Bảng giá (viền thẻ, viền ô "Điểm khác của gói" — `pricing.css`, chủ sản phẩm cho phép
+  04/12/2026). "Đã huỷ" là chip đỏ trọn, không gạch chữ.
   Chuyến có **6 trạng thái của backend** (`DRAFT`, `PLANNED`, `LOADING`, `IN_TRANSIT`,
   `DELIVERED`, `CANCELLED`): nháp xám đặc · đã lập kế hoạch cyan đặc · đang xếp hàng và đang vận chuyển xanh lam có quầng · đã giao
   xanh lá đặc · đã huỷ đỏ đặc. "Đang tối ưu" là tiến trình job (hộp thoại tối ưu), không phải trạng thái. Phương án và tiến độ kho là
@@ -1103,7 +1105,7 @@ dải trời kèm đường dẫn về chuyến. Màn con mới thêm `crumbs` (
 **Dải trời nối liền**: thanh điều hướng và `PageHero` là hai phần tử cùng lớp `.sky` gắn ảnh vào khung nhìn (`background-attachment: fixed`), không
 phải một khối bọc. **Nội dung không đè lên dải**: màn trong khung ứng dụng bắt đầu ngay dưới dải trời — vùng cuộn có lề trên 24 px (`py-6`),
 `PageHero` không còn prop `overlap`; dải có tab của màn chừa 16 px dưới tab. Card đè lên dải (V2.3) đã bỏ theo quyết định của chủ sản phẩm
-(13/11/2026): card trượt lên che tiến trình và tab khi cuộn, nhìn lệch. Utility `sky-overlap` chỉ còn ở các trang công khai và trang tài liệu.
+(13/11/2026): card trượt lên che tiến trình và tab khi cuộn, nhìn lệch. Utility `sky-overlap` chỉ còn ở trang tài liệu; Bảng giá cũng đã bỏ (04/12/2026: thẻ gói đè lên dải bị coi là lỗi).
 
 Lề ngang của thanh điều hướng, thanh tiêu đề và vùng cuộn dùng utility `px-shell` (`index.css`): 24 px, và khi cột rộng hơn `--shell-max` thì nội
 dung dừng ở `--shell-max`, căn giữa. Là padding chứ không phải một div `max-w` bọc ngoài, để vùng cuộn vẫn rộng hết cột (thanh cuộn ở mép) và nền
@@ -1156,7 +1158,7 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
 - Kính (blur nền, viền sáng) dùng **theo lớp**, không rải tuỳ ý. **Được** ở chrome điều hướng (`.glass-nav` trên dải trời) và panel điều khiển
   nổi đè lên khung 3D nền tối (`.glass-dark`): kính là kính **tối**. Ô số liệu là card nền đặc. **Không** ở bảng, form, inspector và mọi bề mặt
   người dùng đọc lâu — những chỗ đó giữ nền đặc, phân tách bằng viền 1px. Không lồng kính trong kính. Luôn có nền đặc dự phòng khi trình duyệt
-  thiếu `backdrop-filter`, và tôn trọng `prefers-reduced-transparency`. Viền phát sáng không dùng ngoài các chỗ kể trên và gradient quay của trợ lý "Hỏi Lumo" — viền nút mở, vòng ảnh đầu khung chat (mục 1, `assistant.css`). Màn kho và tài xế dùng
+  thiếu `backdrop-filter`, và tôn trọng `prefers-reduced-transparency`. Viền phát sáng không dùng ngoài các chỗ kể trên, gradient quay của trợ lý "Hỏi Lumo" — viền nút mở, vòng ảnh đầu khung chat (mục 1, `assistant.css`) — và viền gradient AI của thẻ gói hạng AI ở Bảng giá (đứng yên, quay khi rê chuột / focus; `pricing.css`). Màn kho và tài xế dùng
   điều khiển đặc (mục 1); blur ở đó (tablet trong kho sáng, đeo găng; điện thoại ngoài nắng) chưa có số đo tương phản và FPS trên thiết bị thật,
   phải đo trước khi coi kính ở hai màn đó là đã chốt.
 - Toast nằm dưới thanh tiêu đề (`offset` trên 80 px): không che nút hành động ở góc phải header — rê chuột lên toast làm nó dừng đếm giờ
@@ -1621,7 +1623,7 @@ Bắt buộc hỗ trợ `prefers-reduced-motion`: mọi thời lượng trên 20
 
 **Trang giới thiệu** (`features/marketing/reveal`; token `--dur-reveal`, `--dur-reveal-long`, `--dur-odometer`, `--dur-pose`,
 `--reveal-rise`, `--stagger-word`, `--stagger-item` ở `index.css`): chuyển động chỉ bật khi có `IntersectionObserver`, `matchMedia` và
-người xem không chọn giảm chuyển động (`data-motion="on"`); tắt, hay nằm ngoài `RevealProvider` (như `/bang-gia`), thì mọi thứ ở trạng
+người xem không chọn giảm chuyển động (`data-motion="on"`; `/bang-gia` cũng bọc `RevealProvider`); tắt, hay nằm ngoài `RevealProvider`, thì mọi thứ ở trạng
 thái cuối ngay từ đầu và DOM là chữ thường — **không bao giờ có nội dung ẩn chờ chuyển động**. Mỗi cổng mở một lần khi khối vào khung
 nhìn (ba ngưỡng 0, 0,07, 0,15; khối cao hơn khung nhìn dùng `Reveal at={0.07}`), cuộn ngược không chạy lại; phần tử nhận focus và trang in
 hiện ngay trạng thái cuối. Chữ tách để chuyển động (`split-text.ts`) giữ tên truy cập: một bản `sr-only` và một bản `aria-hidden` — test
@@ -2718,10 +2720,24 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   của zod): `?`, `&`, `=`, `%` không qua được, nên email không chèn được người nhận hay tiêu đề vào liên kết `mailto:` của khung xử lý (liên kết
   còn mã hoá phần trước và sau `@`, `mailtoHref`). `CONTACT_INVALID` nói tên mục bằng lời người dùng (`contacts.fields`). **Trang công khai**
   (`features/marketing`, lối vào ở mục 1): bảng giá đọc gói đang bán (`listPublicPlans`, khoá `['billing', 'plans', 'public']` — sửa danh mục gói
-  làm mới cả nó), số cột theo số gói (tối đa ba, mỗi hạng một gói đang bán) để không hàng nào lẻ một thẻ, nhãn "Giá trị tạm — chờ chốt" chỉ trên
-  gói mang cờ tạm, hạng thuật toán bằng lời của khách ("Cơ bản" / "Nâng cao" — không tên thuật toán, không "mock"; tên thuật toán chỉ ở Thiết lập
-  tối ưu) và câu "Bản demo hiện tối ưu ở hạng Cơ bản cho mọi gói."; mỗi gói một nút phụ "Liên hệ tư vấn" (tên gói chỉ cho trình đọc màn hình, nên
-  tên truy cập "Liên hệ tư vấn gói Pro" bắt đầu bằng đúng chữ hiện ra) mở `/gioi-thieu?goi=<mã gói>&loai=bao-gia#lien-he` — form đọc `goi`,
+  làm mới cả nó), số cột theo số gói (tối đa ba, mỗi hạng một gói đang bán) để không hàng nào lẻ một thẻ. **Tên gói trên mọi chỗ công khai**
+  (Bảng giá, Gói cước của trang giới thiệu, ô "Gói quan tâm" của form liên hệ, câu của trợ lý) là tên theo hạng ở từ điển (`publicPlanName`,
+  `pricing.planNames`: "Gói Cơ bản" / "Gói Chuyên nghiệp" / "Gói Toàn diện AI" · "Basic" / "Pro" / "Ultimate AI"; hạng lạ giữ tên của danh mục) —
+  tên của máy chủ là chữ tiếng Việt cố định; nhãn hạng cạnh tên chỉ khi tên chưa nói hạng (`publicTierTag`). Màn trong ứng dụng vẫn dùng tên của
+  danh mục. **`features` của gói không hiện ở đâu trên trang công khai** (máy chủ trả câu tiếng Việt tự do, có lời hứa web không viết). Thẻ gói
+  (`PlanCard`, thẻ nằm hẳn dưới dải trời — không `sky-overlap`): nhãn "Giá trị tạm — chờ chốt" chỉ trên gói mang cờ tạm; con số lớn "≈ N lần tối ưu
+  3D mỗi tháng" (N = credit tháng ÷ credit một lần chạy, làm tròn xuống; gói không giới hạn là "Không giới hạn lần tối ưu"), giá tháng kèm "≈ X ₫
+  mỗi lần tối ưu" (giá ÷ N, làm tròn 10 đ) — hàm thuần `plan-figures.ts`, credit một lần chạy là `BILLING_CONSTANTS.optimizationCost` vì
+  `GET /api/credits/pricing` cần đăng nhập; dòng "M lần chạy lại" chỉ khi nguồn có giá chạy lại (trang công khai chưa có nên không hiện); một
+  câu nguồn `pricing.figuresNote`; hạng thuật toán ba mức Tiêu chuẩn / Nâng cao / AI (Lumo Ultimate); ô "Điểm khác của gói" theo hạng thuật toán
+  (có tên thuật toán — đây là chỗ khách so gói: EP-DBLF + Heuristic-4, thêm SA theo 3 hồ sơ, thêm Lumo Ultimate AI); gói hạng AI có viền gradient
+  AI (`pricing.css`). Dưới lưới là khối "Gói nào cũng có" (`PlanEssentials`, chỉ điều app đang làm; dòng trợ lý AI trong ứng dụng chỉ khi nhóm
+  `assistant` nối máy chủ). Câu "Bản demo hiện tối ưu ở hạng Tiêu chuẩn cho mọi gói." chỉ ở kho mẫu (nhóm `trips` chưa nối). Trên lưới là thanh
+  kéo `PlanAdvisorSlider` như trang giới thiệu: thẻ rẻ nhất đủ dùng có vòng `--primary` kèm nhãn "Rẻ nhất đủ dùng" và nút đầu của thẻ đó
+  ("Đăng ký dùng ngay" khi khách tự đăng ký được, không thì "Liên hệ tư vấn") là **nút chính duy nhất** — có thẻ đó thì "Nhận tư vấn" ở dải trời
+  lùi thành nút kính, chưa có (đang tải, lỗi, không gói nào đủ) thì nó là nút chính. Không nhãn "Phổ biến nhất" (không có số liệu). Trang bọc
+  `RevealProvider`: thẻ hiện lần lượt khi cuộn tới, số lăn một lần (`Odometer`). Mỗi gói có nút "Liên hệ tư vấn" (tên gói chỉ cho trình đọc màn
+  hình, nên tên truy cập "Liên hệ tư vấn Gói Chuyên nghiệp" bắt đầu bằng đúng chữ hiện ra) mở `/gioi-thieu?goi=<mã gói>&loai=bao-gia#lien-he` — form đọc `goi`,
   `loai` (slug ở `lib/contact-slugs.ts`, dùng chung với bộ lọc của màn) để chọn sẵn; gói lạ hoặc đã ngừng bán thì không chọn, loại lạ là "Hỏi
   thông tin". **Ô đồng ý với chính sách bảo mật** (Checkbox Radix, bắt buộc — zod `consentRequired`; nhãn có liên kết tới `/chinh-sach-bao-mat?lang=…`
   mở ở thẻ mới) chỉ mở được nút gửi, **không gửi đi** (`toNewContact` không có nó). **Chặn chương trình gửi tự động** (`looksAutomated`,
