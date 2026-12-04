@@ -13,7 +13,7 @@ import { PUBLIC_TOUCH } from './public-chrome'
 /**
  * Nút của thẻ gói. Khi nối backend (`REGISTRATION_CAPABILITIES`) khách chưa đăng nhập có "Đăng ký dùng ngay" (tự đăng ký trả phí) rộng
  * hết thẻ, rồi một hàng nút phụ: ở gói Basic — gói duy nhất của chương trình dùng thử — "Dùng thử" và "Tư vấn" mỗi nút nửa bề ngang, gói
- * khác chỉ "Tư vấn". Người đã đăng nhập và kho mẫu chỉ có "Liên hệ tư vấn". `primary`: thẻ "Rẻ nhất đủ dùng" — nút đầu của thẻ là nút
+ * khác chỉ "Tư vấn". Người đã đăng nhập và kho mẫu chỉ có "Liên hệ tư vấn". `primary`: thẻ gói gợi ý (rẻ nhất đủ dùng) — nút đầu của thẻ là nút
  * chính duy nhất của trang (nút ở dải trời khi đó lùi thành nút kính, `PricingPage`). Nút phụ có viền và bóng `--e1`; trên thẻ tối (gói
  * hạng AI) là nút phụ đặc của nền tối (`skySolid`). Tên gói trong nút chỉ cho trình đọc màn hình, nên tên truy cập bắt đầu bằng đúng chữ
  * hiện ra.

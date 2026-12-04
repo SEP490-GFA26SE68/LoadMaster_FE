@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { PlanAdvice } from './assistant/assistant-advisor'
-import { publicPlanName } from './plan-names'
+import { adviceVoice, publicPlanName } from './plan-names'
 
 /**
  * Các mức của thanh kéo "số lần chạy mỗi tháng": không đều, dày ở dải thấp; có 1.500 và 5.000 — chỗ đổi gói của danh mục mẫu (3.000 và
@@ -11,13 +11,16 @@ import { publicPlanName } from './plan-names'
 export const RUN_STOPS = [50, 100, 200, 300, 500, 750, 1_000, 1_500, 2_000, 3_000, 4_000, 5_000, 6_000, 8_000, 10_000] as const
 /** Mức đứng sẵn: 300 lần mỗi tháng (mức chọn nhanh đầu tiên của trợ lý). */
 export const DEFAULT_STOP = 3
+/** Mức đứng sẵn của Bảng giá: 1.000 lần mỗi tháng — ba thùng xe của danh mục mẫu đầy 67 % / 20 % / 7 %. */
+export const PRICING_DEFAULT_STOP = RUN_STOPS.indexOf(1_000)
 
 export const runsAt = (stop: number): number => RUN_STOPS[stop] ?? RUN_STOPS[DEFAULT_STOP]
 
 /**
  * Thanh kéo của phần Gói cước (trang giới thiệu, dưới các gói) và của Bảng giá (trên lưới thẻ): khách chọn số lần chạy tối ưu 3D mỗi tháng, thấy phép tính credit và gói rẻ nhất đủ dùng —
  * cùng phép tính `advise` với trợ lý Lumo. Thanh kéo gốc của trình duyệt (phím mũi tên, `aria-valuetext` là số lần chạy); chỉ câu gói
- * gợi ý được đọc lại khi đổi (`aria-live`), thẻ gói tương ứng mang nhãn "Rẻ nhất đủ dùng".
+ * gợi ý được đọc lại khi đổi (`aria-live`), thẻ gói tương ứng mang nhãn theo hạng của gói đó
+ * (`adviceVoice`: "Rẻ nhất đủ dùng" / "Phù hợp nhu cầu" / "Tối đa hiệu năng"), câu gợi ý cũng vậy.
  */
 export function PlanAdvisorSlider({ stop, advice, onStop, className = 'mt-6' }: {
   stop: number
@@ -51,7 +54,7 @@ export function PlanAdvisorSlider({ stop, advice, onStop, className = 'mt-6' }: 
       </p>
       <p aria-live="polite" className="m-0 text-body-lg font-semibold text-ink-strong">
         {advice.plan
-          ? t('landing.plans.advisor.pick', { name: publicPlanName(advice.plan, t) })
+          ? t(`landing.plans.advisor.pick.${adviceVoice(advice.plan)}`, { name: publicPlanName(advice.plan, t) })
           : t('landing.plans.advisor.none', { credits: advice.credits })}
       </p>
       <p className="m-0 text-small text-ink-3 pointer-coarse:text-body-lg">{t('landing.plans.advisor.caveat')}</p>

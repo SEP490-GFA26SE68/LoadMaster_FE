@@ -14,7 +14,7 @@ import { BILLING_CONSTANTS, type SubscriptionPlan } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
 import { advise } from './assistant/assistant-advisor'
 import { contactPath } from './contact-form'
-import { DEFAULT_STOP, runsAt } from './PlanAdvisorSlider'
+import { PRICING_DEFAULT_STOP, runsAt } from './PlanAdvisorSlider'
 import { PlanCard } from './PlanCard'
 import { PlanEssentials } from './PlanEssentials'
 import { planFigures, type PlanCosts } from './plan-figures'
@@ -140,7 +140,7 @@ export function PricingPage() {
   const t = useT()
   const can = useCan()
   const plans = usePublicPlansQuery()
-  const [stop, setStop] = useState(DEFAULT_STOP)
+  const [stop, setStop] = useState(PRICING_DEFAULT_STOP)
   const list = plans.data ?? []
   const ready = plans.isSuccess && list.length > 0
   const advice = advise(runsAt(stop), list)

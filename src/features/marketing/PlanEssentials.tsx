@@ -1,4 +1,5 @@
 import { Box, Columns3, MessageCircle, Pin, Route, ScanLine, type LucideIcon } from 'lucide-react'
+import { Card } from '@/components/ui/Card'
 import { useT } from '@/lib/i18n'
 import { usesBackend } from '@/lib/backend-config'
 
@@ -17,11 +18,11 @@ const ESSENTIALS: readonly { key: EssentialKey; icon: LucideIcon }[] = [
   ...(usesBackend('assistant') ? [{ key: 'assistant' as const, icon: MessageCircle }] : []),
 ]
 
-/** Dải "Gói nào cũng có" dưới lưới thẻ gói của Bảng giá: một lần cho mọi gói, không đóng khung thẻ — icon và chữ, hai tới ba cột. */
+/** Khối "Gói nào cũng có" dưới lưới thẻ gói của Bảng giá: một lần cho mọi gói, card nền đặc tách khỏi ghi chú bên dưới — icon và chữ, hai tới ba cột. */
 export function PlanEssentials() {
   const t = useT()
   return (
-    <section aria-labelledby="plan-essentials" className="flex flex-col gap-4 border-t border-border pt-6">
+    <Card role="group" aria-labelledby="plan-essentials" className="flex flex-col gap-4 p-5 lg:p-6">
       <h2 id="plan-essentials" className="m-0 font-display text-h3 leading-6 font-[650] text-ink-strong font-stretch-106%">
         {t('pricing.essentials.title')}
       </h2>
@@ -33,6 +34,6 @@ export function PlanEssentials() {
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   )
 }

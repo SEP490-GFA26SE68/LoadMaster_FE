@@ -4,11 +4,11 @@ import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { PlanAdvice } from './assistant/assistant-advisor'
 import { RUN_STOPS } from './PlanAdvisorSlider'
-import { publicPlanName } from './plan-names'
+import { adviceVoice, publicPlanName } from './plan-names'
 
 /**
- * Thanh kéo "số lần chạy mỗi tháng" của Bảng giá, đặt trên dải trời (nền tối): cùng thang mức và mức đứng sẵn với `PlanAdvisorSlider`
- * của trang giới thiệu (`RUN_STOPS`, `DEFAULT_STOP`), cùng phép tính `advise` với trợ lý. Thanh kéo gốc của trình duyệt (phím mũi tên,
+ * Thanh kéo "số lần chạy mỗi tháng" của Bảng giá, đặt trên dải trời (nền tối): cùng thang mức với `PlanAdvisorSlider`
+ * của trang giới thiệu (`RUN_STOPS`; Bảng giá đứng sẵn ở `PRICING_DEFAULT_STOP`), cùng phép tính `advise` với trợ lý. Thanh kéo gốc của trình duyệt (phím mũi tên,
  * `aria-valuetext` là số lần chạy), kiểu riêng cho nền tối (`.pricing-range`). Chỉ câu gói gợi ý được đọc lại khi đổi (`aria-live`);
  * thùng xe trên từng thẻ gói đổi theo cùng số.
  */
@@ -46,7 +46,7 @@ export function PricingRunsSlider({ stop, advice, onStop }: { stop: number; advi
       </p>
       <p aria-live="polite" className="m-0 text-body-lg font-semibold text-sky-text">
         {advice.plan
-          ? t('landing.plans.advisor.pick', { name: publicPlanName(advice.plan, t) })
+          ? t(`landing.plans.advisor.pick.${adviceVoice(advice.plan)}`, { name: publicPlanName(advice.plan, t) })
           : t('landing.plans.advisor.none', { credits: advice.credits })}
       </p>
     </div>

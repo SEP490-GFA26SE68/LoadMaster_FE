@@ -52,6 +52,10 @@
 }
 
 /* ---------- Lưới thẻ: hàng con thẳng nhau giữa các thẻ ---------- */
+/* Ngữ cảnh xếp lớp riêng: quầng sáng của thẻ hạng AI (z-index -1) nằm dưới thẻ mà vẫn trên nền trang */
+.plan-grid {
+  isolation: isolate;
+}
 @media (min-width: 768px) {
   .plan-grid {
     grid-template-rows: repeat(5, auto);
@@ -66,39 +70,40 @@
 
 /* ---------- Thùng xe (PlanTruck) ---------- */
 .plan-truck {
-  --truck-floor: var(--n-100);
-  --truck-far: var(--n-200);
-  --truck-side: var(--n-100);
-  --truck-skirt: var(--n-300);
-  --truck-line: var(--n-400);
+  --truck-floor: var(--n-200);
+  --truck-far: var(--n-300);
+  --truck-side: var(--n-200);
+  --truck-skirt: var(--n-400);
+  --truck-line: var(--n-500);
   --truck-cab: var(--cyan-600);
   --truck-window: var(--cyan-950);
   --truck-chassis: var(--n-700);
   --truck-wheel: var(--n-800);
   --truck-hub: var(--n-400);
   --truck-shadow: var(--n-200);
-  --box-edge: color-mix(in oklab, var(--cyan-950) 30%, transparent);
+  --box-edge: color-mix(in oklab, var(--cyan-950) 40%, transparent);
 }
 .plan-card-dark .plan-truck {
-  --truck-floor: var(--cyan-900);
-  --truck-far: var(--border-dark);
-  --truck-side: var(--cyan-900);
-  --truck-skirt: var(--cyan-700);
-  --truck-line: var(--cyan-600);
+  --truck-floor: var(--cyan-800);
+  --truck-far: var(--cyan-900);
+  --truck-side: var(--cyan-800);
+  --truck-skirt: var(--cyan-600);
+  --truck-line: var(--cyan-400);
   --truck-cab: var(--cyan-500);
   --truck-window: var(--cyan-950);
   --truck-chassis: var(--cyan-950);
   --truck-wheel: var(--n-900);
   --truck-hub: var(--n-500);
   --truck-shadow: color-mix(in oklab, var(--cyan-950) 80%, transparent);
-  --box-edge: color-mix(in oklab, var(--cyan-950) 55%, transparent);
+  /* Trên nền tối: cạnh kiện sáng để kiện tách khỏi thùng tối */
+  --box-edge: color-mix(in oklab, var(--n-0) 45%, transparent);
 }
 .plan-truck polygon {
   stroke-linejoin: round;
 }
 .plan-truck-shadow {
   fill: var(--truck-shadow);
-  opacity: 0.55;
+  opacity: 0.8;
 }
 .plan-truck-cab-top {
   fill: color-mix(in oklab, var(--truck-cab) 80%, var(--n-0));
@@ -128,7 +133,7 @@
 .plan-truck-wall-far,
 .plan-truck-wall-side {
   stroke: var(--truck-line);
-  stroke-width: 1;
+  stroke-width: 1.4;
 }
 .plan-truck-floor {
   fill: var(--truck-floor);
@@ -145,12 +150,12 @@
 .plan-truck-door {
   fill: none;
   stroke: var(--truck-line);
-  stroke-width: 2;
+  stroke-width: 2.6;
 }
 .plan-truck-roof {
   fill: none;
   stroke: var(--truck-line);
-  stroke-width: 1.2;
+  stroke-width: 1.6;
   stroke-dasharray: 5 4;
 }
 
@@ -221,6 +226,10 @@
   color: var(--sky-text);
   border-color: transparent;
 }
+/* Kiện trên thẻ tối: mặt trên sáng hơn để kiện nổi khỏi thùng tối */
+.plan-card-dark .plan-box-top {
+  fill: color-mix(in oklab, var(--box) 84%, var(--n-0));
+}
 /* Quầng sáng màu AI sau thùng xe */
 .plan-card-dark .plan-truck::before {
   content: '';
@@ -236,18 +245,16 @@
 }
 
 /*
- * Viền gradient AI 2 px (lớp giả ::before, mask cắt phần giữa — không đổi bố cục). Quay một vòng ~2,5 s khi khu thẻ vào khung nhìn lần
- * đầu (cùng cổng với kiện), quay lại khi rê chuột hay focus vào trong thẻ. Giảm chuyển động: đứng yên.
+ * Viền gradient AI của thẻ hạng AI: 3 px, nhiều điểm màu --genai-* (xanh nhạt → xanh dương → chàm → tím → quay về) trên ::before (mask
+ * cắt phần giữa, không đổi bố cục), cùng gradient đó nhoè ra phía sau thẻ trên ::after (quầng sáng; lưới thẻ `.plan-grid` là ngữ cảnh
+ * xếp lớp riêng nên quầng nằm dưới thẻ, trên nền trang). Xoay chậm (9 s một vòng) liên tục khi thẻ ở trong khung nhìn
+ * (`data-in-view`, `useInView`), dừng khi thẻ ra khỏi khung nhìn, đứng yên khi người dùng rê chuột hay focus vào trong thẻ (đang đọc,
+ * đang bấm thì viền không chạy), và không bao giờ chạy khi giảm chuyển động — lựa chọn về WCAG 2.2.2 ghi ở AGENTS.md mục 8.
  */
 @property --plan-ai-turn {
   syntax: '<angle>';
   inherits: true;
   initial-value: 0deg;
-}
-@keyframes plan-ai-turn {
-  to {
-    --plan-ai-turn: 360deg;
-  }
 }
 @keyframes plan-ai-spin {
   to {
@@ -255,25 +262,31 @@
   }
 }
 .plan-card-ai {
+  --plan-ai-ring: conic-gradient(
+    from var(--plan-ai-turn),
+    var(--genai-1) 0deg,
+    var(--genai-2) 50deg,
+    var(--genai-3) 110deg,
+    var(--genai-4) 160deg,
+    var(--genai-5) 200deg,
+    var(--genai-4) 240deg,
+    var(--genai-3) 285deg,
+    var(--genai-2) 325deg,
+    var(--genai-1) 360deg
+  );
   position: relative;
 }
-.plan-card-ai::before {
+.plan-card-ai::before,
+.plan-card-ai::after {
   content: '';
   position: absolute;
-  inset: -1px;
-  padding: 2px;
   border-radius: inherit;
   pointer-events: none;
-  background: conic-gradient(
-    from var(--plan-ai-turn),
-    var(--genai-1) 0%,
-    var(--genai-2) 12%,
-    var(--genai-3) 28%,
-    var(--genai-4) 50%,
-    var(--genai-5) 72%,
-    var(--genai-2) 88%,
-    var(--genai-1) 100%
-  );
+  background: var(--plan-ai-ring);
+}
+.plan-card-ai::before {
+  inset: -2px;
+  padding: 3px;
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -282,17 +295,18 @@
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
 }
-[data-motion='on'] .plan-card-ai {
-  animation: plan-ai-turn 2.5s var(--ease-standard) 0.4s both;
-  animation-play-state: var(--reveal-play, running);
+.plan-card-ai::after {
+  inset: -3px;
+  z-index: -1;
+  filter: blur(18px);
+  opacity: 0.8;
 }
-[data-motion='on'] .plan-card-ai:is(:hover, :focus-within) {
-  animation: plan-ai-spin 2.5s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .plan-card-ai,
-  .plan-box {
-    animation: none !important;
+@media (prefers-reduced-motion: no-preference) {
+  .plan-card-ai[data-in-view] {
+    animation: plan-ai-spin 9s linear infinite;
+  }
+  .plan-card-ai[data-in-view]:is(:hover, :focus-within) {
+    animation-play-state: paused;
   }
 }
 
@@ -302,4 +316,71 @@
     linear-gradient(var(--cyan-950), var(--cyan-950)) padding-box,
     linear-gradient(120deg, var(--genai-1), var(--genai-3), var(--genai-5)) border-box;
   border-color: transparent;
+}
+
+/*
+ * Nhãn hạng ba cấp (PlanTierBadge). Cơ bản: chip tint cyan. Chuyên nghiệp: gradient --cyan-700 → --azure-700, chữ trắng (5,9:1 và 6,8:1).
+ * Toàn diện AI: gradient AI pha tối về --cyan-950 cho chữ trắng đủ tương phản (≥ 5,5:1 ở mọi điểm), ánh lấp lánh quét qua một lần khi
+ * khu thẻ hiện ra (cổng của RevealProvider) và khi rê chuột lên thẻ; giảm chuyển động thì không có ánh.
+ */
+.tier-badge-pro {
+  background: linear-gradient(90deg, var(--cyan-700), var(--azure-700));
+  color: var(--n-0);
+}
+.tier-badge-ai {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--genai-2) 62%, var(--cyan-950)),
+    color-mix(in oklab, var(--genai-3) 66%, var(--cyan-950)),
+    color-mix(in oklab, var(--genai-5) 70%, var(--cyan-950))
+  );
+  color: var(--n-0);
+  box-shadow: 0 0 14px -2px color-mix(in oklab, var(--genai-4) 70%, transparent);
+}
+.tier-badge-ai::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in oklab, var(--n-0) 38%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+}
+@keyframes tier-shimmer {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes tier-shimmer-again {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+[data-motion='on'] .tier-badge-ai::after {
+  animation: tier-shimmer 1.1s var(--ease-standard) 0.9s both;
+  animation-play-state: var(--reveal-play, running);
+}
+[data-motion='on'] .plan-card-ai:hover .tier-badge-ai::after {
+  animation: tier-shimmer-again 1.1s var(--ease-standard) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-card-ai,
+  .plan-box,
+  .tier-badge-ai::after {
+    animation: none !important;
+  }
 }

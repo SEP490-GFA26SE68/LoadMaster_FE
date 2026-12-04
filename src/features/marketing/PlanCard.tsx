@@ -5,11 +5,13 @@ import type { AlgorithmTier, SubscriptionPlan } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
 import type { PlanFigures } from './plan-figures'
 import type { PlanLoad } from './plan-load'
-import { publicPlanName, publicTierTag } from './plan-names'
+import { adviceVoice, publicPlanName } from './plan-names'
 import { PlanCardActions } from './PlanCardActions'
+import { PlanTierBadge } from './PlanTierBadge'
 import { PlanTruck, type TruckEnter } from './PlanTruck'
 import { PUBLIC_TOUCH_TAG } from './public-chrome'
 import { Odometer } from './reveal'
+import { useInViewAttr } from './useInViewAttr'
 import './pricing.css'
 
 /** Icon của ô hạng thuật toán. */
@@ -28,14 +30,14 @@ function LoadCaption({ load, credits, dark }: { load: PlanLoad; credits: number 
           ? t('pricing.load.tiny')
           : t('pricing.load.used', { percent: load.percent })
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-body pointer-coarse:text-body-lg">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-body pointer-coarse:text-body-lg">
       <span
         className={cn(
           'inline-flex items-center gap-1.5 font-semibold',
           over ? (dark ? 'text-amber-200' : 'text-warning') : dark ? 'text-sky-text' : 'text-ink-strong',
         )}
       >
-        {over ? <AlertTriangle aria-hidden className="size-4 flex-none self-center" strokeWidth={1.5} /> : null}
+        {over ? <AlertTriangle aria-hidden className="size-4 flex-none" strokeWidth={1.75} /> : null}
         {text}
       </span>
       {credits === null ? null : (
@@ -47,9 +49,9 @@ function LoadCaption({ load, credits, dark }: { load: PlanLoad; credits: number 
 
 /**
  * Thẻ một gói ở Bảng giá — mỗi gói là một thùng xe. Năm hàng, thẳng nhau giữa các thẻ nhờ subgrid của lưới (`.plan-grid`, `pricing.css`):
- * tên (kèm nhãn hạng, "Rẻ nhất đủ dùng", "Giá trị tạm — chờ chốt"); thùng xe lấp kiện theo credit cần ÷ credit tháng (`PlanTruck`) cùng
+ * tên (kèm nhãn hạng, nhãn gói gợi ý theo hạng — `adviceVoice`, "Giá trị tạm — chờ chốt"); thùng xe lấp kiện theo credit cần ÷ credit tháng (`PlanTruck`) cùng
  * dòng chữ nói đúng con số; số lớn "≈ N lần tối ưu 3D mỗi tháng" (lăn số một lần) và giá; ô hạng thuật toán; nút. Gói hạng AI là thẻ tối
- * có viền gradient AI quay. Thẻ không nâng khi rê chuột. `enter` / `delay`: cách kiện hiện ra (`PlanTruck`).
+ * có viền gradient AI xoay chậm khi thẻ ở trong khung nhìn (`useInViewAttr`, `pricing.css`). Thẻ không nâng khi rê chuột. `enter` / `delay`: cách kiện hiện ra (`PlanTruck`).
  */
 export function PlanCard({ plan, figures, load, advised, primary, enter, delay }: {
   plan: SubscriptionPlan
@@ -63,7 +65,7 @@ export function PlanCard({ plan, figures, load, advised, primary, enter, delay }
   const t = useT()
   const format = useFormat()
   const name = publicPlanName(plan, t)
-  const tierTag = publicTierTag(plan, t)
+  const inViewRef = useInViewAttr<HTMLDivElement>()
   const titleId = `plan-${plan.id}`
   const ai = plan.algorithmTier === 'EP_DBLF_GA_AI'
   const EdgeIcon = EDGE_ICON[plan.algorithmTier]
@@ -72,6 +74,7 @@ export function PlanCard({ plan, figures, load, advised, primary, enter, delay }
 
   return (
     <div
+      ref={ai ? inViewRef : undefined}
       role="group"
       aria-labelledby={titleId}
       data-advised={advised || undefined}
@@ -85,11 +88,11 @@ export function PlanCard({ plan, figures, load, advised, primary, enter, delay }
       <div className="flex flex-col items-start gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id={titleId} className={cn('m-0 font-display text-h2 leading-7 font-[650] font-stretch-106%', strong)}>{name}</h2>
-          {tierTag === null ? null : <Badge tone="cyan" shape="tag" className={PUBLIC_TOUCH_TAG}>{tierTag}</Badge>}
+          <PlanTierBadge plan={plan} />
         </div>
         {advised || plan.provisional ? (
           <div className="flex flex-wrap gap-2">
-            {advised ? <Badge shape="tag" tone="cyan" className={PUBLIC_TOUCH_TAG}>{t('landing.plans.advisor.fits')}</Badge> : null}
+            {advised ? <Badge shape="tag" tone="cyan" className={PUBLIC_TOUCH_TAG}>{t(`landing.plans.advisor.fits.${adviceVoice(plan)}`)}</Badge> : null}
             {plan.provisional ? <Badge shape="tag" tone="warning" outlined className={PUBLIC_TOUCH_TAG}>{t('common.provisionalPlan')}</Badge> : null}
           </div>
         ) : null}

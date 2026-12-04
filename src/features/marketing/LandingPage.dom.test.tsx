@@ -133,10 +133,11 @@ test('every number on the page has a source: code constants, the plan catalogue 
   expect(plans.getByRole('group', { name: 'Gói Cơ bản' })).toHaveTextContent('Rẻ nhất đủ dùng')
   fireEvent.change(slider, { target: { value: '8' } })
   expect(slider).toHaveAttribute('aria-valuetext', '2.000 lần mỗi tháng')
-  expect(plans.getByText('Rẻ nhất mà đủ dùng: Gói Chuyên nghiệp.')).toBeInTheDocument()
-  expect(plans.getByRole('group', { name: 'Gói Chuyên nghiệp' })).toHaveTextContent('Rẻ nhất đủ dùng')
+  expect(plans.getByText('Phù hợp nhu cầu của bạn: Gói Chuyên nghiệp.')).toBeInTheDocument()
+  expect(plans.getByRole('group', { name: 'Gói Chuyên nghiệp' })).toHaveTextContent('Phù hợp nhu cầu')
   expect(plans.getByRole('group', { name: 'Gói Cơ bản' })).not.toHaveTextContent('Rẻ nhất đủ dùng')
-  expect(plans.getAllByText('Rẻ nhất đủ dùng')).toHaveLength(1)
+  expect(plans.getAllByText('Phù hợp nhu cầu')).toHaveLength(1)
+  expect(plans.queryByText('Rẻ nhất đủ dùng')).not.toBeInTheDocument()
 })
 
 test('with motion on, split text keeps every accessible name: the title, the section headings and the five legs of a trip', () => {

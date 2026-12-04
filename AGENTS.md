@@ -449,7 +449,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   `localStorage`. Dưới 768 px (tờ phủ cả màn) không có tay nắm, không kéo. `e2e/assistant-drag.spec.ts` đo ở 1.366 × 768. Mỗi câu trả lời tối đa ba câu kèm liên kết tới phần của trang hay Bảng giá; lối đăng ký chỉ khi khách tự đăng ký được. Tính
   gói: số lần chạy × `BILLING_CONSTANTS.optimizationCost` → gói đang bán rẻ nhất đủ credit (`assistant-advisor.ts`), không nói tiết kiệm.
   Phần Gói cước của trang giới thiệu dùng cùng phép tính cho thanh kéo "số lần chạy mỗi tháng" (`PlanAdvisorSlider`: thanh kéo gốc của
-  trình duyệt, 15 mức từ 50 tới 10.000, đứng sẵn ở 300); thẻ gói rẻ nhất đủ dùng có viền `--primary` kèm nhãn chữ "Rẻ nhất đủ dùng". Bảng
+  trình duyệt, 15 mức từ 50 tới 10.000, đứng sẵn ở 300); thẻ gói rẻ nhất đủ dùng có viền `--primary` kèm nhãn chữ theo hạng của chính gói đó (`adviceVoice`, `plan-names.ts`: Basic "Rẻ nhất đủ dùng", Pro "Phù hợp nhu cầu", Ultimate "Tối đa hiệu năng"; hạng lạ dùng chữ của Basic) — câu gợi ý dưới thanh kéo đổi theo cùng luật ("Phù hợp nhu cầu của bạn: …", "Tối đa hiệu năng: …"); luật chọn gói không đổi. Bảng
   giá có cùng thanh kéo, đặt trên lưới thẻ (mục 9 "Liên hệ của khách").
   "Hỏi đội LoadMaster" mở form liên hệ (Hỏi thông tin) và điền sẵn câu hỏi qua `state` của điều hướng (không lên URL;
   `ContactSection` đọc một lần mỗi lần điều hướng) — không hứa thời gian trả lời. Cuộc trò chuyện chỉ trong bộ nhớ
@@ -912,6 +912,8 @@ giá trị cyan, thêm thang `--cyan-*`, `--n-*`, `--amber/azure/green/red-*`, `
 }
 ```
 
+Tám màu `--stop-*` là màu định danh điểm giao; ngoại lệ trang trí duy nhất là kiện của thùng xe minh hoạ ở Bảng giá (mục 5 "Cấm tuyệt đối").
+
 Font: **Be Vietnam Pro** cho giao diện, **JetBrains Mono** cho số, mã kiện, kích thước, khối lượng. Mono luôn kèm `font-variant-numeric: tabular-nums`.
 Thêm **Archivo** (variable, `--font-display`, độ rộng 106–112 %) cho tiêu đề màn, tiêu đề card /
 hộp thoại và số tổng hợp lớn; file font trong `design/v2.3/tokens/fonts/` (có dải tiếng Việt). Không dùng Archivo cho chữ thân.
@@ -991,8 +993,8 @@ Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanC
   hoạt động xanh lá, đã khoá xám. `shape="tag"` (20 px) cho phiên bản, "Đã chỉnh tay" (xanh lam) và **MOCK RESULT** (`tone="mock"`).
   Thang **xanh lam** `--azure-*` (khác hẳn cyan thương hiệu) cho "đang chạy"; `@theme` xoá thang `violet`/`purple` của Tailwind: không dùng tím ở
   đâu trong app — ngoại lệ duy nhất: gradient AI `--genai-*` của trợ lý "Hỏi Lumo" (viền nút mở, vòng ảnh đầu khung chat, vạch và chữ
-  "đang trả lời" — mục 1) và của thẻ gói hạng AI ở Bảng giá (viền thẻ, viền ô "Điểm khác của gói" — `pricing.css`, chủ sản phẩm cho phép
-  04/12/2026). "Đã huỷ" là chip đỏ trọn, không gạch chữ.
+  "đang trả lời" — mục 1) và của Bảng giá: thẻ gói hạng AI (viền thẻ, quầng sáng sau viền, viền ô hạng thuật toán) và chip hạng Toàn diện AI — `pricing.css`,
+  chủ sản phẩm cho phép 04/12/2026. "Đã huỷ" là chip đỏ trọn, không gạch chữ.
   Chuyến có **6 trạng thái của backend** (`DRAFT`, `PLANNED`, `LOADING`, `IN_TRANSIT`,
   `DELIVERED`, `CANCELLED`): nháp xám đặc · đã lập kế hoạch cyan đặc · đang xếp hàng và đang vận chuyển xanh lam có quầng · đã giao
   xanh lá đặc · đã huỷ đỏ đặc. "Đang tối ưu" là tiến trình job (hộp thoại tối ưu), không phải trạng thái. Phương án và tiến độ kho là
@@ -1158,7 +1160,7 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
 - Kính (blur nền, viền sáng) dùng **theo lớp**, không rải tuỳ ý. **Được** ở chrome điều hướng (`.glass-nav` trên dải trời) và panel điều khiển
   nổi đè lên khung 3D nền tối (`.glass-dark`): kính là kính **tối**. Ô số liệu là card nền đặc. **Không** ở bảng, form, inspector và mọi bề mặt
   người dùng đọc lâu — những chỗ đó giữ nền đặc, phân tách bằng viền 1px. Không lồng kính trong kính. Luôn có nền đặc dự phòng khi trình duyệt
-  thiếu `backdrop-filter`, và tôn trọng `prefers-reduced-transparency`. Viền phát sáng không dùng ngoài các chỗ kể trên, gradient quay của trợ lý "Hỏi Lumo" — viền nút mở, vòng ảnh đầu khung chat (mục 1, `assistant.css`) — và viền gradient AI của thẻ gói hạng AI ở Bảng giá (đứng yên, quay khi rê chuột / focus; `pricing.css`). Màn kho và tài xế dùng
+  thiếu `backdrop-filter`, và tôn trọng `prefers-reduced-transparency`. Viền phát sáng không dùng ngoài các chỗ kể trên, gradient quay của trợ lý "Hỏi Lumo" — viền nút mở, vòng ảnh đầu khung chat (mục 1, `assistant.css`) — và viền gradient AI kèm quầng mờ của thẻ gói hạng AI ở Bảng giá (xoay chậm khi thẻ ở trong khung nhìn, mục 8; `pricing.css`). Màn kho và tài xế dùng
   điều khiển đặc (mục 1); blur ở đó (tablet trong kho sáng, đeo găng; điện thoại ngoài nắng) chưa có số đo tương phản và FPS trên thiết bị thật,
   phải đo trước khi coi kính ở hai màn đó là đã chốt.
 - Toast nằm dưới thanh tiêu đề (`offset` trên 80 px): không che nút hành động ở góc phải header — rê chuột lên toast làm nó dừng đếm giờ
@@ -1170,7 +1172,9 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
 - Không viết hoa toàn bộ, không giãn chữ trang trí.
 - Không bo góc tròn hoàn toàn cho nút hành động. Dạng viên thuốc chỉ cho badge, chip lọc và thanh tiến độ.
 - Chỉ dùng ba độ đậm chữ: 400, 500, 600. Riêng Archivo (`--font-display`) được 650 và 700 cho tiêu đề và số lớn.
-- Không dùng màu ngoài bảng token. Tám màu điểm giao **chỉ** để định danh điểm giao, không dùng trang trí.
+- Không dùng màu ngoài bảng token. Tám màu điểm giao **chỉ** để định danh điểm giao, không dùng trang trí. Ngoại lệ duy nhất: kiện trong thùng xe
+  minh hoạ của Bảng giá (`PlanTruck`) lấy `--stop-1…4` xoay vòng theo hàng để gợi "hàng hoá" — không mang nghĩa điểm giao nào, hình `aria-hidden`
+  và chữ dưới thùng nói con số (chủ sản phẩm cho phép 05/12/2026).
 - Không kẻ sọc xen kẽ cho bảng. Dùng đường phân cách 1px.
 - Không dữ liệu giả kiểu Lorem hay "Sample Item 1". Dùng dữ liệu tiếng Việt thật khi làm mẫu.
 
@@ -1614,6 +1618,9 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Nhịp sáng khi chọn kiện (viền 3D) | 480ms, một lần | nở rồi về |
 | Pha "đang tính" của bản thử (đọc 450 ms, mỗi phương án 750 ms, so sánh 300 ms) | 3 s | — |
 | Dựng phương án của bản thử (một thẻ: kiện rơi 1 s + 300 ms; ba thẻ so le 350 ms) | ~2,7 s cả lượt | decelerate |
+| Bảng giá: xếp kiện vào ba thùng lần đầu (kiện rơi 380 ms, một thùng ~0,8 s, so le 300 ms) | ~1,5 s cả lượt | decelerate |
+| Bảng giá: kiện thêm khi kéo thanh | 220ms | decelerate |
+| Bảng giá: viền gradient AI của thẻ hạng AI | 9 s một vòng, liên tục khi trong khung nhìn | tốc độ đều |
 
 Ở Planner, **khoảng chờ giữa hai bước** đi theo thời gian thật ước tính ÷ hệ số (mục 7 "Operations"), không theo bảng này. Khi đang phát,
 kiện vào thùng từ cửa sau (mọi tier) kéo dài ~0,9 khoảng chờ đó (kẹp 400–4.000 ms) để cảnh không đứng im giữa hai bước; hình rơi ngắn (500 ms) của màn khác, kiện
@@ -1629,6 +1636,17 @@ nhìn (ba ngưỡng 0, 0,07, 0,15; khối cao hơn khung nhìn dùng `Reveal at=
 hiện ngay trạng thái cuối. Chữ tách để chuyển động (`split-text.ts`) giữ tên truy cập: một bản `sr-only` và một bản `aria-hidden` — test
 vẫn đọc tiêu đề bằng `exact: true`. Đoạn văn dài nhô lên cả khối (`RevealWords mode="ink"`), không tô từng từ; hiệu ứng mới trên chữ chỉ
 dùng opacity / transform. Mỗi chuyển động tự chạy xong trong 1,5 giây; chuyển động theo cuộn không tự chạy.
+
+**Bảng giá** (`pricing.css`): chuyển động chính là lượt xếp kiện — lần đầu khu thẻ vào khung nhìn (cổng `RevealProvider` trên lưới,
+`useTruckPhase` của `PricingPage`), ba thùng lần lượt nhận kiện rơi từ trên vào theo thứ tự xếp; sau đó kéo thanh thì kiện mới hiện trong
+220 ms, kiện cũ không chạy lại (mỗi kiện chốt cách hiện lúc dựng, `PlanTruck`). Không còn `Reveal` rải rác trên thẻ hay khối "Gói nào cũng
+có". Chip hạng Toàn diện AI có ánh lấp lánh quét một lần (1,1 s) khi khu thẻ hiện ra và mỗi lần rê chuột lên thẻ. **Viền gradient AI xoay và
+WCAG 2.2.2** (chủ sản phẩm muốn viền xoay liên tục, 05/12/2026): viền là hoạ tiết trang trí mảnh (3 px), không mang thông tin; nó chỉ xoay
+(9 s một vòng, chậm, đều) khi **thẻ ở trong khung nhìn** (`data-in-view`, ra khỏi khung nhìn là dừng) **và** người xem không chọn giảm chuyển
+động; **rê chuột hay focus vào trong thẻ thì đứng yên** (đang đọc giá, đang bấm nút thì không có gì chạy cạnh chữ); tab ẩn thì trình duyệt tự
+dừng. Đây là lựa chọn có chủ ý: theo đúng chữ của 2.2.2, chuyển động tự chạy quá 5 giây cần một cách dừng bền (nút); ở đây cách dừng là giảm
+chuyển động của hệ điều hành, rê chuột / focus, hoặc cuộn thẻ khỏi khung nhìn — chưa có nút dừng riêng. Có phản hồi về khả năng truy cập thì
+thêm nút "Dừng hiệu ứng" hoặc đổi về quay một vòng.
 
 ## 9. Quy ước code
 
@@ -2724,19 +2742,35 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   (Bảng giá, Gói cước của trang giới thiệu, ô "Gói quan tâm" của form liên hệ, câu của trợ lý) là tên theo hạng ở từ điển (`publicPlanName`,
   `pricing.planNames`: "Gói Cơ bản" / "Gói Chuyên nghiệp" / "Gói Toàn diện AI" · "Basic" / "Pro" / "Ultimate AI"; hạng lạ giữ tên của danh mục) —
   tên của máy chủ là chữ tiếng Việt cố định; nhãn hạng cạnh tên chỉ khi tên chưa nói hạng (`publicTierTag`). Màn trong ứng dụng vẫn dùng tên của
-  danh mục. **`features` của gói không hiện ở đâu trên trang công khai** (máy chủ trả câu tiếng Việt tự do, có lời hứa web không viết). Thẻ gói
-  (`PlanCard`, thẻ nằm hẳn dưới dải trời — không `sky-overlap`): nhãn "Giá trị tạm — chờ chốt" chỉ trên gói mang cờ tạm; con số lớn "≈ N lần tối ưu
-  3D mỗi tháng" (N = credit tháng ÷ credit một lần chạy, làm tròn xuống; gói không giới hạn là "Không giới hạn lần tối ưu"), giá tháng kèm "≈ X ₫
-  mỗi lần tối ưu" (giá ÷ N, làm tròn 10 đ) — hàm thuần `plan-figures.ts`, credit một lần chạy là `BILLING_CONSTANTS.optimizationCost` vì
-  `GET /api/credits/pricing` cần đăng nhập; dòng "M lần chạy lại" chỉ khi nguồn có giá chạy lại (trang công khai chưa có nên không hiện); một
-  câu nguồn `pricing.figuresNote`; hạng thuật toán ba mức Tiêu chuẩn / Nâng cao / AI (Lumo Ultimate); ô "Điểm khác của gói" theo hạng thuật toán
-  (có tên thuật toán — đây là chỗ khách so gói: EP-DBLF + Heuristic-4, thêm SA theo 3 hồ sơ, thêm Lumo Ultimate AI); gói hạng AI có viền gradient
-  AI (`pricing.css`). Dưới lưới là khối "Gói nào cũng có" (`PlanEssentials`, chỉ điều app đang làm; dòng trợ lý AI trong ứng dụng chỉ khi nhóm
-  `assistant` nối máy chủ). Câu "Bản demo hiện tối ưu ở hạng Tiêu chuẩn cho mọi gói." chỉ ở kho mẫu (nhóm `trips` chưa nối). Trên lưới là thanh
-  kéo `PlanAdvisorSlider` như trang giới thiệu: thẻ rẻ nhất đủ dùng có vòng `--primary` kèm nhãn "Rẻ nhất đủ dùng" và nút đầu của thẻ đó
-  ("Đăng ký dùng ngay" khi khách tự đăng ký được, không thì "Liên hệ tư vấn") là **nút chính duy nhất** — có thẻ đó thì "Nhận tư vấn" ở dải trời
-  lùi thành nút kính, chưa có (đang tải, lỗi, không gói nào đủ) thì nó là nút chính. Không nhãn "Phổ biến nhất" (không có số liệu). Trang bọc
-  `RevealProvider`: thẻ hiện lần lượt khi cuộn tới, số lăn một lần (`Odometer`). Mỗi gói có nút "Liên hệ tư vấn" (tên gói chỉ cho trình đọc màn
+  danh mục. **`features` của gói không hiện ở đâu trên trang công khai** (máy chủ trả câu tiếng Việt tự do, có lời hứa web không viết). **Mỗi gói là một thùng xe**
+  (04–05/12/2026). Dải trời đầu trang: tiêu đề, câu mô tả, "Nhận tư vấn", và thanh kéo "Bạn chạy tối ưu bao nhiêu lần mỗi tháng?"
+  (`PricingRunsSlider`: cùng thang 15 mức `RUN_STOPS` với `PlanAdvisorSlider` của trang giới thiệu nhưng **đứng sẵn ở 1.000 lần**,
+  `PRICING_DEFAULT_STOP` — ba thùng của danh mục mẫu đầy 67 % / 20 % / 7 %; trang giới thiệu vẫn 300; kiểu riêng cho nền tối `.pricing-range`,
+  có `-moz-`; số lớn "1.000 lần mỗi tháng", dòng "1.000 × 2 credit = 2.000 credit mỗi tháng", câu gói gợi ý `aria-live`; chỉ hiện khi danh mục
+  đã tải và có gói). Thẻ gói (`PlanCard`, nằm hẳn dưới dải trời — không `sky-overlap`) là `div role="group"` trong lưới `.plan-grid`: từ 768 px
+  **subgrid năm hàng** (tên + nhãn · thùng xe · số + giá · ô hạng thuật toán · nút) nên các hàng thẳng nhau giữa ba thẻ. Thùng xe (`PlanTruck`,
+  SVG đẳng cự dựng bằng `lib/isometric.ts`; hình học thuần `truck-geometry.ts`: cabin, khung gầm, bánh, thùng hở nóc, 54 ô kiện theo thứ tự xếp
+  vách trước → cửa, tầng dưới trước; màu ở class của `pricing.css`) lấp kiện theo **tỷ lệ credit cần (số lần × credit một lần chạy) ÷ credit
+  tháng của gói** (`plan-load.ts`, thuần: `planLoad` — đủ / vượt / không giới hạn, % nguyên, dưới 1 % là "dưới 1%"; `truckFill` — số kiện làm
+  tròn lên, vượt thì thùng đầy và 1–5 kiện tràn ra sau cửa); hình `aria-hidden`, chữ dưới thùng nói cùng con số: "Dùng 67% credit" · "Không đủ —
+  cần 4.000 credit" (tông cảnh báo, kèm icon) · "Không giới hạn credit", bên phải "3.000 credit / tháng". Con số lớn "≈ N lần tối ưu 3D mỗi
+  tháng" (N = credit tháng ÷ credit một lần chạy, làm tròn xuống; gói không giới hạn là "Không giới hạn lần tối ưu"), giá tháng kèm "≈ X ₫ mỗi
+  lần tối ưu" (giá ÷ N, làm tròn 10 đ) — hàm thuần `plan-figures.ts`, credit một lần chạy là `BILLING_CONSTANTS.optimizationCost` vì
+  `GET /api/credits/pricing` cần đăng nhập; dòng "M lần chạy lại" chỉ khi nguồn có giá chạy lại (trang công khai chưa có nên không hiện); một câu
+  nguồn `pricing.figuresNote`. Ô "Hạng thuật toán · Tiêu chuẩn / Nâng cao / AI (Lumo Ultimate)" kèm một câu tối đa hai dòng có tên thuật toán
+  (đây là chỗ khách so gói). **Nhãn hạng ba cấp** cạnh tên (`PlanTierBadge`): Cơ bản là nhãn tint cyan; Chuyên nghiệp là chip gradient
+  `--cyan-700` → `--azure-700` chữ trắng kèm `Zap`; Toàn diện AI là chip gradient `--genai-*` pha tối về `--cyan-950` (chữ trắng ≥ 5,5:1) kèm
+  `Sparkles` và ánh lấp lánh quét qua một lần (mục 8); chữ là hạng (`publicTierTag`), khi tên đã nói hạng (bản tiếng Anh) thì là hạng thuật toán
+  ngắn (`pricing.tierShort`). **Thẻ hạng AI là thẻ tối** (`.plan-card-dark`: nền `--landing-cinema`, chữ `--sky-text*`, quầng màu AI sau
+  thùng) có viền gradient AI 3 px nhiều điểm màu và quầng mờ cùng gradient phía sau (`.plan-card-ai`; lưới `isolation: isolate` để quầng nằm
+  dưới thẻ), xoay chậm khi thẻ ở trong khung nhìn (`useInViewAttr`, mục 8). Nút: thẻ rẻ nhất đủ dùng có viền + vòng `--primary` kèm nhãn theo hạng của
+  gói (như phần Gói cước của trang giới thiệu: "Rẻ nhất đủ dùng" / "Phù hợp nhu cầu" / "Tối đa hiệu năng", câu dưới thanh kéo cùng luật) và nút đầu của thẻ đó ("Đăng ký dùng ngay" khi khách tự đăng ký được, không thì "Liên hệ tư vấn") là **nút chính duy nhất** — có thẻ đó
+  thì "Nhận tư vấn" ở dải trời lùi thành nút kính, chưa có (đang tải, lỗi, không gói nào đủ) thì nó là nút chính; thẻ khác nút phụ có viền
+  (`--e1`), trên thẻ tối là `skySolid`. Khách tự đăng ký được: "Đăng ký dùng ngay" rộng hết thẻ, rồi gói Basic có "Dùng thử" và "Tư vấn" mỗi nút
+  nửa bề ngang, gói khác "Liên hệ tư vấn"; nút tư vấn kèm icon `MessageCircle`. Dưới lưới là khối "Gói nào cũng có" (`PlanEssentials`: card nền
+  đặc, icon + chữ ba cột, chỉ điều app đang làm; dòng trợ lý AI trong ứng dụng chỉ khi nhóm `assistant` nối máy chủ), rồi ghi chú. Câu "Bản demo
+  hiện tối ưu ở hạng Tiêu chuẩn cho mọi gói." chỉ ở kho mẫu (nhóm `trips` chưa nối). Không nhãn "Phổ biến nhất" (không có số liệu), không nâng thẻ
+  khi rê chuột. Trang bọc `RevealProvider`: chuyển động chính là lượt xếp kiện vào ba thùng (mục 8), số lớn lăn một lần (`Odometer`). Mỗi gói có nút "Liên hệ tư vấn" (tên gói chỉ cho trình đọc màn
   hình, nên tên truy cập "Liên hệ tư vấn Gói Chuyên nghiệp" bắt đầu bằng đúng chữ hiện ra) mở `/gioi-thieu?goi=<mã gói>&loai=bao-gia#lien-he` — form đọc `goi`,
   `loai` (slug ở `lib/contact-slugs.ts`, dùng chung với bộ lọc của màn) để chọn sẵn; gói lạ hoặc đã ngừng bán thì không chọn, loại lạ là "Hỏi
   thông tin". **Ô đồng ý với chính sách bảo mật** (Checkbox Radix, bắt buộc — zod `consentRequired`; nhãn có liên kết tới `/chinh-sach-bao-mat?lang=…`

@@ -45,7 +45,7 @@ export function PlanTruck({ load, enter, delay, overlay }: { load: PlanLoad; ent
 
   return (
     <div aria-hidden="true" className="plan-truck relative">
-      <svg viewBox={DRAWING.viewBox} className="relative mx-auto block h-auto max-h-[230px] w-full max-w-[360px]" style={style} data-over={load.kind === 'over' || undefined}>
+      <svg viewBox={DRAWING.viewBox} className="relative mx-auto block h-auto max-h-[260px] w-full max-w-[400px]" style={style} data-over={load.kind === 'over' || undefined}>
         {DRAWING.back.map((part) => <polygon key={part.key} className={part.className} points={part.points} />)}
         {shown.map(({ box, order }) => <Box key={box.key} box={box} order={order} enter={enter} />)}
         {DRAWING.front.map((part) => <polygon key={part.key} className={part.className} points={part.points} />)}

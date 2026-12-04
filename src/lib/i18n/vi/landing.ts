@@ -87,10 +87,19 @@ export const landing = {
         one: '{count} lần × {cost} credit = {credits} credit mỗi tháng.',
         other: '{count} lần × {cost} credit = {credits} credit mỗi tháng.',
       },
-      pick: 'Rẻ nhất mà đủ dùng: {name}.',
+      /** Câu gợi ý — đổi giọng theo hạng của gói được gợi ý (`adviceVoice`); gói vẫn là gói rẻ nhất đủ credit. */
+      pick: {
+        BASIC: 'Rẻ nhất mà đủ dùng: {name}.',
+        PRO: 'Phù hợp nhu cầu của bạn: {name}.',
+        ULTIMATE: 'Tối đa hiệu năng: {name}.',
+      },
       none: 'Chưa có gói đang bán nào đủ {credits} credit mỗi tháng — để lại thông tin ở form liên hệ để được tư vấn.',
-      /** Nhãn trên thẻ gói rẻ nhất đủ dùng. */
-      fits: 'Rẻ nhất đủ dùng',
+      /** Nhãn trên thẻ gói được gợi ý, theo hạng của gói đó. */
+      fits: {
+        BASIC: 'Rẻ nhất đủ dùng',
+        PRO: 'Phù hợp nhu cầu',
+        ULTIMATE: 'Tối đa hiệu năng',
+      },
       caveat: 'Ước tính theo số lần chạy bạn chọn.',
     },
   },

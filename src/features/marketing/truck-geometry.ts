@@ -64,11 +64,11 @@ function slotBounds(index: number): IsoBounds {
 
 /** Chỗ của kiện tràn trên mặt đất sau cửa thùng (x > L), xếp như hàng vừa đổ ra. */
 const SPILL_AT: readonly (readonly [number, number, number])[] = [
-  [L + 0.35, 1.45, GROUND],
-  [L + 0.45, 0.45, GROUND],
-  [L + 1.55, 1.05, GROUND],
-  [L + 0.4, 1.0, GROUND + SLOT.height],
-  [L + 1.6, 0.0, GROUND],
+  [L + 0.2, 1.5, GROUND],
+  [L + 0.25, 0.55, GROUND],
+  [L + 1.2, 1.15, GROUND],
+  [L + 0.25, 1.05, GROUND + SLOT.height],
+  [L + 1.25, 0.15, GROUND],
 ]
 
 /** Khung nhìn bao đúng mọi điểm đã vẽ (kể cả chỗ kiện tràn, để thẻ không nhảy khi kiện tràn hiện ra), cộng lề `PAD`. */

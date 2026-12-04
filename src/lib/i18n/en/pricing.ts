@@ -6,7 +6,7 @@ export const pricing = {
   lede: 'The plans differ in optimizations per month and algorithm tier. Every plan includes 3D load optimization, route optimization and the 3D Planner.',
   cta: 'Talk to us',
   hero: {
-    question: 'How many trips do you optimize a month?',
+    question: 'How many optimization runs do you do a month?',
     math: {
       one: '{count} × {cost} credits = {credits} credits a month',
       other: '{count} × {cost} credits = {credits} credits a month',
@@ -39,6 +39,7 @@ export const pricing = {
   credits: 'Credits per month',
   algorithm: 'Algorithm tier',
   tiers: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'AI (Lumo Ultimate)' },
+  tierShort: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'AI' },
   edgeLabel: 'Algorithm tier',
   edge: {
     EP_DBLF: 'EP-DBLF: fast packing into the deepest, lowest free spot.',

@@ -1,7 +1,8 @@
 /**
  * Bảng giá công khai `/bang-gia` (`features/marketing`): thẻ của các gói đang bán. Tên gói theo hạng (`planNames`) — không dùng tên của
  * danh mục máy chủ (chữ tiếng Việt cố định); tên cũng dùng ở phần Gói cước của trang giới thiệu, form liên hệ và trợ lý. Mỗi thẻ nói gói
- * được gì bằng số tính từ giá và credit của gói (`figures`), điểm khác của gói (`edge`, có tên thuật toán — đây là chỗ khách so gói),
+ * được gì bằng số tính từ giá và credit của gói (`figures`), thùng xe lấp theo số lần chạy trên thanh kéo (`hero`, `load`), ô hạng thuật toán
+ * (`edgeLabel`, `edge`: câu ngắn có tên thuật toán — đây là chỗ khách so gói),
  * rồi khối chung "Gói nào cũng có" (`essentials`). Kho mẫu không có nút đăng ký hay mua gói: tài khoản công ty do đội LoadMaster mở sau
  * khi khách gửi yêu cầu liên hệ (`signUpNote`). Khi nối backend khách tự đăng ký — nút của thẻ gói dùng chữ của `landing.header`, ghi chú
  * là `signUpNoteSelf`.
@@ -12,7 +13,7 @@ export const pricing = {
   cta: 'Nhận tư vấn',
   /** Thanh kéo trên dải trời: số lần chạy mỗi tháng → thùng xe của từng gói lấp theo credit cần. */
   hero: {
-    question: 'Bạn tối ưu bao nhiêu chuyến mỗi tháng?',
+    question: 'Bạn chạy tối ưu bao nhiêu lần mỗi tháng?',
     math: {
       one: '{count} × {cost} credit = {credits} credit mỗi tháng',
       other: '{count} × {cost} credit = {credits} credit mỗi tháng',
@@ -51,6 +52,8 @@ export const pricing = {
   algorithm: 'Hạng thuật toán',
   /** Hạng thuật toán của gói, ba mức. */
   tiers: { EP_DBLF: 'Tiêu chuẩn', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'AI (Lumo Ultimate)' },
+  /** Nhãn hạng trên chip cạnh tên gói khi tên đã nói hạng (bản tiếng Anh). */
+  tierShort: { EP_DBLF: 'Tiêu chuẩn', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'AI' },
   /** Điểm khác của gói theo hạng thuật toán — ô tô nổi trên thẻ. */
   edgeLabel: 'Hạng thuật toán',
   edge: {
