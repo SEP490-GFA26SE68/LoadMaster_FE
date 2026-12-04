@@ -5,6 +5,21 @@ export const pricing = {
   title: 'Pricing',
   lede: 'The plans differ in optimizations per month and algorithm tier. Every plan includes 3D load optimization, route optimization and the 3D Planner.',
   cta: 'Talk to us',
+  hero: {
+    question: 'How many trips do you optimize a month?',
+    math: {
+      one: '{count} × {cost} credits = {credits} credits a month',
+      other: '{count} × {cost} credits = {credits} credits a month',
+    },
+  },
+  load: {
+    used: 'Uses {percent}% of credits',
+    tiny: 'Uses under 1% of credits',
+    over: 'Not enough — needs {credits} credits',
+    unlimited: 'Unlimited credits',
+    capacity: '{credits} credits / month',
+    overlay: 'Unlimited',
+  },
   creditNote: {
     one: 'One 3D load optimization run uses {count} credit and gives three plans to compare. Route optimization uses no credits.',
     other: 'One 3D load optimization run uses {count} credits and gives three plans to compare. Route optimization uses no credits.',
@@ -24,11 +39,11 @@ export const pricing = {
   credits: 'Credits per month',
   algorithm: 'Algorithm tier',
   tiers: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'AI (Lumo Ultimate)' },
-  edgeLabel: 'What sets this plan apart',
+  edgeLabel: 'Algorithm tier',
   edge: {
-    EP_DBLF: 'EP-DBLF + Heuristic-4: fast packing that puts each package in the deepest, lowest free spot, with plans A · B · C every run.',
-    EP_DBLF_GA: 'Adds SA to search for better layouts under 3 profiles A · B · C: fullest volume, balanced axle loads, least reshuffling.',
-    EP_DBLF_GA_AI: 'Adds Lumo Ultimate AI: searches a bank of layouts learned from data, with SA still there as a fallback.',
+    EP_DBLF: 'EP-DBLF: fast packing into the deepest, lowest free spot.',
+    EP_DBLF_GA: 'Adds SA to search for a better layout for each plan A · B · C.',
+    EP_DBLF_GA_AI: 'Adds Lumo Ultimate AI learned from data, with SA as a fallback.',
   },
   tierNote: 'The demo currently optimizes at the Standard tier for every plan.',
   essentials: {
@@ -43,6 +58,8 @@ export const pricing = {
     },
   },
   contactPlan: 'Talk to us',
+  consult: 'Talk to us',
+  trial: 'Free trial',
   contactPlanName: 'about the {name} plan',
   manage: 'Manage your company plan',
   signUpNote: 'Want to use a plan? Send a contact request and the LoadMaster team opens a company account after talking with you.',

@@ -10,6 +10,23 @@ export const pricing = {
   title: 'Bảng giá',
   lede: 'Các gói khác nhau ở số lần tối ưu mỗi tháng và hạng thuật toán. Gói nào cũng có tối ưu xếp hàng 3D, tối ưu tuyến và Planner 3D.',
   cta: 'Nhận tư vấn',
+  /** Thanh kéo trên dải trời: số lần chạy mỗi tháng → thùng xe của từng gói lấp theo credit cần. */
+  hero: {
+    question: 'Bạn tối ưu bao nhiêu chuyến mỗi tháng?',
+    math: {
+      one: '{count} × {cost} credit = {credits} credit mỗi tháng',
+      other: '{count} × {cost} credit = {credits} credit mỗi tháng',
+    },
+  },
+  /** Chữ dưới thùng xe của thẻ gói — cùng con số với hình. */
+  load: {
+    used: 'Dùng {percent}% credit',
+    tiny: 'Dùng dưới 1% credit',
+    over: 'Không đủ — cần {credits} credit',
+    unlimited: 'Không giới hạn credit',
+    capacity: '{credits} credit / tháng',
+    overlay: 'Không giới hạn',
+  },
   creditNote: {
     one: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
     other: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
@@ -35,11 +52,11 @@ export const pricing = {
   /** Hạng thuật toán của gói, ba mức. */
   tiers: { EP_DBLF: 'Tiêu chuẩn', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'AI (Lumo Ultimate)' },
   /** Điểm khác của gói theo hạng thuật toán — ô tô nổi trên thẻ. */
-  edgeLabel: 'Điểm khác của gói',
+  edgeLabel: 'Hạng thuật toán',
   edge: {
-    EP_DBLF: 'EP-DBLF + Heuristic-4: xếp nhanh, đặt từng kiện vào chỗ trống sâu và thấp nhất, cho ba phương án A · B · C mỗi lần chạy.',
-    EP_DBLF_GA: 'Thêm SA tìm cách xếp tốt hơn theo 3 hồ sơ A · B · C: đầy thể tích, cân tải trục, ít dỡ-xếp lại.',
-    EP_DBLF_GA_AI: 'Thêm Lumo Ultimate AI: tìm cách xếp từ kho lời giải học từ dữ liệu; khi cần vẫn có SA làm dự phòng.',
+    EP_DBLF: 'EP-DBLF: xếp nhanh từng kiện vào chỗ trống sâu và thấp nhất.',
+    EP_DBLF_GA: 'Thêm SA tìm cách xếp tốt hơn cho từng phương án A · B · C.',
+    EP_DBLF_GA_AI: 'Thêm Lumo Ultimate AI học từ dữ liệu, SA làm dự phòng.',
   },
   /** Chỉ ở kho mẫu: bộ tối ưu mô phỏng chạy một hạng cho mọi gói. */
   tierNote: 'Bản demo hiện tối ưu ở hạng Tiêu chuẩn cho mọi gói.',
@@ -57,6 +74,9 @@ export const pricing = {
   },
   /** Nút của thẻ gói: chữ hiện ra, rồi tên gói chỉ cho trình đọc màn hình — tên truy cập "Liên hệ tư vấn Gói Chuyên nghiệp". */
   contactPlan: 'Liên hệ tư vấn',
+  /** Bản ngắn khi hai nút chung một hàng (gói Cơ bản khi khách tự đăng ký được). */
+  consult: 'Tư vấn',
+  trial: 'Dùng thử',
   contactPlanName: '{name}',
   manage: 'Quản lý gói của công ty',
   signUpNote: 'Muốn dùng một gói? Gửi yêu cầu liên hệ, đội LoadMaster mở tài khoản công ty sau khi trao đổi với bạn.',
