@@ -164,6 +164,10 @@ export const serverPlans = {
     subject: 'Điểm phương án {label}',
     noBest: 'Mỗi phương án được chấm theo hồ sơ ưu tiên của chính nó (A theo hồ sơ A…), nên điểm của các phương án không so trực tiếp được và không có "Tốt nhất".',
     assumedWeights: 'Trọng số là số tạm, chưa chốt.',
+    alternative: {
+      tag: 'Cách xếp kế tiếp',
+      text: 'Theo hồ sơ {name}, cách xếp của phương án {label} đạt {best} điểm, cao hơn thẻ này. Thẻ này là cách xếp khác tốt nhất kế tiếp.',
+    },
     formula: {
       label: 'Công thức',
       text: 'J = 100 × (w_vol × U_vol + w_n × U_n − Σ wₖ × Sₖ), mỗi Sₖ chặn trong khoảng 0–1.',

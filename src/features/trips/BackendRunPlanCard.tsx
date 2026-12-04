@@ -19,7 +19,8 @@ import { AxleUsageBars, PlanProfile, planProfile, ScoreBars } from './ServerPlan
 /**
  * Thẻ một phương án ở So sánh theo lần chạy bản máy chủ. Sáu hàng cố định (đầu thẻ · hồ sơ · ảnh · chỉ số · điểm · nút Planner) đặt trên
  * lưới con của hàng thẻ từ `lg`, nên hàng của ba thẻ thẳng nhau dù thẻ ngắn dài; hàng không có gì để trống, không vẽ khung rỗng.
- * Phương án trùng cách xếp (`sameAs`) bỏ ảnh và chỉ số, chỉ giữ một câu trỏ tới phương án gốc.
+ * Phương án trùng cách xếp (`sameAs`) bỏ ảnh và chỉ số, chỉ giữ một câu trỏ tới phương án gốc. Phương án thay thế (máy chủ lấy cách xếp
+ * tốt nhất kế tiếp để ba thẻ khác nhau) mang nhãn "Cách xếp kế tiếp"; câu nói phương án nào hơn nó nằm ở `BackendPlanScore`.
  */
 export function BackendRunPlanCard({ plan, plans, sameAs, vehicle, tripParam }: {
   plan: LoadPlan
@@ -39,6 +40,7 @@ export function BackendRunPlanCard({ plan, plans, sameAs, vehicle, tripParam }: 
           {plan.label ? t('serverPlans.plans.candidate', { label: plan.label }) : t('serverPlans.plans.unlabeled', { id: plan.id })}
           {plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('serverPlans.plans.approved')}</Badge> : null}
           {plan.duplicateOf ? <Badge shape="tag">{t('landingTry.results.sameAs', { label: plan.duplicateOf })}</Badge> : null}
+          {plan.score?.alternativeTo ? <Badge shape="tag">{t('serverPlans.score.alternative.tag')}</Badge> : null}
         </h2>
         {plan.objective ? <p className="text-small text-ink-2">{t(`runs.objectives.${plan.objective}`)}</p> : null}
       </header>

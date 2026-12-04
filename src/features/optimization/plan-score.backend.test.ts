@@ -107,3 +107,21 @@ test('máy chủ chưa chấm (cờ tắt, máy chủ cũ): phương án và ch�
   expect(plan).not.toHaveProperty('duplicateOf')
   expect(plan?.placements[0]).not.toHaveProperty('why')
 })
+
+test('phương án thay thế: nhãn đang giữ cách xếp tốt nhất của hồ sơ và điểm của cách đó', async () => {
+  stubBackend({
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([
+      PLAN(1, 'A', { candidateProfile: 'A', planScore: { profile: 'A', j: '73.86', bestLabel: null, bestJ: null } }),
+      PLAN(2, 'B', { candidateProfile: 'B', planScore: { profile: 'B', j: '44.91', bestLabel: 'A', bestJ: '47.63' } }),
+      // Nhãn lạ, tự trỏ về mình, hoặc thiếu điểm của cách tốt nhất: không đủ để nói gì.
+      PLAN(3, 'C', { candidateProfile: 'C', planScore: { profile: 'C', j: '39.39', bestLabel: 'Z', bestJ: '47.46' } }),
+      PLAN(4, 'B', { candidateProfile: 'B', planScore: { profile: 'B', j: '10', bestLabel: 'B', bestJ: '12' } }),
+      PLAN(5, 'C', { candidateProfile: 'C', planScore: { profile: 'C', j: '10', bestLabel: 'A', bestJ: null } }),
+    ]) },
+  })
+  const plans = await fetchJobPlans('job-1')
+  expect(plans[0]!.score).not.toHaveProperty('alternativeTo')
+  expect(plans[1]!.score!.alternativeTo).toEqual({ label: 'A', j: 47.63 })
+  expect(plans[1]!.score!.j).toBe(44.91)
+  for (const plan of plans.slice(2)) expect(plan.score).not.toHaveProperty('alternativeTo')
+})
