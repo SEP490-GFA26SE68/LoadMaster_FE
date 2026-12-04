@@ -354,3 +354,17 @@ export const SOURCE_MODULES = {
   /** `unloadSequence`, `createLifoIndex`: thứ tự dỡ và kiểm LIFO đúng như mô phỏng dỡ. */
   operations: '/src/features/viewer3d/operations/unloading.ts',
 } as const
+
+/**
+ * Mở Planner (phương án của chuyến) là tự phát lượt xếp từ bước 1 khi người xem không chọn giảm chuyển động. Test cần trọn phương án
+ * và cảnh nghỉ thì gọi hàm này ngay sau khi mở: bấm Tạm dừng rồi đưa thanh bước về bước cuối bằng phím End — như người dùng. Fixture
+ * benchmark (`?debug&packages=N`) không tự phát nên không cần.
+ */
+export async function showWholePlan(page: Page) {
+  await page.getByRole('button', { name: /^(Tạm dừng|Pause)$/ }).click()
+  await page.getByRole('button', { name: /^(Phát|Play)$/ }).waitFor()
+  const slider = page.getByRole('slider', { name: /^(Bước xếp|Loading step)$/ })
+  await slider.focus()
+  await page.keyboard.press('End')
+  await page.waitForFunction((input) => input instanceof HTMLInputElement && input.value === input.max, await slider.elementHandle())
+}

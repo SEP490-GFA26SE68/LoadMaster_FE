@@ -50,3 +50,16 @@ export function createPlannerTiming(placements: readonly ScenePlacement[], inner
 export function playbackDelayMs(seconds: number | undefined, timeScale: number): number {
   return ((seconds ?? MANUAL_HANDLING.handlingSeconds) * 1000) / timeScale
 }
+
+/** Phần khoảng chờ mà kiện còn đang bay vào khi phát; phần còn lại là lúc kiện đã nằm yên trước bước kế. */
+export const PLAYBACK_ENTRY_RATIO = 0.9
+export const PLAYBACK_ENTRY_MIN_MS = 400
+export const PLAYBACK_ENTRY_MAX_MS = 4000
+
+/**
+ * Thời lượng kiện bay vào thùng khi đang phát (ms, số nguyên): ~0,9 khoảng chờ tới bước kế (`playbackDelayMs`), kẹp trong
+ * [400, 4000] ms — kiện còn chuyển động gần suốt khoảng chờ thay vì bay xong 600 ms rồi đứng im chờ bước sau.
+ */
+export function playbackEntryMs(delayMs: number): number {
+  return Math.round(Math.min(PLAYBACK_ENTRY_MAX_MS, Math.max(PLAYBACK_ENTRY_MIN_MS, delayMs * PLAYBACK_ENTRY_RATIO)))
+}

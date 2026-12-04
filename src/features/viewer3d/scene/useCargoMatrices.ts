@@ -29,7 +29,7 @@ type FallingItem = { id: string; height: number }
 
 /** Keep high frequency spring writes outside React. Only changed GPU slots upload. */
 export function useCargoMatrices({
-  meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, markZones = false, entry = null,
+  meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, markZones = false, entry = null, entryMs,
 }: {
   meshes: CargoMeshes
   layout: InstanceLayout
@@ -45,6 +45,11 @@ export function useCargoMatrices({
   markZones?: boolean
   /** Lòng thùng: có thì bước phát lại ở chất lượng `full` đưa kiện vào từ cửa sau (`cargo-entry.ts`); vắng thì rơi ngắn tại chỗ. */
   entry?: CargoInterior | null
+  /**
+   * Thời lượng đường vào (ms) của bước mới khi Planner đang phát (`playbackEntryMs`); vắng là 600 ms. Đọc qua ref lúc bước đổi: số này
+   * đổi cùng bước nên không phải lý do để vẽ lại ma trận hay dừng hoạt ảnh đang chạy.
+   */
+  entryMs?: number
 }) {
   const invalidate = useThree((state) => state.invalidate)
   const cache = useRef<CachedSlot[]>([])
@@ -52,6 +57,8 @@ export function useCargoMatrices({
   const previousStep = useRef(step)
   const animation = useRef<StepMotion | null>(null)
   const previousEntry = useRef(entry)
+  const entryMsRef = useRef(entryMs)
+  useLayoutEffect(() => { entryMsRef.current = entryMs }, [entryMs])
   /** Kiện rơi theo trọng lực khi chỉnh tay và mốc buông (`performance.now()`), đặt lại mỗi lần vẽ */
   const falling = useRef<{ items: Map<string, FallingItem>; startedAt: number }>({ items: new Map(), startedAt: 0 })
   /** Drop spring: dùng cho 1 item mới (playback step forward) */
@@ -152,7 +159,7 @@ export function useCargoMatrices({
         writeCargoMatrix(beyond ? dim : opaque, index, placement, true, dy, 0, dx)
         if (hull && !beyond && outlines) writeCargoMatrix(hull, index, placement, true, dy, hullPadding(placement, markZones), dx)
         invalidate()
-        void api.start({ from: { t: 0 }, to: { t: 1 }, config: stepMotionConfig(motion) })
+        void api.start({ from: { t: 0 }, to: { t: 1 }, config: stepMotionConfig(motion, entryMsRef.current) })
       }
     }
 

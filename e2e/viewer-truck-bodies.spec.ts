@@ -9,7 +9,8 @@ import { R3F_DEPS, waitCameraSettled, waitDemandIdle, waitIdle, type R3FModule }
  */
 const BODIES = ['TRUCK_BOX', 'TRUCK_CANVAS', 'TRUCK_FLATBED', 'TRUCK_REEFER'] as const
 const TIERS = ['high', 'balanced', 'low'] as const
-const BUDGET: Record<(typeof TIERS)[number], number> = { high: 21, balanced: 20, low: 15 }
+// Tier low 16 = 15 của đợt 6 + biển số: Planner giữ xe bản đủ ở mọi tier (`vehicleDetail="full"`), biển số chỉ có ở bản đủ
+const BUDGET: Record<(typeof TIERS)[number], number> = { high: 21, balanced: 20, low: 16 }
 
 test.use({ collectConsoleErrors: true })
 
