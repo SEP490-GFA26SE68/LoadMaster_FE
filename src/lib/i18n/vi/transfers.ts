@@ -1,8 +1,13 @@
-// Vehicle warehouse transfer workflow.
+/**
+ * Điều chuyển xe giữa các kho: màn của điều phối viên `/doi-xe/dieu-chuyen` (tạo yêu cầu, huỷ yêu cầu chờ) và thẻ "Điều chuyển xe" của
+ * màn Xe trong kho `/kho/xe` (nhân viên kho xác nhận xe rời / đến kho).
+ */
 export const transfers = {
   "presentOnly": "Chỉ xe đang ở kho đã chọn",
   "title": "Điều chuyển xe",
-  "fleet": "Đội xe",
+  "listTitle": "Yêu cầu điều chuyển của công ty",
+  "formTitle": "Tạo yêu cầu điều chuyển",
+  "toFleet": "Về đội xe",
   "source": "Kho nguồn hiện tại",
   "destination": "Kho đích",
   "vehicle": "Xe tại kho nguồn",
@@ -19,25 +24,37 @@ export const transfers = {
   "COMPLETED": "Đã đến kho",
   "CANCELLED": "Đã hủy",
   "refresh": "Tải lại điều chuyển",
+  "reloadChoices": "Tải lại kho và xe",
   "loading": "Đang tải điều chuyển…",
   "empty": "Không có yêu cầu điều chuyển.",
   "outgoing": "Xe chờ xuất kho",
   "incoming": "Xe dự kiến đến kho",
   "history": "Lịch sử điều chuyển",
-  "requested": "Người yêu cầu / thời gian",
-  "departed": "Người xác nhận rời / thời gian",
-  "arrived": "Người xác nhận đến / thời gian",
-  "cancelled": "Người hủy / thời gian",
+  /** Kho nguồn → kho đích của một yêu cầu. */
+  "route": "{source} → {destination}",
+  "reasonLine": "Lý do: {reason}",
+  /** Mốc giờ của yêu cầu; máy chủ chỉ trả mã người làm nên dòng không nêu người. */
+  "requestedAt": "Yêu cầu {time}",
+  "departedAt": "Rời kho {time}",
+  "arrivedAt": "Đến kho {time}",
+  "cancelledAt": "Hủy {time}",
   "physical": "Chỉ xác nhận khi bạn đã trực tiếp nhìn thấy xe thực tế rời/đến đúng kho.",
   "cancelHint": "Chỉ hủy yêu cầu chưa xuất kho.",
   "confirm": "Xác nhận",
   "back": "Quay lại",
+  "pagination": "Phân trang điều chuyển",
   "previous": "Điều chuyển: trang trước",
   "next": "Điều chuyển: trang sau",
+  "vehiclePrevious": "Trang xe trước",
+  "vehicleNext": "Trang xe sau",
   "retry": "Thử lại cùng thao tác",
   "recorded": "Máy chủ đã xử lý thao tác. Danh sách hiển thị trạng thái hiện tại.",
   "uncertain": "Chưa xác định kết quả. Tải lại danh sách hoặc thử lại cùng thao tác; không tạo yêu cầu thay thế.",
   "policy": "Yêu cầu chưa làm xe rời kho. Xe được giữ cho điều chuyển; chỉ khả dụng tại kho đích sau khi nhân viên kho xác nhận đến và xe đủ điều kiện. Chuyến nháp đã tồn tại được giữ nhưng chưa thể bắt đầu khi điều chuyển còn hiệu lực.",
+  "backendOnlyTitle": "Cần kết nối máy chủ",
   "backendOnly": "Điều chuyển chỉ sử dụng dữ liệu máy chủ.",
-  "noCandidates": "Không có xe đủ điều kiện tại kho này."
+  "noCandidates": "Không có xe đủ điều kiện tại kho này.",
+  /** Thẻ Điều chuyển xe của màn Xe trong kho khi chưa chọn kho. */
+  "selectWarehouseTitle": "Chọn kho để xem điều chuyển",
+  "selectWarehouse": "Xe chờ xuất kho, xe dự kiến đến và lịch sử điều chuyển của kho đã chọn hiện ở đây."
 } as const

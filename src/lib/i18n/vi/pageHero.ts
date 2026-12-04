@@ -4,6 +4,8 @@
  */
 export const pageHero = {
   breadcrumb: 'Vị trí trang',
+  /** Tên (và chú thích) của nút quay lại cạnh tiêu đề; `place` là chữ của nơi tới: mục đường dẫn, màn chính của vai trò. */
+  backTo: 'Quay lại {place}',
   trips: 'Chuyến trong kỳ, trạng thái phương án và việc cần xử lý trước khi bàn giao kho.',
   tripForm: 'Nhập thông tin chuyến, chọn xe và sắp thứ tự điểm giao.',
   fleet: 'Trạng thái đội xe và xe đang phục vụ chuyến nào.',
@@ -19,6 +21,8 @@ export const pageHero = {
   requirements: 'Việc cần giao: kiện từ kho kiện tới một điểm đến trước hạn, chờ điều phối viên đưa vào chuyến.',
   monitoring: 'Xe đang vận chuyển trên bản đồ, giờ đến dự kiến so với hạn giao và sự cố trên đường.',
   vehicleTypes: 'Kích thước lòng thùng và tải trọng theo loại xe.',
+  vehicleTransfers: 'Chuyển xe giữa các kho: tạo yêu cầu, theo dõi xe rời kho nguồn và đến kho đích.',
+  warehouseVehicles: 'Xác nhận xe của công ty đang có mặt tại kho được phân công và theo dõi xe điều chuyển đi, đến.',
   tripReport: 'Kiện đã giao, sự cố và thời gian xếp, giao của chuyến.',
   subscriptionPlans: 'Danh mục gói cước bán cho công ty: giá, credit mỗi tháng và hạng thuật toán của từng gói.',
   billing: 'Gói cước của công ty, số dư credit, lịch sử và thanh toán.',

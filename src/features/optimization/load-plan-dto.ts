@@ -366,7 +366,7 @@ export function loadPlanOf(dto: LoadPlanDto): LoadPlan {
   const objective = PLAN_OBJECTIVES.find((item) => item === dto.objective) ?? null
   const label = LABELS.find((item) => item === dto.candidateLabel) ?? null
   const duplicateOf = LABELS.find((item) => item === dto.duplicateOf && item !== label)
-  const score = planScoreOf(dto.planScore, dto.candidateProfile)
+  const score = planScoreOf(dto.planScore, dto.candidateProfile, label)
   const [x, y, z] = [numberOf(dto.cogX), numberOf(dto.cogY), numberOf(dto.cogZ)]
   return {
     id: String(dto.id),

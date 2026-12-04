@@ -70,6 +70,18 @@ test('name and phone are editable, email, role and depot read only; saving updat
   expect(identity.getByRole('heading', { level: 2, name: 'Nguyễn Thanh Tùng Anh' })).toBeInTheDocument()
 })
 
+/** Hồ sơ mở từ menu tài khoản: nút quay lại cạnh tiêu đề về màn chính của vai trò, tên nói màn đó. */
+test.each([
+  ['dispatcher', 'Quay lại Chuyến hàng', '/chuyen'],
+  ['warehouse', 'Quay lại Kho', '/kho'],
+  ['systemAdmin', 'Quay lại Công ty', '/nen-tang/cong-ty'],
+] as const)('%s: the back link goes to the home screen of the role', (role, name, href) => {
+  renderProfile(role)
+  const back = screen.getByRole('link', { name })
+  expect(back).toHaveAttribute('href', href)
+  expect(back.closest('header')).toBe(screen.getByRole('heading', { level: 1, name: 'Hồ sơ cá nhân' }).closest('header'))
+})
+
 /** FE-0-03: hồ sơ là màn chính tạm của quản lý nền tảng và hỗ trợ khách hàng; người dùng nền tảng không thuộc kho nào. */
 test('a platform account has no depot: the identity column shows the role and the email only', () => {
   renderProfile('systemManager')

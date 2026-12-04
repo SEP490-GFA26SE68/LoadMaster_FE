@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { isApiError } from './api-client'
-import { backendTimeMs, isoFromBackend } from './backend-time'
+import { backendTimeMs, isoFromBackend, isoFromBackendOrNull } from './backend-time'
 
 test('an Instant keeps its moment; digits after the milliseconds are cut, not rounded', () => {
   expect(isoFromBackend('2026-10-16T21:29:43.054948900Z')).toBe('2026-10-16T21:29:43.054Z')
@@ -37,4 +37,13 @@ test('backendTimeMs reads every server form (space separator, no seconds) and is
   expect(backendTimeMs('2026-11-04T09:30')).toBe(Date.parse('2026-11-04T02:30:00.000Z'))
   expect(backendTimeMs('2026-11-04T09:30:00.123456789Z')).toBe(Date.parse('2026-11-04T09:30:00.123Z'))
   expect(backendTimeMs('17/10/2026')).toBeNaN()
+})
+
+test('isoFromBackendOrNull reads like isoFromBackend and is null for an empty or unreadable value instead of throwing', () => {
+  expect(isoFromBackendOrNull('2026-11-04 09:30:15')).toBe('2026-11-04T02:30:15.000Z')
+  expect(isoFromBackendOrNull('2030-01-01T00:00:00Z')).toBe('2030-01-01T00:00:00.000Z')
+  expect(isoFromBackendOrNull(null)).toBeNull()
+  expect(isoFromBackendOrNull(undefined)).toBeNull()
+  expect(isoFromBackendOrNull('')).toBeNull()
+  expect(isoFromBackendOrNull('17/10/2026')).toBeNull()
 })

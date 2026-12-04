@@ -43,3 +43,13 @@ export function backendTimeMs(value: string): number {
     return Number.NaN
   }
 }
+
+/** Mốc giờ backend → ISO của app, `null` khi trống hoặc không đọc được — cho màn hiện mốc giờ lúc vẽ: bỏ mốc đó, không ném lỗi, không in chuỗi thô. */
+export function isoFromBackendOrNull(value: string | null | undefined): string | null {
+  if (!value) return null
+  try {
+    return isoFromBackend(value)
+  } catch {
+    return null
+  }
+}

@@ -31,7 +31,8 @@ const TOUCH_FIELD = '[&_label]:text-body-lg [&_span]:text-body-lg'
  *
  * Nhân viên kho **quét** thấy kiện đang mang cờ "Không tìm thấy" thì cờ được gỡ ngay và điều phối viên được báo qua chuông; gõ mã thì
  * thẻ kiện có nút xác nhận — gõ mã chưa chắc là đang cầm kiện. Nhân viên kho dùng máy tính bảng: nút 56 px, chữ từ 16 px, và nút về
- * màn kho trên dải trời. "Quét mã QR" là hành động chính của màn.
+ * màn kho trên dải trời; điều phối viên mở màn từ Kho kiện nên có nút quay lại Kho kiện cạnh tiêu đề. "Quét mã QR" là hành động
+ * chính của màn.
  *
  * Nối backend: điều phối viên và nhân viên kho đọc theo packages.lookup; số thường là business code, ID dùng id:123.
  * Backend không có cờ kiện nên không có bước gỡ cờ "Không tìm thấy".
@@ -80,6 +81,7 @@ export function PackageLookupPage() {
       <PageHero
         title={t('lookup.title')}
         description={t('pageHero.lookup')}
+        back={!touch && can('packages.view') ? { to: '/kien-hang', label: t('pageHero.backTo', { place: t('nav.packages') }) } : undefined}
         actions={touch ? (
           <Button variant="glass" size="touch" asChild>
             <Link to="/kho"><ArrowLeft strokeWidth={1.5} />{t('lookup.backToWarehouse')}</Link>

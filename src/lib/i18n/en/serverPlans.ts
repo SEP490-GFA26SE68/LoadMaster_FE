@@ -158,6 +158,10 @@ export const serverPlans = {
     subject: 'Plan score {label}',
     noBest: 'Each plan is scored by its own priority profile (A by profile A…), so the scores of the plans are not directly comparable and none is marked "Best".',
     assumedWeights: 'The weights are provisional, not final.',
+    alternative: {
+      tag: 'Next-best layout',
+      text: 'Under the {name} profile, the layout of plan {label} scores {best}, higher than this card. This card is the next-best different layout.',
+    },
     formula: {
       label: 'Formula',
       text: 'J = 100 × (w_vol × U_vol + w_n × U_n − Σ wₖ × Sₖ), each Sₖ clamped to 0–1.',

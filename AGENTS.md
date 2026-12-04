@@ -397,7 +397,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   cũng hỏi hàm này để chừa chỗ). Khung chat neo **góc dưới phải khung nhìn**, cách mép 24 px, cao 560 px (màn thấp hơn thì tới dưới thanh 60 px
   cộng khe 8 px) — không theo chỗ nút, không theo cột `--shell-max` (`data-surface="app"`; trước đây neo theo cột nên màn 2K đẩy khung vào giữa trang). **Màn cảm ứng kho, tài xế**
   (không có thanh điều hướng) có nút "Trợ lý AI" 56 px trên thanh dải trời `TouchTopBar` (`TouchAssistant`, prop `assistant`; điều khiển đặc
-  `--sky-solid` như các nút của thanh, cùng điều kiện `appAssistantShown` — kho mẫu không có nút): `/kho`, `/kho/xe`, soạn, xếp, xếp xong,
+  `--sky-solid` như các nút của thanh, cùng điều kiện `appAssistantShown` — kho mẫu không có nút): `/kho`, soạn, xếp, xếp xong,
   phương án đã duyệt của kho; `/tai-xe`, điểm giao, tổng kết, màn thông báo (gồm "đã giao xong" của bản máy chủ). Khung chat bản cảm ứng (`data-dock="touch"`, lớp
   `assistant-touch`: chữ 16 px, nút 56 px qua biến thể `in-[.assistant-touch]:`): dưới 768 px phủ cả màn (`100dvh`, modal), từ 768 px neo
   góc phải ngay dưới thanh — nút đo đáy thanh và ghi `--assistant-touch-top` lên `<html>`. Cùng cuộc trò chuyện, câu hỏi gửi kèm màn đang
@@ -682,7 +682,8 @@ src/
                         StopChip / StopDot (số điểm giao trên màu định danh), VehicleName (tên xe không bẻ biển số), PageHero (thanh tiêu đề màn),
                         TouchTopBar (thanh dải trời điều khiển đặc của màn cảm ứng, kho và tài xế), KpiTile (ô số liệu),
                         QrCode / QrScanDialog (vẽ và quét mã QR), PackageVerify (đối chiếu kiện ba mức), CargoArtwork (thùng xe đẳng cự
-                        xếp dần của màn đăng nhập, hình dự phòng của khung 3D trang giới thiệu), HowComputed ("Tính thế nào?")...
+                        xếp dần của màn đăng nhập, hình dự phòng của khung 3D trang giới thiệu), HowComputed ("Tính thế nào?"),
+                        NativeSelectField (ô chọn gốc tô theo ô nhập V2.3), touch-control.ts (điều khiển 40 px máy bàn, 56 px cảm ứng)...
   components/map/       bản đồ dùng chung: RouteMap (kho, điểm giao, tuyến, xe), nơi duy nhất import maplibre-gl; CoordinatePicker
                         (ô chọn toạ độ), `places-api.ts` (tìm địa chỉ, qua `/api/places/*` khi nối máy chủ)
   features/
@@ -1092,6 +1093,13 @@ không số, không trạng thái. Ngoại lệ (LM-103): dòng dưới tiêu đ
 2 cần bạn xử lý") hoặc **dòng dữ liệu của đối tượng** (chi tiết chuyến: ngày chạy · xe · tài xế) — không bao giờ là số nghĩ ra. Chi tiết chuyến
 dùng `PageHero` với tên tuyến, `crumbs` ("Chuyến hàng / TRIP-…"), `badge` (chip trạng thái, nằm ngoài `<h1>`) và `children` là bước tiến trình +
 banner theo pha. Thanh 56 px của Planner vẫn là header riêng theo lề `px-shell`. Không đưa hoạ tiết đường nét phía sau tiêu đề vào production.
+**Nút quay lại** (`back`): nút kính `ChevronLeft` 36 px (48 px trên máy cảm ứng, vòng focus `--cyan-300`) ở cột trái, **cùng hàng với `<h1>`**
+(nằm ngoài nó, trong cùng `<header>`); đường dẫn và mô tả thẳng cột với tiêu đề. Màn có `crumbs` mà không truyền `back` thì nút **tự trỏ về mục
+cuối có liên kết** của đường dẫn (So sánh "Chuyến hàng / TRIP-…" → Chi tiết chuyến; Chi tiết chuyến → Chuyến hàng), tên và `title` "Quay lại
+<mục đó>" (`pageHero.backTo`) — khác chữ của mục đường dẫn, nên test tìm liên kết "Chuyến hàng" bằng chữ nguyên vẫn chỉ thấy một. `back` truyền
+tường minh thắng, `back={false}` tắt. Màn con không có đường dẫn tự truyền `back`: Tra cứu kiện của điều phối viên về Kho kiện (nhân viên kho giữ
+nút "Về màn kho"), Hồ sơ về màn chính của vai trò (`homeScreen` ở `app/nav-items.ts`); lỗi đọc chuyến của Thiết lập tối ưu bản máy chủ vẫn có
+dải trời kèm đường dẫn về chuyến. Màn con mới thêm `crumbs` (hoặc `back`), không để màn nào không có lối về.
 **Dải trời nối liền**: thanh điều hướng và `PageHero` là hai phần tử cùng lớp `.sky` gắn ảnh vào khung nhìn (`background-attachment: fixed`), không
 phải một khối bọc. **Nội dung không đè lên dải**: màn trong khung ứng dụng bắt đầu ngay dưới dải trời — vùng cuộn có lề trên 24 px (`py-6`),
 `PageHero` không còn prop `overlap`; dải có tab của màn chừa 16 px dưới tab. Card đè lên dải (V2.3) đã bỏ theo quyết định của chủ sản phẩm
@@ -1905,7 +1913,12 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   dịch **theo mã** (nhánh `serverPlans.score`, `serverPlans.why`), không dùng tên máy chủ gửi; mã khoản / mã lý do lạ bị bỏ, mã hồ sơ lạ hiện
   nguyên mã. So sánh `?lan-chay=`: mỗi thẻ dòng "Điểm phương án" (J một chữ số lẻ, "theo hồ sơ …") và "Tính thế nào?" mở phân rã (trọng số tạm
   thì thêm một câu); **không** "Tốt nhất" trên J — mỗi phương án chấm theo hồ sơ của chính nó, một câu trên các thẻ nói vậy; thẻ trùng cách xếp
-  mang nhãn "Giống hệt phương án …". Planner: thẻ kiện đang chọn có "Vì sao đặt ở đây" (`PlacementWhySection`), bỏ khi kiện đã dời / xoay trong
+  mang nhãn "Giống hệt phương án …". **Ba thẻ là ba cách xếp khác nhau khi lần chạy có đủ cách xếp** (máy chủ, 04/12/2026): hồ sơ nào có
+  cách xếp tốt nhất đã thuộc phương án đứng trước thì máy chủ lấy cách tốt nhất kế tiếp theo chính hồ sơ đó (không ít kiện hơn) và
+  `planScore` mang `bestLabel` + `bestJ` — phương án đang giữ cách tốt nhất và điểm của cách đó theo hồ sơ này (`PlanScore.alternativeTo`;
+  nhãn lạ, tự trỏ về mình hay thiếu điểm thì bỏ). Thẻ như vậy mang nhãn "Cách xếp kế tiếp" và một câu dưới dòng điểm nói phương án nào hơn
+  nó, được bao nhiêu điểm (`serverPlans.score.alternative`); điểm của thẻ vẫn là J của chính nó. Chỉ khi không còn cách xếp nào khác thì thẻ
+  mới "Giống hệt". Planner: thẻ kiện đang chọn có "Vì sao đặt ở đây" (`PlacementWhySection`), bỏ khi kiện đã dời / xoay trong
   bản chỉnh tay (`resolveEffectiveScene`); máy chủ đo tỷ lệ đỡ thì ô "Tỷ lệ đỡ đáy" nhường chỗ. Cờ tắt hay máy chủ cũ: không trường nào, không
   vẽ gì — không 0, không "—". Số của máy chủ, không MOCK RESULT.
   `TRIPS_CAPABILITIES` vẫn bỏ phương án trên danh sách, kiện, tên tuyến; lệnh ghi khác từ chối `NOT_SUPPORTED`. **Báo cáo chuyến**
@@ -1982,6 +1995,18 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   Khung 3D vị trí kiện dựng từ phiên (`server-session-scene.ts`; kiểu thân xe là `bodyStyle` của phiên), chỉ khi có lòng thùng và mọi kiện có điểm giao; khối lượng kiện
   (`placements[].weightKg`) và tải trọng xe (`maxPayloadKg`) vào khung, thẻ kiện cần xếp hiện khối lượng như kho mẫu (không có tổng tải; máy chủ
   không trả thì bỏ dòng). Chuông `variant="touch"` chỉ khi `notifications` nối (`WAREHOUSE_CAPABILITIES.notifications`).
+- **Xe trong kho, điều chuyển xe** (`warehouse/vehicle-presence-api.ts`, `vehicle-transfers/vehicle-transfer-api.ts`; kho mẫu chỉ có trạng
+  thái rỗng nói màn cần máy chủ). `/kho/xe` (`warehouse.operate`, mục "Xe trong kho") là màn **trong khung ứng dụng**, không phải màn cảm ứng
+  toàn màn hình: thanh điều hướng, `PageHero` có nút về `/kho` và "Làm mới" (thẻ xe đặt vào `actions` bằng portal, chỉ khi đã chọn kho; chỉ
+  đọc lại xe và điều chuyển). Điều khiển 40 px trên máy bàn, 56 px và chữ 16 px trên máy cảm ứng (`components/touch-control.ts`); ô chọn là
+  `NativeSelectField`. Từ 1.536 px hai cột: trái thẻ "Xác nhận xe có mặt tại kho" — một hàng công cụ (kho được phân công, tìm xe, công tắc "Chỉ
+  xe đang ở kho đã chọn"), bảng `PresenceTable` (ô khai ở cấp module, giá trị đổi qua context; xe · hiện diện kèm tên kho · trạng thái khai thác
+  · lần ghi nhận gần nhất · lịch sử + xác nhận), phân trang 20 xe —; phải thẻ "Điều chuyển xe" (`TransferList`, nhóm rỗng thì ẩn). Hẹp hơn là
+  một cột, bảng cuộn ngang trong thẻ. Lịch sử xác nhận là hộp thoại (`PresenceHistoryDialog`). Luật khoá nút xác nhận là hàm thuần
+  `confirmBlocked` (`presence-view.ts`); lần xác nhận giữ khoá chống gửi trùng, "Thử lại lần xác nhận" gửi lại đúng khoá đó. Màn không hiện mã
+  thô của máy chủ (`AVAILABLE`, `#id`, mã người làm): nhãn đã dịch, tên kho, giờ qua `isoFromBackendOrNull`. `/doi-xe/dieu-chuyen`
+  (`fleet.edit`, nhóm `fleet`; mở từ Đội xe): `PageHero` có nút về `/doi-xe`; từ 1.280 px form "Tạo yêu cầu điều chuyển" trong thẻ bên trái,
+  danh sách điều chuyển bên phải.
 - **Chuông thông báo** (`notifications`; `notifications-api.ts`, DTO ở `notifications-dto.ts`, dòng ở `server-notifications.ts`): máy chủ dựng
   thông báo **lúc đọc** từ nhật ký của công ty (7 ngày, 20 dòng), lọc theo vai trò và người (tài xế: chuyến nêu `driverId` của mình; người
   gửi xác nhận tay, yêu cầu hỗ trợ: `requestedBy`), không gồm việc chính mình làm; "đã đọc" lưu ở máy chủ. `GET /api/notifications`,
