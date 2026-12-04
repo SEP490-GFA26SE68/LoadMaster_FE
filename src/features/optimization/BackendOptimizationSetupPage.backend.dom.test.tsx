@@ -85,3 +85,32 @@ test('không mở từ Planner thì không có thẻ giữ ghim', async () => {
   expect(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Giữ kiện đã ghim' })).not.toBeInTheDocument()
 })
+
+test('mở được màn thì có nút quay lại về chuyến, qua mã chuyến trên đường dẫn', async () => {
+  renderSetup('')
+  expect(await screen.findByRole('link', { name: 'Quay lại TRIP-0042' })).toHaveAttribute('href', '/chuyen/TRIP-0042')
+})
+
+test('đọc chuyến lỗi: vẫn có dải trời với đường dẫn và nút quay lại về chuyến', async () => {
+  stubBackend({ 'GET /api/trips/42/detail': { status: 500, body: { success: false, message: 'boom' } } })
+  renderSetup('')
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: 'Tối ưu xếp hàng' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Quay lại 42' })).toHaveAttribute('href', '/chuyen/42')
+  expect(screen.getByRole('link', { name: 'Chuyến hàng' })).toHaveAttribute('href', '/chuyen')
+})
+
+test('mã chuyến trên đường dẫn không tìm được: vẫn có lối về chuyến và danh sách chuyến', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <I18nProvider>
+        <MemoryRouter initialEntries={['/chuyen/TRIP-9999/toi-uu']}>
+          <Routes><Route path="/chuyen/:tripId/toi-uu" element={<BackendOptimizationSetupRoute />} /></Routes>
+        </MemoryRouter>
+      </I18nProvider>
+    </QueryClientProvider>,
+  )
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Quay lại TRIP-9999' })).toHaveAttribute('href', '/chuyen/TRIP-9999')
+  expect(screen.getByRole('link', { name: 'Chuyến hàng' })).toHaveAttribute('href', '/chuyen')
+})

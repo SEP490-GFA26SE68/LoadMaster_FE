@@ -14,9 +14,10 @@ test('compare plans: every revision column is MOCK RESULT and the chosen one ope
   await login(`/chuyen/${TRIP_ID}/so-sanh`, 'dispatcher')
   await expect(page.getByRole('heading', { level: 1, name: 'So sánh phương án', exact: true })).toBeVisible()
   await expect(page).toHaveTitle(`So sánh phương án ${TRIP_ID} · LoadMaster`)
-  // Dải trời V2.3: đường dẫn về chi tiết chuyến thay cho nút quay lại
+  // Dải trời V2.3: đường dẫn về chi tiết chuyến, và nút quay lại cạnh tiêu đề trỏ cùng chỗ (suy từ đường dẫn)
   await expect(page.getByRole('navigation', { name: 'Vị trí trang' }).getByRole('link', { name: TRIP_ID, exact: true }))
     .toHaveAttribute('href', `/chuyen/${TRIP_ID}`)
+  await expect(page.getByRole('link', { name: `Quay lại ${TRIP_ID}`, exact: true })).toHaveAttribute('href', `/chuyen/${TRIP_ID}`)
 
   // Seed: ba phương án ứng viên của một lần chạy (REV-001-A, REV-001-B, REV-001) và bản đã duyệt REV-002 tạo từ REV-001 — mỗi bản
   // một cột, đầu cột có radio chọn bản
