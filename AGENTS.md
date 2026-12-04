@@ -1737,7 +1737,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`getCreditPricing`; app không giữ giá nào): hạng tính giá, giá một credit khi nạp, credit một lần tối ưu, số nạp ít nhất, gói hết hạn thì
   không nạp được (`topUpAllowed` — hộp nạp mờ nút kèm lý do; gói hết hạn giữa lúc hộp đang mở thì máy chủ từ chối 409
   `SUBSCRIPTION_EXPIRED`, câu lỗi hiện ngay trong hộp và gói, điều kiện nạp đọc lại); hộp nạp đọc qua `useTopUpTermsQuery` (`getTopUpTerms`), thẻ Credit của Thiết lập
-  tối ưu lấy credit một lần chạy từ đó. Gói đã hết hạn (`subscriptionStatusOf` là `EXPIRED`: máy chủ báo `EXPIRED` / `CANCELLED`, hoặc
+  tối ưu lấy credit một lần chạy từ đó; `rerunOptimizationCost` (credit một lần chạy lại với hạt giống mới) vắng — máy chủ cũ — là `null` và
+  không có nút "Chạy lại tối ưu" (`OptimizationCredit.rerun`). Gói đã hết hạn (`subscriptionStatusOf` là `EXPIRED`: máy chủ báo `EXPIRED` / `CANCELLED`, hoặc
   `ACTIVE` đã quá hạn) thì công ty bị **khoá theo gói cước** (mục 1): điều phối viên không tới được Thiết lập tối ưu, nên nhánh hạng Cơ bản
   (`basicOnly`) của `fetchBackendOptimizationCredit` chỉ còn chạy khi gói hết hạn giữa phiên, trước lần đọc hồ sơ kế tiếp. **Gia hạn** (`renewal`): `GET /api/subscription/renewal` nói gói vừa dùng, có gia hạn được không (lý do
   `NO_SUBSCRIPTION | CANCELLED | TRIAL | NOT_DUE`) và thanh toán gói đang chờ — banner kèm nút Trả mở `/thanh-toan/ket-qua`; gói đã hết hạn có
@@ -1857,6 +1858,16 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   qua `server-algorithms.ts`) đếm lên tới đúng số máy chủ trả (`useCountUp`, giảm chuyển động thì đặt thẳng); hình `RunFigure` theo
   `bestPlacedCount / totalPackages`, không có thì chạy vòng; đầu vào của lần chạy (số kiện, số điểm giao, xe) lấy từ Chi tiết chuyến đã đọc ở
   Thiết lập tối ưu. Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước, không theo đồng hồ hay số sống.
+  **Chạy lại tối ưu** (`BackendRerunAction`, trên thẻ lần chạy của So sánh `?lan-chay=`): nút **phụ** "Chạy lại tối ưu · n credit" (n =
+  `rerunOptimizationCost` của bảng giá; gói không giới hạn chỉ "Chạy lại tối ưu") gửi `POST …/optimize-loading` thân `{ rerun: true }` — hạt
+  giống mới ở máy chủ, ba phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,
+  phương án của lần chạy đang xem không `stale` và bảng giá có `rerunOptimizationCost`; hết credit / chưa có gói thì nút mờ kèm lý do của thẻ
+  Credit; job khác của chuyến chưa xong thì mờ kèm `serverRun.rerun.busy`. Bấm mở hộp xác nhận (tốn n credit · số dư, kết quả có thể giống lần
+  trước), rồi hộp chạy `BackendRunDialog` (đầu vào từ `runInputsOf`), xong mở So sánh của job mới. Hành động là cùng hành động của chuyến với
+  Thiết lập tối ưu (`useBackendOptimizationAction`, mục "INITIAL optimization request identity": khoá lưu trước lời gọi, `request.rerun`
+  nằm trong bản chụp nên thử lại từ màn nào cũng gửi đúng thân đó). 409 `OPTIMIZATION_RERUN_NOT_AVAILABLE` (chuyến chưa có lần chạy thành
+  công còn hiệu lực / không còn Đã lập kế hoạch) có câu ở `apiErrors`; 402 là `PAYMENT_REQUIRED`. Job trả `rerun: true` thì thẻ lần chạy có
+  dòng "Chạy lại với hạt giống mới"; bảng lần chạy của Thiết lập tối ưu không đọc job nên không có dòng đó. Kho mẫu không có nút.
   **So sánh theo lần chạy** (`BackendRunComparisonPage` → `BackendRunPlanCard`): thẻ lần chạy (hạng của gói, thời gian tính của job, kiện xếp
   được "n / tổng" hay "min–max / tổng"); mỗi thẻ sáu hàng trên lưới con từ `lg` (đầu thẻ · hồ sơ · ảnh · chỉ số · điểm · nút Planner) để ba
   thẻ thẳng hàng, dưới `lg` một cột. Hồ sơ (`planProfile`: hồ sơ máy chủ chấm, không có thì theo nhãn) là icon Lucide + một câu
@@ -2358,6 +2369,8 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
 - Numeric backend trips use one `crypto.randomUUID()` per explicit INITIAL action. Persist the action before POST and keep its key/request snapshot for uncertain responses, network errors and 409; never rotate a key on failure.
 - `Idempotency-Key` is sent by `createBackendOptimizationJob`. Once `job_id` is known, retry only reads that job. A new action needs a confirmed terminal status and a deliberate user click.
 - Session action metadata and backend query keys are scoped by user/company/trip; never store access tokens. Invalid/unavailable session storage blocks new POSTs rather than forgetting an unresolved action.
+- One action slot per trip, shared by Setup ("Chạy tối ưu", `keepPinsFromPlanId`) and the Comparison rerun (`rerun: true`, never with pins); both screens use `useBackendOptimizationAction`. The request snapshot carries `rerun`, so a retry from either screen re-sends the same body and key.
+- A definitive server refusal that creates no job and reserves nothing — 402, or 409 `OPTIMIZATION_RERUN_NOT_AVAILABLE` (`isDefinitiveRejection`) — drops the stored action (`clearOptimizationAction`) and shows the app sentence; the next click is a new action with a new key. Every other failure keeps the key.
 
 ### Dữ liệu dùng chung và tối ưu
 

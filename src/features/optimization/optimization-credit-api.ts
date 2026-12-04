@@ -25,7 +25,10 @@ export async function fetchBackendOptimizationCredit(): Promise<OptimizationCred
   const hasPlan = expired || planName !== null
   const unlimited = !expired && credit.unlimited
   const cost = pricing.optimizationCost
-  const block: CreditBlock | null = !hasPlan ? 'SUBSCRIPTION_EXPIRED' : unlimited || credit.balance >= cost ? null : 'INSUFFICIENT_CREDITS'
+  const blockAt = (price: number): CreditBlock | null =>
+    !hasPlan ? 'SUBSCRIPTION_EXPIRED' : unlimited || credit.balance >= price ? null : 'INSUFFICIENT_CREDITS'
+  const block = blockAt(cost)
+  const rerunCost = pricing.rerunOptimizationCost
   return {
     planName,
     algorithmTier: expired ? TIER_ALGORITHM.BASIC : planName === null ? null : current.algorithmTier,
@@ -35,5 +38,7 @@ export async function fetchBackendOptimizationCredit(): Promise<OptimizationCred
     block,
     lapsed: expired && planName === null,
     basicOnly: expired,
+    // Máy chủ chưa có việc chạy lại (không trả giá chạy lại) thì không có nút
+    rerun: rerunCost === null ? null : { cost: !hasPlan || unlimited ? 0 : rerunCost, block: blockAt(rerunCost) },
   }
 }

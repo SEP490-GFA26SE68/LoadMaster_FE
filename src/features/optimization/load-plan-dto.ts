@@ -49,6 +49,8 @@ export type OptimizationJobDto = {
   readonly elapsedMs?: number | null
   /** Tiến trình của dịch vụ tối ưu; vắng khi chưa báo gì hoặc máy chủ cũ. */
   readonly progress?: JobProgressDto | null
+  /** Lần chạy lại với hạt giống mới (`{ rerun: true }`); vắng là lần chạy thường. */
+  readonly rerun?: boolean | null
 }
 
 /** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu chấm điểm J. */
@@ -176,6 +178,8 @@ export type OptimizationJob = {
   readonly elapsedMs?: number | null
   /** Tiến trình của dịch vụ tối ưu; vắng / `null` khi máy chủ không báo gì. */
   readonly progress?: JobProgress | null
+  /** Lần chạy lại với hạt giống mới; vắng / `false` là lần chạy thường (máy chủ cũ không trả). */
+  readonly rerun?: boolean
 }
 
 export type LoadPlacement = {
@@ -301,6 +305,7 @@ export function optimizationJobOf(dto: OptimizationJobDto): OptimizationJob {
     timeLimitSec: typeof dto.timeLimitSec === 'number' && dto.timeLimitSec > 0 ? dto.timeLimitSec : null,
     elapsedMs: elapsedMsOf(dto.elapsedMs),
     progress: jobProgressOf(dto.progress),
+    rerun: dto.rerun === true,
   }
 }
 

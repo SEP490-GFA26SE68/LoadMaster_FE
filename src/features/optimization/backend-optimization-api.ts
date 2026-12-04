@@ -69,9 +69,13 @@ export async function createBackendOptimizationJob(
   idempotencyKey: string,
   signal?: AbortSignal,
   keepPinsFromPlanId?: string,
+  rerun = false,
 ): Promise<CreatedBackendOptimizationJob> {
   if (!idempotencyKey.trim()) throw new Error('OPTIMIZATION_ACTION_KEY_REQUIRED')
+  if (rerun && keepPinsFromPlanId) throw new Error('OPTIMIZATION_RERUN_WITH_PINS')
   signal?.throwIfAborted()
+  // Chạy lại (`{ rerun: true }`): hạt giống mới ở máy chủ, giá chạy lại của bảng giá; giữ ghim: `{ keepPinsFromPlanId }`; chạy thường: không thân
+  const body = rerun ? { rerun: true } : keepPinsFromPlanId ? { keepPinsFromPlanId: Number(keepPinsFromPlanId) } : null
   const response = await apiFetch<
     BackendApiResponse<{ job_id?: string; jobId?: string; dispatch_status?: BackendOptimizationJob['dispatch_status'] }>
   >(
@@ -80,7 +84,7 @@ export async function createBackendOptimizationJob(
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
       signal,
-      ...(keepPinsFromPlanId ? { body: JSON.stringify({ keepPinsFromPlanId: Number(keepPinsFromPlanId) }), headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey } } : {}),
+      ...(body ? { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey } } : {}),
     },
   )
 
