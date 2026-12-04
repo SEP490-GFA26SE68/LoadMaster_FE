@@ -10,7 +10,7 @@ import { signedInAs } from '@/test/signed-in'
 import { PricingPage } from './PricingPage'
 
 /**
- * Bảng giá công khai. Seed: Basic (1.200.000 đ / 3.000 credit), Pro (3.500.000 / 10.000), Ultimate (7.900.000 / 30.000) đều đang bán và
+ * Bảng giá công khai — mỗi gói là một thùng xe. Seed: Basic (1.200.000 đ / 3.000 credit), Pro (3.500.000 / 10.000), Ultimate (7.900.000 / 30.000) đều đang bán và
  * mang cờ giá tạm; test đầu cho Basic ngừng bán (như Quản lý nền tảng làm ở màn Danh mục gói) nên bảng giá chỉ còn hai gói. Tên gói theo
  * hạng ở từ điển. Các test dùng chung kho của app nên chạy theo thứ tự.
  */
@@ -33,7 +33,10 @@ function renderPricing() {
   )
 }
 
-const valueOf = (card: HTMLElement, label: string) => within(card).getByText(label).nextElementSibling
+/** Số kiện vẽ trong thùng xe (và tràn ra ngoài) của một thẻ: hình đi theo đúng số trong chữ. */
+const boxesIn = (card: HTMLElement) => card.querySelectorAll('.plan-box').length
+/** Dòng "Hạng thuật toán · …" của ô hạng thuật toán. */
+const tierOf = (card: HTMLElement, label = 'Hạng thuật toán') => within(card).getByText(label, { exact: false }).closest('h3')?.textContent
 const primaryCount = () => document.querySelectorAll(`.${PRIMARY}`).length
 
 beforeEach(() => sessionStorage.clear())
@@ -69,23 +72,34 @@ test('only the plans on sale are listed, each saying what it buys: runs per mont
   expect(pro).toHaveTextContent(/≈ 5\.000\s*lần tối ưu 3D mỗi tháng/)
   expect(pro).toHaveTextContent(/3\.500\.000\s₫\s*\/ tháng/)
   expect(within(pro).getByText(/^≈ 700\s₫ mỗi lần tối ưu$/)).toBeInTheDocument()
-  expect(valueOf(pro, 'Credit mỗi tháng')).toHaveTextContent('10.000')
-  expect(valueOf(pro, 'Hạng thuật toán')).toHaveTextContent('Nâng cao')
-  expect(within(pro).getByRole('heading', { level: 3, name: 'Điểm khác của gói' }).nextElementSibling)
-    .toHaveTextContent(/^Thêm SA tìm cách xếp tốt hơn theo 3 hồ sơ A · B · C/)
+  expect(pro).toHaveTextContent('10.000 credit / tháng')
+  expect(tierOf(pro)).toBe('Hạng thuật toán · Nâng cao')
+  expect(within(pro).getByRole('heading', { level: 3, name: 'Hạng thuật toán · Nâng cao' }).nextElementSibling)
+    .toHaveTextContent('Thêm SA tìm cách xếp tốt hơn cho từng phương án A · B · C.')
+  // Mặc định 1.000 lần × 2 credit = 2.000 credit: 20 % của 10.000 — thùng 54 ô có 11 kiện (làm tròn lên)
+  expect(within(pro).getByText('Dùng 20% credit')).toBeInTheDocument()
+  expect(boxesIn(pro)).toBe(11)
+  // Hình chỉ minh hoạ: trình đọc màn hình không thấy
+  expect(pro.querySelector('.plan-truck')).toHaveAttribute('aria-hidden', 'true')
   // Tên truy cập bắt đầu bằng đúng chữ hiện ra, tên gói chỉ cho trình đọc màn hình
   const contact = within(pro).getByRole('link', { name: 'Liên hệ tư vấn Gói Chuyên nghiệp' })
   expect(contact).toHaveAttribute('href', '/gioi-thieu?goi=PLAN-002&loai=bao-gia#lien-he')
   expect(contact).not.toHaveAttribute('aria-label')
 
   const ultimate = screen.getByRole('group', { name: 'Gói Toàn diện AI' })
-  expect(valueOf(ultimate, 'Credit mỗi tháng')).toHaveTextContent('30.000')
-  expect(valueOf(ultimate, 'Hạng thuật toán')).toHaveTextContent('AI (Lumo Ultimate)')
+  expect(ultimate).toHaveTextContent('30.000 credit / tháng')
+  expect(tierOf(ultimate)).toBe('Hạng thuật toán · AI (Lumo Ultimate)')
+  expect(within(ultimate).getByText('Dùng 7% credit')).toBeInTheDocument()
+  // Nhãn hạng ba cấp: Chuyên nghiệp gradient cyan → azure, Toàn diện AI gradient AI
+  expect(within(pro).getByText('Pro')).toHaveClass('tier-badge-pro')
+  expect(within(ultimate).getByText('Ultimate')).toHaveClass('tier-badge-ai')
   expect(ultimate).toHaveTextContent(/≈ 15\.000\s*lần tối ưu 3D mỗi tháng/)
   // 7.900.000 ÷ 15.000 = 526,67 → 530
   expect(within(ultimate).getByText(/^≈ 530\s₫ mỗi lần tối ưu$/)).toBeInTheDocument()
-  expect(ultimate).toHaveClass('plan-card-ai')
+  expect(ultimate).toHaveClass('plan-card-ai', 'plan-card-dark')
   expect(pro).not.toHaveClass('plan-card-ai')
+  // jsdom không có IntersectionObserver: viền không xoay
+  expect(ultimate).not.toHaveAttribute('data-in-view')
 
   // Kho mẫu: bộ tối ưu mô phỏng chạy một hạng, ghi chú nói vậy; số trên thẻ có câu nguồn
   expect(screen.getByText('Bản demo hiện tối ưu ở hạng Tiêu chuẩn cho mọi gói.')).toBeInTheDocument()
@@ -101,6 +115,8 @@ test('only the plans on sale are listed, each saying what it buys: runs per mont
 test('"every plan includes" lists what the app does for every plan, once', async () => {
   renderPricing()
   const block = await screen.findByRole('group', { name: 'Gói nào cũng có' }, SLOW)
+  // Có khung riêng, tách khỏi ghi chú bên dưới
+  expect(block).toHaveClass('rounded-lg', 'border', 'shadow-card')
   expect(within(block).getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
     'Ba phương án A · B · C mỗi lần chạy tối ưu 3D, so sánh cạnh nhau',
     'Tối ưu tuyến giao hàng, không tốn credit',
@@ -110,14 +126,19 @@ test('"every plan includes" lists what the app does for every plan, once', async
   ])
 })
 
-test('the run slider marks the cheapest plan that covers it, and that card holds the one primary button', async () => {
+test('the run slider fills each plan’s truck and marks the cheapest plan that covers it — worded by its tier — whose card holds the one primary button', async () => {
   renderPricing()
   const basic = await screen.findByRole('group', { name: 'Gói Cơ bản' }, SLOW)
   const pro = screen.getByRole('group', { name: 'Gói Chuyên nghiệp' })
-  const slider = screen.getByRole('slider', { name: 'Mỗi tháng công ty bạn chạy tối ưu 3D khoảng bao nhiêu lần?' })
+  const ultimate = screen.getByRole('group', { name: 'Gói Toàn diện AI' })
+  const slider = screen.getByRole('slider', { name: 'Bạn chạy tối ưu bao nhiêu lần mỗi tháng?' })
 
-  // 300 lần × 2 credit = 600 credit: Basic (3.000) đủ
+  // Đứng sẵn ở 1.000 lần × 2 credit = 2.000 credit: Basic (3.000) đủ, dùng 67 %
+  expect(slider).toHaveAttribute('aria-valuetext', '1.000 lần mỗi tháng')
+  expect(screen.getByText('1.000 × 2 credit = 2.000 credit mỗi tháng')).toBeInTheDocument()
   expect(screen.getByText('Rẻ nhất mà đủ dùng: Gói Cơ bản.')).toBeInTheDocument()
+  expect(within(basic).getByText('Dùng 67% credit')).toBeInTheDocument()
+  expect(boxesIn(basic)).toBe(36)
   expect(basic).toHaveTextContent('Rẻ nhất đủ dùng')
   expect(screen.getAllByText('Rẻ nhất đủ dùng')).toHaveLength(1)
   // Nút của thẻ đó là nút chính; nút ở dải trời lùi thành nút kính — đúng một nút chính
@@ -126,13 +147,23 @@ test('the run slider marks the cheapest plan that covers it, and that card holds
   expect(screen.getByRole('link', { name: 'Nhận tư vấn' })).toHaveClass('bg-sky-glass')
   expect(primaryCount()).toBe(1)
 
-  // 2.000 lần × 2 = 4.000 credit: cần Pro
+  // 2.000 lần × 2 = 4.000 credit: Basic không đủ — thùng đầy và kiện tràn ra, chữ nói cần bao nhiêu; cần Pro (chữ của hạng Pro)
   fireEvent.change(slider, { target: { value: '8' } })
-  expect(screen.getByText('Rẻ nhất mà đủ dùng: Gói Chuyên nghiệp.')).toBeInTheDocument()
-  expect(pro).toHaveTextContent('Rẻ nhất đủ dùng')
+  expect(screen.getByText('Phù hợp nhu cầu của bạn: Gói Chuyên nghiệp.')).toBeInTheDocument()
+  expect(within(basic).getByText('Không đủ — cần 4.000 credit')).toBeInTheDocument()
+  expect(boxesIn(basic)).toBe(54 + 2)
+  expect(within(pro).getByText('Dùng 40% credit')).toBeInTheDocument()
+  expect(pro).toHaveTextContent('Phù hợp nhu cầu')
   expect(basic).not.toHaveTextContent('Rẻ nhất đủ dùng')
   expect(within(pro).getByRole('link', { name: 'Liên hệ tư vấn Gói Chuyên nghiệp' })).toHaveClass(PRIMARY)
   expect(primaryCount()).toBe(1)
+
+  // 10.000 lần × 2 = 20.000 credit: chỉ Ultimate đủ — chữ của hạng Ultimate
+  fireEvent.change(slider, { target: { value: '14' } })
+  expect(screen.getByText('Tối đa hiệu năng: Gói Toàn diện AI.')).toBeInTheDocument()
+  expect(ultimate).toHaveTextContent('Tối đa hiệu năng')
+  expect(pro).not.toHaveTextContent('Phù hợp nhu cầu')
+  expect(screen.queryByText('Rẻ nhất đủ dùng')).not.toBeInTheDocument()
 })
 
 test('in English the plan names, tier names and figures follow the language', async () => {
@@ -141,11 +172,24 @@ test('in English the plan names, tier names and figures follow the language', as
   await screen.findByRole('heading', { level: 2, name: 'Pro' }, SLOW)
   expect(screen.getByRole('group', { name: 'Basic' })).toBeInTheDocument()
   const ultimate = screen.getByRole('group', { name: 'Ultimate AI' })
-  expect(valueOf(ultimate, 'Algorithm tier')).toHaveTextContent('AI (Lumo Ultimate)')
+  expect(tierOf(ultimate, 'Algorithm tier')).toBe('Algorithm tier · AI (Lumo Ultimate)')
   expect(ultimate).toHaveTextContent(/≈ 15,000\s*3D optimizations per month/)
-  // Tên tiếng Anh đã nói hạng: không lặp nhãn hạng cạnh tên
-  expect(within(screen.getByRole('group', { name: 'Pro' })).getAllByText('Pro')).toHaveLength(1)
-  expect(within(ultimate).queryByText('Ultimate')).not.toBeInTheDocument()
+  expect(within(ultimate).getByText('Uses 7% of credits')).toBeInTheDocument()
+  expect(screen.getByRole('slider', { name: 'How many optimization runs do you do a month?' })).toBeInTheDocument()
+  // Tên tiếng Anh đã nói hạng: chip nói hạng thuật toán ngắn thay vì lặp tên
+  const pro = screen.getByRole('group', { name: 'Pro' })
+  expect(within(pro).getAllByText('Pro')).toHaveLength(1)
+  expect(within(pro).getByText('Advanced', { selector: '.tier-badge-pro' })).toBeInTheDocument()
+  expect(within(ultimate).getByText('AI', { selector: '.tier-badge-ai' })).toBeInTheDocument()
+  // Gói gợi ý ở 1.000 lần là Basic: chữ của hạng Basic
+  expect(screen.getByText('Cheapest plan that covers it: Basic.')).toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'Basic' })).toHaveTextContent('Cheapest that covers it')
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '8' } })
+  expect(screen.getByText('Fits your needs: Pro.')).toBeInTheDocument()
+  expect(pro).toHaveTextContent('Fits your needs')
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '14' } })
+  expect(screen.getByText('Maximum performance: Ultimate AI.')).toBeInTheDocument()
+  expect(ultimate).toHaveTextContent('Maximum performance')
   expect(screen.getByRole('group', { name: 'Every plan includes' })).toBeInTheDocument()
 })
 
@@ -168,8 +212,10 @@ test('an unlimited plan says so instead of a run count or a price per run', asyn
   renderPricing()
   const ultimate = await screen.findByRole('group', { name: 'Gói Toàn diện AI' }, SLOW)
   expect(within(ultimate).getByText('Không giới hạn lần tối ưu')).toBeInTheDocument()
-  expect(valueOf(ultimate, 'Credit mỗi tháng')).toHaveTextContent('Không giới hạn')
-  expect(ultimate).not.toHaveTextContent(/mỗi lần tối ưu|≈/)
+  // Thùng xe không có tỷ lệ: rỗng, chữ nói không giới hạn
+  expect(within(ultimate).getByText('Không giới hạn credit')).toBeInTheDocument()
+  expect(boxesIn(ultimate)).toBe(0)
+  expect(ultimate).not.toHaveTextContent(/mỗi lần tối ưu|≈|credit \/ tháng/)
 })
 
 test('a failed load says so, offers to try again, and the header button stays the one primary', async () => {

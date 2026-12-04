@@ -1,5 +1,5 @@
 import { Building2, Calculator, Coins, Info, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState, type RefCallback } from 'react'
 import { Link } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { SKY_FOCUS } from '@/components/sky-focus'
@@ -14,13 +14,16 @@ import { BILLING_CONSTANTS, type SubscriptionPlan } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
 import { advise } from './assistant/assistant-advisor'
 import { contactPath } from './contact-form'
-import { DEFAULT_STOP, PlanAdvisorSlider, runsAt } from './PlanAdvisorSlider'
+import { PRICING_DEFAULT_STOP, runsAt } from './PlanAdvisorSlider'
 import { PlanCard } from './PlanCard'
 import { PlanEssentials } from './PlanEssentials'
 import { planFigures, type PlanCosts } from './plan-figures'
+import { planLoad } from './plan-load'
+import type { TruckEnter } from './PlanTruck'
+import { PricingRunsSlider } from './PricingRunsSlider'
 import { PublicPage } from './PublicPage'
 import { PUBLIC_TOUCH } from './public-chrome'
-import { Reveal, RevealProvider } from './reveal'
+import { RevealProvider, useRevealMotion, useRevealRef } from './reveal'
 import { usePublicPlansQuery } from './useMarketingQuery'
 
 /**
@@ -50,22 +53,47 @@ const NOTES: readonly { icon: LucideIcon; key: NoteKey }[] = [
   { icon: Building2, key: REGISTRATION_CAPABILITIES.publicSignUp ? 'pricing.signUpNoteSelf' : 'pricing.signUpNote' },
 ]
 
-/** Thanh kéo "số lần chạy mỗi tháng" và lưới thẻ gói; thẻ rẻ nhất đủ dùng mang nút chính của trang. */
-function PlanGrid({ plans, stop, onStop }: { plans: readonly SubscriptionPlan[]; stop: number; onStop: (stop: number) => void }) {
-  const advice = advise(runsAt(stop), plans)
+/** So le giữa các thẻ trong lượt xếp đầu (giây); một thùng xếp xong trong ~0,8 s. */
+const CARD_STAGGER_S = 0.3
+const TRUCK_INTRO_S = 0.85
+
+/**
+ * Pha hiện kiện của các thùng xe: `intro` tới khi lượt xếp đầu chạy xong (chờ khu thẻ vào khung nhìn — cổng của `RevealProvider`), rồi
+ * `quick` cho kiện thêm khi kéo thanh. Chuyển động tắt (giảm chuyển động, jsdom): `none`.
+ */
+function useTruckPhase(cards: number): { phase: TruckEnter; gateRef: RefCallback<HTMLDivElement> } {
+  const motion = useRevealMotion()
+  const [shown, setShown] = useState<'waiting' | 'playing' | 'done'>('waiting')
+  const gateRef = useRevealRef<HTMLDivElement>((instant) => setShown(instant ? 'done' : 'playing'))
+  useEffect(() => {
+    if (shown !== 'playing') return
+    const timer = window.setTimeout(() => setShown('done'), ((cards - 1) * CARD_STAGGER_S + TRUCK_INTRO_S) * 1000)
+    return () => window.clearTimeout(timer)
+  }, [shown, cards])
+  return { phase: !motion ? 'none' : shown === 'done' ? 'quick' : 'intro', gateRef }
+}
+
+/** Lưới thẻ gói: mỗi thẻ một thùng xe lấp theo số lần chạy trên thanh kéo; thẻ rẻ nhất đủ dùng mang nút chính của trang. */
+function PlanGrid({ plans, runs }: { plans: readonly SubscriptionPlan[]; runs: number }) {
+  const advice = advise(runs, plans)
+  const { phase, gateRef } = useTruckPhase(plans.length)
   return (
-    <div className="flex flex-col gap-6">
-      <PlanAdvisorSlider stop={stop} advice={advice} onStop={onStop} className="" />
-      <ul className={cn('m-0 grid list-none gap-5 p-0', GRID_COLUMNS[Math.min(plans.length, 3)])}>
-        {plans.map((plan, index) => {
-          const advised = plan.id === advice.plan?.id
-          return (
-            <Reveal as="li" key={plan.id} index={index} className="flex flex-col">
-              <PlanCard plan={plan} figures={planFigures(plan, COSTS)} advised={advised} primary={advised} />
-            </Reveal>
-          )
-        })}
-      </ul>
+    <div ref={gateRef} data-plan-grid="" className={cn('plan-grid grid gap-5', GRID_COLUMNS[Math.min(plans.length, 3)])}>
+      {plans.map((plan, index) => {
+        const advised = plan.id === advice.plan?.id
+        return (
+          <PlanCard
+            key={plan.id}
+            plan={plan}
+            figures={planFigures(plan, COSTS)}
+            load={planLoad(advice.credits, plan.monthlyCredits)}
+            advised={advised}
+            primary={advised}
+            enter={phase}
+            delay={index * CARD_STAGGER_S}
+          />
+        )
+      })}
     </div>
   )
 }
@@ -100,46 +128,50 @@ function PlanStatus({ plans }: { plans: ReturnType<typeof usePublicPlansQuery> }
 }
 
 /**
- * Bảng giá công khai `/bang-gia`: dải trời có tiêu đề và nút "Nhận tư vấn" (mở form liên hệ, loại "Báo giá"); dưới dải là thanh kéo
- * "số lần chạy mỗi tháng" (`PlanAdvisorSlider`, cùng phép tính với trợ lý), thẻ các gói đang bán, khối "Gói nào cũng có" và ghi chú —
- * thẻ nằm hẳn dưới dải trời, không đè lên dải. **Một nút chính**: thẻ rẻ nhất đủ dùng (thanh kéo chỉ ra) mang nút chính của trang, nên khi
- * có thẻ đó nút ở dải trời lùi thành nút kính; chưa có (đang tải, lỗi, không gói nào đủ) thì nút ở dải trời là nút chính. Chữ và thẻ hiện
- * ra một lần khi cuộn tới (`RevealProvider`). Người đã đăng nhập có `billing.manage` (quản trị công ty) thấy thêm lối về màn gói cước của
- * công ty. Kho mẫu không có lối đăng ký hay mua gói nào ở đây; khi nối backend, khách chưa đăng nhập đăng ký từ nút của thẻ gói và từ đầu
- * trang.
+ * Bảng giá công khai `/bang-gia` — mỗi gói là một thùng xe. Dải trời đầu trang có tiêu đề, câu mô tả, nút "Nhận tư vấn" (form liên hệ,
+ * loại "Báo giá") và thanh kéo "số lần chạy mỗi tháng" (`PricingRunsSlider`, cùng phép tính với trợ lý); dưới dải là ba thẻ gói thẳng
+ * hàng, mỗi thẻ một thùng xe lấp kiện theo credit cần ÷ credit tháng của gói, rồi dải "Gói nào cũng có" và ghi chú. **Một nút chính**:
+ * thẻ rẻ nhất đủ dùng mang nút chính của trang, nên khi có thẻ đó nút ở dải trời lùi thành nút kính; chưa có (đang tải, lỗi, không gói nào
+ * đủ) thì nút ở dải trời là nút chính. Chuyển động chính: lần đầu khu thẻ vào khung nhìn, ba thùng lần lượt được xếp kiện
+ * (`RevealProvider` giữ cổng). Người đã đăng nhập có `billing.manage` (quản trị công ty) thấy thêm lối về màn gói cước của công ty. Kho
+ * mẫu không có lối đăng ký hay mua gói nào ở đây; khi nối backend, khách chưa đăng nhập đăng ký từ nút của thẻ gói và từ đầu trang.
  */
 export function PricingPage() {
   const t = useT()
   const can = useCan()
   const plans = usePublicPlansQuery()
-  const [stop, setStop] = useState(DEFAULT_STOP)
+  const [stop, setStop] = useState(PRICING_DEFAULT_STOP)
   const list = plans.data ?? []
-  const hasAdvised = advise(runsAt(stop), list).plan !== null
+  const ready = plans.isSuccess && list.length > 0
+  const advice = advise(runsAt(stop), list)
 
   return (
     <RevealProvider>
       <PublicPage>
         <section aria-labelledby="pricing-title" className="sky">
-          <div className="flex flex-col items-start gap-4 px-4 pt-8 pb-10 md:px-shell lg:pt-12 lg:pb-12">
-            <h1 id="pricing-title" className="m-0 font-display text-display leading-10 font-bold tracking-[-0.5px] text-sky-text font-stretch-112%">
-              {t('pricing.title')}
-            </h1>
-            <p className="m-0 max-w-150 text-body-lg text-sky-text-2">{t('pricing.lede')}</p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Button asChild variant={hasAdvised ? 'glass' : 'primary'} className={cn(PUBLIC_TOUCH, SKY_FOCUS)}>
-                <Link to={contactPath({ type: 'PRICING' })}>{t('pricing.cta')}</Link>
-              </Button>
-              {can('billing.manage') ? (
-                <Button asChild variant="glass" className={cn(PUBLIC_TOUCH, SKY_FOCUS)}>
-                  <Link to="/goi-cuoc">{t('pricing.manage')}</Link>
+          <div className="grid items-end gap-x-16 gap-y-8 px-4 pt-8 pb-10 md:px-shell lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:pt-12 lg:pb-12">
+            <div className="flex flex-col items-start gap-4">
+              <h1 id="pricing-title" className="m-0 font-display text-display leading-10 font-bold tracking-[-0.5px] text-sky-text font-stretch-112%">
+                {t('pricing.title')}
+              </h1>
+              <p className="m-0 max-w-150 text-body-lg text-sky-text-2">{t('pricing.lede')}</p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Button asChild variant={advice.plan !== null ? 'glass' : 'primary'} className={cn(PUBLIC_TOUCH, SKY_FOCUS)}>
+                  <Link to={contactPath({ type: 'PRICING' })}>{t('pricing.cta')}</Link>
                 </Button>
-              ) : null}
+                {can('billing.manage') ? (
+                  <Button asChild variant="glass" className={cn(PUBLIC_TOUCH, SKY_FOCUS)}>
+                    <Link to="/goi-cuoc">{t('pricing.manage')}</Link>
+                  </Button>
+                ) : null}
+              </div>
             </div>
+            {ready ? <PricingRunsSlider stop={stop} advice={advice} onStop={setStop} /> : null}
           </div>
         </section>
 
-        <div className="flex flex-col gap-8 px-4 pt-8 pb-14 md:px-shell lg:pt-10 lg:pb-18">
-          {plans.isSuccess && list.length > 0 ? <PlanGrid plans={list} stop={stop} onStop={setStop} /> : <PlanStatus plans={plans} />}
+        <div className="flex flex-col gap-10 px-4 pt-8 pb-14 md:px-shell lg:pt-10 lg:pb-18">
+          {ready ? <PlanGrid plans={list} runs={advice.runs} /> : <PlanStatus plans={plans} />}
           <PlanEssentials />
           <ul className="m-0 flex max-w-200 list-none flex-col gap-3 p-0 text-body text-ink-2 pointer-coarse:text-body-lg">
             {NOTES.map(({ icon: Icon, key }) => (
