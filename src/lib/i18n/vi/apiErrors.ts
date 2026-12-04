@@ -154,6 +154,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   PLAN_HAS_NO_PLACEMENTS: 'Phương án không có kiện nào được xếp, không duyệt được.',
   OPTIMIZATION_JOB_NOT_FOUND: 'Không tìm thấy lần chạy tối ưu.',
   OPTIMIZATION_SERVICE_UNAVAILABLE: 'Dịch vụ tối ưu đang không phản hồi. Thử lại sau.',
+  OPTIMIZATION_RERUN_NOT_AVAILABLE: 'Chưa chạy lại được: chuyến cần một lần chạy tối ưu thành công còn hiệu lực và phải đang Đã lập kế hoạch. Không trừ credit. Tải lại để xem trạng thái mới.',
   INSUFFICIENT_CREDITS: 'Không đủ credit — liên hệ quản trị công ty.',
   PINNED_SET_INVALID: 'Kiện đã ghim không đứng vững (ra ngoài thùng, chồng nhau, lơ lửng hoặc vượt tải): chưa chạy và không trừ credit. Bỏ ghim kiện đó ở Planner hoặc tắt giữ ghim.',
   TRIP_ALREADY_LOADING: 'Chuyến đã bắt đầu xếp hàng.',

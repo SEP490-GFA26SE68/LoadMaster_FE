@@ -1,15 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Banner } from '@/components/Banner'
 import { useCurrentUser } from '@/features/auth/AuthProvider'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import { fetchBackendLoadPlans, fetchBackendOptimizationJob } from './backend-optimization-api'
-import { canFetchOptimizationPlans, getBackendJobStatusKey } from './backend-job-status'
-import { optimizationJobOf, type OptimizationJob } from './load-plan-dto'
-import { isOptimizationTerminal, type OptimizationActionScope } from './initial-optimization-action'
-import { useInitialOptimizationAction } from './useInitialOptimizationAction'
-import { solverConstraintMessage, uniqueSolverConstraints } from './solver-constraints'
+import { getBackendJobStatusKey } from './backend-job-status'
+import type { OptimizationJob } from './load-plan-dto'
+import type { OptimizationActionScope } from './initial-optimization-action'
+import { useBackendOptimizationAction } from './useBackendOptimizationAction'
+import { solverConstraintMessage } from './solver-constraints'
 
 type Props = {
   tripId: string
@@ -29,35 +27,7 @@ export function BackendInitialActionPanel(props: Props) {
 
 function ActionPanel({ scope, disabledReason, keepPinsFromPlanId, onJobChange }: Props & { scope: OptimizationActionScope }) {
   const t = useT()
-  const initial = useInitialOptimizationAction(scope)
-  const jobId = initial.action?.jobId ?? null
-  const key = ['backend', scope.userId, scope.companyId] as const
-  const job = useQuery({
-    queryKey: [...key, 'optimization-job', jobId],
-    enabled: jobId !== null,
-    retry: false,
-    queryFn: async () => {
-      const dto = await fetchBackendOptimizationJob(jobId!)
-      if (!dto || typeof dto.status !== 'string') throw new Error('OPTIMIZATION_RESPONSE_UNKNOWN')
-      const receivedId = dto.jobId ?? dto.job_uuid ?? dto.job_id
-      if (receivedId !== undefined && receivedId !== jobId) throw new Error('OPTIMIZATION_RESPONSE_UNKNOWN')
-      return { ...optimizationJobOf({ ...dto, jobId: receivedId ?? jobId!, status: dto.status }), creditStatus: dto.creditStatus, failureCode: dto.failureCode }
-    },
-    refetchInterval: query => query.state.status === 'error' || isOptimizationTerminal(query.state.data?.status) ? false : 2000,
-    refetchIntervalInBackground: false,
-  })
-  const plans = useQuery({
-    queryKey: [...key, 'optimization-plans', jobId],
-    enabled: jobId !== null && canFetchOptimizationPlans(job.data?.status),
-    retry: false,
-    refetchOnWindowFocus: false,
-    queryFn: () => fetchBackendLoadPlans(jobId!),
-  })
-  const terminal = job.data !== undefined && isOptimizationTerminal(job.data.status)
-  const resolved = terminal ? jobId : null
-  const mayStart = !disabledReason && !initial.isPending && initial.notice !== 'storage'
-    && (!initial.action || (jobId !== null && resolved === jobId))
-  const constraintCodes = useMemo(() => uniqueSolverConstraints(plans.data ?? []), [plans.data])
+  const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes } = useBackendOptimizationAction(scope, Boolean(disabledReason))
 
   useEffect(() => {
     if (jobId !== null) onJobChange?.(jobId, job.data ?? null, (plans.data?.length ?? 0) > 0, job.error ?? plans.error, constraintCodes)
@@ -66,7 +36,7 @@ function ActionPanel({ scope, disabledReason, keepPinsFromPlanId, onJobChange }:
   return <section className="flex flex-col gap-3" aria-label={t('optimization.title')}>
     <div className="flex flex-wrap gap-3">
       <Button disabled={!mayStart} loading={initial.isPending}
-        onClick={() => initial.handleStartNew(resolved, keepPinsFromPlanId)}>
+        onClick={() => initial.handleStartNew(resolved, { keepPinsFromPlanId })}>
         {t('optimization.backend.runNew')}
       </Button>
       {initial.action && !jobId && initial.notice !== 'storage' ? (
@@ -79,6 +49,7 @@ function ActionPanel({ scope, disabledReason, keepPinsFromPlanId, onJobChange }:
       </Button> : null}
     </div>
     {initial.notice ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
+    {initial.rejection ? <p role="alert" className="text-body text-danger">{dataErrorMessage(initial.rejection, t)}</p> : null}
     {initial.notice !== 'rejected' && job.data?.failureCode === 'PACKING_PROFILE_ORIENTATION_INVALID'
       ? <Banner tone="warning">{t('optimization.backend.action.rejected')}</Banner> : null}
     {job.isError ? <p role="alert">{dataErrorMessage(job.error, t)}</p> : null}

@@ -176,13 +176,16 @@ type CreditPricingDto = {
   readonly unlimited: boolean | null
   readonly topUpAllowed: boolean | null
   readonly lowBalanceThreshold: number | null
+  /** Credit một lần chạy lại tối ưu (hạt giống mới); máy chủ cũ không trả. */
+  readonly rerunOptimizationCost?: number | null
 }
 
 /**
  * Giá và luật credit máy chủ áp cho công ty: hạng tính giá (chưa có gói tính như Basic), giá một credit khi nạp, credit một lần tối ưu
  * 3D, số credit nạp ít nhất, trần nạp một lần (`null`: không trần), nạp được không (gói đang hoạt động hoặc chưa có gói), ngưỡng
  * "Sắp hết credit" (25 % credit tháng của gói, làm tròn lên; `null` khi chưa có gói hoặc gói không giới hạn) — máy chủ tự ghi sự kiện
- * `CREDIT_LOW_BALANCE` theo ngưỡng này, app không tính lại.
+ * `CREDIT_LOW_BALANCE` theo ngưỡng này, app không tính lại. `rerunOptimizationCost`: credit một lần chạy lại tối ưu với hạt giống mới —
+ * `null` khi máy chủ chưa có việc chạy lại (máy chủ cũ không trả trường này); khi đó app không có nút chạy lại.
  */
 export type CreditPricing = {
   readonly tier: PlanTier
@@ -193,6 +196,7 @@ export type CreditPricing = {
   readonly unlimited: boolean
   readonly topUpAllowed: boolean
   readonly lowBalanceThreshold: number | null
+  readonly rerunOptimizationCost: number | null
 }
 
 // GET /api/credits/pricing
@@ -208,6 +212,8 @@ export async function getCreditPricing(client: ApiClient = api()): Promise<Credi
     unlimited: dto.unlimited === true,
     topUpAllowed: dto.topUpAllowed !== false,
     lowBalanceThreshold: dto.lowBalanceThreshold ?? null,
+    rerunOptimizationCost: typeof dto.rerunOptimizationCost === 'number' && Number.isFinite(dto.rerunOptimizationCost) && dto.rerunOptimizationCost >= 0
+      ? dto.rerunOptimizationCost : null,
   }
 }
 

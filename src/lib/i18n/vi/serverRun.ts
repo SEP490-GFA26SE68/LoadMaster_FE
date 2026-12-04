@@ -62,4 +62,17 @@ export const serverRun = {
       text: 'Cùng cách xếp với phương án {label}: ảnh và chỉ số giống hệt. Điểm có thể khác vì phương án này được chấm theo hồ sơ của nó.',
     },
   },
+  /** Chạy lại tối ưu với hạt giống mới ở màn So sánh theo lần chạy (chỉ khi máy chủ có giá chạy lại). */
+  rerun: {
+    button: { one: 'Chạy lại tối ưu · {count} credit', other: 'Chạy lại tối ưu · {count} credit' },
+    buttonFree: 'Chạy lại tối ưu',
+    confirmTitle: 'Chạy lại tối ưu?',
+    confirmBody: 'Máy chủ tính lại ba phương án A · B · C của chuyến với hạt giống ngẫu nhiên mới, để tìm cách xếp khác lần trước. Lần chạy đang xem vẫn được giữ và mở lại được.',
+    confirmSame: 'Chuyến ít kiện hay dễ xếp thì kết quả có thể giống hệt lần trước.',
+    cost: { one: 'Lần chạy lại dùng {count} credit · còn {left}', other: 'Lần chạy lại dùng {count} credit · còn {left}' },
+    confirm: 'Chạy lại',
+    cancel: 'Huỷ',
+    busy: 'Chuyến đang có một lần chạy tối ưu chưa xong — chờ lần đó xong rồi mới chạy lại.',
+    tag: 'Chạy lại với hạt giống mới',
+  },
 } as const

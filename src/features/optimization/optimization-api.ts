@@ -114,6 +114,11 @@ export type OptimizationCredit = {
   readonly lapsed?: boolean
   /** Gói đã hết hạn: số dư vẫn dùng được nhưng chỉ ở hạng Cơ bản (`EP_DBLF`). */
   readonly basicOnly?: boolean
+  /**
+   * Chạy lại tối ưu với hạt giống mới (màn So sánh của máy chủ): credit một lần chạy lại (gói không giới hạn 0) và lý do chặn theo đúng giá
+   * đó. Vắng / `null` khi nguồn không có việc chạy lại — kho mẫu, hay máy chủ chưa trả `rerunOptimizationCost` — và khi đó không có nút.
+   */
+  readonly rerun?: { readonly cost: number; readonly block: CreditBlock | null } | null
 }
 
 // GET /api/subscription/current · GET /api/credits/balance

@@ -6,7 +6,12 @@ export type OptimizationActionScope = { userId: string; companyId: string; tripI
 
 const actionSchema = z.object({
   key: z.uuid(),
-  request: z.object({ tripId: z.string().regex(/^[1-9]\d*$/), keepPinsFromPlanId: z.string().regex(/^[1-9]\d*$/).optional() }).strict(),
+  // `rerun`: chạy lại tối ưu với hạt giống mới (màn So sánh) — không đi cùng `keepPinsFromPlanId`.
+  request: z.object({
+    tripId: z.string().regex(/^[1-9]\d*$/),
+    keepPinsFromPlanId: z.string().regex(/^[1-9]\d*$/).optional(),
+    rerun: z.literal(true).optional(),
+  }).strict().refine((request) => !(request.rerun && request.keepPinsFromPlanId)),
   jobId: z.string().min(1).optional(),
   dispatchStatus: z.enum(['ACCEPTED', 'UNKNOWN', 'ALREADY_ACCEPTED']).optional(),
 }).strict()
@@ -43,6 +48,15 @@ export function clearOptimizationAction(scope: OptimizationActionScope, key: str
   } catch {
     // để nguyên
   }
+}
+
+/**
+ * Máy chủ từ chối dứt khoát lần tạo và không giữ gì cho khoá này — hết credit (402: việc nhận lần chạy hoàn tác, không có job) hay chạy lại
+ * không còn được (409 `OPTIMIZATION_RERUN_NOT_AVAILABLE`). Gửi lại đúng khoá đó chỉ nhận lại cùng lời từ chối, nên nơi gọi bỏ hành động
+ * (`clearOptimizationAction`) và nói lý do. Mất mạng, hết giờ, 5xx hay 409 khác thì không phải: kết quả chưa biết, giữ khoá.
+ */
+export function isDefinitiveRejection(error: unknown): boolean {
+  return isApiError(error) && (error.status === 402 || error.code === 'OPTIMIZATION_RERUN_NOT_AVAILABLE')
 }
 
 const JOB_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
