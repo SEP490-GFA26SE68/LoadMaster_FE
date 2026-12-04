@@ -223,9 +223,10 @@ export const serverPlans = {
       LUMO_ULTIMATE: 'AI · Lumo Ultimate — tìm kiếm từ kho lời giải học từ dữ liệu',
     },
     run: {
-      EP_DBLF: 'EP + DBLF',
-      EP_DBLF_GA: 'EP + DBLF + GA/SA',
-      EP_DBLF_GA_AI: 'EP + DBLF + GA/SA + AI (Lumo-R1, R1.1, R2)',
+      EP_DBLF: 'EP-DBLF + Heuristic-4',
+      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ',
+      // Lumo Ultimate chạy thì SA và Lumo-R1 / R1.1 không chạy; chúng chỉ chạy khi Lumo Ultimate không chạy được
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)',
     },
   },
   planner: {

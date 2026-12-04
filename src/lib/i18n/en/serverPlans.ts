@@ -212,9 +212,9 @@ export const serverPlans = {
       LUMO_ULTIMATE: 'AI · Lumo Ultimate — search seeded with learned solutions',
     },
     run: {
-      EP_DBLF: 'EP + DBLF',
-      EP_DBLF_GA: 'EP + DBLF + GA/SA',
-      EP_DBLF_GA_AI: 'EP + DBLF + GA/SA + AI (Lumo-R1, R1.1, R2)',
+      EP_DBLF: 'EP-DBLF + Heuristic-4',
+      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA over 3 profiles',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate (fallback: SA, Lumo-R1, R1.1)',
     },
   },
   planner: {

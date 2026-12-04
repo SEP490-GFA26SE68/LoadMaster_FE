@@ -18,7 +18,7 @@ test('a Phương Nam dispatcher spends the last two credits on one run and then 
   const optimize = page.getByRole('button', { name: 'Tối ưu', exact: true })
   await expect(credit).toContainText('Lần chạy này dùng 2 credit · còn 2')
   await expect(credit).toContainText('Hạng thuật toán của gói Basic')
-  await expect(credit.locator('[data-algorithm-tier]')).toHaveText('EP + DBLF')
+  await expect(credit.locator('[data-algorithm-tier]')).toHaveText('EP-DBLF + Heuristic-4')
   await expect(optimize).toBeEnabled()
 
   await optimizeAndCompare(page)

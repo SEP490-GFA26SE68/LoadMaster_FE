@@ -106,9 +106,13 @@ export const optimization = {
     usageUnlimited: 'Lần chạy này dùng 0 credit · Không giới hạn',
     tier: 'Hạng thuật toán của gói {plan}',
     tierNow: 'Hạng thuật toán lúc này',
-    expiredBasic: 'Gói đã hết hạn nên chỉ dùng hạng Cơ bản (EP + DBLF). Số dư credit vẫn dùng được.',
-    tiers: { EP_DBLF: 'EP + DBLF', EP_DBLF_GA: 'EP + DBLF + GA/SA', EP_DBLF_GA_AI: 'EP + DBLF + GA/SA' },
-    aiOptimizer: 'AI Optimizer — chưa có',
+    expiredBasic: 'Gói đã hết hạn nên chỉ dùng hạng Cơ bản (EP-DBLF + Heuristic-4). Số dư credit vẫn dùng được.',
+    /** Hạng thuật toán của gói theo thứ tự máy chủ chạy (`algorithm_tier_service.plan_algorithms_for`). */
+    tiers: {
+      EP_DBLF: 'EP-DBLF + Heuristic-4',
+      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate',
+    },
     tierNote: 'Hệ thống tự chọn thuật toán trong hạng của gói. Bản demo chạy EP + DBLF (mock) cho mọi hạng.',
     noPlan: 'Công ty chưa có gói cước.',
     /** Chỉ điều phối viên mở được màn này (`optimization.run`); quản trị công ty nạp credit ở màn gói cước. */
