@@ -3,7 +3,7 @@ import { Vector3 } from 'three'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { cargoBounds } from '@/features/viewer3d/scene/cargo-buffers'
 import { cargoEntryOffset, ENTRY_DURATION_MS, ENTRY_GAP_M, ENTRY_LIFT_MAX_M, ENTRY_ROOF_OVERSHOOT_M } from '@/features/viewer3d/scene/cargo-entry'
-import { stepMotionConfig, stepMotionFor } from '@/features/viewer3d/scene/cargo-step-motion'
+import { cargoStepQuality, stepMotionConfig, stepMotionFor } from '@/features/viewer3d/scene/cargo-step-motion'
 import { boxCenter, boxSize, toScene } from '@/features/viewer3d/scene/units'
 import { selectPulseGrowth, SELECT_PULSE_MS, SELECT_PULSE_PEAK_M } from '@/features/viewer3d/scene/select-pulse'
 
@@ -94,4 +94,19 @@ test('the entry spring runs for the requested duration; without one it keeps the
   expect(stepMotionConfig(entry, 1800).duration).toBe(1800)
   const drop = stepMotionFor('P', 'reduced', INTERIOR)
   expect(stepMotionConfig(drop, 1800).duration).toBe(stepMotionConfig(drop).duration)
+})
+
+test('Planner (`always`) flies boxes in at every tier; only reduced motion or a paused loading pass stops it, other screens follow the tier', () => {
+  const on = { animate: true, reducedMotion: false }
+  for (const tier of ['full', 'reduced', 'none'] as const) {
+    expect(cargoStepQuality(tier, { ...on, entryMotion: 'always' })).toBe('full')
+    expect(cargoStepQuality(tier, { ...on, entryMotion: true })).toBe(tier)
+    expect(cargoStepQuality(tier, { ...on, entryMotion: false })).toBe(tier)
+  }
+  // Giảm chuyển động: hồ sơ tier đã là `none`, và `always` không thắng được nó
+  expect(cargoStepQuality('none', { animate: true, reducedMotion: true, entryMotion: 'always' })).toBe('none')
+  // Không phát lượt xếp (chỉnh sửa, mô phỏng dỡ, tập trung điểm giao): không hoạt ảnh nào
+  expect(cargoStepQuality('full', { animate: false, reducedMotion: false, entryMotion: 'always' })).toBe('none')
+  // Và ở chất lượng `full` kèm lòng thùng thì bước đi đường vào từ cửa sau
+  expect(stepMotionFor('P', cargoStepQuality('none', { ...on, entryMotion: 'always' }), INTERIOR).kind).toBe('entry')
 })

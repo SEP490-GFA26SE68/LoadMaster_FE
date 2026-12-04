@@ -14,7 +14,8 @@ import { EditorFloorGrid } from './editor/EditorGuides'
 const UNLOAD_MOTION_MS = 520
 
 /**
- * Planner composes the shared renderer with its one edit proxy. Xe luôn bản đủ (`vehicleDetail="full"`): hạ tier lúc phát không đổi
+ * Planner composes the shared renderer with its one edit proxy. Kiện bay vào từ cửa sau ở mọi tier (`entryMotion="always"`, trừ giảm
+ * chuyển động). Xe luôn bản đủ (`vehicleDetail="full"`): hạ tier lúc phát không đổi
  * cabin, khung gầm sang bản gọn. `entryMs`: kiện của bước do phát lại đưa tới bay vào theo khoảng chờ tới bước sau.
  */
 export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample, vehicleBodyStyle }: {
@@ -37,7 +38,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
     warningSignal={operations.unload.warning}
     colorMode={state.colorMode} sliceCm={editing ? state.sceneModel.vehicle.innerLengthCm : state.sliceCm}
     step={editing ? state.totalSteps : state.step} semantics={editing ? undefined : operations.semantics}
-    hiddenId={editing ? state.selectedId : null} obstaclePicking={!editing} animateLoading={!editing && operations.kind === 'loading' && operations.focusStop === null} entryMotion
+    hiddenId={editing ? state.selectedId : null} obstaclePicking={!editing} animateLoading={!editing && operations.kind === 'loading' && operations.focusStop === null} entryMotion="always"
     entryMs={state.entryMs} vehicleDetail="full"
     centerOfGravity={operations.showMass ? editing ? state.placements : operations.cargo.placements : undefined}
     zones={operations.showZones ? state.sceneModel.zones : undefined} onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle}

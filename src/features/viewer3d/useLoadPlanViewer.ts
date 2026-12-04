@@ -90,7 +90,7 @@ export function useLoadPlanViewer(
 
   // Phát theo thời gian thật × hệ số (Spec vật lý 10.3): chờ đúng thời gian ước tính của kiện kế tiếp ÷ hệ số rồi mới sang bước
   // đó. Kiện của bước mới bay vào trong ~0,9 khoảng chờ tới bước sau nữa (`playbackEntryMs`; bước cuối: khoảng chờ của chính nó), nên
-  // cảnh không đứng im giữa hai bước; hình rơi ngắn (chất lượng `reduced`) vẫn 500 ms (mục 8)
+  // cảnh không đứng im giữa hai bước, ở mọi tier (`entryMotion="always"`; giảm chuyển động thì kiện hiện ngay chỗ)
   useEffect(() => {
     if (!playing) return
     const seconds = timing.loading().secondsByStep

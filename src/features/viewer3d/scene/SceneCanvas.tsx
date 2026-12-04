@@ -14,6 +14,7 @@ import { ExtractionCorridor } from '../operations/ExtractionCorridor'
 import { createColorContext } from '../colors'
 import { CameraRig } from './CameraRig'
 import { CargoInstances } from './CargoInstances'
+import { cargoStepQuality, type EntryMotion } from './cargo-step-motion'
 import { ObstacleInstances } from './ObstacleInstances'
 import { ObstacleCallout } from './ObstacleCallout'
 import { ObstacleDescriptions } from '../overlays/ObstacleLegend'
@@ -57,8 +58,8 @@ export type SceneCanvasProps = {
   semantics?: SceneSemantics
   hiddenId?: string | null
   animateLoading?: boolean
-  /** Bước phát lại xếp hàng đưa kiện vào từ cửa sau theo đường cong (chất lượng `full`); vắng thì kiện rơi ngắn tại chỗ. Planner, phương án mẫu. */
-  entryMotion?: boolean
+  /** Kiện vào từ cửa sau theo đường cong: `true` ở chất lượng `full` (phương án mẫu), `always` ở mọi tier trừ giảm chuyển động (Planner). */
+  entryMotion?: EntryMotion
   /** Đường vào (ms) khi Planner đang phát (`playbackEntryMs`), đổi cùng bước; vắng (bấm bước tay, mọi màn khác) là một bước 600 ms. */
   entryMs?: number
   /** Ghi đè mức chi tiết xe của tier (`flags.vehicleDetail`): Planner truyền `full` để hạ tier lúc phát không đổi xe sang bản gọn. */
@@ -189,6 +190,7 @@ export function SceneCanvas({
   const { vehicle } = model
   const { decoration: detail, reducedMotion, shadows } = flags
   const vehicleDetail = vehicleDetailOverride ?? flags.vehicleDetail
+  const cargoQuality = cargoStepQuality(flags.animationQuality, { animate: animateLoading, entryMotion, reducedMotion })
   const container = useMemo(() => <Container vehicle={vehicle} bodyStyle={vehicleBodyStyle} materials={materials} detail={detail} reducedMotion={reducedMotion}
     doorOpening={specView} edgeOpacity={specView ? 0.6 : undefined} doorsClosed={doorsClosed} />, [vehicle, vehicleBodyStyle, materials, detail, reducedMotion, specView, doorsClosed])
   const ground = useMemo(() => decoration && !landing ? <GroundPlane footprint={groundFootprintOf(vehicle, vehicleBodyStyle)}
@@ -211,7 +213,7 @@ export function SceneCanvas({
     {cab}
     <CargoInstances placements={placements} colorMode={colorMode} colorContext={colorContext} sliceCm={sliceCm}
       step={step} selectedId={selected?.id ?? null} onSelect={handleSelect} onFocus={onFocus} outlines={flags.outlines} outlineColor={materials.outline}
-      reducedMotion={flags.reducedMotion} animationQuality={animateLoading ? flags.animationQuality : 'none'} hiddenId={hiddenId}
+      reducedMotion={flags.reducedMotion} animationQuality={cargoQuality} hiddenId={hiddenId}
       semantics={semantics} warningSignal={warningSignal} xraySelection={xraySelection} surfaceDetail={flags.decoration}
       zoneMarks={Boolean(zones?.length)} entry={entryMotion ? model.vehicle : null} entryMs={entryMs} />
     {obstacleParts}

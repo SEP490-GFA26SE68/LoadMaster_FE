@@ -3,7 +3,7 @@ import type { InstancedMesh, Material, Mesh } from 'three'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
 import {
   cameraPreset, drawnFrames, emulateSlowMachine, metrics, R3F_DEPS, renderCameraChange, SCENE_WAIT_MS, sceneSnapshot, SOURCE_MODULES,
-  visibleCargo, waitDemandIdle, waitIdle, type CameraControlsImpl, type R3FModule, type ViewerMetrics,
+  showWholePlan, visibleCargo, waitDemandIdle, waitIdle, type CameraControlsImpl, type R3FModule, type ViewerMetrics,
 } from './viewer-helpers'
 
 type AnimationSample = { y?: number; x?: number; visible: boolean; opacity?: number }
@@ -88,7 +88,7 @@ function cameraSmoothTime(page: Page): Promise<number> {
 const range = (values: number[]) => Math.max(...values) - Math.min(...values)
 
 test('truck details, loading spring, unloading fade and reduced motion all return to idle', async ({ page, login, browserErrors }, testInfo) => {
-  await login(`${PLANNER_ROUTE}?debug&quality=high`, 'dispatcher'); await emulateSlowMachine(page, testInfo); await settle(page)
+  await login(`${PLANNER_ROUTE}?debug&quality=high`, 'dispatcher'); await showWholePlan(page); await emulateSlowMachine(page, testInfo); await settle(page)
   await renderCameraChange(page, () => cameraPreset(page, 'Trước')); await settle(page)
   const bounds = (await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!
   await page.mouse.move(bounds.x + 45, bounds.y + bounds.height / 2)

@@ -15,6 +15,22 @@ export type StepMotion =
   | { id: string; kind: 'drop'; height: number }
   | { id: string; kind: 'entry'; interior: CargoInterior }
 
+/**
+ * Đường vào của kiện: `true` theo chất lượng của tier (chỉ `full` mới bay vào — phương án mẫu); `'always'` bay vào ở mọi tier
+ * (Planner: chỉ ghi một ma trận instance mỗi khung nên rẻ, và tier thấp không còn kiện hiện tức thì rồi đứng im).
+ */
+export type EntryMotion = boolean | 'always'
+
+/**
+ * Chất lượng hoạt ảnh bước phát lại đưa cho kiện. Không phát lượt xếp (`animate` tắt: chỉnh sửa, mô phỏng dỡ, tập trung điểm giao)
+ * thì không có; `'always'` thắng tier trừ khi người xem chọn giảm chuyển động; còn lại theo tier.
+ */
+export function cargoStepQuality(tier: AnimationQuality,
+  { animate, entryMotion, reducedMotion }: { animate: boolean; entryMotion: EntryMotion; reducedMotion: boolean }): AnimationQuality {
+  if (!animate) return 'none'
+  return entryMotion === 'always' && !reducedMotion ? 'full' : tier
+}
+
 export function stepMotionFor(id: string, quality: AnimationQuality, interior: CargoInterior | null | undefined): StepMotion {
   if (quality === 'full' && interior) return { id, kind: 'entry', interior }
   return { id, kind: 'drop', height: quality === 'full' ? DROP_HEIGHT : REDUCED_DROP_HEIGHT }

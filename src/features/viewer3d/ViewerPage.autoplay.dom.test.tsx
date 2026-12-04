@@ -11,12 +11,12 @@ import { ViewerPage } from './ViewerPage'
 
 /**
  * Mở Planner: người xem không chọn giảm chuyển động thì lượt xếp tự phát từ bước 1; chọn giảm chuyển động thì đứng ở trọn phương án
- * như cũ. Xe của Planner luôn là bản đủ (`vehicleDetail="full"`), không theo tier. Canvas thay bằng một thẻ ghi lại prop (jsdom
- * không dựng WebGL).
+ * như cũ. Xe của Planner luôn là bản đủ (`vehicleDetail="full"`), không theo tier; kiện bay vào ở mọi tier (`entryMotion="always"`).
+ * Canvas thay bằng một thẻ ghi lại prop (jsdom không dựng WebGL).
  */
 vi.mock('./scene/SceneCanvas', () => ({
-  SceneCanvas: ({ step, vehicleDetail }: { step: number; vehicleDetail?: string }) => (
-    <output aria-label="scene" data-step={step} data-vehicle-detail={vehicleDetail ?? 'tier'} />
+  SceneCanvas: ({ step, vehicleDetail, entryMotion }: { step: number; vehicleDetail?: string; entryMotion?: boolean | string }) => (
+    <output aria-label="scene" data-step={step} data-vehicle-detail={vehicleDetail ?? 'tier'} data-entry-motion={String(entryMotion ?? false)} />
   ),
 }))
 
@@ -56,6 +56,8 @@ test('opening the Planner plays the loading pass from step 1, with the full vehi
   const scene = await screen.findByRole('status', { name: 'scene' }, LOAD)
   expect(scene).toHaveAttribute('data-step', '1')
   expect(scene).toHaveAttribute('data-vehicle-detail', 'full')
+  // Kiện bay vào từ cửa sau ở mọi tier của Planner (chỉ giảm chuyển động mới tắt)
+  expect(scene).toHaveAttribute('data-entry-motion', 'always')
   expect(screen.getByRole('button', { name: 'Tạm dừng' })).toBeInTheDocument()
 }, 20_000)
 

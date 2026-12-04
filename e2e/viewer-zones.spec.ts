@@ -69,6 +69,7 @@ test('zone strips cost the same draw calls with 1, 4 and 8 stops, in the balance
 
 test('the seed plan shows a strip and a label per stop zone; the Display box turns them off and on', async ({ page, login, browserErrors }, testInfo) => {
   await login(`${PLANNER_ROUTE}?debug&quality=balanced`)
+  await showWholePlan(page)
   await restingDrawCalls(page)
   const seed = await seedOutOfZone(page, 'TRIP-2026-0914')
   expect(seed).toStrictEqual({ stored: 0, ids: [], zones: 4 })
