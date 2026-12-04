@@ -80,7 +80,7 @@ jobs:
   # Bốn máy chạy song song, mỗi máy một phần tư số file spec (Playwright chia theo file vì `fullyParallel: false`); mỗi máy vẫn
   # một worker — SwiftShader và các suite đo frame không chịu được chạy chen nhau (playwright.config.ts).
   e2e:
-    name: E2E (Playwright) ${{ matrix.shard }}/4
+    name: E2E (Playwright) ${{ matrix.shard }}/5
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [lint, typecheck]
@@ -88,7 +88,7 @@ jobs:
       # Một phần đỏ không huỷ các phần kia: cần thấy đủ danh sách test đỏ trong một lượt
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -105,7 +105,7 @@ jobs:
       # Chromium của đúng phiên bản @playwright/test trong lockfile
       - run: pnpm exec playwright install chromium
       # CI=true: server Vite mới cho mỗi lượt, retries 1, forbidOnly (playwright.config.ts)
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/5
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
