@@ -29,6 +29,9 @@ export type PlanScoreDto = {
   readonly wVol?: Decimal | null
   readonly wN?: Decimal | null
   readonly components?: readonly ScoreComponentDto[] | null
+  /** Phương án thay thế: nhãn đang giữ cách xếp tốt nhất theo hồ sơ này và J của cách đó. */
+  readonly bestLabel?: string | null
+  readonly bestJ?: Decimal | null
 }
 
 /** Trường lý do đặt và số đo của `PlacementDetailResponse`. */
@@ -67,7 +70,15 @@ export type PlanScore = {
   /** U_n × w_n; `null` khi máy chủ thiếu một trong hai số. */
   readonly count: ScoreTerm | null
   readonly components: readonly ScoreComponent[]
+  /**
+   * Chỉ có ở phương án thay thế: cách xếp tốt nhất theo hồ sơ này đã thuộc phương án `label`, được `j` điểm theo chính hồ sơ này, nên
+   * thẻ này là cách xếp khác tốt nhất kế tiếp. Vắng khi phương án là cách tốt nhất của hồ sơ, hay máy chủ không nói đủ (nhãn lạ, thiếu điểm).
+   */
+  readonly alternativeTo?: { readonly label: AlternativeLabel; readonly j: number }
 }
+
+const ALTERNATIVE_LABELS = ['A', 'B', 'C'] as const
+type AlternativeLabel = (typeof ALTERNATIVE_LABELS)[number]
 
 export const PLACEMENT_REASON_KINDS = ['PINNED', 'MUST_LOAD', 'OUT_OF_ZONE_NO_SPACE', 'BOTTOM_HIGH_CAPACITY', 'HEAVY_LOW'] as const
 export type PlacementReason =
@@ -115,10 +126,15 @@ function componentsOf(dtos: readonly ScoreComponentDto[] | null | undefined): Sc
   return SCORE_COMPONENT_CODES.flatMap((code) => byCode.get(code) ?? [])
 }
 
-/** DTO → điểm J; không có J đọc được thì `null` — màn không vẽ dòng điểm. `candidateProfile` thay hồ sơ khi `planScore` không nói. */
-export function planScoreOf(dto: PlanScoreDto | null | undefined, candidateProfile?: string | null): PlanScore | null {
+/**
+ * DTO → điểm J; không có J đọc được thì `null` — màn không vẽ dòng điểm. `candidateProfile` thay hồ sơ khi `planScore` không nói.
+ * `ownLabel`: nhãn của chính phương án, để bỏ lời dẫn tự trỏ về mình.
+ */
+export function planScoreOf(dto: PlanScoreDto | null | undefined, candidateProfile?: string | null, ownLabel?: string | null): PlanScore | null {
   const j = finite(dto?.j)
   if (!dto || j === null) return null
+  const bestLabel = ALTERNATIVE_LABELS.find((label) => label === dto.bestLabel?.trim() && label !== ownLabel)
+  const bestJ = finite(dto.bestJ)
   return {
     profile: dto.profile?.trim() || candidateProfile?.trim() || null,
     assumedWeights: dto.assumedWeights === true,
@@ -126,6 +142,7 @@ export function planScoreOf(dto: PlanScoreDto | null | undefined, candidateProfi
     volume: termOf(dto.uVol, dto.wVol),
     count: termOf(dto.uN, dto.wN),
     components: componentsOf(dto.components),
+    ...(bestLabel === undefined || bestJ === null ? {} : { alternativeTo: { label: bestLabel, j: bestJ } }),
   }
 }
 
