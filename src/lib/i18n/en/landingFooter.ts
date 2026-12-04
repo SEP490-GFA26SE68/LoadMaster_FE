@@ -36,6 +36,7 @@ export const landingFooter = {
   },
   copyright: '© {year} {name}',
   taxCode: 'Tax code {code}',
+  version: 'Version v{version}',
   backToTop: 'Back to top',
   pageTop: 'Top of page',
 } satisfies Dictionary<typeof source>

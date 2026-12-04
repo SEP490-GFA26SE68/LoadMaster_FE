@@ -45,6 +45,8 @@ export const landingFooter = {
   /** `{year}` truyền vào là chuỗi — năm không nhóm số ("2026", không "2.026"); `{name}` là tên riêng của sản phẩm. */
   copyright: '© {year} {name}',
   taxCode: 'Mã số thuế {code}',
+  /** Phiên bản của web (`APP_VERSION`, lấy từ package.json). */
+  version: 'Phiên bản v{version}',
   backToTop: 'Lên đầu trang',
   /** Chỗ focus dừng lại sau "Lên đầu trang" — chỉ trình đọc màn hình đọc thấy. */
   pageTop: 'Đầu trang',
