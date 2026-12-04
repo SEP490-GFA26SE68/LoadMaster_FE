@@ -1,27 +1,35 @@
-import { Truck } from 'lucide-react'
-import { TouchTopBar } from '@/components/TouchTopBar'
-import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { AccountMenu } from '@/features/auth/AccountMenu'
-import { ExitIconButton } from '@/features/auth/ExitControl'
-import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
+import { Server } from 'lucide-react'
+import { useState } from 'react'
+import { EmptyState } from '@/components/EmptyState'
+import { PageHero } from '@/components/PageHero'
 import { useT } from '@/lib/i18n'
 import { WarehouseVehicleCheckIn } from './WarehouseVehicleCheckIn'
-import { WarehouseWorkspaceTabs } from './WarehouseWorkspaceTabs'
 import { useWarehouseCapabilities } from './useServerWarehouseQuery'
 
+/**
+ * Xe trong kho (`/kho/xe`): màn trong khung ứng dụng của nhân viên kho — thanh điều hướng, dải tiêu đề có nút về "Chuyến cần xếp" và
+ * nút Làm mới (thẻ xe đặt vào, chỉ khi đã chọn kho). Máy bàn dùng chuột giữ điều khiển 40 px; máy tính bảng ở kho lên 56 px
+ * (`pointer-coarse`). Chỉ có ở bản máy chủ; kho mẫu nói màn cần kết nối máy chủ.
+ */
 export function WarehouseVehiclesPage() {
   const t = useT()
   const caps = useWarehouseCapabilities()
-  return <div className="flex h-dvh min-w-0 flex-col bg-app text-body-lg">
-    <TouchTopBar wrap leading={<ExitIconButton tone="sky" screenHome="/kho/xe" label={t('warehouse.presence.backToTrips')} iconClassName="size-7" />}
-      assistant={<TouchAssistant />}
-      trailing={<><LanguageSwitch size="touch" tone="sky" /><AccountMenu tone="sky" /></>}
-      below={<WarehouseWorkspaceTabs />}>
-      <Truck className="size-8 shrink-0 text-sky-text" />
-      <h1 className="truncate font-display text-h1 font-bold text-sky-text">{t('warehouse.presence.pageTitle')}</h1>
-    </TouchTopBar>
-    <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-      {caps.backend ? <WarehouseVehicleCheckIn /> : <p role="status">{t('warehouse.presence.backendOnly')}</p>}
-    </main>
-  </div>
+  const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null)
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <PageHero
+        title={t('warehouse.presence.pageTitle')}
+        description={t('pageHero.warehouseVehicles')}
+        back={{ to: '/kho', label: t('warehouse.presence.backToTrips') }}
+        actions={caps.backend ? <span ref={setActionsHost} className="contents" /> : undefined}
+      />
+      <main aria-label={t('warehouse.presence.pageTitle')} className="min-h-0 flex-1 overflow-auto px-shell py-6">
+        {caps.backend ? (
+          <WarehouseVehicleCheckIn actionsHost={actionsHost} />
+        ) : (
+          <EmptyState icon={Server} title={t('warehouse.presence.backendOnlyTitle')} description={t('warehouse.presence.backendOnly')} />
+        )}
+      </main>
+    </div>
+  )
 }

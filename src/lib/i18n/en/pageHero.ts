@@ -18,6 +18,8 @@ export const pageHero = {
   requirements: 'What has to be delivered: packages from the pool to one destination before a deadline, waiting for the dispatcher to put them on a trip.',
   monitoring: 'Vehicles in transit on the map, expected arrival against the delivery deadline, and incidents on the road.',
   vehicleTypes: 'Cargo dimensions and payload by vehicle type.',
+  vehicleTransfers: 'Move vehicles between warehouses: create requests and follow vehicles leaving the source and arriving at the destination.',
+  warehouseVehicles: 'Confirm which company vehicles are at your assigned warehouse and follow vehicles being transferred in and out.',
   tripReport: 'Packages delivered, issues, and loading and delivery times of the trip.',
   subscriptionPlans: 'The plans sold to companies: price, credits per month and the algorithm tier of each plan.',
   billing: 'The company’s plan, credit balance, history and payments.',
