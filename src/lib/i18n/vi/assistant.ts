@@ -164,7 +164,7 @@ export const assistant = {
       one: '{count} lần × {cost} credit mỗi lần = {credits} credit mỗi tháng.',
       other: '{count} lần × {cost} credit mỗi lần = {credits} credit mỗi tháng.',
     },
-    pick: 'Gói rẻ nhất đủ dùng: {name} — {price} mỗi tháng, {credits}.',
+    pick: 'Rẻ nhất mà đủ dùng: {name} — {price} mỗi tháng, {credits}.',
     credits: '{count} credit mỗi tháng',
     caveat: 'Đây chỉ là ước tính theo số lần chạy bạn nhập.',
     none: 'Chưa có gói đang bán nào đủ {credits} credit mỗi tháng.',

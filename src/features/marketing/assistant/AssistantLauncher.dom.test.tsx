@@ -97,7 +97,7 @@ test('a suggested question gets a short answer from the catalogue, follow-ups an
   expect(panel.queryByRole('heading', { name: 'Chào bạn, mình là Lumo.' })).not.toBeInTheDocument()
   expect(panel.getByRole('log')).toHaveFocus()
   expect(await log.findByText(/^Mỗi gói tính theo tháng/, {}, ANSWER)).toBeInTheDocument()
-  expect(await log.findByText(/^Basic: .+ mỗi tháng, 3\.000 credit mỗi tháng$/, {}, ANSWER)).toBeInTheDocument()
+  expect(await log.findByText(/^Gói Cơ bản: .+ mỗi tháng, 3\.000 credit mỗi tháng$/, {}, ANSWER)).toBeInTheDocument()
   expect(log.getByRole('link', { name: 'Mở bảng giá' })).toHaveAttribute('href', '/bang-gia')
   expect(log.getByRole('button', { name: 'Chưa đúng ý? Hỏi đội LoadMaster' })).toBeInTheDocument()
   expect(log.getByRole('group', { name: 'Hỏi tiếp' })).toBeInTheDocument()
@@ -114,7 +114,7 @@ test('plan advisor: runs × 2 credits, the cheapest plan on sale that covers it;
   const quick = await panel.findByRole('group', { name: 'Chọn nhanh số lần chạy mỗi tháng' }, ANSWER)
   await user.click(within(quick).getByRole('button', { name: '2.000 lần mỗi tháng' }))
   expect(await panel.findByText('2.000 lần × 2 credit mỗi lần = 4.000 credit mỗi tháng.', {}, ANSWER)).toBeInTheDocument()
-  expect(await panel.findByText(/^Gói rẻ nhất đủ dùng: Pro — /, {}, ANSWER)).toBeInTheDocument()
+  expect(await panel.findByText(/^Rẻ nhất mà đủ dùng: Gói Chuyên nghiệp — /, {}, ANSWER)).toBeInTheDocument()
   expect(panel.getByText('Đây chỉ là ước tính theo số lần chạy bạn nhập.')).toBeInTheDocument()
 
   // Hỏi lại, lần này gõ số vào ô hỏi
@@ -122,7 +122,7 @@ test('plan advisor: runs × 2 credits, the cheapest plan on sale that covers it;
   await panel.findAllByRole('group', { name: 'Chọn nhanh số lần chạy mỗi tháng' }, ANSWER)
   await user.type(panel.getByRole('textbox', { name: 'Câu hỏi của bạn' }), 'khoảng 6.000 lần{Enter}')
   expect(await panel.findByText('6.000 lần × 2 credit mỗi lần = 12.000 credit mỗi tháng.', {}, ANSWER)).toBeInTheDocument()
-  expect(panel.getByText(/^Gói rẻ nhất đủ dùng: Ultimate — /)).toBeInTheDocument()
+  expect(panel.getByText(/^Rẻ nhất mà đủ dùng: Gói Toàn diện AI — /)).toBeInTheDocument()
 })
 
 test('the advisor number field rejects what is not a whole number of runs', async () => {

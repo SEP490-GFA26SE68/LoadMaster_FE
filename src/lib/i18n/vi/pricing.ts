@@ -1,38 +1,67 @@
 /**
- * Bảng giá công khai `/bang-gia` (`features/marketing`): thẻ của các gói đang bán. Tên hạng, "Giá trị tạm — chờ chốt", "Không giới hạn"
- * dùng nhãn của `common`. Hạng thuật toán viết bằng lời của khách (Cơ bản / Nâng cao), không tên thuật toán — tên thuật toán chỉ ở màn
- * Thiết lập tối ưu (`optimization.credit`). Kho mẫu không có nút đăng ký hay mua gói: tài khoản công ty do đội LoadMaster mở sau khi
- * khách gửi yêu cầu liên hệ (`signUpNote`). Khi nối backend khách tự đăng ký — nút của thẻ gói dùng chữ của `landing.header`, ghi chú là
- * `signUpNoteSelf`.
+ * Bảng giá công khai `/bang-gia` (`features/marketing`): thẻ của các gói đang bán. Tên gói theo hạng (`planNames`) — không dùng tên của
+ * danh mục máy chủ (chữ tiếng Việt cố định); tên cũng dùng ở phần Gói cước của trang giới thiệu, form liên hệ và trợ lý. Mỗi thẻ nói gói
+ * được gì bằng số tính từ giá và credit của gói (`figures`), điểm khác của gói (`edge`, có tên thuật toán — đây là chỗ khách so gói),
+ * rồi khối chung "Gói nào cũng có" (`essentials`). Kho mẫu không có nút đăng ký hay mua gói: tài khoản công ty do đội LoadMaster mở sau
+ * khi khách gửi yêu cầu liên hệ (`signUpNote`). Khi nối backend khách tự đăng ký — nút của thẻ gói dùng chữ của `landing.header`, ghi chú
+ * là `signUpNoteSelf`.
  */
 export const pricing = {
   title: 'Bảng giá',
-  lede: 'Các gói khác nhau ở số credit mỗi tháng và hạng thuật toán. Mọi gói đều có tối ưu xếp hàng 3D và tối ưu tuyến.',
+  lede: 'Các gói khác nhau ở số lần tối ưu mỗi tháng và hạng thuật toán. Gói nào cũng có tối ưu xếp hàng 3D, tối ưu tuyến và Planner 3D.',
   cta: 'Nhận tư vấn',
   creditNote: {
     one: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
     other: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
   },
+  /** Nguồn của các số trên thẻ gói. */
+  figuresNote: {
+    one: 'Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói, {count} credit một lần chạy.',
+    other: 'Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói, {count} credit một lần chạy.',
+  },
+  /** Tên gói theo hạng, theo ngôn ngữ đang chọn. */
+  planNames: { BASIC: 'Gói Cơ bản', PRO: 'Gói Chuyên nghiệp', ULTIMATE: 'Gói Toàn diện AI' },
   /** Sau giá của gói: "490.000 ₫ / tháng". */
   perMonth: '/ tháng',
+  /** Con số lớn đầu thẻ: số lần chạy tối ưu 3D mỗi tháng. */
+  figures: {
+    runsLabel: 'lần tối ưu 3D mỗi tháng',
+    unlimited: 'Không giới hạn lần tối ưu',
+    perRun: '≈ {price} mỗi lần tối ưu',
+    reruns: { one: 'hoặc {count} lần chạy lại', other: 'hoặc {count} lần chạy lại' },
+  },
   credits: 'Credit mỗi tháng',
   algorithm: 'Hạng thuật toán',
-  /** Hạng thuật toán của gói theo lời của khách; Ultimate chưa có gì hơn Pro (AI Optimizer chưa có) nên cũng là Nâng cao. */
-  tiers: { EP_DBLF: 'Cơ bản', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'Nâng cao' },
-  tierNote: 'Bản demo hiện tối ưu ở hạng Cơ bản cho mọi gói.',
-  includes: 'Gói gồm',
-  features: {
-    OPTIMIZATION_3D: 'Tối ưu xếp hàng 3D, ba phương án mỗi lần chạy',
-    ROUTE_OPTIMIZATION: 'Tối ưu tuyến giao hàng',
-    ADVANCED_ALGORITHM: 'Hạng thuật toán nâng cao',
+  /** Hạng thuật toán của gói, ba mức. */
+  tiers: { EP_DBLF: 'Tiêu chuẩn', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'AI (Lumo Ultimate)' },
+  /** Điểm khác của gói theo hạng thuật toán — ô tô nổi trên thẻ. */
+  edgeLabel: 'Điểm khác của gói',
+  edge: {
+    EP_DBLF: 'EP-DBLF + Heuristic-4: xếp nhanh, đặt từng kiện vào chỗ trống sâu và thấp nhất, cho ba phương án A · B · C mỗi lần chạy.',
+    EP_DBLF_GA: 'Thêm SA tìm cách xếp tốt hơn theo 3 hồ sơ A · B · C: đầy thể tích, cân tải trục, ít dỡ-xếp lại.',
+    EP_DBLF_GA_AI: 'Thêm Lumo Ultimate AI: tìm cách xếp từ kho lời giải học từ dữ liệu; khi cần vẫn có SA làm dự phòng.',
   },
-  /** Nút của thẻ gói: chữ hiện ra, rồi tên gói chỉ cho trình đọc màn hình — tên truy cập "Liên hệ tư vấn gói Pro". */
+  /** Chỉ ở kho mẫu: bộ tối ưu mô phỏng chạy một hạng cho mọi gói. */
+  tierNote: 'Bản demo hiện tối ưu ở hạng Tiêu chuẩn cho mọi gói.',
+  /** Khối chung dưới các thẻ: mọi gói đều có. */
+  essentials: {
+    title: 'Gói nào cũng có',
+    items: {
+      candidates: 'Ba phương án A · B · C mỗi lần chạy tối ưu 3D, so sánh cạnh nhau',
+      route: 'Tối ưu tuyến giao hàng, không tốn credit',
+      planner: 'Planner 3D: xem từng bước xếp, chỉnh tay và duyệt phương án',
+      pins: 'Ghim kiện ở Planner 3D, chạy lại vẫn giữ nguyên chỗ các kiện đã ghim',
+      scan: 'Màn kho và màn tài xế quét mã QR đối chiếu từng kiện',
+      assistant: 'Trợ lý AI Lumo trong ứng dụng',
+    },
+  },
+  /** Nút của thẻ gói: chữ hiện ra, rồi tên gói chỉ cho trình đọc màn hình — tên truy cập "Liên hệ tư vấn Gói Chuyên nghiệp". */
   contactPlan: 'Liên hệ tư vấn',
-  contactPlanName: 'gói {name}',
+  contactPlanName: '{name}',
   manage: 'Quản lý gói của công ty',
   signUpNote: 'Muốn dùng một gói? Gửi yêu cầu liên hệ, đội LoadMaster mở tài khoản công ty sau khi trao đổi với bạn.',
   /** Thay `signUpNote` khi khách tự đăng ký được (nối backend). */
-  signUpNoteSelf: 'Muốn dùng một gói? Bạn tự đăng ký tài khoản công ty: đăng ký dùng ngay rồi chọn gói và thanh toán, hoặc đăng ký trải nghiệm gói Basic — đội LoadMaster duyệt đơn dùng thử trước khi mở tài khoản.',
+  signUpNoteSelf: 'Muốn dùng một gói? Bạn tự đăng ký tài khoản công ty: đăng ký dùng ngay rồi chọn gói và thanh toán, hoặc đăng ký trải nghiệm Gói Cơ bản — đội LoadMaster duyệt đơn dùng thử trước khi mở tài khoản.',
   loading: 'Đang tải bảng giá',
   empty: 'Hiện chưa có gói nào đang bán.',
   error: 'Không tải được bảng giá.',

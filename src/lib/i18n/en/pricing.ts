@@ -3,22 +3,44 @@ import type { pricing as source } from '../vi/pricing'
 
 export const pricing = {
   title: 'Pricing',
-  lede: 'The plans differ in credits per month and algorithm tier. Every plan includes 3D load optimization and route optimization.',
+  lede: 'The plans differ in optimizations per month and algorithm tier. Every plan includes 3D load optimization, route optimization and the 3D Planner.',
   cta: 'Talk to us',
   creditNote: {
     one: 'One 3D load optimization run uses {count} credit and gives three plans to compare. Route optimization uses no credits.',
     other: 'One 3D load optimization run uses {count} credits and gives three plans to compare. Route optimization uses no credits.',
   },
+  figuresNote: {
+    one: 'Optimizations and price per run are worked out from each plan’s price and monthly credits, at {count} credit per run.',
+    other: 'Optimizations and price per run are worked out from each plan’s price and monthly credits, at {count} credits per run.',
+  },
+  planNames: { BASIC: 'Basic', PRO: 'Pro', ULTIMATE: 'Ultimate AI' },
   perMonth: '/ month',
+  figures: {
+    runsLabel: '3D optimizations per month',
+    unlimited: 'Unlimited optimizations',
+    perRun: '≈ {price} per optimization',
+    reruns: { one: 'or {count} rerun', other: 'or {count} reruns' },
+  },
   credits: 'Credits per month',
   algorithm: 'Algorithm tier',
-  tiers: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'Advanced' },
+  tiers: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'AI (Lumo Ultimate)' },
+  edgeLabel: 'What sets this plan apart',
+  edge: {
+    EP_DBLF: 'EP-DBLF + Heuristic-4: fast packing that puts each package in the deepest, lowest free spot, with plans A · B · C every run.',
+    EP_DBLF_GA: 'Adds SA to search for better layouts under 3 profiles A · B · C: fullest volume, balanced axle loads, least reshuffling.',
+    EP_DBLF_GA_AI: 'Adds Lumo Ultimate AI: searches a bank of layouts learned from data, with SA still there as a fallback.',
+  },
   tierNote: 'The demo currently optimizes at the Standard tier for every plan.',
-  includes: 'Includes',
-  features: {
-    OPTIMIZATION_3D: '3D load optimization, three plans per run',
-    ROUTE_OPTIMIZATION: 'Delivery route optimization',
-    ADVANCED_ALGORITHM: 'Advanced algorithm tier',
+  essentials: {
+    title: 'Every plan includes',
+    items: {
+      candidates: 'Three plans A · B · C per 3D optimization run, compared side by side',
+      route: 'Delivery route optimization, no credits used',
+      planner: '3D Planner: step through the load, adjust by hand and approve',
+      pins: 'Pin packages in the 3D Planner and rerun with pinned packages kept in place',
+      scan: 'Warehouse and driver screens scan QR codes to check each package',
+      assistant: 'Lumo AI assistant inside the app',
+    },
   },
   contactPlan: 'Talk to us',
   contactPlanName: 'about the {name} plan',

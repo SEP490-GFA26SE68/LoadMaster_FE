@@ -7,6 +7,7 @@ import type { SubscriptionPlan } from '@/lib/mock-db'
 import type { Role } from '@/types/user'
 import { usePublicPlansQuery } from '../useMarketingQuery'
 import { CHAPTERS } from '../journey/journey-model'
+import { publicPlanName } from '../plan-names'
 import type { FactId } from './assistant-kb'
 
 const ROLE_DEVICES: readonly [Role, 'desktop' | 'desktopTablet' | 'tablet' | 'phone'][] = [
@@ -41,7 +42,7 @@ function PlanList() {
         {plans.data.map((plan) => (
           <li key={plan.id}>
             {t('assistant.facts.planLine', {
-              name: plan.name,
+              name: publicPlanName(plan, t),
               price: format.currency(plan.priceVnd),
               credits: planCredits(plan, t, format.integer),
             })}
