@@ -6,7 +6,9 @@ import { planScoreEntries, scoreProfileName } from './plan-score-entries'
 /**
  * Điểm J của một phương án máy chủ ở So sánh theo lần chạy: dòng "Điểm phương án" (J một chữ số lẻ, kèm "theo hồ sơ <tên>") và nút "Tính
  * thế nào?" mở phân rã (`plan-score-entries.ts`; trọng số tạm thì thêm một câu). Không đánh dấu "Tốt nhất": mỗi phương án chấm theo hồ sơ
- * của chính nó — câu nói vì sao nằm một lần trên các thẻ. Máy chủ không chấm thì không vẽ gì. Số của máy chủ, không MOCK RESULT.
+ * của chính nó — câu nói vì sao nằm một lần trên các thẻ. Phương án thay thế (`score.alternativeTo`: cách tốt nhất theo hồ sơ này đã thuộc
+ * phương án khác) có thêm một câu nói phương án nào hơn nó và được bao nhiêu điểm. Máy chủ không chấm thì không vẽ gì. Số của máy chủ,
+ * không MOCK RESULT.
  */
 export function BackendPlanScore({ score, planLabel }: {
   score: PlanScore | undefined
@@ -27,6 +29,13 @@ export function BackendPlanScore({ score, planLabel }: {
           <dd className="m-0 font-mono tabular-nums text-ink-1">{format.decimal(score.j)}</dd>
         </div>
       </dl>
+      {score.alternativeTo && score.profile ? (
+        <p data-plan-alternative={score.alternativeTo.label} className="pb-2 text-small text-pretty text-ink-2">
+          {t('serverPlans.score.alternative.text', {
+            name: scoreProfileName(score.profile, t), label: score.alternativeTo.label, best: format.decimal(score.alternativeTo.j),
+          })}
+        </p>
+      ) : null}
       <HowComputed
         entries={planScoreEntries(score, t, format)}
         subject={t('serverPlans.score.subject', { label: planLabel })}

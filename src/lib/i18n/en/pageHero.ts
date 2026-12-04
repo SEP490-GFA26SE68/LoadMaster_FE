@@ -3,6 +3,7 @@ import type { pageHero as source } from '../vi/pageHero'
 
 export const pageHero = {
   breadcrumb: 'Breadcrumb',
+  backTo: 'Back to {place}',
   trips: 'Trips in the period, plan status and what needs handling before handover to the warehouse.',
   tripForm: 'Enter trip details, pick a vehicle and order the delivery stops.',
   fleet: 'Fleet status and which trip each vehicle is serving.',

@@ -78,6 +78,8 @@ test('the dispatcher types a sender code and gets the package: every field, the 
   expect(within(card).getByRole('button', { name: 'Gỡ cờ Không tìm thấy' })).toBeInTheDocument()
   expect(within(card).queryByRole('button', { name: 'Đã tìm thấy kiện này' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Về màn kho' })).not.toBeInTheDocument()
+  // Điều phối viên mở màn này từ Kho kiện: nút quay lại cạnh tiêu đề về đó
+  expect(screen.getByRole('link', { name: 'Quay lại Kho kiện' })).toHaveAttribute('href', '/kien-hang')
 })
 
 test('a code that matches nothing and a code of another company read exactly the same: not found, no data', async () => {
@@ -127,6 +129,7 @@ test('the warehouse works on touch targets; typing the code of a flagged package
   expect(screen.getByRole('textbox', { name: 'Mã QR hoặc mã kiện của bên gửi' })).toHaveClass('h-14', 'text-body-lg')
   expect(screen.getByRole('link', { name: 'Về màn kho' })).toHaveAttribute('href', '/kho')
   expect(screen.getByRole('link', { name: 'Về màn kho' })).toHaveClass('h-14')
+  expect(screen.queryByRole('link', { name: 'Quay lại Kho kiện' })).not.toBeInTheDocument()
 
   await lookUp(user, 'BV-VIN-2609-05')
   const card = await screen.findByRole('region', { name: 'Kiện BV-VIN-2609-05' }, SLOW)

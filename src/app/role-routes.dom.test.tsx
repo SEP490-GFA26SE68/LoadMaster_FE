@@ -12,7 +12,7 @@ import { titles } from '@/lib/i18n/vi/titles'
 import { signedInAs } from '@/test/signed-in'
 import { ROLES, type Role } from '@/types/user'
 import { routes } from './App'
-import { logoPath, NAV_ITEMS, NAV_SCREENS, navItemsFor } from './nav-items'
+import { homeScreen, logoPath, NAV_ITEMS, NAV_SCREENS, navItemsFor } from './nav-items'
 import { Providers } from './providers'
 import { canOpenRoute, routeAccess } from './route-access'
 import { routeHandle } from './route-title'
@@ -81,6 +81,8 @@ test('the route table is what these checks think it is: known screens exist, rem
 test.each(ROLES)('%s: the home screen is a route the role may open', (role) => {
   expect(canOpen(role, ROLE_HOME[role]), ROLE_HOME[role]).toBe(true)
   expect(canOpen(role, logoPath(role)), `logo → ${logoPath(role)}`).toBe(true)
+  // Nút quay lại của Hồ sơ đọc tên màn chính từ mục điều hướng của nó
+  expect(homeScreen(role)?.to).toBe(ROLE_HOME[role])
 })
 
 test.each(ROLES)('%s: every nav item points to an existing route the role may open, and none is silently dropped', (role) => {

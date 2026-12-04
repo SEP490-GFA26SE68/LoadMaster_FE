@@ -111,3 +111,22 @@ test('máy chủ chưa chấm: không dòng điểm, không nút "Tính thế n�
   expect(screen.queryByText(/không có "Tốt nhất"/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Giống hệt phương án/)).not.toBeInTheDocument()
 })
+
+test('phương án thay thế mang nhãn "Cách xếp kế tiếp" và nói phương án nào hơn nó theo chính hồ sơ của nó', async () => {
+  stubBackend({
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([
+      plan(1, 'A', { candidateProfile: 'A', planScore: { profile: 'A', j: '73.86' } }),
+      plan(2, 'B', { candidateProfile: 'B', planScore: { profile: 'B', j: '44.91', bestLabel: 'A', bestJ: '47.63' } }),
+      plan(3, 'C', { candidateProfile: 'C', planScore: { profile: 'C', j: '39.39', bestLabel: 'A', bestJ: '47.46' } }),
+    ]) },
+  })
+  renderComparison()
+  const [a, b, c] = await screen.findAllByRole('heading', { level: 2 })
+  expect(within(a!).queryByText('Cách xếp kế tiếp')).not.toBeInTheDocument()
+  expect(within(cardOf(a!)).queryByText(/cao hơn thẻ này/)).not.toBeInTheDocument()
+  expect(within(b!).getByText('Cách xếp kế tiếp')).toBeInTheDocument()
+  expect(within(cardOf(b!)).getByText('Theo hồ sơ An toàn tải, cách xếp của phương án A đạt 47,6 điểm, cao hơn thẻ này. Thẻ này là cách xếp khác tốt nhất kế tiếp.')).toBeInTheDocument()
+  expect(within(cardOf(b!)).getByText('44,9')).toBeInTheDocument()
+  expect(within(c!).getByText('Cách xếp kế tiếp')).toBeInTheDocument()
+  expect(within(cardOf(c!)).getByText('Theo hồ sơ Dỡ nhanh, cách xếp của phương án A đạt 47,5 điểm, cao hơn thẻ này. Thẻ này là cách xếp khác tốt nhất kế tiếp.')).toBeInTheDocument()
+})

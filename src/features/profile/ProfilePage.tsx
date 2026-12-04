@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { toast } from 'sonner'
+import { homeScreen } from '@/app/nav-items'
 import { PageHero } from '@/components/PageHero'
 import { useAuth, useCurrentUser } from '@/features/auth/AuthProvider'
-import { passwordResetPath } from '@/features/auth/landing'
+import { passwordResetPath, ROLE_HOME } from '@/features/auth/landing'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { PasswordForm } from './PasswordForm'
 import { ProfileCompanyCard } from './ProfileCompanyCard'
@@ -14,13 +15,15 @@ import { ProfileWorkCard } from './ProfileWorkCard'
 
 /**
  * Hồ sơ cá nhân `/ho-so` (LM-096, D-42) — mọi người đã đăng nhập, ở cả hai nguồn: sửa họ tên, số điện thoại và đổi mật khẩu của chính
- * mình. Đăng nhập bằng máy chủ thì hồ sơ được đọc lại lúc mở màn, và có lối "Quên mật khẩu?" gửi mã về email.
+ * mình. Đăng nhập bằng máy chủ thì hồ sơ được đọc lại lúc mở màn, và có lối "Quên mật khẩu?" gửi mã về email. Mở từ menu tài khoản,
+ * không thuộc nhánh nào: nút quay lại cạnh tiêu đề về màn chính của vai trò.
  */
 export function ProfilePage() {
   const t = useT()
   const user = useCurrentUser()
   const { source, refreshUser } = useAuth()
   const serverManaged = source === 'keycloak'
+  const home = homeScreen(user.role)
 
   useEffect(() => {
     if (serverManaged) refreshUser().catch((error: unknown) => toast.error(dataErrorMessage(error, t)))
@@ -28,7 +31,11 @@ export function ProfilePage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <PageHero title={t('profile.title')} description={t('pageHero.profile')} />
+      <PageHero
+        title={t('profile.title')}
+        description={t('pageHero.profile')}
+        back={home ? { to: ROLE_HOME[user.role], label: t('pageHero.backTo', { place: t(home.labelKey) }) } : undefined}
+      />
 
       <main className="min-h-0 flex-1 overflow-y-auto px-shell py-6 max-sm:px-4">
         <div className="grid grid-cols-1 items-start gap-4 pointer-coarse:text-body-lg lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-5 2xl:grid-cols-[300px_minmax(0,1fr)_360px]">
