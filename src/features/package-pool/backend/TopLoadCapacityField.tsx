@@ -1,10 +1,11 @@
-import { Calculator, ChevronDown } from 'lucide-react'
+import { Calculator, ChevronDown, TriangleAlert } from 'lucide-react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 
 import { Input } from '@/components/ui/Input'
 import { useT, type MessageKey } from '@/lib/i18n'
 
 import { McKeeEstimator } from './McKeeEstimator'
+import { bearsNoLoad } from './packing-rules-check'
 import type { PackageTypeFormInput, PackageTypeFormValues } from './package-type-form'
 
 /**
@@ -30,6 +31,7 @@ export function TopLoadCapacityField({ form }: { form: UseFormReturn<PackageType
         error={message ? t(message as MessageKey) : undefined}
         {...form.register('topLoadCapacityKgM2', { valueAsNumber: true })}
       />
+      <ZeroTopLoadWarning form={form} />
       <details className="group rounded-md border border-border">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-body font-medium text-ink-1 [&::-webkit-details-marker]:hidden">
           <Calculator aria-hidden className="size-4 text-ink-3" strokeWidth={1.5} />
@@ -45,5 +47,21 @@ export function TopLoadCapacityField({ form }: { form: UseFormReturn<PackageType
         </div>
       </details>
     </div>
+  )
+}
+
+/**
+ * Loại kiện không dễ vỡ (vẫn xếp chồng được) mà σ bằng đúng 0: cảnh báo không chặn lưu. Chỉ xét σ — ô σ để trống được nên 0 là số người dùng
+ * nhập; "tải trọng xếp chồng tối đa" là ô bắt buộc mặc định 0, form không phân biệt được 0 cố ý với 0 chưa sửa.
+ */
+function ZeroTopLoadWarning({ form }: { form: UseFormReturn<PackageTypeFormInput, unknown, PackageTypeFormValues> }) {
+  const t = useT()
+  const [isFragile, sigma] = useWatch({ control: form.control, name: ['isFragile', 'topLoadCapacityKgM2'] })
+  if (isFragile || !bearsNoLoad(typeof sigma === 'number' ? sigma : undefined, undefined)) return null
+  return (
+    <p role="status" className="flex items-start gap-1.5 text-fine text-warning pointer-coarse:text-body-lg">
+      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+      {t('packingSuggestion.warnings.ZERO_TOP_LOAD')}
+    </p>
   )
 }

@@ -1,8 +1,11 @@
 import type { DefaultValues } from 'react-hook-form'
 import { z } from 'zod'
 import { HANDLING_CLASSES } from '@/domain/models'
+import type { Formatter } from '@/lib/format'
 import type { TFunction } from '@/lib/i18n'
+import { PACKAGE_LIMITS } from '../package-limits'
 import type { CargoPackage, CargoPackageInput } from './packages-api'
+import { isValidOrientation } from './packing-rules-check'
 
 /**
  * Schema, giá trị mặc định và dữ liệu gửi đi của form thêm / sửa kiện (máy chủ, `PackageFormDialog`). Tách khỏi hộp thoại để file giao
@@ -20,7 +23,16 @@ export const ORIENTATION_OPTIONS = [
   { value: 5, dimensions: 'H × W × L' },
 ] as const
 
-const optionalNumber = z.number().finite().optional()
+/** Ô số tuỳ chọn trong khoảng [min, max] (số nguyên khi `integer`); mọi lỗi — kể cả chữ không phải số — nói đúng khoảng cho phép. */
+function rangeNumber(limit: { readonly min: number; readonly max: number }, message: string, integer = false) {
+  const base = z.number({ error: message }).finite(message).min(limit.min, message).max(limit.max, message)
+  return (integer ? base.int(message) : base).optional()
+}
+
+/** Số không có phần lẻ viết nguyên, có thì như tỷ lệ (hai chữ số lẻ): "0" · "50.000" · "1". */
+function plainNumber(format: Formatter, value: number): string {
+  return Number.isInteger(value) ? format.integer(value) : format.ratio(value)
+}
 
 function hasAtMostTwoDecimals(value: number | undefined): boolean {
   if (value === undefined) return true
@@ -28,8 +40,17 @@ function hasAtMostTwoDecimals(value: number | undefined): boolean {
   return fraction.length <= 2
 }
 
-export const createPackageSchema = (t: TFunction) =>
-  z
+export const createPackageSchema = (t: TFunction, format: Formatter) => {
+  const limits = PACKAGE_LIMITS
+  const dimension = t('sourcing.form.limits.dimension', { max: format.integer(limits.dimensionCm.max) })
+  const weight = t('sourcing.form.limits.weight', { max: format.integer(limits.weightKg.max) })
+  const integerRange = (limit: { readonly min: number; readonly max: number }) =>
+    t('sourcing.form.limits.integerRange', { min: format.integer(limit.min), max: format.integer(limit.max) })
+  const range = (limit: { readonly min: number; readonly max: number }) =>
+    t('sourcing.form.limits.range', { min: plainNumber(format, limit.min), max: plainNumber(format, limit.max) })
+  const dimensionField = z.number({ error: dimension }).positive(dimension).max(limits.dimensionCm.max, dimension).optional()
+    .refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale'))
+  return z
     .object({
       packageCode: z.string().trim().min(1, t('sourcing.form.packageCodeRequired')).max(100, t('sourcing.form.packageCodeMaxLength')),
       packageName: z.string().max(150),
@@ -37,27 +58,26 @@ export const createPackageSchema = (t: TFunction) =>
       packageTypeId: z.string(),
       deliveryRequirementId: z.string(),
 
-      lengthCm: z.number().positive().optional().refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
-      widthCm: z.number().positive().optional().refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
-      heightCm: z.number().positive().optional().refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
-      weightKg: z.number().positive().refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
+      lengthCm: dimensionField,
+      widthCm: dimensionField,
+      heightCm: dimensionField,
+      weightKg: z.number({ error: weight }).positive(weight).max(limits.weightKg.max, weight).refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
 
       handlingClass: z.enum(HANDLING_CLASSES),
       destination: z.string().trim().min(1, t('sourcing.form.destinationRequired')).max(255, t('sourcing.form.destinationMaxLength')),
       note: z.string(),
 
-      orientation: z.string().max(100),
+      orientation: z.string().refine(isValidOrientation, t('sourcing.form.orientationInvalid')),
       uprightOnly: z.boolean(),
-      fragilityLevel: optionalNumber.refine((value) => value === undefined || (Number.isInteger(value) && value >= 0)),
+      fragilityLevel: rangeNumber(limits.fragilityLevel, integerRange(limits.fragilityLevel), true),
       stackable: z.boolean(),
 
-      maxTopLoadKg: optionalNumber.refine((value) => value === undefined || value >= 0),
-      topLoadCapacityKgM2: optionalNumber
-        .refine((value) => value === undefined || value >= 0, t('physicalData.errors.nonNegative'))
+      maxTopLoadKg: rangeNumber(limits.maxTopLoadKg, range(limits.maxTopLoadKg)),
+      topLoadCapacityKgM2: rangeNumber(limits.topLoadCapacityKgM2, range(limits.topLoadCapacityKgM2))
         .refine(hasAtMostTwoDecimals, t('physicalData.errors.decimalScale')),
-      maxLayers: optionalNumber.refine((value) => value === undefined || (Number.isInteger(value) && value >= 1)),
-      minSupportRatio: optionalNumber.refine((value) => value === undefined || (value >= 0 && value <= 1)),
-      priority: optionalNumber.refine((value) => value === undefined || Number.isInteger(value)),
+      maxLayers: rangeNumber(limits.maxLayers, integerRange(limits.maxLayers), true),
+      minSupportRatio: rangeNumber(limits.minSupportRatio, range(limits.minSupportRatio)),
+      priority: rangeNumber(limits.priority, integerRange(limits.priority), true),
       mustLoad: z.boolean(),
       packingGroup: z.string().max(100),
     })
@@ -69,6 +89,7 @@ export const createPackageSchema = (t: TFunction) =>
         }
       }
     })
+}
 
 export type PackageFormValues = z.infer<ReturnType<typeof createPackageSchema>>
 
@@ -101,7 +122,8 @@ const DEFAULT_VALUES: PackageFormValues = {
   orientation: '',
   uprightOnly: false,
   fragilityLevel: undefined,
-  stackable: false,
+  // Bộ giải tôn trọng `stackable=false` (không cho gì đè lên); `true` là trung tính — tải đè theo ô tải đè / loại kiện
+  stackable: true,
   maxTopLoadKg: undefined,
   topLoadCapacityKgM2: undefined,
   maxLayers: undefined,
@@ -133,7 +155,8 @@ export function packageFormDefaults(editPackage: CargoPackage | undefined): Defa
     orientation: editPackage.orientation ?? '',
     uprightOnly: editPackage.uprightOnly ?? false,
     fragilityLevel: editPackage.fragilityLevel ?? undefined,
-    stackable: editPackage.stackable ?? false,
+    // Đã lưu thì giữ; máy chủ chưa có giá trị (`null`) là trung tính, không phải "không cho đè"
+    stackable: editPackage.stackable ?? true,
     maxTopLoadKg: editPackage.maxTopLoadKg ?? undefined,
     topLoadCapacityKgM2: editPackage.topLoadCapacityKgM2 ?? undefined,
     maxLayers: editPackage.maxLayers ?? undefined,

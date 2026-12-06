@@ -3,7 +3,9 @@ import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { DataTable, type BaseTableFeatures, type ColumnMeta } from '@/components/DataTable'
 import { HandlingClassChip } from '@/components/HandlingClassChip'
+import type { Formatter } from '@/lib/format'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
+import { PACKAGE_LIMITS } from './package-limits'
 import { None } from './package-look'
 import type { ImportRow, ImportRowError, ImportRowWarning, PackageImportPreview as Preview } from './package-pool-import'
 
@@ -11,10 +13,12 @@ const helper = createColumnHelper<BaseTableFeatures, ImportRow>()
 type Cell<TValue> = CellContext<BaseTableFeatures, ImportRow, TValue>
 
 /** Câu của một lỗi hoặc cảnh báo dòng: mã của `package-pool-import.ts` → câu theo ngôn ngữ. */
-export function rowIssueText(issue: ImportRowError | ImportRowWarning, t: TFunction): string {
+export function rowIssueText(issue: ImportRowError | ImportRowWarning, t: TFunction, format: Formatter): string {
   switch (issue.code) {
     case 'INVALID_DIMENSION':
-      return t('sourcing.import.rowIssues.INVALID_DIMENSION', { field: t(`sourcing.import.dimensionFields.${issue.field}`) })
+      return t('sourcing.import.rowIssues.INVALID_DIMENSION', { field: t(`sourcing.import.dimensionFields.${issue.field}`), max: format.integer(PACKAGE_LIMITS.dimensionCm.max) })
+    case 'INVALID_WEIGHT':
+      return t('sourcing.import.rowIssues.INVALID_WEIGHT', { max: format.integer(PACKAGE_LIMITS.weightKg.max) })
     case 'INVALID_HANDLING_CLASS':
       return issue.value === '' ? t('sourcing.import.rowIssues.INVALID_HANDLING_CLASS_EMPTY') : t('sourcing.import.rowIssues.INVALID_HANDLING_CLASS', { value: issue.value })
     case 'PACKAGE_TYPE_NOT_FOUND':
@@ -42,6 +46,7 @@ function MeasureCell({ row }: { row: ImportRow }) {
 
 function CheckCell({ row }: { row: ImportRow }) {
   const t = useT()
+  const format = useFormat()
   if (row.errors.length === 0 && row.warnings.length === 0) {
     return <span className="flex items-center gap-1.5 text-success"><CircleCheck aria-hidden className="size-4 flex-none" strokeWidth={1.5} />{t('sourcing.import.ok')}</span>
   }
@@ -50,13 +55,13 @@ function CheckCell({ row }: { row: ImportRow }) {
       {row.errors.length > 0 ? (
         <span className="flex items-start gap-1.5 text-danger">
           <CircleX aria-hidden className="mt-0.5 size-4 flex-none" strokeWidth={1.5} />
-          {row.errors.map((issue) => rowIssueText(issue, t)).join('; ')}
+          {row.errors.map((issue) => rowIssueText(issue, t, format)).join('; ')}
         </span>
       ) : null}
       {row.warnings.length > 0 ? (
         <span className="flex items-start gap-1.5 text-warning">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none" strokeWidth={1.5} />
-          {row.warnings.map((issue) => rowIssueText(issue, t)).join('; ')}
+          {row.warnings.map((issue) => rowIssueText(issue, t, format)).join('; ')}
         </span>
       ) : null}
     </span>

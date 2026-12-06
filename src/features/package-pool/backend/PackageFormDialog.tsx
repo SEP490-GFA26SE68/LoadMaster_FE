@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/
 import { Input } from '@/components/ui/Input'
 import { SelectField } from '@/components/ui/SelectField'
 import { HANDLING_CLASSES } from '@/domain/models'
-import { dataErrorMessage, useT } from '@/lib/i18n'
+import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import {
   createPackageSchema,
@@ -24,6 +24,7 @@ import {
 import { CANNOT_CLEAR, clearsSavedValue } from './package-type-form'
 import type { CargoPackage } from './packages-api'
 import { PackageNumberInput, PackageRuleSections } from './PackageRuleSections'
+import { FleetFitWarning } from './FleetFitWarning'
 import { useCreateCargoPackagesMutation, useUpdateCargoPackageMutation, usePackageTypesQuery } from './usePackagePoolQuery'
 
 type PackageFormDialogProps = {
@@ -37,7 +38,8 @@ type PackageFormDialogProps = {
 
 export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: PackageFormDialogProps) {
   const t = useT()
-  const schema = useMemo(() => createPackageSchema(t), [t])
+  const format = useFormat()
+  const schema = useMemo(() => createPackageSchema(t, format), [t, format])
 
   const typesQuery = usePackageTypesQuery(0, 100)
   const create = useCreateCargoPackagesMutation()
@@ -192,6 +194,7 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
                   {selectedType.heightCm} cm
                 </p>
               )}
+              <FleetFitWarning control={control} />
             </section>
 
             <PackageRuleSections form={form} />
