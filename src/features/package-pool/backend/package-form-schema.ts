@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { HANDLING_CLASSES } from '@/domain/models'
 import type { TFunction } from '@/lib/i18n'
 import type { CargoPackage, CargoPackageInput } from './packages-api'
+import { isValidOrientation } from './packing-rules-check'
 
 /**
  * Schema, giá trị mặc định và dữ liệu gửi đi của form thêm / sửa kiện (máy chủ, `PackageFormDialog`). Tách khỏi hộp thoại để file giao
@@ -46,7 +47,7 @@ export const createPackageSchema = (t: TFunction) =>
       destination: z.string().trim().min(1, t('sourcing.form.destinationRequired')).max(255, t('sourcing.form.destinationMaxLength')),
       note: z.string(),
 
-      orientation: z.string().max(100),
+      orientation: z.string().refine(isValidOrientation, t('sourcing.form.orientationInvalid')),
       uprightOnly: z.boolean(),
       fragilityLevel: optionalNumber.refine((value) => value === undefined || (Number.isInteger(value) && value >= 0)),
       stackable: z.boolean(),

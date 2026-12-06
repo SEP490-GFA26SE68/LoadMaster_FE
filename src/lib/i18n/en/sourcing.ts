@@ -39,6 +39,7 @@ export const sourcing = {
 
     packingRules: 'Packing rules',
     orientation: 'Allowed orientation',
+    orientationInvalid: 'Leave Allowed orientation empty, or list the numbers 0–5 (or the names LWH, WLH, LHW, WHL, HLW, HWL) separated by commas.',
     uprightOnly: 'Keep upright',
     fragilityLevel: 'Fragility level',
     stackable: 'Stackable',

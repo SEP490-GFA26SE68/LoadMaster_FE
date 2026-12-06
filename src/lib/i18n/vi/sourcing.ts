@@ -42,6 +42,7 @@ export const sourcing = {
 
     packingRules: 'Quy tắc xếp hàng',
     orientation: 'Hướng đặt',
+    orientationInvalid: 'Hướng đặt chỉ để trống, hoặc ghi các số 0–5 (hay các tên LWH, WLH, LHW, WHL, HLW, HWL) ngăn bằng dấu phẩy.',
     uprightOnly: 'Giữ thẳng đứng',
     fragilityLevel: 'Mức dễ vỡ',
     stackable: 'Cho phép xếp chồng',
