@@ -43,6 +43,14 @@ export const sourcing = {
     packingRules: 'Quy tắc xếp hàng',
     orientation: 'Hướng đặt',
     orientationInvalid: 'Hướng đặt chỉ để trống, hoặc ghi các số 0–5 (hay các tên LWH, WLH, LHW, WHL, HLW, HWL) ngăn bằng dấu phẩy.',
+    /** Khoảng cho phép của ô số; số lấy từ `PACKAGE_LIMITS`. */
+    limits: {
+      dimension: 'Nhập số lớn hơn 0 và tối đa {max} cm.',
+      weight: 'Nhập số lớn hơn 0 và tối đa {max} kg.',
+      integerRange: 'Nhập số nguyên từ {min} đến {max}.',
+      range: 'Nhập số từ {min} đến {max}.',
+    },
+    packingRulesHint: 'Mức dễ vỡ từ {level} trở lên là hàng dễ vỡ: không xếp hàng đè lên. Kiện có loại kiện thì giá trị nhập ở đây được ưu tiên hơn giá trị của loại kiện.',
     uprightOnly: 'Giữ thẳng đứng',
     fragilityLevel: 'Mức dễ vỡ',
     stackable: 'Cho phép xếp chồng',
@@ -119,8 +127,8 @@ export const sourcing = {
     /** Lỗi và cảnh báo của từng dòng, key trùng mã của `package-pool-import.ts`. */
     rowIssues: {
       PACKAGE_CODE_REQUIRED: 'Thiếu mã kiện',
-      INVALID_DIMENSION: '{field} phải là số lớn hơn 0',
-      INVALID_WEIGHT: 'Khối lượng phải là số lớn hơn 0',
+      INVALID_DIMENSION: '{field} phải là số lớn hơn 0 và tối đa {max} cm',
+      INVALID_WEIGHT: 'Khối lượng phải là số lớn hơn 0 và tối đa {max} kg',
       INVALID_HANDLING_CLASS: 'Loại hàng "{value}" không hợp lệ',
       INVALID_HANDLING_CLASS_EMPTY: 'Thiếu loại hàng',
       DESTINATION_REQUIRED: 'Thiếu điểm đến',

@@ -40,6 +40,10 @@ export const packingSuggestion = {
     LAYERS_NONE: 'Not stacked → 1 layer',
     SUPPORT_DEFAULT: 'App-wide default: at least {ratio} of the base is supported',
   },
+  fleet: {
+    tooHeavy: 'The package weighs {weight}, more than any vehicle in the fleet can carry. Highest payload: {vehicle} ({payload}).',
+    tooLarge: 'No allowed orientation of the {size} package fits the cargo space of any vehicle in the fleet. Largest cargo space: {vehicle} ({space}).',
+  },
   warnings: {
     UPRIGHT_LYING: '"Keep upright" is on but Allowed orientation still lists a lying orientation (other than 0 and 2).',
     TOP_LOAD_NOT_STACKABLE: 'Stacking is off but "Maximum top load" is above 0.',

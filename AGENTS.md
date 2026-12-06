@@ -1815,7 +1815,19 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (ECT, độ dày tấm, hệ số an toàn, σ thùng gỗ / pallet / thùng xốp, mức dễ vỡ) ở **một bảng** `PACKING_ESTIMATES`, là ước tính chờ số đo thật;
   carton tính σ bằng cùng hàm McKee. Thiếu dài, rộng, cao, khối lượng thì nút mờ kèm lý do. Dưới mỗi ô vừa điền một dòng lý do, chỉ còn khi ô giữ
   đúng giá trị đã gợi ý. Cảnh báo không chặn khi các ô tự mâu thuẫn (`ruleWarnings`). Ô Hướng đặt kiểm cùng luật với máy chủ (`isValidOrientation`:
-  trống, hoặc mọi mục là 0–5, hoặc mọi mục là tên LWH… không phân biệt hoa thường; tối đa 100 ký tự).
+  trống, hoặc mọi mục là 0–5, hoặc mọi mục là tên LWH… không phân biệt hoa thường; tối đa 100 ký tự). Gợi ý theo cùng thang với bộ tối ưu, vốn
+  đọc đủ hồ sơ của kiện: mức dễ vỡ từ `FRAGILE_LEVEL_MIN` (3) là hàng dễ vỡ, không xếp gì đè lên (chất lỏng mức 2 thì không); σ, tải đặt phía trên
+  và số tầng bị kẹp trong giới hạn của form. Đầu phần "Quy tắc xếp hàng" có một dòng nói điều đó, và nói giá trị nhập ở kiện được ưu tiên hơn
+  giá trị của loại kiện.
+  **Giới hạn ô số của kiện** (như máy chủ) ở **một hằng** `PACKAGE_LIMITS` (`package-pool/package-limits.ts`), dùng cho schema form kiện, gợi ý
+  và bộ đọc file nhập của kho mẫu: dài, rộng, cao > 0 và tối đa 1.500 cm; khối lượng > 0 và tối đa 20.000 kg; mức dễ vỡ nguyên 0–5; độ ưu tiên
+  nguyên 1–4; số tầng nguyên 1–20; σ và tải đặt phía trên 0–50.000; tỷ lệ đỡ đáy 0–1. Mỗi lỗi nói đúng khoảng (`sourcing.form.limits.*`, số
+  qua `useFormat`); lỗi dòng nhập file `INVALID_DIMENSION` / `INVALID_WEIGHT` kèm số tối đa. Máy chủ từ chối khi lưu thì màn nói câu của app
+  (`dataErrorMessage`, ví dụ `VALIDATION_ERROR`), không chữ thô. Nhập file của máy chủ do máy chủ kiểm.
+  **Cảnh báo theo đội xe** (`FleetFitWarning`, hàm thuần `fleet-fit.ts`; không chặn lưu): kiện nặng hơn tải trọng của mọi xe, hoặc không hướng
+  đặt được phép nào (ô Hướng đặt, Giữ thẳng đứng) nằm gọn trong lòng thùng của xe nào — kèm xe chở nặng nhất / lòng thùng lớn nhất để so. Đội
+  xe là các loại xe đang có xe (`vehicleCount > 0`) của `useVehicleTypeCatalogQuery`, không endpoint mới; chỉ đọc khi người xem có `fleet.view`
+  (nhân viên kho không thấy cảnh báo); đọc lỗi thì không nói gì. Không xét cửa, vật cản hay hàng khác trên xe.
 - **Tài xế** (`driver`; `driver-backend-api.ts`, DTO ở `driver-dto.ts`): mã tài xế đọc một lần ở `GET /api/users/me`, không gọi endpoint tài xế
   nào thiếu `driverId`. "Chuyến của tôi" là `GET /api/driver/trips` — nhóm Đang vận chuyển, Xếp xong — chờ xuất phát (`LOADING` +
   `loadingCompleted`), Kho đang soạn / xếp (`LOADING` chưa xong) và Đã giao gần đây (`DELIVERED`, 5 chuyến theo `completedAt` — giờ hoàn tất điểm

@@ -280,7 +280,7 @@ export function PackageImportDialog({
                   {t('sourcing.import.rowErrorDetail', {
                     row: issue.rowIndex,
                     field: formatImportFieldLabel(issue.field, t),
-                    message: rowIssueText(backendRowErrorOf(issue), t),
+                    message: rowIssueText(backendRowErrorOf(issue), t, format),
                   })}
                 </Banner>
               ))}
@@ -293,7 +293,7 @@ export function PackageImportDialog({
                   {t('sourcing.import.rowWarningDetail', {
                     row: issue.rowIndex,
                     field: formatImportFieldLabel(issue.field, t),
-                    message: rowIssueText(backendRowWarningOf(issue), t),
+                    message: rowIssueText(backendRowWarningOf(issue), t, format),
                   })}
                 </Banner>
               ))}

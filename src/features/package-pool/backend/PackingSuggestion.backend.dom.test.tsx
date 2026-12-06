@@ -125,3 +125,39 @@ test('an orientation the server cannot read is caught in the form, nothing is se
   expect(backend.calls.some((call) => call.method === 'PUT')).toBe(false)
   expect(onUpdated).not.toHaveBeenCalled()
 })
+
+test('every number field says its allowed range, and nothing is sent while one is out of range', async () => {
+  const backend = stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
+  renderEdit()
+  const user = userEvent.setup()
+  const typeInto = async (name: string, value: string) => { await user.clear(spin(name)); await user.type(spin(name), value) }
+  await typeInto('Dài', '1600')
+  await typeInto('Mức dễ vỡ', '6')
+  await typeInto('Độ ưu tiên', '0')
+  await typeInto('Số tầng tối đa', '21')
+  await typeInto('Tỷ lệ đỡ đáy tối thiểu', '1.5')
+  await typeInto('Tải đặt phía trên tối đa', '50001')
+  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+
+  expect(await screen.findByText('Nhập số lớn hơn 0 và tối đa 1.500 cm.')).toBeInTheDocument()
+  expect(screen.getByText('Nhập số nguyên từ 0 đến 5.')).toBeInTheDocument()
+  expect(screen.getByText('Nhập số nguyên từ 1 đến 4.')).toBeInTheDocument()
+  expect(screen.getByText('Nhập số nguyên từ 1 đến 20.')).toBeInTheDocument()
+  expect(screen.getByText('Nhập số từ 0 đến 1.')).toBeInTheDocument()
+  expect(screen.getByText('Nhập số từ 0 đến 50.000.')).toBeInTheDocument()
+  expect(backend.calls.some((call) => call.method === 'PUT')).toBe(false)
+})
+
+test('a range the server still refuses is told with the app sentence, never the raw server text', async () => {
+  stubBackend({
+    'GET /api/package-types': { body: NO_TYPES },
+    'PUT /api/packages/5': { status: 400, body: { success: false, code: 'VALIDATION_ERROR', message: 'maxLayers must be <= 20 (raw)' } },
+  })
+  renderEdit()
+  const user = userEvent.setup()
+  const save = screen.getByRole('button', { name: 'Lưu thay đổi' })
+  await vi.waitFor(() => expect(save).toBeEnabled())
+  await user.click(save)
+  expect(await screen.findByText('Dữ liệu chưa hợp lệ, kiểm tra lại các ô.')).toBeInTheDocument()
+  expect(screen.queryByText(/raw/)).not.toBeInTheDocument()
+})

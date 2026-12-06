@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { Input } from '@/components/ui/Input'
 import { useT } from '@/lib/i18n'
+import { FRAGILE_LEVEL_MIN } from '../package-limits'
 import { NO_PACKAGE_TYPE, orientationValuesOf, type PackageFormValues, type PackageNumberField } from './package-form-schema'
 import type { PackingSuggestion, SuggestionField } from './packing-suggestion'
 import { PackageOrientationPicker } from './PackageOrientationPicker'
@@ -72,6 +73,7 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
     <>
       <section className="flex flex-col gap-3">
         <h3 className="font-semibold">{t('sourcing.form.packingRules')}</h3>
+        <p className="text-small text-ink-2 pointer-coarse:text-body-lg">{t('sourcing.form.packingRulesHint', { level: FRAGILE_LEVEL_MIN })}</p>
         {hasPackageType ? null : <PackingSuggestionPanel form={form} onFilled={setFilled} />}
         <PackageOrientationPicker
           values={orientationValues}

@@ -1,4 +1,5 @@
 import { DEFAULT_MIN_SUPPORT_RATIO } from '@/domain/constraints'
+import { FRAGILE_LEVEL_MIN, PACKAGE_LIMITS } from '../package-limits'
 import { estimateTopLoadCapacity } from './top-load-capacity'
 
 /**
@@ -22,7 +23,8 @@ type FixedKind = Extract<PackagingKind, 'WOOD_CRATE' | 'PALLET' | 'FOAM_BOX'>
  *   từng loại; 3 lớp ≈ một lớp sóng C (ECT 32 lb/in ≈ 5.604 N/m, 4 mm), 5 lớp ≈ hai lớp sóng BC (ECT 48 lb/in ≈ 8.406 N/m, 7 mm).
  * - Thùng gỗ, pallet, thùng xốp: σ cố định (kg/m²); bao / túi mềm không chịu được hàng đè lên.
  * - Hàng dễ vỡ trong carton: giảm một nửa phần chịu đè (`fragileCartonFactor`).
- * - Mức dễ vỡ: số nguyên ≥ 0 như máy chủ nhận; thang chưa được thống nhất nên chỉ dùng 0–3.
+ * - Mức dễ vỡ: thang 0–5 của máy chủ; từ `FRAGILE_LEVEL_MIN` (3) là hàng dễ vỡ, bộ tối ưu không xếp hàng đè lên — chất lỏng (2) thì không.
+ * Kết quả luôn nằm trong `PACKAGE_LIMITS` (σ và tải đè ≤ 50.000, số tầng ≤ 20).
  */
 export const PACKING_ESTIMATES = {
   carton: {
@@ -33,7 +35,7 @@ export const PACKING_ESTIMATES = {
   safetyFactor: 3,
   sigmaKgM2: { WOOD_CRATE: 2500, PALLET: 1000, FOAM_BOX: 150 } satisfies Record<FixedKind, number>,
   fragileCartonFactor: 0.5,
-  fragilityLevel: { STANDARD: 0, HEAVY: 0, LIQUID: 2, FRAGILE: 3 } satisfies Record<ContentKind, number>,
+  fragilityLevel: { STANDARD: 0, HEAVY: 0, LIQUID: 2, FRAGILE: FRAGILE_LEVEL_MIN } satisfies Record<ContentKind, number>,
 } as const
 
 /** Hai hướng giữ chiều cao đứng: 0 = L × W × H, 2 = W × L × H (cùng thứ tự với ô Hướng đặt). */
@@ -87,6 +89,7 @@ export type PackingSuggestion = {
 const positive = (value: number) => Number.isFinite(value) && value > 0
 const isCarton = (kind: PackagingKind): kind is CartonKind => kind === 'CARTON_3PLY' || kind === 'CARTON_5PLY'
 const round2 = (value: number) => Math.round(value * 100) / 100
+const clamp = (value: number, limit: { readonly min: number; readonly max: number }) => Math.min(limit.max, Math.max(limit.min, value))
 
 /** σ (kg/m²) theo bao bì; `null` khi bao bì không chịu được hàng đè lên. */
 function sigmaOf(input: SuggestionInput): { sigma: number | null; reason: SuggestionReason } {
@@ -114,11 +117,12 @@ export function suggestPackingRules(input: SuggestionInput): PackingSuggestion |
   const orientationReason: SuggestionReason = upright ? { code: 'UPRIGHT', contents } : { code: 'ANY_ORIENTATION', contents }
   const fragilityLevel = PACKING_ESTIMATES.fragilityLevel[contents]
 
-  const { sigma, reason: sigmaReason } = sigmaOf(input)
+  const { sigma: rawSigma, reason: sigmaReason } = sigmaOf(input)
+  const sigma = rawSigma === null ? null : clamp(rawSigma, PACKAGE_LIMITS.topLoadCapacityKgM2)
   const stackable = sigma !== null
   const topAreaM2 = (lengthCm * widthCm) / 10_000
-  const maxTopLoadKg = sigma === null ? 0 : Math.floor(sigma * topAreaM2)
-  const maxLayers = stackable ? Math.max(1, Math.floor(maxTopLoadKg / weightKg) + 1) : 1
+  const maxTopLoadKg = sigma === null ? 0 : clamp(Math.floor(sigma * topAreaM2), PACKAGE_LIMITS.maxTopLoadKg)
+  const maxLayers = stackable ? clamp(Math.floor(maxTopLoadKg / weightKg) + 1, PACKAGE_LIMITS.maxLayers) : 1
 
   return {
     values: {

@@ -42,6 +42,11 @@ export const packingSuggestion = {
     LAYERS_NONE: 'Không xếp chồng → 1 tầng',
     SUPPORT_DEFAULT: 'Mức chung của ứng dụng: đáy kiện được đỡ ít nhất {ratio}',
   },
+  /** Cảnh báo theo đội xe (không chặn lưu), so với xe lớn nhất của công ty. */
+  fleet: {
+    tooHeavy: 'Kiện nặng {weight}, hơn tải trọng của mọi xe trong đội. Xe chở nặng nhất: {vehicle} ({payload}).',
+    tooLarge: 'Không hướng đặt nào cho kiện {size} lọt lòng thùng của xe nào trong đội. Xe có lòng thùng lớn nhất: {vehicle} ({space}).',
+  },
   /** Cảnh báo không chặn lưu khi các ô tự mâu thuẫn. */
   warnings: {
     UPRIGHT_LYING: '"Giữ thẳng đứng" đang bật nhưng Hướng đặt còn hướng nằm (khác 0 và 2).',
