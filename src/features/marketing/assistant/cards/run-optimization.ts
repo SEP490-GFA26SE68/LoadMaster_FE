@@ -2,7 +2,7 @@ import {
   createBackendOptimizationJob, fetchBackendLoadPlans, fetchBackendOptimizationJob, type BackendOptimizationJob, type CreatedBackendOptimizationJob,
 } from '@/features/optimization/backend-optimization-api'
 import {
-  clearOptimizationAction, isOptimizationTerminal, reservedJobId, restoreOptimizationAction, saveOptimizationAction,
+  clearOptimizationAction, isDefinitiveRejection, isOptimizationTerminal, reservedJobId, restoreOptimizationAction, saveOptimizationAction,
   type InitialOptimizationAction, type OptimizationActionScope,
 } from '@/features/optimization/initial-optimization-action'
 import { isApiError, isTransientApiError } from '@/lib/api-client'
@@ -166,8 +166,8 @@ export async function runOptimization(card: ActionCard, { run }: CardContext, de
     }
     // Máy chủ đã trả lời bằng một lời từ chối (có mã) thì dứt khoát; còn lại — mất mạng, hết giờ, cổng chết, phản hồi không có mã job — lần chạy có thể đã được tạo
     if (!isApiError(error) || resultUnknown(error)) return unfinished(progress, 'unknown', error)
-    // 402 (hết credit): nơi nhận lần chạy hoàn tác, không tạo job và không giữ khoá — khoá không còn việc để nối tiếp. Mã HTTP quyết định: phong bì thật của 402 không có `code`
-    if (error.status === 402) clearOptimizationAction(scope, next.key)
+    // 402 (hết credit) hay 400 `PACKAGE_ORIENTATION_INVALID` (kiện sai Hướng đặt): nơi nhận lần chạy không tạo job và không giữ khoá — khoá không còn việc để nối tiếp. 402 nhận theo mã HTTP: phong bì thật của 402 không có `code`
+    if (isDefinitiveRejection(error)) clearOptimizationAction(scope, next.key)
     return failedOutcome(error)
   }
   remember(scope, { ...next, jobId: job.job_id, dispatchStatus: job.dispatch_status })

@@ -4,6 +4,7 @@ import { Banner } from '@/components/Banner'
 import { useCurrentUser } from '@/features/auth/AuthProvider'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { getBackendJobStatusKey } from './backend-job-status'
+import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejection'
 import type { OptimizationJob } from './load-plan-dto'
 import type { OptimizationActionScope } from './initial-optimization-action'
 import { useBackendOptimizationAction } from './useBackendOptimizationAction'
@@ -44,14 +45,14 @@ function ActionPanel({ scope, disabledReason, keepPinsFromPlanId, onJobChange }:
           {t('optimization.backend.action.retry')}
         </Button>
       ) : null}
-      {jobId ? <Button variant="secondary" onClick={() => void job.refetch()}>
+      {/* Job đã kết thúc: đọc lại chỉ trả về cùng trạng thái cuối, nên không còn nút */}
+      {jobId && !terminal ? <Button variant="secondary" onClick={() => void job.refetch()}>
         {t('optimization.backend.action.checkStatus')}
       </Button> : null}
     </div>
-    {initial.notice ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
-    {initial.rejection ? <p role="alert" className="text-body text-danger">{dataErrorMessage(initial.rejection, t)}</p> : null}
-    {initial.notice !== 'rejected' && job.data?.failureCode === 'PACKING_PROFILE_ORIENTATION_INVALID'
-      ? <Banner tone="warning">{t('optimization.backend.action.rejected')}</Banner> : null}
+    {initial.notice && initial.notice !== 'rejected' ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
+    {initial.rejection ? <OptimizationRejection error={initial.rejection} /> : null}
+    {initial.notice === 'rejected' || job.data?.failureCode === 'PACKING_PROFILE_ORIENTATION_INVALID' ? <OrientationJobBanner /> : null}
     {job.isError ? <p role="alert">{dataErrorMessage(job.error, t)}</p> : null}
     {jobId && !terminal && !job.isError ? <p role="status">{t('optimization.backend.running')}</p> : null}
     {job.data ? <p>{t(getBackendJobStatusKey(job.data.status))}</p> : null}

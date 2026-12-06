@@ -35,7 +35,16 @@ export const optimization = {
   "backend": {
     /** INITIAL action: retry never rotates the request key. */
     action: {
-      rejected: 'Yêu cầu bị từ chối do cấu hình hướng xoay. Kiểm tra lại kiện; theo dõi trạng thái lần chạy này.',
+      rejected: 'Lần chạy bị từ chối vì có kiện mang Hướng đặt không hợp lệ. Mở Kho kiện, kiểm tra ô "Hướng đặt" của các kiện trong chuyến (để trống, hoặc các số 0–5 ngăn bằng dấu phẩy) rồi chạy lại.',
+      /** Lời từ chối trước khi chạy `PACKAGE_ORIENTATION_INVALID`: không job, không trừ credit. */
+      orientation: {
+        title: { one: '{count} kiện mang Hướng đặt không hợp lệ nên lần chạy chưa bắt đầu và không trừ credit.', other: '{count} kiện mang Hướng đặt không hợp lệ nên lần chạy chưa bắt đầu và không trừ credit.' },
+        generic: 'Có kiện của chuyến mang Hướng đặt không hợp lệ nên lần chạy chưa bắt đầu và không trừ credit.',
+        fix: 'Sửa ô "Hướng đặt" của các kiện này ở Kho kiện (để trống, hoặc các số 0–5 ngăn bằng dấu phẩy) rồi chạy lại.',
+        packages: 'Kiện cần sửa',
+        more: { one: 'và {count} kiện khác', other: 'và {count} kiện khác' },
+        openPool: 'Mở Kho kiện',
+      },
       refundPending: 'Đang xử lý hoàn Credit.',
       refunded: 'Đã hoàn Credit theo giao dịch gốc.',
       retry: 'Thử lại yêu cầu hiện tại',
