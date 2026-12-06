@@ -7,6 +7,9 @@ export const trialRegistration = {
     description: 'Please provide accurate tax code and email for system verification and trial account provisioning.',
     companyName: 'Company name',
     companyNamePlaceholder: 'ABC Transport & Logistics Co., Ltd',
+    companyCode: 'Company code (Optional)',
+    companyCodePlaceholder: 'e.g. ABC_LOGISTICS',
+    companyCodeHint: 'Uppercase letters, numbers, _ or - (auto-generated if left blank)',
     taxCode: 'Tax code',
     taxCodePlaceholder: '0101234567',
     taxCodeHint: '10 or 13 digits',
@@ -72,6 +75,7 @@ export const trialRegistration = {
   },
   validation: {
     companyNameRequired: 'Please enter company name',
+    companyCodeInvalid: 'Company code must be 2-50 uppercase letters, numbers, underscores (_) or hyphens (-)',
     taxCodeRequired: 'Please enter tax code',
     taxCodeInvalid: 'Tax code must have 10 or 13 digits (e.g. 0101234567 or 0101234567-001)',
     fullNameRequired: 'Please enter representative full name',
