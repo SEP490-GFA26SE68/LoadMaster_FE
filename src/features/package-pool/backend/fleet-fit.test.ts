@@ -49,3 +49,10 @@ test('suggestions stay inside the package limits: top load and σ at most 50,000
   expect(values.maxLayers).toBe(20)
   expect(values.topLoadCapacityKgM2).toBe(2500)
 })
+
+test('a packaging that bears load never gets σ or top load 0, even on a tiny top', () => {
+  const values = suggestPackingRules({ packaging: 'FOAM_BOX', contents: 'STANDARD', lengthCm: 5, widthCm: 5, heightCm: 5, weightKg: 0.1 })!.values
+  expect(values.stackable).toBe(true)
+  expect(values.topLoadCapacityKgM2).toBe(150)
+  expect(values.maxTopLoadKg).toBe(0.37)
+})

@@ -122,7 +122,8 @@ const DEFAULT_VALUES: PackageFormValues = {
   orientation: '',
   uprightOnly: false,
   fragilityLevel: undefined,
-  stackable: false,
+  // Bộ giải tôn trọng `stackable=false` (không cho gì đè lên); `true` là trung tính — tải đè theo ô tải đè / loại kiện
+  stackable: true,
   maxTopLoadKg: undefined,
   topLoadCapacityKgM2: undefined,
   maxLayers: undefined,
@@ -154,7 +155,8 @@ export function packageFormDefaults(editPackage: CargoPackage | undefined): Defa
     orientation: editPackage.orientation ?? '',
     uprightOnly: editPackage.uprightOnly ?? false,
     fragilityLevel: editPackage.fragilityLevel ?? undefined,
-    stackable: editPackage.stackable ?? false,
+    // Đã lưu thì giữ; máy chủ chưa có giá trị (`null`) là trung tính, không phải "không cho đè"
+    stackable: editPackage.stackable ?? true,
     maxTopLoadKg: editPackage.maxTopLoadKg ?? undefined,
     topLoadCapacityKgM2: editPackage.topLoadCapacityKgM2 ?? undefined,
     maxLayers: editPackage.maxLayers ?? undefined,

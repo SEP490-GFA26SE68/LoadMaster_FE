@@ -68,4 +68,9 @@ describe('ruleWarnings', () => {
     expect(ruleWarnings({ ...base, stackable: false })).toEqual(['TOP_LOAD_NOT_STACKABLE', 'LAYERS_NOT_STACKABLE'])
     expect(ruleWarnings({ ...base, stackable: false, maxTopLoadKg: 0, maxLayers: 1 })).toEqual([])
   })
+  test('stackable but σ or top load of 0 (empty is unknown, not 0)', () => {
+    expect(ruleWarnings({ ...base, topLoadCapacityKgM2: 0 })).toEqual(['ZERO_TOP_LOAD'])
+    expect(ruleWarnings({ ...base, maxTopLoadKg: 0 })).toEqual(['ZERO_TOP_LOAD'])
+    expect(ruleWarnings({ ...base, maxTopLoadKg: undefined, topLoadCapacityKgM2: undefined })).toEqual([])
+  })
 })

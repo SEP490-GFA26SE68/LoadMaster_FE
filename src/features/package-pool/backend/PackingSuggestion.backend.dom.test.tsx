@@ -161,3 +161,31 @@ test('a range the server still refuses is told with the app sentence, never the 
   expect(await screen.findByText('Dữ liệu chưa hợp lệ, kiểm tra lại các ô.')).toBeInTheDocument()
   expect(screen.queryByText(/raw/)).not.toBeInTheDocument()
 })
+
+test('stackable with σ or top load 0 warns that nothing can go on top; empty does not', async () => {
+  stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
+  renderEdit()
+  const user = userEvent.setup()
+  const stackable = screen.getByRole('checkbox', { name: 'Cho phép xếp chồng' })
+  if (!(stackable as HTMLInputElement).checked) await user.click(stackable)
+  const warning = 'σ hoặc tải đặt phía trên bằng 0 nghĩa là kiện này không chịu được hàng đè lên, dù vẫn cho xếp chồng. Để trống nếu chưa biết số đo.'
+  expect(screen.queryByText(warning)).not.toBeInTheDocument()
+  const sigma = screen.getByRole('spinbutton', { name: 'Sức chịu nén mặt trên riêng của kiện' })
+  await user.type(sigma, '0')
+  expect(screen.getByText(warning)).toBeInTheDocument()
+  await user.clear(sigma)
+  expect(screen.queryByText(warning)).not.toBeInTheDocument()
+  await user.type(screen.getByRole('spinbutton', { name: 'Tải đặt phía trên tối đa' }), '0')
+  expect(screen.getByText(warning)).toBeInTheDocument()
+})
+
+test('turning "Stackable" off says nothing will be placed on top', async () => {
+  stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
+  renderEdit()
+  const note = 'Đang tắt: kiện sẽ không cho hàng nào đè lên.'
+  const stackable = screen.getByRole('checkbox', { name: 'Cho phép xếp chồng' })
+  expect(stackable).toBeChecked()
+  expect(screen.queryByText(note)).not.toBeInTheDocument()
+  await userEvent.setup().click(stackable)
+  expect(screen.getByText(note)).toBeInTheDocument()
+})

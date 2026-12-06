@@ -9,10 +9,13 @@ import type { OptimizationJob } from './load-plan-dto'
 import type { OptimizationActionScope } from './initial-optimization-action'
 import { useBackendOptimizationAction } from './useBackendOptimizationAction'
 import { solverConstraintMessage } from './solver-constraints'
+import { NoSolutionReasons } from './NoSolutionReasons'
 
 type Props = {
   tripId: string
   disabledReason?: string | null
+  /** Phần tử nói lý do nút chạy bị mờ (`aria-describedby`). */
+  describedBy?: string
   keepPinsFromPlanId?: string
   onJobChange?: (id: string, job: OptimizationJob | null, hasPlans: boolean, error?: unknown, constraintCodes?: readonly string[]) => void
 }
@@ -26,7 +29,7 @@ export function BackendInitialActionPanel(props: Props) {
   return <ActionPanel key={JSON.stringify(scope)} {...props} scope={scope} />
 }
 
-function ActionPanel({ scope, disabledReason, keepPinsFromPlanId, onJobChange }: Props & { scope: OptimizationActionScope }) {
+function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, onJobChange }: Props & { scope: OptimizationActionScope }) {
   const t = useT()
   const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes } = useBackendOptimizationAction(scope, Boolean(disabledReason))
 
@@ -36,7 +39,7 @@ function ActionPanel({ scope, disabledReason, keepPinsFromPlanId, onJobChange }:
 
   return <section className="flex flex-col gap-3" aria-label={t('optimization.title')}>
     <div className="flex flex-wrap gap-3">
-      <Button disabled={!mayStart} loading={initial.isPending}
+      <Button disabled={!mayStart} loading={initial.isPending} aria-describedby={disabledReason ? describedBy : undefined}
         onClick={() => initial.handleStartNew(resolved, { keepPinsFromPlanId })}>
         {t('optimization.backend.runNew')}
       </Button>
@@ -56,6 +59,7 @@ function ActionPanel({ scope, disabledReason, keepPinsFromPlanId, onJobChange }:
     {job.isError ? <p role="alert">{dataErrorMessage(job.error, t)}</p> : null}
     {jobId && !terminal && !job.isError ? <p role="status">{t('optimization.backend.running')}</p> : null}
     {job.data ? <p>{t(getBackendJobStatusKey(job.data.status))}</p> : null}
+    {job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasons tripId={scope.tripId} /> : null}
     {constraintCodes.length > 0 ? (
       <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-body text-danger" role="alert">
         {constraintCodes.map((code) => <li key={code}>{solverConstraintMessage(code, t)}</li>)}

@@ -6,6 +6,8 @@ import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { can } from '@/features/auth/permissions'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
+import { capacityRejectionOf, isCapacityRejection, issuesOf } from './capacity-check'
+import { CapacityFixes, CapacityIssueList } from './CapacityCard'
 import { isOrientationRejection, orientationRejectionOf } from './orientation-rejection'
 
 /** Số mã kiện liệt kê; còn lại gói vào "và n kiện khác". */
@@ -22,10 +24,13 @@ function useCanOpenPool(): boolean {
 
 /**
  * Lời từ chối dứt khoát của lần tạo chạy tối ưu (máy chủ). `PACKAGE_ORIENTATION_INVALID`: số kiện sai Hướng đặt, tối đa năm mã kiện — mỗi mã
- * mở kiện đó ở Kho kiện khi người xem có quyền —, rồi "và n kiện khác"; tham số sai dạng thì một câu chung. Lời từ chối khác: câu của app.
+ * mở kiện đó ở Kho kiện khi người xem có quyền —, rồi "và n kiện khác"; tham số sai dạng thì một câu chung. `MUST_LOAD_EXCEEDS_VEHICLE`: hàng
+ * bắt buộc xếp vượt sức chở của xe — các số của `errors` (cùng dạng kiểm sức chở) kèm cách sửa; đọc không được thì câu của app. Lời từ chối
+ * khác: câu của app.
  */
 export function OptimizationRejection({ error }: { error: unknown }) {
   const t = useT()
+  if (isCapacityRejection(error)) return <CapacityRejectionBanner error={error} />
   if (!isOrientationRejection(error)) return <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
   return <OrientationRejectionBanner error={error} />
 }
@@ -85,6 +90,24 @@ export function OrientationJobBanner() {
   return (
     <Banner tone="warning" action={canOpen ? <OpenPoolButton /> : undefined}>
       {t('optimization.backend.action.rejected')}
+    </Banner>
+  )
+}
+
+/** Lời từ chối `MUST_LOAD_EXCEEDS_VEHICLE`: không job, không credit; các issue chặn với số của máy chủ, rồi cách sửa. */
+function CapacityRejectionBanner({ error }: { error: unknown }) {
+  const t = useT()
+  const check = capacityRejectionOf(error)
+  if (check === null) return <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
+  return (
+    <Banner tone="danger" role="alert">
+      <div data-capacity-rejection className="flex flex-col gap-2">
+        <p className="font-medium">
+          {check.vehicleName ? t('capacityCheck.rejection.title', { vehicle: check.vehicleName }) : t('capacityCheck.rejection.titleNoVehicle')}
+        </p>
+        <CapacityIssueList check={check} codes={issuesOf(check, 'BLOCKING')} />
+        <CapacityFixes />
+      </div>
     </Banner>
   )
 }

@@ -50,6 +50,7 @@ export const sourcing = {
     uprightOnly: 'Keep upright',
     fragilityLevel: 'Fragility level',
     stackable: 'Stackable',
+    notStackable: 'Off: nothing will be placed on top of this package.',
     maxTopLoad: 'Maximum top load',
     maxLayers: 'Maximum stacking layers',
     minSupportRatio: 'Minimum base support ratio',

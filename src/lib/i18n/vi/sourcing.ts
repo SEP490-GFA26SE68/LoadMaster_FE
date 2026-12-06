@@ -54,6 +54,7 @@ export const sourcing = {
     uprightOnly: 'Giữ thẳng đứng',
     fragilityLevel: 'Mức dễ vỡ',
     stackable: 'Cho phép xếp chồng',
+    notStackable: 'Đang tắt: kiện sẽ không cho hàng nào đè lên.',
     maxTopLoad: 'Tải đặt phía trên tối đa',
     maxLayers: 'Số tầng tối đa',
     minSupportRatio: 'Tỷ lệ đỡ đáy tối thiểu',

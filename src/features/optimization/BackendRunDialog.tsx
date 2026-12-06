@@ -8,6 +8,7 @@ import { BackendRunProgress, type RunInputs } from './BackendRunProgress'
 import { getBackendJobStatusKey } from './backend-job-status'
 import { computationTime } from './computation-time'
 import { DataWarningsBanner } from './DataWarningsBanner'
+import { NoSolutionReasons } from './NoSolutionReasons'
 import { runAlgorithmLabel } from './server-algorithms'
 import { serverRunSteps } from './server-run-steps'
 import { solverConstraintMessage } from './solver-constraints'
@@ -19,7 +20,7 @@ import { solverConstraintMessage } from './solver-constraints'
  * không ra chỗ đặt — các mã ràng buộc cứng đã chặn (`violatedConstraints`). Cảnh báo dữ liệu của job (`dataWarnings`) hiện ngay khi máy
  * chủ trả, chỉ có số kiện (hộp thoại chưa có phương án để đổi mã số sang mã kiện).
  */
-export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], inputs }: {
+export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], inputs, tripId }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   jobId: string
@@ -32,6 +33,8 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   constraintCodes?: readonly string[]
   /** Đầu vào thật của lần chạy (số kiện, điểm giao, xe). */
   inputs?: RunInputs
+  /** Mã số chuyến của máy chủ: lần chạy "Không có lời giải" nói lý do có thể theo kiểm sức chở hiện tại. */
+  tripId?: string
 }) {
   const t = useT()
   const format = useFormat()
@@ -51,6 +54,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
             {currentStep ? `${statusText} — ${t(`serverRun.steps.${currentStep}.label`)}` : statusText}
           </p>
           {finished || error ? null : <BackendRunProgress job={job} inputs={inputs} />}
+          {status === 'NO_SOLUTION' && tripId ? <NoSolutionReasons tripId={tripId} /> : null}
           <DataWarningsBanner warnings={job?.dataWarnings ?? []} />
           {constraintCodes.length > 0 ? (
             <div className="flex flex-col gap-2">

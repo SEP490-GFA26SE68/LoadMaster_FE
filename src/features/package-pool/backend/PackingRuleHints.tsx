@@ -30,14 +30,17 @@ export function SuggestionReasonLine({ control, field, suggestion }: {
   )
 }
 
-/** Cảnh báo không chặn lưu khi các ô quy tắc xếp hàng tự mâu thuẫn (giữ thẳng đứng mà còn hướng nằm, không xếp chồng mà còn tải hay tầng). */
+/**
+ * Cảnh báo không chặn lưu khi các ô quy tắc xếp hàng tự mâu thuẫn (giữ thẳng đứng mà còn hướng nằm, không xếp chồng mà còn tải hay tầng, cho
+ * xếp chồng mà σ hay tải đè bằng 0).
+ */
 export function RuleConsistencyWarnings({ control }: { control: Control<PackageFormValues> }) {
   const t = useT()
-  const [orientation, uprightOnly, stackable, maxTopLoadKg, maxLayers] = useWatch({
+  const [orientation, uprightOnly, stackable, maxTopLoadKg, maxLayers, topLoadCapacityKgM2] = useWatch({
     control,
-    name: ['orientation', 'uprightOnly', 'stackable', 'maxTopLoadKg', 'maxLayers'],
+    name: ['orientation', 'uprightOnly', 'stackable', 'maxTopLoadKg', 'maxLayers', 'topLoadCapacityKgM2'],
   })
-  const warnings = ruleWarnings({ orientation, uprightOnly, stackable, maxTopLoadKg, maxLayers })
+  const warnings = ruleWarnings({ orientation, uprightOnly, stackable, maxTopLoadKg, maxLayers, topLoadCapacityKgM2 })
   return (
     <ul role="status" className="m-0 flex list-none flex-col gap-1 p-0 empty:hidden">
       {warnings.map((warning) => (
@@ -48,4 +51,12 @@ export function RuleConsistencyWarnings({ control }: { control: Control<PackageF
       ))}
     </ul>
   )
+}
+
+/** Ô "Cho phép xếp chồng" đang tắt: bộ tối ưu sẽ không đặt kiện nào lên kiện này (và tính nó vào sàn của kiện không chồng được). */
+export function NotStackableNote({ control }: { control: Control<PackageFormValues> }) {
+  const t = useT()
+  const stackable = useWatch({ control, name: 'stackable' })
+  if (stackable) return null
+  return <p data-not-stackable className="-mt-1 text-fine text-ink-2 pointer-coarse:text-body-lg">{t('sourcing.form.notStackable')}</p>
 }

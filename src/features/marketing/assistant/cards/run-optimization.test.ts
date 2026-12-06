@@ -303,6 +303,22 @@ describe('the call that creates the run', () => {
     expect(stored()).toBeNull()
   })
 
+  // Hàng bắt buộc xếp vượt sức chở của xe: cũng không job, không credit
+  test('400 MUST_LOAD_EXCEEDS_VEHICLE is FAILED with that code, reported, and the stored action is gone', async () => {
+    const { run, created, reads } = setup({
+      create: () => Promise.reject(new ApiError('MUST_LOAD_EXCEEDS_VEHICLE', {
+        status: 400, params: { tripId: 14, mustLoadVolumeM3: 32.2, vehicleVolumeM3: 25.7, issues: [{ code: 'MUST_LOAD_VOLUME_EXCEEDS', severity: 'BLOCKING' }] },
+      })),
+    })
+
+    const outcome = await run()
+
+    expect(created).toHaveLength(1)
+    expect(reads).toHaveLength(0)
+    expect(outcome).toMatchObject({ status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'MUST_LOAD_EXCEEDS_VEHICLE' }] })
+    expect(stored()).toBeNull()
+  })
+
   test('the real 402 leaves another key’s action alone too', async () => {
     const other = '5b2d9d2a-9c0e-4d6e-8d7a-0d9a0a8f6a11'
     const { run } = setup({

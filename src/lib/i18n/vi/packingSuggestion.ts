@@ -52,5 +52,6 @@ export const packingSuggestion = {
     UPRIGHT_LYING: '"Giữ thẳng đứng" đang bật nhưng Hướng đặt còn hướng nằm (khác 0 và 2).',
     TOP_LOAD_NOT_STACKABLE: 'Không cho xếp chồng nhưng "Tải đặt phía trên tối đa" lớn hơn 0.',
     LAYERS_NOT_STACKABLE: 'Không cho xếp chồng nhưng "Số tầng tối đa" lớn hơn 1.',
+    ZERO_TOP_LOAD: 'σ hoặc tải đặt phía trên bằng 0 nghĩa là kiện này không chịu được hàng đè lên, dù vẫn cho xếp chồng. Để trống nếu chưa biết số đo.',
   },
 } as const

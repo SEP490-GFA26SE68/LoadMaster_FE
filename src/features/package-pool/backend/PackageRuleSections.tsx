@@ -6,7 +6,7 @@ import { FRAGILE_LEVEL_MIN } from '../package-limits'
 import { NO_PACKAGE_TYPE, orientationValuesOf, type PackageFormValues, type PackageNumberField } from './package-form-schema'
 import type { PackingSuggestion, SuggestionField } from './packing-suggestion'
 import { PackageOrientationPicker } from './PackageOrientationPicker'
-import { RuleConsistencyWarnings, SuggestionReasonLine } from './PackingRuleHints'
+import { NotStackableNote, RuleConsistencyWarnings, SuggestionReasonLine } from './PackingRuleHints'
 import { PackingSuggestionPanel } from './PackingSuggestionPanel'
 
 type PackageForm = UseFormReturn<PackageFormValues>
@@ -94,6 +94,7 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
           <input type="checkbox" {...register('stackable')} />
           {t('sourcing.form.stackable')}
         </label>
+        <NotStackableNote control={control} />
         {reason('stackable')}
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2">

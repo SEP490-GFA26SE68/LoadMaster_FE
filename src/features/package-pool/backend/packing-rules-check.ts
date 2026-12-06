@@ -1,5 +1,5 @@
 /**
- * Kiểm quy tắc xếp hàng của form kiện (máy chủ), hàm thuần: định dạng ô Hướng đặt đúng như máy chủ đọc, và ba chỗ tự mâu thuẫn chỉ cảnh báo
+ * Kiểm quy tắc xếp hàng của form kiện (máy chủ), hàm thuần: định dạng ô Hướng đặt đúng như máy chủ đọc, và bốn chỗ tự mâu thuẫn chỉ cảnh báo
  * (không chặn lưu).
  */
 
@@ -25,7 +25,7 @@ export function isValidOrientation(value: string): boolean {
   return tokens.every((token) => PROFILE_IDS.has(token)) || tokens.every((token) => NAMES.has(token))
 }
 
-export type RuleWarning = 'UPRIGHT_LYING' | 'TOP_LOAD_NOT_STACKABLE' | 'LAYERS_NOT_STACKABLE'
+export type RuleWarning = 'UPRIGHT_LYING' | 'TOP_LOAD_NOT_STACKABLE' | 'LAYERS_NOT_STACKABLE' | 'ZERO_TOP_LOAD'
 
 export type RuleValues = {
   readonly orientation: string
@@ -33,7 +33,15 @@ export type RuleValues = {
   readonly stackable: boolean
   readonly maxTopLoadKg: number | undefined
   readonly maxLayers: number | undefined
+  /** σ (kg/m²); để trống là chưa biết. */
+  readonly topLoadCapacityKgM2?: number | undefined
 }
+
+/**
+ * σ hay tải đè tối đa bằng đúng 0: kiện không chịu được hàng đè lên — bộ tối ưu sẽ không đặt gì lên nó dù vẫn cho xếp chồng. Trống (chưa
+ * biết) không phải 0. Dùng chung cho form kiện và form loại kiện.
+ */
+export const bearsNoLoad = (sigma: number | undefined, maxTopLoadKg: number | undefined) => sigma === 0 || maxTopLoadKg === 0
 
 /** Chỗ tự mâu thuẫn giữa các ô quy tắc xếp hàng; Hướng đặt sai định dạng thì bỏ qua (ô đó đã báo lỗi riêng). */
 export function ruleWarnings(values: RuleValues): RuleWarning[] {
@@ -42,5 +50,6 @@ export function ruleWarnings(values: RuleValues): RuleWarning[] {
     && tokensOf(values.orientation).some((token) => !UPRIGHT.has(token))) warnings.push('UPRIGHT_LYING')
   if (!values.stackable && (values.maxTopLoadKg ?? 0) > 0) warnings.push('TOP_LOAD_NOT_STACKABLE')
   if (!values.stackable && (values.maxLayers ?? 1) > 1) warnings.push('LAYERS_NOT_STACKABLE')
+  if (values.stackable && bearsNoLoad(values.topLoadCapacityKgM2, values.maxTopLoadKg)) warnings.push('ZERO_TOP_LOAD')
   return warnings
 }

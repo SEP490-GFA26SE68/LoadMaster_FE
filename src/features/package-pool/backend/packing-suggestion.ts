@@ -90,6 +90,10 @@ const positive = (value: number) => Number.isFinite(value) && value > 0
 const isCarton = (kind: PackagingKind): kind is CartonKind => kind === 'CARTON_3PLY' || kind === 'CARTON_5PLY'
 const round2 = (value: number) => Math.round(value * 100) / 100
 const clamp = (value: number, limit: { readonly min: number; readonly max: number }) => Math.min(limit.max, Math.max(limit.min, value))
+/** Bước nhỏ nhất của ô σ và ô tải đè. */
+const MIN_LOAD = 0.01
+/** Tải đè nguyên kg như trước; dưới 1 kg thì giữ hai chữ số thập phân, không về 0. */
+const atLeastMinLoad = (kg: number) => (kg >= 1 ? Math.floor(kg) : Math.max(MIN_LOAD, Math.floor(kg * 100) / 100))
 
 /** σ (kg/m²) theo bao bì; `null` khi bao bì không chịu được hàng đè lên. */
 function sigmaOf(input: SuggestionInput): { sigma: number | null; reason: SuggestionReason } {
@@ -118,10 +122,11 @@ export function suggestPackingRules(input: SuggestionInput): PackingSuggestion |
   const fragilityLevel = PACKING_ESTIMATES.fragilityLevel[contents]
 
   const { sigma: rawSigma, reason: sigmaReason } = sigmaOf(input)
-  const sigma = rawSigma === null ? null : clamp(rawSigma, PACKAGE_LIMITS.topLoadCapacityKgM2)
+  // Bao bì chịu được tải không bao giờ nhận σ hay tải đè bằng 0 (0 nghĩa là không chịu được gì): ít nhất 0,01
+  const sigma = rawSigma === null ? null : clamp(Math.max(MIN_LOAD, rawSigma), PACKAGE_LIMITS.topLoadCapacityKgM2)
   const stackable = sigma !== null
   const topAreaM2 = (lengthCm * widthCm) / 10_000
-  const maxTopLoadKg = sigma === null ? 0 : clamp(Math.floor(sigma * topAreaM2), PACKAGE_LIMITS.maxTopLoadKg)
+  const maxTopLoadKg = sigma === null ? 0 : clamp(atLeastMinLoad(sigma * topAreaM2), PACKAGE_LIMITS.maxTopLoadKg)
   const maxLayers = stackable ? clamp(Math.floor(maxTopLoadKg / weightKg) + 1, PACKAGE_LIMITS.maxLayers) : 1
 
   return {

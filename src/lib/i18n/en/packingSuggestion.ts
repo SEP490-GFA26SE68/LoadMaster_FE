@@ -48,5 +48,6 @@ export const packingSuggestion = {
     UPRIGHT_LYING: '"Keep upright" is on but Allowed orientation still lists a lying orientation (other than 0 and 2).',
     TOP_LOAD_NOT_STACKABLE: 'Stacking is off but "Maximum top load" is above 0.',
     LAYERS_NOT_STACKABLE: 'Stacking is off but "Maximum stacking layers" is above 1.',
+    ZERO_TOP_LOAD: 'A σ or top load of 0 means this package cannot take any load on top, even though stacking is allowed. Leave it empty if you do not know the real figure.',
   },
 } satisfies Dictionary<typeof source>
