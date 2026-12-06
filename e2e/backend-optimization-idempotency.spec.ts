@@ -51,8 +51,10 @@ test('INITIAL retries reuse a key; acknowledgement polls; reload and a finished 
   await expect(page.getByRole('button', { name: 'Kiểm tra lại trạng thái' })).toBeVisible()
   expect(keys).toHaveLength(2)
   terminal = true
-  await page.getByRole('button', { name: 'Kiểm tra lại trạng thái' }).click()
+  // Nhịp đọc job tự thấy trạng thái cuối (bấm nút lúc này đua với nhịp đọc: nút biến mất ngay khi job kết thúc)
   await expect(start).toBeEnabled()
+  // Job đã kết thúc: đọc lại chỉ trả cùng trạng thái cuối, nên không còn nút kiểm tra lại
+  await expect(page.getByRole('button', { name: 'Kiểm tra lại trạng thái' })).toHaveCount(0)
   await start.click()
   await expect.poll(() => keys.length).toBe(3)
   expect(keys[2]).not.toBe(keys[0])

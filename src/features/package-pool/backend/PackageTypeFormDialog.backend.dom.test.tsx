@@ -128,3 +128,15 @@ test('API loại kiện: gửi σ khi lưu, đọc BigDecimal dạng chuỗi, m�
   expect(saved.topLoadCapacityKgM2).toBe(416.56)
   expect((await fetchPackageType('62')).topLoadCapacityKgM2).toBeNull()
 })
+
+test('σ bằng 0 ở loại kiện không dễ vỡ: cảnh báo không chặn lưu; dễ vỡ hay để trống thì không', async () => {
+  const user = userEvent.setup()
+  renderDialog(TYPE)
+  const warning = 'σ hoặc tải đặt phía trên bằng 0 nghĩa là kiện này không chịu được hàng đè lên, dù vẫn cho xếp chồng. Để trống nếu chưa biết số đo.'
+  // Tải xếp chồng 0 (ô bắt buộc, mặc định 0) không tính: chỉ σ
+  expect(screen.queryByText(warning)).not.toBeInTheDocument()
+  await replace(user, 'Sức chịu nén mặt trên', '0')
+  expect(screen.getByText(warning)).toBeInTheDocument()
+  await user.click(screen.getByRole('switch', { name: 'Kiện dễ vỡ' }))
+  expect(screen.queryByText(warning)).not.toBeInTheDocument()
+})

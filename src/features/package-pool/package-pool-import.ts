@@ -4,6 +4,7 @@ import { cellText, isBlankRow, parseDecimal, type ImportCell } from '@/features/
 import type { TFunction } from '@/lib/i18n'
 import { normalizeSearchText } from '@/lib/list-filter'
 import type { Package, PackageInput, PackageType } from '@/lib/mock-db'
+import { PACKAGE_LIMITS } from './package-limits'
 
 /**
  * Nhập file vào kho kiện (FE-3b-02, D-68, D-69): đọc bảng ô của `.csv` / `.xlsx` theo cột của backend, kiểm từng dòng, dựng bản xem
@@ -117,10 +118,10 @@ export type ImportContext = {
 
 const codeKey = (code: string) => code.trim().toUpperCase()
 
-/** Số dương của ô, hoặc `null` (ô trống, chữ, số ≤ 0). */
-function positive(cell: ImportCell | undefined): number | null {
+/** Số dương không quá `max` của ô (`PACKAGE_LIMITS`, như máy chủ), hoặc `null` (ô trống, chữ, số ≤ 0 hay quá `max`). */
+function positive(cell: ImportCell | undefined, max: number): number | null {
   const value = typeof cell === 'number' ? cell : parseDecimal(cellText(cell))
-  return value !== null && Number.isFinite(value) && gt(value, 0) ? value : null
+  return value !== null && Number.isFinite(value) && gt(value, 0) && !gt(value, max) ? value : null
 }
 
 function findType(types: ImportContext['packageTypes'], text: string) {
@@ -149,11 +150,11 @@ export function parsePackageImport(table: readonly (readonly ImportCell[])[], co
     const warnings: ImportRowWarning[] = []
     const packageCode = cellText(cell('package_code'))
     const sizes = (['length', 'width', 'height'] as const).map((field) => {
-      const value = positive(cell(field))
+      const value = positive(cell(field), PACKAGE_LIMITS.dimensionCm.max)
       if (value === null) errors.push({ code: 'INVALID_DIMENSION', field })
       return value
     })
-    const weightKg = positive(cell('weight'))
+    const weightKg = positive(cell('weight'), PACKAGE_LIMITS.weightKg.max)
     if (weightKg === null) errors.push({ code: 'INVALID_WEIGHT' })
     const classText = cellText(cell('handling_class'))
     const handlingClass = parseHandlingClass(classText)

@@ -1809,6 +1809,30 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   tối ưu (dưới). Form loại kiện có phần mở rộng "Ước tính cho thùng carton" (công thức McKee, (`McKeeEstimator`, hàm thuần `top-load-capacity.ts`: ECT,
   độ dày tấm, hệ số an toàn k → σ, kèm công thức và giới hạn của nó); "Dùng giá trị này" (nút phụ) mới chép kết quả vào ô. Máy chủ bỏ qua `null`
   khi sửa, nên xoá giá trị đã lưu bị chặn ngay ở form kèm lý do (`physicalData.errors.cannotClear`).
+  **Gợi ý quy tắc xếp hàng** (form kiện, chỉ khi kiện không gắn loại kiện — gắn loại thì quy tắc theo loại): chọn "Bao bì" và "Hàng bên trong"
+  rồi nút phụ "Điền gợi ý" điền Hướng đặt, Giữ thẳng đứng, Mức dễ vỡ, Cho phép xếp chồng, σ, Tải đặt phía trên, Số tầng, Tỷ lệ đỡ đáy bằng `setValue`
+  (không bao giờ lưu; không đụng ưu tiên, bắt buộc xếp, nhóm kiện). Luật cố định, **không AI**, hàm thuần `packing-suggestion.ts`; mọi hằng số
+  (ECT, độ dày tấm, hệ số an toàn, σ thùng gỗ / pallet / thùng xốp, mức dễ vỡ) ở **một bảng** `PACKING_ESTIMATES`, là ước tính chờ số đo thật;
+  carton tính σ bằng cùng hàm McKee. Thiếu dài, rộng, cao, khối lượng thì nút mờ kèm lý do. Dưới mỗi ô vừa điền một dòng lý do, chỉ còn khi ô giữ
+  đúng giá trị đã gợi ý. Cảnh báo không chặn khi các ô tự mâu thuẫn (`ruleWarnings`). Ô Hướng đặt kiểm cùng luật với máy chủ (`isValidOrientation`:
+  trống, hoặc mọi mục là 0–5, hoặc mọi mục là tên LWH… không phân biệt hoa thường; tối đa 100 ký tự). Gợi ý theo cùng thang với bộ tối ưu, vốn
+  đọc đủ hồ sơ của kiện: mức dễ vỡ từ `FRAGILE_LEVEL_MIN` (3) là hàng dễ vỡ, không xếp gì đè lên (chất lỏng mức 2 thì không); σ, tải đặt phía trên
+  và số tầng bị kẹp trong giới hạn của form; bao bì chịu được tải không bao giờ nhận σ hay tải đè bằng 0 (ít nhất 0,01). Đầu phần "Quy tắc xếp
+  hàng" có một dòng nói điều đó, và nói giá trị nhập ở kiện được ưu tiên hơn giá trị của loại kiện. σ = 0 hay tải đè = 0 mà vẫn cho xếp chồng
+  là cảnh báo `ZERO_TOP_LOAD` ("không chịu được hàng đè lên; để trống nếu chưa biết", `bearsNoLoad`; trống là chưa biết, không phải 0) ở form kiện
+  và form loại kiện (loại không dễ vỡ, chỉ xét σ — tải xếp chồng là ô bắt buộc mặc định 0). Bộ giải tôn trọng `stackable=false` (không cho gì
+  đè lên, tính vào sàn của kiện không chồng được) nên "Cho phép xếp chồng" của kiện mới **mặc định bật** (`true` là trung tính: tải đè theo ô tải
+  đè / loại kiện) và luôn được gửi; kiện đang sửa giữ giá trị đã lưu, máy chủ chưa có giá trị (`null`) cũng đọc là bật. Ô đang tắt có một dòng
+  "kiện sẽ không cho hàng nào đè lên" (`NotStackableNote`). Nhập file kiện của web không có cột này (máy chủ đọc file).
+  **Giới hạn ô số của kiện** (như máy chủ) ở **một hằng** `PACKAGE_LIMITS` (`package-pool/package-limits.ts`), dùng cho schema form kiện, gợi ý
+  và bộ đọc file nhập của kho mẫu: dài, rộng, cao > 0 và tối đa 1.500 cm; khối lượng > 0 và tối đa 20.000 kg; mức dễ vỡ nguyên 0–5; độ ưu tiên
+  nguyên 1–4; số tầng nguyên 1–20; σ và tải đặt phía trên 0–50.000; tỷ lệ đỡ đáy 0–1. Mỗi lỗi nói đúng khoảng (`sourcing.form.limits.*`, số
+  qua `useFormat`); lỗi dòng nhập file `INVALID_DIMENSION` / `INVALID_WEIGHT` kèm số tối đa. Máy chủ từ chối khi lưu thì màn nói câu của app
+  (`dataErrorMessage`, ví dụ `VALIDATION_ERROR`), không chữ thô. Nhập file của máy chủ do máy chủ kiểm.
+  **Cảnh báo theo đội xe** (`FleetFitWarning`, hàm thuần `fleet-fit.ts`; không chặn lưu): kiện nặng hơn tải trọng của mọi xe, hoặc không hướng
+  đặt được phép nào (ô Hướng đặt, Giữ thẳng đứng) nằm gọn trong lòng thùng của xe nào — kèm xe chở nặng nhất / lòng thùng lớn nhất để so. Đội
+  xe là các loại xe đang có xe (`vehicleCount > 0`) của `useVehicleTypeCatalogQuery`, không endpoint mới; chỉ đọc khi người xem có `fleet.view`
+  (nhân viên kho không thấy cảnh báo); đọc lỗi thì không nói gì. Không xét cửa, vật cản hay hàng khác trên xe.
 - **Tài xế** (`driver`; `driver-backend-api.ts`, DTO ở `driver-dto.ts`): mã tài xế đọc một lần ở `GET /api/users/me`, không gọi endpoint tài xế
   nào thiếu `driverId`. "Chuyến của tôi" là `GET /api/driver/trips` — nhóm Đang vận chuyển, Xếp xong — chờ xuất phát (`LOADING` +
   `loadingCompleted`), Kho đang soạn / xếp (`LOADING` chưa xong) và Đã giao gần đây (`DELIVERED`, 5 chuyến theo `completedAt` — giờ hoàn tất điểm
@@ -1868,7 +1892,20 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   vận chuyển: hộp huỷ đọc `GET /api/trips/{id}/exceptions`, không còn sự cố `OPEN` / `ESCALATED` thì nút huỷ mờ kèm lý do (máy chủ 409
   `TRIP_CANCEL_NEEDS_OPEN_EXCEPTION`), huỷ xong toast nói số kiện thành Hoàn trả —, gỡ yêu cầu giao (`DELETE …/delivery-requirements/{rid}`). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
   `POST …/optimize-loading` (một lần chạy, trừ credit một lần theo giá máy chủ, ba phương án A · B · C) rồi đọc lại `GET /api/trips/optimization-jobs/{jobId}` bằng
-  `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói rõ không trừ credit —, xong thì mở So
+  `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói rõ không trừ credit; nút "Kiểm tra lại trạng thái" chỉ có khi job chưa kết thúc. Máy
+  chủ từ chối trước khi chạy vì kiện sai Hướng đặt (400 `PACKAGE_ORIENTATION_INVALID`, `errors`: `packageCodes` ≤ 50, `invalidCount`; không job, không
+  credit) là lời từ chối dứt khoát như 402 (`isDefinitiveRejection`: bỏ khoá, lần bấm sau là khoá mới); màn nói số kiện, tối đa năm mã — mỗi mã là liên
+  kết `/kien-hang?q=<mã>` khi có `packages.view` — rồi "và n kiện khác" (`OptimizationRejection`, tham số sai dạng thì câu chung); job kết thúc với
+  `PACKING_PROFILE_ORIENTATION_INVALID` thì banner bảo kiểm ô "Hướng đặt" ở Kho kiện —. **Sức chở** (`capacity-check.ts` thuần, `capacity-check-api.ts`
+  → `useCapacityCheckQuery`, khoá `['trips', tripId, 'capacity-check']`): thẻ "Sức chở" của Thiết lập tối ưu đọc `GET /api/trips/{tripId}/capacity-check`
+  (máy chủ cũ 404: không thẻ) — tổng hàng, phần "Bắt buộc xếp" (thể tích, khối lượng "75,7 / 25,7 m³" kèm chữ "Vượt") và sàn của kiện không chồng
+  được so với xe, đúng số máy chủ trả, không MOCK RESULT; mã issue lạ bị bỏ, mức theo bảng `CAPACITY_ISSUE_SEVERITY`. Issue chặn
+  (`MUST_LOAD_VOLUME_EXCEEDS`, `MUST_LOAD_WEIGHT_EXCEEDS`, `MUST_LOAD_FLOOR_EXCEEDS`) làm nút chạy mờ, `aria-describedby` tới lý do trong thẻ, kèm
+  cách sửa (chia chuyến / xe lớn hơn, bỏ "Bắt buộc xếp", cho xếp chồng hay nhập σ thật); chỉ issue cảnh báo thì banner nói vẫn chạy được, ra
+  phương án một phần. Lời từ chối 400 `MUST_LOAD_EXCEEDS_VEHICLE` (`errors` cùng dạng kiểm sức chở; không job, không credit) là lời từ chối dứt
+  khoát như hướng đặt, cả ở thẻ của Lumo; màn nói các số của `errors`, đọc không được thì câu `apiErrors`. Job `NO_SOLUTION` (hộp chạy, bảng hành
+  động của Thiết lập tối ưu, màn So sánh `?lan-chay=`) có `NoSolutionReasons`: issue của kiểm sức chở **hiện tại** là "lý do có thể (theo dữ
+  liệu hiện tại của chuyến)", không issue nào thì một câu chung. Xong thì mở So
   sánh `?lan-chay=<jobId>` (`…/plans`). **Hộp chạy** (`BackendRunDialog` → `BackendRunProgress`): job trả thêm `elapsedMs` và `progress`
   (`stage` `BUILDING | IMPROVING | SELECTING | SAVING`, `algorithm`, `layoutsTried`, `totalPackages`, `bestPlacedCount`, `bestVolumePercent`;
   đọc ở `job-progress-dto.ts`, giá trị lạ bị bỏ từng trường, máy chủ cũ không trả thì vắng). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng
