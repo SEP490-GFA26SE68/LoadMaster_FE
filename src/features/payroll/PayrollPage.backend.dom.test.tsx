@@ -287,6 +287,10 @@ test('starts a driver base salary adjustment after the selected payroll month', 
   expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain('PUT /api/company/payroll/drivers/21/base-salary')
 })
 
+/** Ô tháng hiện mm/yyyy; min nằm ở ô tháng của trình duyệt sau nút mở bảng chọn. */
+const monthPicker = (input: HTMLElement) => input.parentElement?.querySelector('input[type="month"]')
+const monthText = (period: string) => `${period.slice(5)}/${period.slice(0, 4)}`
+
 test('effectiveFrom input sets min month to current month when company has no rates, and next month when rates exist', async () => {
   const date = new Date()
   const currentMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
@@ -302,8 +306,8 @@ test('effectiveFrom input sets min month to current month when company has no ra
 
   const { unmount } = renderPayroll()
   const inputNew = await screen.findByLabelText(/Áp dụng từ tháng/)
-  expect(inputNew).toHaveAttribute('min', currentMonth)
-  expect(inputNew).toHaveValue(currentMonth)
+  expect(monthPicker(inputNew)).toHaveAttribute('min', currentMonth)
+  expect(inputNew).toHaveValue(monthText(currentMonth))
 
   unmount()
 
@@ -319,8 +323,8 @@ test('effectiveFrom input sets min month to current month when company has no ra
 
   renderPayroll()
   const inputExisting = await screen.findByLabelText(/Áp dụng từ tháng/)
-  await waitFor(() => expect(inputExisting).toHaveAttribute('min', nextMonth))
-  expect(inputExisting).toHaveValue(nextMonth)
+  await waitFor(() => expect(monthPicker(inputExisting)).toHaveAttribute('min', nextMonth))
+  expect(inputExisting).toHaveValue(monthText(nextMonth))
 })
 
 test('displays translated error message when createPayrollRate fails because effective date is too early', async () => {

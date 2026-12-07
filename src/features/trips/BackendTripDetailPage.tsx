@@ -99,12 +99,35 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
   const can = useCan()
 
   const [assigning, setAssigning] = useState(false)
+  const [routeJobStatus, setRouteJobStatus] = useState<'PENDING' | 'RUNNING' | 'RETRY' | null>(null)
 
   const optimizeRoute = useOptimizeBackendTripMutation(tripId)
-  const handleOptimizeRoute = () => optimizeRoute.mutate(undefined, {
-    onSuccess: () => toast.success(t('trips.optimization.success')),
-    onError: (error) => toast.error(dataErrorMessage(error, t)),
-  })
+  const handleOptimizeRoute = () => {
+    setRouteJobStatus('PENDING')
+    toast.info(t('trips.optimization.accepted'), { id: 'route-optimize-job' })
+    optimizeRoute.mutate(
+      {
+        onStatus: (job) => {
+          if (job.status === 'PENDING' || job.status === 'RUNNING' || job.status === 'RETRY') {
+            setRouteJobStatus(job.status)
+          }
+          if (job.status === 'RETRY') {
+            toast.warning(t('trips.optimization.retrying'), { id: 'route-optimize-job' })
+          }
+        },
+      },
+      {
+        onSuccess: () => {
+          setRouteJobStatus(null)
+          toast.success(t('trips.optimization.success'), { id: 'route-optimize-job' })
+        },
+        onError: (error) => {
+          setRouteJobStatus(null)
+          toast.error(dataErrorMessage(error, t), { id: 'route-optimize-job' })
+        },
+      },
+    )
+  }
 
 
   const query = useBackendTripDetailQuery(tripId)
@@ -164,6 +187,12 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-shell pt-6 pb-8">
         <div className="flex flex-col gap-4">
 
+          {optimizeRoute.isPending ? (
+            <Banner tone={routeJobStatus === 'RETRY' ? 'warning' : 'info'} role={routeJobStatus === 'RETRY' ? 'alert' : 'status'}>
+              {routeJobStatus === 'RETRY' ? t('trips.optimization.retrying') : t('trips.optimization.accepted')}
+            </Banner>
+          ) : null}
+
           {canOptimize || canReport || canPrintLabels || canWrite ? (
             <div className="flex flex-wrap items-center justify-end gap-3">
               {canOptimize && (
@@ -174,7 +203,7 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
                   onClick={handleOptimizeRoute}
                 >
                   <Route className="size-4" />
-                  {t('trips.optimization.run')}
+                  {optimizeRoute.isPending ? t('trips.optimization.waitingMaps') : t('trips.optimization.run')}
                 </Button>
               )}
 

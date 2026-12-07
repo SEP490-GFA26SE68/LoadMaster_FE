@@ -12,6 +12,7 @@ import { SKY_FOCUS } from '@/components/sky-focus'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
+import { usesBackend } from '@/lib/backend-config'
 import { useT, type MessageKey, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { AuthError, type AuthErrorCode } from './auth-api'
@@ -19,6 +20,9 @@ import { DemoAccounts } from './DemoAccounts'
 import { landingPath, passwordResetPath, PUBLIC_HOME } from './landing'
 import { LoginSignUp } from './LoginSignUp'
 import { useAuth } from './AuthProvider'
+
+/** Chuyến, xe hay kiện còn đọc kho mẫu thì màn đăng nhập bằng máy chủ nói rõ dữ liệu trên màn là dữ liệu mẫu. */
+const SAMPLE_DATA_ON_SCREEN = (['trips', 'fleet', 'packages'] as const).some((feature) => !usesBackend(feature))
 
 /**
  * Schema giữ key từ điển thay vì câu chữ; màn dịch lúc hiển thị, nên đổi ngôn ngữ
@@ -209,7 +213,9 @@ export function LoginPage() {
                   >
                     {t('auth.login.forgotPassword')}
                   </Link>
-                  <p className="text-small text-text-3 pointer-coarse:text-body-lg">{t('auth.login.sso.sampleData')}</p>
+                  {SAMPLE_DATA_ON_SCREEN ? (
+                    <p className="text-small text-text-3 pointer-coarse:text-body-lg">{t('auth.login.sso.sampleData')}</p>
+                  ) : null}
                 </div>
               ) : null}
             </form>

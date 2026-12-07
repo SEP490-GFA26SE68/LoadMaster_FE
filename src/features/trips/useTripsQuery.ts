@@ -21,6 +21,7 @@ import {
   optimizeBackendTrip,
   updateTripFrame,
   type BackendTripFrame,
+  type RouteOptimizationJobStatus,
   type TripFrame,
   type TripFrameChanges,
   type TripListPageResult,
@@ -96,7 +97,8 @@ export function useCreateBackendTripMutation() {
 export function useOptimizeBackendTripMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: () => optimizeBackendTrip(tripId),
+    mutationFn: (options?: { onStatus?: (job: RouteOptimizationJobStatus) => void }) =>
+      optimizeBackendTrip(tripId, options),
     onSuccess: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
   })
 }

@@ -84,6 +84,9 @@ test('ảnh từ chỗ xếp thật, hồ sơ, biểu đồ điểm, tải trụ
   expect(within(cardOf('3')).queryByRole('img')).not.toBeInTheDocument()
   expect(cardOf('3').querySelector('[data-axle-usage]')).toBeNull()
   expect(within(cardOf('3')).getByText('Tải trục trước')).toBeInTheDocument()
+  // C xếp 1 / 2 kiện: nhãn nói thiếu so với phương án đầy nhất; A đầy, B trùng A thì không có nhãn đó
+  expect(within(cardOf('3')).getByText('Ít hơn phương án A 1 kiện')).toBeInTheDocument()
+  expect(screen.getAllByText(/^Ít hơn phương án/)).toHaveLength(1)
 
   // Hồ sơ: icon + một câu
   expect(within(cardOf('1')).getByText('Ưu tiên chở được nhiều hàng nhất trong một chuyến.')).toBeInTheDocument()
@@ -157,4 +160,19 @@ test('xe của chuyến khi phương án không ghi xe: ảnh vẫn có', async 
   })
   renderComparison()
   expect(await screen.findByRole('img', { name: /^Cách xếp của phương án A/ })).toBeInTheDocument()
+})
+
+test('lần chạy "Không có lời giải": lý do có thể theo kiểm sức chở hiện tại của chuyến, cạnh "Kiện xếp được 0 / n"', async () => {
+  stubBackend({
+    'GET /api/trips/optimization-jobs/job-1': { body: envelope({ jobId: 'job-1', status: 'NO_SOLUTION' }) },
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', { placements: [], unplaced: [{ packageId: 101, packageCode: 'PK-1' }] })]) },
+    'GET /api/trips': { body: { success: true, data: [{ id: 42, tripCode: 'TRIP-42' }], page: 0, size: 100, totalElements: 1, totalPages: 1, last: true } },
+    'GET /api/trips/42/capacity-check': { body: envelope({
+      vehicleName: 'Xe tải 1,5 tấn', vehicleVolumeM3: 16, vehiclePayloadKg: 1500, cargoVolumeM3: 20.5, cargoWeightKg: 900,
+      mustLoadVolumeM3: 18.2, issues: [{ code: 'MUST_LOAD_VOLUME_EXCEEDS', severity: 'BLOCKING' }],
+    }) },
+  })
+  renderComparison()
+  expect(await screen.findByText('Lý do có thể (theo dữ liệu hiện tại của chuyến):')).toBeInTheDocument()
+  expect(screen.getByText('Hàng bắt buộc xếp chiếm 18,2 m³, lớn hơn thùng xe (16,0 m³).')).toBeInTheDocument()
 })

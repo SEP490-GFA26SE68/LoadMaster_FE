@@ -95,7 +95,7 @@ test('đổi kỳ: KPI tính lại ngay và kỳ nằm trên URL', async () => {
   await user.click(screen.getByRole('button', { name: 'Tuỳ chọn' }))
   // Tuỳ chọn bắt đầu từ khoảng ngày đang xem
   expect(search()).toBe('?ky=tuy-chon&tu=2026-09-01&den=2026-09-30')
-  expect(screen.getByLabelText('Từ ngày')).toHaveValue('2026-09-01')
+  expect(screen.getByLabelText('Từ ngày')).toHaveValue('01/09/2026')
 })
 
 test('kỳ không có chuyến: KPI bằng 0 hoặc "—", trạng thái rỗng thay biểu đồ và bảng', async () => {

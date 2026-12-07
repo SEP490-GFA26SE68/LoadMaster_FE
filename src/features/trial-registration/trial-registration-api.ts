@@ -17,6 +17,7 @@ const unsupported = (): Promise<never> => Promise.reject(new ApiError('NOT_SUPPO
 
 export type GuestTrialInitRequest = {
   companyName: string
+  companyCode?: string
   taxCode: string
   companyAddress?: string
   fullName: string

@@ -150,7 +150,11 @@ type Options = {
 
 async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/chuyen', card = {}, hold = false, refused, offline = false, timeout = false, noCardId = false }: Options = {}) {
   const proposal = { ...(noCardId ? {} : { id: 'k-1' }), tripId: 14, tripCode: TRIP, tripName: '', backToDraft: false, creditCost: null, creditBalance: null, nextSteps: [], ...CARDS[type], ...card }
-  const ok = (path: string) => (path === '/api/load-plans/7/approve' ? { body: envelope({ id: 7, tripId: 14, approved: true }) } : { body: envelope(null) })
+  const ok = (path: string) => {
+    if (path === '/api/load-plans/7/approve') return { body: envelope({ id: 7, tripId: 14, approved: true }) }
+    if (path === '/api/trips/14/optimize-route') return { body: envelope({ jobUuid: 'route-job-1', status: 'PENDING' }) }
+    return { body: envelope(null) }
+  }
   const reply = (path: string) => refused === undefined
     ? ok(path)
     : { status: refused.status, body: { success: false, ...(refused.code === null ? {} : { code: refused.code }), message: 'NullPointerException at RoutePlanService.java:88' } }
@@ -159,6 +163,9 @@ async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/
       body: envelope({ conversationId: 'c-1', reply: 'Mình đã soạn thẻ, bạn kiểm rồi bấm Xác nhận nhé.', uiActions: [], links: [], handoff: { offered: false, ticketCode: null }, proposal }),
     },
     ...Object.fromEntries(Object.values(ACTIONS).map((path) => [`POST ${path}`, reply(path)])),
+    'GET /api/trips/route-optimization-jobs/route-job-1': {
+      body: envelope({ jobUuid: 'route-job-1', status: 'COMPLETED', runId: 'run-1', failureCode: null, nextAttemptAt: null, attemptCount: 0 }),
+    },
     [`POST ${OUTCOME}`]: { body: envelope(null) },
   })
   // Lời gọi việc của thẻ theo lúc chúng tới máy chủ giả; giữ tới `release` nếu cần
@@ -167,7 +174,7 @@ async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/
   const held = new Promise<void>((resolve) => { release = resolve })
   const respond = globalThis.fetch
   if (timeout) {
-    // Hẹn giờ của client (15 giây mặc định, 60 giây của tối ưu tuyến) chạy ngay; hai con số này không trùng hẹn giờ nào khác của test
+    // Hẹn giờ của client (15 giây mặc định) chạy ngay; không trùng hẹn giờ khác của test
     const real = globalThis.setTimeout
     vi.stubGlobal('setTimeout', ((handler: TimerHandler, ms?: number, ...rest: unknown[]) => real(handler, ms === 15_000 || ms === 60_000 ? 0 : ms, ...rest)) as typeof setTimeout)
   }

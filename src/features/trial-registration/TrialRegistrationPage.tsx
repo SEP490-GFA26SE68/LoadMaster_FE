@@ -63,13 +63,15 @@ function TrialRegistrationForm() {
 
   const schema = useMemo(() => trialInfoSchema(t), [t])
   // Biểu mẫu nằm ở cha để giá trị còn nguyên khi quay lại bước thông tin.
-  const form = useForm<TrialInfoValues>({ resolver: zodResolver(schema), defaultValues: { ...EMPTY_COMPANY_INFO, note: '' } })
+  const form = useForm<TrialInfoValues>({ resolver: zodResolver(schema), defaultValues: { ...EMPTY_COMPANY_INFO, companyCode: '', note: '' } })
 
   async function handleInitSubmit(values: TrialInfoValues) {
     setLoading(true)
     try {
+      const normalizedCode = values.companyCode.trim().toUpperCase()
       const resp = await initMutation.mutateAsync({
         companyName: values.companyName.trim(),
+        ...(normalizedCode ? { companyCode: normalizedCode } : {}),
         taxCode: values.taxCode.trim(),
         companyAddress: values.companyAddress.trim() || undefined,
         fullName: values.fullName.trim(),
@@ -148,7 +150,7 @@ function TrialRegistrationForm() {
             )}
 
             {step === 'info' && (
-              <TrialInfoStep form={form} loading={loading} planName={basicPlan?.name} onSubmit={(v) => void handleInitSubmit(v)} />
+              <TrialInfoStep form={form} loading={loading} onSubmit={(v) => void handleInitSubmit(v)} />
             )}
 
             {step === 'otp' && (

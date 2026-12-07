@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { MonthInput } from '@/components/ui/TemporalInput'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
@@ -73,7 +73,6 @@ export function WarehousePayrollPanel() {
     return latest === null || rate.effectiveFrom > latest.effectiveFrom ? rate : latest
   }, null)
   const hasKpi = rateForPeriod?.kpiTargetKg != null || board?.workers.some((worker) => worker.kpiAchieved) === true
-  const kpiBonus = rateForPeriod?.kpiTargetKg != null ? rateForPeriod.kpiBonusVnd : 0
 
   useEffect(() => {
     if (rates.data && !isDirty) rateForm.setValue('effectiveFrom', minMonth)
@@ -119,7 +118,7 @@ export function WarehousePayrollPanel() {
         <section className="flex min-w-0 flex-col gap-4" aria-labelledby="warehouse-payroll-period-title">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="w-56">
-              <Input type="month" label={t('payroll.periodLabel')} value={period} onChange={(event) => showPeriod(event.currentTarget.value)} />
+              <MonthInput label={t('payroll.periodLabel')} value={period} onChange={(value) => showPeriod(value)} />
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -162,7 +161,6 @@ export function WarehousePayrollPanel() {
             <WarehousePayrollResults
               period={board}
               hasKpi={hasKpi}
-              kpiBonus={kpiBonus}
               statement={statement.data}
               statementLoading={statement.isPending && selectedWorkerId !== null}
               statementError={statement.error ? dataErrorMessage(statement.error, t) : null}

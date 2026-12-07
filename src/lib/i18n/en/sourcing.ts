@@ -5,7 +5,6 @@ export const sourcing = {
   measure: '{dimensions} · {weight}',
   form: {
     numberInvalid: 'Enter a valid number.',
-    orientationInvalid: 'Choose valid 0–5 orientations or LWH/LHW/WLH/WHL/HLW/HWL; do not mix both formats.',
     levelRange: 'Choose an integer from 0 to 5.',
     levelUnset: 'No package override',
     fragilityScale: '0: none; 1/2/3: low/medium/high per import convention. Levels 4–5 are stored without a separate solver rule.',
@@ -53,9 +52,18 @@ export const sourcing = {
 
     packingRules: 'Packing rules',
     orientation: 'Allowed orientation',
+    orientationInvalid: 'Leave Allowed orientation empty, or list the numbers 0–5 (or the names LWH, WLH, LHW, WHL, HLW, HWL) separated by commas.',
+    limits: {
+      dimension: 'Enter a number above 0 and at most {max} cm.',
+      weight: 'Enter a number above 0 and at most {max} kg.',
+      integerRange: 'Enter a whole number from {min} to {max}.',
+      range: 'Enter a number from {min} to {max}.',
+    },
+    packingRulesHint: 'Fragility level 0–5 guides placement preference; it does not itself forbid stacking. Disable stacking to prevent goods being placed on top. Package-specific values take priority over the package type.',
     uprightOnly: 'Keep upright',
     fragilityLevel: 'Fragility level',
     stackable: 'Stackable',
+    notStackable: 'Off: nothing will be placed on top of this package.',
     maxTopLoad: 'Maximum top load',
     maxLayers: 'Maximum stacking layers',
     minSupportRatio: 'Minimum base support ratio',
@@ -126,8 +134,8 @@ export const sourcing = {
     },
     rowIssues: {
       PACKAGE_CODE_REQUIRED: 'Package code is missing',
-      INVALID_DIMENSION: '{field} must be a number greater than 0',
-      INVALID_WEIGHT: 'Weight must be a number greater than 0',
+      INVALID_DIMENSION: '{field} must be a number greater than 0 and at most {max} cm',
+      INVALID_WEIGHT: 'Weight must be a number greater than 0 and at most {max} kg',
       INVALID_HANDLING_CLASS: 'Handling class "{value}" is not valid',
       INVALID_HANDLING_CLASS_EMPTY: 'Handling class is missing',
       DESTINATION_REQUIRED: 'Destination is missing',

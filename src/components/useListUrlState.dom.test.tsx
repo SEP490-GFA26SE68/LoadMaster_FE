@@ -107,7 +107,7 @@ test('opening the list from a URL restores it, and coming back from a detail pag
 
   expect(screen.getByRole('searchbox')).toHaveValue('bien hoa')
   expect(screen.getByRole('combobox', { name: 'Trạng thái' })).toHaveTextContent('Đã lập kế hoạch')
-  expect(screen.getByLabelText('Từ ngày')).toHaveValue('2026-09-05')
+  expect(screen.getByLabelText('Từ ngày')).toHaveValue('05/09/2026')
   expect(header('Mã chuyến')).toHaveAttribute('aria-sort', 'ascending')
   expect(firstCells()).toStrictEqual(['TRIP-006', 'TRIP-009', 'TRIP-011', 'TRIP-014', 'TRIP-021', 'TRIP-024', 'TRIP-026', 'TRIP-029'])
 

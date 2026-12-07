@@ -24,7 +24,6 @@ import {
  * | unlockWarehousePayrollPeriod         | POST /api/company/warehouse-payroll/periods/{period}/unlock           |
  * | deleteDraftWarehousePayrollPeriod    | DELETE /api/company/warehouse-payroll/periods/{period}                |
  * | fetchWarehousePayrollStatement       | GET /api/company/warehouse-payroll/periods/{period}/workers/{workerId}|
- * | updateWarehousePayrollLine           | PUT /api/company/warehouse-payroll/periods/{period}/workers/{workerId}|
  * | setWarehouseWorkerPenalty            | PUT .../workers/{workerId}/penalty                                    |
  * | fetchOwnWarehousePayroll             | GET /api/warehouse/payroll?period=                                    |
  */
@@ -118,10 +117,6 @@ export type SetWarehouseBaseSalaryInput = {
   readonly baseSalaryVnd: number
 }
 
-export type WarehousePayrollLineInput = {
-  readonly kpiAchieved: boolean
-}
-
 export type WarehousePenaltyInput = {
   readonly penaltyVnd: number
   readonly note: string | null
@@ -196,18 +191,6 @@ export async function deleteDraftWarehousePayrollPeriod(period: string): Promise
 export async function fetchWarehousePayrollStatement(period: string, workerId: string): Promise<WarehousePayrollStatement> {
   const dto = await api().get<WarehousePayrollStatementDto>(`${periodPath(period)}/workers/${encodeURIComponent(workerId)}`)
   return fromStatementDto(dto)
-}
-
-// PUT /api/company/warehouse-payroll/periods/{period}/workers/{workerId} — chấm KPI Đạt / Chưa đạt
-export async function updateWarehousePayrollLine(
-  period: string,
-  workerId: string,
-  input: WarehousePayrollLineInput,
-): Promise<WarehousePayrollPeriod> {
-  return fromPeriodDto(await api().put<WarehousePayrollPeriodDto>(
-    `${periodPath(period)}/workers/${encodeURIComponent(workerId)}`,
-    { body: input },
-  ))
 }
 
 /** PUT .../workers/{workerId}/penalty — tiền phạt nhập tay (0 = bỏ phạt), chỉ bảng nháp */

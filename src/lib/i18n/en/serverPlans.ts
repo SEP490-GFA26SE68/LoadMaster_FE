@@ -42,6 +42,7 @@ export const serverPlans = {
     candidate: 'Plan {label}',
     unlabeled: 'Plan #{id}',
     approved: 'Approved',
+    fewer: { one: '{count} package fewer than plan {label}', other: '{count} packages fewer than plan {label}' },
     approvedBy: 'Approved by {name}',
     volume: 'Volume',
     payload: 'Payload',

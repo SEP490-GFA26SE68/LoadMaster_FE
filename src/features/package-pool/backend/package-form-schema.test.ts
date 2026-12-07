@@ -54,3 +54,25 @@ test('scientific notation cannot bypass decimal precision validation', () => {
   expect(schema.safeParse({ ...valid, minSupportRatio: 1e-14 }).success).toBe(false)
   expect(schema.safeParse({ ...valid, weightKg: 0.01, minSupportRatio: 0.0001 }).success).toBe(true)
 })
+
+import { packageInputOf, type PackageFormValues } from './package-form-schema'
+import type { CargoPackage } from './packages-api'
+
+/* Nullable defaults preserve fallback; explicit false still forbids stacking. */
+const saved = (stackable: boolean | null) => ({ stackable, deliveryRequirementId: '7', handlingClass: 'STANDARD' }) as unknown as CargoPackage
+
+test('a new package is unset by default and the payload preserves it', () => {
+  const values = packageFormDefaults(undefined) as PackageFormValues
+  expect(values.stackable).toBe(null)
+  expect(packageInputOf({ ...values, packageCode: 'PK', packageName: 'A', destination: 'B', note: '', orientation: '', packingGroup: '' }, { isEditing: false, hasPackageType: false }).stackable).toBe(null)
+})
+
+test('an edited package keeps what was saved; nothing saved (null) is unset, not "nothing on top"', () => {
+  expect(packageFormDefaults(saved(false)).stackable).toBe(false)
+  expect(packageFormDefaults(saved(true)).stackable).toBe(true)
+  expect(packageFormDefaults(saved(null)).stackable).toBe(null)
+})
+
+test.each([['lengthCm', 1500.01], ['weightKg', 20000.01], ['maxTopLoadKg', 50000.01], ['topLoadCapacityKgM2', 50000.01], ['maxLayers', 21]])('Backend upper bound for %s is enforced', (field, value) => {
+  expect(schema.safeParse({ ...valid, [field]: value }).success).toBe(false)
+})

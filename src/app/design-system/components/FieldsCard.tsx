@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { FieldLabel } from '@/components/ui/field-styles'
 import { Input } from '@/components/ui/Input'
+import { DateInput } from '@/components/ui/TemporalInput'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Textarea } from '@/components/ui/Textarea'
@@ -60,7 +61,7 @@ function Fields({ sample }: { sample: SheetSample }) {
       </div>
 
       <Input label={t('profile.identity.email')} readOnly value={sample.dispatcherEmail} hint={t('profile.identity.note')} />
-      <Input label={t('trips.create.scheduledDate')} required type="date" defaultValue={trip.scheduledDate} />
+      <DateInput label={t('trips.create.scheduledDate')} required defaultValue={trip.scheduledDate} />
       <div className="sm:col-span-2">
         <Textarea label={<Optional>{t('trips.form.notes')}</Optional>} placeholder={t('designSystem.components.fields.notesPlaceholder')} rows={3} />
       </div>

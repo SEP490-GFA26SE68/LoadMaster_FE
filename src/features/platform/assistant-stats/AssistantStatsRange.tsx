@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { DateInput } from '@/components/ui/TemporalInput'
 import { useT, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { lastDays, MAX_RANGE_DAYS, QUICK_RANGES, rangeDays, rangeIssue, type RangeIssue } from './assistant-stats'
@@ -77,10 +77,10 @@ export function AssistantStatsRange({ today, from, to, onApply }: {
         onSubmit={(event) => void form.handleSubmit((submitted) => onApply(submitted))(event)}
       >
         <div className="w-44">
-          <Input type="date" label={t('assistantStats.range.from')} error={issueText(errors.from?.message, values, t)} {...form.register('from')} />
+          <Controller control={form.control} name="from" render={({ field }) => <DateInput label={t('assistantStats.range.from')} error={issueText(errors.from?.message, values, t)} {...field} />} />
         </div>
         <div className="w-44">
-          <Input type="date" label={t('assistantStats.range.to')} error={issueText(errors.to?.message, values, t)} {...form.register('to')} />
+          <Controller control={form.control} name="to" render={({ field }) => <DateInput label={t('assistantStats.range.to')} error={issueText(errors.to?.message, values, t)} {...field} />} />
         </div>
         {/* Nhãn của ô nhập cao 24 px: nút đứng ngang hàng với ô, không với nhãn */}
         <Button type="submit" variant="secondary" className="mt-6">{t('assistantStats.range.apply')}</Button>

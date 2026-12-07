@@ -9,7 +9,7 @@ import { PricingPage } from './PricingPage'
 
 /**
  * Lối vào hai luồng đăng ký công khai khi nhóm `registration` nối backend (danh mục gói vẫn đọc kho mẫu): đầu trang có hai nút kính, thẻ
- * gói có "Đăng ký dùng ngay" (mọi gói) và "Đăng ký trải nghiệm" (chỉ gói Basic). "Đăng ký dùng ngay" của thẻ rẻ nhất đủ dùng là nút chính
+ * gói có "Đăng ký dùng ngay" (mọi gói) và "Dùng thử" cạnh "Tư vấn" (chỉ gói Basic). "Đăng ký dùng ngay" của thẻ rẻ nhất đủ dùng là nút chính
  * duy nhất của trang; "Nhận tư vấn" ở dải trời lùi thành nút kính.
  */
 vi.mock('@/lib/backend-config', () => ({
@@ -49,15 +49,16 @@ test('guests see the sign-up entry points: header buttons and plan-card links, t
   const basic = screen.getByRole('group', { name: 'Gói Cơ bản' })
   const register = within(basic).getByRole('link', { name: 'Đăng ký dùng ngay Gói Cơ bản' })
   expect(register).toHaveAttribute('href', '/dang-ky?planId=PLAN-001')
-  expect(within(basic).getByRole('link', { name: 'Đăng ký trải nghiệm Gói Cơ bản' })).toHaveAttribute('href', '/dang-ky-trai-nghiem?planId=PLAN-001')
-  expect(within(basic).getByRole('link', { name: 'Liên hệ tư vấn Gói Cơ bản' })).toBeInTheDocument()
-  // 300 lần mỗi tháng: Basic rẻ nhất đủ dùng — nút đăng ký của nó là nút chính duy nhất
+  // Gói Basic: "Dùng thử" và "Tư vấn" chung một hàng, mỗi nút nửa bề ngang
+  expect(within(basic).getByRole('link', { name: 'Dùng thử Gói Cơ bản' })).toHaveAttribute('href', '/dang-ky-trai-nghiem?planId=PLAN-001')
+  expect(within(basic).getByRole('link', { name: 'Tư vấn Gói Cơ bản' })).toHaveAttribute('href', '/gioi-thieu?goi=PLAN-001&loai=bao-gia#lien-he')
+  // 1.000 lần mỗi tháng: Basic rẻ nhất đủ dùng — nút đăng ký của nó là nút chính duy nhất
   expect(register).toHaveClass(PRIMARY)
   expect(document.querySelectorAll(`.${PRIMARY}`)).toHaveLength(1)
 
   const pro = screen.getByRole('group', { name: 'Gói Chuyên nghiệp' })
   expect(within(pro).getByRole('link', { name: 'Đăng ký dùng ngay Gói Chuyên nghiệp' })).toHaveAttribute('href', '/dang-ky?planId=PLAN-002')
-  expect(within(pro).queryByRole('link', { name: /Đăng ký trải nghiệm/ })).not.toBeInTheDocument()
+  expect(within(pro).queryByRole('link', { name: /Dùng thử/ })).not.toBeInTheDocument()
   expect(within(pro).getByRole('link', { name: 'Liên hệ tư vấn Gói Chuyên nghiệp' })).toHaveAttribute('href', '/gioi-thieu?goi=PLAN-002&loai=bao-gia#lien-he')
 })
 

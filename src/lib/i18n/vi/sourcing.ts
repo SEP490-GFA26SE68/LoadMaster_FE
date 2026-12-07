@@ -8,7 +8,6 @@ export const sourcing = {
   /** Hộp thoại "Thêm kiện" ở `/kien-hang` (FE-3b-03): một kiện, cùng trường với file nhập. */
   form: {
     numberInvalid: 'Vui lòng nhập số hợp lệ.',
-    orientationInvalid: 'Chọn hướng đặt hợp lệ 0–5 hoặc LWH/LHW/WLH/WHL/HLW/HWL, không trộn hai kiểu.',
     levelRange: 'Chọn số nguyên từ 0 đến 5.',
     levelUnset: 'Chưa cấu hình riêng',
     fragilityScale: '0: không dễ vỡ; 1/2/3: thấp/vừa/cao theo quy ước import. Mức 4–5 được lưu, chưa có quy tắc riêng trong bộ tối ưu.',
@@ -56,9 +55,19 @@ export const sourcing = {
 
     packingRules: 'Quy tắc xếp hàng',
     orientation: 'Hướng đặt',
+    orientationInvalid: 'Hướng đặt chỉ để trống, hoặc ghi các số 0–5 (hay các tên LWH, WLH, LHW, WHL, HLW, HWL) ngăn bằng dấu phẩy.',
+    /** Khoảng cho phép của ô số; số lấy từ `PACKAGE_LIMITS`. */
+    limits: {
+      dimension: 'Nhập số lớn hơn 0 và tối đa {max} cm.',
+      weight: 'Nhập số lớn hơn 0 và tối đa {max} kg.',
+      integerRange: 'Nhập số nguyên từ {min} đến {max}.',
+      range: 'Nhập số từ {min} đến {max}.',
+    },
+    packingRulesHint: 'Mức dễ vỡ 0–5 dùng để ưu tiên bố trí, không tự cấm xếp chồng. Muốn cấm đặt hàng lên trên, chọn không cho xếp chồng. Giá trị riêng của kiện ưu tiên hơn loại kiện.',
     uprightOnly: 'Giữ thẳng đứng',
     fragilityLevel: 'Mức dễ vỡ',
     stackable: 'Cho phép xếp chồng',
+    notStackable: 'Đang tắt: kiện sẽ không cho hàng nào đè lên.',
     maxTopLoad: 'Tải đặt phía trên tối đa',
     maxLayers: 'Số tầng tối đa',
     minSupportRatio: 'Tỷ lệ đỡ đáy tối thiểu',
@@ -132,8 +141,8 @@ export const sourcing = {
     /** Lỗi và cảnh báo của từng dòng, key trùng mã của `package-pool-import.ts`. */
     rowIssues: {
       PACKAGE_CODE_REQUIRED: 'Thiếu mã kiện',
-      INVALID_DIMENSION: '{field} phải là số lớn hơn 0',
-      INVALID_WEIGHT: 'Khối lượng phải là số lớn hơn 0',
+      INVALID_DIMENSION: '{field} phải là số lớn hơn 0 và tối đa {max} cm',
+      INVALID_WEIGHT: 'Khối lượng phải là số lớn hơn 0 và tối đa {max} kg',
       INVALID_HANDLING_CLASS: 'Loại hàng "{value}" không hợp lệ',
       INVALID_HANDLING_CLASS_EMPTY: 'Thiếu loại hàng',
       DESTINATION_REQUIRED: 'Thiếu điểm đến',

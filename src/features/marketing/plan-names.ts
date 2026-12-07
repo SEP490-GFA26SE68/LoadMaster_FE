@@ -19,3 +19,14 @@ export function publicTierTag(plan: Pick<SubscriptionPlan, 'name' | 'tier'>, t: 
   const tier = t(`common.planTiers.${plan.tier}`)
   return publicPlanName(plan, t).toLocaleLowerCase('vi').includes(tier.toLocaleLowerCase('vi')) ? null : tier
 }
+
+/** Ba giọng của nhãn gói gợi ý theo thanh kéo — mỗi hạng một chữ (`landing.plans.advisor.fits`, `pick`). */
+export type AdviceVoice = 'BASIC' | 'PRO' | 'ULTIMATE'
+
+/**
+ * Chữ của gói được gợi ý theo hạng của chính gói đó: Basic "Rẻ nhất đủ dùng", Pro "Phù hợp nhu cầu", Ultimate "Tối đa hiệu năng". Luật
+ * chọn gói không đổi (gói rẻ nhất đủ credit — `advise`), chỉ đổi chữ. Hạng app không biết dùng chữ của Basic.
+ */
+export function adviceVoice(plan: Pick<SubscriptionPlan, 'tier'>): AdviceVoice {
+  return plan.tier === 'PRO' || plan.tier === 'ULTIMATE' ? plan.tier : 'BASIC'
+}

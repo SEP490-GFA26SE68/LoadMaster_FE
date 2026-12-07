@@ -2,6 +2,7 @@ import { Search, X } from 'lucide-react'
 import { useId, useRef, useState, type Ref } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { DateInput } from '@/components/ui/TemporalInput'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import type { SelectOption } from '@/components/ui/SelectField'
 import { useT } from '@/lib/i18n'
@@ -19,7 +20,7 @@ export type FilterSelectField<TName extends string> = {
   secondary?: boolean
 }
 
-/** Khoảng ngày: hai ô `type="date"`, giá trị `YYYY-MM-DD`, mỗi đầu một tham số (`tu`, `den`). */
+/** Khoảng ngày: hai ô `DateInput` (gõ dd/mm/yyyy), giá trị `YYYY-MM-DD`, mỗi đầu một tham số (`tu`, `den`). */
 export type FilterDateRangeField<TName extends string> = {
   kind: 'dateRange'
   label: string
@@ -209,27 +210,25 @@ function DateRangeFilter({ label, from, to, onFromChange, onToChange, inline }: 
       <span id={labelId} className={FIELD_LABEL}>{label}</span>
       <div className="flex items-center gap-2">
         <div className="w-40">
-          <Input
-            type="date"
+          <DateInput
             aria-label={t('common.filters.from')}
             value={fromDraft}
             max={toDraft || undefined}
-            onChange={(event) => {
-              setFromDraft(event.target.value)
-              onFromChange(event.target.value)
+            onChange={(value) => {
+              setFromDraft(value)
+              onFromChange(value)
             }}
           />
         </div>
         <span aria-hidden className="text-body text-text-3">–</span>
         <div className="w-40">
-          <Input
-            type="date"
+          <DateInput
             aria-label={t('common.filters.to')}
             value={toDraft}
             min={fromDraft || undefined}
-            onChange={(event) => {
-              setToDraft(event.target.value)
-              onToChange(event.target.value)
+            onChange={(value) => {
+              setToDraft(value)
+              onToChange(value)
             }}
           />
         </div>

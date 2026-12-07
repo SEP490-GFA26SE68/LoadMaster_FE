@@ -12,6 +12,7 @@ import { useBackendTripDetailQuery } from '@/features/trips/useTripsQuery'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { CreditBlock } from '@/lib/mock-db'
 import { BackendRunDialog } from './BackendRunDialog'
+import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejection'
 import type { RunInputs } from './BackendRunProgress'
 import type { OptimizationActionScope } from './initial-optimization-action'
 import { runInputsOf } from './run-inputs'
@@ -115,7 +116,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
         {initial.action && !jobId && initial.notice !== null && initial.notice !== 'storage' ? (
           <Button variant="secondary" disabled={initial.isPending} onClick={initial.handleRetry}>{t('optimization.backend.action.retry')}</Button>
         ) : null}
-        {jobId !== null && job.isError ? (
+        {jobId !== null && job.isError && !terminal ? (
           <Button variant="secondary" onClick={() => void job.refetch()}>{t('optimization.backend.action.checkStatus')}</Button>
         ) : null}
         <Button
@@ -129,8 +130,9 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
           {label}
         </Button>
       </div>
-      {initial.notice ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
-      {initial.rejection ? <p role="alert" className="text-body text-danger">{dataErrorMessage(initial.rejection, t)}</p> : null}
+      {initial.notice && initial.notice !== 'rejected' ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
+      {initial.notice === 'rejected' ? <OrientationJobBanner /> : null}
+      {initial.rejection ? <OptimizationRejection error={initial.rejection} /> : null}
       {jobId !== null && job.isError && dialogJob !== jobId ? <p role="alert" className="text-body text-danger">{dataErrorMessage(job.error, t)}</p> : null}
       <ConfirmDialog
         open={confirmOpen}

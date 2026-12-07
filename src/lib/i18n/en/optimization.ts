@@ -34,7 +34,15 @@ export const optimization = {
   "backend": {
     /** INITIAL action: retry never rotates the request key. */
     action: {
-      rejected: 'The request was rejected because a packing orientation is invalid. Check the packages and follow this run.',
+      rejected: 'The run was rejected because a package has an invalid Allowed orientation. Open the Package pool, check the "Allowed orientation" of the packages on this trip (empty, or numbers 0–5 separated by commas), then run again.',
+      orientation: {
+        title: { one: '{count} package has an invalid Allowed orientation, so the run did not start and no credit was charged.', other: '{count} packages have an invalid Allowed orientation, so the run did not start and no credit was charged.' },
+        generic: 'A package on this trip has an invalid Allowed orientation, so the run did not start and no credit was charged.',
+        fix: 'Fix the "Allowed orientation" of these packages in the Package pool (empty, or numbers 0–5 separated by commas), then run again.',
+        packages: 'Packages to fix',
+        more: { one: 'and {count} more package', other: 'and {count} more packages' },
+        openPool: 'Open Package pool',
+      },
       refundPending: 'Credit refund is pending.',
       refunded: 'Credit was refunded against the original usage.',
       retry: 'Retry the current request',

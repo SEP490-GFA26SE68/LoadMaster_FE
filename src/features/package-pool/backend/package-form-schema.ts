@@ -1,8 +1,11 @@
 import type { DefaultValues } from 'react-hook-form'
 import { z } from 'zod'
 import { HANDLING_CLASSES } from '@/domain/models'
+import { createFormatter, type Formatter } from '@/lib/format'
 import type { TFunction } from '@/lib/i18n'
+import { PACKAGE_LIMITS } from '../package-limits'
 import type { CargoPackage, CargoPackageInput } from './packages-api'
+import { isValidOrientation } from './packing-rules-check'
 
 /**
  * Schema, giá trị mặc định và dữ liệu gửi đi của form thêm / sửa kiện (máy chủ, `PackageFormDialog`). Tách khỏi hộp thoại để file giao
@@ -20,6 +23,17 @@ export const ORIENTATION_OPTIONS = [
   { value: 5, dimensions: 'H × W × L' },
 ] as const
 
+/** Ô số tuỳ chọn trong khoảng [min, max] (số nguyên khi `integer`); mọi lỗi — kể cả chữ không phải số — nói đúng khoảng cho phép. */
+function rangeNumber(limit: { readonly min: number; readonly max: number }, message: string, integer = false) {
+  const base = z.number({ error: message }).finite(message).min(limit.min, message).max(limit.max, message)
+  return (integer ? base.int(message) : base).optional()
+}
+
+/** Số không có phần lẻ viết nguyên, có thì như tỷ lệ (hai chữ số lẻ): "0" · "50.000" · "1". */
+function plainNumber(format: Formatter, value: number): string {
+  return Number.isInteger(value) ? format.integer(value) : format.ratio(value)
+}
+
 function hasAtMostDecimals(value: number | undefined, digits: number): boolean {
   if (value === undefined) return true
   const [mantissa = '', exponent = '0'] = String(value).toLowerCase().split('e')
@@ -28,8 +42,17 @@ function hasAtMostDecimals(value: number | undefined, digits: number): boolean {
 }
 const hasAtMostTwoDecimals = (value: number | undefined) => hasAtMostDecimals(value, 2)
 
-export function createPackageSchema(t: TFunction, isEditing = false) {
+export function createPackageSchema(t: TFunction, isEditing = false, format: Formatter = createFormatter('vi-VN')) {
   const optionalNumber = z.number({ error: t('sourcing.form.numberInvalid') }).finite().optional()
+  const limits = PACKAGE_LIMITS
+  const dimension = t('sourcing.form.limits.dimension', { max: format.integer(limits.dimensionCm.max) })
+  const weight = t('sourcing.form.limits.weight', { max: format.integer(limits.weightKg.max) })
+  const integerRange = (limit: { readonly min: number; readonly max: number }) =>
+    t('sourcing.form.limits.integerRange', { min: format.integer(limit.min), max: format.integer(limit.max) })
+  const range = (limit: { readonly min: number; readonly max: number }) =>
+    t('sourcing.form.limits.range', { min: plainNumber(format, limit.min), max: plainNumber(format, limit.max) })
+  const dimensionField = z.number({ error: dimension }).positive(dimension).max(limits.dimensionCm.max, dimension).optional()
+    .refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale'))
   return z
     .object({
       packageCode: z.string().trim().min(1, t('sourcing.form.packageCodeRequired')).max(100, t('sourcing.form.packageCodeMaxLength')),
@@ -38,28 +61,28 @@ export function createPackageSchema(t: TFunction, isEditing = false) {
       packageTypeId: z.string(),
       deliveryRequirementId: z.string(),
 
-      lengthCm: z.number({ error: t('sourcing.form.positiveNumber') }).positive(t('sourcing.form.positiveNumber')).max(99999999.99, t('sourcing.form.positiveNumber')).optional().refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
-      widthCm: z.number({ error: t('sourcing.form.positiveNumber') }).positive(t('sourcing.form.positiveNumber')).max(99999999.99, t('sourcing.form.positiveNumber')).optional().refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
-      heightCm: z.number({ error: t('sourcing.form.positiveNumber') }).positive(t('sourcing.form.positiveNumber')).max(99999999.99, t('sourcing.form.positiveNumber')).optional().refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
-      weightKg: z.number({ error: t('sourcing.form.positiveNumber') }).positive(t('sourcing.form.positiveNumber')).max(99999999.99, t('sourcing.form.positiveNumber')).refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
+      lengthCm: dimensionField,
+      widthCm: dimensionField,
+      heightCm: dimensionField,
+      weightKg: z.number({ error: weight }).positive(weight).max(limits.weightKg.max, weight).refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
 
       handlingClass: z.enum(HANDLING_CLASSES),
       destination: z.string().trim().min(1, t('sourcing.form.destinationRequired')).max(255, t('sourcing.form.destinationMaxLength')),
       note: z.string(),
 
-      orientation: z.string().max(100, t('sourcing.form.textTooLong')).refine((value) => /^(?:[0-5](?:\s*,\s*[0-5])*|(?:LWH|LHW|WLH|WHL|HLW|HWL)(?:\s*,\s*(?:LWH|LHW|WLH|WHL|HLW|HWL))*)?$/i.test(value.trim()), t('sourcing.form.orientationInvalid')),
+      orientation: z.string().refine(isValidOrientation, t('sourcing.form.orientationInvalid')),
       uprightOnly: z.boolean().nullable(),
-      fragilityLevel: optionalNumber.refine((value) => value === undefined || (Number.isInteger(value) && value >= 0 && value <= 5), t('sourcing.form.levelRange')),
+      fragilityLevel: rangeNumber(limits.fragilityLevel, integerRange(limits.fragilityLevel), true),
       stackable: z.boolean().nullable(),
 
-      maxTopLoadKg: optionalNumber.refine((value) => value === undefined || (value >= 0 && value <= 99999999.99), t('sourcing.form.nonNegativeLoad')).refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
+      maxTopLoadKg: rangeNumber(limits.maxTopLoadKg, range(limits.maxTopLoadKg)).refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
       topLoadCapacityKgM2: optionalNumber
         .refine((value) => value === undefined || value >= 0, t('physicalData.errors.nonNegative'))
-        .refine((value) => value === undefined || value <= 9999999999.99, t('sourcing.form.textTooLong'))
+        .refine((value) => value === undefined || value <= limits.topLoadCapacityKgM2.max, range(limits.topLoadCapacityKgM2))
         .refine(hasAtMostTwoDecimals, t('physicalData.errors.decimalScale')),
-      maxLayers: optionalNumber.refine((value) => value === undefined || (Number.isInteger(value) && value >= 1 && value <= 2147483647), t('sourcing.form.layersRange')),
-      minSupportRatio: optionalNumber.refine((value) => value === undefined || (value >= 0 && value <= 1 && hasAtMostDecimals(value, 4)), t('sourcing.form.supportRange')),
-      priority: optionalNumber.refine((value) => value === undefined || (Number.isInteger(value) && value >= 0 && value <= 5), t('sourcing.form.levelRange')),
+      maxLayers: rangeNumber(limits.maxLayers, integerRange(limits.maxLayers), true),
+      minSupportRatio: rangeNumber(limits.minSupportRatio, range(limits.minSupportRatio)).refine((value) => hasAtMostDecimals(value, 4), t('sourcing.form.supportRange')),
+      priority: rangeNumber(limits.priority, integerRange(limits.priority), true),
       mustLoad: z.boolean().nullable(),
       packingGroup: z.string().max(100, t('sourcing.form.textTooLong')),
     })

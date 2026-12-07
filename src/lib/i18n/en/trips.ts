@@ -293,6 +293,10 @@ export const trips = {
   optimization: {
     run: 'Optimize route',
     success: 'Three route plans are ready. Pick A, B or C and approve one.',
+    accepted: 'Route optimization request received. Calling the map service…',
+    waitingMaps: 'Waiting for maps…',
+    retrying: 'The map service is down. The request is kept and will run again when maps recover.',
+    failed: 'The route could not be optimized because maps did not respond.',
   },
   routePlans: {
     title: 'Route plans',

@@ -8,6 +8,7 @@ import { BackendRerunAction } from '@/features/optimization/BackendRerunAction'
 import { computationTime } from '@/features/optimization/computation-time'
 import { packageCodeIndex, type DataWarning } from '@/features/optimization/data-warnings'
 import { DataWarningsBanner } from '@/features/optimization/DataWarningsBanner'
+import { NoSolutionReasons } from '@/features/optimization/NoSolutionReasons'
 import type { LoadPlan, OptimizationJob } from '@/features/optimization/load-plans-backend-api'
 import { runAlgorithmLabel } from '@/features/optimization/server-algorithms'
 import { useJobPlansQuery, useOptimizationJobQuery, useTripLoadPlansQuery } from '@/features/optimization/useLoadPlansQuery'
@@ -25,7 +26,8 @@ export { bestPlanIds } from './run-plan-best'
  * thật, chỉ số, thanh tải trục, biểu đồ điểm và "Tính thế nào?"). Không có nút chính: mỗi thẻ mở Planner, duyệt ở đó; nút phụ "Chạy lại
  * tối ưu" (`BackendRerunAction`) tạo lần chạy mới với hạt giống mới, và lần chạy lại mang một dòng nói vậy. Kết quả của máy chủ
  * không mang MOCK RESULT. Cảnh báo dữ liệu của lần chạy (đọc trạng thái job; đọc lỗi thì bỏ qua) nằm trên các thẻ. Xe của phương án
- * (`useRunVehiclesQuery`) đọc lỗi thì chỉ mất ảnh và thanh tải trục, màn vẫn hiện.
+ * (`useRunVehiclesQuery`) đọc lỗi thì chỉ mất ảnh và thanh tải trục, màn vẫn hiện. Lần chạy "Không có lời giải" có thêm lý do có thể theo kiểm
+ * sức chở hiện tại của chuyến (`NoSolutionReasonsForTrip`).
  */
 export function BackendRunComparisonPage() {
   const { tripId: tripParam = '' } = useParams()
@@ -46,7 +48,8 @@ export function BackendRunComparisonPage() {
         crumbs={[{ label: t('nav.trips'), to: '/chuyen' }, { label: tripParam, to: `/chuyen/${encodeURIComponent(tripParam)}`, mono: true }]}
         description={t('serverPlans.compare.description')}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-shell py-6">
+        {!loading && !error && job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasonsForTrip tripParam={tripParam} /> : null}
         {loading ? <div role="status" className="grid place-items-center py-12"><Spinner /></div>
           : error ? <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
             : (plans.data ?? []).length === 0 ? <p className="text-body text-ink-2">{t('serverPlans.compare.empty')}</p>
@@ -115,4 +118,10 @@ function RunCard({ plans, job }: { plans: readonly LoadPlan[]; job: Optimization
       </dl>
     </Card>
   )
+}
+
+/** Lý do có thể của lần chạy "Không có lời giải" khi chỉ có mã trên URL (mã chuyến hay mã số): đổi sang mã số của máy chủ trước. */
+function NoSolutionReasonsForTrip({ tripParam }: { tripParam: string }) {
+  const resolved = useBackendTripIdQuery(tripParam)
+  return resolved.data === undefined ? null : <NoSolutionReasons tripId={resolved.data} />
 }

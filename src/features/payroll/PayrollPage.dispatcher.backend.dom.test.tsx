@@ -164,7 +164,7 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   expect(within(versions).getByRole('button', { name: 'Chọn phiên bản 2026-11' })).toBeInTheDocument()
   await user.click(within(versions).getByRole('button', { name: 'Chọn phiên bản 2026-11' }))
   expect(screen.queryByRole('dialog', { name: 'Các phiên bản đã lưu' })).not.toBeInTheDocument()
-  expect(screen.getByLabelText(/Áp dụng từ tháng/)).toHaveValue('2026-11')
+  expect(screen.getByLabelText(/Áp dụng từ tháng/)).toHaveValue('11/2026')
   const kpiBonus = screen.getByRole('spinbutton', { name: /Số tiền KPI khi đạt/ })
   await user.clear(kpiBonus)
   await user.type(kpiBonus, '2000000')

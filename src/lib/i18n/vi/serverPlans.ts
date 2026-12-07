@@ -44,6 +44,7 @@ export const serverPlans = {
     candidate: 'Phương án {label}',
     unlabeled: 'Phương án #{id}',
     approved: 'Đã duyệt',
+    fewer: { one: 'Ít hơn phương án {label} {count} kiện', other: 'Ít hơn phương án {label} {count} kiện' },
     approvedBy: 'Duyệt bởi {name}',
     volume: 'Thể tích',
     payload: 'Tải trọng',

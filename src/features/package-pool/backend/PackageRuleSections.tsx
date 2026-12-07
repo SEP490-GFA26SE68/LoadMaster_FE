@@ -1,11 +1,14 @@
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { Input } from '@/components/ui/Input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { FieldLabel, FieldMessage } from '@/components/ui/field-styles'
 import { useT } from '@/lib/i18n'
-import { orientationValuesOf, type PackageFormValues, type PackageNumberField } from './package-form-schema'
+import { NO_PACKAGE_TYPE, orientationValuesOf, type PackageFormValues, type PackageNumberField } from './package-form-schema'
+import type { PackingSuggestion, SuggestionField } from './packing-suggestion'
 import { PackageOrientationPicker } from './PackageOrientationPicker'
+import { NotStackableNote, RuleConsistencyWarnings, SuggestionReasonLine } from './PackingRuleHints'
+import { PackingSuggestionPanel } from './PackingSuggestionPanel'
 
 type PackageForm = UseFormReturn<PackageFormValues>
 
@@ -63,7 +66,8 @@ function PackageLevelSelect({ form, field }: { form: PackageForm; field: 'fragil
 
 /**
  * Hai phần cuối của form kiện (máy chủ): luật xếp (hướng đặt, chỉ đứng thẳng, độ dễ vỡ, xếp chồng, tải đè, số tầng, diện tích tựa) và
- * tối ưu (ưu tiên, bắt buộc xếp, nhóm xếp). Theo dõi hướng đặt ở đây nên chọn hướng không vẽ lại cả hộp thoại.
+ * tối ưu (ưu tiên, bắt buộc xếp, nhóm xếp). Theo dõi hướng đặt ở đây nên chọn hướng không vẽ lại cả hộp thoại. Kiện không gắn loại kiện
+ * có khối "Gợi ý quy tắc xếp hàng" (luật cố định, số ước tính) và lý do dưới từng ô vừa điền; gắn loại kiện thì quy tắc theo loại kiện.
  */
 export function PackageRuleSections({ form }: { form: PackageForm }) {
   const t = useT()
@@ -71,6 +75,10 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
   const selectedOrientations = useWatch({ control, name: 'orientation' })
   const uprightOnly = useWatch({ control, name: 'uprightOnly' })
   const orientationValues = orientationValuesOf(selectedOrientations)
+  const hasPackageType = useWatch({ control, name: 'packageTypeId' }) !== NO_PACKAGE_TYPE
+  const [filled, setFilled] = useState<PackingSuggestion | null>(null)
+  const suggestion = hasPackageType ? null : filled
+  const reason = (field: SuggestionField) => <SuggestionReasonLine control={control} field={field} suggestion={suggestion} />
 
   function updateOrientations(values: number[]) {
     const sorted = [...new Set(values)].sort((a, b) => a - b)
@@ -91,6 +99,8 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
     <>
       <section className="flex flex-col gap-3">
         <h3 className="font-semibold">{t('sourcing.form.packingRules')}</h3>
+        <p className="text-small text-ink-2 pointer-coarse:text-body-lg">{t('sourcing.form.packingRulesHint')}</p>
+        {hasPackageType ? null : <PackingSuggestionPanel form={form} onFilled={setFilled} />}
         <PackageOrientationPicker
           values={orientationValues}
           uprightOnly={uprightOnly === true}
@@ -98,13 +108,27 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
           onToggle={toggleOrientation}
           onSelect={updateOrientations}
         />
+        {reason('orientation')}
         <PackageBooleanSelect form={form} field="uprightOnly" />
+        {reason('uprightOnly')}
         <PackageLevelSelect form={form} field="fragilityLevel" />
+        {reason('fragilityLevel')}
         <PackageBooleanSelect form={form} field="stackable" />
+        <NotStackableNote control={control} />
+        {reason('stackable')}
         <div className="grid grid-cols-2 gap-3">
-          <PackageNumberInput form={form} field="maxTopLoadKg" label={t('sourcing.form.maxTopLoad')} suffix="kg" step="0.01" />
-          <PackageNumberInput form={form} field="maxLayers" label={t('sourcing.form.maxLayers')} />
-          <PackageNumberInput form={form} field="minSupportRatio" label={t('sourcing.form.minSupportRatio')} step="0.01" />
+          <div className="flex flex-col gap-2">
+            <PackageNumberInput form={form} field="maxTopLoadKg" label={t('sourcing.form.maxTopLoad')} suffix="kg" step="0.01" />
+            {reason('maxTopLoadKg')}
+          </div>
+          <div className="flex flex-col gap-2">
+            <PackageNumberInput form={form} field="maxLayers" label={t('sourcing.form.maxLayers')} />
+            {reason('maxLayers')}
+          </div>
+          <div className="flex flex-col gap-2">
+            <PackageNumberInput form={form} field="minSupportRatio" label={t('sourcing.form.minSupportRatio')} step="0.01" />
+            {reason('minSupportRatio')}
+          </div>
         </div>
         <PackageNumberInput
           form={form}
@@ -114,6 +138,8 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
           suffix="kg/m²"
           step="0.01"
         />
+        {reason('topLoadCapacityKgM2')}
+        <RuleConsistencyWarnings control={control} />
       </section>
 
       <section className="flex flex-col gap-3">

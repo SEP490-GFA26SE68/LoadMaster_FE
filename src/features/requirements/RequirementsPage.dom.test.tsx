@@ -169,7 +169,7 @@ test('the dispatcher edits a pending requirement and deletes it; its packages go
   await user.click((await openMenu(user, 'REQ-007')).getByRole('menuitem', { name: 'Sửa yêu cầu' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Sửa yêu cầu REQ-007' }))
   expect(dialog.getByRole('textbox', { name: 'Tên điểm đến' })).toHaveValue('KCN Phú Bài')
-  expect(dialog.getByLabelText(/^Hạn giao/)).toHaveValue('2099-12-31')
+  expect(dialog.getByLabelText(/^Hạn giao/)).toHaveValue('31/12/2099')
   // Kiện của chính yêu cầu vẫn nằm trong ô chọn, đang được chọn — kể cả khi ô lọc không khớp chúng
   await user.type(await dialog.findByRole('searchbox', { name: 'Lọc theo điểm đến ghi trong file, mã kiện' }, SLOW), 'tra noc')
   await waitFor(() => expect(dialog.getAllByRole('checkbox', { name: /^PK-/ })).toHaveLength(4 + 3), SLOW)

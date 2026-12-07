@@ -319,6 +319,10 @@ export const trips = {
   optimization: {
     run: 'Tối ưu tuyến đường',
     success: 'Đã có ba phương án tuyến. Chọn A · B hoặc C rồi duyệt.',
+    accepted: 'Đã nhận yêu cầu tối ưu tuyến. Đang gọi dịch vụ bản đồ…',
+    waitingMaps: 'Đang chờ bản đồ…',
+    retrying: 'Dịch vụ bản đồ đang lỗi. Yêu cầu được giữ lại và sẽ tự chạy lại khi bản đồ sống.',
+    failed: 'Không tối ưu được tuyến vì bản đồ không phản hồi.',
   },
   /** Ba phương án tuyến A · B · C (`GET /api/trips/{id}/route-plans`, duyệt `POST /api/route-plans/{id}/approve`). */
   routePlans: {
