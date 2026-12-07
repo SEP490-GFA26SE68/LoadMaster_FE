@@ -70,7 +70,7 @@ function targetOf({ type, target }: ActionCard, key: keyof CardTarget): string {
  * **Bảng việc của thẻ — nguồn duy nhất cho "loại nào có thẻ"** (`hasCard`): loại không có mục ở đây thì câu trả lời của máy chủ không thành thẻ nào, chỉ còn chữ. Đủ năm loại.
  */
 export const CARD_EXECUTORS: { readonly [Type in ActionCardType]?: CardExecutor } = {
-  // POST /api/trips/{id}/optimize-route — chờ tới 60 giây, không đọc thân
+  // POST /api/trips/{id}/optimize-route — 202 rồi poll job, không đọc thân A · B · C
   OPTIMIZE_ROUTE: (card, ctx) => perform(ctx, () => optimizeTripRoute(card.tripId)),
   // POST /api/route-plans/{id}/approve
   APPROVE_ROUTE: (card, ctx) => perform(ctx, () => approveRoutePlan(targetOf(card, 'routePlanId'))),

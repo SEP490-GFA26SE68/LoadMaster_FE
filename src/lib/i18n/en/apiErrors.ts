@@ -118,6 +118,8 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   ROUTE_PLAN_NOT_FOUND: 'The trip has no route yet.',
   ROUTE_PLAN_ALREADY_APPROVED: 'This route plan is already approved.',
   ROUTE_PLAN_NOT_CANDIDATE: 'Only route plans A · B · C from an optimize run can be approved.',
+  ROUTE_OPTIMIZATION_JOB_NOT_FOUND: 'The route optimization job was not found.',
+  GOONG_UNAVAILABLE: 'The map service is not responding. The route request is kept and will run again.',
   ROUTE_LEG_NOT_FOUND: 'The route leg was not found.',
   ROUTE_SUGGESTION_NOT_FOUND: 'The suggested route was not found.',
   INVALID_REROUTE_INDEX: 'The chosen alternative route is no longer valid.',

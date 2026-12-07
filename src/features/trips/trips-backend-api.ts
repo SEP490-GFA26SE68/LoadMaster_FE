@@ -509,20 +509,67 @@ export type RouteOptimizationRun = {
   plans: RoutePlanCandidate[]
 }
 
+export const ROUTE_OPTIMIZE_POLL_MS = 2_000
+export const ROUTE_OPTIMIZE_MAX_WAIT_MS = 15 * 60 * 1000
+
+export type RouteOptimizationJobStatus = {
+  jobUuid: string
+  status: 'PENDING' | 'RUNNING' | 'RETRY' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+  runId: string | null
+  failureCode: string | null
+  nextAttemptAt: string | null
+  attemptCount: number
+}
+
+export async function fetchRouteOptimizationJob(jobUuid: string): Promise<RouteOptimizationJobStatus> {
+  const response = await apiFetch<{ success: boolean; data: RouteOptimizationJobStatus }>(
+    `/api/trips/route-optimization-jobs/${encodeURIComponent(jobUuid)}`,
+  )
+  return response.data
+}
+
+export async function waitForRouteOptimizationJob(
+  jobUuid: string,
+  options: {
+    maxWaitMs?: number
+    pollMs?: number
+    onStatus?: (job: RouteOptimizationJobStatus) => void
+  } = {},
+): Promise<RouteOptimizationJobStatus> {
+  const maxWaitMs = options.maxWaitMs ?? ROUTE_OPTIMIZE_MAX_WAIT_MS
+  const pollMs = options.pollMs ?? ROUTE_OPTIMIZE_POLL_MS
+  const started = Date.now()
+  let lastStatus: RouteOptimizationJobStatus['status'] | undefined
+  while (true) {
+    const job = await fetchRouteOptimizationJob(jobUuid)
+    if (job.status !== lastStatus) {
+      lastStatus = job.status
+      options.onStatus?.(job)
+    }
+    if (job.status === 'COMPLETED') return job
+    if (job.status === 'FAILED' || job.status === 'CANCELLED') {
+      throw new ApiError(job.failureCode ?? 'GOONG_UNAVAILABLE')
+    }
+    if (Date.now() - started > maxWaitMs) throw new ApiError('TIMEOUT')
+    await new Promise((resolve) => setTimeout(resolve, pollMs))
+  }
+}
+
 export async function optimizeBackendTrip(
   tripId: string,
+  options?: { onStatus?: (job: RouteOptimizationJobStatus) => void },
 ): Promise<RouteOptimizationRun> {
   const response = await apiFetch<{
     success: boolean
-    data: RouteOptimizationRun
+    data: { jobUuid: string; status: string }
   }>(
     `/api/trips/${encodeURIComponent(tripId)}/optimize-route`,
     {
       method: 'POST',
     },
   )
-
-  return response.data
+  const job = await waitForRouteOptimizationJob(response.data.jobUuid, options)
+  return { runId: job.runId ?? '', origin: { latitude: 0, longitude: 0 }, plans: [] }
 }
 
 /** `GET /api/trips/{id}/route-plans` — mọi bản, gồm ba ứng viên A · B · C chưa duyệt. */

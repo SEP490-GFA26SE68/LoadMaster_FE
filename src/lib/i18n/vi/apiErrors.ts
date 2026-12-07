@@ -127,6 +127,8 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   ROUTE_PLAN_NOT_FOUND: 'Chuyến chưa có tuyến.',
   ROUTE_PLAN_ALREADY_APPROVED: 'Phương án tuyến này đã được duyệt.',
   ROUTE_PLAN_NOT_CANDIDATE: 'Chỉ duyệt được phương án tuyến A · B · C của lần tối ưu.',
+  ROUTE_OPTIMIZATION_JOB_NOT_FOUND: 'Không tìm thấy tác vụ tối ưu tuyến.',
+  GOONG_UNAVAILABLE: 'Dịch vụ bản đồ không phản hồi. Yêu cầu tối ưu tuyến được giữ và sẽ chạy lại.',
   ROUTE_LEG_NOT_FOUND: 'Không tìm thấy chặng của tuyến.',
   ROUTE_SUGGESTION_NOT_FOUND: 'Không tìm thấy tuyến gợi ý.',
   INVALID_REROUTE_INDEX: 'Tuyến thay thế đã chọn không còn hợp lệ.',
