@@ -16,12 +16,10 @@ import { cn } from '@/lib/utils'
 export function TrialInfoStep({
   form,
   loading,
-  planName,
   onSubmit,
 }: {
   form: UseFormReturn<TrialInfoValues>
   loading: boolean
-  planName: string | undefined
   onSubmit: (values: TrialInfoValues) => void
 }) {
   const t = useT()
@@ -48,6 +46,26 @@ export function TrialInfoStep({
             />
           </RegistrationField>
 
+          <RegistrationField id="companyCode" label={t('trialRegistration.step1.companyCode')} error={errors.companyCode?.message} hint={t('trialRegistration.step1.companyCodeHint')}>
+            <Controller
+              control={form.control}
+              name="companyCode"
+              render={({ field }) => (
+                <Input
+                  id="companyCode"
+                  placeholder={t('trialRegistration.step1.companyCodePlaceholder')}
+                  disabled={loading}
+                  className={cn(inputClass(errors.companyCode), 'font-mono uppercase')}
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onChange={(event) => field.onChange(event.target.value.toUpperCase())}
+                />
+              )}
+            />
+          </RegistrationField>
+
           <RegistrationField id="taxCode" label={t('trialRegistration.step1.taxCode')} required error={errors.taxCode?.message} hint={t('trialRegistration.step1.taxCodeHint')}>
             <Controller
               control={form.control}
@@ -69,17 +87,6 @@ export function TrialInfoStep({
               )}
             />
           </RegistrationField>
-
-          <div className="flex flex-col gap-1.5">
-            <span className="text-small font-medium text-ink-strong">{t('trialRegistration.step1.interestedPlan')}</span>
-            <div className="flex h-10 w-full items-center justify-between rounded-lg border border-border bg-surface px-3 py-2 text-small">
-              <span className="font-semibold text-ink-strong">{planName ?? t('trialRegistration.step1.fixedPlanName')}</span>
-              <span className="rounded-full bg-primary-bg px-2.5 py-0.5 text-caption font-medium text-primary">
-                {t('trialRegistration.step1.fixedPlanBadge')}
-              </span>
-            </div>
-            <span className="text-caption text-ink-3">{t('trialRegistration.step1.fixedPlanHint')}</span>
-          </div>
 
           <RegistrationField id="companyAddress" label={t('trialRegistration.step1.companyAddress')} className="sm:col-span-2">
             <Input

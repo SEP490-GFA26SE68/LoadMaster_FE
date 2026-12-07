@@ -7,6 +7,9 @@ export const trialRegistration = {
     description: 'Vui lòng cung cấp chính xác mã số thuế và email để hệ thống xác thực và cấp quyền dùng thử.',
     companyName: 'Tên doanh nghiệp',
     companyNamePlaceholder: 'Công ty TNHH Vận tải & Logistics ABC',
+    companyCode: 'Mã công ty (Tùy chọn)',
+    companyCodePlaceholder: 'VD: ABC_LOGISTICS',
+    companyCodeHint: 'Chữ in hoa, số, _ hoặc - (bỏ trống hệ thống sẽ tự sinh)',
     taxCode: 'Mã số thuế',
     taxCodePlaceholder: '0101234567',
     taxCodeHint: 'Gồm 10 hoặc 13 chữ số',
@@ -72,6 +75,7 @@ export const trialRegistration = {
   },
   validation: {
     companyNameRequired: 'Vui lòng nhập tên doanh nghiệp',
+    companyCodeInvalid: 'Mã công ty chỉ gồm chữ in hoa, số, dấu gạch dưới (_) hoặc gạch ngang (-), từ 2 đến 50 ký tự',
     taxCodeRequired: 'Vui lòng nhập mã số thuế',
     taxCodeInvalid: 'Mã số thuế phải có 10 hoặc 13 chữ số (VD: 0101234567 hoặc 0101234567-001)',
     fullNameRequired: 'Vui lòng nhập họ và tên người đại diện',

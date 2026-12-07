@@ -198,3 +198,58 @@ test('completes full 4-step registration and executes payment with BE BillingCyc
   expect(await screen.findByRole('heading', { name: /Kích Hoạt Tài Khoản Thành Công/i })).toBeInTheDocument()
   expect(screen.getByText(/REG_ABC12345/i)).toBeInTheDocument()
 })
+
+test('allows going back from step 4 payment to step 3 policy and re-accepting policy to return to payment', async () => {
+  vi.spyOn(api, 'initRegistration').mockResolvedValue({
+    token: 'tok-back',
+    status: 'PENDING_EMAIL_VERIFY',
+    companyName: 'Toàn Cầu Logistics',
+    taxCode: '0109998888',
+    fullName: 'Trần Văn Minh',
+    email: 'admin@toancau.vn',
+    maskedEmail: 'ad***@toancau.vn',
+  })
+  vi.spyOn(api, 'verifyRegistrationOtp').mockResolvedValue({
+    token: 'tok-back',
+    status: 'EMAIL_VERIFIED',
+    companyName: 'Toàn Cầu Logistics',
+    taxCode: '0109998888',
+    fullName: 'Trần Văn Minh',
+    email: 'admin@toancau.vn',
+  })
+  const acceptSpy = vi.spyOn(api, 'acceptRegistrationPolicy').mockResolvedValue({
+    token: 'tok-back',
+    status: 'PAYMENT_PENDING',
+    companyName: 'Toàn Cầu Logistics',
+    taxCode: '0109998888',
+    fullName: 'Trần Văn Minh',
+    email: 'admin@toancau.vn',
+  })
+
+  renderPage()
+  const user = userEvent.setup()
+
+  await user.type(screen.getByPlaceholderText('Công ty Cổ phần Vận tải & Tiếp vận Toàn Cầu'), 'Toàn Cầu Logistics')
+  await user.type(screen.getByPlaceholderText('VD: TOANCAU_LOG'), 'TEST_CO')
+  await user.type(screen.getByPlaceholderText('0101234567'), '0109998888')
+  await user.type(screen.getByPlaceholderText('Trần Văn Minh'), 'Trần Văn Minh')
+  await user.type(screen.getByPlaceholderText('admin@toancau.vn'), 'admin@toancau.vn')
+  await user.type(screen.getByLabelText(/Số điện thoại liên hệ/i), '0988776655')
+  await user.click(screen.getByRole('button', { name: /Tiếp tục xác thực OTP/i }))
+
+  await user.type(await screen.findByPlaceholderText('Nhập 6 số OTP'), '123456')
+  await user.click(screen.getByRole('button', { name: /Xác nhận OTP/i }))
+
+  await user.click(await screen.findByRole('checkbox'))
+  await user.click(screen.getByRole('button', { name: /Đồng ý & Tiếp tục/i }))
+
+  // Step 4 -> Go back to Step 3
+  expect(await screen.findByRole('button', { name: /Thanh toán qua VNPay/i })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Quay lại/i }))
+
+  // Step 3 -> Re-accept policy -> back to Step 4
+  await user.click(await screen.findByRole('checkbox'))
+  await user.click(screen.getByRole('button', { name: /Đồng ý & Tiếp tục/i }))
+  expect(await screen.findByRole('button', { name: /Thanh toán qua VNPay/i })).toBeInTheDocument()
+  expect(acceptSpy).toHaveBeenCalledTimes(2)
+})

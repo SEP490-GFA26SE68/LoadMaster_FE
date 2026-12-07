@@ -53,9 +53,17 @@ export function companyInfoShape(t: TFunction, ns: Namespace) {
   }
 }
 
-/** Mã công ty của đăng ký trả phí. */
+/** Mã công ty của đăng ký trả phí (bắt buộc). */
 export function companyCodeSchema(t: TFunction) {
   return checked(filled(t('guestRegistration.validation.companyCodeRequired')), matches(COMPANY_CODE_REGEX, t('guestRegistration.validation.companyCodeInvalid')))
+}
+
+/** Mã công ty của đăng ký dùng thử (tùy chọn; bỏ trống máy chủ tự sinh). */
+export function optionalCompanyCodeSchema(t: TFunction) {
+  return z.string().refine(
+    (v) => v.trim() === '' || COMPANY_CODE_REGEX.test(v.trim()),
+    t('trialRegistration.validation.companyCodeInvalid'),
+  )
 }
 
 export const EMPTY_COMPANY_INFO = {
@@ -68,9 +76,10 @@ export const EMPTY_COMPANY_INFO = {
 }
 
 /** Ô của bước thông tin mà mã lỗi của máy chủ nói tới — chỉ đọc mã, không đọc câu đã dịch. */
-export function fieldOfError(err: unknown): 'taxCode' | 'email' | 'phone.number' | null {
+export function fieldOfError(err: unknown): 'companyCode' | 'taxCode' | 'email' | 'phone.number' | null {
   if (!isApiError(err)) return null
   const code = err.code ?? ''
+  if (code.includes('COMPANY')) return 'companyCode'
   if (code.includes('TAX_CODE')) return 'taxCode'
   if (code.includes('EMAIL') || code === 'USER_ALREADY_EXISTS') return 'email'
   if (code.includes('PHONE')) return 'phone.number'
@@ -81,9 +90,9 @@ export function fieldOfError(err: unknown): 'taxCode' | 'email' | 'phone.number'
 export const otpSchema = z.object({ otp: z.string().regex(/^[0-9]{6}$/) })
 export type OtpValues = z.infer<typeof otpSchema>
 
-/** Bước thông tin của đăng ký dùng thử: trường chung + ghi chú. */
+/** Bước thông tin của đăng ký dùng thử: trường chung + mã công ty tùy chọn + ghi chú. */
 export function trialInfoSchema(t: TFunction) {
-  return z.object({ ...companyInfoShape(t, 'trialRegistration'), note: z.string() })
+  return z.object({ ...companyInfoShape(t, 'trialRegistration'), companyCode: optionalCompanyCodeSchema(t), note: z.string() })
 }
 export type TrialInfoValues = z.infer<ReturnType<typeof trialInfoSchema>>
 
