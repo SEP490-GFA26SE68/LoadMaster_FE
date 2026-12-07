@@ -6,6 +6,7 @@ import { fetchDepartureVehicles } from '@/features/fleet/backend/vehicles-api'
  *   phần của nhóm (lập chuyến, tối ưu tuyến, gắn yêu cầu giao…) ở cuối file, tái xuất qua `trips-api.ts`
  */
 import { apiFetch, ApiError } from '@/lib/api-client'
+import { runRouteOptimization } from './route-optimize-job'
 import { fetchAllVehicles } from '@/features/fleet/backend/vehicles-api'
 import { fetchAllVehicleTypes } from '@/features/vehicle-types/backend/vehicle-types-api'
 import { getCachedCurrentUser } from '@/features/auth/auth-api'
@@ -509,20 +510,12 @@ export type RouteOptimizationRun = {
   plans: RoutePlanCandidate[]
 }
 
-export async function optimizeBackendTrip(
-  tripId: string,
-): Promise<RouteOptimizationRun> {
-  const response = await apiFetch<{
-    success: boolean
-    data: RouteOptimizationRun
-  }>(
-    `/api/trips/${encodeURIComponent(tripId)}/optimize-route`,
-    {
-      method: 'POST',
-    },
-  )
-
-  return response.data
+/**
+ * Tối ưu tuyến: máy chủ lập ba phương án A · B · C (chưa áp lên chuyến). Máy chủ mới chạy nền nên hàm chờ job xong (`runRouteOptimization`);
+ * phương án đọc lại ở `GET /api/trips/{id}/route-plans` (thẻ phương án tuyến của Chi tiết chuyến).
+ */
+export async function optimizeBackendTrip(tripId: string): Promise<void> {
+  await runRouteOptimization(tripId)
 }
 
 /** `GET /api/trips/{id}/route-plans` — mọi bản, gồm ba ứng viên A · B · C chưa duyệt. */

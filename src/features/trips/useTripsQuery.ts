@@ -92,12 +92,15 @@ export function useCreateBackendTripMutation() {
   })
 }
 
-/** Tối ưu tuyến trên máy chủ — sinh A · B · C, chưa áp lên chuyến. */
+/**
+ * Tối ưu tuyến trên máy chủ — sinh A · B · C, chưa áp lên chuyến. Máy chủ chạy nền nên lời gọi chờ job xong; làm mới cả khi lỗi, vì job quá giờ
+ * chờ của màn vẫn có thể xong ở máy chủ.
+ */
 export function useOptimizeBackendTripMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: () => optimizeBackendTrip(tripId),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
+    onSettled: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
   })
 }
 
