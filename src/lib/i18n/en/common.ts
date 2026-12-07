@@ -66,6 +66,13 @@ export const common = {
     toggle: 'How is this worked out?',
     toggleFor: 'How is this worked out? — {subject}',
   },
+  temporalInput: {
+    datePlaceholder: 'dd/mm/yyyy',
+    timePlaceholder: 'hh:mm',
+    monthPlaceholder: 'mm/yyyy',
+    openCalendar: 'Open date picker',
+    openMonths: 'Open month picker',
+  },
   phoneInput: {
     countryCode: 'Country code',
     countryList: 'Select a country code',

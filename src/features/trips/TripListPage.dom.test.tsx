@@ -112,7 +112,7 @@ test('the run-date chip opens the two date fields; a date filter on the URL open
   await screen.findByRole('row', { name: /TRIP-2026-0914/ }, SLOW)
   const chip = screen.getByRole('button', { name: 'Ngày chạy: 14/09/2026 – 14/09/2026' })
   expect(chip).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByLabelText('Từ ngày')).toHaveValue('2026-09-14')
+  expect(screen.getByLabelText('Từ ngày')).toHaveValue('14/09/2026')
   expect(tripIds().toSorted()).toStrictEqual(['TRIP-009', 'TRIP-010', 'TRIP-011', 'TRIP-2026-0914'])
 
   await user.click(chip)

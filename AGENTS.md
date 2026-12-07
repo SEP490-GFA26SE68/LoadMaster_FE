@@ -1010,6 +1010,14 @@ Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanC
   `--line-strong`, focus viền `--cyan-500` + quầng `--focus-ring` (thay vòng outline), lỗi viền đỏ + `--error-ring` + icon.
   Dấu `*` bắt buộc là `aria-hidden`, ô có `aria-required`: tên truy cập giữ đúng chữ nhãn ("Tên xe", không
   "Tên xe *") — test đọc nhãn bằng `exact: true`.
+- **Ô ngày, giờ, tháng** (`components/ui/TemporalInput.tsx`: `DateInput`, `TimeInput`, `MonthInput`; đọc / viết chữ thuần ở `date-text.ts`):
+  **không dùng `<input type="date|time|month">` của trình duyệt** — nó hiện theo ngôn ngữ của máy, máy tiếng Anh (Mỹ) hiện "08/12/2026"
+  là ngày 12 tháng 8 và giờ "06:00 PM". Ô của app là ô chữ luôn hiện `dd/mm/yyyy`, `hh:mm` (24 giờ), `mm/yyyy` ở mọi ngôn ngữ (gõ số
+  liền thì tự chèn dấu ngăn; nhận cả dạng chuẩn dán vào); giá trị đưa ra giữ dạng của ô trình duyệt (`YYYY-MM-DD`, `HH:mm`, `YYYY-MM`),
+  `''` khi chữ chưa thành ngày có thật — luật kiểm của form không đổi. `onChange` nhận **giá trị**, không nhận sự kiện: với
+  react-hook-form dùng `Controller` (`{...field}`), không `register`. Nút lịch (ngày, tháng) mở bảng chọn của trình duyệt qua
+  `showPicker()` trên một ô `type="date|month"` ẩn mang `min` / `max` (không thuộc form nào); trình duyệt không có bảng chọn thì không
+  có nút. Chữ trên ô chỉ viết lại dạng `dd/mm/yyyy` khi rời ô.
 - **Tab**: `TabsList tone="light"` gạch chân `--cyan-500` trên nền trắng; `TabCount` Archivo, `tone="warn"` nền hổ phách; số của
   `TabCount` viết theo ngôn ngữ đang chọn ("2.714" · "2,714").
   `tone="sky"` là **nhóm tab kính** trong dải trời: khay `--sky-glass` viền bo 12, tab 36 px bo 10, tab mở là

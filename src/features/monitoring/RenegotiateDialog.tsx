@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { CalendarClock } from 'lucide-react'
-import { useForm, useWatch, type Control } from 'react-hook-form'
+import { Controller, useForm, useWatch, type Control } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
-import { Input } from '@/components/ui/Input'
+import { DateInput, TimeInput } from '@/components/ui/TemporalInput'
 import { SelectField } from '@/components/ui/SelectField'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
@@ -128,8 +128,8 @@ function RenegotiateForm({ row, requirements, header, onDone }: { row: Escalatio
           {...form.register('contactNote')}
         />
         <div className="grid items-start gap-3.5 sm:grid-cols-[minmax(0,1fr)_132px]">
-          <Input type="date" label={t('monitoring.renegotiate.date')} required error={message(errors.date?.message)} {...form.register('date')} />
-          <Input type="time" label={t('monitoring.renegotiate.time')} required {...form.register('time')} />
+          <Controller control={form.control} name="date" render={({ field }) => <DateInput label={t('monitoring.renegotiate.date')} required error={message(errors.date?.message)} {...field} />} />
+          <Controller control={form.control} name="time" render={({ field }) => <TimeInput label={t('monitoring.renegotiate.time')} required {...field} />} />
         </div>
       </div>
       <DialogFooter>

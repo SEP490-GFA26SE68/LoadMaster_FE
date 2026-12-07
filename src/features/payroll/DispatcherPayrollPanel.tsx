@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { MonthInput } from '@/components/ui/TemporalInput'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
@@ -127,12 +127,11 @@ export function DispatcherPayrollPanel() {
         <section className="flex min-w-0 flex-col gap-4" aria-labelledby="dispatcher-payroll-period-title">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="w-56">
-              <Input
-                type="month"
+              <MonthInput
                 label={t('payroll.periodLabel')}
                 value={period}
-                onChange={(event) => {
-                  setPeriod(event.currentTarget.value)
+                onChange={(value) => {
+                  setPeriod(value)
                   setSelectedDispatcherId(null)
                 }}
               />

@@ -3,7 +3,7 @@ import { CalendarDays, ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ui/Button'
 import { fieldBoxClass, focusClass } from '@/components/ui/field-styles'
-import { Input } from '@/components/ui/Input'
+import { DateInput } from '@/components/ui/TemporalInput'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -32,7 +32,7 @@ function panelPosition(trigger: HTMLElement): CSSProperties {
 
 /**
  * Bộ lọc khoảng ngày của Nhật ký (V2.3): một nút hiện khoảng đang chọn ("Khoảng ngày · 23/09/2026 – 24/09/2026" hoặc "Mọi ngày"), bấm
- * mở bảng nhỏ có hai ô ngày và "Xoá lọc". Thay hai ô `type="date"` đứng thẳng hàng của `FilterBar`; giá trị vẫn là hai tham số URL
+ * mở bảng nhỏ có hai ô ngày và "Xoá lọc". Thay hai ô ngày đứng thẳng hàng của `FilterBar`; giá trị vẫn là hai tham số URL
  * (`tu`, `den`) và việc lọc do màn làm.
  *
  * Bảng nổi là Dialog Radix **không modal** (`modal={false}`): Esc và bấm ra ngoài thì đóng, con trỏ về nút, không khoá phần còn lại
@@ -147,15 +147,14 @@ function DateField({ label, value, min, max, onChange }: {
     setDraft(value)
   }
   return (
-    <Input
-      type="date"
+    <DateInput
       label={label}
       value={draft}
       min={min}
       max={max}
-      onChange={(event) => {
-        setDraft(event.target.value)
-        onChange(event.target.value)
+      onChange={(value) => {
+        setDraft(value)
+        onChange(value)
       }}
     />
   )
