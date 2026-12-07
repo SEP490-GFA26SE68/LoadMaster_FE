@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
@@ -15,12 +14,11 @@ import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } fro
 import type { WarehousePayrollPeriod, WarehousePayrollStatement, WarehousePayrollSummary } from './warehouse-payroll-api'
 import { WarehousePenaltyDialog } from './WarehousePenaltyDialog'
 import { Metric, WarehousePayrollStatementDetails } from './WarehousePayrollStatementDetails'
-import { useSetWarehouseBaseSalaryMutation, useUpdateWarehousePayrollLineMutation } from './useWarehousePayrollQueries'
+import { useSetWarehouseBaseSalaryMutation } from './useWarehousePayrollQueries'
 
 type WarehousePayrollResultsProps = {
   period: WarehousePayrollPeriod
   hasKpi: boolean
-  kpiBonus: number
   statement: WarehousePayrollStatement | undefined
   statementLoading: boolean
   statementError: string | null
@@ -30,7 +28,7 @@ type WarehousePayrollResultsProps = {
 
 /** Bảng lương kho của một tháng (một dòng mỗi nhân viên) và hộp chi tiết của người đang chọn — như bảng lương điều phối. */
 export function WarehousePayrollResults({
-  period, hasKpi, kpiBonus, statement, statementLoading, statementError, selectedWorkerId, onSelectWorker,
+  period, hasKpi, statement, statementLoading, statementError, selectedWorkerId, onSelectWorker,
 }: WarehousePayrollResultsProps) {
   const t = useT()
   const format = useFormat()
@@ -79,10 +77,8 @@ export function WarehousePayrollResults({
                   {page.items.map((worker) => (
                     <WarehousePayrollRow
                       key={worker.workerId}
-                      period={period.period}
                       worker={worker}
                       hasKpi={hasKpi}
-                      kpiBonus={kpiBonus}
                       locked={locked}
                       selected={selectedWorkerId === worker.workerId}
                       onSelect={() => onSelectWorker(selectedWorkerId === worker.workerId ? null : worker.workerId)}
@@ -149,19 +145,15 @@ export function WarehousePayrollResults({
 }
 
 function WarehousePayrollRow({
-  period,
   worker,
   hasKpi,
-  kpiBonus,
   locked,
   selected,
   onSelect,
   onEditPenalty,
 }: {
-  period: string
   worker: WarehousePayrollSummary
   hasKpi: boolean
-  kpiBonus: number
   locked: boolean
   selected: boolean
   onSelect: () => void
@@ -169,32 +161,6 @@ function WarehousePayrollRow({
 }) {
   const t = useT()
   const format = useFormat()
-  const update = useUpdateWarehousePayrollLineMutation()
-  const [kpiAchieved, setKpiAchieved] = useState(worker.kpiAchieved)
-
-  useEffect(() => {
-    setKpiAchieved(worker.kpiAchieved)
-  }, [worker.kpiAchieved])
-
-  function changeKpi(value: string) {
-    const nextAchieved = value === 'achieved'
-    if (nextAchieved && kpiBonus <= 0) {
-      toast.error(t('payroll.warehouse.kpiBonusRequired'))
-      return
-    }
-    if (nextAchieved === worker.kpiAchieved) return
-    setKpiAchieved(nextAchieved)
-    update.mutate(
-      { period, workerId: worker.workerId, input: { kpiAchieved: nextAchieved } },
-      {
-        onError: (error) => {
-          setKpiAchieved(worker.kpiAchieved)
-          toast.error(dataErrorMessage(error, t))
-        },
-      },
-    )
-  }
-
   return (
     <tr className="border-b border-line-soft">
       <td className="px-3 py-2">
@@ -212,22 +178,9 @@ function WarehousePayrollRow({
       <td className="px-3 py-2 text-right">{format.currency(worker.loadedAmountVnd)}</td>
       {hasKpi ? (
         <td className="px-3 py-2 text-right">
-          <Select
-            value={kpiAchieved ? 'achieved' : 'missed'}
-            onValueChange={changeKpi}
-            disabled={update.isPending}
-          >
-            <SelectTrigger
-              aria-label={t('payroll.warehouse.kpiStatusOf', { name: worker.workerName })}
-              className="ml-auto h-8 w-36 px-2 text-small"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="missed">{t('payroll.results.kpiMissed')}</SelectItem>
-              <SelectItem value="achieved">{t('payroll.results.kpiAchieved')}</SelectItem>
-            </SelectContent>
-          </Select>
+          {worker.kpiAchieved
+            ? `${t('payroll.results.kpiAchieved')}: ${format.currency(worker.kpiBonusVnd)}`
+            : <span className="text-ink-3">{t('payroll.results.kpiMissed')}</span>}
         </td>
       ) : null}
       <td className="px-3 py-2 text-right">

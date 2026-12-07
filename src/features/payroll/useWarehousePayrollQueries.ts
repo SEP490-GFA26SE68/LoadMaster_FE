@@ -13,9 +13,7 @@ import {
   setWarehouseWorkerBaseSalary,
   setWarehouseWorkerPenalty,
   unlockWarehousePayrollPeriod,
-  updateWarehousePayrollLine,
   type SetWarehouseBaseSalaryInput,
-  type WarehousePayrollLineInput,
   type WarehousePayrollPeriod,
   type WarehousePayrollRateInput,
   type WarehousePenaltyInput,
@@ -107,25 +105,6 @@ export function useSetWarehouseBaseSalaryMutation() {
   return useMutation({
     mutationFn: (input: SetWarehouseBaseSalaryInput) => setWarehouseWorkerBaseSalary(input),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
-  })
-}
-
-export function useUpdateWarehousePayrollLineMutation() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: ({
-      period,
-      workerId,
-      input,
-    }: {
-      readonly period: string
-      readonly workerId: string
-      readonly input: WarehousePayrollLineInput
-    }) => updateWarehousePayrollLine(period, workerId, input),
-    onSuccess: (result) => {
-      client.setQueryData(periodKey(result.period), result)
-      return client.invalidateQueries({ queryKey: [...KEY, 'statement', result.period] })
-    },
   })
 }
 
