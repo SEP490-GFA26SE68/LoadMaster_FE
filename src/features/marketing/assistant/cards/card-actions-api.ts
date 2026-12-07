@@ -1,27 +1,29 @@
 /**
  * Lời gọi API của thẻ Lumo. Hàm → endpoint backend:
- *   optimizeTripRoute → POST /api/trips/{id}/optimize-route, GET /api/trips/route-optimization-jobs/{jobUuid}
+ *   optimizeTripRoute → POST /api/trips/{id}/optimize-route rồi poll GET /api/trips/route-optimization-jobs/{jobUuid}
  *   approveRoutePlan → POST /api/route-plans/{id}/approve
  *   approveLoadPlan → POST /api/load-plans/{id}/approve
  * Việc còn lại của thẻ (duyệt tài xế) dùng hàm sẵn có của màn tương ứng (`approveTripClaim`; xem `card-executors.ts`).
  *
- * Thẻ chỉ cần biết lời gọi **thành công hay không**: không hàm nào ở đây đọc thân trả về (không đổi kiểu, không ném khi thân sai dạng), để một thân lạ sau khi máy chủ đã làm xong không bị báo là lỗi.
- * `api().post` đã mở phong bì và chịu thân hỏng (thành `null`), nên đây là hết việc.
+ * Thẻ chỉ cần biết lời gọi **thành công hay không**: không hàm nào ở đây đọc thân A · B · C (không đổi kiểu, không ném khi thân sai dạng), để một thân lạ sau khi máy chủ đã làm xong không bị báo là lỗi.
+ * `api().post` đã mở phong bì và chịu thân hỏng (thành `null`), nên đây là hết việc của POST; poll đọc `jobUuid` / `status`.
  */
-import { runRouteOptimization } from '@/features/trips/route-optimize-job'
 import { api } from '@/lib/api-client'
+import { waitForRouteOptimizationJob } from '@/features/trips/trips-backend-api'
 
-/** Giới hạn chờ của tối ưu tuyến: máy chủ gọi dịch vụ bản đồ lần lượt nhiều lần nên lâu hơn mặc định 15 giây của client. Quá giờ thì thẻ nói "chưa biết" (việc có thể vẫn đang chạy). */
-export const ROUTE_OPTIMIZE_TIMEOUT_MS = 60_000
+/** Trần chờ poll job tối ưu tuyến (job còn sống trên máy chủ khi Goong lỗi). POST nhận 202 nhanh. */
+export const ROUTE_OPTIMIZE_TIMEOUT_MS = 15 * 60 * 1000
 
 /**
- * Tối ưu tuyến của chuyến: máy chủ lập các phương án tuyến A · B · C. Máy chủ mới nhận việc rồi chạy nền (202 kèm mã job): thẻ chờ job xong tới
- * `ROUTE_OPTIMIZE_TIMEOUT_MS` qua `runRouteOptimization` (dùng chung với nút "Tối ưu tuyến" của màn chuyến); quá giờ là `TIMEOUT` để thẻ nói "chưa biết".
- * Máy chủ cũ tính xong mới trả lời: lời gửi cũng chờ tới chừng đó, thân trả về không được đọc.
+ * Tối ưu tuyến của chuyến: máy chủ nhận job rồi lập A · B · C khi Goong sống. Nút màn chuyến dùng `optimizeBackendTrip`;
+ * thẻ dùng hàm này — POST 202 rồi poll tới `ROUTE_OPTIMIZE_TIMEOUT_MS`.
  */
-// POST /api/trips/{id}/optimize-route · GET /api/trips/route-optimization-jobs/{jobUuid}
+// POST /api/trips/{id}/optimize-route
 export async function optimizeTripRoute(tripId: string): Promise<void> {
-  await runRouteOptimization(tripId, { postTimeoutMs: ROUTE_OPTIMIZE_TIMEOUT_MS, waitMs: ROUTE_OPTIMIZE_TIMEOUT_MS, timeoutCode: 'TIMEOUT' })
+  const submitted = await api().post<{ jobUuid?: string } | null>(`/api/trips/${encodeURIComponent(tripId)}/optimize-route`)
+  const jobUuid = submitted?.jobUuid
+  if (!jobUuid) return
+  await waitForRouteOptimizationJob(jobUuid, { maxWaitMs: ROUTE_OPTIMIZE_TIMEOUT_MS })
 }
 
 /**

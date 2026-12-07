@@ -63,6 +63,7 @@ export type {
   BackendTripFrame,
   CreatedTrip,
   RouteOptimizationResult,
+  RouteOptimizationJobStatus,
   RouteOptimizationRun,
   RoutePlanCandidate,
   TripDetailApiResponse,

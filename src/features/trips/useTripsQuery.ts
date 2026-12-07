@@ -21,6 +21,7 @@ import {
   optimizeBackendTrip,
   updateTripFrame,
   type BackendTripFrame,
+  type RouteOptimizationJobStatus,
   type TripFrame,
   type TripFrameChanges,
   type TripListPageResult,
@@ -92,15 +93,13 @@ export function useCreateBackendTripMutation() {
   })
 }
 
-/**
- * Tối ưu tuyến trên máy chủ — sinh A · B · C, chưa áp lên chuyến. Máy chủ chạy nền nên lời gọi chờ job xong; làm mới cả khi lỗi, vì job quá giờ
- * chờ của màn vẫn có thể xong ở máy chủ.
- */
+/** Tối ưu tuyến trên máy chủ — sinh A · B · C, chưa áp lên chuyến. */
 export function useOptimizeBackendTripMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: () => optimizeBackendTrip(tripId),
-    onSettled: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
+    mutationFn: (options?: { onStatus?: (job: RouteOptimizationJobStatus) => void }) =>
+      optimizeBackendTrip(tripId, options),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
   })
 }
 
