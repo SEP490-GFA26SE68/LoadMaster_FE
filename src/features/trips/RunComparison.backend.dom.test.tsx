@@ -84,6 +84,9 @@ test('ảnh từ chỗ xếp thật, hồ sơ, biểu đồ điểm, tải trụ
   expect(within(cardOf('3')).queryByRole('img')).not.toBeInTheDocument()
   expect(cardOf('3').querySelector('[data-axle-usage]')).toBeNull()
   expect(within(cardOf('3')).getByText('Tải trục trước')).toBeInTheDocument()
+  // C xếp 1 / 2 kiện: nhãn nói thiếu so với phương án đầy nhất; A đầy, B trùng A thì không có nhãn đó
+  expect(within(cardOf('3')).getByText('Ít hơn phương án A 1 kiện')).toBeInTheDocument()
+  expect(screen.getAllByText(/^Ít hơn phương án/)).toHaveLength(1)
 
   // Hồ sơ: icon + một câu
   expect(within(cardOf('1')).getByText('Ưu tiên chở được nhiều hàng nhất trong một chuyến.')).toBeInTheDocument()

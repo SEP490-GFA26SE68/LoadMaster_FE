@@ -13,6 +13,7 @@ import { useFormat, useT } from '@/lib/i18n'
 import { axleUsage } from './axle-usage'
 import { BackendPlanScore } from './BackendPlanScore'
 import { bestPlanIds, type BestKey } from './run-plan-best'
+import { fewerThanFullest } from './run-plan-cards'
 import { serverPlanThumbnail } from './server-plan-thumbnail'
 import { AxleUsageBars, PlanProfile, planProfile, ScoreBars } from './ServerPlanParts'
 
@@ -20,7 +21,8 @@ import { AxleUsageBars, PlanProfile, planProfile, ScoreBars } from './ServerPlan
  * Thẻ một phương án ở So sánh theo lần chạy bản máy chủ. Sáu hàng cố định (đầu thẻ · hồ sơ · ảnh · chỉ số · điểm · nút Planner) đặt trên
  * lưới con của hàng thẻ từ `lg`, nên hàng của ba thẻ thẳng nhau dù thẻ ngắn dài; hàng không có gì để trống, không vẽ khung rỗng.
  * Phương án trùng cách xếp (`sameAs`) bỏ ảnh và chỉ số, chỉ giữ một câu trỏ tới phương án gốc. Phương án thay thế (máy chủ lấy cách xếp
- * tốt nhất kế tiếp để ba thẻ khác nhau) mang nhãn "Cách xếp kế tiếp"; câu nói phương án nào hơn nó nằm ở `BackendPlanScore`.
+ * tốt nhất kế tiếp để ba thẻ khác nhau) mang nhãn "Cách xếp kế tiếp"; câu nói phương án nào hơn nó nằm ở `BackendPlanScore`. Thẻ xếp ít
+ * kiện hơn phương án đầy nhất (máy chủ cho thiếu tối đa vài kiện khi không còn cách đủ kiện nào khác) có nhãn hổ phách "Ít hơn phương án A n kiện".
  */
 export function BackendRunPlanCard({ plan, plans, sameAs, vehicle, tripParam }: {
   plan: LoadPlan
@@ -33,6 +35,7 @@ export function BackendRunPlanCard({ plan, plans, sameAs, vehicle, tripParam }: 
   const profile = planProfile(plan)
   const label = plan.label ?? `#${plan.id}`
   const sameLabel = sameAs ? (sameAs.label ?? `#${sameAs.id}`) : null
+  const fewer = sameAs ? null : fewerThanFullest(plan, plans)
   return (
     <Card data-plan-card={plan.id} data-duplicate={sameAs ? 'true' : undefined} className="flex flex-col gap-3 p-5 lg:row-span-6 lg:grid lg:grid-rows-subgrid">
       <header className="flex flex-col gap-1">
@@ -41,6 +44,7 @@ export function BackendRunPlanCard({ plan, plans, sameAs, vehicle, tripParam }: 
           {plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('serverPlans.plans.approved')}</Badge> : null}
           {plan.duplicateOf ? <Badge shape="tag">{t('landingTry.results.sameAs', { label: plan.duplicateOf })}</Badge> : null}
           {plan.score?.alternativeTo ? <Badge shape="tag">{t('serverPlans.score.alternative.tag')}</Badge> : null}
+          {fewer ? <Badge shape="tag" tone="warning" outlined>{t('serverPlans.plans.fewer', { label: fewer.label, count: fewer.count })}</Badge> : null}
         </h2>
         {plan.objective ? <p className="text-small text-ink-2">{t(`runs.objectives.${plan.objective}`)}</p> : null}
       </header>

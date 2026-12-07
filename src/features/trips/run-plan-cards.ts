@@ -30,3 +30,13 @@ export function placedSummary(plans: readonly LoadPlan[]): { readonly min: numbe
   if (plans.length === 0 || total === 0) return null
   return { min: Math.min(...placed), max: Math.max(...placed), total }
 }
+
+/**
+ * Phương án xếp ít kiện hơn phương án đầy nhất của lần chạy (máy chủ cho B / C thiếu tối đa vài kiện khi không còn cách xếp đủ kiện nào
+ * khác): nhãn của phương án đầy nhất đứng trước (`#mã` khi không có nhãn) và số kiện thiếu. Không thiếu thì `null`. Thuần.
+ */
+export function fewerThanFullest(plan: LoadPlan, plans: readonly LoadPlan[]): { readonly label: string; readonly count: number } | null {
+  const fullest = plans.reduce<LoadPlan | null>((best, other) => (best === null || other.placements.length > best.placements.length ? other : best), null)
+  if (fullest === null || fullest.placements.length <= plan.placements.length) return null
+  return { label: fullest.label ?? `#${fullest.id}`, count: fullest.placements.length - plan.placements.length }
+}
