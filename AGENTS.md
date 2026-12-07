@@ -1721,7 +1721,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   400 kèm mã của lý do (`OTP_INCORRECT`, `OTP_EXPIRED`, `RESET_TOKEN_INVALID`…) và `resetErrorKey` nói đúng lý do; máy chủ cũ trả 400 không mã
   thì màn nói lý do theo bước.
 - **Khi đăng nhập bằng backend mà dữ liệu còn là kho mẫu:** kho mẫu được đặt phiên của tài khoản mẫu cùng vai trò, nên chuyến, xe,
-  kiện trên màn là của Long Bình; tên, email, vai trò là của backend. Màn đăng nhập nói rõ điều này. Feature nào nối backend thì dữ
+  kiện trên màn là của Long Bình; tên, email, vai trò là của backend. Màn đăng nhập nói rõ điều này — chỉ khi một trong `trips`, `fleet`, `packages` còn là
+  kho mẫu (`SAMPLE_DATA_ON_SCREEN` ở `LoginPage`); cả ba nối máy chủ thì không có câu đó. Feature nào nối backend thì dữ
   liệu của nó đi theo token.
 - Nối một feature: viết thân hàm trong `-api.ts` của nó bằng `api()` và đổi DTO của backend sang kiểu của app ngay tại đó; kiểu DTO
   không đi ra khỏi `-api.ts` (hoặc file `*-dto.ts` chỉ `-api.ts` import). Đọc controller và DTO thật ở repo backend trước, không đoán. Mỗi
