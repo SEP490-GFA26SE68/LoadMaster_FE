@@ -1,0 +1,14 @@
+/* Warehouse keeps the shared rail, with the same 56px targets as its handheld workflows.
+   Include NavTray measurement spans so the overflow menu is computed from the actual sizes. */
+[data-warehouse-navigation] {
+  height: auto;
+  min-height: 64px;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  padding-block: 4px;
+}
+
+[data-warehouse-navigation] :is(a, button, [data-measure]) {
+  min-width: 56px;
+  min-height: 56px;
+}

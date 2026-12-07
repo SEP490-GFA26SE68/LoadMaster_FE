@@ -1,3 +1,4 @@
+import './warehouse-navigation.css'
 import { LifeBuoy, LogOut, UserRound } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -75,7 +76,7 @@ export function NavRail() {
   }
 
   return (
-    <header className="sky flex h-15 flex-none items-center gap-4 px-4 xl:gap-5 xl:px-shell">
+    <header data-warehouse-navigation={user?.role === 'warehouse' ? '' : undefined} className="sky flex h-15 flex-none items-center gap-4 px-4 xl:gap-5 xl:px-shell">
       <Link
         to={homePath}
         aria-label={t('nav.home')}

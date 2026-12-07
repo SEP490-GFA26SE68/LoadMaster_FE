@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { DEMO_EMAILS, DEMO_PASSWORD, expect, test } from './fixtures'
+import { openNavItem } from './nav-helpers'
 import { loadingOrderOf, typeVerifyCode } from './operations-helpers'
 import { addPackage, addStop, MOCK_DB, optimizeAndOpenPlanner, optimizeRoute, waitForOtherRevision } from './spec-flow-helpers'
 
@@ -72,6 +73,8 @@ test('one working day: plan, load, deliver, report and audit a trip across the f
 
   // Kho: soạn đủ 6 kiện (không cần thứ tự), xếp 5 kiện theo thứ tự xếp — mỗi kiện đối chiếu bằng mã —, kiện cuối hỏng bị bỏ lại
   await signIn(page, 'warehouse')
+  await page.waitForURL(/\/tra-cuu-kien$/)
+  await openNavItem(page.getByRole('navigation', { name: 'Điều hướng chính' }), page, 'Kho')
   await page.waitForURL(/\/kho$/)
   const card = page.getByRole('list', { name: 'Chờ soạn', exact: true }).getByRole('listitem')
     .filter({ has: page.getByRole('heading', { name: TRIP, exact: true }) })

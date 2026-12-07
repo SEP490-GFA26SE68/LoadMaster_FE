@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
+import { openNavItem } from './nav-helpers'
 import { stageInStore, typeVerifyCode } from './operations-helpers'
 import { MOCK_DB, navigateInApp, switchUser } from './spec-flow-helpers'
 
@@ -99,6 +100,7 @@ test('one tab: a manual confirmation blocks finishing; the dispatcher rejects it
 
   // Kho: chuông báo lần bị từ chối, thẻ chuyến nói còn kiện phải kiểm lại; mở chuyến thì bước hiện tại quay về đúng kiện đó
   await switchUser(page, 'warehouse')
+  await openNavItem(page.getByRole('navigation', { name: 'Điều hướng chính' }), page, 'Kho')
   const tripCard = page.getByRole('list', { name: 'Đang xếp hàng', exact: true }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: tripId, exact: true }) })
   await expect(tripCard).toContainText('Điều phối viên từ chối 1 xác nhận tay: mở chuyến để kiểm lại kiện.')
   await page.getByRole('button', { name: 'Thông báo, 1 chưa đọc', exact: true }).click()
@@ -123,6 +125,7 @@ test('one tab: a manual confirmation blocks finishing; the dispatcher rejects it
 
   // Kho hoàn tất xếp
   await switchUser(page, 'warehouse')
+  await openNavItem(page.getByRole('navigation', { name: 'Điều hướng chính' }), page, 'Kho')
   await tripCard.getByRole('link', { name: 'Tiếp tục xếp (2/2)', exact: true }).click()
   await expect(complete).toBeEnabled()
   await complete.click()

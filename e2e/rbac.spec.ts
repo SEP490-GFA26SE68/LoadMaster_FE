@@ -19,13 +19,13 @@ const HOMES: readonly (readonly [email: string, path: string, heading: string])[
   ['qtcongty@loadmaster.vn', '/nguoi-dung', 'Nhân viên'],
   ['quanly@loadmaster.vn', '/tong-quan', 'Bảng điều khiển'],
   ['dieuphoi@loadmaster.vn', '/chuyen', 'Chuyến hàng'],
-  ['kho@loadmaster.vn', '/kho', 'Chuyến cần xếp'],
+  ['kho@loadmaster.vn', '/tra-cuu-kien', 'Tra cứu kiện'],
   ['taixe@loadmaster.vn', '/tai-xe', 'Chuyến của tôi'],
   // Phương Nam: đủ năm vai trò công ty — `viet.lam@` là nhân viên kho (FE-0-06)
   ['qtcongty@phuongnam.vn', '/nguoi-dung', 'Nhân viên'],
   ['quanly@phuongnam.vn', '/tong-quan', 'Bảng điều khiển'],
   ['dieuphoi@phuongnam.vn', '/chuyen', 'Chuyến hàng'],
-  ['viet.lam@phuongnam.vn', '/kho', 'Chuyến cần xếp'],
+  ['viet.lam@phuongnam.vn', '/tra-cuu-kien', 'Tra cứu kiện'],
   ['taixe@phuongnam.vn', '/tai-xe', 'Chuyến của tôi'],
 ]
 
@@ -176,8 +176,8 @@ test('a warehouse worker of the second company opening delivery requirements get
   await signInWith(page, 'viet.lam@phuongnam.vn')
   await expect(page.getByRole('heading', { name: 'Không có quyền truy cập', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Về màn chính', exact: true }).click()
-  await page.waitForURL((url) => url.pathname === '/kho')
-  await expect(page.getByRole('heading', { level: 1, name: 'Chuyến cần xếp', exact: true })).toBeVisible()
+  await page.waitForURL((url) => url.pathname === '/tra-cuu-kien')
+  await expect(page.getByRole('heading', { level: 1, name: 'Tra cứu kiện', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Tài khoản Lâm Quốc Việt', exact: true })).toBeVisible()
   expect(browserErrors).toStrictEqual([])
 })
