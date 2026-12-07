@@ -9,6 +9,7 @@ import { CoordinatePicker } from '@/components/map'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
+import { DateInput, TimeInput } from '@/components/ui/TemporalInput'
 import { SelectField } from '@/components/ui/SelectField'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
@@ -143,8 +144,8 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
             )}
           />
           <div className="grid items-start gap-3.5 sm:grid-cols-[minmax(0,1fr)_132px]">
-            <Input type="date" label={t('requirements.form.deadlineDate')} required error={errors.deadlineDate?.message} {...form.register('deadlineDate')} />
-            <Input type="time" label={t('requirements.form.deadlineTime')} required error={errors.deadlineTime?.message} {...form.register('deadlineTime')} />
+            <Controller control={form.control} name="deadlineDate" render={({ field }) => <DateInput label={t('requirements.form.deadlineDate')} required error={errors.deadlineDate?.message} {...field} />} />
+            <Controller control={form.control} name="deadlineTime" render={({ field }) => <TimeInput label={t('requirements.form.deadlineTime')} required error={errors.deadlineTime?.message} {...field} />} />
           </div>
           <SelectField
             control={form.control}

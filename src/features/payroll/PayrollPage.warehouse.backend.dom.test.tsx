@@ -127,7 +127,7 @@ test('manager calculates warehouse payroll, locks it, then reads a worker statem
   expect(within(versions).getByRole('button', { name: `Chọn phiên bản ${period}` })).toBeInTheDocument()
   await user.click(within(versions).getByRole('button', { name: `Chọn phiên bản ${period}` }))
   expect(screen.queryByRole('dialog', { name: 'Các phiên bản đã lưu' })).not.toBeInTheDocument()
-  expect(screen.getByLabelText(/Áp dụng từ tháng/)).toHaveValue(period)
+  expect(screen.getByLabelText(/Áp dụng từ tháng/)).toHaveValue(`${period.slice(5)}/${period.slice(0, 4)}`)
 })
 
 function warehousePenaltyRoutes(status: 'DRAFT' | 'LOCKED', penaltyVnd: number, penaltyNote: string | null) {

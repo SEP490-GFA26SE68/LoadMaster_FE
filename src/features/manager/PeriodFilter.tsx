@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Input } from '@/components/ui/Input'
+import { DateInput } from '@/components/ui/TemporalInput'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { useFormat, useT, type MessageKey } from '@/lib/i18n'
 import { PERIOD_PRESETS, type DateRange, type PeriodPreset, type PeriodSelection } from './dashboard-period'
@@ -79,15 +79,14 @@ function DateField({ label, value, min, max, onChange }: {
   }
   return (
     <div className="w-40">
-      <Input
-        type="date"
+      <DateInput
         aria-label={label}
         value={draft}
         min={min || undefined}
         max={max || undefined}
-        onChange={(event) => {
-          setDraft(event.target.value)
-          onChange(event.target.value)
+        onChange={(value) => {
+          setDraft(value)
+          onChange(value)
         }}
       />
     </div>

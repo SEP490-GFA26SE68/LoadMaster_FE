@@ -89,7 +89,7 @@ test('đọc tin nhắn của khách điền điểm đến, hạn, ưu tiên, s
 
   expect(dialog.getByRole('textbox', { name: 'Tên điểm đến' })).toHaveValue(DRAFT.destinationText)
   expect(dialog.getByRole('textbox', { name: 'Địa chỉ' })).toHaveValue(DRAFT.destinationText)
-  expect(dialog.getByLabelText(/^Hạn giao/)).toHaveValue('2030-11-25')
+  expect(dialog.getByLabelText(/^Hạn giao/)).toHaveValue('25/11/2030')
   expect(dialog.getByLabelText(/^Giờ/)).toHaveValue('10:00')
   expect(dialog.getByRole('combobox', { name: 'Ưu tiên' })).toHaveTextContent('Cao')
   expect(dialog.getByRole('spinbutton', { name: 'Số kiện dự kiến' })).toHaveValue(46)

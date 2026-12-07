@@ -2,6 +2,7 @@ import { ArrowDownUp, CalendarDays, ChevronDown, Search, X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { DateInput } from '@/components/ui/TemporalInput'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import type { ListUrlState } from '@/components/useListUrlState'
 import { useFormat, useT } from '@/lib/i18n'
@@ -133,28 +134,26 @@ export function TripListToolbar({ list, vehicles, drivers, grouped, newestFirst,
       {dateOpen ? (
         <div id={datePanelId} role="group" aria-label={t('trips.list.date')} className="flex flex-wrap items-center gap-2">
           <div className="w-40">
-            <Input
-              type="date"
+            <DateInput
               aria-label={t('common.filters.from')}
               value={fromDraft}
               max={toDraft || undefined}
-              onChange={(event) => {
-                setFromDraft(event.target.value)
-                list.setFilter('tu', event.target.value)
+              onChange={(value) => {
+                setFromDraft(value)
+                list.setFilter('tu', value)
               }}
               className="h-9"
             />
           </div>
           <span aria-hidden className="text-body text-text-3">–</span>
           <div className="w-40">
-            <Input
-              type="date"
+            <DateInput
               aria-label={t('common.filters.to')}
               value={toDraft}
               min={fromDraft || undefined}
-              onChange={(event) => {
-                setToDraft(event.target.value)
-                list.setFilter('den', event.target.value)
+              onChange={(value) => {
+                setToDraft(value)
+                list.setFilter('den', value)
               }}
               className="h-9"
             />

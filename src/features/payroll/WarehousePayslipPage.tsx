@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
-import { Input } from '@/components/ui/Input'
+import { MonthInput } from '@/components/ui/TemporalInput'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
@@ -52,7 +52,7 @@ export function WarehousePayslipPage() {
       ) : (
         <main className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-shell py-6 text-body-lg max-sm:px-4">
           <div className={`w-64 ${TOUCH_FIELD}`}>
-            <Input type="month" label={t('payroll.periodLabel')} value={period} onChange={(event) => setPeriod(event.currentTarget.value)} />
+            <MonthInput label={t('payroll.periodLabel')} value={period} onChange={(value) => setPeriod(value)} />
           </div>
           {statement.isPending ? (
             <div role="status" aria-label={t('payroll.loading')} className="flex justify-center py-16"><Spinner /></div>
