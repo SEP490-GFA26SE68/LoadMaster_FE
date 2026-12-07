@@ -1,23 +1,12 @@
-import { WarehouseWorkspaceTabs } from './WarehouseWorkspaceTabs'
-import { ScanLine } from 'lucide-react'
+import { PageHero } from '@/components/PageHero'
 import { useId } from 'react'
-import { Link } from 'react-router'
-import { LogoMark } from '@/components/brand/LogoMark'
 import { EmptyState } from '@/components/EmptyState'
-import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { TouchTopBar } from '@/components/TouchTopBar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
-import { AccountMenu } from '@/features/auth/AccountMenu'
-import { ExitIconButton } from '@/features/auth/ExitControl'
-import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
-import { useCan } from '@/features/auth/useCan'
-import { packagePoolReachable } from '@/features/package-pool/usePackagePoolQuery'
-import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { ServerWarehouseTripCard } from './ServerWarehouseTripCard'
-import { useServerWarehouseTripsQuery, useWarehouseCapabilities } from './useServerWarehouseQuery'
+import { useServerWarehouseTripsQuery } from './useServerWarehouseQuery'
 import type { ServerWarehouseStage, ServerWarehouseTrip } from './warehouse-server-api'
 
 const STAGES: readonly ServerWarehouseStage[] = ['loading', 'waiting', 'loaded', 'stale']
@@ -33,40 +22,11 @@ const TOUCH_EMPTY = 'mx-auto w-full max-w-160 [&_span+span]:text-body-lg'
 export function ServerWarehouseTripsPage() {
   const t = useT()
   const format = useFormat()
-  const can = useCan()
-  const caps = useWarehouseCapabilities()
   const query = useServerWarehouseTripsQuery()
   return (
-    <div className="flex h-dvh flex-col bg-app text-body-lg">
-      <TouchTopBar wrap below={<WarehouseWorkspaceTabs />}
-        leading={<ExitIconButton tone="sky" screenHome="/kho" label={t('warehouse.exit')} iconClassName="size-7" />}
-        assistant={<TouchAssistant />}
-        trailing={
-          <>
-            {can('packages.lookup') && packagePoolReachable(can) ? (
-              <Button asChild variant="skySolid" size="touch" className="flex-none max-lg:w-14 max-lg:px-0">
-                <Link to="/tra-cuu-kien" aria-label={t('warehouse.list.lookup')}>
-                  <ScanLine strokeWidth={1.5} />
-                  <span className="max-lg:hidden">{t('warehouse.list.lookup')}</span>
-                </Link>
-              </Button>
-            ) : null}
-            <LanguageSwitch size="touch" tone="sky" className="flex-none" />
-            {caps.notifications ? <NotificationBell variant="touch" tone="sky" /> : null}
-            <AccountMenu tone="sky" />
-          </>
-        }
-      >
-        <LogoMark tone="dark" className="size-9" />
-        <div className="flex min-w-0 flex-col">
-          <h1 className="truncate font-display text-h1 leading-8 font-bold text-sky-text font-stretch-112%">{t('warehouse.list.title')}</h1>
-          {query.data ? (
-            <p className="m-0 truncate text-body-lg text-sky-text-3">
-              {t('warehouse.list.summary', { count: query.data.length, date: format.date(new Date()) })}
-            </p>
-          ) : null}
-        </div>
-      </TouchTopBar>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg">
+      <PageHero title={t('warehouse.list.title')}
+        description={query.data ? t('warehouse.list.summary', { count: query.data.length, date: format.date(new Date()) }) : undefined} />
       <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         <TripList />
       </main>

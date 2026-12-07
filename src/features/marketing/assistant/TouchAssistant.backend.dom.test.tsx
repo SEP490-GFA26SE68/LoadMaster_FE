@@ -9,6 +9,7 @@ import { StepHeader } from '@/features/warehouse/StepHeader'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeCall } from '@/test/fake-backend'
 import type { Role } from '@/types/user'
+import { AppAssistant } from './AppAssistant'
 import { assistantSession } from './assistant-session'
 
 vi.mock('@/lib/backend-config', () => ({
@@ -53,7 +54,7 @@ function shell(path: string, screenNode: ReactNode) {
 }
 
 const driverStop = () => shell('/tai-xe/diem-giao?chuyen=42', <DriverStopHeader stop={{ number: 2 }} stops={STOPS} completedStops={new Set([1])} />)
-const warehouseStep = () => shell('/kho?chuyen=42', <StepHeader step={3} totalSteps={20} recorded={2} tripId="42" code="TRIP-2026-0914" />)
+const warehouseStep = () => shell('/kho?chuyen=42', <><header aria-label="Shared navigation"><AppAssistant /></header><StepHeader step={3} totalSteps={20} recorded={2} tripId="42" code="TRIP-2026-0914" /></>)
 
 beforeEach(() => {
   auth.user = null
@@ -68,17 +69,19 @@ afterEach(() => {
 })
 
 test.each([
-  ['the driver stop screen', person('US-0005', 'driver'), driverStop],
-  ['the warehouse loading screen', person('US-0004', 'warehouse'), warehouseStep],
-])('%s has a 56 px "AI assistant" button on its sky bar', (_, user, view) => {
+  ['the driver stop screen', person('US-0005', 'driver'), driverStop, 'size-14'],
+  ['the warehouse loading screen', person('US-0004', 'warehouse'), warehouseStep, 'size-9'],
+])('%s uses its layout assistant button', (_, user, view, size) => {
   auth.user = user
   render(view())
-  const button = within(screen.getByRole('banner')).getByRole('button', { name: 'Trợ lý AI' })
-  expect(button).toHaveClass('size-14')
+  const header = user.role === 'warehouse' ? screen.getByRole('banner', { name: 'Shared navigation' }) : screen.getByRole('banner')
+  const button = within(header).getByRole('button', { name: 'Trợ lý AI' })
+  expect(button).toHaveClass(size)
   expect(button).toHaveAttribute('aria-expanded', 'false')
   expect(button).toHaveAttribute('aria-haspopup', 'dialog')
   // Đáy thanh được ghi lại để khung chat (từ 768 px) đứng ngay dưới thanh
-  expect(document.documentElement.style.getPropertyValue('--assistant-touch-top')).toMatch(/px$/)
+  if (user.role === 'driver') expect(document.documentElement.style.getPropertyValue('--assistant-touch-top')).toMatch(/px$/)
+  else expect(document.documentElement.style.getPropertyValue('--assistant-touch-top')).toBe('')
 })
 
 test.each([

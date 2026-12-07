@@ -1,12 +1,9 @@
+import { PageHero } from '@/components/PageHero'
 import { Link } from 'react-router'
 import { Lumo } from '@/components/brand/Lumo'
-import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { TouchTopBar } from '@/components/TouchTopBar'
 import { VehicleName } from '@/components/VehicleName'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { ExitIconButton } from '@/features/auth/ExitControl'
-import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
 import { calendarDate } from '@/lib/calendar-date'
 import { useFormat, useT } from '@/lib/i18n'
 import type { Revision, Trip } from '@/lib/mock-db'
@@ -14,7 +11,6 @@ import { loadingProgress, stopTallies } from './loading-session'
 import { StopDot } from '@/components/StopChip'
 import { useSessionModel } from './useSessionModel'
 import { useWarehouseTripsQuery } from './useWarehouseQueries'
-import { loadingSessionPath } from './warehouse-trips'
 
 /**
  * Màn "Xếp xong — chờ xuất phát" (LM-086, FE-6-05; V2.3 đợt 6, `KhoXepXong.jpg`): Lumo nhỏ và tiêu đề, hai ô số (đã xếp trên tổng, bỏ lại
@@ -33,14 +29,8 @@ export function LoadingFinished({ trip, plan }: { trip: Trip; plan: Revision }) 
   const vehicleName = useWarehouseTripsQuery().data?.find((row) => row.id === trip.id)?.vehicleName
 
   return (
-    <div className="flex h-dvh flex-col bg-app text-body-lg">
-      <TouchTopBar
-        leading={<ExitIconButton tone="sky" screenHome={loadingSessionPath(trip.id)} contextual={`/chuyen/${trip.id}`} label={t('warehouse.header.exit')} iconClassName="size-7" />}
-        assistant={<TouchAssistant />}
-        trailing={<LanguageSwitch size="touch" tone="sky" className="flex-none" />}
-      >
-        <span className="min-w-0 flex-1 truncate font-mono text-[18px] leading-6 font-semibold text-sky-text">{trip.id}</span>
-      </TouchTopBar>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg">
+      <PageHero title={t('warehouse.header.trip')} meta={<span className="text-body-lg">{trip.id}</span>} back={{ to: '/kho', label: t('warehouse.header.exit'), touch: true }} />
       <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         <Card className="mx-auto grid w-full max-w-250 gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="flex min-w-0 flex-col gap-5">

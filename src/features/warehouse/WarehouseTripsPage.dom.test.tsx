@@ -12,7 +12,7 @@ function cardOf(tripId: string) {
 
 const tripsIn = (group: string) => within(screen.getByRole('list', { name: group })).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
 
-test('trips grouped by status (FE-6-01): loading with Continue (110/280), waiting to be staged, loaded, and the stale one without a start; one primary; exit signs out', async () => {
+test('trips grouped by status (FE-6-01): loading with Continue (110/280), waiting to be staged, loaded, and the stale one without a start; one primary; page chrome delegates to shared shell', async () => {
   const { container } = renderWarehouse('/kho')
   await screen.findByRole('list', { name: 'Đang xếp hàng' }, LOAD)
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toStrictEqual([
@@ -56,14 +56,10 @@ test('trips grouped by status (FE-6-01): loading with Continue (110/280), waitin
   // Một nút primary: chuyến đang xếp dở
   expect(container.querySelectorAll('a.text-on-primary, button.text-on-primary')).toHaveLength(1)
   expect(loading.getByRole('link', { name: 'Tiếp tục xếp (110/280)' })).toHaveClass('text-on-primary')
-  expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument()
-  // FE-3b-06: Tra cứu kiện mở từ màn chính của kho, nút phụ 56 px
-  expect(screen.getByRole('link', { name: 'Tra cứu kiện' })).toHaveAttribute('href', '/tra-cuu-kien')
-  expect(screen.getByRole('link', { name: 'Tra cứu kiện' })).toHaveClass('h-14')
-  // FE-6-04: chuông 56px — xác nhận tay của mình bị điều phối viên từ chối
-  expect(await screen.findByRole('button', { name: 'Thông báo' }, LOAD)).toHaveClass('size-14')
-  // LM-096: nút tài khoản 56px mở hồ sơ cá nhân
-  expect(screen.getByRole('button', { name: 'Tài khoản Lê Văn Hải' })).toHaveClass('size-14')
+  // The shared shell owns navigation, notifications and the account menu.
+  expect(screen.queryByRole('button', { name: 'Đăng xuất' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Tra cứu kiện' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Thông báo' })).not.toBeInTheDocument()
 })
 
 test('a trip being staged shows its staging progress and a reported shortage; dropped by the dispatcher, it waits to be optimized again (FE-6-02)', async () => {

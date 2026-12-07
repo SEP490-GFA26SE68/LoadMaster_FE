@@ -57,7 +57,7 @@ for (const device of ['desktop', 'tablet'] as const) {
       expect(await heightOf(verify)).toBeGreaterThanOrEqual(56)
       expect(await heightOf(page.getByRole('button', { name: 'Báo thiếu', exact: true }).first())).toBeGreaterThanOrEqual(56)
       expect(await heightOf(exit)).toBeGreaterThanOrEqual(56)
-      expect(await smallestText([page.getByRole('banner'), page.getByRole('main'), verify.locator('..')]), 'staging text is at least 16 px on tablet').toBeGreaterThanOrEqual(16)
+      expect(await smallestText([exit.locator('xpath=ancestor::header[1]'), page.getByRole('main'), verify.locator('..')]), 'staging text is at least 16 px on tablet').toBeGreaterThanOrEqual(16)
       expect(await overflowingText(page)).toStrictEqual([])
     }
 
@@ -82,7 +82,8 @@ for (const device of ['desktop', 'tablet'] as const) {
       expect(await heightOf(exit)).toBeGreaterThanOrEqual(56)
       // Chữ của màn kho: thanh trên, dải nhãn, thẻ hướng dẫn và hai nút. Toast của Planner và nhãn trong khung 3D không thuộc phần này.
       const card = heading.locator('xpath=ancestor::div[contains(@class, "overflow-y-auto")][1]')
-      const text = await smallestText([page.getByRole('banner'), page.getByText('MOCK RESULT', { exact: true }).locator('..'), card, verify.locator('..')])
+      const workflowHeader = exit.locator('xpath=ancestor::header[1]')
+      const text = await smallestText([workflowHeader, page.getByText('MOCK RESULT', { exact: true }).locator('..'), card, verify.locator('..')])
       expect(text, 'warehouse text is at least 16 px on tablet').toBeGreaterThanOrEqual(16)
     }
 
@@ -164,6 +165,7 @@ test('one tab: the warehouse reports a package missing, the dispatcher drops it,
   await page.getByRole('button', { name: /^Thông báo, \d+ chưa đọc$/ }).click()
   await expect(page.getByRole('menu').getByRole('menuitem').filter({ hasText: 'Bỏ kiện thiếu khỏi chuyến' })).toContainText(SEED_TRIP)
   await page.keyboard.press('Escape')
+  await page.getByRole('link', { name: 'Kho', exact: true }).click()
   const waiting = page.getByRole('list', { name: 'Chờ điều phối tối ưu lại', exact: true }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: SEED_TRIP, exact: true }) })
   await expect(waiting).toContainText(`Điều phối viên đã bỏ kiện thiếu khỏi chuyến ${SEED_TRIP}. Kiện đã soạn giữ nguyên ở khu chờ`)
   await expect(waiting.getByRole('link')).toHaveCount(0)
@@ -187,6 +189,7 @@ test('one tab: the warehouse reports a package missing, the dispatcher drops it,
 
   // Kho quay lại: chuyến chờ soạn; mở ra thì hai kiện đã soạn vẫn tính — còn 129 trên 131 kiện phải soạn
   await switchUser(page, 'warehouse')
+  await page.getByRole('link', { name: 'Kho', exact: true }).click()
   const ready = page.getByRole('list', { name: 'Chờ soạn', exact: true }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: SEED_TRIP, exact: true }) })
   await ready.getByRole('link', { name: 'Bắt đầu soạn hàng', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Kiện chưa soạn (129)', exact: true })).toBeVisible()
@@ -230,11 +233,12 @@ test('tablet: the warehouse runs in English and switching language mid-session k
   await expect(page.getByText(`Step 1 / ${plan.total}`)).toBeVisible()
   await expect(page.getByText('Package to load', { exact: true })).toBeVisible()
   await expect(page.getByText('MOCK RESULT', { exact: true })).toBeVisible()
-  const english = page.getByRole('button', { name: 'EN English', exact: true })
-  const vietnamese = page.getByRole('button', { name: 'VI Tiếng Việt', exact: true })
-  await expect(english).toHaveAttribute('aria-pressed', 'true')
-  expect(await heightOf(english)).toBeGreaterThanOrEqual(56)
-  expect(await heightOf(vietnamese)).toBeGreaterThanOrEqual(56)
+  const language = page.getByRole('button', { name: /^(Interface language|Ngôn ngữ giao diện)$/ })
+  await language.tap()
+  const english = page.getByRole('menuitemradio', { name: 'EN English', exact: true })
+  const vietnamese = page.getByRole('menuitemradio', { name: 'VI Tiếng Việt', exact: true })
+  await expect(english).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
   expect(await overflowingText(page)).toStrictEqual([])
   await attachScreenshot(page, testInfo, 'warehouse-en-tablet-portrait')
 
@@ -243,10 +247,12 @@ test('tablet: the warehouse runs in English and switching language mid-session k
   await expect(page.getByRole('heading', { level: 1, name: plan.second, exact: true })).toBeVisible()
   await expect(page.getByText(`Step 2 / ${plan.total}`)).toBeVisible()
 
+  await language.tap()
   await vietnamese.tap()
   await expect(page.getByText(`Bước 2 / ${plan.total}`)).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: plan.second, exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Đối chiếu kiện', exact: true })).toBeVisible()
+  await language.tap()
   await english.tap()
   await expect(page.getByText(`Step 2 / ${plan.total}`)).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: plan.second, exact: true })).toBeVisible()

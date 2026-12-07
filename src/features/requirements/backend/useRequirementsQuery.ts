@@ -6,6 +6,7 @@ import {
   deleteDeliveryRequirement,
   fetchAssignableTrips,
   getDeliveryRequirement,
+  fetchRequirementPackagesPage,
   listDeliveryRequirements,
   fetchRequirementsPage,
   type RequirementListParams,
@@ -39,6 +40,17 @@ export function useRequirementsPageQuery(params: RequirementListParams) {
 
 export function useRequirementQuery(id: string) {
   return useQuery({ queryKey: ['requirements', 'one', id], queryFn: () => getDeliveryRequirement(id), enabled: id !== '', staleTime: 0 })
+}
+
+/** No signal consumption: StrictMode remounts share the in-flight GET, like the detail query.
+ * Distinct page keys isolate late results; closing the modal never writes component state. */
+export function useRequirementPackagesQuery(id: string, page: number, size: number) {
+  return useQuery({
+    queryKey: ['requirements', 'one', id, 'packages', { page, size, sortBy: 'id', sortDir: 'ASC' }],
+    queryFn: () => fetchRequirementPackagesPage(id, page, size),
+    enabled: id !== '',
+    staleTime: 0,
+  })
 }
 
 /** Kiện chọn được cho form (`requirementId` vắng là form tạo mới). */

@@ -273,3 +273,15 @@ test('signing out closes the sample-store session and the Keycloak session', asy
   expect(session.logout).toHaveBeenCalledTimes(1)
   expect(getMockDb().sessionUser()).toBeNull()
 })
+
+test.each([false, true])('Warehouse backend role lands directly on lookup; restored=%s', async (restored) => {
+  const fetchMock = backendReturns(200, { userRoleType: 'WAREHOUSE_WORKER' })
+  const { session } = fakeSession({ restored })
+  renderApp(session)
+  if (!restored) await signInWith('warehouse@example.test', 'synthetic-password')
+  expect(await screen.findByText(/^Đang ở \/tra-cuu-kien .*\(warehouse\)$/)).toBeInTheDocument()
+  expect(screen.queryByText(/^Đang ở \/kho /)).not.toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  expect(String(fetchMock.mock.calls[0]?.[0])).toBe('http://localhost:8080/api/users/me')
+  expect(session.login).toHaveBeenCalledTimes(restored ? 0 : 1)
+})

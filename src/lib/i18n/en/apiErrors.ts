@@ -2,6 +2,15 @@ import type { Dictionary } from '../types'
 import type { apiErrors as source } from '../vi/apiErrors'
 
 export const apiErrors = {
+  IMPORT_INVALID_ORIENTATION: 'Choose valid 0–5 orientations or LWH/LHW/WLH/WHL/HLW/HWL; do not mix both formats.',
+  IMPORT_INVALID_MAX_LAYERS: 'Layers must be an integer from 1 to 2147483647.',
+  IMPORT_INVALID_QUANTITY: 'Quantity must be an integer from 1 to 1000.',
+  IMPORT_INVALID_PRIORITY: 'Choose an integer from 0 to 5.',
+  IMPORT_INVALID_FRAGILITY_LEVEL: 'Choose an integer from 0 to 5.',
+  IMPORT_BLANK_PACKAGE_CODE: 'Enter a package code.',
+  PACKAGE_CODE_TOO_LONG: 'The code including the quantity suffix must not exceed 100 characters.',
+  IMPORT_DUPLICATE_GENERATED_CODE: 'A generated package code already exists. Enter a different code.',
+  PACKAGE_CODE_ALREADY_EXISTS: 'This package code already exists. Enter a different code.',
 DRIVER_VEHICLE_PRESENCE_UNVERIFIED: 'Vehicle presence at the departure warehouse is unverified. Ask assigned warehouse staff to physically verify the vehicle before departure.',
 DRIVER_VEHICLE_DEPARTURE_BLOCKED: 'Departure is blocked by the vehicle or warehouse state. Contact warehouse staff or your dispatcher to check.',
 VEHICLE_DEPARTURE_INELIGIBLE: "The vehicle is no longer eligible at this warehouse. Select a vehicle again.",

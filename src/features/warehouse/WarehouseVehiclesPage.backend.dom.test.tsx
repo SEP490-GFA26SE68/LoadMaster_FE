@@ -10,7 +10,7 @@ import type { PresenceVehicle } from './vehicle-presence-api'
 import { WarehouseVehiclesPage } from './WarehouseVehiclesPage'
 
 /**
- * Màn Xe trong kho trong khung ứng dụng (bản máy chủ): dải tiêu đề có nút về chuyến cần xếp và nút Làm mới (đọc lại, không ghi), bảng xe
+ * Màn Xe trong kho trong khung ứng dụng (bản máy chủ): dải tiêu đề có nút Làm mới; dùng điều hướng chung thay nút quay lại (đọc lại, không ghi), bảng xe
  * nói trạng thái bằng chữ đã dịch — không mã thô của máy chủ, không mã người làm —, danh sách rỗng là trạng thái rỗng có lời.
  */
 const auth = vi.hoisted(() => ({ user: { id: '7', companyId: '1', role: 'warehouse' } }))
@@ -41,12 +41,12 @@ async function chooseWarehouse(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => { auth.user = { id: '7', companyId: '1', role: 'warehouse' }; connectApiAuth(() => Promise.resolve('synthetic')) })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
-test('the header returns to the loading tasks; Refresh appears once a warehouse is chosen and only reads again', async () => {
+test('shared navigation replaces the header return link; Refresh appears once a warehouse is chosen and only reads again', async () => {
   const { calls } = stubBackend(routes())
   mount()
   const user = userEvent.setup()
   const header = screen.getByRole('heading', { level: 1, name: 'Xe trong kho' }).closest('header') as HTMLElement
-  expect(within(header).getByRole('link', { name: 'Về chuyến cần xếp' })).toHaveAttribute('href', '/kho')
+  expect(within(header).queryByRole('link', { name: 'Về chuyến cần xếp' })).not.toBeInTheDocument()
   expect(within(header).queryByRole('button', { name: 'Làm mới' })).not.toBeInTheDocument()
   // Chưa chọn kho: hai thẻ nói cần chọn kho, không có bảng
   expect(screen.getByText('Chưa chọn kho')).toBeInTheDocument()

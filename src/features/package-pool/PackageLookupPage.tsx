@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, ScanLine, Search } from 'lucide-react'
+import { ScanLine, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { z } from 'zod'
 import { Banner } from '@/components/Banner'
 import { EmptyState } from '@/components/EmptyState'
@@ -30,9 +30,8 @@ const TOUCH_FIELD = '[&_label]:text-body-lg [&_span]:text-body-lg'
  * kê để chọn.
  *
  * Nhân viên kho **quét** thấy kiện đang mang cờ "Không tìm thấy" thì cờ được gỡ ngay và điều phối viên được báo qua chuông; gõ mã thì
- * thẻ kiện có nút xác nhận — gõ mã chưa chắc là đang cầm kiện. Nhân viên kho dùng máy tính bảng: nút 56 px, chữ từ 16 px, và nút về
- * màn kho trên dải trời; điều phối viên mở màn từ Kho kiện nên có nút quay lại Kho kiện cạnh tiêu đề. "Quét mã QR" là hành động
- * chính của màn.
+ * thẻ kiện có nút xác nhận — gõ mã chưa chắc là đang cầm kiện. Nhân viên kho dùng máy tính bảng: nút 56 px, chữ từ 16 px, dùng thanh điều hướng chung để chuyển màn. "Quét mã QR" là hành động chính của màn.
+ * Điều phối viên vẫn có nút quay lại Kho kiện cạnh tiêu đề.
  *
  * Nối backend: điều phối viên và nhân viên kho đọc theo packages.lookup; số thường là business code, ID dùng id:123.
  * Backend không có cờ kiện nên không có bước gỡ cờ "Không tìm thấy".
@@ -82,11 +81,6 @@ export function PackageLookupPage() {
         title={t('lookup.title')}
         description={t('pageHero.lookup')}
         back={!touch && can('packages.view') ? { to: '/kien-hang', label: t('pageHero.backTo', { place: t('nav.packages') }) } : undefined}
-        actions={touch ? (
-          <Button variant="glass" size="touch" asChild>
-            <Link to="/kho"><ArrowLeft strokeWidth={1.5} />{t('lookup.backToWarehouse')}</Link>
-          </Button>
-        ) : null}
       />
       <main className={cn('min-h-0 flex-1 overflow-auto px-shell py-6', touch && 'text-body-lg')}>
         <div className="flex max-w-220 flex-col gap-4">

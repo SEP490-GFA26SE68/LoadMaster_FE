@@ -87,7 +87,7 @@ test('danh sách: chờ xếp có nút bắt đầu; chuyến bắt đầu xếp
   expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toStrictEqual(['Đang xếp hàng', 'Chờ xếp'])
   expect(screen.queryByRole('button', { name: /Thông báo/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Xác nhận xe có mặt tại kho' })).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Xe trong kho' })).toHaveAttribute('href', '/kho/xe')
+  expect(screen.queryByRole('link', { name: 'Xe trong kho' })).not.toBeInTheDocument()
   expect(calls.some(call => call.path.includes('/vehicle-presence'))).toBe(false)
   const other = within(screen.getByRole('heading', { level: 3, name: OTHER.tripCode }).closest('li') as HTMLElement)
   await user.click(other.getByRole('link', { name: 'Tiếp tục soạn / xếp' }))

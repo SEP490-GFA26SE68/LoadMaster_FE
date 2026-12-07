@@ -4,6 +4,15 @@
  * dùng (lỗi do FE tự chặn trước khi gọi) đứng cuối.
  */
 export const apiErrors = {
+  IMPORT_INVALID_ORIENTATION: 'Chọn hướng đặt hợp lệ 0–5 hoặc LWH/LHW/WLH/WHL/HLW/HWL, không trộn hai kiểu.',
+  IMPORT_INVALID_MAX_LAYERS: 'Số lớp phải là số nguyên từ 1 đến 2147483647.',
+  IMPORT_INVALID_QUANTITY: 'Số lượng phải là số nguyên từ 1 đến 1000.',
+  IMPORT_INVALID_PRIORITY: 'Chọn số nguyên từ 0 đến 5.',
+  IMPORT_INVALID_FRAGILITY_LEVEL: 'Chọn số nguyên từ 0 đến 5.',
+  IMPORT_BLANK_PACKAGE_CODE: 'Vui lòng nhập mã kiện.',
+  PACKAGE_CODE_TOO_LONG: 'Mã sau khi thêm hậu tố số lượng không được vượt quá 100 ký tự.',
+  IMPORT_DUPLICATE_GENERATED_CODE: 'Một mã kiện được tạo theo số lượng đã tồn tại. Vui lòng nhập mã khác.',
+  PACKAGE_CODE_ALREADY_EXISTS: 'Mã kiện này đã tồn tại. Vui lòng nhập mã kiện khác.',
 DRIVER_VEHICLE_PRESENCE_UNVERIFIED: 'Chưa xác minh xe tại kho xuất phát. Vui lòng nhờ nhân viên được phân công tại kho xác nhận xe thực tế trước khi xuất phát.',
 DRIVER_VEHICLE_DEPARTURE_BLOCKED: 'Chưa thể xuất phát do trạng thái xe hoặc kho chưa phù hợp. Vui lòng liên hệ nhân viên kho hoặc điều phối viên để kiểm tra.',
 VEHICLE_DEPARTURE_INELIGIBLE: "Xe không còn đủ điều kiện tại kho xuất phát. Vui lòng chọn lại xe.",

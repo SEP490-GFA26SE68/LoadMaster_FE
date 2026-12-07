@@ -176,6 +176,9 @@ export const requirements = {
     done: 'Đã xoá yêu cầu {id}.',
   },
   detail: {
+    weightUnavailable: 'Chưa có tổng khối lượng',
+    packagesEmpty: 'Yêu cầu chưa có kiện hàng.',
+    page: 'Trang {page} / {pages}',
     title: 'Yêu cầu {id}',
     address: 'Địa chỉ',
     coordinates: 'Toạ độ',

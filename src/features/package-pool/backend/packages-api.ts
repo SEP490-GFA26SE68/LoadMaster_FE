@@ -105,6 +105,7 @@ export type CargoPackage = {
 
 
 export type CargoPackageInput = {
+  clearFields?: ('orientation' | 'uprightOnly' | 'fragilityLevel' | 'stackable' | 'maxTopLoadKg' | 'topLoadCapacityKgM2' | 'maxLayers' | 'minSupportRatio' | 'priority' | 'mustLoad' | 'packingGroup')[]
   deliveryRequirementId?: string
   orderId?: string
   packageTypeId?: string
@@ -237,12 +238,12 @@ function toRequest(
     destination: input.destination.trim(),
     note: input.note ?? null,
 
+    ...(input.clearFields?.length ? { clearFields: input.clearFields } : {}),
     orientation: input.orientation?.trim() || null,
     uprightOnly: input.uprightOnly ?? null,
     fragilityLevel: input.fragilityLevel ?? null,
     stackable: input.stackable ?? null,
     maxTopLoadKg: input.maxTopLoadKg ?? null,
-    // Máy chủ bỏ qua `null` khi sửa: không xoá được σ đã lưu (form chặn việc xoá trước khi gửi).
     topLoadCapacityKgM2: input.topLoadCapacityKgM2 ?? null,
     maxLayers: input.maxLayers ?? null,
     minSupportRatio: input.minSupportRatio ?? null,

@@ -1,19 +1,8 @@
-import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { TouchTopBar } from '@/components/TouchTopBar'
-import { ExitIconButton } from '@/features/auth/ExitControl'
-import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
+import { PageHero } from '@/components/PageHero'
 import { useFormat, useT } from '@/lib/i18n'
-import { loadingSessionPath } from './warehouse-trips'
 
-/**
- * Thanh trên cùng (dải trời, điều khiển đặc — V2.3 đợt 6): lối thoát, bước hiện tại, thanh tiến độ, nút chuyển ngôn ngữ, mã chuyến.
- * Dùng chung cho bước Soạn hàng (`label` "Đã soạn", FE-6-02) và bước Xếp.
- *
- * Bản design không có nút thoát vì vẽ màn kiosk chạy suốt ca; thực tế nhân viên vẫn cần rời phiên khi chọn nhầm chuyến hoặc xếp
- * xong, nên thêm nút quay lại cỡ cảm ứng 56px (mục 10). Nút chuyển ngôn ngữ cũng 56px (LM-071); đổi ngôn ngữ không remount phiên
- * nên bước đang xếp giữ nguyên. Nút thoát theo vai trò (`exitAction`): nhân viên kho về danh sách chuyến (LM-086) — từ FE-0-01 chỉ
- * nhân viên kho mở được màn này. Thanh tiến độ tính theo số kiện đã có kết quả trong kho, không theo số bước.
- */
+/** Tiêu đề và tiến độ phiên soạn/xếp trong AppShell. Ngôn ngữ, tài khoản và trợ lý dùng thanh chung.
+ * Quay lại danh sách không kết thúc phiên hoặc thay đổi tiến độ; số liệu vẫn đọc từ phiên hiện tại. */
 export function StepHeader({ step, totalSteps, recorded, tripId, code, label, progressLabel }: {
   step: number
   totalSteps: number
@@ -32,21 +21,8 @@ export function StepHeader({ step, totalSteps, recorded, tripId, code, label, pr
   const percent = totalSteps === 0 ? 100 : Math.round((recorded / totalSteps) * 100)
 
   return (
-    <TouchTopBar
-      leading={<ExitIconButton tone="sky" screenHome={loadingSessionPath(tripId)} contextual={`/chuyen/${tripId}`} label={t('warehouse.header.exit')} iconClassName="size-7" />}
-      assistant={<TouchAssistant />}
-      trailing={
-        <>
-          <LanguageSwitch size="touch" tone="sky" />
-          <span aria-hidden className="mx-1 h-8 w-px bg-sky-solid-border" />
-          <div className="flex flex-col items-end">
-            <span className="text-body-lg text-sky-text-3">{t('warehouse.header.trip')}</span>
-            <span className="font-mono text-[18px] leading-6 font-semibold tracking-[-0.01em] text-sky-text">{code ?? tripId}</span>
-          </div>
-        </>
-      }
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+    <PageHero title={t('warehouse.header.trip')} meta={<span className="text-body-lg">{code ?? tripId}</span>} back={{ to: '/kho', label: t('warehouse.header.exit'), touch: true }}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 px-5">
         <div className="flex items-baseline justify-between gap-4">
           <span className="font-display text-h1 leading-7 font-bold tabular-nums text-sky-text font-stretch-112%">
             {label ?? t('warehouse.header.step')} <span>{format.integer(Math.min(step, totalSteps))}</span>{' '}
@@ -68,6 +44,6 @@ export function StepHeader({ step, totalSteps, recorded, tripId, code, label, pr
           />
         </div>
       </div>
-    </TouchTopBar>
+    </PageHero>
   )
 }

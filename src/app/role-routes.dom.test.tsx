@@ -91,6 +91,7 @@ test.each(ROLES)('%s: every nav item points to an existing route the role may op
   // Danh sách của vai trò không liệt kê màn vai trò không có quyền: thứ khai là thứ hiện
   expect(items.map((item) => item.to)).toStrictEqual(NAV_ITEMS[role].map((id) => NAV_SCREENS[id].to))
   // Màn chính đứng đầu thanh của vai trò có mục
+  // The first navigation item is the role landing.
   if (items.length > 0) expect(items[0]?.to).toBe(ROLE_HOME[role])
 })
 
@@ -201,8 +202,10 @@ test('the Lumo learning route (review weak answers, approve knowledge) opens for
   expect(ROLES.filter((role) => canOpen(role, '/nen-tang/tro-ly-lumo'))).toStrictEqual(['systemAdmin', 'systemManager'])
 })
 
-test('warehouse vehicles screen has a return link rather than logging out at the back button', async () => {
+test('warehouse vehicles uses the shared warehouse navigation rather than a second back/logout header', async () => {
   openAt('/kho/xe', 'warehouse')
   await screen.findByRole('heading', { name: 'Xe trong kho', level: 1 }, SLOW)
-  expect(screen.getByRole('link', { name: 'Về chuyến cần xếp' })).toHaveAttribute('href', '/kho')
+  expect(screen.getByRole('link', { name: /^Kho$/ })).toHaveAttribute('href', '/kho')
+  expect(screen.queryByRole('link', { name: 'Về chuyến cần xếp' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Đăng xuất' })).not.toBeInTheDocument()
 })

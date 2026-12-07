@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { SKY_FOCUS } from './sky-focus'
 
 type Crumb = { label: string; to?: string; mono?: boolean }
-type BackLink = { to: string; label: string }
+type BackLink = { to: string; label: string; touch?: boolean }
 
 /**
  * Thanh tiêu đề của màn trong khung ứng dụng, nằm trên **dải trời** V2.3 (`ChuyenHang.jpg`, `v3.css` `.page-head`): tiêu đề Archivo
@@ -37,7 +37,7 @@ export function PageHero({
   children,
 }: {
   title: string
-  meta?: string
+  meta?: ReactNode
   description?: ReactNode
   actions?: ReactNode
   back?: BackLink | false
@@ -63,10 +63,10 @@ export function PageHero({
           {target ? (
             <Button
               variant="glass"
-              size="icon"
+              size={target.touch ? 'touch' : 'icon'}
               aria-label={target.label}
               title={target.label}
-              className={cn(SKY_FOCUS, 'col-start-1 self-center pointer-coarse:-my-1.5 pointer-coarse:size-12', rows.title)}
+              className={cn(SKY_FOCUS, 'col-start-1 self-center', target.touch ? 'w-14 px-0' : 'pointer-coarse:-my-1.5 pointer-coarse:size-12', rows.title)}
               asChild
             >
               <Link to={target.to}>

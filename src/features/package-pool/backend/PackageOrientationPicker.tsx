@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import { ORIENTATION_OPTIONS } from './package-form-schema'
@@ -16,6 +16,7 @@ export function PackageOrientationPicker({ values, uprightOnly, error, onToggle,
   onSelect: (values: number[]) => void
 }) {
   const t = useT()
+  const errorId = useId()
   const [open, setOpen] = useState(false)
 
   return (
@@ -28,8 +29,10 @@ export function PackageOrientationPicker({ values, uprightOnly, error, onToggle,
         <Button
           type="button"
           variant="secondary"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           onClick={() => setOpen((current) => !current)}
-          className="w-full justify-between"
+          className={`w-full justify-between ${error ? 'border-danger' : ''}`}
         >
           {values.length > 0 ? values.map((value) => `${value}`).join(', ') : t('sourcing.form.orientationSelect')}
           <ChevronDown aria-hidden className="size-4" strokeWidth={1.5} />
@@ -85,7 +88,7 @@ export function PackageOrientationPicker({ values, uprightOnly, error, onToggle,
       </div>
 
       {error && (
-        <p role="alert" className="text-fine text-danger">
+        <p id={errorId} role="alert" className="text-fine text-danger">
           {error}
         </p>
       )}

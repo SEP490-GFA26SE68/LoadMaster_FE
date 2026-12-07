@@ -73,7 +73,7 @@ test('name and phone are editable, email, role and depot read only; saving updat
 /** Hồ sơ mở từ menu tài khoản: nút quay lại cạnh tiêu đề về màn chính của vai trò, tên nói màn đó. */
 test.each([
   ['dispatcher', 'Quay lại Chuyến hàng', '/chuyen'],
-  ['warehouse', 'Quay lại Kho', '/kho'],
+  ['warehouse', 'Quay lại Tra cứu kiện', '/tra-cuu-kien'],
   ['systemAdmin', 'Quay lại Công ty', '/nen-tang/cong-ty'],
 ] as const)('%s: the back link goes to the home screen of the role', (role, name, href) => {
   renderProfile(role)
