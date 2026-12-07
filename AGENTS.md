@@ -1985,7 +1985,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   nguyên mã. So sánh `?lan-chay=`: mỗi thẻ dòng "Điểm phương án" (J một chữ số lẻ, "theo hồ sơ …") và "Tính thế nào?" mở phân rã (trọng số tạm
   thì thêm một câu); **không** "Tốt nhất" trên J — mỗi phương án chấm theo hồ sơ của chính nó, một câu trên các thẻ nói vậy; thẻ trùng cách xếp
   mang nhãn "Giống hệt phương án …". **Ba thẻ là ba cách xếp khác nhau khi lần chạy có đủ cách xếp** (máy chủ, 04/12/2026): hồ sơ nào có
-  cách xếp tốt nhất đã thuộc phương án đứng trước thì máy chủ lấy cách tốt nhất kế tiếp theo chính hồ sơ đó (không ít kiện hơn) và
+  cách xếp tốt nhất đã thuộc phương án đứng trước thì máy chủ lấy cách tốt nhất kế tiếp theo chính hồ sơ đó (cách đủ kiện trước; không còn
+  cách đủ kiện nào thì cách thiếu tối đa `PLAN_ALTERNATIVE_MAX_FEWER` — 2 — kiện, không bỏ kiện bắt buộc, chủ sản phẩm chốt 07/12/2026;
+  thẻ đó có nhãn hổ phách "Ít hơn phương án A n kiện" — `fewerThanFullest` ở `run-plan-cards.ts`, so với phương án xếp nhiều kiện nhất) và
   `planScore` mang `bestLabel` + `bestJ` — phương án đang giữ cách tốt nhất và điểm của cách đó theo hồ sơ này (`PlanScore.alternativeTo`;
   nhãn lạ, tự trỏ về mình hay thiếu điểm thì bỏ). Thẻ như vậy mang nhãn "Cách xếp kế tiếp" và một câu dưới dòng điểm nói phương án nào hơn
   nó, được bao nhiêu điểm (`serverPlans.score.alternative`); điểm của thẻ vẫn là J của chính nó. Chỉ khi không còn cách xếp nào khác thì thẻ
