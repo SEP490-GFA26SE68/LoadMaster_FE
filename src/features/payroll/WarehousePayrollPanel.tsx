@@ -73,7 +73,6 @@ export function WarehousePayrollPanel() {
     return latest === null || rate.effectiveFrom > latest.effectiveFrom ? rate : latest
   }, null)
   const hasKpi = rateForPeriod?.kpiTargetKg != null || board?.workers.some((worker) => worker.kpiAchieved) === true
-  const kpiBonus = rateForPeriod?.kpiTargetKg != null ? rateForPeriod.kpiBonusVnd : 0
 
   useEffect(() => {
     if (rates.data && !isDirty) rateForm.setValue('effectiveFrom', minMonth)
@@ -162,7 +161,6 @@ export function WarehousePayrollPanel() {
             <WarehousePayrollResults
               period={board}
               hasKpi={hasKpi}
-              kpiBonus={kpiBonus}
               statement={statement.data}
               statementLoading={statement.isPending && selectedWorkerId !== null}
               statementError={statement.error ? dataErrorMessage(statement.error, t) : null}
