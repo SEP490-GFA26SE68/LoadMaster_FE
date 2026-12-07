@@ -13,8 +13,8 @@ vi.mock('@/lib/backend-config', () => ({
 }))
 
 /**
- * Lời gọi của thẻ một việc ở `card-actions-api.ts`. Tối ưu tuyến chờ **60 giây** (máy chủ gọi bản đồ lần lượt nhiều lần; mặc định của client là 15 giây — quá giờ thì thẻ nói "chưa biết" dù việc vẫn chạy),
- * và hai việc duyệt không đọc thân trả về: thân phương án xếp hàng lớn, đọc sai dạng sau khi đã duyệt không được thành "lỗi".
+ * Lời gọi của thẻ một việc ở `card-actions-api.ts`. Tối ưu tuyến POST nhận job rồi poll; POST treo thì hết giờ mặc định 15 giây của client.
+ * Hai việc duyệt không đọc thân trả về: thân phương án xếp hàng lớn, đọc sai dạng sau khi đã duyệt không được thành "lỗi".
  */
 beforeEach(() => {
   connectApiAuth(() => Promise.resolve('token-1'))
@@ -46,44 +46,46 @@ function hangingBackend() {
   return state
 }
 
-test('the route optimization waits 60 seconds, not the 15 of the default client', async () => {
+test('the route optimization POST uses the 15 second client wait, then polls the job', async () => {
   vi.useFakeTimers()
   const backend = hangingBackend()
   const result = optimizeTripRoute('14').then(() => 'ok', (error: unknown) => error)
 
-  await vi.advanceTimersByTimeAsync(15_001)
+  await vi.advanceTimersByTimeAsync(14_000)
   expect(backend.started).toBe(1)
   expect(backend.aborted).toBe(0)
-  await vi.advanceTimersByTimeAsync(44_000)
-  expect(backend.aborted).toBe(0)
-
-  await vi.advanceTimersByTimeAsync(1_000)
+  await vi.advanceTimersByTimeAsync(1_001)
   expect(backend.aborted).toBe(1)
   expect(await result).toMatchObject({ code: 'TIMEOUT' })
-  expect(ROUTE_OPTIMIZE_TIMEOUT_MS).toBe(60_000)
+  expect(ROUTE_OPTIMIZE_TIMEOUT_MS).toBe(15 * 60 * 1000)
   expect(backend.method).toBe('POST')
   expect(backend.path).toBe('/api/trips/14/optimize-route')
   expect(backend.body).toBeUndefined()
 })
 
-test('the OPTIMIZE_ROUTE job of a card uses that long wait too', async () => {
+test('the OPTIMIZE_ROUTE job of a card times out with the client wait too', async () => {
   vi.useFakeTimers()
   const backend = hangingBackend()
   const outcome = CARD_EXECUTORS.OPTIMIZE_ROUTE?.(card({ type: 'OPTIMIZE_ROUTE' })!, { client: new QueryClient() })
 
-  await vi.advanceTimersByTimeAsync(30_000)
+  await vi.advanceTimersByTimeAsync(14_000)
   expect(backend.aborted).toBe(0)
-  await vi.advanceTimersByTimeAsync(30_000)
+  await vi.advanceTimersByTimeAsync(1_001)
   expect(backend.aborted).toBe(1)
   expect(await outcome).toMatchObject({ status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'TIMEOUT' }] })
 })
 
-test('the route optimization does not read the body: a result of any shape is a success', async () => {
-  const { calls } = stubBackend({ 'POST /api/trips/14/optimize-route': { body: envelope({ candidates: 'not what the old type said', legs: 5 }) } })
+test('the route optimization polls until the job completes', async () => {
+  const { calls } = stubBackend({
+    'POST /api/trips/14/optimize-route': { body: envelope({ jobUuid: 'route-job-1', status: 'PENDING' }) },
+    'GET /api/trips/route-optimization-jobs/route-job-1': { body: envelope({ jobUuid: 'route-job-1', status: 'COMPLETED', runId: 'run-1', failureCode: null, nextAttemptAt: null, attemptCount: 0 }) },
+  })
 
   await expect(optimizeTripRoute('14')).resolves.toBeUndefined()
-  await expect(optimizeTripRoute('14')).resolves.toBeUndefined()
-  expect(calls.map((call) => `${call.method} ${call.path}`)).toStrictEqual(['POST /api/trips/14/optimize-route', 'POST /api/trips/14/optimize-route'])
+  expect(calls.map((call) => `${call.method} ${call.path}`)).toStrictEqual([
+    'POST /api/trips/14/optimize-route',
+    'GET /api/trips/route-optimization-jobs/route-job-1',
+  ])
 })
 
 test('the trip id is part of the path as one segment', async () => {
