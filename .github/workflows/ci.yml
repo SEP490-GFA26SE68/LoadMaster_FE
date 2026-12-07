@@ -105,8 +105,10 @@ jobs:
       # Chromium của đúng phiên bản @playwright/test trong lockfile
       - run: pnpm exec playwright install chromium
       # CI=true: server Vite mới cho mỗi lượt, retries 1, forbidOnly (playwright.config.ts)
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/5
-      - if: failure()
+      # Leave time for setup and failure artifacts inside the 30-minute job budget.
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/5 --reporter=line,html
+        timeout-minutes: 24
+      - if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ matrix.shard }}
