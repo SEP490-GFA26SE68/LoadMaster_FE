@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { VehicleConfig } from '@/domain/models'
 import type { LoadPlacement, LoadPlan, PlanScore } from '@/features/optimization/load-plans-backend-api'
 import { axleUsage } from './axle-usage'
-import { placedSummary, runPlanCards } from './run-plan-cards'
+import { fewerThanFullest, placedSummary, runPlanCards } from './run-plan-cards'
 import { scoreBars } from './score-bars'
 import { serverPlanThumbnail } from './server-plan-thumbnail'
 
@@ -95,6 +95,22 @@ describe('runPlanCards', () => {
     expect(placedSummary([plan({ placements: [placement(), placement({ id: '12' })] }), plan({ id: '2', unplaced })]))
       .toStrictEqual({ min: 1, max: 2, total: 2 })
     expect(placedSummary([])).toBeNull()
+  })
+
+  test('phương án xếp ít kiện hơn phương án đầy nhất nói thiếu bao nhiêu kiện so với nhãn nào', () => {
+    const three = [placement(), placement({ id: '12' }), placement({ id: '13' })]
+    const a = plan({ placements: three })
+    const b = plan({ id: '2', label: 'B', placements: three.slice(0, 1) })
+    const c = plan({ id: '3', label: 'C', placements: three })
+    expect(fewerThanFullest(b, [a, b, c])).toStrictEqual({ label: 'A', count: 2 })
+    expect(fewerThanFullest(a, [a, b, c])).toBeNull()
+    expect(fewerThanFullest(c, [a, b, c])).toBeNull()
+  })
+
+  test('phương án đầy nhất không nhãn thì dùng #mã', () => {
+    const full = plan({ id: '9', label: null, placements: [placement(), placement({ id: '12' })] })
+    const short = plan({ id: '2', label: 'B' })
+    expect(fewerThanFullest(short, [full, short])).toStrictEqual({ label: '#9', count: 1 })
   })
 })
 
