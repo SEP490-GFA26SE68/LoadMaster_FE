@@ -139,7 +139,7 @@ test('the form refuses more than 90 days and says why; quick ranges reload with 
 
   const from = screen.getByLabelText('Từ ngày')
   await user.clear(from)
-  await user.type(from, '2026-08-26')
+  await user.type(from, '26/08/2026')
   await user.click(screen.getByRole('button', { name: 'Xem' }))
   expect(await screen.findByText('Máy chủ đếm tối đa 90 ngày một lần — khoảng này dài 91 ngày.')).toBeInTheDocument()
   expect(backend.calls).toHaveLength(1)

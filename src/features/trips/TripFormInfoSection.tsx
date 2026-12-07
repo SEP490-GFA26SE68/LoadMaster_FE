@@ -1,7 +1,8 @@
 import { Lock } from 'lucide-react'
-import { useWatch, type UseFormReturn } from 'react-hook-form'
+import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { Badge, type BadgeDot, type BadgeTone } from '@/components/ui/Badge'
 import { Input } from '@/components/ui/Input'
+import { DateInput, TimeInput } from '@/components/ui/TemporalInput'
 import { SelectField, type SelectOption } from '@/components/ui/SelectField'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -57,24 +58,34 @@ export function TripFormInfoSection({ form, vehicles, drivers, selected, locked,
           />
         </div>
         <div className="md:col-span-3">
-          <Input
-            type="date"
-            label={<>{t('trips.create.scheduledDate')}<FieldMark kind="required" /></>}
-            aria-label={t('trips.create.scheduledDate')}
-            aria-required
-            hint={runDate.hint(scheduledDate)}
-            error={errors.scheduledDate?.message}
-            {...form.register('scheduledDate')}
+          <Controller
+            control={form.control}
+            name="scheduledDate"
+            render={({ field }) => (
+              <DateInput
+                label={<>{t('trips.create.scheduledDate')}<FieldMark kind="required" /></>}
+                aria-label={t('trips.create.scheduledDate')}
+                aria-required
+                hint={runDate.hint(scheduledDate)}
+                error={errors.scheduledDate?.message}
+                {...field}
+              />
+            )}
           />
         </div>
         <div className="md:col-span-3">
-          <Input
-            type="time"
-            label={<>{t('trips.create.departureTime')}<FieldMark kind="required" /></>}
-            aria-label={t('trips.create.departureTime')}
-            aria-required
-            error={errors.departureTime?.message}
-            {...form.register('departureTime')}
+          <Controller
+            control={form.control}
+            name="departureTime"
+            render={({ field }) => (
+              <TimeInput
+                label={<>{t('trips.create.departureTime')}<FieldMark kind="required" /></>}
+                aria-label={t('trips.create.departureTime')}
+                aria-required
+                error={errors.departureTime?.message}
+                {...field}
+              />
+            )}
           />
         </div>
         <fieldset disabled={locked || vehicleLocked} className="m-0 min-w-0 border-0 p-0 md:col-span-8">

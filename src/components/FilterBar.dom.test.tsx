@@ -84,17 +84,21 @@ test('a select reports its option, and its "all" row reports an empty value', as
   expect(onValueChange).toHaveBeenLastCalledWith('xe', '')
 })
 
+const picker = (input: HTMLElement) => input.parentElement?.querySelector('input[type="date"]')
+
 test('a date range is one labelled group whose ends cannot cross', () => {
   const onValueChange = vi.fn()
   render(bar('', { ...EMPTY, tu: '2026-09-10', den: '2026-09-19' }, { onValueChange }))
   expect(screen.getByRole('group', { name: 'Ngày chạy' })).toBeInTheDocument()
   const from = screen.getByLabelText('Từ ngày')
   const to = screen.getByLabelText('Đến ngày')
-  expect(from).toHaveAttribute('max', '2026-09-19')
-  expect(to).toHaveAttribute('min', '2026-09-10')
+  // Hai đầu không vượt nhau: ô của trình duyệt sau nút lịch mang min / max
+  expect(picker(from)).toHaveAttribute('max', '2026-09-19')
+  expect(picker(to)).toHaveAttribute('min', '2026-09-10')
 
   fireEvent.change(to, { target: { value: '2026-09-25' } })
   expect(onValueChange).toHaveBeenLastCalledWith('den', '2026-09-25')
-  expect(to).toHaveValue('2026-09-25')
-  expect(from).toHaveAttribute('max', '2026-09-25')
+  fireEvent.blur(to)
+  expect(to).toHaveValue('25/09/2026')
+  expect(picker(from)).toHaveAttribute('max', '2026-09-25')
 })

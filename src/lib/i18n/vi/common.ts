@@ -79,6 +79,14 @@ export const common = {
     toggle: 'Tính thế nào?',
     toggleFor: 'Tính thế nào? — {subject}',
   },
+  /** Ô ngày, giờ, tháng của app (`components/ui/TemporalInput`): luôn ngày / tháng / năm và giờ 24 giờ, không theo ngôn ngữ của máy. */
+  temporalInput: {
+    datePlaceholder: 'dd/mm/yyyy',
+    timePlaceholder: 'hh:mm',
+    monthPlaceholder: 'mm/yyyy',
+    openCalendar: 'Mở lịch chọn ngày',
+    openMonths: 'Mở bảng chọn tháng',
+  },
   /** Ô số điện thoại kèm mã vùng (`components/ui/PhoneInput`) của hai form đăng ký công khai. */
   phoneInput: {
     countryCode: 'Mã vùng',
