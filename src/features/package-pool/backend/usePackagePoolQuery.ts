@@ -7,6 +7,7 @@ import {
   createPackage as createCargoPackage,
   createPackages as createCargoPackages,
   updatePackage as updateCargoPackage,
+  updatePackagesBySourceCode,
   deletePackage as deleteCargoPackage,
   clearPackageFlag,
   fetchLabelsPdf,
@@ -275,6 +276,32 @@ export function useUpdateCargoPackageMutation() {
       await client.invalidateQueries({
         queryKey: CARGO_PACKAGES_KEY,
       })
+    },
+  })
+}
+
+/**
+ * Sửa thông số mọi kiện cùng mã kiện gốc lúc tạo; không đổi mã từng kiện.
+ */
+export function useUpdateCargoPackagesBySourceMutation() {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      sourcePackageCode,
+      input,
+    }: {
+      sourcePackageCode: string
+      input: CargoPackageInput
+    }) => updatePackagesBySourceCode(sourcePackageCode, input),
+
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({
+          queryKey: CARGO_PACKAGES_KEY,
+        }),
+        refreshPool(client),
+      ])
     },
   })
 }

@@ -147,11 +147,11 @@ export const monitoring = {
       list: 'Điểm chưa có toạ độ',
     },
   },
-  /** Hộp "Tìm tuyến khác": gợi ý từ vị trí xe tới điểm chưa giao; chọn xong máy chủ vẽ lại tuyến. */
+  /** Hộp "Tìm tuyến khác": đường Goong từ vị trí xe tới điểm chưa giao; chọn xong máy chủ vẽ lại chặng này và các điểm sau. */
   reroute: {
     title: 'Tìm tuyến khác cho chuyến {id}',
     description: 'Đường khác tới điểm {number} · {name}, tính từ vị trí xe lúc {time}.',
-    note: 'Thứ tự điểm giao không đổi. Các lựa chọn là đường gợi ý từ vị trí xe tới điểm chưa giao; chọn xong máy chủ vẽ lại tuyến trên bản đồ.',
+    note: 'Thứ tự điểm giao không đổi. Các lựa chọn là đường Goong từ vị trí xe tới điểm chưa giao; chọn xong máy chủ vẽ lại chặng này và các điểm sau trên bản đồ Giám sát.',
     loading: 'Đang tìm tuyến…',
     options: 'Tuyến thay thế',
     routes: { BYPASS: 'Đường tránh gần', RING_ROAD: 'Đường vành đai', HIGHWAY: 'Cao tốc' },

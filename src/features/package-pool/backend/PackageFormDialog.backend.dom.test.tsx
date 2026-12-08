@@ -43,11 +43,22 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderEdit(onUpdated = vi.fn(), editPackage: CargoPackage = EDIT_PACKAGE) {
+function renderEdit(
+  onUpdated = vi.fn(),
+  editPackage: CargoPackage = EDIT_PACKAGE,
+  extras: { editBatch?: boolean; onBatchUpdated?: ReturnType<typeof vi.fn> } = {},
+) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
-        <PackageFormDialog editPackage={editPackage} onClose={vi.fn()} onDone={vi.fn()} onUpdated={onUpdated} />
+        <PackageFormDialog
+          editPackage={editPackage}
+          editBatch={extras.editBatch}
+          onClose={vi.fn()}
+          onDone={vi.fn()}
+          onUpdated={onUpdated}
+          onBatchUpdated={extras.onBatchUpdated}
+        />
       </I18nProvider>
     </QueryClientProvider>,
   )
@@ -256,4 +267,41 @@ test.each(['LHW,WLH', '1,2'])('orientation %s displays the same profile checkbox
   await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
   await vi.waitFor(() => expect(done).toHaveBeenCalledOnce())
   expect(backend.calls.find(call => call.method === 'PUT')?.body).toMatchObject({ orientation: null, clearFields: ['orientation'] })
+})
+
+test('sửa đồng loại: PUT source-group theo mã gốc, khóa ô mã kiện, giữ nút sửa từng kiện riêng', async () => {
+  const backend = stubBackend({
+    'GET /api/package-types': { body: NO_TYPES },
+    'PUT /api/packages/source-group': {
+      body: envelope({
+        sourcePackageCode: 'LB',
+        updatedCount: 3,
+        skippedCount: 0,
+        updated: [{ ...PACKAGE_DTO, packageCode: 'LB-001', sourcePackageCode: 'LB', sourceGroupSize: 3 }],
+      }),
+    },
+  })
+  const onBatchUpdated = vi.fn()
+  renderEdit(vi.fn(), { ...EDIT_PACKAGE, packageCode: 'LB-001', sourcePackageCode: 'LB', sourceGroupSize: 3 }, {
+    editBatch: true,
+    onBatchUpdated,
+  })
+  const user = userEvent.setup()
+
+  expect(screen.getByRole('heading', { name: 'Sửa đồng loại' })).toBeInTheDocument()
+  const code = screen.getByRole('textbox', { name: 'Mã kiện của bên gửi' })
+  expect(code).toHaveValue('LB')
+  expect(code).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).not.toBeInTheDocument()
+
+  const save = screen.getByRole('button', { name: 'Lưu đồng loại' })
+  await vi.waitFor(() => expect(save).toBeEnabled())
+  await user.click(save)
+
+  await vi.waitFor(() => expect(onBatchUpdated).toHaveBeenCalledOnce())
+  expect(onBatchUpdated.mock.calls[0]?.[0]).toMatchObject({ sourcePackageCode: 'LB', updatedCount: 3, skippedCount: 0 })
+  const put = backend.calls.find((call) => call.method === 'PUT')
+  expect(put?.path).toBe('/api/packages/source-group')
+  expect(put?.query).toEqual({ sourcePackageCode: 'LB' })
+  expect(put?.body).toMatchObject({ packageName: 'Tủ lạnh', actualWeightKg: 12.5 })
 })

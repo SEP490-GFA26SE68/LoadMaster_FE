@@ -76,6 +76,8 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   CUSTOMER_NOT_FOUND: 'Không tìm thấy khách hàng.',
   ORDER_NOT_FOUND: 'Không tìm thấy đơn hàng.',
   PACKAGE_NOT_FOUND: 'Không tìm thấy kiện hàng.',
+  PACKAGE_SOURCE_GROUP_NOT_FOUND: 'Không tìm thấy nhóm kiện đồng loại theo mã kiện gốc.',
+  PACKAGE_SOURCE_GROUP_NOT_EDITABLE: 'Không còn kiện đồng loại nào sửa được (đã xếp, đã giao, hoàn trả hoặc đã hủy).',
   PACKAGE_TYPE_NOT_FOUND: 'Không tìm thấy loại kiện.',
   TRACKING_BARCODE_ALREADY_EXISTS: 'Mã kiện này đã có trong kho kiện.',
   STACKING_RULE_NOT_FOUND: 'Không tìm thấy luật xếp chồng.',

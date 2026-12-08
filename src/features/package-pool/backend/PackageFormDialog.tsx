@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { PackagePlus } from 'lucide-react'
+import { Layers, PackagePlus } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
@@ -21,11 +21,16 @@ import {
   type PackageFormValues,
   type PackageNumberField,
 } from './package-form-schema'
-import type { CargoPackage } from './packages-api'
+import type { CargoPackage, PackageSourceGroupUpdate } from './packages-api'
 import { packageErrorField, packageErrorMessage } from './package-error-field'
 import { PackageNumberInput, PackageRuleSections } from './PackageRuleSections'
 import { FleetFitWarning } from './FleetFitWarning'
-import { useCreateCargoPackagesMutation, useUpdateCargoPackageMutation, usePackageTypesQuery } from './usePackagePoolQuery'
+import {
+  useCreateCargoPackagesMutation,
+  useUpdateCargoPackageMutation,
+  useUpdateCargoPackagesBySourceMutation,
+  usePackageTypesQuery,
+} from './usePackagePoolQuery'
 
 type PackageFormDialogProps = {
   onClose: () => void
@@ -34,17 +39,29 @@ type PackageFormDialogProps = {
   // Có giá trị khi chỉnh sửa một kiện.
   editPackage?: CargoPackage
   onUpdated?: (updated: CargoPackage) => void
+  /** Sửa thông số mọi kiện cùng mã gốc; giữ nguyên chỉnh sửa từng kiện. */
+  editBatch?: boolean
+  onBatchUpdated?: (result: PackageSourceGroupUpdate) => void
 }
 
-export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: PackageFormDialogProps) {
+export function PackageFormDialog({
+  onClose,
+  onDone,
+  editPackage,
+  onUpdated,
+  editBatch = false,
+  onBatchUpdated,
+}: PackageFormDialogProps) {
   const t = useT()
   const isEditing = editPackage !== undefined
+  const sourceGroupSize = editPackage?.sourceGroupSize ?? 1
   const format = useFormat()
   const schema = useMemo(() => createPackageSchema(t, isEditing, format), [t, isEditing, format])
 
   const typesQuery = usePackageTypesQuery(0, 100)
   const create = useCreateCargoPackagesMutation()
   const update = useUpdateCargoPackageMutation()
+  const updateBatch = useUpdateCargoPackagesBySourceMutation()
 
   const requirementsQuery = useRequirementsQuery({ enabled: !isEditing })
 
@@ -62,9 +79,19 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
       ].join(' · '),
     })),
   ]
-  const isSaving = create.isPending || update.isPending
+  const isSaving = create.isPending || update.isPending || updateBatch.isPending
 
-  const form = useForm<PackageFormValues>({ resolver: zodResolver(schema), defaultValues: packageFormDefaults(editPackage), mode: 'onBlur', reValidateMode: 'onChange', shouldFocusError: false })
+  const form = useForm<PackageFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: packageFormDefaults(
+      editPackage && editBatch
+        ? { ...editPackage, packageCode: editPackage.sourcePackageCode || editPackage.packageCode }
+        : editPackage,
+    ),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+    shouldFocusError: false,
+  })
 
   const { control, register, setValue, handleSubmit, formState: { errors, dirtyFields } } = form
   const formElement = useRef<HTMLFormElement>(null)
@@ -122,6 +149,12 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
     const input = packageInputOf(values, { isEditing, hasPackageType, orderId: editPackage?.orderId, editPackage, dirtyFields })
 
     try {
+      if (editPackage && editBatch) {
+        const sourcePackageCode = editPackage.sourcePackageCode || editPackage.packageCode
+        const result = await updateBatch.mutateAsync({ sourcePackageCode, input })
+        onBatchUpdated?.(result)
+        return
+      }
       if (editPackage) {
         const updated = await update.mutateAsync({ id: editPackage.id, input })
         onUpdated?.(updated)
@@ -148,9 +181,15 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
       <DialogContent className="w-160">
         <form ref={formElement} noValidate onSubmit={handleSubmit(handleValid, focusFirstError)}>
           <DialogHeader
-            icon={PackagePlus}
-            title={isEditing ? t('sourcing.form.editTitle') : t('sourcing.form.title')}
-            description={isEditing ? t('sourcing.form.editDescription') : t('sourcing.form.description')}
+            icon={editBatch ? Layers : PackagePlus}
+            title={editBatch ? t('sourcing.form.editBatchTitle') : isEditing ? t('sourcing.form.editTitle') : t('sourcing.form.title')}
+            description={
+              editBatch
+                ? t('sourcing.form.editBatchDescription', { count: sourceGroupSize })
+                : isEditing
+                  ? t('sourcing.form.editDescription')
+                  : t('sourcing.form.description')
+            }
           />
 
           <div className="flex max-h-[64vh] flex-col gap-5 overflow-y-auto px-7 pt-5 pb-6">
@@ -170,7 +209,17 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
                 </div>
               )}
 
-              <Input label={t('sourcing.form.packageCode')} required className="font-mono" error={errors.packageCode?.message} {...register('packageCode')} />
+              <Input
+                label={t('sourcing.form.packageCode')}
+                required
+                className="font-mono"
+                error={errors.packageCode?.message}
+                {...register('packageCode')}
+                disabled={editBatch}
+              />
+              {editBatch ? (
+                <p className="text-sm text-ink-3">{t('sourcing.form.packageCodeLockedHint', { count: sourceGroupSize })}</p>
+              ) : null}
               <Input label={t('sourcing.form.packageName')} error={errors.packageName?.message} {...register('packageName')} />
               {!isEditing && numeric('quantity', t('sourcing.form.quantity'))}
               <SelectField control={control} name="packageTypeId" label={t('sourcing.form.packageType')} options={typeOptions} />
@@ -209,7 +258,9 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
 
             <PackageRuleSections form={form} />
 
-            {(create.error ?? update.error) && !packageErrorField(create.error ?? update.error) && <Banner tone="danger">{dataErrorMessage(create.error ?? update.error, t)}</Banner>}
+            {(create.error ?? update.error ?? updateBatch.error)
+              && !packageErrorField(create.error ?? update.error ?? updateBatch.error)
+              && <Banner tone="danger">{dataErrorMessage(create.error ?? update.error ?? updateBatch.error, t)}</Banner>}
           </div>
 
           <DialogFooter>
@@ -222,7 +273,7 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
               loading={isSaving}
               disabled={typesQuery.isPending || Boolean(typesQuery.error) || (!isEditing && (requirementsQuery.isPending || Boolean(requirementsQuery.error)))}
             >
-              {isEditing ? t('sourcing.form.saveChanges') : t('sourcing.form.submit')}
+              {editBatch ? t('sourcing.form.saveBatchChanges') : isEditing ? t('sourcing.form.saveChanges') : t('sourcing.form.submit')}
             </Button>
           </DialogFooter>
         </form>

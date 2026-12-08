@@ -69,6 +69,8 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   CUSTOMER_NOT_FOUND: 'The customer was not found.',
   ORDER_NOT_FOUND: 'The order was not found.',
   PACKAGE_NOT_FOUND: 'The package was not found.',
+  PACKAGE_SOURCE_GROUP_NOT_FOUND: 'No matching packages were found for that original sender code.',
+  PACKAGE_SOURCE_GROUP_NOT_EDITABLE: 'None of the matching packages can be edited (loaded, delivered, returned, or cancelled).',
   PACKAGE_TYPE_NOT_FOUND: 'The package type was not found.',
   TRACKING_BARCODE_ALREADY_EXISTS: 'This package code is already in the package pool.',
   STACKING_RULE_NOT_FOUND: 'The stacking rule was not found.',

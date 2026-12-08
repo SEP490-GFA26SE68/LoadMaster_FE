@@ -41,6 +41,10 @@ export const sourcing = {
     editTitle: 'Edit package',
     editDescription: 'Update package information and packing rules.',
     saveChanges: 'Save changes',
+    editBatchTitle: 'Edit matching packages',
+    editBatchDescription: 'Update specs for {count} packages that share the original sender code from create. Each package code, barcode and QR stays the same.',
+    saveBatchChanges: 'Save matching packages',
+    packageCodeLockedHint: 'Original sender code from create. {count} matching packages will get the new specs; individual codes do not change.',
 
     basicInformation: 'Basic information',
     packageName: 'Package name',
@@ -189,7 +193,10 @@ export const sourcing = {
     pinned: 'Pinned position',
     loadingPackageType: 'Loading package type...',
     edit: 'Edit',
+    editBatch: 'Edit matching packages',
     updated: 'Package {code} updated successfully',
+    updatedBatch: 'Updated {updated} matching packages for code {code}.',
+    updatedBatchSkipped: 'Updated {updated} matching packages for code {code}. Skipped {skipped} packages that cannot be edited (loaded, delivered, returned, or cancelled).',
     status: {
       PENDING: 'Pending',
       PLANNED: 'Planned',

@@ -44,6 +44,10 @@ export const sourcing = {
     editTitle: 'Chỉnh sửa kiện hàng',
     editDescription: 'Cập nhật thông tin và quy tắc xếp hàng của kiện.',
     saveChanges: 'Lưu thay đổi',
+    editBatchTitle: 'Sửa đồng loại',
+    editBatchDescription: 'Chỉnh thông số cho {count} kiện cùng mã kiện gốc lúc tạo. Mã từng kiện, barcode và QR giữ nguyên.',
+    saveBatchChanges: 'Lưu đồng loại',
+    packageCodeLockedHint: 'Mã kiện gốc lúc tạo. {count} kiện đồng loại sẽ nhận thông số mới; mã từng kiện không đổi.',
 
     basicInformation: 'Thông tin cơ bản',
     packageName: 'Tên kiện',
@@ -198,7 +202,10 @@ export const sourcing = {
     pinned: 'Cố định vị trí',
     loadingPackageType: 'Đang tải loại kiện...',
     edit: 'Chỉnh sửa',
+    editBatch: 'Sửa đồng loại',
     updated: 'Đã cập nhật kiện {code} thành công',
+    updatedBatch: 'Đã cập nhật {updated} kiện đồng loại của mã {code}.',
+    updatedBatchSkipped: 'Đã cập nhật {updated} kiện đồng loại của mã {code}. Bỏ qua {skipped} kiện không sửa được (đã xếp, đã giao, hoàn trả hoặc đã hủy).',
     status: {
       PENDING: 'Chờ xử lý',
       PLANNED: 'Đã lập kế hoạch',
