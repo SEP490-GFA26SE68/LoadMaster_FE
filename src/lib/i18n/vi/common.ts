@@ -58,6 +58,13 @@ export const common = {
   verifyMethods: { QR: 'Quét QR', CODE: 'Gõ mã', MANUAL: 'Xác nhận tay' },
   verifyContexts: { STAGING: 'Soạn hàng', LOADING: 'Xếp hàng', UNLOADING: 'Dỡ hàng' },
   manualConfirmReasons: { LABEL_DAMAGED: 'Nhãn rách / mất', QR_UNREADABLE: 'QR không đọc được', OTHER: 'Khác' },
+  /** Chia trang danh sách kiện của màn kho và tài xế (`PackageListPager`): 10 kiện một trang. */
+  pager: {
+    label: 'Chuyển trang danh sách kiện',
+    status: 'Trang {page} / {pages} · kiện {from}–{to} / {total}',
+    previous: 'Trang trước',
+    next: 'Trang sau',
+  },
   /** `DataTable` (LM-085): chân bảng phân trang và trạng thái không có kết quả khớp bộ lọc. */
   table: {
     rowsPerPage: 'Số dòng mỗi trang',
