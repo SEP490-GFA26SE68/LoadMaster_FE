@@ -51,7 +51,8 @@ test('opening an approved trip starts it at the Staging step: every package of t
 
   expect(await screen.findByRole('heading', { level: 1, name: 'Kiện chưa soạn (132)' }, LOAD)).toBeInTheDocument()
   expect(screen.getByText(/^Đã soạn/)).toHaveTextContent('Đã soạn 0 / 132')
-  expect(within(screen.getByRole('list', { name: 'Kiện chưa soạn' })).getAllByRole('listitem')).toHaveLength(132)
+  expect(within(screen.getByRole('list', { name: 'Kiện chưa soạn' })).getAllByRole('listitem')).toHaveLength(10)
+  expect(screen.getByRole('toolbar', { name: 'Chuyển trang danh sách kiện' })).toHaveTextContent('Trang 1 / 14 · kiện 1–10 / 132')
   expect(screen.getByText('MOCK RESULT')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Thoát phiên xếp hàng' })).toHaveAttribute('href', '/kho')
   const trip = await getMockDb().getTrip(SEED_TRIP)

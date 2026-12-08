@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { Badge } from '@/components/ui/Badge'
+import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { ServerLoadingRow } from './server-loading'
@@ -57,18 +58,19 @@ const OUTCOME_TONE = { confirmed: 'success', deviation: 'warning', damaged: 'dan
 export function ServerPlacementList({ rows }: { rows: readonly ServerLoadingRow[] }) {
   const t = useT()
   const id = useId()
+  const slice = usePageSlice(rows, { keyOf: (row) => row.placement.id, stateOf: (row) => row.state })
   if (rows.length === 0) return null
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 rounded-lg border border-border bg-bg p-5 shadow-card">
       <h2 id={id} className="m-0 font-display text-h3 font-bold text-ink-strong">{t('serverWarehouse.session.list')}</h2>
       <ol aria-labelledby={id} className="m-0 flex list-none flex-col p-0">
-        {rows.map(({ placement, state, manualPending }, index) => (
+        {slice.items.map(({ placement, state, manualPending }, index) => (
           <li
             key={placement.id}
             aria-current={state === 'current' ? 'step' : undefined}
             className={cn('flex min-h-14 items-center gap-3 border-b border-line-soft py-2 last:border-b-0', state === 'current' && 'font-semibold')}
           >
-            <span className="w-16 flex-none font-mono text-ink-3 tabular-nums">{t('serverWarehouse.session.stepLabel', { step: index + 1 })}</span>
+            <span className="w-16 flex-none font-mono text-ink-3 tabular-nums">{t('serverWarehouse.session.stepLabel', { step: slice.from + index })}</span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="line-clamp-2 text-ink-1">{placement.name}</span>
               {manualPending ? <span className="font-medium text-badge-warning-fg">{t('serverWarehouse.session.manualPending')}</span> : null}
@@ -77,6 +79,7 @@ export function ServerPlacementList({ rows }: { rows: readonly ServerLoadingRow[
           </li>
         ))}
       </ol>
+      <PackageListPager slice={slice} onPage={slice.setPage} />
     </section>
   )
 }

@@ -2,6 +2,7 @@ import { Hourglass, PackageX, ScanLine } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { PackageVerify } from '@/components/PackageVerify'
+import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { Button } from '@/components/ui/Button'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
@@ -31,6 +32,10 @@ export function StagingStepPage({ trip, plan }: { trip: Trip; plan: Revision }) 
   const report = useReportShortageMutation(trip.id)
   const [target, setTarget] = useState<ScenePlacement | null>(null)
   const shortages = progress.shortageIds.size
+  const slice = usePageSlice(progress.pending, {
+    keyOf: (placement) => placement.id,
+    stateOf: (placement) => (progress.shortageIds.has(placement.id) ? 'reported' : 'open'),
+  })
 
   function handleShortage(id: string) {
     report.mutate(id, {
@@ -63,7 +68,7 @@ export function StagingStepPage({ trip, plan }: { trip: Trip; plan: Revision }) 
           <p className="m-0 text-pretty text-ink-2">{t('warehouse.staging.hint')}</p>
         </div>
         <ul aria-label={t('warehouse.staging.listLabel')} className="m-0 flex list-none flex-col rounded-lg border border-border bg-bg p-0 shadow-card">
-          {progress.pending.map((placement) => {
+          {slice.items.map((placement) => {
             const reported = progress.shortageIds.has(placement.id)
             return (
               <li key={placement.id} data-package-id={placement.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-soft py-3 pr-3 pl-4 last:border-b-0">
@@ -87,6 +92,7 @@ export function StagingStepPage({ trip, plan }: { trip: Trip; plan: Revision }) 
             )
           })}
         </ul>
+        <PackageListPager slice={slice} onPage={slice.setPage} />
       </main>
 
       <div className="flex-none border-t border-border bg-app px-3 py-3">

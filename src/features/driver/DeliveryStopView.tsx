@@ -1,6 +1,7 @@
 import { ScanLine, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PackageVerify } from '@/components/PackageVerify'
+import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { Button } from '@/components/ui/Button'
 import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQuery'
 import { adaptResult } from '@/features/viewer3d/scene-input'
@@ -59,6 +60,11 @@ export function DeliveryStopView({ trip, plan }: { trip: Trip; plan: Revision })
     () => new Set([...(delivery?.stops.flatMap((stop) => stop.unloadedIds) ?? []), ...leftOutIds({ loading })]),
     [delivery, loading],
   )
+  const items = view?.items ?? []
+  const slice = usePageSlice(items, {
+    keyOf: (row) => row.item.id,
+    stateOf: (row) => `${row.unloaded}:${row.returned}:${row.issue?.kind ?? ''}:${row.verification ?? ''}`,
+  })
   // Chuyến không có điểm giao nào: vẫn giữ lối về danh sách (mục 10)
   if (!view) return <DriverNotice title={t('driver.noItems')} description="" />
 
@@ -95,18 +101,21 @@ export function DeliveryStopView({ trip, plan }: { trip: Trip; plan: Revision })
         </div>
 
         {view.items.length > 0 ? (
-          <ul aria-label={view.stop.name} className="m-0 flex flex-none list-none flex-col overflow-hidden rounded-lg border border-border bg-bg p-0 shadow-card">
-            {view.items.map(({ item, unloaded, issue, returned, verification }) => (
-              <DeliveryItemRow
-                key={item.id}
-                item={item}
-                done={unloaded}
-                verification={verification}
-                issueLabel={issue ? t(`common.deliveryIssueKinds.${issue.kind}`) : undefined}
-                returned={returned}
-              />
-            ))}
-          </ul>
+          <div className="flex-none">
+            <ul aria-label={view.stop.name} className="m-0 flex list-none flex-col overflow-hidden rounded-lg border border-border bg-bg p-0 shadow-card">
+              {slice.items.map(({ item, unloaded, issue, returned, verification }) => (
+                <DeliveryItemRow
+                  key={item.id}
+                  item={item}
+                  done={unloaded}
+                  verification={verification}
+                  issueLabel={issue ? t(`common.deliveryIssueKinds.${issue.kind}`) : undefined}
+                  returned={returned}
+                />
+              ))}
+            </ul>
+            <PackageListPager slice={slice} onPage={slice.setPage} />
+          </div>
         ) : (
           <p className="m-0 flex-none rounded-lg border border-border bg-bg p-4 text-ink-2 shadow-card">{t('driver.noItems')}</p>
         )}

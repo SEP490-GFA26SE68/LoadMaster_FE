@@ -2,6 +2,7 @@ import { Hourglass, PackageX, ScanLine } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { PackageVerify, type VerifyCode, type VerifyOutcome } from '@/components/PackageVerify'
+import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { StopChip } from '@/components/StopChip'
 import { Button } from '@/components/ui/Button'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
@@ -31,6 +32,7 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
   const [result, setResult] = useState<VerifyOutcome | null>(null)
   const [target, setTarget] = useState<ServerStagingRow | null>(null)
   const pending = stage.isPending || stageManually.isPending
+  const slice = usePageSlice(view.pending, { keyOf: (row) => row.placement.id, stateOf: (row) => `${row.shortage}:${row.manualPending}` })
 
   function handleVerifyOpen(next: boolean) {
     setResult(null)
@@ -112,10 +114,11 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
           <p className="m-0 text-pretty text-ink-2">{t('warehouse.staging.hint')}</p>
         </div>
         <ul aria-label={t('warehouse.staging.listLabel')} className="m-0 flex list-none flex-col rounded-lg border border-border bg-bg p-0 shadow-card">
-          {view.pending.map((row) => (
+          {slice.items.map((row) => (
             <StagingRow key={row.placement.id} row={row} disabled={report.isPending} onReport={() => setTarget(row)} />
           ))}
         </ul>
+        <PackageListPager slice={slice} onPage={slice.setPage} />
       </main>
 
       <div className="flex-none border-t border-border bg-app px-3 py-3">
