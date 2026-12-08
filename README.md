@@ -1,195 +1,221 @@
-<p>
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="design/brand/logo-horizontal-dark.png">
-    <img src="design/brand/logo-horizontal.png" alt="LoadMaster — Plan smarter. Load further." width="360">
+    <img src="design/brand/logo-horizontal.png" alt="LoadMaster" width="380">
   </picture>
 </p>
 
-# LoadMaster — Frontend
+<p align="center"><b>Plan smarter. Load further.</b></p>
 
-Hệ thống lập kế hoạch và **tối ưu chất xếp hàng hoá 3D** cho doanh nghiệp vận tải vừa và nhỏ tại Việt Nam.
-Một codebase responsive phục vụ 8 vai trò của một công ty logistics và của nền tảng, từ màn điều phối nhiều cột trên desktop tới màn tài xế một tay trên điện thoại.
-Giao diện tiếng Việt, chuyển được sang tiếng Anh ngay trong phiên làm việc.
+<p align="center">Ứng dụng web của LoadMaster: một codebase cho 8 vai trò, từ bàn điều phối tới trang giới thiệu cho khách.</p>
+
+<p align="center">
+  <a href="https://github.com/SEP490-GFA26SE68/LoadMaster_FE/actions/workflows/ci.yml"><img src="https://github.com/SEP490-GFA26SE68/LoadMaster_FE/actions/workflows/ci.yml/badge.svg?branch=developer" alt="CI"></a>
+  <img src="https://img.shields.io/badge/React-19-006F81?style=flat-square&logo=react&logoColor=white&labelColor=02222D" alt="React 19">
+  <img src="https://img.shields.io/badge/Vite-8-006F81?style=flat-square&logo=vite&logoColor=white&labelColor=02222D" alt="Vite 8">
+  <img src="https://img.shields.io/badge/TypeScript-6-006F81?style=flat-square&logo=typescript&logoColor=white&labelColor=02222D" alt="TypeScript 6">
+  <img src="https://img.shields.io/badge/Three.js-r186-006F81?style=flat-square&logo=threedotjs&logoColor=white&labelColor=02222D" alt="Three.js r186">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-006F81?style=flat-square&logo=tailwindcss&logoColor=white&labelColor=02222D" alt="Tailwind CSS 4">
+</p>
+
+<p align="center">
+  <a href="https://loadmastervn.online">Bản chạy thật</a> ·
+  <b>Web</b> ·
+  <a href="https://github.com/SEP490-GFA26SE68/LoadMaster_BE">Backend</a> ·
+  <a href="https://github.com/SEP490-GFA26SE68/LoadMaster_Mobile">Mobile</a>
+</p>
+
+<p align="center">
+  <img src=".github/assets/web-planner.jpg" alt="Planner 3D: phương án xếp 132 kiện, bốn vùng điểm giao trên sàn thùng" width="900">
+  <br>
+  <sub>Planner 3D: 132 kiện của bốn điểm giao, mỗi điểm một vùng trên sàn thùng, phát lại theo thứ tự xếp.</sub>
+</p>
+
+## LoadMaster là gì
+
+LoadMaster là hệ thống lập kế hoạch và tối ưu chất xếp hàng hoá 3D cho doanh nghiệp vận tải vừa và nhỏ tại Việt Nam.
+Điều phối viên đưa yêu cầu giao vào chuyến, tối ưu tuyến, chạy tối ưu xếp hàng ra ba phương án và duyệt một phương án.
+Nhân viên kho soạn và xếp từng kiện theo phương án đó. Tài xế dỡ đúng hàng ở từng điểm giao. Quản lý công ty theo dõi số liệu và
+tính lương. Giao diện tiếng Việt, chuyển sang tiếng Anh ngay trong phiên.
+
+## Hệ thống gồm ba repo
+
+| Repo | Dành cho | Công nghệ |
+|---|---|---|
+| **[LoadMaster_FE](https://github.com/SEP490-GFA26SE68/LoadMaster_FE) (repo này)** | **Web cho 8 vai trò, trang công khai** | **React 19 · Vite · Three.js** |
+| [LoadMaster_BE](https://github.com/SEP490-GFA26SE68/LoadMaster_BE) | API nghiệp vụ và bộ tối ưu xếp hàng 3D | Spring Boot 4 · FastAPI |
+| [LoadMaster_Mobile](https://github.com/SEP490-GFA26SE68/LoadMaster_Mobile) | App tài xế, nhân viên kho, điều phối, quản lý | Expo · React Native |
+
+```mermaid
+flowchart LR
+    web["Web<br/>LoadMaster_FE"]
+    mobile["App di động<br/>LoadMaster_Mobile"]
+    lms["LoadMasterService<br/>Spring Boot · Java 21"]
+    opt["OptimizeService<br/>FastAPI · Python 3.12"]
+    kc["Keycloak<br/>realm loadmaster"]
+    pg[("PostgreSQL")]
+    redis[("Redis")]
+    kafka[["Kafka<br/>tối ưu tuyến chạy nền"]]
+    goong["Goong<br/>địa chỉ, chỉ đường"]
+    brevo["Brevo<br/>email"]
+    vnpay["VNPay<br/>thanh toán"]
+    expo["Expo Push<br/>thông báo đẩy"]
+    ai["Mô hình AI<br/>của trợ lý Lumo"]
+
+    web -- "đăng nhập" --> kc
+    mobile -- "đăng nhập" --> kc
+    web -- "REST + token" --> lms
+    mobile -- "REST + token" --> lms
+    lms -- "job tối ưu xếp hàng" --> opt
+    opt -- "trừ, hoàn credit" --> lms
+    lms -. "kiểm token, quản lý tài khoản" .-> kc
+    opt -. "kiểm token" .-> kc
+    lms --> pg
+    opt --> pg
+    lms --> redis
+    lms <--> kafka
+    lms --> goong
+    lms --> brevo
+    lms --> vnpay
+    lms --> expo
+    lms --> ai
+
+    classDef repo fill:#E7FCFD,stroke:#006F81,stroke-width:2px
+    class web repo
+```
 
 ## Làm được gì
 
-| Vai trò | Thiết bị | Luồng chính |
+<table>
+  <tr>
+    <td width="50%"><img src=".github/assets/web-compare.jpg" alt="So sánh ba phương án A, B, C của một lần chạy"></td>
+    <td width="50%"><img src=".github/assets/web-trips.jpg" alt="Danh sách chuyến nhóm theo ngày chạy"></td>
+  </tr>
+  <tr>
+    <td><sub>Một lần chạy ra ba phương án: tối đa thể tích, cân bằng tải trục, ít dỡ-xếp lại.</sub></td>
+    <td><sub>Danh sách chuyến theo ngày chạy, trạng thái và việc cần xử lý.</sub></td>
+  </tr>
+</table>
+
+| Vai trò | Thiết bị | Việc chính |
 |---|---|---|
-| Điều phối | Desktop | Đăng ký kiện và in nhãn QR, đưa yêu cầu giao vào chuyến, tạo chuyến, nhập kiện (tay hoặc CSV/.xlsx), chạy tối ưu, xem phương án 3D, chỉnh tay từng kiện, so sánh và **duyệt** |
-| Kho | Máy tính bảng | Chọn chuyến đã duyệt, xếp từng kiện theo thứ tự, báo kiện thiếu, xem vị trí kiện trong thùng bằng 3D |
-| Tài xế | Điện thoại | Chuyến của tôi, xuất phát, giờ đến dự kiến và hạn giao của từng điểm, danh sách kiện theo điểm giao, báo sự cố, gọi khách, hỏi lại trước khi hoàn tất điểm, chuông báo chuyến mới / xếp xong / tạm dừng / bị huỷ, tổng kết chuyến |
-| Quản lý công ty | Desktop | Lập yêu cầu giao (điểm đến, hạn, ưu tiên, kiện từ kho kiện); bảng điều khiển theo kỳ, 5 chỉ số có nguồn, 3 biểu đồ, xuất báo cáo `.xlsx`; xem chuyến và phương án (chỉ đọc) |
-| Quản trị hệ thống · Quản trị công ty | Desktop | Người dùng, phân quyền theo ma trận, khoá/mở, đặt lại mật khẩu, nhật ký hệ thống; quản trị hệ thống còn quản lý công ty (tạo công ty kèm quản trị công ty đầu tiên với mật khẩu tạm hiện một lần, sửa kho xuất phát); quản trị công ty còn xem gói cước, số dư credit và lịch sử, đăng ký, huỷ gói, nạp credit qua trang thanh toán giả lập |
-| Quản lý nền tảng | Desktop | Danh mục gói cước: thêm, sửa giá và credit, bật/tắt bán, xoá gói không còn công ty dùng |
-| Hỗ trợ khách hàng | Desktop | Mọi yêu cầu hỗ trợ của các công ty: lọc theo công ty, loại, trạng thái; trả lời, đổi trạng thái; xem gói, số dư và giao dịch credit gần nhất của công ty đó. Người dùng công ty gửi và theo dõi yêu cầu của mình ở mục "Yêu cầu hỗ trợ" của menu tài khoản, chuông báo khi có trả lời |
+| Điều phối viên | Máy tính | Lập yêu cầu giao, tạo chuyến, tối ưu tuyến, chạy tối ưu xếp hàng (ba phương án A · B · C), chỉnh tay trong Planner 3D, duyệt; giám sát xe đang chạy, xử lý sự cố, đổi thứ tự điểm; duyệt xác nhận tay của kho và tài xế; in nhãn QR |
+| Nhân viên kho | Máy tính bảng | Quản lý kho kiện (thêm, nhập file `.xlsx`), loại kiện, khách gửi hàng; soạn hàng, xếp từng kiện theo phương án kèm khung 3D vị trí, báo thiếu, báo kiện hỏng; xe đang ở kho |
+| Tài xế | Điện thoại | Chuyến của tôi, xuất phát, đã đến, dỡ bằng quét QR / gõ mã / xác nhận tay, báo sự cố, giờ đến dự kiến so hạn giao (app mobile là bản chính) |
+| Quản lý công ty | Máy tính | Bảng điều khiển theo kỳ, biểu đồ, xuất báo cáo; kho bãi; bảng lương tài xế, điều phối, kho; xem chuyến và phương án chỉ đọc; gia hạn giao khi sự cố được chuyển lên |
+| Quản trị công ty | Máy tính | Người dùng của công ty, nhật ký, gói cước và credit, thanh toán, thông tin công ty |
+| Quản trị hệ thống | Máy tính | Công ty, người dùng mọi công ty, nhật ký, ma trận quyền, liên hệ của khách, đơn dùng thử, số liệu và nội dung học của trợ lý Lumo |
+| Quản lý nền tảng | Máy tính | Danh mục gói cước, lịch sử gói, công ty, đơn dùng thử |
+| Hỗ trợ khách hàng | Máy tính | Yêu cầu hỗ trợ của mọi công ty, liên hệ của khách, duyệt câu trả lời của Lumo |
 
-Phần 3D dựng bằng Three.js: 1.000 kiện vẫn dưới 100 draw call, có chế độ chỉnh tay với kiểm tra ràng buộc
-(chồng lấn, quá tải, chịu tải, hướng đặt, khoảng hở cửa) chạy ngay khi thả kiện.
+Thêm vào đó:
 
-## Chạy thử
+- **Trang công khai** cho khách chưa có tài khoản: giới thiệu (`/gioi-thieu`, khung 3D chuyến mẫu tính ngay trên trình duyệt, "Thử với
+  hàng của bạn"), bảng giá, phương án mẫu 3D, chính sách bảo mật, điều khoản sử dụng, form liên hệ. Đăng ký dùng thử và tự đăng ký trả
+  phí khi nối máy chủ.
+- **Trợ lý AI Lumo** trong ứng dụng và trên trang công khai khi nối máy chủ: trả lời theo màn đang mở, mở màn giúp người dùng, soạn thẻ
+  đề xuất (đưa yêu cầu vào chuyến, tối ưu tuyến, chạy tối ưu, duyệt) mà người dùng bấm xác nhận mới chạy. Ở kho mẫu, Lumo trả lời bằng bộ
+  câu soạn sẵn.
+- **Planner 3D** (Three.js, InstancedMesh): 1.000 kiện dưới 100 draw call, bốn kiểu thân xe tải và bốn dáng van, dải vùng điểm giao, trọng
+  tâm hàng, tải trục trước / sau, chỉnh tay có kiểm ràng buộc ngay khi thả kiện, phát lại theo thời gian thật ước tính.
 
-Yêu cầu Node ≥ 22 và pnpm (khai trong `package.json`).
+<p align="center">
+  <img src=".github/assets/web-landing.jpg" alt="Trang giới thiệu với khung 3D chuyến mẫu" width="900">
+  <br>
+  <sub>Trang giới thiệu: bộ tối ưu mô phỏng xếp chuyến mẫu 366 kiện ngay trên trình duyệt.</sub>
+</p>
+
+## Kiến trúc của repo
+
+```text
+src/domain                 logic nghiệp vụ thuần theo Build Spec: hình học (cm, kg), 6 hướng đặt, ràng buộc trả mã lỗi, tải trục, vùng điểm giao
+src/services/optimization  interface OptimizationService; bộ tối ưu mô phỏng tất định chạy trong Web Worker
+src/lib/mock-db            kho dữ liệu mẫu trong bộ nhớ, cách ly theo công ty như backend, đồng bộ giữa các tab
+src/lib/api-client.ts      nơi duy nhất gọi fetch tới backend: token, phong bì lỗi, ApiError có mã
+src/features/<màn>         <màn>-api.ts (biết nguồn dữ liệu) → hook TanStack Query → component
+src/features/viewer3d      toàn bộ Three.js; một SceneCanvas dùng chung cho Planner, kho, tài xế, trang giới thiệu
+src/lib/i18n               từ điển vi / en tự viết; thiếu key là lỗi TypeScript
+```
+
+Mỗi nhóm chức năng nối backend riêng: `-api.ts` hỏi `usesBackend('<nhóm>')` rồi gọi máy chủ hoặc kho mẫu; hook và component không đổi.
+Nhờ vậy dev, CI và E2E chạy trọn bộ mà không cần backend.
+
+## Chạy trên máy
+
+Cần Node ≥ 22 và pnpm ≥ 11.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm dev
+pnpm dev                 # http://localhost:5173, kho mẫu
 ```
 
-Tài khoản demo — mật khẩu chung `loadmaster`, màn đăng nhập có nút chọn nhanh chia theo nền tảng và từng công ty:
+Ở kho mẫu, màn đăng nhập có danh sách tài khoản dùng thử chia theo nền tảng và từng công ty (mật khẩu chung `loadmaster`):
 
-| Vai trò | Email | Mở ra |
+| Vai trò | Email | Màn chính |
 |---|---|---|
 | Quản trị hệ thống | `quantri@loadmaster.vn` | `/nen-tang/cong-ty` |
 | Quản lý nền tảng | `nentang@loadmaster.vn` | `/nen-tang/goi` |
 | Hỗ trợ khách hàng | `hotro@loadmaster.vn` | `/ho-tro` |
 | Quản trị công ty | `qtcongty@loadmaster.vn` | `/nguoi-dung` |
 | Quản lý công ty | `quanly@loadmaster.vn` | `/tong-quan` |
-| Điều phối | `dieuphoi@loadmaster.vn` | `/chuyen` |
-| Kho | `kho@loadmaster.vn` | `/kho` |
+| Điều phối viên | `dieuphoi@loadmaster.vn` | `/chuyen` |
+| Nhân viên kho | `kho@loadmaster.vn` | `/kho` |
 | Tài xế | `taixe@loadmaster.vn` | `/tai-xe` |
 
-Các tài khoản trên (trừ ba tài khoản nền tảng) thuộc Công ty TNHH Vận tải Long Bình. Công ty thứ hai, Giao nhận Phương Nam, cũng đủ năm
-vai trò công ty: `qtcongty@`, `quanly@`, `dieuphoi@`, `taixe@phuongnam.vn` và nhân viên kho `viet.lam@phuongnam.vn`.
+Các tài khoản công ty ở trên thuộc Công ty TNHH Vận tải Long Bình. Công ty thứ hai, Giao nhận Phương Nam, có đủ năm vai trò công ty với
+đuôi `@phuongnam.vn`. Thêm `?lang=en` để xem bản tiếng Anh, `?toc-do=60` để đồng hồ của kho mẫu chạy nhanh 60 lần khi demo giám sát.
 
-Thêm `?lang=en` vào URL để xem bản tiếng Anh.
+### Chạy với backend
 
-### Chạy với backend thật
+1. Chạy backend theo hướng dẫn của [LoadMaster_BE](https://github.com/SEP490-GFA26SE68/LoadMaster_BE) (API `http://localhost:8080`,
+   Keycloak `http://localhost:8180`).
+2. Ở Keycloak, client `loadmaster-web` của realm `loadmaster` bật **Direct Access Grants** để form đăng nhập của app lấy token ngay. Chưa
+   bật thì app tự chuyển sang trang đăng nhập của Keycloak (PKCE) rồi quay về.
+3. Chép `.env.example` thành `.env.local`, đặt `VITE_AUTH_SOURCE=keycloak`.
+4. `pnpm dev` rồi mở đúng `http://localhost:5173` (origin backend cho phép).
 
-1. Chạy backend (repo `LoadMaster_BE`, nhánh `develop`) theo hướng dẫn của repo đó: API ở `http://localhost:8080`, Keycloak ở
-   `http://localhost:8180`.
-2. Ở Keycloak, client `loadmaster-web` của realm `loadmaster` nên bật **Direct Access Grants**: form đăng nhập của app đổi email + mật
-   khẩu lấy token ngay. Chưa bật thì app tự chuyển sang trang đăng nhập của Keycloak (PKCE) rồi quay về `/dang-nhap`.
-3. Chép `.env.example` thành `.env.local` và đặt `VITE_AUTH_SOURCE=keycloak`; các giá trị khác giữ mặc định khi backend chạy ở cùng máy.
-4. `pnpm dev` rồi mở đúng `http://localhost:5173` (backend chỉ cho phép địa chỉ này).
-5. Đăng nhập bằng tài khoản do backend tạo. Tài khoản demo ở bảng trên chỉ dùng ở chế độ kho mẫu.
+## Cấu hình
 
-Phần backend chưa có vẫn chạy kho mẫu (xem "Trạng thái"); `VITE_API_FEATURES` tắt riêng một nhóm khi backend của nhóm đó lỗi.
+| Biến | Nghĩa | Mặc định |
+|---|---|---|
+| `VITE_AUTH_SOURCE` | `mock` (kho mẫu) hoặc `keycloak` (đăng nhập bằng máy chủ) | `mock` |
+| `VITE_API_URL` | Địa chỉ LoadMasterService | `http://localhost:8080` |
+| `VITE_API_FEATURES` | Nhóm nối máy chủ khi đăng nhập Keycloak: `all`, `none` hoặc danh sách (`trips`, `packages`, `warehouse`, `driver`, `monitoring`, `billing`, `assistant`, `payroll`…) | `all` |
+| `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM`, `VITE_KEYCLOAK_CLIENT_ID` | Keycloak của backend | `localhost:8180` · `loadmaster` · `loadmaster-web` |
+| `VITE_GOONG_MAPTILES_KEY` | Khoá map tiles Goong cho bản đồ. Trống: bản đồ vẽ sơ đồ tuyến, không nền | trống |
+| `VITE_SITE_URL` | Tên miền công khai, bật `canonical`, ảnh chia sẻ tuyệt đối và `sitemap.xml` | trống |
 
-## Trạng thái
-
-- Các vai trò nối thành một vòng khép kín trên cùng một kho dữ liệu: điều phối thêm kiện hoặc nhập file vào kho kiện, in nhãn QR, tạo đơn từ kiện của kho kiện, lập
-  chuyến, gán đơn, chạy tối ưu, chỉnh tay và duyệt → kho quét QR xếp, tài xế quét QR dỡ → báo cáo chuyến. Quản trị hệ thống và quản trị
-  công ty quản lý tài khoản và đọc nhật ký. Giao diện theo bản thiết kế V2.3 "Cyan kính".
-- Đang chuyển sang 8 vai trò của backend v2: ma trận quyền và tài khoản mẫu đã có đúng tám vai trò và hai công ty logistics; quản trị hệ thống
-  không còn quyền vận hành; điều phối viên là người duyệt phương án, quản lý công ty chỉ xem (không còn hàng đợi duyệt). Khách hàng của app là
-  công ty logistics: hai vai trò Nhà sản xuất, Logistics của Review 1 cùng lô hàng và luồng quét nhận hàng giữa hai bên đã bỏ; kiện
-  thuộc công ty của người tạo. Dữ liệu cách ly theo công ty ngay ở kho: người của Long Bình và Phương Nam không thấy chuyến, xe, kiện,
-  yêu cầu giao, người dùng hay nhật ký của nhau, và tài khoản nền tảng không đọc được dữ liệu vận hành. Người dùng và nhật ký chia hai phạm vi: quản
-  trị hệ thống thấy mọi công ty, tạo tài khoản nền tảng, khoá / mở khoá / đặt lại mật khẩu mọi người; quản trị công ty tạo, sửa, khoá người
-  của công ty mình và đọc nhật ký của công ty mình. Kho mock đã giữ kiện theo mô hình kho kiện của backend (kích thước, loại hàng, điểm đến
-  riêng từng kiện; trạng thái ghi theo mốc của chuyến; cờ "Không tìm thấy" / "Hư hỏng"). Màn Kho kiện: điều phối viên thêm kiện, nhập file
-  `.csv` / `.xlsx` theo cột của backend (xem trước, có dòng lỗi thì không lưu dòng nào), xem chi tiết kiện kèm mã QR và lịch sử, gỡ cờ; quản lý
-  công ty chỉ xem. Nhãn QR in bằng trình duyệt, bốn nhãn mỗi trang A4 (mã QR, mã của bên gửi, loại hàng, số đo, điểm đến, dòng "Hàng dễ
-  vỡ"). Màn Tra cứu kiện cho điều phối viên và nhân viên kho: quét hoặc gõ mã để xem kiện, in lại nhãn; kho quét thấy kiện mang cờ "Không
-  tìm thấy" thì cờ được gỡ và điều phối viên được báo. Kiện thêm ngay trong chuyến tự thành kiện của kho kiện có mã QR. Yêu cầu giao thay
-  đơn hàng của Review 1: quản lý công ty lập yêu cầu (điểm đến, hạn, ưu tiên, kiện chọn từ kho kiện), điều phối viên xem và đưa yêu cầu
-  vào điểm giao của chuyến; "Đã giao" và "Giao thiếu" lấy từ trạng thái và cờ của kiện. Một chuyến chở một loại hàng: kiện khác loại
-  chỉ vào chuyến khi điều phối viên ghi lý do, thẻ "Phân nhóm hàng" ở chi tiết chuyến nói loại đang khoá, kiện khác loại và cảnh báo xe.
-  Điều phối viên tối ưu tuyến ở chi tiết chuyến (mock, MOCK RESULT): thứ tự điểm, giờ đến dự kiến, mức hạn và bản đồ tuyến; chuyến thành
-  "Đã lập kế hoạch" khi đã tối ưu tuyến và về "Nháp" khi thêm, bớt điểm giao. Loại xe khai giới hạn tải trục trước / sau và độ lệch
-  trọng tâm tối đa (mặc định 15 %), xe lấy giới hạn của loại đang gắn; Planner ước lượng tải trục trước / sau bằng mô hình đòn bẩy
-  (MOCK RESULT) cho xe đã khai trục, vượt giới hạn thì không duyệt được, và cảnh báo khi trọng tâm hàng lệch ngang hoặc lệch dọc quá
-  ngưỡng của loại xe. Mock xếp hàng theo vùng điểm giao: thùng chia theo tỷ lệ thể tích hàng của từng điểm, điểm giao cuối nằm sâu
-  nhất; Planner vẽ dải vùng trên sàn thùng kèm tên điểm và tỷ lệ, đánh dấu kiện nằm ngoài vùng của điểm mình, đếm số lần dỡ-xếp lại
-  và hiện mức hạn của từng điểm giao trong hộp Chi tiết. Duyệt bị chặn khi phương án lỗi thời, còn kiện bắt buộc chưa xếp, lỗi ràng
-  buộc hoặc vượt tải trục — nút Duyệt nói đúng loại lý do và kho tự từ chối; tuyến có điểm trễ hạn dự kiến thì phải xác nhận rồi mới
-  duyệt, điểm sát hạn chỉ hiện trong hộp duyệt. Chuyến Đã lập kế hoạch đổi xe bằng hộp thoại "Đổi xe" (chi tiết chuyến và Planner):
-  chỉ chọn được xe sẵn sàng và chở được hàng (kích thước, thể tích, tải trọng, trục), xe khác bị khoá kèm lý do; đổi xe làm phương án
-  hiện tại lỗi thời. Mỗi lần chạy tối ưu ra ba phương án A · B · C theo ba mục tiêu — tối đa thể tích, cân bằng tải trục, ít dỡ-xếp
-  lại — trong một job; không còn ô chọn mục tiêu hay thuật toán, và chỉ chạy khi chuyến Đã lập kế hoạch. Chạy xong mở màn so sánh của
-  lần chạy: mức hạn các điểm giao một lần phía trên, ba thẻ cạnh nhau (thể tích, tải trọng, tải trục so giới hạn, trọng tâm, dỡ-xếp
-  lại, kiện chưa xếp, thời gian chạy, ảnh thu nhỏ), giá trị tốt nhất đánh dấu trung tính, mỗi thẻ mở phương án trong Planner để duyệt.
-  Xe mẫu khai hai trục với số ước lượng theo cỡ xe (chưa đối chiếu thông số nhà sản xuất) để bản demo có tải trục. Kho và tài xế đối
-  chiếu kiện theo ba mức trong một hộp dùng chung: quét QR, gõ mã (mã QR hoặc mã của bên gửi khi nó duy nhất trong chuyến), hoặc xác
-  nhận tay kèm lý do khi nhãn không đọc được — mỗi lần đối chiếu ghi cách, người, thời điểm. Xác nhận tay chờ điều phối viên duyệt ở Chi
-  tiết chuyến (có chuông); còn chờ thì kho chưa xong xếp, tài xế chưa hoàn tất điểm giao được; bị từ chối thì người gửi được báo và
-  phải kiểm lại kiện. Khi nối máy chủ, Chi tiết chuyến hiện thêm ảnh và chữ ký người nhận mà tài xế ghi bằng ứng dụng điện thoại. Màn chính của kho và tài xế chia chuyến theo trạng thái (kho: đang xếp, chờ soạn, xếp xong, chờ tối ưu lại; tài
-  xế: đang vận chuyển, xếp xong, kho đang xếp — chỉ xem, đã giao gần đây). Màn của quản lý nền tảng và hỗ trợ khách hàng làm ở các
-  bước sau.
-  Xe mẫu khai hai trục với số ước lượng theo cỡ xe (chưa đối chiếu thông số nhà sản xuất) để bản demo có tải trục. Chuyến Đang vận
-  chuyển có vị trí xe **mô phỏng** trên bản đồ tuyến ở chi tiết chuyến và giờ đến các điểm chưa giao tính lại từ vị trí (MOCK RESULT);
-  điểm giao chuyển sang sát hạn hoặc trễ hạn dự kiến thì điều phối viên nhận thông báo ở chuông và toast. Mở trang kèm `?toc-do=<n>`
-  để đồng hồ của kho chạy nhanh n lần khi demo. Màn Giám sát (`/giam-sat`) cho điều phối viên và quản lý công ty: bản đồ các xe đang
-  chạy, danh sách chuyến kèm điểm tiếp, giờ đến dự kiến, mức hạn và sự cố, chi tiết từng chuyến (giờ đến từng điểm so hạn, lịch sử vị
-  trí, xác nhận tay chờ duyệt). Tài xế và điều phối viên báo sự cố trên đường kèm số phút dự kiến chậm — xe mô phỏng đứng thêm đúng số
-  phút đó; điều phối viên tìm tuyến khác (mock, MOCK RESULT; chỉ đổi đường, không đổi thứ tự điểm), đánh dấu đã xử lý hoặc chuyển quản
-  lý, và sự cố quá 30 phút chưa xử lý tự chuyển lên. Quản lý công ty ghi đã liên hệ khách và nhập hạn mới ở tab "Sự cố cần xử lý";
-  mức hạn tính lại ngay và điều phối viên được báo. Nhận hàng dọc đường (D-88): điều phối viên hoặc tài xế gửi yêu cầu nhận thêm hàng khi
-  chuyến đang vận chuyển (điểm nhận, điểm giao, hạn, nhiều dòng kiện); kho kiểm mười luật Đạt / Không đạt ngay khi lưu (luật 4–7 và 10 là
-  ước lượng, có nhãn). Điều phối viên duyệt — còn luật không đạt thì phải ghi lý do vượt luật — hoặc từ chối kèm lý do: duyệt xong kiện vào kho
-  kiện có mã QR, điểm nhận và điểm giao chèn vào tuyến đang chạy (các điểm cũ giữ thứ tự, phương án đã xếp không lỗi thời) và có nút in
-  nhãn gửi bên gửi dán sẵn. Tài xế thấy điểm nhận trong danh sách điểm với biểu tượng và chữ riêng, đối chiếu từng kiện lên xe bằng ba
-  mức, rồi dỡ chúng ở điểm giao như kiện thường; kiện nhận chưa có vị trí 3D nên nằm ở danh sách riêng. Màn của quản lý nền tảng và hỗ
-  trợ khách hàng làm ở các bước sau.
-- Trang công khai cho khách chưa có tài khoản (khách mở `/` khi chưa đăng nhập sẽ tới trang giới thiệu):
-  - Giới thiệu `/gioi-thieu`: khung 3D chuyến mẫu (bộ tối ưu mô phỏng chạy ngay trên trình duyệt), "Một chuyến hàng trên LoadMaster"
-    (năm chặng từ lập chuyến tới giao xong), "Thử với hàng của bạn" (khách nhập lòng thùng, tải trọng và tới bốn loại kiện, nhận ba
-    phương án tính trên trình duyệt), gói cước kèm thanh kéo tư vấn gói theo số lần chạy mỗi tháng, Hỏi đáp, và form liên hệ.
-  - Trợ lý "Hỏi Lumo" ở góc hai trang công khai: trả lời từ bộ câu soạn sẵn trong app, không phải AI và không gửi câu hỏi đi đâu.
-  - Bảng giá `/bang-gia` (các gói đang bán; gói chưa chốt giá ghi "Giá trị tạm — chờ chốt").
-  - Chính sách bảo mật `/chinh-sach-bao-mat` và Điều khoản sử dụng `/dieu-khoan-su-dung`: mỗi câu nói đúng điều ứng dụng đang làm theo
-    nguồn đang chạy (máy chủ hay bản demo); mục lục dính, in được.
-  - Đăng ký công khai (`/dang-ky-trai-nghiem`, `/dang-ky`) **chỉ có khi nối backend**; bản demo không có lối tự đăng ký, tài khoản công
-    ty do đội LoadMaster tạo sau yêu cầu liên hệ.
-
-  Hỗ trợ khách hàng và quản trị hệ thống xử lý yêu cầu liên hệ ở màn Liên hệ của khách `/lien-he-khach`: nhận việc, đổi trạng thái, ghi
-  chú nội bộ. Trang công khai mang thẻ mô tả và ảnh chia sẻ; đặt `VITE_SITE_URL` (mẫu ở `.env.example`) thì có thêm địa chỉ chuẩn và
-  `sitemap.xml`.
-- **Nối backend từng phần.** Mặc định dữ liệu nằm trong kho in-memory (`src/lib/mock-db`), các tab cùng trình duyệt dùng chung nó
-  (`BroadcastChannel`), và mất khi tải lại mọi tab. Đặt `VITE_AUTH_SOURCE=keycloak` (mẫu ở `.env.example`) thì form đăng nhập của app dùng Keycloak của
-  backend, và người dùng, công ty, gói cước và credit (thanh toán giả lập của backend), liên hệ của khách, yêu cầu hỗ trợ, kho kiện, màn
-  điểm giao của tài xế, màn Giám sát đọc ghi backend thật; danh sách và Chi tiết chuyến, đội xe và loại xe chỉ đọc; `VITE_API_FEATURES` chọn
-  nhóm. Từ 05/11/2026 `developer` gộp cả nhánh `feat/auth-keycloak` của nhóm: chuyến (tạo, sửa, tối ưu tuyến), yêu cầu giao, kho kiện, loại
-  kiện, loại xe, kho của công ty, yêu cầu dùng thử, lịch sử gói có bản đọc ghi máy chủ ở `features/<tên>/backend/`, route chọn theo
-  `VITE_API_FEATURES`. Planner, kho xếp hàng, bảng điều khiển vẫn là kho mẫu. Mọi kết quả tối ưu
-  mang nhãn **MOCK RESULT**.
-- Đơn vị toàn hệ thống là cm/kg theo Build Spec; không có chuỗi tiếng Việt cứng ngoài từ điển (có test chặn).
-
-## Kiến trúc
-
-```text
-src/domain                 logic thuần theo Spec: hình học cm, 6 hướng đặt, ràng buộc (trả mã lỗi), chỉ số
-src/services/optimization  interface OptimizationService; bản mock tất định chạy trong Web Worker
-src/lib/mock-db            kho in-memory thay backend: xe, chuyến, kiện, phương án, người dùng, nhật ký
-src/features/<màn>         <màn>-api.ts (nơi duy nhất biết nguồn dữ liệu) → hook TanStack Query → component
-src/features/viewer3d      toàn bộ Three.js; một SceneCanvas dùng chung cho Planner, kho và tài xế
-```
-
-Nối backend: thân hàm trong `features/*/*-api.ts` gọi `api()` (`src/lib/api-client.ts`) khi nhóm của nó bật, không thì gọi kho mẫu; hook và
-component giữ nguyên. Nhóm còn lại nối theo cùng lối, cộng `createOptimizationService` cho tối ưu.
+Mẫu đầy đủ ở [`.env.example`](.env.example). Khoá chỉ đặt trong `.env.local` (đã nằm trong `.gitignore`).
 
 ## Kiểm thử
 
 ```bash
 pnpm lint          # oxlint
 pnpm build         # tsc -b + vite build
-pnpm test          # Vitest: 2.677 test unit + DOM
-pnpm test:e2e      # Playwright: 143 test trên desktop / tablet / phone (CI chia bốn phần chạy song song)
+pnpm test          # Vitest: unit (node) + DOM (jsdom)
+pnpm test:e2e      # Playwright trên desktop / tablet / phone
 pnpm test:bench    # cổng ngân sách hiệu năng của bộ kiểm ràng buộc
 ```
 
-Lần chạy gần nhất ở máy (05/11/2026, nhánh `feat/gop-nhanh-nhom` sau khi gộp `feat/auth-keycloak`): lint, kiểm kiểu, build, 2.677/2.677
-unit + DOM xanh; E2E chạy các spec bị đụng tới, bộ đủ chạy ở CI. CI gần nhất (09/10/2026, nhánh `developer`): 2.243/2.243
-unit và bộ E2E 138 test xanh (`.github/workflows/ci.yml`).
+CI gần nhất trên `developer` (08/12/2026, commit `340865f`): lint, kiểm kiểu, build xanh; Vitest **5.800 test** trong 653 file;
+Playwright **225 test** chia 8 máy chạy song song.
+
+## Triển khai
+
+- Đẩy lên `main` thì workflow [CD](.github/workflows/cd.yml) vào máy chủ production qua SSH, kéo `main`, build lại container Nginx phục vụ
+  bản build tĩnh và khởi động lại. Bản chạy thật: <https://loadmastervn.online>.
+- `pnpm build:embed` dựng riêng bản nhúng khung 3D cho app mobile (WebView), ra `dist-embed/`.
 
 ## Làm việc trên repo
 
 | Nhánh | Dùng làm gì |
 |---|---|
-| `main` | bản đã nghiệm thu; vào bằng pull request, không push thẳng |
-| `developer` | nhánh phát triển hằng ngày |
-| `feat/**`, `fix/**` | một việc một nhánh, gộp về `developer` |
+| `main` | Bản đã nghiệm thu, tự deploy production; vào bằng pull request |
+| `developer` | Nhánh phát triển hằng ngày |
+| `feat/**`, `fix/**` | Một việc một nhánh, gộp về `developer` |
 
-CI chạy lint, kiểm kiểu, unit và E2E cho cả bốn kiểu nhánh trên.
-Luật viết code, đặt tên, design token, quy ước 3D và quy ước git nằm trong [AGENTS.md](AGENTS.md).
+- CI chạy lint, kiểm kiểu, build, unit và E2E cho cả bốn kiểu nhánh. Commit theo Conventional Commits.
+- Luật của repo (design token, luật thành phần, quy ước 3D, nối backend, cách viết test) nằm ở [AGENTS.md](AGENTS.md). Hai trang tài liệu
+  giao diện chạy trong app: `/kieu-dang` và `/thanh-phan`.
 
-## Tài liệu
-
-| Tài liệu | Nội dung |
-|---|---|
-| [AGENTS.md](AGENTS.md) | Luật của repo: design token, luật thành phần, quy ước 3D, cách viết test |
-
-Tài liệu nội bộ của nhóm — Build Spec, PRD, issue, bàn giao, nghiệm thu, nhật ký tiến độ, ảnh chụp màn — nằm trong thư mục `docs/`
-trên máy của nhóm và **không đưa lên repo** (AGENTS mục 13). Cần bản nào thì hỏi nhóm.
-
-Hai trang tài liệu giao diện chạy được trong app: `/kieu-dang` (style sheet) và `/thanh-phan` (bảng thành phần).
+<p align="center"><sub>LoadMaster · SEP490 · GFA26SE68</sub></p>
