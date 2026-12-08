@@ -29,8 +29,8 @@ export type RuleWarning = 'UPRIGHT_LYING' | 'TOP_LOAD_NOT_STACKABLE' | 'LAYERS_N
 
 export type RuleValues = {
   readonly orientation: string
-  readonly uprightOnly: boolean
-  readonly stackable: boolean
+  readonly uprightOnly: boolean | null
+  readonly stackable: boolean | null
   readonly maxTopLoadKg: number | undefined
   readonly maxLayers: number | undefined
   /** σ (kg/m²); để trống là chưa biết. */
@@ -48,8 +48,8 @@ export function ruleWarnings(values: RuleValues): RuleWarning[] {
   const warnings: RuleWarning[] = []
   if (values.uprightOnly && isValidOrientation(values.orientation) && strip(values.orientation) !== ''
     && tokensOf(values.orientation).some((token) => !UPRIGHT.has(token))) warnings.push('UPRIGHT_LYING')
-  if (!values.stackable && (values.maxTopLoadKg ?? 0) > 0) warnings.push('TOP_LOAD_NOT_STACKABLE')
-  if (!values.stackable && (values.maxLayers ?? 1) > 1) warnings.push('LAYERS_NOT_STACKABLE')
+  if (values.stackable === false && (values.maxTopLoadKg ?? 0) > 0) warnings.push('TOP_LOAD_NOT_STACKABLE')
+  if (values.stackable === false && (values.maxLayers ?? 1) > 1) warnings.push('LAYERS_NOT_STACKABLE')
   if (values.stackable && bearsNoLoad(values.topLoadCapacityKgM2, values.maxTopLoadKg)) warnings.push('ZERO_TOP_LOAD')
   return warnings
 }

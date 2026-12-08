@@ -22,8 +22,9 @@ async function withAssistantOnServer(page: Page) {
 type Box = { name: string; x: number; y: number; width: number; height: number }
 
 /** Mọi điều khiển bấm được của thanh: tên, hộp; cùng bề rộng cuộn của trang và chiều cao thanh. */
-async function measureBar(page: Page) {
-  return page.getByRole('banner').evaluate((bar) => {
+async function measureBar(page: Page, warehouse = false) {
+  const bar = warehouse ? page.locator('[data-warehouse-navigation]') : page.getByRole('banner')
+  return bar.evaluate((bar) => {
     const controls: Box[] = [...bar.querySelectorAll('button, a')].map((element) => {
       const rect = element.getBoundingClientRect()
       return { name: element.getAttribute('aria-label') ?? element.textContent?.trim() ?? '', x: rect.x, y: rect.y, width: rect.width, height: rect.height }
@@ -36,8 +37,8 @@ function overlaps(a: Box, b: Box) {
   return a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5
 }
 
-async function expectTidyBar(page: Page, width: number) {
-  const { controls, barHeight, scrollWidth } = await measureBar(page)
+async function expectTidyBar(page: Page, width: number, warehouse = false) {
+  const { controls, barHeight, scrollWidth } = await measureBar(page, warehouse)
   expect(controls.map((control) => control.name)).toContain('Trợ lý AI')
   for (const control of controls) {
     expect(control.height, control.name).toBeGreaterThanOrEqual(56)
@@ -97,8 +98,10 @@ test('warehouse bar at 1024 px and the chat docked under it', async ({ page, log
   await page.setViewportSize({ width: 1024, height: 768 })
   await withAssistantOnServer(page)
   await login('/kho', 'warehouse')
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Trợ lý AI' })).toBeVisible()
-  await expectTidyBar(page, 1024)
+  const rail = page.locator('[data-warehouse-navigation]')
+  await expect(rail).toHaveCount(1)
+  await expect(rail.getByRole('button', { name: 'Trợ lý AI' })).toBeVisible()
+  await expectTidyBar(page, 1024, true)
   await shoot(page, 'kho-1024', testInfo)
 
   await page.getByRole('button', { name: 'Trợ lý AI' }).click()
@@ -106,7 +109,7 @@ test('warehouse bar at 1024 px and the chat docked under it', async ({ page, log
   await expect(dialog).toBeVisible()
   // Hết chuyển động mở khung rồi mới đo và chụp
   await expect.poll(() => dialog.evaluate((element) => element.getAnimations().length)).toBe(0)
-  const bar = (await page.getByRole('banner').boundingBox())!
+  const bar = (await rail.boundingBox())!
   const box = (await dialog.boundingBox())!
   expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height)
   expect(box.x + box.width).toBeLessThanOrEqual(1024)

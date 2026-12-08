@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { useFormat, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 
 /** Cỡ trang chọn được ở chân bảng (D-52). `useListUrlState` chỉ nhận các cỡ này từ URL. */
 export const PAGE_SIZES = [10, 25, 50, 100] as const
@@ -38,7 +39,9 @@ export function PaginationFooter({
   rowCount,
   onPageChange,
   onPageSizeChange,
-}: DataTablePagination & { rowCount: number }) {
+  pageSizes = PAGE_SIZES,
+  className = '',
+}: DataTablePagination & { rowCount: number; pageSizes?: readonly number[]; className?: string }) {
   const t = useT()
   const format = useFormat()
   const sizeId = useId()
@@ -53,7 +56,7 @@ export function PaginationFooter({
   )
 
   return (
-    <div className="flex h-12 items-center justify-between gap-4 px-3">
+    <div className={cn('flex h-12 items-center justify-between gap-4 px-3', className)}>
       <div className="flex items-center gap-2">
         <label htmlFor={sizeId} className="text-caption text-text-2">{t('common.table.rowsPerPage')}</label>
         <Select value={String(pageSize)} onValueChange={(value) => onPageSizeChange(Number(value))}>
@@ -61,7 +64,7 @@ export function PaginationFooter({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {PAGE_SIZES.map((size) => (
+            {pageSizes.map((size) => (
               <SelectItem key={size} value={String(size)} className="font-mono">{format.integer(size)}</SelectItem>
             ))}
           </SelectContent>

@@ -1,18 +1,15 @@
+import { PageHero } from '@/components/PageHero'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { LumoPose } from '@/components/brand/Lumo'
 import { EmptyState } from '@/components/EmptyState'
 import { TripSubStatusTag } from '@/components/StatusBadge'
-import { TouchTopBar } from '@/components/TouchTopBar'
 import { VehicleName } from '@/components/VehicleName'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { ExitIconButton } from '@/features/auth/ExitControl'
-import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
 import { calendarDate } from '@/lib/calendar-date'
 import { useFormat, useT } from '@/lib/i18n'
 import { useWarehouseTripsQuery } from './useWarehouseQueries'
-import { loadingSessionPath } from './warehouse-trips'
 
 /**
  * Phiên kho không xếp được (LM-060, LM-086): chưa có bản duyệt, bản duyệt lỗi thời chờ duyệt lại, chuyến đã huỷ, hoặc không tải
@@ -34,14 +31,8 @@ export function WarehouseEmpty({ tripId, label, mascot = 'warehouseWaiting', tit
 }) {
   const t = useT()
   return (
-    <div className="flex h-dvh flex-col bg-app text-body-lg">
-      <TouchTopBar
-        leading={<ExitIconButton tone="sky" screenHome={loadingSessionPath(tripId)} contextual={`/chuyen/${tripId}`} label={t('warehouse.header.exit')} iconClassName="size-7" />}
-        assistant={<TouchAssistant />}
-      >
-        <span className="min-w-0 truncate font-mono text-[18px] leading-6 font-semibold text-sky-text">{label ?? tripId}</span>
-        {showTrip ? <TripBarTag tripId={tripId} /> : null}
-      </TouchTopBar>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg">
+      <PageHero title={label ?? t('warehouse.header.trip')} meta={<span className="text-body-lg">{tripId}</span>} badge={showTrip ? <TripBarTag tripId={tripId} /> : undefined} back={{ to: '/kho', label: t('warehouse.header.exit'), touch: true }} />
       <main className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-4 sm:p-6">
         <Card className="w-full max-w-200">
           <EmptyState

@@ -183,7 +183,7 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAuth />,
         children: [
-          // Màn desktop có nav rail.
+          // Khung ứng dụng chung, bao gồm mọi màn nhân viên kho.
           {
             element: (
               <Suspense fallback={<ShellFallback />}>
@@ -264,7 +264,13 @@ export const routes: RouteObject[] = [
                   { path: '/ho-so', element: <ProfilePage />, handle: titled((t) => t('titles.profile')) },
                   // Kho kiện (FE-3b-03): điều phối viên quản lý, quản lý công ty xem (`packages.view`); loại kiện là của điều phối viên
                   guarded('packages.view', [{ path: '/kien-hang', element: <PackagesPage />, handle: titled((t) => t('titles.packages')) }]),
-                  // Khách gửi hàng và Xe trong kho của nhân viên kho: màn trong khung ứng dụng (máy bàn và máy tính bảng ở kho)
+                  // `/kho` là danh sách chuyến cần xếp; `/kho?chuyen=<mã>` là phiên xếp của chuyến đó (LM-086).
+                  guarded('warehouse.operate', [{
+                    path: '/kho',
+                    element: <WarehousePage />,
+                    handle: titled((t, s) => withSearchId(s, 'chuyen', (id) => t('titles.loading', { id }), t('titles.warehouse'))),
+                  }]),
+
                   guarded('warehouse.operate', [
                     {
                       path: '/kho-khach-hang',
@@ -304,12 +310,6 @@ export const routes: RouteObject[] = [
               guarded('plans.view', [
                 { path: '/chuyen/:tripId/phuong-an', element: <StoreTripRoute><ViewerPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.plan', idParam(s, 'tripId'))) },
               ]),
-              // `/kho` là danh sách chuyến cần xếp; `/kho?chuyen=<mã>` là phiên xếp của chuyến đó (LM-086).
-              guarded('warehouse.operate', [{
-                path: '/kho',
-                element: <WarehousePage />,
-                handle: titled((t, s) => withSearchId(s, 'chuyen', (id) => t('titles.loading', { id }), t('titles.warehouse'))),
-              }]),
               // `/tai-xe` là "Chuyến của tôi"; `/tai-xe/diem-giao?chuyen=<mã>` là một chuyến; đường dẫn lạ về danh sách (LM-087).
               guarded('driver.operate', [
                 { path: '/tai-xe', element: <MyTripsPage />, handle: titled((t) => t('titles.driverTrips')) },

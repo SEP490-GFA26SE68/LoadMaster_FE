@@ -13,7 +13,7 @@ export const ROLE_HOME: Readonly<Record<Role, string>> = {
   companyAdmin: '/nguoi-dung',
   companyManager: '/tong-quan',
   dispatcher: '/chuyen',
-  warehouse: '/kho',
+  warehouse: '/tra-cuu-kien',
   driver: '/tai-xe',
 }
 

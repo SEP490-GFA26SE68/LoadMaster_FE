@@ -1,11 +1,11 @@
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { usesBackend } from '@/lib/backend-config'
-import { roundKg } from '@/domain/geometry'
 import type { DeliveryRequirement, PackageType, RequirementStatus, Trip } from '@/lib/mock-db'
 import { fetchAllPages } from '@/lib/api-page'
 import { assignBackendRequirementToTrip, type TripStopApiResponse } from '@/features/trips/trips-backend-api'
 import { tripRowOf, type TripDto } from '@/features/trips/trips-dto'
-import { fetchPackage, type CargoPackage } from '@/features/package-pool/backend/packages-api'
+import { fetchPackages, type CargoPackage } from '@/features/package-pool/backend/packages-api'
+import { decimalOrNull } from '@/features/package-pool/backend/package-types-api'
 import { requirementFromApi, type DeliveryRequirementApi } from './requirement-dto'
 
 /**
@@ -143,17 +143,27 @@ export async function fetchRequirementsPage(input: RequirementListParams, signal
   return { ...response, data: response.data.map(requirementRowFromApi) }
 }
 
-// GET /api/delivery-requirements/{id}
-export async function getDeliveryRequirement(id: string): Promise<RequirementRow> {
+/** Whole-requirement aggregate from the detail API; unknown stays null. Never sum one page. */
+export type RequirementDetailRow = Omit<RequirementRow, 'totalKg'> & { readonly totalKg: number | null }
+
+// GET /api/delivery-requirements/{id}; package pages are an independent query.
+export async function getDeliveryRequirement(id: string): Promise<RequirementDetailRow> {
   const response = await apiFetch<RequirementDetailApi>(`/api/delivery-requirements/${encodeURIComponent(id)}`)
-  const dto = response.data
-  const row = requirementRowFromApi(dto)
-  const members = await Promise.all(dto.packageIds.map((packageId) => fetchPackage(String(packageId))))
-  return {
-    ...row,
-    packages: members.map((pkg) => ({ package: packageViewFromApi(pkg), type: undefined })),
-    totalKg: roundKg(members.reduce((sum, pkg) => sum + pkg.weightKg, 0)),
+  const totalKg = decimalOrNull(response.data.totalWeightKg)
+  return { ...requirementRowFromApi(response.data), totalKg: totalKg !== null && totalKg >= 0 ? totalKg : null }
+}
+
+export async function fetchRequirementPackagesPage(id: string, page: number, size: number) {
+  const result = await fetchPackages(page, size, { deliveryRequirementId: id, sortBy: 'id', sortDir: 'ASC' })
+  // Fail closed if a deployed endpoint ignores pagination or returns an invalid page.
+  if (result.success !== true || result.page !== page || result.size !== size ||
+      !Number.isSafeInteger(result.totalElements) || result.totalElements < 0 ||
+      result.totalPages !== Math.ceil(result.totalElements / size) ||
+      result.last !== (page + 1 >= result.totalPages) || result.data.length > size ||
+      result.data.length !== Math.max(0, Math.min(size, result.totalElements - page * size))) {
+    throw new ApiError('INVALID_PAGE_RESPONSE')
   }
+  return { ...result, data: result.data.map((pkg) => ({ package: packageViewFromApi(pkg), type: undefined })) }
 }
 
 /**

@@ -47,7 +47,7 @@ async function signInAs(email: string) {
 beforeEach(() => sessionStorage.clear())
 
 test.each([
-  ['kho@loadmaster.vn', '/kho'],
+  ['kho@loadmaster.vn', '/tra-cuu-kien'],
   ['taixe@loadmaster.vn', '/tai-xe'],
   ['dieuphoi@loadmaster.vn', '/chuyen'],
   ['quanly@loadmaster.vn', '/tong-quan'],
@@ -58,7 +58,7 @@ test.each([
   ['hotro@loadmaster.vn', '/ho-tro'],
   ['dieuphoi@phuongnam.vn', '/chuyen'],
   // FE-0-06: `viet.lam@` là nhân viên kho của Phương Nam (trước là tài khoản logistics mở `/nhan-hang`)
-  ['viet.lam@phuongnam.vn', '/kho'],
+  ['viet.lam@phuongnam.vn', '/tra-cuu-kien'],
 ])('%s opening the app root lands on %s', async (email, home) => {
   renderLogin('/')
   await signInAs(email)
@@ -129,7 +129,7 @@ test('signing out and in as another role lands on that role screen, not on the p
 
   await screen.findByLabelText('Email', {}, { timeout: 3000 })
   await signInAs('kho@loadmaster.vn')
-  expect(await screen.findByText('Đang ở /kho', {}, { timeout: 3000 })).toBeInTheDocument()
+  expect(await screen.findByText('Đang ở /tra-cuu-kien', {}, { timeout: 3000 })).toBeInTheDocument()
 }, 15_000)
 
 /**

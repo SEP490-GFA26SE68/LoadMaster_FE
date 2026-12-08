@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
+import { openNavItem } from './nav-helpers'
 import { heightOf, MOCK_DB, navigateInApp, switchUser } from './spec-flow-helpers'
 
 /**
@@ -140,7 +141,7 @@ test('the warehouse scans a package flagged "not found": the flag is cleared and
   expect((await storePackage(page, 'PK-0063')).flags).toStrictEqual([])
 
   // Lối về màn kho; rồi điều phối viên thấy việc này ở chuông và mở được kiện ở Kho kiện
-  await page.getByRole('link', { name: 'Về màn kho', exact: true }).click()
+  await openNavItem(page.getByRole('navigation', { name: 'Điều hướng chính' }), page, 'Kho')
   await page.waitForURL((url) => url.pathname === '/kho')
   await switchUser(page, 'dispatcher')
   await page.getByRole('button', { name: /^Thông báo, \d+ chưa đọc$/ }).click()
@@ -179,7 +180,7 @@ test('tablet: the warehouse lookup has 56 px targets and 16 px text, and a packa
 
   for (const control of [
     input, page.getByRole('button', { name: 'Tra cứu', exact: true }), page.getByRole('button', { name: 'Quét mã QR', exact: true }),
-    page.getByRole('link', { name: 'Về màn kho', exact: true }), card.getByRole('link', { name: 'In lại nhãn', exact: true }),
+    page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Kho', exact: true }), card.getByRole('link', { name: 'In lại nhãn', exact: true }),
   ]) expect(await heightOf(control)).toBeGreaterThanOrEqual(56)
   // Mọi chữ của vùng nội dung từ 16 px
   const small = await page.locator('main').evaluate((main) => [...main.querySelectorAll<HTMLElement>('*')]

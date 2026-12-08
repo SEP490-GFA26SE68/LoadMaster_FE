@@ -10,7 +10,7 @@ export const PACKAGE_LIMITS = {
   /** Số nguyên. */
   fragilityLevel: { min: 0, max: 5 },
   /** Số nguyên. */
-  priority: { min: 1, max: 4 },
+  priority: { min: 0, max: 5 },
   /** Số nguyên. */
   maxLayers: { min: 1, max: 20 },
   /** Tải đặt phía trên tối đa (kg). */
@@ -21,5 +21,5 @@ export const PACKAGE_LIMITS = {
   minSupportRatio: { min: 0, max: 1 },
 } as const
 
-/** Mức dễ vỡ từ mức này trở lên là hàng dễ vỡ: bộ tối ưu không xếp hàng đè lên. */
+/** Mức gợi ý cho hàng dễ vỡ; không phải ngưỡng ràng buộc xếp chồng của solver. */
 export const FRAGILE_LEVEL_MIN = 3

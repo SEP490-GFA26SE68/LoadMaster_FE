@@ -1,4 +1,4 @@
-import { Banknote, Bot, Box, Building2, ClipboardCheck, ClipboardList, CreditCard, GraduationCap, Inbox, LayoutDashboard, Layers, LifeBuoy, MapPinned, Package, ScrollText, Tablet, Truck, Users, Warehouse } from 'lucide-react'
+import { Banknote, Bot, Box, Building2, ClipboardCheck, ClipboardList, CreditCard, GraduationCap, Inbox, LayoutDashboard, Layers, LifeBuoy, MapPinned, Package, ScrollText, ScanLine, Tablet, Truck, Users, Warehouse } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ROLE_HOME } from '@/features/auth/landing'
 import { can, type Permission } from '@/features/auth/permissions'
@@ -67,6 +67,7 @@ export const NAV_SCREENS = {
   payroll: { to: '/bang-luong', labelKey: 'nav.payroll', icon: Banknote, permission: 'payroll.manage' },
   payrollOwn: { to: '/phieu-luong', labelKey: 'nav.payrollOwn', icon: Banknote, permission: 'payroll.viewOwn' },
   audit: { to: '/nhat-ky', labelKey: 'nav.audit', icon: ScrollText, permission: 'audit.view' },
+  packageLookup: { to: '/tra-cuu-kien', labelKey: 'titles.lookup', icon: ScanLine, permission: 'packages.lookup' },
   warehouseVehicles: { to: '/kho/xe', labelKey: 'nav.warehouseVehicles', icon: Truck, permission: 'warehouse.operate' },
   warehouse: { to: '/kho', labelKey: 'nav.warehouse', icon: Tablet, permission: 'warehouse.operate' },
   driver: { to: '/tai-xe', labelKey: 'nav.driver', icon: Box, permission: 'driver.operate' },
@@ -89,7 +90,7 @@ export const NAV_ITEMS: Readonly<Record<Role, readonly NavScreenId[]>> = {
   companyAdmin: ['users', 'audit', 'billing', 'companyProfile'],
   companyManager: ['dashboard', 'requirements', 'packages', 'trips', 'tripClaims', 'monitoring', 'fleet', 'companyWarehouses', 'payroll'],
   dispatcher: ['trips', 'tripClaims', 'monitoring', 'packages', 'requirements', 'fleet', 'dashboard', 'payrollOwn'],
-  warehouse: ['warehouse', 'warehouseVehicles', 'packages', 'warehouseCustomers', 'payrollOwn'],
+  warehouse: ['packageLookup', 'warehouse', 'warehouseVehicles', 'packages', 'warehouseCustomers', 'payrollOwn'],
   driver: ['driver'],
 }
 

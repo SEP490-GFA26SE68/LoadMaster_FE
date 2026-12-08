@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { PackagePlus } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
 import { useRequirementsQuery } from '@/features/requirements/backend/useRequirementsQuery'
@@ -21,8 +21,8 @@ import {
   type PackageFormValues,
   type PackageNumberField,
 } from './package-form-schema'
-import { CANNOT_CLEAR, clearsSavedValue } from './package-type-form'
 import type { CargoPackage } from './packages-api'
+import { packageErrorField, packageErrorMessage } from './package-error-field'
 import { PackageNumberInput, PackageRuleSections } from './PackageRuleSections'
 import { FleetFitWarning } from './FleetFitWarning'
 import { useCreateCargoPackagesMutation, useUpdateCargoPackageMutation, usePackageTypesQuery } from './usePackagePoolQuery'
@@ -38,14 +38,14 @@ type PackageFormDialogProps = {
 
 export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: PackageFormDialogProps) {
   const t = useT()
+  const isEditing = editPackage !== undefined
   const format = useFormat()
-  const schema = useMemo(() => createPackageSchema(t, format), [t, format])
+  const schema = useMemo(() => createPackageSchema(t, isEditing, format), [t, isEditing, format])
 
   const typesQuery = usePackageTypesQuery(0, 100)
   const create = useCreateCargoPackagesMutation()
   const update = useUpdateCargoPackageMutation()
 
-  const isEditing = editPackage !== undefined
   const requirementsQuery = useRequirementsQuery({ enabled: !isEditing })
 
   const availableRequirements = (requirementsQuery.data ?? []).filter((row) => row.requirement.status === 'PENDING' && !row.requirement.tripId)
@@ -64,9 +64,18 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
   ]
   const isSaving = create.isPending || update.isPending
 
-  const form = useForm<PackageFormValues>({ resolver: zodResolver(schema), defaultValues: packageFormDefaults(editPackage) })
+  const form = useForm<PackageFormValues>({ resolver: zodResolver(schema), defaultValues: packageFormDefaults(editPackage), mode: 'onBlur', reValidateMode: 'onChange', shouldFocusError: false })
 
-  const { control, register, setValue, handleSubmit, formState: { errors } } = form
+  const { control, register, setValue, handleSubmit, formState: { errors, dirtyFields } } = form
+  const formElement = useRef<HTMLFormElement>(null)
+  function focusFirstError() {
+    requestAnimationFrame(() => {
+      const input = formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      input?.focus()
+      input?.scrollIntoView?.({ block: 'nearest' })
+    })
+  }
+
 
   const selectedTypeId = useWatch({ control, name: 'packageTypeId' })
   const selectedRequirementId = useWatch({ control, name: 'deliveryRequirementId' })
@@ -101,19 +110,16 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
   async function handleValid(values: PackageFormValues) {
     if (!isEditing && !values.deliveryRequirementId) {
       form.setError('deliveryRequirementId', { type: 'manual', message: t('sourcing.server.form.requirementRequired') })
+      focusFirstError()
       return
     }
     if (hasPackageType && !selectedType) {
       form.setError('packageTypeId', { type: 'manual', message: t('sourcing.server.form.packageTypeMissing') })
+      focusFirstError()
       return
     }
 
-    if (clearsSavedValue(editPackage?.topLoadCapacityKgM2, values.topLoadCapacityKgM2)) {
-      form.setError('topLoadCapacityKgM2', { type: 'manual', message: t(CANNOT_CLEAR) }, { shouldFocus: true })
-      return
-    }
-
-    const input = packageInputOf(values, { isEditing, hasPackageType, orderId: editPackage?.orderId })
+    const input = packageInputOf(values, { isEditing, hasPackageType, orderId: editPackage?.orderId, editPackage, dirtyFields })
 
     try {
       if (editPackage) {
@@ -123,8 +129,12 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
       }
       const created = await create.mutateAsync(input)
       onDone(created)
-    } catch {
-      // Lỗi create/update được hiển thị trong form.
+    } catch (error) {
+      const field = packageErrorField(error)
+      if (field) {
+        form.setError(field, { type: 'server', message: packageErrorMessage(error, t) })
+        focusFirstError()
+      }
     }
   }
 
@@ -136,7 +146,7 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
       }}
     >
       <DialogContent className="w-160">
-        <form noValidate onSubmit={handleSubmit(handleValid)}>
+        <form ref={formElement} noValidate onSubmit={handleSubmit(handleValid, focusFirstError)}>
           <DialogHeader
             icon={PackagePlus}
             title={isEditing ? t('sourcing.form.editTitle') : t('sourcing.form.title')}
@@ -199,7 +209,7 @@ export function PackageFormDialog({ onClose, onDone, editPackage, onUpdated }: P
 
             <PackageRuleSections form={form} />
 
-            {(create.error ?? update.error) && <Banner tone="danger">{dataErrorMessage(create.error ?? update.error, t)}</Banner>}
+            {(create.error ?? update.error) && !packageErrorField(create.error ?? update.error) && <Banner tone="danger">{dataErrorMessage(create.error ?? update.error, t)}</Banner>}
           </div>
 
           <DialogFooter>

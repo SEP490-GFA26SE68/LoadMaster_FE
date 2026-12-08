@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT, type TFunction } from '@/lib/i18n'
 import { backendRowErrorOf, backendRowWarningOf } from './package-import-api'
 import { rowIssueText } from '../PackageImportPreview'
+import { PackageImportPackingDetails } from './PackageImportPackingDetails'
 import { MAX_IMPORT_FILE_MB, MAX_IMPORT_ROWS } from './package-pool-import'
 import {
   useConfirmPackageImportMutation,
@@ -20,7 +21,8 @@ import { useForm, useWatch } from 'react-hook-form'
 
 const IMPORT_FIELDS = [
   'packageCode', 'packageName', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'quantity', 'handlingClass', 'destination',
-  'packageTypeCode', 'orientation', 'fragilityLevel', 'maxTopLoadKg', 'maxLayers', 'minSupportRatio', 'priority',
+  'packageTypeCode', 'orientation', 'fragilityLevel', 'maxTopLoadKg', 'topLoadCapacityKgM2', 'maxLayers', 'minSupportRatio', 'priority',
+  'uprightOnly', 'stackable', 'mustLoad', 'packingGroup',
 ] as const
 
 function isImportField(field: string): field is (typeof IMPORT_FIELDS)[number] {
@@ -92,7 +94,7 @@ export function PackageImportDialog({
     setSelectedFile(null)
     setFileError(null)
 
-    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+    if (!/\.(csv|xlsx)$/i.test(file.name)) {
       setFileError(t('sourcing.server.import.xlsxOnly'))
       return
     }
@@ -185,7 +187,7 @@ export function PackageImportDialog({
               ref={input}
               id={inputId}
               type="file"
-              accept=".xlsx"
+              accept=".csv,.xlsx"
               className="sr-only"
               tabIndex={-1}
               aria-label={t('sourcing.import.fileInput')}
@@ -315,7 +317,10 @@ export function PackageImportDialog({
                       {result.validRows.map((row) => (
                         <tr key={`valid-row-${row.rowIndex}-${row.packageCode}`}>
                           <td className="px-3 py-2 font-mono tabular-nums">{row.rowIndex}</td>
-                          <td className="px-3 py-2 font-mono font-medium">{row.packageCode}</td>
+                          <td className="px-3 py-2">
+                            <span className="font-mono font-medium">{row.packageCode}</span>
+                            <PackageImportPackingDetails row={row} />
+                          </td>
                           <td className="px-3 py-2 tabular-nums">
                             {format.dimensions(row.lengthCm, row.widthCm, row.heightCm)}
                           </td>

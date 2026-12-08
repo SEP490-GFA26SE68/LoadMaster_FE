@@ -35,3 +35,10 @@ describe('capacityRejectionOf', () => {
     expect(capacityRejectionOf(rejection({ issues: [{ code: 'MUST_LOAD_VOLUME_EXCEEDS' }] }, 400, 'OTHER'))).toBeNull()
   })
 })
+
+
+test('must-load floor excess is a warning; must-load volume and weight remain blocking', () => {
+  const check = capacityCheckOf({ issues: ['MUST_LOAD_FLOOR_EXCEEDS', 'MUST_LOAD_VOLUME_EXCEEDS', 'MUST_LOAD_WEIGHT_EXCEEDS'].map(code => ({ code })) })!
+  expect(issuesOf(check, 'WARNING')).toEqual(['MUST_LOAD_FLOOR_EXCEEDS'])
+  expect(issuesOf(check, 'BLOCKING')).toEqual(['MUST_LOAD_VOLUME_EXCEEDS', 'MUST_LOAD_WEIGHT_EXCEEDS'])
+})

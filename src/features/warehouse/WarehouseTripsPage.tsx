@@ -1,19 +1,9 @@
-import { ScanLine } from 'lucide-react'
+import { PageHero } from '@/components/PageHero'
 import { useId } from 'react'
-import { Link } from 'react-router'
-import { LogoMark } from '@/components/brand/LogoMark'
 import { EmptyState } from '@/components/EmptyState'
-import { LanguageSwitch } from '@/components/LanguageSwitch'
-import { TouchTopBar } from '@/components/TouchTopBar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
-import { AccountMenu } from '@/features/auth/AccountMenu'
-import { ExitIconButton } from '@/features/auth/ExitControl'
-import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
-import { useCan } from '@/features/auth/useCan'
-import { NotificationBell } from '@/features/notifications/NotificationBell'
-import { packagePoolReachable } from '@/features/package-pool/usePackagePoolQuery'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { useWarehouseTripsQuery } from './useWarehouseQueries'
 import { warehouseGroups, type WarehouseStage, type WarehouseTripRow } from './warehouse-trips'
@@ -22,50 +12,18 @@ import { WarehouseTripCard } from './WarehouseTripCard'
 /**
  * Màn chính của nhân viên kho (LM-086, D-46). Chuyến chia nhóm theo trạng thái và dòng phụ (FE-6-01): Đang xếp hàng (tiến độ) · Chờ
  * soạn (Đã lập kế hoạch, phương án đã duyệt còn hiệu lực) · Xếp xong — chờ xuất phát · Chờ điều phối tối ưu lại (bản duyệt lỗi thời,
- * không bắt đầu được). Máy tính bảng: thẻ cỡ cảm ứng, nút 56px, chữ ≥ 16px (mục 10). Nút thoát ở đây là đăng xuất với nhân viên kho;
- * nút tài khoản mở hồ sơ cá nhân hoặc đăng xuất (LM-096). Nút "Tra cứu kiện" mở `/tra-cuu-kien` (FE-3b-06).
+ * không bắt đầu được). Máy tính bảng: thẻ cỡ cảm ứng, nút 56px, chữ ≥ 16px (mục 10). Điều hướng, thông báo và menu tài khoản dùng AppShell chung.
  */
 export function WarehouseTripsPage() {
   const t = useT()
   const format = useFormat()
-  const can = useCan()
   // Cùng khoá truy vấn với danh sách bên dưới: không thêm lần đọc kho nào
   const query = useWarehouseTripsQuery()
   return (
-    <div className="flex h-dvh flex-col bg-app text-body-lg">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg">
       {/* Dải trời với điều khiển đặc (V2.3 đợt 6): kính chưa đo ở thiết bị kho */}
-      <TouchTopBar
-        leading={<ExitIconButton tone="sky" screenHome="/kho" label={t('warehouse.exit')} iconClassName="size-7" />}
-        assistant={<TouchAssistant />}
-        trailing={
-          <>
-            {/* Tra cứu kiện (FE-3b-06): nút phụ 56 px; dưới 1.024 px chỉ còn icon để tiêu đề không bị cắt, tên ở `aria-label` */}
-            {can('packages.lookup') && packagePoolReachable(can) ? (
-              <Button asChild variant="skySolid" size="touch" className="flex-none max-lg:w-14 max-lg:px-0">
-                <Link to="/tra-cuu-kien" aria-label={t('warehouse.list.lookup')}>
-                  <ScanLine strokeWidth={1.5} />
-                  <span className="max-lg:hidden">{t('warehouse.list.lookup')}</span>
-                </Link>
-              </Button>
-            ) : null}
-            <LanguageSwitch size="touch" tone="sky" className="flex-none" />
-            {/* Chuông (FE-6-04): xác nhận tay của mình bị điều phối viên từ chối */}
-            <NotificationBell variant="touch" tone="sky" />
-            <AccountMenu tone="sky" />
-          </>
-        }
-      >
-        {/* Logo ở màn chính của kho (LM-105); phiên xếp giữ thanh gọn cho một thao tác mỗi màn */}
-        <LogoMark tone="dark" className="size-9" />
-        <div className="flex min-w-0 flex-col">
-          <h1 className="truncate font-display text-h1 leading-8 font-bold text-sky-text font-stretch-112%">{t('warehouse.list.title')}</h1>
-          {query.data ? (
-            <p className="m-0 truncate text-body-lg text-sky-text-3">
-              {t('warehouse.list.summary', { count: query.data.length, date: format.date(new Date()) })}
-            </p>
-          ) : null}
-        </div>
-      </TouchTopBar>
+      <PageHero title={t('warehouse.list.title')}
+        description={query.data ? t('warehouse.list.summary', { count: query.data.length, date: format.date(new Date()) }) : undefined} />
       <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
         <TripList />
       </main>

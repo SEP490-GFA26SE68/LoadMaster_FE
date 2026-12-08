@@ -77,18 +77,18 @@ jobs:
           path: dist
           retention-days: 7
 
-  # Bốn máy chạy song song, mỗi máy một phần tư số file spec (Playwright chia theo file vì `fullyParallel: false`); mỗi máy vẫn
-  # một worker — SwiftShader và các suite đo frame không chịu được chạy chen nhau (playwright.config.ts).
+  # Eight file shards; one worker per runner keeps SwiftShader/frame tests isolated.
+  # Job and test-step budgets leave time for setup and evidence upload.
   e2e:
-    name: E2E (Playwright) ${{ matrix.shard }}/5
+    name: E2E (Playwright) ${{ matrix.shard }}/8
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: [lint, typecheck]
     strategy:
       # Một phần đỏ không huỷ các phần kia: cần thấy đủ danh sách test đỏ trong một lượt
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -97,16 +97,17 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Thư viện hệ thống của Chromium đi qua apt: kho Ubuntu đôi lúc đứng kết nối giữa `apt-get update` và giữ job tới hết
-      # 30 phút. Quá 5 phút thì bỏ qua bước này — ảnh ubuntu-latest đã có sẵn thư viện của Chrome — rồi chạy tiếp.
+      # Bound apt setup; installation failures remain real failures.
+      # Keep time available for test results and traces.
       - run: pnpm exec playwright install-deps chromium
         timeout-minutes: 5
-        continue-on-error: true
       # Chromium của đúng phiên bản @playwright/test trong lockfile
       - run: pnpm exec playwright install chromium
       # CI=true: server Vite mới cho mỗi lượt, retries 1, forbidOnly (playwright.config.ts)
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/5
-      - if: failure()
+      # Leave time for setup and failure artifacts inside the 45-minute job budget.
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/8 --reporter=line,html
+        timeout-minutes: 36
+      - if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ matrix.shard }}

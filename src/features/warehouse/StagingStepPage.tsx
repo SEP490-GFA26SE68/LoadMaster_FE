@@ -43,7 +43,7 @@ export function StagingStepPage({ trip, plan }: { trip: Trip; plan: Revision }) 
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-app text-body-lg">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-app text-body-lg">
       <StepHeader label={t('warehouse.staging.step')} progressLabel={t('warehouse.staging.progress')} step={progress.staged} totalSteps={progress.total} recorded={progress.staged} tripId={trip.id} />
       <PlanNotices model={model} />
       <ConfirmNotices trip={trip} />

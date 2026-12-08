@@ -23,6 +23,8 @@ export type DeliveryRequirementApi = {
   expectedPackageCount: number | null
   receivedPackageCount: number
   packageIds: number[]
+  /** Whole-requirement weight from the server; never derived from a package page. */
+  totalWeightKg?: number | string | null
   note: string | null
   tripId: number | null
   tripCode: string | null

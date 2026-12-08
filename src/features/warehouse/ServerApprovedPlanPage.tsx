@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
-import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { fetchServerApprovedPlan } from './warehouse-server-api'
 import { serverLoadingView } from './server-loading'
@@ -22,14 +21,13 @@ export function ServerApprovedPlanPage({ tripId }: { tripId: string }) {
     staleTime: 0, retry: false, refetchIntervalInBackground: false,
     refetchInterval: (q) => writing || q.state.status === 'error' || Date.now() - openedAt > 20 * 60_000 ? false : 10_000,
   })
-  return <div className="flex h-dvh flex-col bg-app text-body-lg text-ink-strong">
-    <header className="sky flex flex-none flex-wrap items-center gap-3 px-4 py-3">
+  return <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg text-ink-strong">
+    <section className="sky flex flex-none flex-wrap items-center gap-3 px-4 py-3">
       <Button asChild variant="skySolid" size="touch"><Link to="/kho">{t('warehouse.backToList')}</Link></Button>
       <h1 className="m-0 min-w-0 flex-1 text-body-lg font-semibold text-sky-text">{query.data?.code ?? tripId}</h1>
       <span className="text-sky-text">{t(query.data?.executionStatus === 'IN_PROGRESS' ? 'serverWarehouse.guide.executionGuide' : 'serverWarehouse.guide.readOnly')}</span>
-      <TouchAssistant />
       <Button variant="skySolid" size="touch" disabled={query.isFetching || writing} onClick={() => void query.refetch()}>{t('serverWarehouse.guide.refresh')}</Button>
-    </header>
+    </section>
     {query.isError ? <main className="grid flex-1 place-items-center p-6"><p role="alert">{dataErrorMessage(query.error, t)}</p></main> :
       query.data ? <PlanView tripId={tripId} session={query.data} fetching={query.isFetching || writing} setWriting={setWriting}
         refresh={async () => {

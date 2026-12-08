@@ -127,8 +127,7 @@ test('the warehouse works on touch targets; typing the code of a flagged package
   // Nút 56 px, ô nhập 56 px chữ 16 px, và lối về màn kho
   for (const name of ['Tra cứu', 'Quét mã QR']) expect(screen.getByRole('button', { name })).toHaveClass('h-14', 'text-body-lg')
   expect(screen.getByRole('textbox', { name: 'Mã QR hoặc mã kiện của bên gửi' })).toHaveClass('h-14', 'text-body-lg')
-  expect(screen.getByRole('link', { name: 'Về màn kho' })).toHaveAttribute('href', '/kho')
-  expect(screen.getByRole('link', { name: 'Về màn kho' })).toHaveClass('h-14')
+  expect(screen.queryByRole('link', { name: 'Về màn kho' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Quay lại Kho kiện' })).not.toBeInTheDocument()
 
   await lookUp(user, 'BV-VIN-2609-05')

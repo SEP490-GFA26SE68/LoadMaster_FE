@@ -168,6 +168,9 @@ export const requirements = {
     done: 'Requirement {id} deleted.',
   },
   detail: {
+    weightUnavailable: 'Total weight unavailable',
+    packagesEmpty: 'This requirement has no packages.',
+    page: 'Page {page} / {pages}',
     title: 'Requirement {id}',
     address: 'Address',
     coordinates: 'Coordinates',

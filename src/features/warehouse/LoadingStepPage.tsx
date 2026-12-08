@@ -61,7 +61,7 @@ export function LoadingStepPage({ tripId }: { tripId: string }) {
 
 function FullScreenStatus({ label }: { label: string }) {
   return (
-    <div role="status" aria-label={label} className="grid h-dvh place-items-center bg-app">
+    <div role="status" aria-label={label} className="grid min-h-0 min-w-0 flex-1 place-items-center bg-app">
       <Spinner />
     </div>
   )

@@ -17,7 +17,7 @@ import { codeMatches, type ServerLoadingSession } from './warehouse-server-api'
  * kiện, không cần thứ tự (quét QR, gõ mã, hoặc xác nhận tay chờ điều phối viên duyệt). Mỗi kiện chưa soạn có "Báo thiếu": máy chủ ghi báo
  * thiếu, điều phối viên quyết tìm tiếp hay bỏ kiện ở Chi tiết chuyến. Soạn đủ thì máy chủ cho xếp và màn tự sang bước Xếp.
  *
- * `/kho` là màn toàn màn hình (không nằm trong `AppShell`): gốc phải `h-dvh` để nút đối chiếu neo đáy khung nhìn, vùng `main` cuộn bằng
+ * `/kho` nằm trong `AppShell`: gốc flex chiếm phần chiều cao còn lại để nút đối chiếu neo đáy, vùng `main` cuộn bằng
  * lăn chuột. Không `overflow-hidden` trên danh sách — Chrome nuốt bánh xe trên phần tử đó nên danh sách không trượt.
  */
 export function ServerStagingStep({ tripId, session }: { tripId: string; session: ServerLoadingSession }) {
@@ -80,7 +80,7 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-app text-body-lg">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-app text-body-lg">
       <StepHeader
         label={t('warehouse.staging.step')}
         progressLabel={t('warehouse.staging.progress')}

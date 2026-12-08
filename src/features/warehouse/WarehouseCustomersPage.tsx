@@ -1,10 +1,8 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Building2, ChevronDown, ChevronRight } from 'lucide-react'
-import {
-    listDeliveryRequirements,
-    type RequirementRow,
-} from '@/features/requirements/backend/requirements-api'
+import type { RequirementRow } from '@/features/requirements/backend/requirements-api'
+import { useRequirementsQuery } from '@/features/requirements/backend/useRequirementsQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 export function WarehouseCustomersPage() {
     const STATUS_KEYS = {
@@ -13,34 +11,11 @@ export function WarehouseCustomersPage() {
         IN_TRIP: 'warehouseCustomers.status.IN_TRIP',
     } as const
     const t = useT()
-    const [rows, setRows] = useState<RequirementRow[]>([])
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
+    const query = useRequirementsQuery()
+    const rows = useMemo(() => query.data ?? [], [query.data])
+    const loading = query.isPending
+    const error = query.isError ? dataErrorMessage(query.error, t) : null
     const [expandedId, setExpandedId] = useState<string | null>(null)
-
-    useEffect(() => {
-        let active = true
-
-        async function load() {
-            try {
-                const result = await listDeliveryRequirements()
-                if (active) setRows(result)
-            } catch (err) {
-                if (active) {
-                    // Không hiện thông điệp thô của máy chủ: câu theo mã lỗi (`dataErrorMessage`)
-                    setError(dataErrorMessage(err, t))
-                }
-            } finally {
-                if (active) setLoading(false)
-            }
-        }
-
-        void load()
-
-        return () => {
-            active = false
-        }
-    }, [t])
 
     const customers = useMemo(() => {
         const groups = new Map<

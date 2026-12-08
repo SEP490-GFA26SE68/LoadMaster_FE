@@ -1,0 +1,45 @@
+name: Playwright timeout diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  targeted:
+    name: Workday desktop and fleet preview phone
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      VITE_AUTH_SOURCE: mock
+      VITE_API_FEATURES: none
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        timeout-minutes: 5
+      - run: pnpm exec playwright install --with-deps chromium
+        timeout-minutes: 5
+      # Diagnostic only: the required CI workflow still runs every shard unchanged in scope.
+      - name: Trace the two timeout suspects
+        run: >-
+          pnpm exec playwright test
+          e2e/workday.spec.ts:38 e2e/fleet-vehicle-preview.spec.ts:158
+          --project=desktop --project=phone
+          --reporter=line,html --trace=on
+        timeout-minutes: 30
+      - name: Upload diagnostic evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-timeout-diagnostic-${{ github.run_attempt }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

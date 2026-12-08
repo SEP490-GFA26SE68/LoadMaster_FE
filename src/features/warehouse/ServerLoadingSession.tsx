@@ -43,7 +43,7 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
   const query = useServerLoadingSessionQuery(tripId)
   if (query.isPending) {
     return (
-      <div role="status" className="grid h-dvh place-items-center bg-bg text-body-lg text-text-2">
+      <div role="status" className="grid min-h-0 min-w-0 flex-1 place-items-center bg-bg text-body-lg text-text-2">
         <span className="inline-flex items-center gap-2"><Spinner />{t('warehouse.loading')}</span>
       </div>
     )
@@ -134,7 +134,7 @@ function SessionView({ tripId, session }: { tripId: string; session: Session }) 
   const blocked = session.pendingManual > 0
 
   return (
-    <div className="flex h-dvh flex-col bg-app text-body-lg">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg">
       <StepHeader
         step={view.step}
         totalSteps={view.total}

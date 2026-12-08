@@ -133,6 +133,8 @@ export function backendRowErrorOf(issue: BackendRowIssue): ImportRowError {
   const field = DIMENSION_FIELD[issue.errorCode]
   if (field !== undefined) return { code: 'INVALID_DIMENSION', field }
   switch (issue.errorCode) {
+    case 'IMPORT_INVALID_TOP_LOAD_CAPACITY':
+      return { code: 'INVALID_TOP_LOAD_CAPACITY' }
     case 'IMPORT_INVALID_WEIGHT':
       return { code: 'INVALID_WEIGHT' }
     case 'IMPORT_BLANK_DESTINATION':

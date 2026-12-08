@@ -57,6 +57,6 @@ export function RuleConsistencyWarnings({ control }: { control: Control<PackageF
 export function NotStackableNote({ control }: { control: Control<PackageFormValues> }) {
   const t = useT()
   const stackable = useWatch({ control, name: 'stackable' })
-  if (stackable) return null
+  if (stackable !== false) return null
   return <p data-not-stackable className="-mt-1 text-fine text-ink-2 pointer-coarse:text-body-lg">{t('sourcing.form.notStackable')}</p>
 }

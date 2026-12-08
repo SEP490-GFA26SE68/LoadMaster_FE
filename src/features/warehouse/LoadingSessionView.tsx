@@ -55,7 +55,7 @@ export function LoadingSessionView({ trip, plan }: { trip: Trip; plan: Revision 
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-app text-body-lg">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-app text-body-lg">
       <StepHeader step={current?.step ?? session.total} totalSteps={session.total} recorded={session.recorded} tripId={trip.id} />
       <PlanNotices model={model} />
       <ConfirmNotices trip={trip} />

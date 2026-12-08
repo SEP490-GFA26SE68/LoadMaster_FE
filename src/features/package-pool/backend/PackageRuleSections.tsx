@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { useWatch, type UseFormReturn } from 'react-hook-form'
+import { useEffect, useId, useState } from 'react'
+import { Controller, useWatch, type UseFormReturn } from 'react-hook-form'
 import { Input } from '@/components/ui/Input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
+import { FieldLabel, FieldMessage } from '@/components/ui/field-styles'
 import { useT } from '@/lib/i18n'
-import { FRAGILE_LEVEL_MIN } from '../package-limits'
 import { NO_PACKAGE_TYPE, orientationValuesOf, type PackageFormValues, type PackageNumberField } from './package-form-schema'
 import type { PackingSuggestion, SuggestionField } from './packing-suggestion'
 import { PackageOrientationPicker } from './PackageOrientationPicker'
@@ -38,6 +39,31 @@ export function PackageNumberInput({ form, field, label, hint, suffix = '', step
   )
 }
 
+/** Bounded optional levels: unset remains undefined, never zero by coercion. */
+function PackageLevelSelect({ form, field }: { form: PackageForm; field: 'fragilityLevel' | 'priority' }) {
+  const t = useT()
+  const id = useId()
+  return <Controller control={form.control} name={field} render={({ field: input, fieldState }) => (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel htmlFor={id}>{t(`sourcing.form.${field}`)}</FieldLabel>
+      <Select value={input.value === undefined ? '__unset__' : String(input.value)}
+        onValueChange={(value) => input.onChange(value === '__unset__' ? undefined : Number(value))}>
+        <SelectTrigger id={id} ref={input.ref} onBlur={input.onBlur} aria-invalid={fieldState.invalid || undefined}
+          aria-describedby={`${id}-message`}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__unset__">{t('sourcing.form.levelUnset')}</SelectItem>
+          {input.value !== undefined && (!Number.isInteger(input.value) || input.value < 0 || input.value > 5) && (
+            <SelectItem disabled value={String(input.value)}>{String(input.value)} · {t('sourcing.form.levelRange')}</SelectItem>
+          )}
+          {[0, 1, 2, 3, 4, 5].map((value) => <SelectItem key={value} value={String(value)}>{value}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <FieldMessage id={`${id}-message`} error={fieldState.error?.message}
+        hint={t(field === 'priority' ? 'sourcing.form.priorityScale' : 'sourcing.form.fragilityScale')} />
+    </div>
+  )} />
+}
+
 /**
  * Hai phần cuối của form kiện (máy chủ): luật xếp (hướng đặt, chỉ đứng thẳng, độ dễ vỡ, xếp chồng, tải đè, số tầng, diện tích tựa) và
  * tối ưu (ưu tiên, bắt buộc xếp, nhóm xếp). Theo dõi hướng đặt ở đây nên chọn hướng không vẽ lại cả hộp thoại. Kiện không gắn loại kiện
@@ -66,34 +92,28 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
   }
 
   useEffect(() => {
-    if (uprightOnly) setValue('orientation', '0,2', { shouldValidate: true, shouldDirty: true })
-  }, [uprightOnly, setValue])
+    if (uprightOnly && form.getFieldState('uprightOnly').isDirty) setValue('orientation', '0,2', { shouldValidate: true, shouldDirty: true })
+  }, [uprightOnly, setValue, form])
 
   return (
     <>
       <section className="flex flex-col gap-3">
         <h3 className="font-semibold">{t('sourcing.form.packingRules')}</h3>
-        <p className="text-small text-ink-2 pointer-coarse:text-body-lg">{t('sourcing.form.packingRulesHint', { level: FRAGILE_LEVEL_MIN })}</p>
+        <p className="text-small text-ink-2 pointer-coarse:text-body-lg">{t('sourcing.form.packingRulesHint')}</p>
         {hasPackageType ? null : <PackingSuggestionPanel form={form} onFilled={setFilled} />}
         <PackageOrientationPicker
           values={orientationValues}
-          uprightOnly={uprightOnly}
+          uprightOnly={uprightOnly === true}
           error={errors.orientation?.message}
           onToggle={toggleOrientation}
           onSelect={updateOrientations}
         />
         {reason('orientation')}
-        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-14 pointer-coarse:text-body-lg">
-          <input type="checkbox" {...register('uprightOnly')} />
-          {t('sourcing.form.uprightOnly')}
-        </label>
+        <PackageBooleanSelect form={form} field="uprightOnly" />
         {reason('uprightOnly')}
-        <PackageNumberInput form={form} field="fragilityLevel" label={t('sourcing.form.fragilityLevel')} />
+        <PackageLevelSelect form={form} field="fragilityLevel" />
         {reason('fragilityLevel')}
-        <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-14 pointer-coarse:text-body-lg">
-          <input type="checkbox" {...register('stackable')} />
-          {t('sourcing.form.stackable')}
-        </label>
+        <PackageBooleanSelect form={form} field="stackable" />
         <NotStackableNote control={control} />
         {reason('stackable')}
         <div className="grid grid-cols-2 gap-3">
@@ -124,13 +144,30 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
 
       <section className="flex flex-col gap-3">
         <h3 className="font-semibold">{t('sourcing.form.optimization')}</h3>
-        <PackageNumberInput form={form} field="priority" label={t('sourcing.form.priority')} />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...register('mustLoad')} />
-          {t('sourcing.form.mustLoad')}
-        </label>
+        <PackageLevelSelect form={form} field="priority" />
+        <PackageBooleanSelect form={form} field="mustLoad" />
         <Input label={t('sourcing.form.packingGroup')} error={errors.packingGroup?.message} {...register('packingGroup')} />
       </section>
     </>
   )
+}
+
+/** Nullable booleans are not default prohibitions. */
+function PackageBooleanSelect({ form, field }: { form: PackageForm; field: 'uprightOnly' | 'stackable' | 'mustLoad' }) {
+  const t = useT()
+  const id = useId()
+  return <Controller control={form.control} name={field} render={({ field: input }) => (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel htmlFor={id}>{t(`sourcing.form.${field}`)}</FieldLabel>
+      <Select value={input.value === null ? '__unset__' : String(input.value)}
+        onValueChange={(value) => input.onChange(value === '__unset__' ? null : value === 'true')}>
+        <SelectTrigger id={id} ref={input.ref} onBlur={input.onBlur}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__unset__">{t('sourcing.server.import.packingUnset')}</SelectItem>
+          <SelectItem value="true">{t('common.yes')}</SelectItem>
+          <SelectItem value="false">{t('common.no')}</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  )} />
 }

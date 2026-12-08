@@ -23,7 +23,7 @@ type FixedKind = Extract<PackagingKind, 'WOOD_CRATE' | 'PALLET' | 'FOAM_BOX'>
  *   từng loại; 3 lớp ≈ một lớp sóng C (ECT 32 lb/in ≈ 5.604 N/m, 4 mm), 5 lớp ≈ hai lớp sóng BC (ECT 48 lb/in ≈ 8.406 N/m, 7 mm).
  * - Thùng gỗ, pallet, thùng xốp: σ cố định (kg/m²); bao / túi mềm không chịu được hàng đè lên.
  * - Hàng dễ vỡ trong carton: giảm một nửa phần chịu đè (`fragileCartonFactor`).
- * - Mức dễ vỡ: thang 0–5 của máy chủ; từ `FRAGILE_LEVEL_MIN` (3) là hàng dễ vỡ, bộ tối ưu không xếp hàng đè lên — chất lỏng (2) thì không.
+ * - Mức dễ vỡ: thang 0–5, dùng cho ưu tiên bố trí; không tự cấm xếp chồng.
  * Kết quả luôn nằm trong `PACKAGE_LIMITS` (σ và tải đè ≤ 50.000, số tầng ≤ 20).
  */
 export const PACKING_ESTIMATES = {

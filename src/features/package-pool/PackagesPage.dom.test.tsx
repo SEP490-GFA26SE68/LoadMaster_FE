@@ -86,7 +86,8 @@ test('the flag filter lives on the URL and clearing it restores the complete poo
   const user = renderPool('warehouse')
   await screen.findByText('2.951 kiện trong kho kiện', {}, SLOW)
   // Giá trị bộ lọc là slug không dấu trên URL.
-  await user.click(screen.getByRole('combobox', { name: 'Cờ' }))
+  screen.getByRole('combobox', { name: 'Cờ' }).focus()
+  await user.keyboard('{ArrowDown}')
   await user.click(await screen.findByRole('option', { name: 'Không tìm thấy' }))
   // Chỉ PK-0063 của file nhập; kiện hỏng lúc xếp của chuyến TRIP-003 mang cờ khác
   await waitFor(() => expect(poolIds()).toStrictEqual(['PK-0063']), SLOW)
@@ -100,7 +101,8 @@ test('the flag filter lives on the URL and clearing it restores the complete poo
 test('the requirement filter lives on the URL, counts every status and respects warehouse permissions', async () => {
   const user = renderPool('warehouse')
   await screen.findByText('2.951 kiện trong kho kiện', {}, SLOW)
-  await user.click(screen.getByRole('combobox', { name: 'Yêu cầu / chuyến' }))
+  screen.getByRole('combobox', { name: 'Yêu cầu / chuyến' }).focus()
+  await user.keyboard('{ArrowDown}')
   await user.click(await screen.findByRole('option', { name: 'Đã vào yêu cầu hoặc chuyến' }))
   // 30 kiện của sáu yêu cầu giao chờ xếp chuyến và 2.692 kiện đang thuộc chuyến; tab trạng thái đếm theo bộ lọc
   await waitFor(() => expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent(/^Tất cả\s*2\.722$/), SLOW)

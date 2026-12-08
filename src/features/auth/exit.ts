@@ -17,7 +17,9 @@ export type ExitAction = { readonly kind: 'signOut' } | { readonly kind: 'link';
  *   vai trò nền tảng còn lại không xem được chuyến, nên không bao giờ được dẫn tới `contextual`.
  */
 export function exitAction(role: Role, screenHome: string, contextual?: string): ExitAction {
-  if (ROLE_HOME[role] === screenHome) return { kind: 'signOut' }
+  // Keep full-screen loading exits independent of the post-login lookup landing.
+  const home = role === 'warehouse' ? '/kho' : ROLE_HOME[role]
+  if (home === screenHome) return { kind: 'signOut' }
   if (contextual && can(role, 'trips.view')) return { kind: 'link', to: contextual }
-  return { kind: 'link', to: ROLE_HOME[role] }
+  return { kind: 'link', to: home }
 }

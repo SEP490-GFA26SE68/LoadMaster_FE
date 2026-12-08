@@ -88,3 +88,22 @@ test('xem trước file: máy chủ trả 400 không mã (file mẫu còn trốn
   stubBackend({ 'POST /api/packages/import/preview': { status: 400, body: { success: false, code: 'EMPTY_FILE', message: 'File rỗng' } } })
   await expect(previewCargoPackageImport(file)).rejects.toMatchObject({ code: 'EMPTY_FILE' })
 })
+
+
+test('import preview retains all packing fields including zero, false and sigma strings', async () => {
+  const row={ rowIndex:2,packageCode:'SYNTHETIC',lengthCm:1,widthCm:1,heightCm:1,weightKg:1,quantity:2,
+    destination:'Test',handlingClass:'STANDARD',orientation:'0,2',uprightOnly:false,stackable:true,maxTopLoadKg:0,
+    fragilityLevel:0,topLoadCapacityKgM2:'12.34',maxLayers:2,minSupportRatio:0,priority:0,mustLoad:false,packingGroup:'group-a' }
+  const data={totalRows:1,validCount:1,validRows:[row],errors:[],warnings:[]}
+  const backend=stubBackend({'POST /api/packages/import/preview':{body:envelope(data)}})
+  const file=new File(['synthetic'],'test.csv',{type:'text/csv'})
+  expect(await previewCargoPackageImport(file)).toEqual(data)
+  expect(backend.calls).toHaveLength(1)
+  expect(backend.calls[0]?.form?.get('file')).toBe(file)
+})
+test('legacy preview response without profile fields remains compatible', async () => {
+  const data={totalRows:1,validCount:1,validRows:[{rowIndex:2,packageCode:'OLD',lengthCm:1,widthCm:1,heightCm:1,
+    weightKg:1,handlingClass:'STANDARD',destination:'Test'}],errors:[],warnings:[]}
+  stubBackend({'POST /api/packages/import/preview':{body:envelope(data)}})
+  expect(await previewCargoPackageImport(new File(['synthetic'],'old.xlsx'))).toEqual(data)
+})

@@ -71,7 +71,7 @@ export function importFileError(file: { name: string; size: number }, maxMb = MA
  * trước của backend.
  */
 export type ImportRowError =
-  | { readonly code: 'PACKAGE_CODE_REQUIRED' | 'INVALID_WEIGHT' | 'DESTINATION_REQUIRED' | 'DUPLICATE_PACKAGE_CODE_IN_FILE' | 'ROW_INVALID' }
+  | { readonly code: 'PACKAGE_CODE_REQUIRED' | 'INVALID_WEIGHT' | 'DESTINATION_REQUIRED' | 'DUPLICATE_PACKAGE_CODE_IN_FILE' | 'ROW_INVALID' | 'INVALID_TOP_LOAD_CAPACITY' }
   | { readonly code: 'INVALID_DIMENSION'; readonly field: 'length' | 'width' | 'height' }
   | { readonly code: 'INVALID_HANDLING_CLASS' | 'PACKAGE_TYPE_NOT_FOUND'; readonly value: string }
   | { readonly code: 'DUPLICATE_PACKAGE_CODE'; readonly firstLine: number }

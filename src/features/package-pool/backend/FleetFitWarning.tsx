@@ -32,7 +32,7 @@ function FleetFitWarningBody({ control }: { control: Control<PackageFormValues> 
     name: type.name, lengthCm: type.cargoLengthCm, widthCm: type.cargoWidthCm, heightCm: type.cargoHeightCm, payloadKg: type.payloadKg,
   })), [catalog.data])
   if (catalog.isError) return null
-  const warnings = fleetFitWarnings({ lengthCm, widthCm, heightCm, weightKg, orientation, uprightOnly }, fleet)
+  const warnings = fleetFitWarnings({ lengthCm, widthCm, heightCm, weightKg, orientation, uprightOnly: uprightOnly === true }, fleet)
   if (warnings.length === 0) return null
   return (
     <Banner tone="warning">

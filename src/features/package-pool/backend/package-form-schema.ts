@@ -1,7 +1,7 @@
 import type { DefaultValues } from 'react-hook-form'
 import { z } from 'zod'
 import { HANDLING_CLASSES } from '@/domain/models'
-import type { Formatter } from '@/lib/format'
+import { createFormatter, type Formatter } from '@/lib/format'
 import type { TFunction } from '@/lib/i18n'
 import { PACKAGE_LIMITS } from '../package-limits'
 import type { CargoPackage, CargoPackageInput } from './packages-api'
@@ -34,13 +34,16 @@ function plainNumber(format: Formatter, value: number): string {
   return Number.isInteger(value) ? format.integer(value) : format.ratio(value)
 }
 
-function hasAtMostTwoDecimals(value: number | undefined): boolean {
+function hasAtMostDecimals(value: number | undefined, digits: number): boolean {
   if (value === undefined) return true
-  const [, fraction = ''] = String(value).split('.')
-  return fraction.length <= 2
+  const [mantissa = '', exponent = '0'] = String(value).toLowerCase().split('e')
+  const fraction = (mantissa.split('.')[1] ?? '').length
+  return fraction - Number(exponent) <= digits
 }
+const hasAtMostTwoDecimals = (value: number | undefined) => hasAtMostDecimals(value, 2)
 
-export const createPackageSchema = (t: TFunction, format: Formatter) => {
+export function createPackageSchema(t: TFunction, isEditing = false, format: Formatter = createFormatter('vi-VN')) {
+  const optionalNumber = z.number({ error: t('sourcing.form.numberInvalid') }).finite().optional()
   const limits = PACKAGE_LIMITS
   const dimension = t('sourcing.form.limits.dimension', { max: format.integer(limits.dimensionCm.max) })
   const weight = t('sourcing.form.limits.weight', { max: format.integer(limits.weightKg.max) })
@@ -53,8 +56,8 @@ export const createPackageSchema = (t: TFunction, format: Formatter) => {
   return z
     .object({
       packageCode: z.string().trim().min(1, t('sourcing.form.packageCodeRequired')).max(100, t('sourcing.form.packageCodeMaxLength')),
-      packageName: z.string().max(150),
-      quantity: z.number().int().min(1).max(1000),
+      packageName: z.string().max(150, t('sourcing.form.textTooLong')),
+      quantity: z.number({ error: t('sourcing.form.quantityRange') }).int(t('sourcing.form.quantityRange')).min(1, t('sourcing.form.quantityRange')).max(1000, t('sourcing.form.quantityRange')),
       packageTypeId: z.string(),
       deliveryRequirementId: z.string(),
 
@@ -68,20 +71,28 @@ export const createPackageSchema = (t: TFunction, format: Formatter) => {
       note: z.string(),
 
       orientation: z.string().refine(isValidOrientation, t('sourcing.form.orientationInvalid')),
-      uprightOnly: z.boolean(),
+      uprightOnly: z.boolean().nullable(),
       fragilityLevel: rangeNumber(limits.fragilityLevel, integerRange(limits.fragilityLevel), true),
-      stackable: z.boolean(),
+      stackable: z.boolean().nullable(),
 
-      maxTopLoadKg: rangeNumber(limits.maxTopLoadKg, range(limits.maxTopLoadKg)),
-      topLoadCapacityKgM2: rangeNumber(limits.topLoadCapacityKgM2, range(limits.topLoadCapacityKgM2))
+      maxTopLoadKg: rangeNumber(limits.maxTopLoadKg, range(limits.maxTopLoadKg)).refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
+      topLoadCapacityKgM2: optionalNumber
+        .refine((value) => value === undefined || value >= 0, t('physicalData.errors.nonNegative'))
+        .refine((value) => value === undefined || value <= limits.topLoadCapacityKgM2.max, range(limits.topLoadCapacityKgM2))
         .refine(hasAtMostTwoDecimals, t('physicalData.errors.decimalScale')),
       maxLayers: rangeNumber(limits.maxLayers, integerRange(limits.maxLayers), true),
-      minSupportRatio: rangeNumber(limits.minSupportRatio, range(limits.minSupportRatio)),
+      minSupportRatio: rangeNumber(limits.minSupportRatio, range(limits.minSupportRatio)).refine((value) => hasAtMostDecimals(value, 4), t('sourcing.form.supportRange')),
       priority: rangeNumber(limits.priority, integerRange(limits.priority), true),
-      mustLoad: z.boolean(),
-      packingGroup: z.string().max(100),
+      mustLoad: z.boolean().nullable(),
+      packingGroup: z.string().max(100, t('sourcing.form.textTooLong')),
     })
     .superRefine((values, ctx) => {
+      if (!isEditing && !values.deliveryRequirementId.trim()) {
+        ctx.addIssue({ code: 'custom', path: ['deliveryRequirementId'], message: t('sourcing.server.form.requirementRequired') })
+      }
+      if (values.quantity > 1 && values.packageCode.length + 1 + Math.max(3, String(values.quantity).length) > 100) {
+        ctx.addIssue({ code: 'custom', path: ['packageCode'], message: t('sourcing.form.generatedCodeTooLong') })
+      }
       if (values.packageTypeId !== NO_PACKAGE_TYPE) return
       for (const field of ['lengthCm', 'widthCm', 'heightCm'] as const) {
         if (values[field] === undefined) {
@@ -120,16 +131,15 @@ const DEFAULT_VALUES: PackageFormValues = {
   destination: '',
   note: '',
   orientation: '',
-  uprightOnly: false,
+  uprightOnly: null,
   fragilityLevel: undefined,
-  // Bộ giải tôn trọng `stackable=false` (không cho gì đè lên); `true` là trung tính — tải đè theo ô tải đè / loại kiện
-  stackable: true,
+  stackable: null,
   maxTopLoadKg: undefined,
   topLoadCapacityKgM2: undefined,
   maxLayers: undefined,
   minSupportRatio: undefined,
   priority: undefined,
-  mustLoad: false,
+  mustLoad: null,
   packingGroup: '',
 }
 
@@ -153,16 +163,15 @@ export function packageFormDefaults(editPackage: CargoPackage | undefined): Defa
     destination: editPackage.destination ?? '',
     note: editPackage.note ?? '',
     orientation: editPackage.orientation ?? '',
-    uprightOnly: editPackage.uprightOnly ?? false,
+    uprightOnly: editPackage.uprightOnly ?? null,
     fragilityLevel: editPackage.fragilityLevel ?? undefined,
-    // Đã lưu thì giữ; máy chủ chưa có giá trị (`null`) là trung tính, không phải "không cho đè"
-    stackable: editPackage.stackable ?? true,
+    stackable: editPackage.stackable ?? null,
     maxTopLoadKg: editPackage.maxTopLoadKg ?? undefined,
     topLoadCapacityKgM2: editPackage.topLoadCapacityKgM2 ?? undefined,
     maxLayers: editPackage.maxLayers ?? undefined,
     minSupportRatio: editPackage.minSupportRatio ?? undefined,
     priority: editPackage.priority ?? undefined,
-    mustLoad: editPackage.mustLoad ?? false,
+    mustLoad: editPackage.mustLoad ?? null,
     packingGroup: editPackage.packingGroup ?? '',
   }
 }
@@ -173,10 +182,11 @@ export function packageFormDefaults(editPackage: CargoPackage | undefined): Defa
  */
 export function packageInputOf(
   values: PackageFormValues,
-  { isEditing, hasPackageType, orderId }: { isEditing: boolean; hasPackageType: boolean; orderId?: string },
+  { isEditing, hasPackageType, orderId, editPackage, dirtyFields }: { isEditing: boolean; hasPackageType: boolean; orderId?: string; editPackage?: CargoPackage; dirtyFields?: Partial<Record<keyof PackageFormValues, boolean>> },
 ): CargoPackageInput {
   return {
     ...(orderId ? { orderId } : {}),
+    ...(isEditing && editPackage ? { clearFields: packingClearFields(values, editPackage, dirtyFields ?? {}) } : {}),
     packageCode: values.packageCode.trim(),
     packageName: values.packageName.trim(),
     quantity: isEditing ? 1 : values.quantity,
@@ -203,7 +213,25 @@ export function packageInputOf(
   }
 }
 
-/** Các hướng đặt đang chọn, đọc từ chuỗi "0,2" của form; giá trị lạ bị bỏ. */
+/** Profile IDs are distinct from the solver rotation IDs. */
+const SYMBOLIC_ORIENTATIONS = ['LWH', 'LHW', 'WLH', 'WHL', 'HLW', 'HWL'] as const
 export function orientationValuesOf(value: string): number[] {
-  return value ? value.split(',').map(Number).filter((item) => Number.isInteger(item) && item >= 0 && item <= 5) : []
+  if (!value.trim()) return []
+  return [...new Set(value.split(',').map((item) => {
+    const token = item.trim().toUpperCase()
+    return /^[0-5]$/.test(token) ? Number(token) : SYMBOLIC_ORIENTATIONS.findIndex((name) => name === token)
+  }).filter((item) => item >= 0))]
+}
+
+export const PACKING_FIELDS = ['orientation', 'uprightOnly', 'fragilityLevel', 'stackable', 'maxTopLoadKg',
+  'topLoadCapacityKgM2', 'maxLayers', 'minSupportRatio', 'priority', 'mustLoad', 'packingGroup'] as const
+
+/** Only edited controls with an existing saved value can request clearing. */
+export function packingClearFields(values: PackageFormValues, saved: CargoPackage,
+  dirtyFields: Partial<Record<keyof PackageFormValues, boolean>>): (typeof PACKING_FIELDS)[number][] {
+  return PACKING_FIELDS.filter((field) => {
+    const value = values[field]
+    const blank = value == null || (typeof value === 'string' && value.trim() === '')
+    return dirtyFields[field] === true && saved[field] != null && blank
+  })
 }
