@@ -60,6 +60,7 @@ export const requirements = {
     hasPackages: 'Yêu cầu đang giữ kiện: bỏ hết kiện ở form sửa rồi mới xoá được',
     viewTrip: 'Xem chuyến đã gán',
   },
+  customerManagement: { title: 'Khách hàng', description: 'Quản lý khách hàng của công ty.', add: 'Thêm khách hàng', edit: 'Chỉnh sửa khách hàng', search: 'Tìm theo tên, số điện thoại, địa chỉ', empty: 'Chưa có khách hàng', saved: 'Đã lưu khách hàng', backend: 'Chức năng này cần kết nối Backend.', retry: 'Thử lại' },
   customer: {
     add: 'Thêm khách hàng mới',
     created: 'Đã tạo khách hàng thành công',

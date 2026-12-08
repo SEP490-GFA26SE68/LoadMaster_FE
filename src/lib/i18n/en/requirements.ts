@@ -58,6 +58,7 @@ export const requirements = {
     hasPackages: 'The requirement holds packages: remove them in the edit form before deleting it',
     viewTrip: 'View assigned trip',
   },
+  customerManagement: { title: 'Customers', description: 'Manage customers in your company.', add: 'Add customer', edit: 'Edit customer', search: 'Search name, phone or address', empty: 'No customers yet', saved: 'Customer saved', backend: 'This feature requires a Backend connection.', retry: 'Retry' },
   customer: {
     add: 'Add new customer',
     created: 'Customer created successfully',

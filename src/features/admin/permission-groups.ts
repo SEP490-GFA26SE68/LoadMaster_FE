@@ -43,6 +43,7 @@ const PREFIX_GROUP: Readonly<Record<Prefix, PermissionGroupId>> = {
   dashboard: 'dashboard',
   reports: 'dashboard',
   requirements: 'requirements',
+  customers: 'requirements',
   packages: 'packages',
   labels: 'packages',
   trips: 'trips',
