@@ -63,8 +63,9 @@ test('phone: unload order equals the approved revision; Three.js loads only on "
   await expect(page.getByRole('heading', { name: 'Điểm 1 / 4', exact: true })).toBeVisible()
 
   const expected = await planUnloadOrder(page, SEED_TRIP, 1)
-  expect(expected.ids.length).toBeGreaterThan(0)
-  expect(await rowIds(page)).toStrictEqual(expected.ids)
+  expect(expected.ids.length).toBeGreaterThan(10)
+  expect(await rowIds(page)).toStrictEqual(expected.ids.slice(0, 10))
+  await expect(page.getByRole('toolbar', { name: 'Chuyển trang danh sách kiện' })).toContainText(`Trang 1 / ${Math.ceil(expected.ids.length / 10)} · kiện 1–10 / ${expected.ids.length}`)
   expect(await page.locator('canvas:not(.maplibregl-canvas)').count()).toBe(0)
   expect(requests.some((url) => /@react-three|three\.module|three\.core/.test(url)), 'driver 2D must not fetch Three.js').toBe(false)
 
@@ -151,6 +152,6 @@ test('a newly approved revision reaches the driver screen once the warehouse sta
   await expect(page.getByRole('heading', { name: 'Điểm 1 / 4', exact: true })).toBeVisible()
   const expected = await planUnloadOrder(page, SEED_TRIP, 1)
   expect(expected.revisionId).not.toBe('REV-002')
-  await expect.poll(() => rowIds(page)).toStrictEqual(expected.ids)
+  await expect.poll(() => rowIds(page)).toStrictEqual(expected.ids.slice(0, 10))
   expect(browserErrors).toStrictEqual([])
 })

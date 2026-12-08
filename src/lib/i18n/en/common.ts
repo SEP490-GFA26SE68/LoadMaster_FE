@@ -48,6 +48,12 @@ export const common = {
   verifyMethods: { QR: 'QR scan', CODE: 'Typed code', MANUAL: 'By hand' },
   verifyContexts: { STAGING: 'Staging', LOADING: 'Loading', UNLOADING: 'Unloading' },
   manualConfirmReasons: { LABEL_DAMAGED: 'Label torn / missing', QR_UNREADABLE: 'QR unreadable', OTHER: 'Other' },
+  pager: {
+    label: 'Package list pages',
+    status: 'Page {page} of {pages} · packages {from}–{to} of {total}',
+    previous: 'Previous page',
+    next: 'Next page',
+  },
   table: {
     rowsPerPage: 'Rows per page',
     range: '{from}–{to} of {total}',

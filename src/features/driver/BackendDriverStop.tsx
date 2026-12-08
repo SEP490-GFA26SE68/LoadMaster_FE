@@ -1,6 +1,7 @@
 import { ScanLine, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { PackageVerify } from '@/components/PackageVerify'
+import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
@@ -62,6 +63,10 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
   const scan = useUnloadScan(tripId, view, stops)
   const [issueOpen, setIssueOpen] = useState(false)
   const arrived = view.arrivedAt !== undefined
+  const slice = usePageSlice(view.items, {
+    keyOf: (row) => row.item.id,
+    stateOf: (row) => `${row.unloaded}:${row.returned}:${row.issue?.kind ?? ''}:${row.verification ?? ''}`,
+  })
   // Backend báo cả điểm đã dỡ (kể cả kiện dỡ trước lần mở trang này): không còn gì để đối chiếu thì đóng hộp
   if (scan.open && !scan.pending && view.verifiable === 0) scan.setOpen(false)
 
@@ -95,18 +100,21 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
         </div>
 
         {view.items.length > 0 ? (
-          <ul aria-label={view.stop.name} className="m-0 flex flex-none list-none flex-col overflow-hidden rounded-lg border border-border bg-bg p-0 shadow-card">
-            {view.items.map(({ item, unloaded, issue, returned, verification }) => (
-              <DeliveryItemRow
-                key={item.id}
-                item={item}
-                done={unloaded}
-                verification={verification}
-                issueLabel={issue ? t(`common.deliveryIssueKinds.${issue.kind}`) : undefined}
-                returned={returned}
-              />
-            ))}
-          </ul>
+          <div className="flex-none">
+            <ul aria-label={view.stop.name} className="m-0 flex list-none flex-col overflow-hidden rounded-lg border border-border bg-bg p-0 shadow-card">
+              {slice.items.map(({ item, unloaded, issue, returned, verification }) => (
+                <DeliveryItemRow
+                  key={item.id}
+                  item={item}
+                  done={unloaded}
+                  verification={verification}
+                  issueLabel={issue ? t(`common.deliveryIssueKinds.${issue.kind}`) : undefined}
+                  returned={returned}
+                />
+              ))}
+            </ul>
+            <PackageListPager slice={slice} onPage={slice.setPage} />
+          </div>
         ) : (
           <p className="m-0 flex-none rounded-lg border border-border bg-bg p-4 text-ink-2 shadow-card">{t('driver.noItems')}</p>
         )}
