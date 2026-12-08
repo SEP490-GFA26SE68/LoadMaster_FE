@@ -209,3 +209,11 @@ test('warehouse vehicles uses the shared warehouse navigation rather than a seco
   expect(screen.queryByRole('link', { name: 'Về chuyến cần xếp' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Đăng xuất' })).not.toBeInTheDocument()
 })
+
+
+test('Manager customer management has its own route and leaves Dispatcher inline flow unchanged', () => {
+  expect(routeAccess('/khach-hang').permissions).toStrictEqual(['customers.manage'])
+  expect(navItemsFor('companyManager').some(item => item.to === '/khach-hang')).toBe(true)
+  for (const role of ROLES) expect(canOpen(role, '/khach-hang')).toBe(role === 'companyManager')
+  expect(canOpen('dispatcher', '/yeu-cau-giao')).toBe(true)
+})

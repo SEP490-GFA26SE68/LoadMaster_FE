@@ -35,6 +35,7 @@ export const NAV_SCREENS = {
     icon: Users,
     permission: 'warehouse.operate',
   },
+  customers: { to: '/khach-hang', labelKey: 'nav.customers', icon: Users, permission: 'customers.manage', backend: 'trips' },
   requirements: { to: '/yeu-cau-giao', labelKey: 'nav.requirements', icon: ClipboardList, permission: 'requirements.view' },
   // Loại xe mở từ màn Đội xe
   fleet: { to: '/doi-xe', labelKey: 'nav.fleet', icon: Warehouse, permission: 'fleet.view' },
@@ -88,7 +89,7 @@ export const NAV_ITEMS: Readonly<Record<Role, readonly NavScreenId[]>> = {
   systemManager: ['plans', 'subscriptionHistory', 'companies', 'trialRequests', 'assistantStats'],
   systemSupporter: ['support', 'contacts', 'assistantLearning'],
   companyAdmin: ['users', 'audit', 'billing', 'companyProfile'],
-  companyManager: ['dashboard', 'requirements', 'packages', 'trips', 'tripClaims', 'monitoring', 'fleet', 'companyWarehouses', 'payroll'],
+  companyManager: ['dashboard', 'requirements', 'customers', 'packages', 'trips', 'tripClaims', 'monitoring', 'fleet', 'companyWarehouses', 'payroll'],
   dispatcher: ['trips', 'tripClaims', 'monitoring', 'packages', 'requirements', 'fleet', 'dashboard', 'payrollOwn'],
   warehouse: ['packageLookup', 'warehouse', 'warehouseVehicles', 'packages', 'warehouseCustomers', 'payrollOwn'],
   driver: ['driver'],

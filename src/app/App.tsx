@@ -77,6 +77,7 @@ const GuestRegistrationPage = lazy(() => import('@/features/registration/GuestRe
 const RegistrationSuccessPage = lazy(() => import('@/features/registration/RegistrationSuccessPage').then((m) => ({ default: m.RegistrationSuccessPage })))
 const StyleSheetPage = lazy(() => import('./design-system/StyleSheetPage').then((m) => ({ default: m.StyleSheetPage })))
 const ComponentSheetPage = lazy(() => import('./design-system/ComponentSheetPage').then((m) => ({ default: m.ComponentSheetPage })))
+const CustomersPage = lazy(() => import('@/features/customers/CustomersPage').then((m) => ({ default: m.CustomersPage })))
 const WarehouseCustomersPage = lazy(() =>
   import('@/features/warehouse/WarehouseCustomersPage').then(
     (m) => ({ default: m.WarehouseCustomersPage }),
@@ -217,6 +218,7 @@ export const routes: RouteObject[] = [
                     { path: '/doi-xe', element: <FleetPage />, handle: titled((t) => t('titles.fleet')) },
                     { path: '/doi-xe/:vehicleId', element: <VehicleDetailPage />, handle: titled((t, s) => t('titles.vehicle', idParam(s, 'vehicleId'))) },
                   ]),
+                  guarded('customers.manage', [{ path: '/khach-hang', element: <CustomersPage />, handle: titled((t) => t('nav.customers')) }]),
                   guarded('companyWarehouses.manage', [
                     {
                       path: '/quan-ly-kho',

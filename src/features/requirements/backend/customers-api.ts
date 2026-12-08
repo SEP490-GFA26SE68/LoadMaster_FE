@@ -15,7 +15,7 @@ export type CreateCustomerInput = {
   address: string
 }
 
-type CustomerPageResponse = {
+export type CustomerPageResponse = {
   success: boolean
   data: Customer[]
   page: number
@@ -72,5 +72,21 @@ export async function createCustomer(
     },
   )
 
+  return response.data
+}
+
+/** Server-paged management list; the Dispatcher dropdown keeps fetchCustomers unchanged. */
+export function fetchCustomerPage(search: string, page: number, size: number): Promise<CustomerPageResponse> {
+  const query = new URLSearchParams({ page: String(page), size: String(size), sort: 'name,asc' })
+  query.append('sort', 'id,asc')
+  if (search.trim()) query.set('search', search.trim())
+  return apiFetch<CustomerPageResponse>(`/api/customers?${query}`)
+}
+
+export async function updateCustomer(id: number, input: CreateCustomerInput): Promise<Customer> {
+  const response = await apiFetch<CustomerApiResponse>(`/api/customers/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ name: input.name.trim(), contactPhone: input.contactPhone.trim(), address: input.address.trim() }),
+  })
   return response.data
 }

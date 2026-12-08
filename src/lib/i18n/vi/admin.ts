@@ -251,6 +251,7 @@ export const admin = {
       assistantLearning: { manage: 'Xem câu trả lời yếu của Lumo, soạn và duyệt kiến thức cho Lumo' },
       dashboard: { view: 'Xem bảng điều khiển' },
       reports: { export: 'Xuất báo cáo .xlsx' },
+      customers: { manage: 'Xem, thêm và sửa khách hàng' },
       requirements: { view: 'Xem yêu cầu giao', edit: 'Tạo, sửa yêu cầu giao' },
       packages: {
         view: 'Xem kho kiện',
