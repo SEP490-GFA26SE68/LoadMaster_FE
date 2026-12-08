@@ -23,10 +23,14 @@ export async function navLabels(nav: Locator, page: Page): Promise<string[]> {
 /** Mở một mục điều hướng: bấm thẳng trên khay, hay qua menu "Thêm" khi mục không vừa khay. */
 export async function openNavItem(nav: Locator, page: Page, name: string): Promise<void> {
   const link = nav.getByRole('link', { name, exact: true })
-  if ((await link.count()) > 0) {
+  const more = nav.getByRole('button')
+  // A role redirect can update the URL before its navigation has mounted.
+  await expect(nav).toBeVisible()
+  await expect(link.or(more).first()).toBeVisible()
+  if (await link.isVisible()) {
     await link.click()
     return
   }
-  await nav.getByRole('button').click()
+  await more.click()
   await page.getByRole('menu').getByRole('menuitem', { name, exact: true }).click()
 }

@@ -2865,9 +2865,9 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
 - E2E: `pnpm test:e2e` (Playwright, `e2e/*.spec.ts`, project `desktop`/`tablet`/`phone` theo tag
   `@tablet`/`@phone`). Tự bật Vite ở `127.0.0.1:5175`; cổng đang do checkout khác giữ thì đặt
   `E2E_PORT`. Trước khi so tư thế camera phải chờ camera đã vẽ xong (`waitCameraSettled`) —
-  overlay debug có thể báo nghỉ sớm. CI: `.github/workflows/ci.yml` (LM-006) chia E2E thành **5 phần chạy
-  song song** trên năm máy (`--shard=n/5`, chia theo file spec, mỗi máy vẫn một worker) — một lượt E2E một máy mất hơn 30 phút, quá giới hạn
-  30 phút của job; bốn phần từng chạy tới 27–30 phút ở phần nặng nhất (04/12/2026, khi Planner tự phát), nên tách thành năm. Ở máy dev chỉ chạy các spec bị thay đổi đụng tới (`pnpm test:e2e e2e/<tên>.spec.ts`); bộ đủ để CI chạy.
+  overlay debug có thể báo nghỉ sớm. CI: `.github/workflows/ci.yml` (LM-006) chia E2E thành **8 phần chạy
+  song song** trên tám máy (`--shard=n/8`, chia theo file spec, mỗi máy một worker). Job 45 phút, bước test 36 phút để chừa thời gian thiết lập và thu artifacts.
+  Các shard giữ đủ toàn bộ test nodes. Ở máy dev chỉ chạy spec bị ảnh hưởng; bộ đầy đủ để CI chạy.
 - **Máy CI chậm hơn máy dev nhiều** (LM-101) — mọi thứ đo bằng thời gian phải chịu được điều đó:
   - Không bấm nút đóng của toast: sonner chỉ dừng đếm giờ khi con trỏ nằm **trên** toast, nên trên máy chậm toast đã tự tắt trước
     khi bấm và lệnh chờ tới hết giờ. Chờ `[data-sonner-toast]` về 0 thay vì bấm.
