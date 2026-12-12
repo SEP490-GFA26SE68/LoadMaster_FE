@@ -226,6 +226,7 @@ export const admin = {
       assistantLearning: { manage: 'Review weak Lumo answers, draft and approve knowledge for Lumo' },
       dashboard: { view: 'View the dashboard' },
       reports: { export: 'Export .xlsx reports' },
+      customers: { manage: 'View, create and edit customers' },
       requirements: { view: 'View delivery requirements', edit: 'Create and edit delivery requirements' },
       packages: {
         view: 'View the package pool',
