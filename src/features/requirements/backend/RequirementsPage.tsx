@@ -174,6 +174,7 @@ export function RequirementsPage() {
       {canEdit ? (
         <>
           <RequirementFormDialog
+            key={editing?.kind === 'edit' ? editing.row.requirement.id : 'create'}
             open={editing !== null}
             onOpenChange={(open) => { if (!open) setEditing(null) }}
             row={editing?.kind === 'edit' ? editing.row : undefined}

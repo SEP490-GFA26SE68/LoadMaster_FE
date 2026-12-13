@@ -15,12 +15,24 @@ import { ClipboardList } from 'lucide-react'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
 import { useRequirementsQuery } from '@/features/requirements/backend/useRequirementsQuery'
+import type { DeliveryRequirement } from '@/lib/mock-db'
 import { useAssignBackendRequirementMutation } from './useBackendTripQuery'
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   tripId: string
+}
+
+function countsOf(requirement: DeliveryRequirement) {
+  const received = requirement.receivedPackageCount ?? requirement.packageIds.length
+  const expected = requirement.expectedPackageCount
+  return { received, expected }
+}
+
+function isReady(requirement: DeliveryRequirement): boolean {
+  const { received, expected } = countsOf(requirement)
+  return received > 0 && (expected == null || received >= expected)
 }
 
 export function BackendRequirementAssignDialog({
@@ -44,20 +56,19 @@ export function BackendRequirementAssignDialog({
     requirement.status === 'PENDING' &&
     !requirement.tripId
   )
+  const unassigned = pending.filter(({ requirement }) => isReady(requirement))
+  const assigned = (requirements.data ?? []).filter(({ requirement }) =>
+    requirement.tripId === tripId
+  )
+  const notReady = pending.filter(({ requirement }) => !isReady(requirement))
 
-  function isReady(
-    expected: number | undefined,
-    received: number,
-  ): boolean {
-    return received > 0 &&
-      (expected == null || received >= expected)
-  }
+  const busy = assign.isPending
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (assign.isPending) return
+        if (busy) return
         if (!next) setSelectedId(null)
         onOpenChange(next)
       }}
@@ -69,7 +80,7 @@ export function BackendRequirementAssignDialog({
           description={t('trips.assign.description')}
         />
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {requirements.isPending ? (
             <div className="grid min-h-32 place-items-center">
               <Spinner />
@@ -78,61 +89,79 @@ export function BackendRequirementAssignDialog({
             <Banner tone="danger">
               {dataErrorMessage(requirements.error, t)}
             </Banner>
-          ) : pending.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border p-6 text-center">
-              {t('trips.assign.empty')}
-            </div>
           ) : (
-            pending.map(({ requirement }) => {
-              const received =
-                requirement.receivedPackageCount ??
-                requirement.packageIds.length
+            <>
+              <section className="space-y-2" aria-labelledby="assign-unassigned">
+                <h3 id="assign-unassigned" className="font-semibold">{t('trips.assign.unassignedTitle')}</h3>
+                {unassigned.length === 0 ? (
+                  <p className="text-sm text-text-2">{t('trips.assign.unassignedEmpty')}</p>
+                ) : (
+                  unassigned.map(({ requirement }) => {
+                    const { received, expected } = countsOf(requirement)
+                    const selected = selectedId === requirement.id
+                    return (
+                      <button
+                        key={requirement.id}
+                        type="button"
+                        disabled={busy}
+                        aria-pressed={selected}
+                        onClick={() => setSelectedId(requirement.id)}
+                        className={[
+                          'w-full rounded-lg border p-4 text-left transition-colors',
+                          selected ? 'border-primary bg-primary/5' : 'border-border hover:border-primary',
+                        ].join(' ')}
+                      >
+                        <RequirementSummary requirement={requirement} badge={`${received}/${expected ?? '—'} ${t('trips.assign.packages')}`} />
+                        <div className="mt-3 text-sm">{t('trips.assign.ready')}</div>
+                      </button>
+                    )
+                  })
+                )}
+              </section>
 
-              const expected = requirement.expectedPackageCount
-              const ready = isReady(expected, received)
-              const selected = selectedId === requirement.id
-
-              return (
-                <button
-                  key={requirement.id}
-                  type="button"
-                  disabled={!ready || assign.isPending}
-                  aria-pressed={selected}
-                  onClick={() => setSelectedId(requirement.id)}
-                  className={[
-                    'w-full rounded-lg border p-4 text-left transition-colors',
-                    selected
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border',
-                    ready
-                      ? 'hover:border-primary'
-                      : 'cursor-not-allowed opacity-60',
-                  ].join(' ')}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold">
-                        #{requirement.id} — {requirement.customerName ?? '—'}
-                      </p>
-
-                      <p className="mt-1 text-sm text-text-2">
-                        {requirement.address}
-                      </p>
+              <section className="space-y-2" aria-labelledby="assign-assigned">
+                <h3 id="assign-assigned" className="font-semibold">{t('trips.assign.assignedTitle')}</h3>
+                {assigned.length === 0 ? (
+                  <p className="text-sm text-text-2">{t('trips.assign.assignedEmpty')}</p>
+                ) : (
+                  assigned.map(({ requirement }) => (
+                    <div
+                      key={requirement.id}
+                      className="flex items-start justify-between gap-3 rounded-lg border border-border bg-n-50 p-4 text-ink-3"
+                    >
+                      <RequirementSummary requirement={requirement} muted />
+                      <span className="shrink-0 rounded-md border border-border bg-bg px-2 py-1 text-xs font-medium text-ink-2">
+                        {t('trips.assign.alreadyAssigned')}
+                      </span>
                     </div>
+                  ))
+                )}
+              </section>
 
-                    <span className="shrink-0 rounded-md border border-border px-2 py-1 text-xs">
-                      {received}/{expected ?? '—'} {t('trips.assign.packages')}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 text-sm">
-                    {ready
-                      ? t('trips.assign.ready')
-                      : t('trips.assign.notReady')}
-                  </div>
-                </button>
-              )
-            })
+              <section className="space-y-2" aria-labelledby="assign-not-ready">
+                <h3 id="assign-not-ready" className="font-semibold">{t('trips.assign.notReadyTitle')}</h3>
+                {notReady.length === 0 ? (
+                  <p className="text-sm text-text-2">{t('trips.assign.notReadyEmpty')}</p>
+                ) : (
+                  notReady.map(({ requirement }) => {
+                    const { received, expected } = countsOf(requirement)
+                    return (
+                      <div
+                        key={requirement.id}
+                        className="rounded-lg border border-border bg-n-50 p-4 text-ink-3"
+                      >
+                        <RequirementSummary
+                          requirement={requirement}
+                          muted
+                          badge={`${received}/${expected ?? '—'} ${t('trips.assign.packages')}`}
+                        />
+                        <div className="mt-3 text-sm">{t('trips.assign.notReady')}</div>
+                      </div>
+                    )
+                  })
+                )}
+              </section>
+            </>
           )}
 
           {assign.isError ? (
@@ -146,7 +175,7 @@ export function BackendRequirementAssignDialog({
           <Button
             type="button"
             variant="secondary"
-            disabled={assign.isPending}
+            disabled={busy}
             onClick={() => onOpenChange(false)}
           >
             {t('requirements.form.cancel')}
@@ -154,7 +183,7 @@ export function BackendRequirementAssignDialog({
 
           <Button
             type="button"
-            disabled={!selectedId || assign.isPending}
+            disabled={!selectedId || busy}
             loading={assign.isPending}
             onClick={() => {
               if (selectedId) assign.mutate(selectedId, { onSuccess: handleAssigned })
@@ -165,5 +194,31 @@ export function BackendRequirementAssignDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function RequirementSummary({
+  requirement,
+  badge,
+  muted = false,
+}: {
+  requirement: DeliveryRequirement
+  badge?: string
+  muted?: boolean
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="min-w-0">
+        <p className={muted ? 'font-semibold text-ink-2' : 'font-semibold'}>
+          #{requirement.id} — {requirement.customerName ?? '—'}
+        </p>
+        <p className={muted ? 'mt-1 text-sm' : 'mt-1 text-sm text-text-2'}>{requirement.address}</p>
+      </div>
+      {badge ? (
+        <span className="shrink-0 rounded-md border border-border bg-bg px-2 py-1 text-xs font-medium text-ink-2">
+          {badge}
+        </span>
+      ) : null}
+    </div>
   )
 }

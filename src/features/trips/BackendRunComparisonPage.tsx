@@ -17,6 +17,8 @@ import { BackendRunPlanCard, Metric } from './BackendRunPlanCard'
 import { placedSummary, runPlanCards } from './run-plan-cards'
 import { useBackendTripIdQuery } from './useBackendTripQuery'
 import { useRunVehiclesQuery } from './useRunVehiclesQuery'
+import { fetchTripVehicleSuggestions } from './trip-edit-backend-api'
+import { useQuery } from '@tanstack/react-query'
 
 export { bestPlanIds } from './run-plan-best'
 
@@ -50,6 +52,7 @@ export function BackendRunComparisonPage() {
       />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-shell py-6">
         {!loading && !error && job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasonsForTrip tripParam={tripParam} /> : null}
+        {resolved.data ? <VehicleSuggestionBanner tripId={resolved.data} /> : null}
         {loading ? <div role="status" className="grid place-items-center py-12"><Spinner /></div>
           : error ? <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
             : (plans.data ?? []).length === 0 ? <p className="text-body text-ink-2">{t('serverPlans.compare.empty')}</p>
@@ -87,6 +90,29 @@ function RunPlans({ plans, tripParam, jobId, job, warnings }: {
           <BackendRunPlanCard key={plan.id} plan={plan} plans={plans} sameAs={sameAs} vehicle={vehicles.data?.get(plan.id)} tripParam={tripParam} />
         ))}
       </div>
+    </div>
+  )
+}
+
+function VehicleSuggestionBanner({ tripId }: { tripId: string }) {
+  const t = useT()
+  const query = useQuery({
+    queryKey: ['trips', tripId, 'vehicle-suggestions'],
+    queryFn: () => fetchTripVehicleSuggestions(tripId),
+    enabled: tripId !== '',
+  })
+  const smaller = query.data?.smaller
+  const larger = query.data?.larger
+  if (!smaller && !larger) return null
+  return (
+    <div className="rounded-lg border border-border bg-bg px-4 py-3 text-sm">
+      <p className="font-semibold">{t('trips.assign.vehicleSuggest.title')}</p>
+      {smaller ? (
+        <p className="mt-1 text-text-2">{t('trips.assign.vehicleSuggest.smaller', { name: smaller.name, payload: smaller.maxPayloadKg })}</p>
+      ) : null}
+      {larger ? (
+        <p className="mt-1 text-text-2">{t('trips.assign.vehicleSuggest.larger', { name: larger.name, payload: larger.maxPayloadKg })}</p>
+      ) : null}
     </div>
   )
 }

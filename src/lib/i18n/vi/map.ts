@@ -41,6 +41,8 @@ export const map = {
     hint: 'Chọn từ danh sách địa danh mẫu (toạ độ gần đúng ở mức khu vực) hoặc gõ vĩ độ, kinh độ.',
     hintMap: 'Chọn từ danh sách địa danh mẫu, bấm lên bản đồ, hoặc gõ vĩ độ, kinh độ.',
     map: 'Bản đồ chọn toạ độ',
+    stopsTitle: 'Bản đồ các điểm giao',
+    stopsHint: 'Bấm lên bản đồ để ghim điểm đang chọn. Mốc số 1, 2, 3… là các điểm đã có toạ độ.',
     errors: {
       incomplete: { lat: 'Nhập cả vĩ độ', lng: 'Nhập cả kinh độ' },
       invalid: { lat: 'Vĩ độ là số từ −90 đến 90', lng: 'Kinh độ là số từ −180 đến 180' },

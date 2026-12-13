@@ -31,6 +31,15 @@ export type DeliveryRequirement = {
   receivedPackageCount?: number
   destinationName: string
   address: string
+  destinations?: readonly {
+    readonly stopName: string | null
+    readonly address: string
+    readonly packageCount: number
+    readonly latitude?: number
+    readonly longitude?: number
+    readonly deadline?: string
+  }[]
+  hasExcelFile?: boolean
   /** Toạ độ WGS84, độ thập phân; vắng cả hai khi chưa chọn toạ độ. */
   lat?: number
   lng?: number

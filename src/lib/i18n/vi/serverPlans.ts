@@ -36,6 +36,11 @@ export const serverPlans = {
     keep: 'Giữ lại',
     confirm: 'Gỡ khỏi chuyến',
     done: 'Đã gỡ yêu cầu giao #{id}',
+    allOpen: 'Bỏ gán tất cả',
+    allTitle: 'Bỏ gán mọi yêu cầu giao khỏi chuyến?',
+    allDescription: 'Mọi điểm giao từ yêu cầu rời chuyến, tuyến bị bỏ và chuyến về Nháp. Các yêu cầu về Chờ xếp chuyến và gán được chuyến khác.',
+    allConfirm: 'Bỏ gán tất cả',
+    allDone: 'Đã bỏ gán mọi yêu cầu khỏi chuyến',
   },
   plans: {
     title: 'Phương án xếp hàng',
@@ -153,6 +158,13 @@ export const serverPlans = {
       unplaced: 'Kiện chưa xếp',
       computation: 'Thời gian tính',
       planAlgorithm: 'Thuật toán tạo phương án',
+    },
+    unplacedReasons: {
+      heading: 'Vì sao chưa xếp hết',
+      leftover: 'Thùng còn chỗ (đã dùng {volume} thể tích, {payload} tải trọng) nhưng {count} kiện không vào được:',
+      blocked: '{count} kiện không xếp được vì:',
+      row: '{count} kiện — {reason}',
+      unknown: 'Chưa ghi rõ ràng buộc chặn kiện này.',
     },
   },
   /**

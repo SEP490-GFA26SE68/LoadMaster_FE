@@ -14,7 +14,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { BackendRequirementAssignDialog } from './BackendRequirementAssignDialog'
 import { backendDateTimeText } from './backend-date-text'
 import { BackendTripRouteCard } from './BackendTripRouteCard'
-import { BackendTripWriteActions, isEditableStatus, RemoveRequirementButton } from './BackendTripWriteActions'
+import { BackendTripWriteActions, isEditableStatus, RemoveAllRequirementsButton, RemoveRequirementButton } from './BackendTripWriteActions'
 import { canHaveDeliveryProof } from './delivery-proof-api'
 import { DeliveryProofCard } from './DeliveryProofCard'
 import { SERVER_MANUAL_CONFIRMS } from './manual-confirm-backend-api'
@@ -334,15 +334,20 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
                 </p>
               </div>
 
-              {canAssign ? (
-                <Button
-                  type="button"
-                  onClick={() => setAssigning(true)}
-                >
-                  <Plus className="size-4" />
-                  {t('trips.assign.title')}
-                </Button>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {canRemoveRequirement && stops.some((stop) => stop.deliveryRequirementId != null) ? (
+                  <RemoveAllRequirementsButton tripId={tripId} />
+                ) : null}
+                {canAssign ? (
+                  <Button
+                    type="button"
+                    onClick={() => setAssigning(true)}
+                  >
+                    <Plus className="size-4" />
+                    {t('trips.assign.title')}
+                  </Button>
+                ) : null}
+              </div>
             </div>
 
             {stops.length === 0 ? (
@@ -388,16 +393,11 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
                         </p>
                       )}
 
-                      {stop.deliveryRequirementId !== null && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <p className="text-xs text-text-2">
-                            {t('trips.detail.requirementId')} #{stop.deliveryRequirementId}
-                          </p>
-                          {canRemoveRequirement ? (
-                            <RemoveRequirementButton tripId={tripId} requirementId={String(stop.deliveryRequirementId)} />
-                          ) : null}
-                        </div>
-                      )}
+                      {stop.deliveryRequirementId != null ? (
+                        <p className="mt-2 text-xs text-text-2">
+                          {t('trips.detail.requirementId')} #{stop.deliveryRequirementId}
+                        </p>
+                      ) : null}
 
                       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                         <div>
@@ -447,6 +447,9 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
                       </div>
 
                     </div>
+                    {canRemoveRequirement && stop.deliveryRequirementId != null ? (
+                      <RemoveRequirementButton tripId={tripId} requirementId={String(stop.deliveryRequirementId)} />
+                    ) : null}
                   </li>
                 ))}
               </ol>

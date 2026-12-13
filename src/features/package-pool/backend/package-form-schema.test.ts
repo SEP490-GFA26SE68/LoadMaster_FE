@@ -15,7 +15,7 @@ for (const field of ['fragilityLevel', 'priority'] as const) {
   })
 }
 test.each([
-  ['packageCode', ''], ['packageCode', 'X'.repeat(101)], ['packageName', 'X'.repeat(151)],
+  ['packageCode', 'X'.repeat(101)], ['packageName', 'X'.repeat(151)],
   ['quantity', 0], ['quantity', 1.5], ['quantity', 1001], ['lengthCm', -1], ['widthCm', 0],
   ['heightCm', undefined], ['weightKg', 0], ['weightKg', 1.001], ['destination', ' '],
   ['maxTopLoadKg', -1], ['maxTopLoadKg', 0.001], ['topLoadCapacityKgM2', -1],
@@ -42,6 +42,10 @@ test.each(['9', 'LWH,2', '0,', '[]', 'upright'])('rejects invalid orientation %s
 test('support precision matches the database without silently rounding', () => {
   expect(schema.safeParse({ ...valid, minSupportRatio: 0.1234 }).success).toBe(true)
   expect(schema.safeParse({ ...valid, minSupportRatio: 0.12345 }).success).toBe(false)
+})
+
+test('empty customer package code is allowed; the system allocates the scan code', () => {
+  expect(schema.safeParse({ ...valid, packageCode: '' }).success).toBe(true)
 })
 
 test('requirement is mandatory on create, optional on edit with an existing package', () => {

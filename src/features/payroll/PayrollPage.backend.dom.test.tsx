@@ -262,11 +262,11 @@ test('starts a driver base salary adjustment after the selected payroll month', 
     'PUT /api/company/payroll/drivers/21/base-salary': ({ body }) => {
       savedEffectiveFrom = (body as { effectiveFrom: string }).effectiveFrom
       return reply({
-        id: 1,
-        driverId: 21,
-        driverName: 'Nguyen Van An',
+      id: 1,
+      driverId: 21,
+      driverName: 'Nguyen Van An',
         effectiveFrom: savedEffectiveFrom,
-        baseSalaryVnd: 9_500_000,
+      baseSalaryVnd: 9_500_000,
       })
     },
   })

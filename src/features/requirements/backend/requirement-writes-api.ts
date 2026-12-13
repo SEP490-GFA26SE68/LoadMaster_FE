@@ -102,3 +102,63 @@ export type UnassignRequirementInput = { readonly requirementId: string; readonl
 export async function unassignRequirementFromTrip({ requirementId, tripId }: UnassignRequirementInput): Promise<void> {
   await api().delete<unknown>(`/api/trips/${serverId(tripId)}/delivery-requirements/${serverId(requirementId)}`)
 }
+
+export type RequirementExcelPreview = {
+  readonly expectedPackageCount: number
+  readonly destinations: readonly { readonly stopName: string | null; readonly address: string; readonly packageCount: number }[]
+  readonly packages: readonly {
+    readonly rowIndex: number
+    readonly customerPackageCode: string
+    readonly packageName: string | null
+    readonly lengthCm: number
+    readonly widthCm: number
+    readonly heightCm: number
+    readonly weightKg: number
+    readonly quantity: number
+    readonly stopName: string | null
+    readonly address: string
+    readonly note: string | null
+  }[]
+}
+
+export function downloadRequirementExcelTemplate(): Promise<Blob> {
+  return api().download('/api/delivery-requirements/excel/template')
+}
+
+export function previewRequirementExcel(file: File): Promise<RequirementExcelPreview> {
+  const form = new FormData()
+  form.append('file', file)
+  return api().postForm<RequirementExcelPreview>('/api/delivery-requirements/excel/preview', form)
+}
+
+export function createDeliveryRequirementFromExcel(input: {
+  customerId: string
+  deadline: string
+  priority: string
+  note?: string
+  file: File
+  destinations?: readonly {
+    latitude?: number
+    longitude?: number
+    deadline: string
+  }[]
+}): Promise<DeliveryRequirement> {
+  const form = new FormData()
+  form.append('file', input.file)
+  form.append('customerId', String(serverId(input.customerId)))
+  form.append('deadline', toVietnamLocalDateTime(input.deadline))
+  form.append('priority', input.priority)
+  if (input.note) form.append('note', input.note)
+  if (input.destinations && input.destinations.length > 0) {
+    form.append('destinations', JSON.stringify(input.destinations.map((destination) => ({
+      latitude: destination.latitude ?? null,
+      longitude: destination.longitude ?? null,
+      deadline: toVietnamLocalDateTime(destination.deadline),
+    }))))
+  }
+  return api().postForm<DeliveryRequirementApi>('/api/delivery-requirements/excel', form).then(read)
+}
+
+export function downloadRequirementExcel(id: string): Promise<Blob> {
+  return api().download(`${path(id)}/excel`)
+}

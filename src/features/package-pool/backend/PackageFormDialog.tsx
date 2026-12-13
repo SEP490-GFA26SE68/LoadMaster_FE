@@ -85,7 +85,7 @@ export function PackageFormDialog({
     resolver: zodResolver(schema),
     defaultValues: packageFormDefaults(
       editPackage && editBatch
-        ? { ...editPackage, packageCode: editPackage.sourcePackageCode || editPackage.packageCode }
+        ? { ...editPackage, customerPackageCode: editPackage.sourcePackageCode || editPackage.packageCode }
         : editPackage,
     ),
     mode: 'onBlur',
@@ -211,7 +211,8 @@ export function PackageFormDialog({
 
               <Input
                 label={t('sourcing.form.packageCode')}
-                required
+                placeholder={t('sourcing.form.packageCodePlaceholder')}
+                hint={t('sourcing.form.packageCodeHint')}
                 className="font-mono"
                 error={errors.packageCode?.message}
                 {...register('packageCode')}

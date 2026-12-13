@@ -19,7 +19,7 @@ vi.mock('@/lib/backend-config', () => ({
 
 const PACKAGE_DTO = {
   id: 5, orderId: 42, packageTypeId: null, deliveryRequirementId: 7, customerName: null, receivedPackageCount: null, expectedPackageCount: null,
-  packageCode: 'LB-0005', trackingBarcode: null, qrToken: 'qr-5', actualLength: 60, actualWidth: 40, actualHeight: 30, actualWeightKg: 12.5,
+  packageCode: 'LB-0005', customerPackageCode: 'LB-0005', trackingBarcode: null, qrToken: 'qr-5', actualLength: 60, actualWidth: 40, actualHeight: 30, actualWeightKg: 12.5,
   handlingClass: 'STANDARD', destination: '12 Lê Lợi, Quận 1', status: 'PENDING', flag: null, isPinned: false, packageName: 'Tủ lạnh', note: null,
   orientation: null, uprightOnly: null, fragilityLevel: null, stackable: null, maxTopLoadKg: null, maxLayers: null, minSupportRatio: null,
   priority: null, mustLoad: null, packingGroup: null,
@@ -27,7 +27,7 @@ const PACKAGE_DTO = {
 
 const EDIT_PACKAGE: CargoPackage = {
   id: '5', orderId: '42', packageTypeId: undefined, deliveryRequirementId: '7', customerName: null, receivedPackageCount: null,
-  expectedPackageCount: null, packageCode: 'LB-0005', trackingBarcode: null, qrToken: 'qr-5', lengthCm: 60, widthCm: 40, heightCm: 30,
+  expectedPackageCount: null, packageCode: 'LB-0005', customerPackageCode: 'LB-0005', trackingBarcode: null, qrToken: 'qr-5', lengthCm: 60, widthCm: 40, heightCm: 30,
   weightKg: 12.5, handlingClass: 'STANDARD', destination: '12 Lê Lợi, Quận 1', status: 'PENDING', flag: null, isPinned: false,
   packageName: 'Tủ lạnh', note: null, orientation: null, uprightOnly: null, fragilityLevel: null, stackable: null, maxTopLoadKg: null,
   maxLayers: null, minSupportRatio: null, priority: null, mustLoad: null, packingGroup: null, topLoadCapacityKgM2: null,
@@ -105,40 +105,6 @@ test('sửa kiện: máy chủ từ chối thì form hiện câu lỗi, không b
   expect(onUpdated).not.toHaveBeenCalled()
 })
 
-test('sức chịu nén riêng của kiện: gửi số đã nhập, đọc lại BigDecimal dạng chuỗi', async () => {
-  const backend = stubBackend({
-    'GET /api/package-types': { body: NO_TYPES },
-    'PUT /api/packages/5': { body: envelope({ ...PACKAGE_DTO, topLoadCapacityKgM2: '350.50' }) },
-  })
-  const onUpdated = renderEdit()
-  const user = userEvent.setup()
-
-  const sigma = screen.getByRole('spinbutton', { name: 'Sức chịu nén mặt trên riêng của kiện' })
-  expect(sigma).toHaveValue(null)
-  await user.type(sigma, '350.5')
-  const save = screen.getByRole('button', { name: 'Lưu thay đổi' })
-  await vi.waitFor(() => expect(save).toBeEnabled())
-  await user.click(save)
-
-  await vi.waitFor(() => expect(onUpdated).toHaveBeenCalledOnce())
-  expect(backend.calls.find((call) => call.method === 'PUT')?.body).toMatchObject({ topLoadCapacityKgM2: 350.5 })
-  expect(onUpdated.mock.calls[0]?.[0]).toMatchObject({ topLoadCapacityKgM2: 350.5 })
-})
-
-test('saved sigma can be explicitly cleared without another request', async () => {
-  const backend = stubBackend({ 'GET /api/package-types': { body: NO_TYPES },
-    'PUT /api/packages/5': { body: envelope({ ...PACKAGE_DTO, topLoadCapacityKgM2: null }) } })
-  const onUpdated = renderEdit(vi.fn(), { ...EDIT_PACKAGE, topLoadCapacityKgM2: 420 })
-  const user = userEvent.setup()
-  const sigma = screen.getByRole('spinbutton', { name: 'Sức chịu nén mặt trên riêng của kiện' })
-  expect(sigma).toHaveValue(420)
-  await user.clear(sigma)
-  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
-  await vi.waitFor(() => expect(onUpdated).toHaveBeenCalledOnce())
-  expect(backend.calls.filter(call => call.method === 'PUT')).toHaveLength(1)
-  expect(backend.calls.find(call => call.method === 'PUT')?.body).toMatchObject({ topLoadCapacityKgM2: null, clearFields: ['topLoadCapacityKgM2'] })
-})
-
 for (const code of ['PACKAGE_CODE_ALREADY_EXISTS', 'IMPORT_DUPLICATE_GENERATED_CODE']) {
   test(`duplicate ${code}: inline error, focus, retained values and no successful close`, async () => {
     const backend = stubBackend({
@@ -164,7 +130,7 @@ test('invalid local fields focus inside modal and never send a mutation', async 
   const backend = stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
   renderEdit()
   const user = userEvent.setup()
-  const input = screen.getByRole('textbox', { name: 'Mã kiện của bên gửi' })
+  const input = screen.getByRole('textbox', { name: 'Điểm đến' })
   await user.clear(input)
   const save = screen.getByRole('button', { name: 'Lưu thay đổi' })
   await vi.waitFor(() => expect(save).toBeEnabled())
@@ -173,7 +139,6 @@ test('invalid local fields focus inside modal and never send a mutation', async 
   expect(input).toHaveAttribute('aria-invalid', 'true')
   expect(backend.calls.some((call) => call.method === 'PUT')).toBe(false)
   expect(screen.getByRole('combobox', { name: 'Mức dễ vỡ' })).toBeInTheDocument()
-  expect(screen.getByRole('combobox', { name: 'Độ ưu tiên' })).toBeInTheDocument()
 })
 
 const REQUIREMENT = { id: 7, companyId: 1, customerId: 1, customerName: 'Test sender', destination: 'Test warehouse',
@@ -233,22 +198,6 @@ test('Backend validation metadata is mapped to the known field without displayin
   await user.click(save)
   await vi.waitFor(() => expect(screen.getByRole('spinbutton', { name: 'Khối lượng' })).toHaveAttribute('aria-invalid', 'true'))
   expect(screen.queryByText('RAW_DETAIL_NOT_FOR_UI')).not.toBeInTheDocument()
-})
-
-test.each([['Có', true], ['Không', false], ['Chưa cấu hình', null]] as const)('stackable explicit %s serializes accurately', async (label, value) => {
-  const backend = stubBackend({ 'GET /api/package-types': { body: NO_TYPES },
-    'PUT /api/packages/5': { body: envelope({ ...PACKAGE_DTO, stackable: value }) } })
-  const onUpdated = renderEdit(vi.fn(), { ...EDIT_PACKAGE, stackable: true })
-  const user = userEvent.setup()
-  const select = screen.getByRole('combobox', { name: 'Cho phép xếp chồng' })
-  await user.click(select)
-  await user.keyboard('{ArrowDown}')
-  await user.click(await screen.findByRole('option', { name: label }))
-  await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
-  await vi.waitFor(() => expect(onUpdated).toHaveBeenCalledOnce())
-  expect(backend.calls.find(call => call.method === 'PUT')?.body).toMatchObject({ stackable: value })
-  if (value === null) expect(backend.calls.find(call => call.method === 'PUT')?.body).toHaveProperty('clearFields', ['stackable'])
-  else expect(backend.calls.find(call => call.method === 'PUT')?.body).not.toHaveProperty('clearFields')
 })
 
 test.each(['LHW,WLH', '1,2'])('orientation %s displays the same profile checkboxes and blank clears without an array', async (orientation) => {

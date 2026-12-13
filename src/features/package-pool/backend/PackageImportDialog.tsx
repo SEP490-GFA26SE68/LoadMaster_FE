@@ -1,11 +1,11 @@
 import { Download, FileUp } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT, type TFunction } from '@/lib/i18n'
-import { backendRowErrorOf, backendRowWarningOf } from './package-import-api'
+import { backendRowErrorOf, backendRowWarningOf, physicalPackageCount, type ImportConfirmResultApi } from './package-import-api'
 import { rowIssueText } from '../PackageImportPreview'
 import { PackageImportPackingDetails } from './PackageImportPackingDetails'
 import { MAX_IMPORT_FILE_MB, MAX_IMPORT_ROWS } from './package-pool-import'
@@ -16,13 +16,15 @@ import {
 } from './usePackagePoolQuery'
 
 import { useRequirementsQuery } from '@/features/requirements/backend/useRequirementsQuery'
+import { downloadRequirementExcel } from '@/features/requirements/backend/requirement-writes-api'
+import { downloadBlob } from '@/features/trips/download-file'
+import { toast } from 'sonner'
 import { SelectField } from '@/components/ui/SelectField'
 import { useForm, useWatch } from 'react-hook-form'
 
 const IMPORT_FIELDS = [
   'packageCode', 'packageName', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'quantity', 'handlingClass', 'destination',
-  'packageTypeCode', 'orientation', 'fragilityLevel', 'maxTopLoadKg', 'topLoadCapacityKgM2', 'maxLayers', 'minSupportRatio', 'priority',
-  'uprightOnly', 'stackable', 'mustLoad', 'packingGroup',
+  'packageTypeCode', 'orientation', 'priority', 'uprightOnly', 'packingGroup',
 ] as const
 
 function isImportField(field: string): field is (typeof IMPORT_FIELDS)[number] {
@@ -47,6 +49,9 @@ export function PackageImportDialog({
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [fromRequirement, setFromRequirement] = useState(false)
+  const [requirementFileLoading, setRequirementFileLoading] = useState(false)
+  const [imported, setImported] = useState<ImportConfirmResultApi | null>(null)
   const requirementForm = useForm<{ deliveryRequirementId: string }>({
     defaultValues: {
       deliveryRequirementId: '',
@@ -79,8 +84,51 @@ export function PackageImportDialog({
   const result = preview.data
   const errorCount = result?.errors.length ?? 0
   const warningCount = result?.warnings.length ?? 0
+  const packageCount = physicalPackageCount(result?.validRows)
   const blocked = errorCount > 0
   const pending = confirm.isPending
+
+  useEffect(() => {
+    if (!deliveryRequirementId) {
+      setFromRequirement(false)
+      return
+    }
+    const requirement = availableRequirements.find((row) => row.id === deliveryRequirementId)
+    if (!requirement?.hasExcelFile) {
+      setFromRequirement(false)
+      setSelectedFile(null)
+      preview.reset()
+      return
+    }
+
+    let cancelled = false
+    setRequirementFileLoading(true)
+    preview.reset()
+    confirm.reset()
+    setImported(null)
+    setFileError(null)
+    void downloadRequirementExcel(deliveryRequirementId)
+      .then((blob) => {
+        if (cancelled) return
+        const file = new File([blob], 'yeu-cau-giao.xlsx', {
+          type: blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        })
+        setSelectedFile(file)
+        setFromRequirement(true)
+        preview.mutate(file)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setFromRequirement(false)
+        toast.error(dataErrorMessage(error, t))
+      })
+      .finally(() => {
+        if (!cancelled) setRequirementFileLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [deliveryRequirementId])
 
   function handleFile(file: File | undefined) {
     if (!file) return
@@ -91,7 +139,9 @@ export function PackageImportDialog({
 
     preview.reset()
     confirm.reset()
+    setImported(null)
     setSelectedFile(null)
+    setFromRequirement(false)
     setFileError(null)
 
     if (!/\.(csv|xlsx)$/i.test(file.name)) {
@@ -133,8 +183,8 @@ export function PackageImportDialog({
         deliveryRequirementId,
       },
       {
-        onSuccess: () => {
-          onDone()
+        onSuccess: (data) => {
+          setImported(data)
         },
       },
     )
@@ -144,7 +194,7 @@ export function PackageImportDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !pending) onClose()
+        if (!open && !pending) (imported ? onDone() : onClose())
       }}
     >
       <DialogContent className="w-240">
@@ -158,6 +208,35 @@ export function PackageImportDialog({
         />
 
         <div className="flex max-h-[64vh] flex-col gap-3 overflow-y-auto px-7 pt-5 pb-6">
+          {imported ? (
+            <>
+              <Banner tone="info">
+                {t('sourcing.import.doneWithCodes', { count: imported.totalImported })}
+              </Banner>
+              {(imported.packages ?? []).length > 0 ? (
+                <div className="overflow-x-auto rounded-md border border-border">
+                  <table className="w-full text-left text-small">
+                    <thead className="border-b border-border bg-n-50 text-caption font-semibold text-ink-2">
+                      <tr>
+                        <th className="px-3 py-2">{t('sourcing.import.importedColumns.customer')}</th>
+                        <th className="px-3 py-2">{t('sourcing.import.importedColumns.system')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {(imported.packages ?? []).map((pkg) => (
+                        <tr key={pkg.id}>
+                          <td className="px-3 py-2 font-mono">{pkg.customerPackageCode || '—'}</td>
+                          <td className="px-3 py-2 font-mono font-medium">{pkg.packageCode}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+          {imported ? null : (
+          <>
           <div className="flex flex-col gap-2">
             {requirementsQuery.isPending ? (
               <div className="flex items-center gap-2">
@@ -215,6 +294,21 @@ export function PackageImportDialog({
               <Download strokeWidth={1.5} />
               {t('sourcing.import.templateXlsx')}
             </Button>
+            {deliveryRequirementId && availableRequirements.find((row) => row.id === deliveryRequirementId)?.hasExcelFile ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={pending}
+                onClick={() => {
+                  void downloadRequirementExcel(deliveryRequirementId)
+                    .then((blob) => downloadBlob(blob, 'yeu-cau-giao.xlsx'))
+                    .catch((error) => toast.error(dataErrorMessage(error, t)))
+                }}
+              >
+                <Download strokeWidth={1.5} />
+                {t('sourcing.import.requirementExcel')}
+              </Button>
+            ) : null}
           </div>
 
           {selectedFile ? (
@@ -233,7 +327,15 @@ export function PackageImportDialog({
             </Banner>
           ) : null}
 
-          {preview.isPending ? (
+          {requirementFileLoading || (fromRequirement && preview.isPending) ? (
+            <p
+              role="status"
+              className="flex items-center gap-2 text-body text-ink-2"
+            >
+              <Spinner />
+              {t('sourcing.import.fromRequirementLoading')}
+            </p>
+          ) : preview.isPending ? (
             <p
               role="status"
               className="flex items-center gap-2 text-body text-ink-2"
@@ -247,10 +349,11 @@ export function PackageImportDialog({
             </Banner>
           ) : result ? (
             <>
+              {fromRequirement ? <Banner tone="info">{t('sourcing.import.fromRequirement')}</Banner> : null}
               <div className="grid grid-cols-4 gap-3 max-sm:grid-cols-2">
                 {[
                   { label: t('sourcing.server.import.totalRows'), value: result.totalRows },
-                  { label: t('sourcing.server.import.valid'), value: result.validCount },
+                  { label: t('sourcing.server.import.packages'), value: packageCount },
                   { label: t('sourcing.server.import.errors'), value: errorCount },
                   { label: t('sourcing.server.import.warnings'), value: warningCount },
                 ].map((item) => (
@@ -307,6 +410,7 @@ export function PackageImportDialog({
                       <tr>
                         <th className="px-3 py-2">{t('sourcing.server.import.columns.line')}</th>
                         <th className="px-3 py-2">{t('sourcing.server.import.columns.packageCode')}</th>
+                        <th className="px-3 py-2">{t('sourcing.server.import.columns.quantity')}</th>
                         <th className="px-3 py-2">{t('sourcing.server.import.columns.dimensions')}</th>
                         <th className="px-3 py-2">{t('sourcing.server.import.columns.weight')}</th>
                         <th className="px-3 py-2">{t('sourcing.server.import.columns.handlingClass')}</th>
@@ -321,6 +425,7 @@ export function PackageImportDialog({
                             <span className="font-mono font-medium">{row.packageCode}</span>
                             <PackageImportPackingDetails row={row} />
                           </td>
+                          <td className="px-3 py-2 font-mono tabular-nums">{row.quantity ?? 1}</td>
                           <td className="px-3 py-2 tabular-nums">
                             {format.dimensions(row.lengthCm, row.widthCm, row.heightCm)}
                           </td>
@@ -340,6 +445,7 @@ export function PackageImportDialog({
                 {t('sourcing.import.previewResult', {
                   total: result.totalRows,
                   valid: result.validCount,
+                  packages: packageCount,
                 })}
               </p>
             </>
@@ -350,40 +456,50 @@ export function PackageImportDialog({
               {dataErrorMessage(confirm.error, t)}
             </Banner>
           ) : null}
+          </>
+          )}
         </div>
 
         <DialogFooter>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={pending}
-            onClick={onClose}
-          >
-            {t('sourcing.import.cancel')}
-          </Button>
+          {imported ? (
+            <Button type="button" variant="primary" onClick={onDone}>
+              {t('sourcing.import.close')}
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={pending}
+                onClick={onClose}
+              >
+                {t('sourcing.import.cancel')}
+              </Button>
 
-          <Button
-            type="button"
-            variant="primary"
-            loading={pending}
-            disabled={
-              !deliveryRequirementId ||
-              requirementsQuery.isPending ||
-              requirementsQuery.isError ||
-              !selectedFile ||
-              !result ||
-              blocked ||
-              preview.isPending ||
-              pending
-            }
-            onClick={handleConfirm}
-          >
-            {result && !blocked
-              ? t('sourcing.import.confirmCount', {
-                count: result.validCount,
-              })
-              : t('sourcing.import.confirm')}
-          </Button>
+              <Button
+                type="button"
+                variant="primary"
+                loading={pending}
+                disabled={
+                  !deliveryRequirementId ||
+                  requirementsQuery.isPending ||
+                  requirementsQuery.isError ||
+                  !selectedFile ||
+                  !result ||
+                  blocked ||
+                  preview.isPending ||
+                  pending
+                }
+                onClick={handleConfirm}
+              >
+                {result && !blocked
+                  ? t('sourcing.import.confirmCount', {
+                    count: packageCount,
+                  })
+                  : t('sourcing.import.confirm')}
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

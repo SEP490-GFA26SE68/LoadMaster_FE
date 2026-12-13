@@ -273,6 +273,13 @@ export type BackendActiveRoutePlan = {
   legs: BackendRouteLeg[]
 }
 
+export type BackendRoutePlanLateStop = {
+  stopId: number
+  plannedArrival: string
+  deadline: string
+  extensionMinutes: number
+}
+
 export type BackendRoutePlanSummary = {
   id: number
   tripId: number
@@ -285,7 +292,9 @@ export type BackendRoutePlanSummary = {
   objective: string | null
   approved: boolean
   orderedStops: number[] | null
+  deadlineMissedStops?: number[] | null
   deadlineMissedCount: number | null
+  lateStops?: BackendRoutePlanLateStop[] | null
   createdAt: string
 }
 

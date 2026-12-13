@@ -1,4 +1,4 @@
-import { ScanLine, TriangleAlert } from 'lucide-react'
+import { MapPin, ScanLine, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { PackageVerify } from '@/components/PackageVerify'
 import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
@@ -69,6 +69,7 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
   })
   // Backend báo cả điểm đã dỡ (kể cả kiện dỡ trước lần mở trang này): không còn gì để đối chiếu thì đóng hộp
   if (scan.open && !scan.pending && view.verifiable === 0) scan.setOpen(false)
+  if (scan.stopOpen && !scan.stopPending && view.verifiable === 0) scan.setStopOpen(false)
 
   return (
     <div className="flex h-dvh flex-col bg-app text-body-lg">
@@ -84,10 +85,16 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
 
         <div className="flex flex-none flex-wrap gap-2 *:grow">
           {arrived && view.verifiable > 0 ? (
-            <Button variant="secondary" size="touch" className="basis-full" onClick={() => scan.setOpen(true)}>
-              <ScanLine strokeWidth={2} />
-              {t('driver.scan.open')}
-            </Button>
+            <>
+              <Button variant="secondary" size="touch" className="basis-full" onClick={() => scan.setOpen(true)}>
+                <ScanLine strokeWidth={2} />
+                {t('driver.scan.open')}
+              </Button>
+              <Button variant="secondary" size="touch" className="basis-full" onClick={() => scan.setStopOpen(true)}>
+                <MapPin strokeWidth={2} />
+                {t('driver.scan.scanStop')}
+              </Button>
+            </>
           ) : null}
           <ServerCargoPosition tripId={tripId} stopNumber={view.stop.number} />
           {arrived && view.items.length > 0 ? (
@@ -149,6 +156,21 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
         onManual={scan.handleManual}
         result={scan.result}
         pending={scan.pending}
+      />
+      <PackageVerify
+        open={scan.stopOpen}
+        onOpenChange={scan.setStopOpen}
+        codeLabel={t('driver.backend.codeLabel')}
+        codeHint={t('driver.backend.codeHint')}
+        title={t('driver.scan.scanStopTitle', { number: view.stop.number })}
+        description={t('driver.scan.scanStopDescription', { number: view.stop.number, done: view.unloadedCount, total: view.total })}
+        onVerify={scan.handleStopVerify}
+        candidates={scan.candidates}
+        onManual={() => undefined}
+        methods={['QR', 'CODE']}
+        result={scan.stopResult}
+        pending={scan.stopPending}
+        queueWhilePending={false}
       />
     </div>
   )

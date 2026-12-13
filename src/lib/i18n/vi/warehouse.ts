@@ -146,6 +146,13 @@ export const warehouse = {
     scanDescription: 'Quét nhãn QR của kiện vừa đưa vào khu chờ, hoặc gõ mã in trên nhãn. Đã soạn {done} / {total} kiện.',
     lastStaged: 'Đã soạn {id} · {name}.',
     alreadyStaged: 'Kiện {id} · {name} đã soạn rồi, không ghi lại.',
+    scanStop: 'Soạn cả điểm',
+    scanStopTitle: 'Soạn hết kiện của một điểm',
+    scanStopDescription: 'Quét hoặc gõ mã một nhãn của điểm giao để soạn hết kiện còn lại của điểm đó. Đã soạn {done} / {total} kiện.',
+    stopStaged: 'Đã soạn {count} kiện của điểm {stop}. Còn {leftover} kiện chưa soạn ở điểm khác.',
+    stopStagedDone: 'Đã soạn hết {count} kiện của điểm {stop} — hết hàng chưa soạn.',
+    stopAlreadyDone: 'Điểm {stop} đã soạn đủ. Còn {leftover} kiện chưa soạn ở điểm khác.',
+    missingLabel: 'Kiện {id} chưa có mã hệ thống hoặc QR để đối chiếu hộ. Chưa ghi hết điểm.',
     manualRecorded: 'Đã ghi xác nhận tay {id}',
   },
   /** Kiện hỏng ở bước xếp (FE-6-05, D-92). */

@@ -19,18 +19,29 @@ test('Dispatcher creates requirement through server adapter', async ({ page, log
     await route.fulfill({ response, body: (await response.text()) + "\nconnectApiAuth(()=>Promise.resolve('fixture-token'));\n" })
   })
   const saved = { id: 741, companyId: 1, customerId: 12, customerName: 'Khách fixture', destination: 'Địa chỉ máy chủ', destinationLat: null, destinationLng: null, deadline: '2099-12-31T17:00:00', priority: 'NORMAL', status: 'PENDING', expectedPackageCount: 3, receivedPackageCount: 0, packageIds: [], tripId: null, tripCode: null, createdBy: 8, createdAt: '2026-11-11T08:00:00', note: null }
+  const preview = {
+    expectedPackageCount: 3,
+    destinations: [{ stopName: 'Kho demo', address: 'Địa chỉ máy chủ', packageCount: 3 }],
+    packages: [{
+      rowIndex: 2, customerPackageCode: 'KH-001', packageName: 'Thùng',
+      lengthCm: 40, widthCm: 30, heightCm: 20, weightKg: 5, quantity: 3,
+      stopName: 'Kho demo', address: 'Địa chỉ máy chủ', note: null,
+    }],
+  }
   let created = false
-  const posts: unknown[] = []
+  const posts: string[] = []
   await page.route('**/api/**', route => {
     const request = route.request()
     const key = request.method() + ' ' + new URL(request.url()).pathname
     const pageReply = (data: unknown[]) => route.fulfill({ json: { success: true, data, page: 0, size: 100, totalPages: 1, totalElements: data.length, last: true } })
     if (key === 'GET /api/delivery-requirements') return pageReply(created ? [saved] : [])
-    // The current form loads eligible pool packages even when creating an expected-count-only requirement.
     if (key === 'GET /api/packages') return pageReply([])
     if (key === 'GET /api/customers') return pageReply([{ id: 12, companyId: 1, name: 'Khách fixture', contactPhone: '', address: '' }])
-    if (key === 'POST /api/delivery-requirements') {
-      posts.push(request.postDataJSON())
+    if (key === 'POST /api/delivery-requirements/excel/preview') {
+      return route.fulfill({ json: { success: true, message: 'ok', data: preview } })
+    }
+    if (key === 'POST /api/delivery-requirements/excel') {
+      posts.push(key)
       created = true
       return route.fulfill({ status: 201, json: { success: true, data: saved } })
     }
@@ -40,18 +51,21 @@ test('Dispatcher creates requirement through server adapter', async ({ page, log
   await login('/yeu-cau-giao', 'dispatcher')
   await page.getByRole('button', { name: 'Tạo yêu cầu giao', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Tạo yêu cầu giao', exact: true })
+  await expect(dialog.getByRole('button', { name: 'Tạo yêu cầu', exact: true })).toBeDisabled()
   await dialog.getByRole('combobox', { name: 'Khách hàng / Chủ hàng' }).click()
   await page.getByRole('option', { name: 'Khách fixture' }).click()
-  await dialog.getByLabel('Số kiện dự kiến').fill('3')
-  await dialog.getByLabel('Tên điểm đến').fill('Kho demo')
-  await dialog.getByLabel('Địa chỉ', { exact: false }).fill('Địa chỉ máy chủ')
+  await dialog.getByLabel('Chọn tệp .xlsx').setInputFiles({
+    name: 'yeu-cau-giao-test.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from('xlsx'),
+  })
+  await expect(dialog.getByText('Điểm giao trong file')).toBeVisible()
   await dialog.getByLabel('Hạn giao').fill('2099-12-31')
   await page.screenshot({ path: info.outputPath('dispatcher-create-form.png') })
   await dialog.getByRole('button', { name: 'Tạo yêu cầu', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Xem chi tiết yêu cầu 741', exact: true })).toBeVisible()
-  expect(posts).toHaveLength(1)
-  expect(posts[0]).toMatchObject({ customerId: 12, expectedPackageCount: 3, destination: 'Địa chỉ máy chủ', packageIds: [] })
+  expect(posts).toEqual(['POST /api/delivery-requirements/excel'])
   await page.screenshot({ path: info.outputPath('dispatcher-created-list.png') })
   expect(unexpected).toEqual([])
   expect(browserErrors).toEqual([])

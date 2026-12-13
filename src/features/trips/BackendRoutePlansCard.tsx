@@ -7,8 +7,8 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { BackendRoutePlanSummary } from './trips-backend-api'
-import { useApproveBackendRoutePlanMutation } from './useTripsQuery'
 import { useBackendRoutePlansQuery } from './useBackendTripQuery'
+import { useApproveBackendRoutePlanMutation } from './useTripsQuery'
 
 type Run = { readonly runId: string | null; readonly plans: readonly BackendRoutePlanSummary[] }
 
@@ -80,7 +80,11 @@ function RunSection({ run, tripId, tripCode, canApprove }: {
   )
 }
 
-function PlanRow({ plan, tripId, canApprove }: { plan: BackendRoutePlanSummary; tripId: string; canApprove: boolean }) {
+function PlanRow({ plan, tripId, canApprove }: {
+  plan: BackendRoutePlanSummary
+  tripId: string
+  canApprove: boolean
+}) {
   const t = useT()
   const format = useFormat()
   const approve = useApproveBackendRoutePlanMutation(tripId)
@@ -93,7 +97,8 @@ function PlanRow({ plan, tripId, canApprove }: { plan: BackendRoutePlanSummary; 
     ? plan.objective
     : null
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft pt-2 first:border-t-0 first:pt-0">
+    <li className="flex flex-col gap-2 border-t border-line-soft pt-2 first:border-t-0 first:pt-0">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex min-w-40 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-2 font-medium text-ink-1">
           {name}
@@ -131,6 +136,7 @@ function PlanRow({ plan, tripId, canApprove }: { plan: BackendRoutePlanSummary; 
           <Route className="size-4" aria-hidden />{t('trips.routePlans.approve')}
         </Button>
       ) : null}
+      </div>
     </li>
   )
 }

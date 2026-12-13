@@ -193,19 +193,25 @@ export async function fetchDriverTripLabels(tripId: string): Promise<TripLabel[]
   return db.listTripLabels(tripId)
 }
 
-/** Mã đối chiếu bằng nhãn ở điểm `stopNumber` (FE-6-03): quét (`QR`) hoặc gõ (`CODE` — mã QR in dưới hình, hoặc mã của bên gửi duy nhất trong chuyến). */
+/** Mã đối chiếu bằng nhãn ở điểm `stopNumber` (FE-6-03): quét (`QR`) hoặc gõ (`CODE` — mã QR hoặc mã kiện hệ thống). */
 export type UnloadVerifyInput = { readonly stopNumber: number; readonly method: LabelVerifyMethod; readonly code: string }
 
 /**
  * Đối chiếu kiện ở điểm giao hiện tại bằng nhãn — mức 1 và 2: ghi "đã dỡ" và cách đối chiếu. Kiện của điểm khác: `QR_WRONG_STOP` (kèm
- * số điểm của kiện); mã của bên gửi trùng nhiều kiện: `PACKAGE_CODE_AMBIGUOUS`. Backend: mã quét hoặc gõ khớp mã của một kiện của điểm
- * (`packageOfCode`; `UNLOAD_CODE_UNMATCHED` khi không khớp, `UNLOAD_CODE_AMBIGUOUS` khi mã của bên gửi trùng nhiều kiện, `DUPLICATE_UNLOAD`
- * khi đã dỡ, `WRONG_DELIVERY_STOP` khi backend từ chối điểm).
+ * số điểm của kiện); mã hệ thống trùng nhiều kiện: `PACKAGE_CODE_AMBIGUOUS`. Backend: mã quét hoặc gõ khớp QR / mã vạch / mã hệ thống
+ * của một kiện của điểm (`packageOfCode`; `UNLOAD_CODE_UNMATCHED` khi không khớp, `UNLOAD_CODE_AMBIGUOUS` khi mã trùng nhiều kiện,
+ * `DUPLICATE_UNLOAD` khi đã dỡ, `WRONG_DELIVERY_STOP` khi backend từ chối điểm).
  */
 // POST /api/driver/packages/{id}/unload?driverId=
 export function confirmUnloadByQr(tripId: string, { stopNumber, method, code }: UnloadVerifyInput): Promise<UnloadRecorded> {
   if (ON_BACKEND) return backend().unload(tripId, { stopNumber, code, method })
   return getMockDb().confirmUnloadByQr(tripId, stopNumber, code, method)
+}
+
+/** Dỡ hết kiện còn lại của điểm hiện tại từ một nhãn: mỗi kiện ghi bằng ID của chính nó. */
+export function confirmUnloadStop(tripId: string, input: UnloadVerifyInput): Promise<{ readonly ids: readonly string[] }> {
+  if (ON_BACKEND) return backend().unloadStop(tripId, input)
+  return unsupported().then(() => ({ ids: [] }))
 }
 
 /** Kiện vừa ghi "đã dỡ": mã instance của kho mẫu, mã kiện của backend. */

@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ClipboardList, Plus } from 'lucide-react'
+import { ClipboardList, Download, Plus } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useCan } from '@/features/auth/useCan'
 import { Banner } from '@/components/Banner'
-import { CoordinatePicker } from '@/components/map'
+import { CoordinatePicker, parseCoordinates, StopsCoordinateMap } from '@/components/map'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
@@ -16,19 +17,37 @@ import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { DeliveryRequirement } from '@/lib/mock-db'
+import { downloadBlob } from '@/features/trips/download-file'
 
 import type { CreateCustomerInput } from './customers-api'
 import { NewCustomerFields } from './NewCustomerFields'
 import type { RequirementRow } from './requirements-api'
 import { useCreateCustomerMutation, useCustomersQuery, useRequirementTripQuery } from './useRequirementFormQuery'
 import { REQUIREMENT_SERVER_SUPPORT } from './requirements-capabilities'
-import { initialValues, toChanges, toInput, type RequirementFormValues } from './requirement-form'
-import { requirementSchema } from './requirement-form-schema'
+import {
+  deadlineIso,
+  earliestExcelDeadline,
+  editStopSchedulesOf,
+  requirementDestinationsOf,
+  emptyExcelStops,
+  initialValues,
+  isExcelStopComplete,
+  toChanges,
+  toInput,
+  validateExcelStop,
+  type ExcelStopErrors,
+  type ExcelStopValues,
+  type RequirementFormValues,
+} from './requirement-form'
+import { excelStopErrorText, requirementSchema } from './requirement-form-schema'
 import { REQUIREMENT_PRIORITY_ORDER } from './requirement-list'
 import { RequirementPoolField } from './RequirementPoolField'
 import { REQUIREMENT_DRAFT_AVAILABLE } from './requirement-draft-api'
 import { RequirementDraftPanel } from './RequirementDraftPanel'
-import { useCreateRequirementMutation, useUpdateRequirementMutation } from './useRequirementsQuery'
+import { RequirementExcelField } from './RequirementExcelField'
+import { RequirementExcelPreviewTable } from './RequirementExcelPreviewTable'
+import { downloadRequirementExcel, type RequirementExcelPreview } from './requirement-writes-api'
+import { useCreateRequirementFromExcelMutation, useUpdateRequirementMutation } from './useRequirementsQuery'
 import { useRequirementSideSaves } from './useRequirementSideSaves'
 
 export function RequirementFormDialog({ open, onOpenChange, row }: { open: boolean; onOpenChange: (open: boolean) => void; row?: RequirementRow }) {
@@ -62,11 +81,22 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
   const customers = useCustomersQuery()
   const createCustomerMutation = useCreateCustomerMutation()
 
-  const create = useCreateRequirementMutation()
+  const createExcel = useCreateRequirementFromExcelMutation()
   const update = useUpdateRequirementMutation(current?.id ?? '')
-  const mutation = current ? update : create
+  const [excelFile, setExcelFile] = useState<File | null>(null)
+  const [excelPreview, setExcelPreview] = useState<RequirementExcelPreview | null>(null)
+  const [excelStops, setExcelStops] = useState<ExcelStopValues[]>([])
+  const [excelStopErrors, setExcelStopErrors] = useState<ExcelStopErrors[]>([])
+  const [selectedExcelStop, setSelectedExcelStop] = useState(0)
+  const [selectedEditStop, setSelectedEditStop] = useState(0)
+  const [excelMissing, setExcelMissing] = useState(false)
+  const mutation = current ? update : createExcel
+  const excelReady = excelFile !== null && excelPreview !== null
 
-  const schema = useMemo(() => requirementSchema(t, current), [t, current])
+  const schema = useMemo(
+    () => requirementSchema(t, current, { perDestinationSchedule: excelPreview !== null }),
+    [t, current, excelPreview],
+  )
   const form = useForm<RequirementFormValues>({ resolver: zodResolver(schema), defaultValues: initialValues(current) })
 
   const [addingCustomer, setAddingCustomer] = useState(false)
@@ -117,22 +147,94 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
     }
     if (current) {
       update.mutate(toChanges(values, current), { onSuccess: done, onSettled: () => { submitting.current = false } })
-    } else {
-      create.mutate(toInput(values), { onSuccess: done, onSettled: () => { submitting.current = false } })
+    } else if (!excelFile || !excelPreview) {
+      setExcelMissing(true)
+      submitting.current = false
+    } else if (excelFile) {
+      const now = new Date()
+      const stopErrors = excelStops.map((stop) => validateExcelStop(stop, now))
+      setExcelStopErrors(stopErrors)
+      if (stopErrors.some((error) => error.deadlineDate || error.deadlineTime || error.coordinates)) {
+        submitting.current = false
+        return
+      }
+      const input = toInput(values)
+      const earliest = earliestExcelDeadline(excelStops)
+      createExcel.mutate({
+        customerId: input.customerId,
+        deadline: earliest?.iso ?? input.deadline,
+        priority: input.priority,
+        note: input.note,
+        file: excelFile,
+        destinations: excelStops.map((stop) => {
+          const point = parseCoordinates(stop.coordinates.lat, stop.coordinates.lng)
+          return {
+            deadline: deadlineIso(stop.deadlineDate, stop.deadlineTime) ?? '',
+            ...(point.kind === 'ok' ? { latitude: point.lat, longitude: point.lng } : {}),
+          }
+        }),
+      }, { onSuccess: done, onSettled: () => { submitting.current = false } })
     }
   }
 
   const scheduleReadOnly = locked && !canEditSchedule && !canExtendDeadline
+  const editDestinations = useMemo(() => (current ? requirementDestinationsOf(current) : []), [current])
+  const editStopSchedules = useMemo(() => (current ? editStopSchedulesOf(current) : []), [current])
+  const singleEditDestination = editDestinations.length === 1
+  const canEditDestinationText = canChangeDestination && singleEditDestination
+
+  function patchExcelStop(index: number, patch: Partial<ExcelStopValues>) {
+    setExcelStops((rows) => rows.map((stop, i) => (i === index ? { ...stop, ...patch } : stop)))
+    setExcelStopErrors((rows) => rows.map((error, i) => (i === index ? {} : error)))
+  }
 
   return (
-    <form noValidate onSubmit={form.handleSubmit(handleSubmit)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <form
+      noValidate
+      onSubmit={form.handleSubmit(handleSubmit, () => {
+        if (excelPreview) setExcelStopErrors(excelStops.map((stop) => validateExcelStop(stop, new Date())))
+      })}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
+    >
       <DialogHeader icon={ClipboardList} title={current ? t('requirements.form.editTitle', { id: current.id }) : t('requirements.form.createTitle')}
-        description={t('requirements.form.description')} />
+        description={excelPreview || current ? t('requirements.excel.formDescription') : t('requirements.form.description')} />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 lg:grid-cols-2 lg:gap-6">
         {locked ? <Banner tone="info" className="md:col-span-2">{t('requirements.form.lockedNote')}</Banner> : null}
         {/* Bản nháp từ tin nhắn của khách: chỉ form tạo, chỉ khi trợ lý AI nối máy chủ; không bao giờ tự lưu */}
         {!current && !locked && REQUIREMENT_DRAFT_AVAILABLE ? <RequirementDraftPanel form={form} /> : null}
+        {!current && !locked ? (
+          <RequirementExcelField
+            file={excelFile}
+            required
+            error={excelMissing ? t('requirements.excel.required') : undefined}
+            onPreview={(file, preview) => {
+              setExcelFile(file)
+              setExcelPreview(preview)
+              setExcelMissing(false)
+              setExcelStops(emptyExcelStops(preview.destinations.length, form.getValues('deadlineDate'), form.getValues('deadlineTime')))
+              setExcelStopErrors([])
+              setSelectedExcelStop(0)
+              form.setValue('expectedPackageCount', String(preview.expectedPackageCount), { shouldDirty: true, shouldValidate: true })
+              const first = preview.destinations[0]
+              if (first) {
+                form.setValue('destinationName', first.stopName ?? first.address, { shouldDirty: true, shouldValidate: true })
+                form.setValue('address', first.address, { shouldDirty: true, shouldValidate: true })
+              }
+            }}
+            onClear={() => {
+              setExcelFile(null)
+              setExcelPreview(null)
+              setExcelStops([])
+              setExcelStopErrors([])
+              setSelectedExcelStop(0)
+              setExcelMissing(true)
+              form.setValue('expectedPackageCount', '', { shouldDirty: true, shouldValidate: true })
+              form.setValue('destinationName', '', { shouldDirty: true, shouldValidate: true })
+              form.setValue('address', '', { shouldDirty: true, shouldValidate: true })
+            }}
+          />
+        ) : null}
 
         <div className="flex flex-col gap-3.5">
           {customers.isPending ? (
@@ -157,35 +259,238 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
               pending={createCustomerMutation.isPending} error={createCustomerMutation.isError ? createCustomerMutation.error : null} />
           ) : null}
 
-          <Input type="number" min={1} step={1} label={t('requirements.form.expectedPackageCount')} required readOnly={locked}
-            error={errors.expectedPackageCount?.message} {...form.register('expectedPackageCount')} />
-          <Input label={t('requirements.form.destinationName')} required readOnly={!canChangeDestination} error={errors.destinationName?.message} {...form.register('destinationName')} />
-          <Input label={t('requirements.form.address')} required readOnly={!canChangeDestination} error={errors.address?.message} {...form.register('address')} />
+          {current || excelPreview ? (
+            <Input type="number" min={1} step={1} label={t('requirements.form.expectedPackageCount')} required readOnly={locked || excelPreview !== null}
+              error={errors.expectedPackageCount?.message} {...form.register('expectedPackageCount')} />
+          ) : (
+            <Banner tone="info">{t('requirements.excel.waitForFile')}</Banner>
+          )}
 
-          <Controller
-            control={form.control}
-            name="coordinates"
-            render={({ field }) => (
-              <CoordinatePicker
-                label={t('requirements.form.coordinates')}
-                value={field.value}
-                onChange={(next) => {
-                  field.onChange(next)
-                  field.onBlur()
-                }}
-                disabled={!canEditCoordinates}
-                showErrors={form.formState.isSubmitted}
-                onPlacePicked={(place) => {
-                  if (canChangeDestination) form.setValue('address', place.address, { shouldDirty: true, shouldValidate: true })
+          {excelPreview ? (
+            <div className="flex flex-col gap-3.5">
+              <div>
+                <h3 className="font-semibold">{t('requirements.excel.destinationsTitle')}</h3>
+                <p className="mt-1 text-small text-ink-2">{t('requirements.excel.destinationHint')}</p>
+              </div>
+              <StopsCoordinateMap
+                stops={excelPreview.destinations.map((destination, index) => ({
+                  name: destination.stopName ?? destination.address,
+                  coordinates: excelStops[index]?.coordinates ?? { lat: '', lng: '' },
+                }))}
+                selectedIndex={selectedExcelStop}
+                onSelect={setSelectedExcelStop}
+                onPick={(coordinates) => patchExcelStop(selectedExcelStop, { coordinates })}
+              />
+              {(() => {
+                const index = selectedExcelStop
+                const destination = excelPreview.destinations[index]
+                const stop = excelStops[index]
+                const stopError = excelStopErrors[index]
+                if (!destination || !stop) return null
+                const now = new Date()
+                return (
+                  <>
+                    <div className="flex flex-col gap-3.5 rounded-lg border border-primary p-3">
+                      <p className="text-small font-medium text-ink-2">
+                        {t('requirements.excel.destinationIndex', { n: index + 1, count: destination.packageCount })}
+                      </p>
+                      <Input
+                        label={t('requirements.form.destinationName')}
+                        readOnly
+                        value={destination.stopName ?? destination.address}
+                        onChange={() => undefined}
+                      />
+                      <Input
+                        label={t('requirements.form.address')}
+                        readOnly
+                        value={destination.address}
+                        onChange={() => undefined}
+                      />
+                      <CoordinatePicker
+                        label={t('requirements.form.coordinates')}
+                        value={stop.coordinates}
+                        onChange={(coordinates) => patchExcelStop(index, { coordinates })}
+                        showErrors={form.formState.isSubmitted || excelStopErrors.length > 0}
+                        hideMap
+                      />
+                      <div className="grid items-start gap-3.5 sm:grid-cols-[minmax(0,1fr)_132px]">
+                        <DateInput
+                          label={t('requirements.form.deadlineDate')}
+                          required
+                          value={stop.deadlineDate}
+                          onChange={(deadlineDate) => patchExcelStop(index, { deadlineDate })}
+                          error={stopError?.deadlineDate ? excelStopErrorText('deadlineDate', stopError.deadlineDate, t) : undefined}
+                        />
+                        <TimeInput
+                          label={t('requirements.form.deadlineTime')}
+                          required
+                          value={stop.deadlineTime}
+                          onChange={(deadlineTime) => patchExcelStop(index, { deadlineTime })}
+                          error={stopError?.deadlineTime ? excelStopErrorText('deadlineTime', stopError.deadlineTime, t) : undefined}
+                        />
+                      </div>
+                    </div>
+                    {excelPreview.destinations.length > 1 ? (
+                      <nav aria-label={t('requirements.excel.destinationSteps')} className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        {excelPreview.destinations.map((_, step) => {
+                          const complete = excelStops[step] ? isExcelStopComplete(excelStops[step]!, now) : false
+                          const current = step === index
+                          return (
+                            <button
+                              key={step}
+                              type="button"
+                              aria-current={current ? 'step' : undefined}
+                              aria-label={t('requirements.excel.destinationStep', { n: step + 1 })}
+                              onClick={() => setSelectedExcelStop(step)}
+                              className={cn(
+                                'flex size-9 items-center justify-center rounded-full border text-small font-semibold transition-colors',
+                                complete
+                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                  : current
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-border bg-bg text-ink-2 hover:border-primary',
+                                current && complete ? 'ring-2 ring-emerald-600/40 ring-offset-2' : null,
+                              )}
+                            >
+                              {step + 1}
+                            </button>
+                          )
+                        })}
+                      </nav>
+                    ) : null}
+                  </>
+                )
+              })()}
+            </div>
+          ) : current ? (
+            <div className="flex flex-col gap-3.5">
+              <div>
+                <h3 className="font-semibold">{t('requirements.excel.editDestinationsTitle')}</h3>
+                <p className="mt-1 text-small text-ink-2">{t('requirements.excel.editDestinationsHint')}</p>
+              </div>
+              <StopsCoordinateMap
+                stops={editDestinations.map((destination, index) => ({
+                  name: destination.stopName ?? destination.address,
+                  coordinates: editStopSchedules[index]?.coordinates ?? { lat: '', lng: '' },
+                }))}
+                selectedIndex={Math.min(selectedEditStop, Math.max(editDestinations.length - 1, 0))}
+                onSelect={setSelectedEditStop}
+                onPick={(coordinates) => {
+                  if (!canEditCoordinates || selectedEditStop !== 0) return
+                  form.setValue('coordinates', coordinates, { shouldDirty: true, shouldValidate: true })
                 }}
               />
-            )}
-          />
-
-          <div className="grid items-start gap-3.5 sm:grid-cols-[minmax(0,1fr)_132px]">
-            <Controller control={form.control} name="deadlineDate" render={({ field }) => <DateInput label={t('requirements.form.deadlineDate')} required readOnly={scheduleReadOnly} error={errors.deadlineDate?.message} {...field} />} />
-            <Controller control={form.control} name="deadlineTime" render={({ field }) => <TimeInput label={t('requirements.form.deadlineTime')} required readOnly={scheduleReadOnly} error={errors.deadlineTime?.message} {...field} />} />
-          </div>
+              {(() => {
+                const index = Math.min(selectedEditStop, Math.max(editDestinations.length - 1, 0))
+                const destination = editDestinations[index]
+                const schedule = editStopSchedules[index]
+                if (!destination || !schedule) return null
+                const now = new Date()
+                const editingPrimary = index === 0
+                return (
+                  <>
+                    <div className="flex flex-col gap-3.5 rounded-lg border border-primary p-3">
+                      <p className="text-small font-medium text-ink-2">
+                        {t('requirements.excel.destinationIndex', { n: index + 1, count: destination.packageCount })}
+                      </p>
+                      {canEditDestinationText && editingPrimary ? (
+                        <>
+                          <Input label={t('requirements.form.destinationName')} required error={errors.destinationName?.message} {...form.register('destinationName')} />
+                          <Input label={t('requirements.form.address')} required error={errors.address?.message} {...form.register('address')} />
+                        </>
+                      ) : (
+                        <>
+                          <Input
+                            label={t('requirements.form.destinationName')}
+                            readOnly
+                            value={destination.stopName ?? destination.address}
+                            onChange={() => undefined}
+                          />
+                          <Input
+                            label={t('requirements.form.address')}
+                            readOnly
+                            value={destination.address}
+                            onChange={() => undefined}
+                          />
+                        </>
+                      )}
+                      {editingPrimary ? (
+                        <Controller
+                          control={form.control}
+                          name="coordinates"
+                          render={({ field }) => (
+                            <CoordinatePicker
+                              label={t('requirements.form.coordinates')}
+                              value={field.value}
+                              onChange={(next) => {
+                                field.onChange(next)
+                                field.onBlur()
+                              }}
+                              disabled={!canEditCoordinates}
+                              showErrors={form.formState.isSubmitted}
+                              hideMap
+                              onPlacePicked={(place) => {
+                                if (canEditDestinationText) form.setValue('address', place.address, { shouldDirty: true, shouldValidate: true })
+                              }}
+                            />
+                          )}
+                        />
+                      ) : (
+                        <CoordinatePicker
+                          label={t('requirements.form.coordinates')}
+                          value={schedule.coordinates}
+                          onChange={() => undefined}
+                          disabled
+                          hideMap
+                        />
+                      )}
+                      <div className="grid items-start gap-3.5 sm:grid-cols-[minmax(0,1fr)_132px]">
+                        {editingPrimary ? (
+                          <>
+                            <Controller control={form.control} name="deadlineDate" render={({ field }) => <DateInput label={t('requirements.form.deadlineDate')} required readOnly={scheduleReadOnly} error={errors.deadlineDate?.message} {...field} />} />
+                            <Controller control={form.control} name="deadlineTime" render={({ field }) => <TimeInput label={t('requirements.form.deadlineTime')} required readOnly={scheduleReadOnly} error={errors.deadlineTime?.message} {...field} />} />
+                          </>
+                        ) : (
+                          <>
+                            <DateInput label={t('requirements.form.deadlineDate')} required readOnly value={schedule.deadlineDate} onChange={() => undefined} />
+                            <TimeInput label={t('requirements.form.deadlineTime')} required readOnly value={schedule.deadlineTime} onChange={() => undefined} />
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {editDestinations.length > 1 ? (
+                      <nav aria-label={t('requirements.excel.destinationSteps')} className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        {editDestinations.map((_, step) => {
+                          const complete = editStopSchedules[step] ? isExcelStopComplete(editStopSchedules[step]!, now) : false
+                          const selected = step === index
+                          return (
+                            <button
+                              key={step}
+                              type="button"
+                              aria-current={selected ? 'step' : undefined}
+                              aria-label={t('requirements.excel.destinationStep', { n: step + 1 })}
+                              onClick={() => setSelectedEditStop(step)}
+                              className={cn(
+                                'flex size-9 items-center justify-center rounded-full border text-small font-semibold transition-colors',
+                                complete
+                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                  : selected
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-border bg-bg text-ink-2 hover:border-primary',
+                                selected && complete ? 'ring-2 ring-emerald-600/40 ring-offset-2' : null,
+                              )}
+                            >
+                              {step + 1}
+                            </button>
+                          )
+                        })}
+                      </nav>
+                    ) : null}
+                  </>
+                )
+              })()}
+            </div>
+          ) : null}
 
           <SelectField control={form.control} name="priority" label={t('requirements.form.priority')} disabled={locked && !canEditSchedule}
             options={REQUIREMENT_PRIORITY_ORDER.map((value) => ({ value, label: t(`requirements.priority.${value}`) }))} />
@@ -204,12 +509,28 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
         </div>
 
         <div className="flex flex-col gap-3">
-          {locked ? null : (
+          {locked || !current ? null : (
             <>
-              <RequirementPoolField control={form.control} requirementId={current?.id} />
+              <RequirementPoolField control={form.control} requirementId={current.id} />
               <p className="text-small text-ink-3">{t('requirements.form.packagesAfterReceiving')}</p>
             </>
           )}
+          {!locked && excelPreview ? <RequirementExcelPreviewTable preview={excelPreview} /> : null}
+
+          {current?.hasExcelFile ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                void downloadRequirementExcel(current.id)
+                  .then((blob) => downloadBlob(blob, `yeu-cau-giao-${current.id}.xlsx`))
+                  .catch((error) => toast.error(dataErrorMessage(error, t)))
+              }}
+            >
+              <Download strokeWidth={1.5} />
+              {t('requirements.excel.downloadFile')}
+            </Button>
+          ) : null}
 
           {current ? (
             <div className="rounded-lg border border-border p-4">
@@ -247,7 +568,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
           <Button
             type="submit"
             loading={mutation.isPending}
-            disabled={mutation.isPending || customers.isPending || customers.isError || addingCustomer || createCustomerMutation.isPending}
+            disabled={mutation.isPending || customers.isPending || customers.isError || addingCustomer || createCustomerMutation.isPending || (!current && !excelReady)}
           >
             {current ? t('requirements.form.save') : t('requirements.form.create')}
           </Button>

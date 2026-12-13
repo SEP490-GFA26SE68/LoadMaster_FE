@@ -3,7 +3,7 @@ import { connectApiAuth } from '@/lib/api-client'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { fetchJobPlans, fetchOptimizationJob, fetchTripLoadPlans, startLoadingOptimization } from './load-plans-backend-api'
 import { approveBackendLoadPlan } from '@/features/viewer3d/viewer-backend-api'
-import { removeBackendRequirement, cancelBackendTrip, updateBackendTrip } from '@/features/trips/trip-edit-backend-api'
+import { removeAllBackendRequirements, removeBackendRequirement, cancelBackendTrip, updateBackendTrip } from '@/features/trips/trip-edit-backend-api'
 
 /**
  * Chuyến và phương án xếp hàng nối backend (`usesBackend('trips')`): mỗi hàm gọi đúng endpoint, đổi DTO camelCase của máy chủ sang kiểu
@@ -90,19 +90,23 @@ test('sửa chuyến chỉ gửi trường đã đổi; bỏ tài xế là unass
     'PATCH /api/trips/42': { body: envelope(null) },
     'POST /api/trips/42/cancel': { body: envelope(null) },
     'DELETE /api/trips/42/delivery-requirements/7': { body: envelope(null) },
+    'DELETE /api/trips/42/delivery-requirements': { body: envelope(null) },
   })
   await updateBackendTrip('42', { name: '  Tuyến Thủ Đức  ', driverId: null })
   await updateBackendTrip('42', { departureAt: '2026-11-06T01:30:00.000Z', vehicleId: '5', driverId: '9' })
   await cancelBackendTrip('42', ' Khách hoãn giao ')
   await removeBackendRequirement('42', '7')
+  await removeAllBackendRequirements('42')
   expect(backend.calls.map((call) => call.body ?? null)).toEqual([
     { tripName: 'Tuyến Thủ Đức', unassignDriver: true },
     { departureTime: expect.stringMatching(/^2026-11-06T08:30(:00)?$/), vehicleId: 5, driverId: 9 },
     { reason: 'Khách hoãn giao' },
     null,
+    null,
   ])
   expect(backend.calls.map((call) => `${call.method} ${call.path}`)).toEqual([
     'PATCH /api/trips/42', 'PATCH /api/trips/42', 'POST /api/trips/42/cancel', 'DELETE /api/trips/42/delivery-requirements/7',
+    'DELETE /api/trips/42/delivery-requirements',
   ])
 })
 

@@ -9,6 +9,7 @@ import type { VehicleConfig } from '@/domain/models'
 import { computationTime } from '@/features/optimization/computation-time'
 import type { LoadPlan } from '@/features/optimization/load-plans-backend-api'
 import { planAlgorithmLabel } from '@/features/optimization/server-algorithms'
+import { solverConstraintMessage, unplacedConstraintCounts } from '@/features/optimization/solver-constraints'
 import { useFormat, useT } from '@/lib/i18n'
 import { axleUsage } from './axle-usage'
 import { BackendPlanScore } from './BackendPlanScore'
@@ -106,7 +107,42 @@ function PlanMetrics({ plan, plans, vehicle }: { plan: LoadPlan; plans: readonly
         {plan.computationMs === null ? null : <Metric label={t('serverPlans.compare.metrics.computation')}>{computationTime(plan.computationMs, t, format)}</Metric>}
         {plan.algorithmName === null ? null : <Metric label={t('serverPlans.compare.metrics.planAlgorithm')} text>{planAlgorithmLabel(plan.algorithmName, t)}</Metric>}
       </dl>
+      <UnplacedReasons plan={plan} />
       <AxleUsageBars usage={usage} />
+    </div>
+  )
+}
+
+/** Tóm tắt mã ràng buộc đã chặn kiện, khi phương án chưa xếp hết. */
+function UnplacedReasons({ plan }: { plan: LoadPlan }) {
+  const t = useT()
+  const format = useFormat()
+  const rows = unplacedConstraintCounts(plan.unplaced)
+  if (plan.unplaced.length === 0 || rows.length === 0) return null
+  const leftover = (plan.volumePercent !== null && plan.volumePercent < 85)
+    || (plan.payloadPercent !== null && plan.payloadPercent < 85)
+  return (
+    <div data-unplaced-reasons className="flex flex-col gap-1.5 rounded-md bg-tint-slate px-3 py-2.5 text-small text-ink-1">
+      <p className="font-medium text-ink-strong">{t('serverPlans.compare.unplacedReasons.heading')}</p>
+      <p>
+        {leftover
+          ? t('serverPlans.compare.unplacedReasons.leftover', {
+              count: format.integer(plan.unplaced.length),
+              volume: plan.volumePercent === null ? '—' : format.percent(plan.volumePercent),
+              payload: plan.payloadPercent === null ? '—' : format.percent(plan.payloadPercent),
+            })
+          : t('serverPlans.compare.unplacedReasons.blocked', { count: format.integer(plan.unplaced.length) })}
+      </p>
+      <ul className="m-0 flex list-disc flex-col gap-1 pl-4">
+        {rows.map(({ code, count }) => (
+          <li key={code}>
+            {t('serverPlans.compare.unplacedReasons.row', {
+              count: format.integer(count),
+              reason: code === 'UNKNOWN' ? t('serverPlans.compare.unplacedReasons.unknown') : solverConstraintMessage(code, t),
+            })}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

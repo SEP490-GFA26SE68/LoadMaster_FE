@@ -14,6 +14,15 @@ export type DeliveryRequirementApi = {
   destination: string
   destinationLat: number | null
   destinationLng: number | null
+  destinations?: readonly {
+    readonly stopName: string | null
+    readonly address: string
+    readonly packageCount: number
+    readonly latitude?: number | string | null
+    readonly longitude?: number | string | null
+    readonly deadline?: string | null
+  }[] | null
+  hasExcelFile?: boolean | null
   deadline: string
   priority: DeliveryRequirement['priority']
   status: DeliveryRequirement['status']
@@ -29,6 +38,7 @@ export type DeliveryRequirementApi = {
   tripId: number | null
   tripCode: string | null
   createdBy: number | null
+  createdByName?: string | null
   createdAt: string
 }
 
@@ -61,15 +71,33 @@ export function serverId(id: string): number {
   return value
 }
 
+function destinationFromApi(
+  row: NonNullable<DeliveryRequirementApi['destinations']>[number],
+): NonNullable<DeliveryRequirement['destinations']>[number] {
+  const latitude = row.latitude == null ? undefined : Number(row.latitude)
+  const longitude = row.longitude == null ? undefined : Number(row.longitude)
+  return {
+    stopName: row.stopName,
+    address: row.address,
+    packageCount: row.packageCount,
+    ...(latitude !== undefined && Number.isFinite(latitude) ? { latitude } : {}),
+    ...(longitude !== undefined && Number.isFinite(longitude) ? { longitude } : {}),
+    ...(row.deadline ? { deadline: vietnamIso(row.deadline) } : {}),
+  }
+}
+
 export function requirementFromApi(api: DeliveryRequirementApi): DeliveryRequirement {
+  const destinations = api.destinations?.map(destinationFromApi)
+  const first = destinations?.[0]
   return {
     id: String(api.id),
     companyId: String(api.companyId),
     customerId: api.customerId == null ? undefined : String(api.customerId),
     customerName: api.customerName ?? undefined,
-    // Backend chưa lưu tên điểm đến riêng
-    destinationName: api.destination,
-    address: api.destination,
+    destinationName: first?.stopName ?? first?.address ?? api.destination,
+    address: first?.address ?? api.destination,
+    destinations,
+    hasExcelFile: api.hasExcelFile === true,
     ...(api.destinationLat == null ? {} : { lat: api.destinationLat }),
     ...(api.destinationLng == null ? {} : { lng: api.destinationLng }),
     deadline: vietnamIso(api.deadline),

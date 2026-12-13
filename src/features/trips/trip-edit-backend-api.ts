@@ -4,6 +4,7 @@
  *   cancelBackendTrip           → POST /api/trips/{id}/cancel
  *   listBackendTripExceptions   → GET /api/trips/{id}/exceptions
  *   removeBackendRequirement    → DELETE /api/trips/{tripId}/delivery-requirements/{requirementId}
+ *   removeAllBackendRequirements → DELETE /api/trips/{tripId}/delivery-requirements
  * `tripId` là mã số của máy chủ. Máy chủ chỉ sửa chuyến Nháp / Đã lập kế hoạch (`TRIP_NOT_EDITABLE`), đổi xe mà xe không chở được
  * hàng của chuyến là 409 `VEHICLE_CANNOT_CARRY_CARGO`.
  */
@@ -63,4 +64,20 @@ export function listBackendTripExceptions(tripId: string): Promise<TripException
 // DELETE /api/trips/{tripId}/delivery-requirements/{requirementId}
 export async function removeBackendRequirement(tripId: string, requirementId: string): Promise<void> {
   await api().delete<unknown>(`${tripPath(tripId)}/delivery-requirements/${encodeURIComponent(requirementId)}`)
+}
+
+/** Gỡ mọi yêu cầu giao khỏi chuyến Nháp / Đã lập kế hoạch. */
+// DELETE /api/trips/{tripId}/delivery-requirements
+export async function removeAllBackendRequirements(tripId: string): Promise<void> {
+  await api().delete<unknown>(`${tripPath(tripId)}/delivery-requirements`)
+}
+
+export type TripVehicleSuggestion = {
+  readonly current: { readonly name: string; readonly maxPayloadKg: number } | null
+  readonly smaller: { readonly name: string; readonly maxPayloadKg: number; readonly reason: string } | null
+  readonly larger: { readonly name: string; readonly maxPayloadKg: number; readonly reason: string } | null
+}
+
+export function fetchTripVehicleSuggestions(tripId: string): Promise<TripVehicleSuggestion> {
+  return api().get<TripVehicleSuggestion>(`${tripPath(tripId)}/vehicle-suggestions`)
 }

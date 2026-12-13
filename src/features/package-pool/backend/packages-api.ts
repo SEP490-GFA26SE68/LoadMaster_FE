@@ -33,6 +33,7 @@ export type CargoPackageApi = {
   receivedPackageCount: number | null
   expectedPackageCount: number | null
   packageCode: string | null
+  customerPackageCode?: string | null
   sourcePackageCode?: string | null
   sourceGroupSize?: number | null
   trackingBarcode: string | null
@@ -76,6 +77,7 @@ export type CargoPackage = {
   receivedPackageCount: number | null
   expectedPackageCount: number | null
   packageCode: string
+  customerPackageCode?: string | null
   sourcePackageCode?: string | null
   sourceGroupSize?: number
   trackingBarcode: string | null
@@ -183,6 +185,7 @@ function mapPackage(item: CargoPackageApi): CargoPackage {
 
     expectedPackageCount: item.expectedPackageCount ?? null,
     packageCode: item.packageCode ?? '',
+    customerPackageCode: item.customerPackageCode ?? null,
     sourcePackageCode: item.sourcePackageCode ?? item.packageCode ?? null,
     sourceGroupSize: item.sourceGroupSize ?? 1,
     trackingBarcode: item.trackingBarcode,

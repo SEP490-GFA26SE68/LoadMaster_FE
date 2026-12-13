@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { cancelBackendTrip, listBackendTripExceptions, removeBackendRequirement, updateBackendTrip, type BackendTripChanges } from './trip-edit-backend-api'
+import { cancelBackendTrip, listBackendTripExceptions, removeAllBackendRequirements, removeBackendRequirement, updateBackendTrip, type BackendTripChanges } from './trip-edit-backend-api'
 import { fetchBackendTripDetail, resolveBackendTripId } from './trips-api'
 
 /** Mã trên URL (mã chuyến hoặc mã số) đổi sang mã số của máy chủ; cùng khoá với Chi tiết chuyến nên không tra lại. */
@@ -43,4 +43,9 @@ export function useBackendTripExceptionsQuery(tripId: string, enabled: boolean) 
 export function useRemoveBackendRequirementMutation(tripId: string) {
   const refresh = useRefresh()
   return useMutation({ mutationFn: (requirementId: string) => removeBackendRequirement(tripId, requirementId), onSuccess: refresh })
+}
+
+export function useRemoveAllBackendRequirementsMutation(tripId: string) {
+  const refresh = useRefresh()
+  return useMutation({ mutationFn: () => removeAllBackendRequirements(tripId), onSuccess: refresh })
 }

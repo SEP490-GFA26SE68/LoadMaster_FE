@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { useLocale, useT } from '@/lib/i18n'
 import type { PackageImportRowApi } from './package-import-api'
 
-const FIELDS = ['quantity', 'orientation', 'uprightOnly', 'stackable', 'maxTopLoadKg', 'fragilityLevel',
-  'topLoadCapacityKgM2', 'maxLayers', 'minSupportRatio', 'priority', 'mustLoad', 'packingGroup'] as const
+const FIELDS = ['quantity', 'orientation', 'uprightOnly', 'priority', 'packingGroup'] as const
 
 /** Only expands local preview data; never fetches packages or applies type defaults. */
 export function PackageImportPackingDetails({ row }: { row: PackageImportRowApi }) {

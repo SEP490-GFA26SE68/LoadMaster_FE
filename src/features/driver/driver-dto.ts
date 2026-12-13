@@ -139,22 +139,27 @@ const withId = (rows: readonly StopPackageDto[] | null | undefined): StopPackage
 /** Kiện đối chiếu được ở điểm: kiện cần dỡ. */
 const stopPackagesOf = (dto: CurrentStopDto): StopPackage[] => withId(dto.packages)
 
+/** Kiện của điểm chưa dỡ theo lần đọc gần nhất. */
+export function remainingAtStop(dto: CurrentStopDto): StopPackage[] {
+  return stopPackagesOf(dto).filter((pkg) => pkg.unloaded !== true)
+}
+
 /** Mã so được: bỏ khoảng trắng hai đầu, không phân biệt hoa thường. */
 const normalized = (value: string | null | undefined) => value?.trim().toLocaleUpperCase('vi') ?? ''
 
-/** Mã của bên gửi của kiện, khi chỉ kiện đó của điểm mang nó (nhập file không cấm hai kiện trùng mã của bên gửi). */
-function uniqueSenderCode(pkg: StopPackage, packages: readonly StopPackage[]): string | undefined {
+/** Mã kiện hệ thống khi chỉ kiện đó của điểm mang nó. */
+function uniqueSystemCode(pkg: StopPackage, packages: readonly StopPackage[]): string | undefined {
   const code = normalized(pkg.packageCode)
   if (code === '') return undefined
   return packages.filter((other) => normalized(other.packageCode) === code).length === 1 ? pkg.packageCode?.trim() : undefined
 }
 
 /**
- * Mã đứng đầu dòng kiện — mã tài xế gõ được: mã của bên gửi (in trên nhãn) khi nó duy nhất trong điểm; không thì mã vạch; không có mã
- * vạch thì mã của kho kiện (số in ở góc trên nhãn).
+ * Mã đứng đầu dòng kiện — mã tài xế gõ được: mã kiện hệ thống khi nó duy nhất trong điểm; không thì mã vạch; không có mã vạch thì mã
+ * số kiện.
  */
 const labelOf = (pkg: StopPackage, packages: readonly StopPackage[]) =>
-  uniqueSenderCode(pkg, packages) ?? (pkg.trackingBarcode?.trim() || String(pkg.packageId))
+  uniqueSystemCode(pkg, packages) ?? (pkg.trackingBarcode?.trim() || String(pkg.packageId))
 
 /** Kiện của điểm ứng với mã tài xế gõ. `ambiguous`: mã khớp `count` kiện của điểm — không biết là kiện nào. */
 export type StopCodeMatch =

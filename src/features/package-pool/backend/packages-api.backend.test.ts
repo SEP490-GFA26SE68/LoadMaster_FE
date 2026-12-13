@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { envelope, stubBackend } from '@/test/fake-backend'
-import { previewCargoPackageImport } from './package-import-api'
+import { physicalPackageCount, previewCargoPackageImport } from './package-import-api'
 import { clearPackageFlag, fetchLabelsPdf, fetchPackage, fetchPackageHistory, updatePackagesBySourceCode } from './packages-api'
 
 vi.mock('@/lib/backend-config', () => ({
@@ -130,6 +130,16 @@ test('import preview retains all packing fields including zero, false and sigma 
   expect(backend.calls).toHaveLength(1)
   expect(backend.calls[0]?.form?.get('file')).toBe(file)
 })
+test('physical package count sums quantity and treats missing quantity as 1', () => {
+  expect(physicalPackageCount(undefined)).toBe(0)
+  expect(physicalPackageCount([])).toBe(0)
+  expect(physicalPackageCount([{ rowIndex: 2, packageCode: 'A', lengthCm: 1, widthCm: 1, heightCm: 1, weightKg: 1, handlingClass: 'STANDARD', destination: 'X' }])).toBe(1)
+  expect(physicalPackageCount([
+    { rowIndex: 2, packageCode: 'A', lengthCm: 1, widthCm: 1, heightCm: 1, weightKg: 1, quantity: 2, handlingClass: 'STANDARD', destination: 'X' },
+    { rowIndex: 3, packageCode: 'B', lengthCm: 1, widthCm: 1, heightCm: 1, weightKg: 1, quantity: 1, handlingClass: 'STANDARD', destination: 'X' },
+  ])).toBe(3)
+})
+
 test('legacy preview response without profile fields remains compatible', async () => {
   const data={totalRows:1,validCount:1,validRows:[{rowIndex:2,packageCode:'OLD',lengthCm:1,widthCm:1,heightCm:1,
     weightKg:1,handlingClass:'STANDARD',destination:'Test'}],errors:[],warnings:[]}

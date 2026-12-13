@@ -61,11 +61,28 @@ export type ImportPreviewResultApi = {
   validRows: PackageImportRowApi[]
 }
 
+/** Số kiện vật lý sẽ tạo khi xác nhận: tổng `quantity` các dòng hợp lệ (thiếu quantity thì 1). */
+export function physicalPackageCount(rows: readonly PackageImportRowApi[] | undefined | null): number {
+  if (!rows?.length) return 0
+  return rows.reduce((sum, row) => {
+    const quantity = row.quantity
+    return sum + (typeof quantity === 'number' && quantity > 0 ? quantity : 1)
+  }, 0)
+}
+
+/** Kiện vừa nhập: `packageCode` là mã hệ thống duy nhất; `customerPackageCode` là mã Excel (có thể trùng). */
+export type ImportedPackageApi = {
+  readonly id: number
+  readonly packageCode: string
+  readonly customerPackageCode: string | null
+}
+
 // POST /api/packages/import/confirm
 export type ImportConfirmResultApi = {
   totalImported: number
   packageIds: number[]
   orderId: number | null
+  packages?: readonly ImportedPackageApi[]
 }
 
 function createImportFormData(file: File): FormData {
