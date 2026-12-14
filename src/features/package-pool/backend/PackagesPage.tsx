@@ -252,7 +252,6 @@ export function PackagesPage() {
         <PackageImportDialog
           onClose={() => setDialog(null)}
           onDone={() => {
-            // Chưa kết nối API import thật.
             setDialog(null)
           }}
         />

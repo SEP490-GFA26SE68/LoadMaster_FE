@@ -13,10 +13,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
 import { DispatcherPayrollPanel } from './DispatcherPayrollPanel'
-import { nextMonthPeriod, PAYROLL_CAPABILITIES, type PayrollRate } from './payroll-api'
+import { firstRateMonth, PAYROLL_CAPABILITIES, type PayrollRate } from './payroll-api'
 import { payrollRateFormSchema, type PayrollRateFormInput, type PayrollRateFormValues } from './payroll-rate-form'
 import { PayrollRateSettings } from './PayrollRateSettings'
 import { PayrollResults } from './PayrollResults'
+import { RegionalPayrollPanel } from './RegionalPayrollPanel'
 import { WarehousePayrollPanel } from './WarehousePayrollPanel'
 import { isFuturePayrollMonth } from './payroll-version-row'
 import {
@@ -56,12 +57,13 @@ export function PayrollPage() {
   const deleteDraft = useDeleteDraftPayrollPeriodMutation()
   const versionActionPending = calculate.isPending || lock.isPending || unlock.isPending
   const hasRates = (rates.data?.length ?? 0) > 0
-  const minMonth = hasRates ? nextMonthPeriod() : currentMonth()
+  const minMonth = firstRateMonth(hasRates, currentMonth())
   const rateForm = useForm<PayrollRateFormInput, unknown, PayrollRateFormValues>({
     resolver: zodResolver(payrollRateFormSchema),
-    defaultValues: { effectiveFrom: minMonth, baseSalaryVnd: '', rateVndPerKg: '', commissionPercent: '', handlingFeeVndPerKg: '', handlingDriverPercent: '', kpiTargetKg: '', kpiBonusVnd: '' },
+    defaultValues: { effectiveFrom: minMonth, rateVndPerKg: '', commissionPercent: '', handlingFeeVndPerKg: '', handlingDriverPercent: '', kpiTargetKg: '', kpiBonusVnd: '' },
   })
-  const { isDirty } = rateForm.formState
+  const { setValue, formState: { isDirty, defaultValues } } = rateForm
+  const editingVersion = Boolean(defaultValues?.rateVndPerKg)
 
   const currentFormMonth = useWatch({ control: rateForm.control, name: 'effectiveFrom' })
   const isExistingMonth = rates.data?.some((r) => r.effectiveFrom.startsWith(currentFormMonth))
@@ -73,15 +75,12 @@ export function PayrollPage() {
   const hasKpi = rateForPeriod?.kpiTargetKg != null || board?.drivers.some((driver) => driver.kpiAchieved) === true
 
   useEffect(() => {
-    if (rates.data && !isDirty) {
-      rateForm.setValue('effectiveFrom', minMonth)
-    }
-  }, [hasRates, minMonth])
+    if (!isDirty && !editingVersion) setValue('effectiveFrom', minMonth)
+  }, [editingVersion, isDirty, minMonth, setValue])
 
   function handleSelectRate(rate: PayrollRate) {
     rateForm.reset({
       effectiveFrom: rate.effectiveFrom.slice(0, 7),
-      baseSalaryVnd: String(rate.baseSalaryVnd),
       rateVndPerKg: String(rate.rateVndPerKg),
       commissionPercent: String(rate.commissionPercent),
       handlingFeeVndPerKg: String(rate.handlingFeeVndPerKg),
@@ -99,7 +98,6 @@ export function PayrollPage() {
           toast.success(t('payroll.rateSaved'))
           rateForm.reset({
             effectiveFrom: values.effectiveFrom,
-            baseSalaryVnd: String(values.baseSalaryVnd),
             rateVndPerKg: String(values.rateVndPerKg),
             commissionPercent: String(values.commissionPercent),
             handlingFeeVndPerKg: String(values.handlingFeeVndPerKg),
@@ -122,10 +120,11 @@ export function PayrollPage() {
       ) : (
         <main className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-shell py-6 max-sm:px-4">
           <Tabs defaultValue="drivers" className="flex min-w-0 flex-col gap-5">
-            <TabsList aria-label={t('payroll.title')}>
+            <TabsList aria-label={t('payroll.title')} className="overflow-x-auto">
               <TabsTrigger value="drivers">{t('payroll.tabs.drivers')}</TabsTrigger>
               <TabsTrigger value="dispatchers">{t('payroll.tabs.dispatchers')}</TabsTrigger>
               <TabsTrigger value="warehouse">{t('payroll.tabs.warehouse')}</TabsTrigger>
+              <TabsTrigger value="regions">{t('payroll.tabs.regions')}</TabsTrigger>
             </TabsList>
             <TabsContent value="drivers" className="flex min-w-0 flex-col gap-5">
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]">
@@ -310,6 +309,9 @@ export function PayrollPage() {
             </TabsContent>
             <TabsContent value="warehouse">
               <WarehousePayrollPanel />
+            </TabsContent>
+            <TabsContent value="regions">
+              <RegionalPayrollPanel />
             </TabsContent>
           </Tabs>
         </main>

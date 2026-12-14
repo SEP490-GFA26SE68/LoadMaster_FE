@@ -41,6 +41,8 @@ export const map = {
     hint: 'Pick from the sample places (approximate, area-level coordinates) or type the latitude and longitude.',
     hintMap: 'Pick from the sample places, click the map, or type the latitude and longitude.',
     map: 'Map for picking coordinates',
+    stopsTitle: 'Map of destinations',
+    stopsHint: 'Click the map to pin the selected destination. Numbered markers are destinations that already have coordinates.',
     errors: {
       incomplete: { lat: 'Enter the latitude as well', lng: 'Enter the longitude as well' },
       invalid: { lat: 'Latitude is a number from −90 to 90', lng: 'Longitude is a number from −180 to 180' },

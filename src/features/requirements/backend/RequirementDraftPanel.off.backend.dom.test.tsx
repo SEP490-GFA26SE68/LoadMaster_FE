@@ -41,7 +41,7 @@ test('trợ lý AI chưa nối thì form tạo yêu cầu giao không có panel 
   )
 
   const dialog = within(await screen.findByRole('dialog'))
-  expect(await dialog.findByRole('textbox', { name: 'Địa chỉ' })).toBeInTheDocument()
+  expect(await dialog.findByText('Chọn file Excel đúng mẫu để hiện kiện, kích thước và điểm giao.')).toBeInTheDocument()
   expect(dialog.queryByRole('region', { name: 'Điền nhanh từ tin nhắn của khách' })).toBeNull()
   expect(dialog.queryByRole('button', { name: 'Đọc và điền form' })).toBeNull()
   expect(calls.some((call) => call.path.startsWith('/api/assistant'))).toBe(false)

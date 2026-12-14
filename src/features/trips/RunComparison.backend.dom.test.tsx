@@ -152,6 +152,34 @@ test('máy chủ cũ: không xe, không điểm, không job — không ảnh, kh
   expect(within(document.querySelector<HTMLElement>('[data-run-card]')!).getByText('1 / 1')).toBeInTheDocument()
 })
 
+test('phương án chưa xếp hết: nêu ràng buộc cụ thể, kể cả khi thùng còn chỗ', async () => {
+  stubBackend({
+    'GET /api/trips/optimization-jobs/job-1': { body: envelope({ jobId: 'job-1', status: 'PARTIAL' }) },
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([
+      plan(1, 'A', {
+        volumeUtilization: '0.146',
+        weightUtilization: '0.118',
+        placements: [box(1, '0', 1)],
+        unplaced: [
+          { packageId: 201, packageCode: 'PK-201', reason: 'CONSTRAINT_VIOLATED', violatedConstraints: ['WEIGHT_LIMIT_EXCEEDED'] },
+          { packageId: 202, packageCode: 'PK-202', reason: 'CONSTRAINT_VIOLATED', violatedConstraints: ['WEIGHT_LIMIT_EXCEEDED'] },
+          { packageId: 203, packageCode: 'PK-203', reason: 'CONSTRAINT_VIOLATED', violatedConstraints: ['PACKAGE_CANNOT_PASS_DOOR'] },
+        ],
+      }),
+    ]) },
+    'GET /api/vehicles/7/config': { body: envelope(VEHICLE) },
+  })
+  renderComparison()
+  await screen.findByRole('heading', { name: /Phương án A/ })
+  const reasons = cardOf('1').querySelector<HTMLElement>('[data-unplaced-reasons]')!
+  expect(reasons).toHaveTextContent('Vì sao chưa xếp hết')
+  expect(reasons).toHaveTextContent(/Thùng còn chỗ/)
+  expect(reasons).toHaveTextContent(/14,6% thể tích/)
+  expect(reasons).toHaveTextContent(/11,8% tải trọng/)
+  expect(reasons).toHaveTextContent('2 kiện — Tổng khối lượng hàng vượt tải trọng tối đa của xe.')
+  expect(reasons).toHaveTextContent(/1 kiện — Kiện không lọt cửa thùng/)
+})
+
 test('xe của chuyến khi phương án không ghi xe: ảnh vẫn có', async () => {
   stubBackend({
     'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', { vehicleId: null })]) },

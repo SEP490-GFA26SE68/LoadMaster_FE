@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n'
 import { NO_PACKAGE_TYPE, orientationValuesOf, type PackageFormValues, type PackageNumberField } from './package-form-schema'
 import type { PackingSuggestion, SuggestionField } from './packing-suggestion'
 import { PackageOrientationPicker } from './PackageOrientationPicker'
-import { NotStackableNote, RuleConsistencyWarnings, SuggestionReasonLine } from './PackingRuleHints'
+import { RuleConsistencyWarnings, SuggestionReasonLine } from './PackingRuleHints'
 import { PackingSuggestionPanel } from './PackingSuggestionPanel'
 
 type PackageForm = UseFormReturn<PackageFormValues>
@@ -71,7 +71,7 @@ function PackageLevelSelect({ form, field }: { form: PackageForm; field: 'fragil
  */
 export function PackageRuleSections({ form }: { form: PackageForm }) {
   const t = useT()
-  const { control, register, setValue, formState: { errors } } = form
+  const { control, setValue, formState: { errors } } = form
   const selectedOrientations = useWatch({ control, name: 'orientation' })
   const uprightOnly = useWatch({ control, name: 'uprightOnly' })
   const orientationValues = orientationValuesOf(selectedOrientations)
@@ -113,40 +113,7 @@ export function PackageRuleSections({ form }: { form: PackageForm }) {
         {reason('uprightOnly')}
         <PackageLevelSelect form={form} field="fragilityLevel" />
         {reason('fragilityLevel')}
-        <PackageBooleanSelect form={form} field="stackable" />
-        <NotStackableNote control={control} />
-        {reason('stackable')}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-2">
-            <PackageNumberInput form={form} field="maxTopLoadKg" label={t('sourcing.form.maxTopLoad')} suffix="kg" step="0.01" />
-            {reason('maxTopLoadKg')}
-          </div>
-          <div className="flex flex-col gap-2">
-            <PackageNumberInput form={form} field="maxLayers" label={t('sourcing.form.maxLayers')} />
-            {reason('maxLayers')}
-          </div>
-          <div className="flex flex-col gap-2">
-            <PackageNumberInput form={form} field="minSupportRatio" label={t('sourcing.form.minSupportRatio')} step="0.01" />
-            {reason('minSupportRatio')}
-          </div>
-        </div>
-        <PackageNumberInput
-          form={form}
-          field="topLoadCapacityKgM2"
-          label={t('physicalData.sigma.packageLabel')}
-          hint={t('physicalData.sigma.packageHint')}
-          suffix="kg/m²"
-          step="0.01"
-        />
-        {reason('topLoadCapacityKgM2')}
         <RuleConsistencyWarnings control={control} />
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h3 className="font-semibold">{t('sourcing.form.optimization')}</h3>
-        <PackageLevelSelect form={form} field="priority" />
-        <PackageBooleanSelect form={form} field="mustLoad" />
-        <Input label={t('sourcing.form.packingGroup')} error={errors.packingGroup?.message} {...register('packingGroup')} />
       </section>
     </>
   )

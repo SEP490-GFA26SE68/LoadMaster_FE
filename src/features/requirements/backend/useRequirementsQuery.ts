@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import type { RequirementChanges, RequirementInput } from '@/lib/mock-db'
+import type { RequirementChanges } from '@/lib/mock-db'
 import {
   assignRequirementToTrip,
   createDeliveryRequirement,
+  createDeliveryRequirementFromExcel,
   deleteDeliveryRequirement,
   fetchAssignableTrips,
   getDeliveryRequirement,
@@ -69,7 +70,15 @@ function refreshRequirements(client: QueryClient, tripsToo = false) {
 
 export function useCreateRequirementMutation() {
   const client = useQueryClient()
-  return useMutation({ mutationFn: (input: RequirementInput) => createDeliveryRequirement(input), onSuccess: () => refreshRequirements(client) })
+  return useMutation({ mutationFn: createDeliveryRequirement, onSuccess: () => refreshRequirements(client) })
+}
+
+export function useCreateRequirementFromExcelMutation() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: createDeliveryRequirementFromExcel,
+    onSuccess: () => refreshRequirements(client),
+  })
 }
 
 /** Đổi ưu tiên của yêu cầu đã vào chuyến đổi cả dòng kiện của chuyến: làm mới cả chuyến. */

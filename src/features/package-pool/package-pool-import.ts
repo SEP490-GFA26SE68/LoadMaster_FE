@@ -21,7 +21,7 @@ export const MAX_IMPORT_ROWS = 1000
 
 /** Tiêu đề nhận được của từng cột, đã bỏ dấu, chữ thường, `_` thành dấu cách và bỏ phần đơn vị trong ngoặc. */
 const HEADER_ALIASES: Readonly<Record<ImportColumn, readonly string[]>> = {
-  package_code: ['package code', 'ma kien', 'ma kien hang'],
+  package_code: ['package code', 'ma kien', 'ma kien hang', 'ma kien khach'],
   length: ['length', 'dai', 'chieu dai'],
   width: ['width', 'rong', 'chieu rong'],
   height: ['height', 'cao', 'chieu cao'],

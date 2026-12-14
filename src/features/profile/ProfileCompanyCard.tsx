@@ -18,13 +18,17 @@ const COMPANY_STATUSES = ['ACTIVE', 'SUSPENDED', 'EXPIRED'] as const
  */
 export function ProfileCompanyCard({ user }: { user: User }) {
   const { source } = useAuth()
-  if (isPlatformRole(user.role)) return null
-  if (source === 'mock') return <MockCompanyCard />
-  return user.companyName ? <ServerCompanyCard user={user} /> : null
-}
-
-function ServerCompanyCard({ user }: { user: User }) {
   const t = useT()
+  if (isPlatformRole(user.role)) return null
+
+  const workRegion: ProfileFact = {
+    label: t('admin.users.form.workRegion'),
+    value: user.role === 'companyManager'
+      ? t('admin.users.form.companyWide')
+      : user.region ? t('admin.users.form.regionOption', { region: user.region }) : t('profile.company.regionUnassigned'),
+  }
+  if (source === 'mock') return <MockCompanyCard workRegion={workRegion} />
+  if (!user.companyName) return null
   const status = COMPANY_STATUSES.find((item) => item === user.companyStatus)
   const statusText = status ? t(`companies.server.status.${status}`) : t('companies.server.statusUnknown')
   return (
@@ -35,12 +39,13 @@ function ServerCompanyCard({ user }: { user: User }) {
         { label: t('companyProfile.identity.taxCode'), value: user.companyTaxCode },
         { label: t('companyProfile.form.billingEmail'), value: user.companyBillingEmail },
         { label: t('profile.company.status'), value: user.companyStatus ? statusText : undefined },
+        workRegion,
       ]}
     />
   )
 }
 
-function MockCompanyCard() {
+function MockCompanyCard({ workRegion }: { workRegion: ProfileFact }) {
   const t = useT()
   const { data: company, error } = useOwnCompanyQuery()
   if (company === null) return null
@@ -53,6 +58,7 @@ function MockCompanyCard() {
           { label: t('companyProfile.identity.code'), value: company.id },
           { label: t('companyProfile.form.address'), value: company.address },
           { label: t('companyProfile.form.phone'), value: company.phone },
+          workRegion,
         ]
       }
     />

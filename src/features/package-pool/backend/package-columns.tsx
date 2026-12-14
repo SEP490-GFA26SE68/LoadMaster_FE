@@ -66,8 +66,9 @@ function CodeCell({ row }: { row: CargoPackageRow }) {
       >
         {row.packageCode || `PKG-${row.id}`}
       </button>
-
-
+      {row.customerPackageCode ? (
+        <span className="font-mono text-caption text-ink-3">{row.customerPackageCode}</span>
+      ) : null}
     </span>
   )
 }

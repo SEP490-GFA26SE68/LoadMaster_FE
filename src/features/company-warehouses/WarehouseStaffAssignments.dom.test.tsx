@@ -12,8 +12,17 @@ vi.mock('@/features/auth/AuthProvider', () => ({ useAuthSafe: () => auth }))
 vi.mock('@/lib/backend-config', () => ({ usesBackend: () => true, backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['companies']), keycloak: { url: '', realm: '', clientId: '' } } }))
 const base = '/api/company-warehouses'
 const path = `${base}/101/staff-assignments`
-const warehouse = { id: 101, companyId: 1, warehouseName: 'A1', isActive: true } as CompanyWarehouse
-const person = { userId: 7, fullName: 'Worker A', status: 'ACTIVE' }
+const warehouse = { id: 101, companyId: 1, warehouseName: 'A1', isActive: true, region: 'II' } as CompanyWarehouse
+const person = { userId: 7, fullName: 'Worker A', status: 'ACTIVE', region: 'II' }
+test('only offers staff working in the warehouse region', async () => {
+  stubBackend(routes({ [`GET ${base}/staff`]: { body: envelope([
+    person, { ...person, userId: 8, region: 'I', fullName: 'Other region' },
+    { ...person, userId: 9, region: null, fullName: 'Unassigned' },
+  ]) } }))
+  mount({ ...warehouse, region: 'II' })
+  await open(userEvent.setup())
+  expect(screen.queryByRole('option', { name: /Other region|Unassigned/ })).not.toBeInTheDocument()
+})
 const routes = (extra: FakeRoutes = {}): FakeRoutes => ({
   [`GET ${base}/staff`]: { body: envelope([person, { userId: 15, fullName: 'Inactive worker', status: 'SUSPENDED' }]) },
   [`GET ${path}`]: { body: envelope([]) },

@@ -34,6 +34,11 @@ export const serverPlans = {
     keep: 'Keep',
     confirm: 'Remove from trip',
     done: 'Delivery requirement #{id} removed',
+    allOpen: 'Unassign all',
+    allTitle: 'Remove every delivery requirement from the trip?',
+    allDescription: 'Every stop from those requirements leaves the trip, the route is dropped and the trip returns to Draft. The requirements go back to awaiting a trip and can join another trip.',
+    allConfirm: 'Unassign all',
+    allDone: 'All requirements were removed from the trip',
   },
   plans: {
     title: 'Load plans',
@@ -151,6 +156,13 @@ export const serverPlans = {
       unplaced: 'Unplaced packages',
       computation: 'Computation time',
       planAlgorithm: 'Algorithm that made the plan',
+    },
+    unplacedReasons: {
+      heading: 'Why packing stopped short',
+      leftover: 'The cargo bay still has room (used {volume} of volume, {payload} of payload) but {count} packages could not be placed:',
+      blocked: '{count} packages could not be placed because:',
+      row: '{count} packages — {reason}',
+      unknown: 'The blocking constraint for this package was not recorded.',
     },
   },
   score: {

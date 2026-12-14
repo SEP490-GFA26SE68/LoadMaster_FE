@@ -16,8 +16,8 @@ import { REQUIREMENT_SERVER_SUPPORT } from './requirements-capabilities'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/lib/backend-config', () => ({
-  backendConfig: { authSource: 'mock', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
-  usesBackend: (feature: string) => feature === 'trips',
+  backendConfig: { authSource: 'mock', apiUrl: 'http://be.test', features: new Set(['trips', 'companies']), keycloak: { url: '', realm: '', clientId: '' } },
+  usesBackend: (feature: string) => feature === 'trips' || feature === 'companies',
 }))
 const saved = {
   id: 741, companyId: 1, customerId: 12, customerName: 'Khách fixture', destination: 'Địa chỉ máy chủ',
@@ -40,13 +40,25 @@ async function open() {
   await userEvent.click(await screen.findByRole('button', { name: 'Tạo yêu cầu giao' }))
   return within(await screen.findByRole('dialog', { name: 'Tạo yêu cầu giao' }))
 }
+const xlsx = () => new File(['xlsx'], 'yeu-cau-giao-test.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+const preview = {
+  expectedPackageCount: 3,
+  destinations: [{ stopName: 'Kho A', address: 'Địa chỉ máy chủ', packageCount: 3 }],
+  packages: [{
+    rowIndex: 2, customerPackageCode: 'KH-001', packageName: 'Thùng',
+    lengthCm: 40, widthCm: 30, heightCm: 20, weightKg: 5, quantity: 3,
+    stopName: 'Kho A', address: 'Địa chỉ máy chủ', note: null,
+  }],
+}
+async function uploadExcel(dialog: ReturnType<typeof within>) {
+  await userEvent.upload(dialog.getByLabelText('Chọn tệp .xlsx'), xlsx())
+  expect(await dialog.findByText('Điểm giao trong file')).toBeInTheDocument()
+}
 async function fill() {
   const dialog = await open()
   await userEvent.click(await dialog.findByRole('combobox', { name: 'Khách hàng / Chủ hàng' }))
   await userEvent.click(await screen.findByRole('option', { name: 'Khách fixture' }))
-  fireEvent.change(dialog.getByLabelText(/^Số kiện dự kiến/), { target: { value: '3' } })
-  fireEvent.change(dialog.getByLabelText(/^Tên điểm đến/), { target: { value: 'Tên hiển thị' } })
-  fireEvent.change(dialog.getByLabelText(/^Địa chỉ/), { target: { value: '  Địa chỉ máy chủ  ' } })
+  await uploadExcel(dialog)
   fireEvent.change(dialog.getByLabelText(/^Hạn giao/), { target: { value: '2099-12-31' } })
   return dialog
 }
@@ -54,23 +66,84 @@ test.each([{ data: [] }, { data: [saved] }])('Dispatcher can open existing form 
   stubBackend({ 'GET /api/delivery-requirements': { body: list(data) }, 'GET /api/customers': customers })
   mount()
   const dialog = await open()
-  expect(await dialog.findByLabelText(/^Số kiện dự kiến/)).not.toHaveAttribute('readonly')
+  expect(dialog.getByText('Chọn file Excel đúng mẫu để hiện kiện, kích thước và điểm giao.')).toBeInTheDocument()
+  expect(dialog.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled()
+  expect(dialog.queryByLabelText(/^Số kiện dự kiến/)).not.toBeInTheDocument()
+  expect(dialog.queryByRole('textbox', { name: 'Tên điểm đến' })).not.toBeInTheDocument()
+  expect(dialog.queryByRole('group', { name: 'Kiện hàng' })).not.toBeInTheDocument()
   expect(REQUIREMENT_SERVER_SUPPORT).toEqual({ create: true, manage: true, unassign: true })
 })
-test('read-only Manager cannot create', async () => {
-  const { calls } = stubBackend({ 'GET /api/delivery-requirements': { body: list([]) } })
+test('manager selects an active regional warehouse and sends only its id', async () => {
+  const { calls } = stubBackend({
+    'GET /api/delivery-requirements': { body: list([]) },
+    'GET /api/customers': customers,
+    'GET /api/company-warehouses': { body: envelope([
+      { id: 4, warehouseName: 'Kho Nha Trang', isActive: true, region: 'II' },
+      { id: 5, warehouseName: 'Kho đóng', isActive: false, region: 'I' },
+      { id: 6, warehouseName: 'Kho trống', isActive: true, region: null },
+    ]) },
+    'POST /api/delivery-requirements': { status: 201, body: envelope(saved) },
+  })
   mount('companyManager')
-  await screen.findByText('Chưa có yêu cầu giao nào.')
-  expect(screen.queryByRole('button', { name: 'Tạo yêu cầu giao' })).not.toBeInTheDocument()
+  const dialog = await fill()
+  const origin = await dialog.findByRole('combobox', { name: 'Kho xuất phát' })
+  expect(origin).toBeRequired()
+  await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
+  expect(await dialog.findByText('Vui lòng chọn kho xuất phát')).toBeInTheDocument()
+  expect(calls.some(c => c.method === 'POST')).toBe(false)
+  await userEvent.click(origin)
+  expect(screen.queryByRole('option', { name: /Kho đóng|Kho trống/ })).toBeNull()
+  await userEvent.click(await screen.findByRole('option', { name: /Kho Nha Trang.*Vùng II/ }))
+  await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  const posts = calls.filter(c => c.method === 'POST')
+  expect(posts).toHaveLength(1)
+  expect(posts[0]?.body).toMatchObject({ originWarehouseId: 4, customerId: 12 })
+  expect(posts[0]?.body).not.toHaveProperty('region')
+})
+
+test('manager cannot submit without an active warehouse with a region', async () => {
+  const { calls } = stubBackend({
+    'GET /api/delivery-requirements': { body: list([]) }, 'GET /api/customers': customers,
+    'GET /api/company-warehouses': { body: envelope([]) },
+  })
+  mount('companyManager')
+  const dialog = await open()
+  expect(await dialog.findByText(/Chưa có kho đang hoạt động được gán vùng/)).toBeInTheDocument()
+  expect(dialog.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled()
   expect(calls.every(c => c.method === 'GET')).toBe(true)
 })
 test('invalid form does not POST and shows field validation', async () => {
-  const { calls } = stubBackend({ 'GET /api/delivery-requirements': { body: list([]) }, 'GET /api/customers': customers })
+  const { calls } = stubBackend({
+    'GET /api/delivery-requirements': { body: list([]) },
+    'GET /api/customers': customers,
+    'POST /api/delivery-requirements/excel/preview': { body: envelope(preview) },
+  })
   mount()
   const dialog = await open()
-  await userEvent.click(await dialog.findByRole('button', { name: 'Tạo yêu cầu' }))
+  expect(dialog.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled()
+  expect(dialog.getByText('Chọn file Excel đúng mẫu để hiện kiện, kích thước và điểm giao.')).toBeInTheDocument()
+  await uploadExcel(dialog)
+  await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
   expect((await dialog.findAllByText('Vui lòng chọn khách hàng')).length).toBeGreaterThan(0)
-  expect(calls.some(c => c.method === 'POST')).toBe(false)
+  expect(calls.some(c => c.path === '/api/delivery-requirements/excel' && c.method === 'POST')).toBe(false)
+})
+test('wrong Excel template stays blocked and never creates', async () => {
+  const { calls } = stubBackend({
+    'GET /api/delivery-requirements': { body: list([]) },
+    'GET /api/customers': customers,
+    'POST /api/delivery-requirements/excel/preview': {
+      status: 400,
+      body: { success: false, code: 'INVALID_INPUT', message: 'File không đúng mẫu Excel LoadMaster. Tải mẫu, điền mã kiện, kích thước (cm), khối lượng (kg), số lượng và điểm giao.' },
+    },
+  })
+  mount()
+  const dialog = await open()
+  await userEvent.upload(dialog.getByLabelText('Chọn tệp .xlsx'), xlsx())
+  await waitFor(() => expect(toast.error).toHaveBeenCalled())
+  expect(dialog.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled()
+  expect(dialog.getByText('Chọn file Excel đúng mẫu để hiện kiện, kích thước và điểm giao.')).toBeInTheDocument()
+  expect(calls.some(c => c.path === '/api/delivery-requirements/excel' && c.method === 'POST')).toBe(false)
 })
 test('valid submit uses server contract, refetches server row, closes and never writes mock DB', async () => {
   let created = false
@@ -78,17 +151,20 @@ test('valid submit uses server contract, refetches server row, closes and never 
   const { calls } = stubBackend({
     'GET /api/delivery-requirements': () => ({ body: list(created ? [saved] : []) }),
     'GET /api/customers': customers,
-    'POST /api/delivery-requirements': () => { created = true; return { status: 201, body: envelope(saved) } },
+    'POST /api/delivery-requirements/excel/preview': { body: envelope(preview) },
+    'POST /api/delivery-requirements/excel': () => { created = true; return { status: 201, body: envelope(saved) } },
   })
   mount()
   const dialog = await fill()
   await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(await screen.findByRole('button', { name: 'Xem chi tiết yêu cầu 741' })).toBeInTheDocument()
-  expect(calls.filter(c => c.method === 'POST').map(c => c.body)).toEqual([{
-    customerId: 12, destination: 'Địa chỉ máy chủ', destinationLat: null, destinationLng: null,
-    deadline: expect.stringMatching(/^2099-12-31T/), priority: 'NORMAL', expectedPackageCount: 3, note: null, packageIds: [],
-  }])
+  const createCalls = calls.filter(c => c.path === '/api/delivery-requirements/excel' && c.method === 'POST')
+  expect(createCalls).toHaveLength(1)
+  expect(createCalls[0]?.form?.get('customerId')).toBe('12')
+  expect(createCalls[0]?.form?.get('priority')).toBe('NORMAL')
+  expect(createCalls[0]?.form?.get('file')).toBeInstanceOf(File)
+  expect(String(createCalls[0]?.form?.get('deadline'))).toMatch(/^2099-12-31T/)
   expect(calls.filter(c => c.path === '/api/delivery-requirements' && c.method === 'GET').length).toBeGreaterThan(1)
   expect(mockCreate).not.toHaveBeenCalled()
   expect(toast.success).toHaveBeenCalled()
@@ -96,27 +172,29 @@ test('valid submit uses server contract, refetches server row, closes and never 
 test('server rejection keeps entered fields and error; no success or fake row', async () => {
   const { calls } = stubBackend({
     'GET /api/delivery-requirements': { body: list([]) }, 'GET /api/customers': customers,
-    'POST /api/delivery-requirements': { status: 403, body: { success: false, message: 'Fixture denied', code: 'FORBIDDEN' } },
+    'POST /api/delivery-requirements/excel/preview': { body: envelope(preview) },
+    'POST /api/delivery-requirements/excel': { status: 403, body: { success: false, message: 'Fixture denied', code: 'FORBIDDEN' } },
   })
   mount()
   const dialog = await fill()
   await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
   expect(await dialog.findByRole('alert')).toBeInTheDocument()
-  expect(dialog.getByLabelText(/^Địa chỉ/)).toHaveValue('  Địa chỉ máy chủ  ')
+  expect(dialog.getByDisplayValue('Địa chỉ máy chủ')).toBeInTheDocument()
   expect(toast.success).not.toHaveBeenCalled()
-  expect(calls.filter(c => c.method === 'POST')).toHaveLength(1)
+  expect(calls.filter(c => c.path === '/api/delivery-requirements/excel' && c.method === 'POST')).toHaveLength(1)
 })
 test('two synchronous submits make only one POST while pending', async () => {
   const { calls } = stubBackend({
     'GET /api/delivery-requirements': { body: list([]) }, 'GET /api/customers': customers,
-    'POST /api/delivery-requirements': { body: envelope(saved) },
+    'POST /api/delivery-requirements/excel/preview': { body: envelope(preview) },
+    'POST /api/delivery-requirements/excel': { body: envelope(saved) },
   })
   const fetchFixture = globalThis.fetch
   let release!: () => void
   const pending = new Promise<void>(resolve => { release = resolve })
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const response = await fetchFixture(input, init)
-    if (init?.method === 'POST') await pending
+    if (init?.method === 'POST' && String(input).includes('/api/delivery-requirements/excel') && !String(input).includes('/preview')) await pending
     return response
   })
   mount()
@@ -124,11 +202,74 @@ test('two synchronous submits make only one POST while pending', async () => {
   const submit = dialog.getByRole('button', { name: 'Tạo yêu cầu' })
   fireEvent.submit(submit.closest('form')!)
   fireEvent.submit(submit.closest('form')!)
-  await waitFor(() => expect(calls.filter(c => c.method === 'POST')).toHaveLength(1))
+  await waitFor(() => expect(calls.filter(c => c.path === '/api/delivery-requirements/excel' && c.method === 'POST')).toHaveLength(1))
   expect(submit).toBeDisabled()
   release()
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  expect(calls.filter(c => c.method === 'POST')).toHaveLength(1)
+  expect(calls.filter(c => c.path === '/api/delivery-requirements/excel' && c.method === 'POST')).toHaveLength(1)
+})
+
+test('Excel preview lists every destination and paginates packages 10 per page', async () => {
+  const packages = Array.from({ length: 12 }, (_, i) => ({
+    rowIndex: i + 2,
+    customerPackageCode: `KH-${String(i + 1).padStart(3, '0')}`,
+    packageName: `Kiện ${i + 1}`,
+    lengthCm: 40, widthCm: 30, heightCm: 20, weightKg: 5, quantity: 1,
+    stopName: i < 4 ? 'LOTTE Mart Đà Nẵng' : i < 8 ? 'AEON Tân Phú' : 'Vincom Q9',
+    address: i < 4 ? '6 Nại Nam, Đà Nẵng' : i < 8 ? '30 Bờ Bao Tân Thắng, Tân Phú' : '161 Xa lộ Hà Nội, Q9',
+    note: null,
+  }))
+  stubBackend({
+    'GET /api/delivery-requirements': { body: list([]) },
+    'GET /api/customers': customers,
+    'POST /api/delivery-requirements/excel/preview': {
+      body: envelope({
+        expectedPackageCount: 12,
+        destinations: [
+          { stopName: 'LOTTE Mart Đà Nẵng', address: '6 Nại Nam, Đà Nẵng', packageCount: 4 },
+          { stopName: 'AEON Tân Phú', address: '30 Bờ Bao Tân Thắng, Tân Phú', packageCount: 4 },
+          { stopName: 'Vincom Q9', address: '161 Xa lộ Hà Nội, Q9', packageCount: 4 },
+        ],
+        packages,
+      }),
+    },
+  })
+  mount()
+  const dialog = await open()
+  await userEvent.upload(
+    dialog.getByLabelText('Chọn tệp .xlsx'),
+    new File(['xlsx'], 'yeu-cau-giao-test.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+  )
+  expect(dialog.queryByText('Không còn kiện nào ở kho kiện chưa thuộc yêu cầu. Chỉ kiện ở trạng thái "Đã nhập", không mang cờ, mới đưa vào yêu cầu được.')).not.toBeInTheDocument()
+  expect(dialog.queryByText('Có thể để trống: kho nhập kiện kèm yêu cầu khi tiếp nhận hàng.')).not.toBeInTheDocument()
+  expect(await dialog.findByText('Điểm giao trong file')).toBeInTheDocument()
+  expect(dialog.getByText('Điểm giao 1 · 4 kiện')).toBeInTheDocument()
+  expect(dialog.getByDisplayValue('LOTTE Mart Đà Nẵng')).toBeInTheDocument()
+  expect(dialog.queryByDisplayValue('AEON Tân Phú')).not.toBeInTheDocument()
+  expect(dialog.getByRole('button', { name: 'Điểm giao 1' })).toBeInTheDocument()
+  expect(dialog.getByRole('button', { name: 'Điểm giao 2' })).toBeInTheDocument()
+  expect(dialog.getByRole('button', { name: 'Điểm giao 3' })).toBeInTheDocument()
+  expect(dialog.getByLabelText(/^Số kiện dự kiến/)).toHaveValue(12)
+  expect(dialog.getByLabelText(/^Số kiện dự kiến/)).toHaveAttribute('readonly')
+  expect(dialog.getAllByText('Toạ độ điểm đến')).toHaveLength(1)
+  expect(dialog.getAllByLabelText(/^Hạn giao/)).toHaveLength(1)
+  fireEvent.change(dialog.getByLabelText(/^Hạn giao/), { target: { value: '2099-12-31' } })
+  expect(dialog.getByRole('button', { name: 'Điểm giao 1' })).toHaveClass('bg-emerald-600')
+  await userEvent.click(dialog.getByRole('button', { name: 'Điểm giao 2' }))
+  expect(dialog.getByText('Điểm giao 2 · 4 kiện')).toBeInTheDocument()
+  expect(dialog.getByDisplayValue('AEON Tân Phú')).toBeInTheDocument()
+  expect(dialog.getByDisplayValue('30 Bờ Bao Tân Thắng, Tân Phú')).toBeInTheDocument()
+  await userEvent.click(dialog.getByRole('button', { name: 'Điểm giao 3' }))
+  expect(dialog.getByDisplayValue('Vincom Q9')).toBeInTheDocument()
+  await userEvent.click(dialog.getByRole('button', { name: 'Điểm giao 1' }))
+  expect(dialog.getByDisplayValue('LOTTE Mart Đà Nẵng')).toBeInTheDocument()
+  expect(dialog.getByLabelText(/^Hạn giao/)).toHaveValue('31/12/2099')
+  const table = dialog.getByRole('table', { name: 'Kiện trong file' })
+  expect(within(table).getAllByRole('row')).toHaveLength(11)
+  expect(dialog.getByText('1–10 / 12')).toBeInTheDocument()
+  await userEvent.click(dialog.getByRole('button', { name: 'Trang sau' }))
+  expect(dialog.getByText('11–12 / 12')).toBeInTheDocument()
+  expect(within(table).getAllByRole('row')).toHaveLength(3)
 })
 
 test('Dispatcher retains merged edit/delete support for an unassigned pending requirement; viewing never writes', async () => {

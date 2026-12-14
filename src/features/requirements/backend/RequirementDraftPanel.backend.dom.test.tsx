@@ -87,13 +87,11 @@ test('đọc tin nhắn của khách điền điểm đến, hạn, ưu tiên, s
     expect.objectContaining({ method: 'POST', body: { text: PASTED } }),
   ])
 
-  expect(dialog.getByRole('textbox', { name: 'Tên điểm đến' })).toHaveValue(DRAFT.destinationText)
-  expect(dialog.getByRole('textbox', { name: 'Địa chỉ' })).toHaveValue(DRAFT.destinationText)
-  expect(dialog.getByLabelText(/^Hạn giao/)).toHaveValue('25/11/2030')
-  expect(dialog.getByLabelText(/^Giờ/)).toHaveValue('10:00')
   expect(dialog.getByRole('combobox', { name: 'Ưu tiên' })).toHaveTextContent('Cao')
-  expect(dialog.getByRole('spinbutton', { name: 'Số kiện dự kiến' })).toHaveValue(46)
   expect(dialog.getByRole('textbox', { name: 'Ghi chú' })).toHaveValue(DRAFT.note)
+  expect(dialog.getByText('Chọn file Excel đúng mẫu để hiện kiện, kích thước và điểm giao.')).toBeInTheDocument()
+  expect(dialog.queryByRole('textbox', { name: 'Tên điểm đến' })).not.toBeInTheDocument()
+  expect(dialog.queryByRole('spinbutton', { name: 'Số kiện dự kiến' })).not.toBeInTheDocument()
 
   // Khách hàng chỉ được gợi tên, không được chọn; danh sách hàng chỉ để đối chiếu
   expect(panel.getByText('Cần bạn bổ sung: Khách hàng / Chủ hàng.')).toBeInTheDocument()
@@ -101,10 +99,8 @@ test('đọc tin nhắn của khách điền điểm đến, hạn, ưu tiên, s
   expect(panel.getByText(/46 × thùng nước 20 lít/)).toBeInTheDocument()
   expect(dialog.getByRole('combobox', { name: 'Khách hàng / Chủ hàng' })).not.toHaveTextContent('Nước Suối An Phú')
 
-  await user.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
-  expect((await dialog.findAllByText('Vui lòng chọn khách hàng')).length).toBeGreaterThan(0)
-  expect(dialog.getByRole('combobox', { name: 'Khách hàng / Chủ hàng' })).toHaveAttribute('aria-invalid', 'true')
-  expect(calls.some((call) => call.path === '/api/delivery-requirements')).toBe(false)
+  expect(dialog.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled()
+  expect(calls.some((call) => call.path === '/api/delivery-requirements/excel')).toBe(false)
 })
 
 test('máy chủ báo vượt giới hạn lượt dùng: panel nói thẳng và không điền gì', async () => {
@@ -119,7 +115,8 @@ test('máy chủ báo vượt giới hạn lượt dùng: panel nói thẳng và
   await user.click(panel.getByRole('button', { name: 'Đọc và điền form' }))
 
   expect(await panel.findByRole('alert')).toHaveTextContent('Bạn đã dùng trợ lý AI nhiều lần trong giờ qua.')
-  expect(dialog.getByRole('textbox', { name: 'Địa chỉ' })).toHaveValue('')
+  expect(dialog.getByRole('textbox', { name: 'Ghi chú' })).toHaveValue('')
+  expect(dialog.getByText('Chọn file Excel đúng mẫu để hiện kiện, kích thước và điểm giao.')).toBeInTheDocument()
 })
 
 test('nút đọc mờ khi chưa dán gì', async () => {

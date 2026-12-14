@@ -104,7 +104,7 @@ export type DriverPenaltyInput = {
   readonly note: string | null
 }
 
-export type PayrollRateInput = Omit<PayrollRate, 'id' | 'periodStatus' | 'kpiBonusVnd'> & {
+export type PayrollRateInput = Omit<PayrollRate, 'id' | 'baseSalaryVnd' | 'periodStatus' | 'kpiBonusVnd'> & {
   readonly kpiBonusVnd: number | null
 }
 
@@ -118,7 +118,6 @@ export function createPayrollRate(input: PayrollRateInput): Promise<PayrollRate>
   return api().put('/api/company/payroll/settings', {
     body: {
       effectiveFrom: input.effectiveFrom,
-      baseSalaryVnd: input.baseSalaryVnd,
       rateVndPerKg: input.rateVndPerKg,
       commissionPercent: input.commissionPercent,
       handlingFeeVndPerKg: input.handlingFeeVndPerKg,
@@ -193,6 +192,13 @@ export function setDriverBaseSalary(input: SetDriverBaseSalaryInput): Promise<Dr
       baseSalaryVnd: input.baseSalaryVnd,
     },
   })
+}
+
+export const REGIONAL_PAYROLL_START = '2027-01'
+
+export function firstRateMonth(hasRates: boolean, currentMonth: string): string {
+  const earliest = hasRates ? nextMonthPeriod() : currentMonth
+  return earliest < REGIONAL_PAYROLL_START ? REGIONAL_PAYROLL_START : earliest
 }
 
 export function nextMonthPeriod(from: Date = new Date()): string {

@@ -133,7 +133,7 @@ const VEHICLE_TYPE: VehicleTypeInput = { name: 'Xe tải 1,9 tấn thùng 3,6 m'
 const PACKAGE: PackageInput = { lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 18, handlingClass: 'STANDARD', destination: 'KCN Hoà Khánh, Q. Liên Chiểu, Đà Nẵng' }
 const STOP = { id: 'STOP-01', name: 'Kho Bách Hoá Xanh Dĩ An', address: '215 Quốc lộ 1K, P. Đông Hoà, Dĩ An' }
 const newTrip = (vehicleId: string, driverId: string | null = null) => ({ name: 'Tuyến thử cách ly', vehicleId, driverId, scheduledDate: '2026-09-15', packages: [], stops: [STOP] })
-const newUser = (companyId?: string) => ({ fullName: 'Phan Thị Yến', email: 'yen.phan@loadmaster.vn', phone: '0915 678 903', role: 'driver' as const, depot: 'Kho Long Bình', ...(companyId ? { companyId } : {}) })
+const newUser = (companyId?: string) => ({ fullName: 'Phan Thị Yến', email: 'yen.phan@loadmaster.vn', phone: '0915 678 903', role: 'driver' as const, region: 'II' as const, depot: 'Kho Long Bình', ...(companyId ? { companyId } : {}) })
 /** Hạn sau `NOW` hai ngày. */
 const requirement = (packageIds: string[]) => ({
   destinationName: 'Siêu thị Co.opmart Biên Hoà', address: '121 Phạm Văn Thuận, Biên Hoà', deadline: '2026-09-16T10:00:00.000Z', priority: 'NORMAL' as const, packageIds,

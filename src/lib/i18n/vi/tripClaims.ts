@@ -20,6 +20,8 @@ export const tripClaims = {
   reject: 'Từ chối',
   approveLabel: 'Duyệt phiếu của {name}',
   rejectLabel: 'Từ chối phiếu của {name}',
+  approvedBy: '{name} đã duyệt phiếu xin chuyến.',
+  rejectedBy: '{name} đã từ chối phiếu xin chuyến.',
   approved: 'Đã duyệt phiếu của {name}.',
   rejected: 'Đã từ chối phiếu của {name}.',
   readOnly: 'Bạn có thể xem các phiếu xin chuyến nhưng không thể quyết định.',

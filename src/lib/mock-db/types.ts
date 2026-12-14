@@ -263,9 +263,9 @@ export type VehicleState = {
 }
 
 /** Dữ liệu tạo người dùng: kho cấp mã, trạng thái hoạt động và mật khẩu tạm. */
-export type NewUser = Pick<User, 'fullName' | 'email' | 'phone' | 'role' | 'depot'> & Partial<Pick<User, 'companyId'>>
+export type NewUser = Pick<User, 'fullName' | 'email' | 'phone' | 'role' | 'depot' | 'region'> & Partial<Pick<User, 'companyId'>>
 
-export type UserChanges = Partial<Pick<User, 'fullName' | 'email' | 'phone' | 'role' | 'depot'>>
+export type UserChanges = Partial<Pick<User, 'fullName' | 'email' | 'phone' | 'role' | 'depot' | 'region'>>
 
 export type ProfileChanges = Partial<Pick<User, 'fullName' | 'phone'>>
 

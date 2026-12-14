@@ -87,6 +87,7 @@ function FleetMap({ fleet, selected }: { fleet: readonly LiveMonitoring[]; selec
     stops: stops.map((stop) => ({ lat: stop.lat, lng: stop.lng })),
   }), [depot, stops])
   const routePathQuery = useTripRoutePathQuery(selected?.tripId ?? '', pathFallback, Boolean(selected && stops.length > 0), caps.backend)
+  // GET monitoring `routeLegs` is the active RoutePlan after reroute confirm — never let the cached fallback path win over it.
   const monitoringPath = useMemo(() => {
     const legs = liveSelected?.routeLegs
     if (!legs?.length) return undefined

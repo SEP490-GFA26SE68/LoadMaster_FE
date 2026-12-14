@@ -11,9 +11,9 @@ import type { LiveRerouteProposal } from './exceptions-api'
 import { useConfirmRerouteMutation, useRequestRerouteMutation } from './useMonitoringQuery'
 
 /**
- * Hộp "Tìm tuyến khác" (FE-6-11, D-87): 2–3 lựa chọn tới **điểm kế tiếp** từ vị trí xe — tên, quãng đường, thời gian và giờ đến điểm
- * đó. Nhãn **MOCK RESULT** chỉ khi nguồn báo `isMockResult` (kho mẫu). Backend confirm rồi vẽ lại polyline Goong trên bản đồ; thứ tự
- * điểm giao không đổi. Mỗi lần mở là một lần tìm mới. Không gọi traffic feed — tài xế báo TRAFFIC, điều phối viên chọn tuyến.
+ * Hộp "Tìm tuyến khác" (FE-6-11, D-87): 2–3 lựa chọn Goong tới **điểm kế tiếp** từ vị trí xe — tên, quãng đường, thời gian và giờ đến điểm
+ * đó. Nhãn **MOCK RESULT** chỉ khi nguồn báo `isMockResult` (kho mẫu / Goong không trả đường thay). Confirm lưu polyline đã chọn, tính lại
+ * các điểm sau, bản đồ Giám sát vẽ lại; thứ tự điểm giao không đổi. Mỗi lần mở là một lần tìm mới.
  */
 export function RerouteDialog({ tripId, stopName, open, onOpenChange }: {
   tripId: string

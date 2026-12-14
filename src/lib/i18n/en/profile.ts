@@ -33,7 +33,7 @@ export const profile = {
     changed: 'Password changed',
     forgot: 'Forgot your password?',
   },
-  company: { title: 'Company', status: 'Status', open: 'Open company information' },
+  company: { title: 'Company', status: 'Status', regionUnassigned: 'Not assigned', open: 'Open company information' },
   preferences: { title: 'Preferences', language: 'Language', languageHint: 'Changes at once, without reloading.' },
   permissions: {
     title: 'What you can do',

@@ -31,7 +31,7 @@ function errorOf(parsed: ParsedCoordinates, field: 'lat' | 'lng', t: TFunction):
  * và — chỉ khi có khoá map tiles của Goong và có WebGL — bấm lên bản đồ. Không có khoá thì chỉ còn ô tìm và hai ô gõ. Giá trị sai báo lỗi **tại ô** sau khi con trỏ rời nhóm ô, hoặc ngay khi
  * form đã bấm lưu (`showErrors`); form chặn lưu bằng cùng `parseCoordinates`. `disabled`: chỉ xem toạ độ đang có.
  */
-export function CoordinatePicker({ label, value, onChange, onPlacePicked, disabled = false, showErrors = false, hint, className }: {
+export function CoordinatePicker({ label, value, onChange, onPlacePicked, disabled = false, showErrors = false, hideMap = false, hint, className }: {
   label: string
   value: CoordinateText
   onChange: (next: CoordinateText) => void
@@ -39,6 +39,8 @@ export function CoordinatePicker({ label, value, onChange, onPlacePicked, disabl
   onPlacePicked?: (place: ResolvedAddress) => void
   disabled?: boolean
   showErrors?: boolean
+  /** Chỉ còn tìm địa danh và hai ô gõ — bản đồ đứng ngoài, dùng chung cho nhiều điểm. */
+  hideMap?: boolean
   hint?: string
   className?: string
 }) {
@@ -51,7 +53,7 @@ export function CoordinatePicker({ label, value, onChange, onPlacePicked, disabl
   const parsed = parseCoordinates(value.lat, value.lng)
   const shown: ParsedCoordinates = touched || showErrors ? parsed : { kind: 'empty' }
   const apiKey = goongMapTilesKey()
-  const withMap = !disabled && HAS_WEBGL && !mapUnavailable && apiKey !== undefined
+  const withMap = !hideMap && !disabled && HAS_WEBGL && !mapUnavailable && apiKey !== undefined
   const hasValue = value.lat !== '' || value.lng !== ''
   // Tên địa danh chỉ còn đúng khi hai ô vẫn là toạ độ của nó
   const pickedName = picked && picked.lat === value.lat && picked.lng === value.lng ? picked.name : null

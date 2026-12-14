@@ -9,6 +9,7 @@
  * Nhóm `trips` nối backend còn có phần của nhóm ở `trips-backend-api.ts` (tái xuất ở đây): fetchTripsPage → GET /api/trips (phân trang),
  * createBackendTrip → POST /api/trips, fetchTripById → GET /api/trips/{id}, fetchBackendTripDetail → GET /api/trips/{id}/detail,
  * fetchBackendActiveRoutePlan → GET /api/trips/{id}/route-plans/active, fetchBackendRoutePlans → GET /api/trips/{id}/route-plans,
+ * getRoutePlanLegs → GET /api/route-plans/{id}/legs (route-plan-api.ts),
  * optimizeBackendTrip → POST /api/trips/{id}/optimize-route, approveBackendRoutePlan → POST /api/route-plans/{id}/approve,
  * fetchTripVehicleConfig → GET /api/trips/{id}/vehicle-config, assignBackendRequirementToTrip → POST /api/trips/{id}/delivery-requirements/{rid},
  * fetchTripFormOptions (BE) → GET /api/vehicles · GET /api/vehicle-types · GET /api/trips/driver-options.
@@ -168,7 +169,7 @@ export type VehicleOption = {
  * Xe và tài xế chọn được ở form chuyến (D-46, D-53): xe kèm trạng thái để khoá xe bảo dưỡng, xe Ngừng sử dụng không có; mọi người dùng vai trò tài xế. `depot`:
  * kho của công ty của người đang đăng nhập — kho xuất phát mặc định của chuyến mới (D-76).
  */
-export type TripFormOptions = { readonly vehicles: readonly VehicleOption[]; readonly drivers: readonly User[]; readonly depot: CompanyDepot | null }
+export type TripFormOptions = { readonly vehicles: readonly VehicleOption[]; readonly drivers: readonly (User & { readonly busy?: boolean })[]; readonly depot: CompanyDepot | null }
 
 // GET /api/vehicles · GET /api/vehicle-types · GET /api/trips/driver-options (BE)
 export async function fetchTripFormOptions(): Promise<TripFormOptions> {

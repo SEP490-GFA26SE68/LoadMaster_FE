@@ -45,7 +45,7 @@ export function PayrollRateSettings({
   const setOpen = onVersionsOpenChange ?? setInternalVersionsOpen
   const { register, formState: { errors, isDirty } } = form
   const values = useWatch({ control: form.control })
-  const amountMessage = (name: 'baseSalaryVnd' | 'rateVndPerKg' | 'handlingFeeVndPerKg'): string | undefined =>
+  const amountMessage = (name: 'rateVndPerKg' | 'handlingFeeVndPerKg'): string | undefined =>
     !errors[name] ? undefined : String(values[name] ?? '').trim() === '' ? t('payroll.rate.required') : t('payroll.rate.invalidAmount')
   const percentMessage = (name: 'commissionPercent' | 'handlingDriverPercent'): string | undefined => {
     if (!errors[name]) return undefined
@@ -72,7 +72,7 @@ export function PayrollRateSettings({
       <CardBody className="flex flex-col gap-5">
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
           <Controller control={form.control} name="effectiveFrom" render={({ field }) => <MonthInput label={t('payroll.rate.effectiveFrom')} min={minMonth} required error={errors.effectiveFrom ? t('payroll.rate.invalidMonth') : undefined} {...field} />} />
-          <Input label={t('payroll.rate.baseSalary')} type="number" min="0" step="1" inputMode="decimal" required suffix={t('payroll.vnd')} error={amountMessage('baseSalaryVnd')} {...register('baseSalaryVnd')} />
+          <p className="rounded-lg bg-surface-raised px-3 py-2 text-small text-ink-2">{t('payroll.rate.regionalHint')}</p>
           <Input label={t('payroll.rate.perKg')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.rate.perKgUnit')} error={amountMessage('rateVndPerKg')} {...register('rateVndPerKg')} />
           <Input label={t('payroll.rate.commissionPercent')} type="number" min="0" max="100" step="0.01" inputMode="decimal" required suffix="%" error={percentMessage('commissionPercent')} {...register('commissionPercent')} />
           <Input label={t('payroll.rate.handlingFee')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.rate.perKgUnit')} error={amountMessage('handlingFeeVndPerKg')} {...register('handlingFeeVndPerKg')} />
@@ -186,11 +186,10 @@ function DriverRateVersionsDialog({
                 type="button"
                 onClick={() => onSelect(rate)}
                 aria-label={t('payroll.rate.selectVersion', { period })}
-                className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-3 rounded-md p-2 text-left text-small transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:grid-cols-3 lg:grid-cols-6"
+                className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-3 rounded-md p-2 text-left text-small transition-colors hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:grid-cols-3 lg:grid-cols-5"
                 title={t('payroll.rate.clickToEdit')}
               >
                 <VersionCell label={t('payroll.rate.monthShort')} value={period} strong />
-                <VersionCell label={t('payroll.rate.baseShort')} value={format.currency(rate.baseSalaryVnd)} />
                 <VersionCell label={t('payroll.rate.perKgShort')} value={format.currency(rate.rateVndPerKg)} />
                 <VersionCell label={t('payroll.rate.commissionShort')} value={`${rate.commissionPercent}%`} />
                 <VersionCell

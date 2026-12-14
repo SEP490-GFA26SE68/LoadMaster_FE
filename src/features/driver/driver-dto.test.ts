@@ -2,8 +2,8 @@ import { expect, test } from 'vitest'
 import { packageOfCode, type CurrentStopDto, type StopPackageDto } from './driver-dto'
 
 /**
- * Mã tài xế gõ khi dỡ ở điểm của backend (`packageOfCode`): khớp mã riêng của một kiện trước (mã QR, mã vạch, mã của kho kiện), rồi mới
- * tới mã của bên gửi — chỉ nhận khi đúng một kiện của điểm mang nó, như `resolveVerifyCode` của kho mẫu.
+ * Mã tài xế gõ khi dỡ ở điểm của backend (`packageOfCode`): khớp mã riêng của một kiện trước (mã QR, mã vạch, mã số kiện), rồi mới tới
+ * mã kiện hệ thống — chỉ nhận khi đúng một kiện của điểm mang nó.
  */
 const pkg = (packageId: number, extra: Partial<StopPackageDto> = {}): StopPackageDto => ({
   packageId, packageName: null, trackingBarcode: null, weight: null, unloadOrder: null, ...extra,

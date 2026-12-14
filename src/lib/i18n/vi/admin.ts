@@ -142,9 +142,9 @@ export const admin = {
       createDescription: 'Hệ thống cấp mật khẩu tạm và chỉ hiện một lần sau khi tạo.',
       /** Quản trị hệ thống tạo tài khoản nền tảng; quản trị công ty tạo người cho công ty mình (FE-0-08). */
       createDescriptionPlatform: 'Tài khoản nền tảng, không thuộc công ty nào. Hệ thống cấp mật khẩu tạm và chỉ hiện một lần sau khi tạo.',
-      editDescription: 'Sửa thông tin liên hệ, kho và vai trò của tài khoản.',
+      editDescription: 'Sửa thông tin liên hệ, kho, vai trò và vùng làm việc của tài khoản.',
       // Nối backend: máy chủ chưa lưu kho / chi nhánh của tài khoản nên form không có ô kho
-      editDescriptionNoDepot: 'Sửa thông tin liên hệ và vai trò của tài khoản.',
+      editDescriptionNoDepot: 'Sửa thông tin liên hệ, vai trò và vùng làm việc của tài khoản.',
       editDescriptionPlatform: 'Sửa thông tin liên hệ và vai trò của tài khoản nền tảng.',
       fullName: 'Họ và tên',
       fullNamePlaceholder: 'Nguyễn Thanh Tùng',
@@ -153,6 +153,11 @@ export const admin = {
       emailPlaceholder: 'ten@loadmaster.vn',
       depot: 'Kho / chi nhánh',
       depotPlaceholder: 'Kho Long Bình',
+      workRegion: 'Vùng làm việc',
+      regionPlaceholder: 'Chọn vùng làm việc',
+      regionOption: 'Vùng {region}',
+      companyWide: 'Toàn công ty',
+      managerDescription: 'Quản lý phụ trách tất cả các chi nhánh trong công ty.',
       role: 'Vai trò',
       company: 'Công ty',
       device: 'Thiết bị chính: {device}',
@@ -169,6 +174,7 @@ export const admin = {
       phoneInvalid: 'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0',
       roleRequired: 'Chọn vai trò',
       depotRequired: 'Nhập kho hoặc chi nhánh',
+      regionRequired: 'Vui lòng chọn vùng làm việc',
       companyRequired: 'Vui lòng chọn công ty'
     },
     /** Hộp thoại hiện mật khẩu tạm một lần (tạo tài khoản, đặt lại mật khẩu — D-42). */

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
+import { encodePolyline } from '@/domain/routing/polyline'
 import { envelope, page, stubBackend, type FakeCall } from '@/test/fake-backend'
 import { signedInAs } from '@/test/signed-in'
 import type { Role } from '@/types/user'
@@ -30,6 +31,9 @@ let status = 'OPEN'
 let reorderBlocked = false
 /** Hai chuyến đang chạy: bản đồ chỉ xe của chuyến đang chọn. */
 let withOtherTrip = false
+const OLD_ROUTE = encodePolyline([{ lat: 10.93, lng: 106.88 }, { lat: 10.95, lng: 106.82 }])
+const NEW_ROUTE = encodePolyline([{ lat: 10.93, lng: 106.88 }, { lat: 10.9, lng: 106.77 }, { lat: 10.95, lng: 106.82 }])
+let routePolyline = OLD_ROUTE
 let calls: FakeCall[] = []
 
 const tripABoard = {
@@ -48,6 +52,7 @@ beforeEach(() => {
   status = 'OPEN'
   reorderBlocked = false
   withOtherTrip = false
+  routePolyline = OLD_ROUTE
   connectApiAuth(() => Promise.resolve('token-1'))
   calls = stubBackend({
     'GET /api/dispatcher/dashboard': () => ({
@@ -64,6 +69,7 @@ beforeEach(() => {
           stops: [{ stopId: 8, number: 2, eta: '2026-10-18T10:00:00', deadline: '2026-10-18T10:30:00', deadlineStatus: 'OK' }],
           alerts: [],
           exceptions: [{ ...EXCEPTION, status }],
+          routeLegs: [{ legId: 11, legSequence: 1, polyline: routePolyline }],
           refreshMs: 30000,
           isMockResult: false,
         },
@@ -97,6 +103,28 @@ beforeEach(() => {
     [`POST /api/trips/${TRIP}/exceptions/31/escalate`]: () => {
       status = 'ESCALATED'
       return { body: envelope({ ...EXCEPTION, status, escalation: { reason: 'NO_ROUTE', at: '2026-10-18T09:15:00', by: '4' } }) }
+    },
+    [`POST /api/trips/${TRIP}/reroute`]: {
+      body: envelope({
+        tripId: TRIP,
+        requestedAt: '2026-10-18T09:15:00',
+        stopId: 8,
+        stopNumber: 2,
+        isMockResult: false,
+        options: [
+          { index: 0, route: 'BYPASS', distanceKm: 12.4, durationMinutes: 21, extraMs: 0, eta: '2026-10-18T10:05:00' },
+          { index: 1, route: 'HIGHWAY', distanceKm: 18.0, durationMinutes: 16, extraMs: 0, eta: '2026-10-18T10:00:00' },
+        ],
+      }),
+    },
+    [`POST /api/trips/${TRIP}/reroute/1/confirm`]: () => {
+      routePolyline = NEW_ROUTE
+      return {
+        body: envelope({
+          index: 1, route: 'HIGHWAY', distanceKm: 18.0, durationMinutes: 16, extraMs: 0, eta: '2026-10-18T10:00:00',
+          stopNumber: 2, confirmedAt: '2026-10-18T09:16:00', confirmedBy: '4',
+        }),
+      }
     },
   }).calls
 })
@@ -217,4 +245,27 @@ test('chọn một chuyến: bản đồ chỉ xe GPS của chuyến đó, khôn
   await user.click(within(screen.getByRole('list', { name: 'Chuyến đang vận chuyển' })).getByRole('button', { name: new RegExp(TRIP_B) }))
   expect(await map.findByText(`${TRIP_B} · GPS`)).toBeInTheDocument()
   expect(map.queryByText(`${TRIP} · GPS`)).toBeNull()
+})
+
+test('chọn tuyến khác: confirm xong bản đồ vẽ polyline mới từ routeLegs của GET monitoring', async () => {
+  const user = userEvent.setup()
+  renderPage('dispatcher')
+  await screen.findByRole('region', { name: 'Bản đồ các xe đang vận chuyển' }, SLOW)
+  await waitFor(() => expect(document.querySelector('[data-route-line]')).not.toBeNull())
+  const before = document.querySelector('[data-route-line]')?.getAttribute('points')
+
+  const panel = within(screen.getByRole('region', { name: `Giám sát chuyến ${TRIP}` }))
+  await user.click(await panel.findByRole('button', { name: 'Tìm tuyến khác' }))
+  const dialog = within(await screen.findByRole('dialog', { name: `Tìm tuyến khác cho chuyến ${TRIP}` }))
+  expect(dialog.queryByText('MOCK RESULT')).toBeNull()
+  await user.click(dialog.getByRole('radio', { name: /^Cao tốc/ }))
+  await user.click(dialog.getByRole('button', { name: 'Chọn tuyến này' }))
+  expect(await screen.findByText(`Chuyến ${TRIP} đi Cao tốc`, undefined, SLOW)).toBeInTheDocument()
+
+  await waitFor(() => {
+    const after = document.querySelector('[data-route-line]')?.getAttribute('points')
+    expect(after).toBeTruthy()
+    expect(after).not.toEqual(before)
+  }, SLOW)
+  expect(calls.some((call) => call.method === 'POST' && call.path === `/api/trips/${TRIP}/reroute/1/confirm`)).toBe(true)
 })

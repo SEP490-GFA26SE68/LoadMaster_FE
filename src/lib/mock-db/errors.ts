@@ -95,6 +95,7 @@ export type MockDbErrorParams = {
    * tài khoản nền tảng, quản trị công ty chỉ tạo vai trò công ty, và không tài khoản nào đổi giữa hai nhóm vai trò.
    */
   ROLE_OUT_OF_SCOPE: { role: Role }
+  WORK_REGION_REQUIRED: Record<string, never>
   /** Phiên nền tảng sửa hoặc xoá nhân sự của một công ty: việc của quản trị công ty đó; nền tảng chỉ khoá, mở khoá, đặt lại mật khẩu. */
   USER_MANAGED_BY_COMPANY: { userId: string }
   /** Xoá tài xế còn được gán cho chuyến chưa kết thúc. */

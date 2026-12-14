@@ -6,7 +6,7 @@ import { dataErrorMessage, useT, type TFunction } from '@/lib/i18n'
 import { isMockDbError, type ManualConfirmInput, type MockDbError, type TripLabel } from '@/lib/mock-db'
 import type { DeliveryView } from './delivery-progress'
 import type { StopDelivery } from './driver-plan'
-import { useConfirmUnloadByQrMutation, useConfirmUnloadManuallyMutation, useDriverTripLabelsQuery } from './useDriverQueries'
+import { useConfirmUnloadByQrMutation, useConfirmUnloadManuallyMutation, useConfirmUnloadStopMutation, useDriverTripLabelsQuery } from './useDriverQueries'
 
 /**
  * Đối chiếu kiện khi dỡ (LM-104; ba mức từ FE-6-03, D-83) — cách duy nhất ghi một kiện "đã dỡ" (FE-6-06). Kho chỉ nhận kiện của điểm đang giao: quét hoặc gõ đúng mã thì ghi "đã
@@ -19,9 +19,12 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
   const t = useT()
   const labels = useDriverTripLabelsQuery(tripId)
   const scan = useConfirmUnloadByQrMutation(tripId)
+  const stopScan = useConfirmUnloadStopMutation(tripId)
   const manual = useConfirmUnloadManuallyMutation(tripId)
   const [open, setOpen] = useState(false)
+  const [stopOpen, setStopOpen] = useState(false)
   const [result, setResult] = useState<VerifyOutcome | null>(null)
+  const [stopResult, setStopResult] = useState<VerifyOutcome | null>(null)
 
   const labelById = useMemo(() => new Map((labels.data ?? []).map((label) => [label.packageInstanceId, label])), [labels.data])
   // Kiện xác nhận tay được: kiện của điểm này chưa dỡ và khách không từ chối, theo thứ tự dỡ
@@ -36,6 +39,11 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
   function setOpenState(next: boolean) {
     setResult(null)
     setOpen(next)
+  }
+
+  function setStopOpenState(next: boolean) {
+    setStopResult(null)
+    setStopOpen(next)
   }
 
   function showError(failure: unknown) {
@@ -66,6 +74,29 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
     })
   }
 
+  function handleStopVerify(input: VerifyCode) {
+    if (!view) return
+    const waiting = waitingIds()
+    setStopResult(null)
+    stopScan.mutate({ stopNumber: view.stop.number, ...input }, {
+      onSuccess: ({ ids }) => {
+        if (ids.length > 1) {
+          setStopResult({ tone: 'success', message: t('driver.scan.stopUnloaded', { count: ids.length, number: view.stop.number }) })
+          if ([...waiting].every((id) => ids.includes(id))) setStopOpenState(false)
+          return
+        }
+        const only = ids[0]
+        if (only === undefined) return
+        const item = view.items.find((entry) => entry.item.id === only)?.item
+        const shown = item?.label ?? only
+        const name = item?.name ?? labelById.get(only)?.name ?? ''
+        setStopResult({ tone: 'success', message: t('driver.scan.lastUnloaded', { id: shown, name }) })
+        if ([...waiting].every((id) => id === only)) setStopOpenState(false)
+      },
+      onError: (failure) => setStopResult({ tone: 'error', message: unloadScanErrorMessage(failure, t, labelById, stops) }),
+    })
+  }
+
   function handleManual(input: ManualConfirmInput) {
     if (!view) return
     const waiting = waitingIds()
@@ -79,7 +110,10 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
     })
   }
 
-  return { open, setOpen: setOpenState, candidates, result, pending: scan.isPending || manual.isPending, handleVerify, handleManual }
+  return {
+    open, setOpen: setOpenState, candidates, result, pending: scan.isPending || manual.isPending, handleVerify, handleManual,
+    stopOpen, setStopOpen: setStopOpenState, stopResult, stopPending: stopScan.isPending, handleStopVerify,
+  }
 }
 
 /** Mã in trên nhãn của kiện `id` ở điểm đang giao (kiện của máy chủ có mã nội bộ là số); không có thì chính `id`. */
@@ -108,7 +142,7 @@ function unloadScanErrorMessage(
     const key = BACKEND_UNLOAD_ERRORS[error.code as keyof typeof BACKEND_UNLOAD_ERRORS]
     return t(key, { code: typeof error.params.code === 'string' ? error.params.code : '' })
   }
-  // Mã của bên gửi trùng nhiều kiện của điểm: dòng của các kiện đó đứng đầu bằng mã riêng của kiện
+  // Mã trùng nhiều kiện của điểm: gõ hoặc quét mã riêng của đúng kiện
   if (isApiError(error) && error.code === 'UNLOAD_CODE_AMBIGUOUS') {
     const { code, count } = error.params
     return t('driver.backend.codeAmbiguous', { code: typeof code === 'string' ? code : '', count: typeof count === 'number' ? count : 0 })

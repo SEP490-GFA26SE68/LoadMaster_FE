@@ -33,6 +33,9 @@ export type CargoPackageApi = {
   receivedPackageCount: number | null
   expectedPackageCount: number | null
   packageCode: string | null
+  customerPackageCode?: string | null
+  sourcePackageCode?: string | null
+  sourceGroupSize?: number | null
   trackingBarcode: string | null
   qrToken: string
   actualLength: number
@@ -74,6 +77,9 @@ export type CargoPackage = {
   receivedPackageCount: number | null
   expectedPackageCount: number | null
   packageCode: string
+  customerPackageCode?: string | null
+  sourcePackageCode?: string | null
+  sourceGroupSize?: number
   trackingBarcode: string | null
   qrToken: string
   lengthCm: number
@@ -179,6 +185,9 @@ function mapPackage(item: CargoPackageApi): CargoPackage {
 
     expectedPackageCount: item.expectedPackageCount ?? null,
     packageCode: item.packageCode ?? '',
+    customerPackageCode: item.customerPackageCode ?? null,
+    sourcePackageCode: item.sourcePackageCode ?? item.packageCode ?? null,
+    sourceGroupSize: item.sourceGroupSize ?? 1,
     trackingBarcode: item.trackingBarcode,
     qrToken: item.qrToken,
     lengthCm: item.actualLength,
@@ -330,6 +339,42 @@ export async function updatePackage(
   )
 
   return mapPackage(response.data)
+}
+
+export type PackageSourceGroupUpdate = {
+  sourcePackageCode: string
+  updatedCount: number
+  skippedCount: number
+  updated: CargoPackage[]
+}
+
+type PackageSourceGroupUpdateApi = {
+  sourcePackageCode: string
+  updatedCount: number
+  skippedCount: number
+  updated: CargoPackageApi[]
+}
+
+// PUT /api/packages/source-group?sourcePackageCode=
+export async function updatePackagesBySourceCode(
+  sourcePackageCode: string,
+  input: CargoPackageInput,
+): Promise<PackageSourceGroupUpdate> {
+  const params = new URLSearchParams({ sourcePackageCode })
+  const response = await apiFetch<ApiResponse<PackageSourceGroupUpdateApi>>(
+    `/api/packages/source-group?${params.toString()}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(toRequest(input)),
+    },
+  )
+
+  return {
+    sourcePackageCode: response.data.sourcePackageCode,
+    updatedCount: response.data.updatedCount,
+    skippedCount: response.data.skippedCount,
+    updated: response.data.updated.map(mapPackage),
+  }
 }
 
 // DELETE /api/packages/{id}/flag — điều phối viên gỡ cờ thiếu / hỏng; kiện không mang cờ: 409 `PACKAGE_NOT_FLAGGED`

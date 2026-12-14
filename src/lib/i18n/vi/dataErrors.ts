@@ -42,6 +42,7 @@ export const dataErrors = {
   PACKAGE_TYPE_IN_USE: 'Loại kiện {packageTypeId} còn {count} kiện dùng nên không xoá được.',
   QUANTITY_INVALID: 'Số lượng phải là số nguyên từ {min} đến {max}.',
   COMPANY_REQUIRED: 'Tài khoản này không thuộc công ty nào nên không xem hay sửa được dữ liệu vận hành.',
+  WORK_REGION_REQUIRED: 'Vui lòng chọn vùng làm việc.',
   FORBIDDEN_COMPANY: '{id} thuộc công ty khác nên không dùng được.',
   PACKAGE_UNAVAILABLE: 'Kiện {packageId} không dùng được ở bước này.',
   PACKAGES_REQUIRED: 'Cần chọn ít nhất một kiện.',

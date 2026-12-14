@@ -137,7 +137,7 @@ export type ServerPlacement = {
   readonly packageId: string | null
   readonly name: string
   readonly barcode: string | null
-  /** Mã của bên gửi. */
+  /** Mã kiện hệ thống — CODE đối chiếu đúng mã này, không dùng mã kiện khách. */
   readonly packageCode: string | null
   /** Mã QR in trên nhãn. */
   readonly qrToken: string | null

@@ -20,6 +20,7 @@ import { requirementFromApi, type DeliveryRequirementApi } from './requirement-d
  */
 export {
   createDeliveryRequirement,
+  createDeliveryRequirementFromExcel,
   deleteDeliveryRequirement,
   extendRequirementDeadline,
   unassignRequirementFromTrip,
@@ -58,7 +59,7 @@ function requirementRowFromApi(api: DeliveryRequirementApi): RequirementRow {
     totalKg: 0,
     trip: undefined,
     stopNumber: undefined,
-    createdByName: null,
+    createdByName: api.createdByName?.trim() || null,
   }
 }
 

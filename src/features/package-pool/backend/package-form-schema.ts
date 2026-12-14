@@ -55,7 +55,7 @@ export function createPackageSchema(t: TFunction, isEditing = false, format: For
     .refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale'))
   return z
     .object({
-      packageCode: z.string().trim().min(1, t('sourcing.form.packageCodeRequired')).max(100, t('sourcing.form.packageCodeMaxLength')),
+      packageCode: z.string().trim().max(100, t('sourcing.form.packageCodeMaxLength')),
       packageName: z.string().max(150, t('sourcing.form.textTooLong')),
       quantity: z.number({ error: t('sourcing.form.quantityRange') }).int(t('sourcing.form.quantityRange')).min(1, t('sourcing.form.quantityRange')).max(1000, t('sourcing.form.quantityRange')),
       packageTypeId: z.string(),
@@ -90,7 +90,7 @@ export function createPackageSchema(t: TFunction, isEditing = false, format: For
       if (!isEditing && !values.deliveryRequirementId.trim()) {
         ctx.addIssue({ code: 'custom', path: ['deliveryRequirementId'], message: t('sourcing.server.form.requirementRequired') })
       }
-      if (values.quantity > 1 && values.packageCode.length + 1 + Math.max(3, String(values.quantity).length) > 100) {
+      if (values.packageCode && values.quantity > 1 && values.packageCode.length + 1 + Math.max(3, String(values.quantity).length) > 100) {
         ctx.addIssue({ code: 'custom', path: ['packageCode'], message: t('sourcing.form.generatedCodeTooLong') })
       }
       if (values.packageTypeId !== NO_PACKAGE_TYPE) return
@@ -151,7 +151,7 @@ export function packageFormDefaults(editPackage: CargoPackage | undefined): Defa
   if (!editPackage) return DEFAULT_VALUES
   return {
     deliveryRequirementId: editPackage.deliveryRequirementId ?? '',
-    packageCode: editPackage.packageCode ?? '',
+    packageCode: editPackage.customerPackageCode ?? '',
     packageName: editPackage.packageName ?? '',
     quantity: 1,
     packageTypeId: editPackage.packageTypeId ?? NO_PACKAGE_TYPE,

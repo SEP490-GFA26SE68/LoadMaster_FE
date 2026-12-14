@@ -7,6 +7,7 @@ import {
   arriveAtStop,
   completeStop,
   confirmUnloadByQr,
+  confirmUnloadStop,
   confirmUnloadManually,
   DRIVER_CAPABILITIES,
   fetchDriverLoadPlan,
@@ -131,6 +132,12 @@ export function useDriverTripLabelsQuery(tripId: string) {
 export function useConfirmUnloadByQrMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({ mutationFn: (input: UnloadVerifyInput) => confirmUnloadByQr(tripId, input), onSettled: () => refreshAfterWrite(client) })
+}
+
+/** Dỡ hết kiện còn lại của điểm hiện tại từ một nhãn. */
+export function useConfirmUnloadStopMutation(tripId: string) {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: (input: UnloadVerifyInput) => confirmUnloadStop(tripId, input), onSettled: () => refreshAfterWrite(client) })
 }
 
 /** Xác nhận tay một kiện ở điểm hiện tại (mức 3, FE-6-03): ghi "đã dỡ" kèm xác nhận tay chờ điều phối viên duyệt. */

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -12,7 +12,7 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 
 import { DispatcherPayrollRateSettings } from './DispatcherPayrollRateSettings'
 import { DispatcherPayrollResults } from './DispatcherPayrollResults'
-import { nextMonthPeriod } from './payroll-api'
+import { firstRateMonth } from './payroll-api'
 import { kpiBonusForPeriod, type DispatcherPayrollRate } from './dispatcher-payroll-api'
 import {
   dispatcherPayrollRateFormSchema,
@@ -57,27 +57,25 @@ export function DispatcherPayrollPanel() {
   const deleteDraft = useDeleteDraftDispatcherPayrollPeriodMutation()
   const versionActionPending = calculate.isPending || lock.isPending || unlock.isPending
   const hasRates = (rates.data?.length ?? 0) > 0
-  const minMonth = hasRates ? nextMonthPeriod() : currentMonth()
+  const minMonth = firstRateMonth(hasRates, currentMonth())
   const rateForm = useForm<DispatcherPayrollRateFormInput, unknown, DispatcherPayrollRateFormValues>({
     resolver: zodResolver(dispatcherPayrollRateFormSchema),
-    defaultValues: { effectiveFrom: minMonth, baseSalaryVnd: '', overtimeVndPerHour: '', overtimeHoursPerDay: '', overtimeDaysPerMonth: '', kpiAmountVnd: '' },
+    defaultValues: { effectiveFrom: minMonth, overtimeVndPerHour: '', overtimeHoursPerDay: '', overtimeDaysPerMonth: '', kpiAmountVnd: '' },
   })
-  const { isDirty } = rateForm.formState
+  const { setValue, formState: { isDirty, defaultValues } } = rateForm
+  const editingVersion = Boolean(defaultValues?.overtimeVndPerHour)
 
-  const currentFormMonth = rateForm.watch('effectiveFrom')
+  const currentFormMonth = useWatch({ control: rateForm.control, name: 'effectiveFrom' })
   const isExistingMonth = rates.data?.some((rate) => rate.effectiveFrom.startsWith(currentFormMonth))
   const minMonthForInput = isExistingMonth ? currentFormMonth : minMonth
 
   useEffect(() => {
-    if (rates.data && !isDirty) {
-      rateForm.setValue('effectiveFrom', minMonth)
-    }
-  }, [hasRates, minMonth])
+    if (!isDirty && !editingVersion) setValue('effectiveFrom', minMonth)
+  }, [editingVersion, isDirty, minMonth, setValue])
 
   function handleSelectRate(rate: DispatcherPayrollRate) {
     rateForm.reset({
       effectiveFrom: rate.effectiveFrom.slice(0, 7),
-      baseSalaryVnd: String(rate.baseSalaryVnd),
       overtimeVndPerHour: String(rate.overtimeVndPerHour),
       overtimeHoursPerDay: String(rate.overtimeHoursPerDay),
       overtimeDaysPerMonth: String(rate.overtimeDaysPerMonth),
@@ -93,7 +91,6 @@ export function DispatcherPayrollPanel() {
           toast.success(t('payroll.rateSaved'))
           rateForm.reset({
             effectiveFrom: values.effectiveFrom,
-            baseSalaryVnd: String(values.baseSalaryVnd),
             overtimeVndPerHour: String(values.overtimeVndPerHour),
             overtimeHoursPerDay: String(values.overtimeHoursPerDay),
             overtimeDaysPerMonth: String(values.overtimeDaysPerMonth),

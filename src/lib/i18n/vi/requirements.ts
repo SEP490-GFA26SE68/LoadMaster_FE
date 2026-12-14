@@ -71,6 +71,39 @@ export const requirements = {
     invalid: 'Vui lòng nhập thông tin khách hàng hợp lệ'
   },
 
+  excel: {
+    title: 'File Excel kiện và điểm giao',
+    hint: 'Bắt buộc khi tạo yêu cầu. Tải mẫu, điền mã kiện khách, kích thước, khối lượng, số lượng, điểm giao và thông số xếp còn lại (hướng đặt, giữ thẳng đứng, độ ưu tiên, nhóm, loại hàng, mã loại kiện). Không điền mức dễ vỡ, xếp chồng, tải trên, số tầng, tỷ lệ đỡ đáy, bắt buộc xếp hay sức chịu nén — hội đồng đã bỏ. File lệch mẫu không tạo được.',
+    required: 'Chọn file Excel đúng mẫu LoadMaster trước khi tạo yêu cầu.',
+    waitForFile: 'Chọn file Excel đúng mẫu để hiện kiện, kích thước và điểm giao.',
+    downloadTemplate: 'Tải mẫu Excel',
+    choose: 'Chọn tệp .xlsx',
+    change: 'Chọn tệp khác',
+    drop: 'Kéo thả file .xlsx vào đây, hoặc chọn tệp',
+    reading: 'Đang đọc file…',
+    clear: 'Bỏ tệp',
+    xlsxOnly: 'Chỉ nhận file .xlsx theo mẫu LoadMaster.',
+    summary: '{packages} kiện · {stops} điểm giao',
+    stopPackages: '{count} kiện',
+    tableTitle: 'Kiện trong file',
+    destinationsTitle: 'Điểm giao trong file',
+    editDestinationsTitle: 'Điểm giao của yêu cầu',
+    destinationIndex: 'Điểm giao {n} · {count} kiện',
+    destinationHint: 'Điền từng điểm giao. Số dưới khung là các điểm trong file; số xanh lá là điểm đã đủ hạn giao.',
+    editDestinationsHint: 'Cùng bố cục với tạo yêu cầu: chọn điểm trên bản đồ hoặc số dưới khung. Hạn giao và ưu tiên lưu cho cả yêu cầu.',
+    destinationStep: 'Điểm giao {n}',
+    destinationSteps: 'Chọn điểm giao',
+    formDescription: 'Kiện và điểm giao lấy từ file Excel. Một yêu cầu có thể có nhiều điểm giao; kho dùng cùng file để nhập kiện.',
+    downloadFile: 'Tải file Excel của yêu cầu',
+    columns: {
+      code: 'Mã kiện khách',
+      name: 'Tên kiện',
+      measure: 'Kích thước',
+      weight: 'Khối lượng',
+      quantity: 'SL',
+      stop: 'Điểm giao',
+    },
+  },
   form: {
     savedSchedule: 'Đã cập nhật hạn giao và ưu tiên',
     saveSchedule: 'Lưu hạn giao và ưu tiên',
@@ -84,6 +117,10 @@ export const requirements = {
     saveCoordinates: 'Lưu tọa độ',
     coordinatesSaved: 'Đã bổ sung tọa độ điểm đến',
     customer: 'Khách hàng / Chủ hàng',
+    originWarehouse: 'Kho xuất phát',
+    originPlaceholder: 'Chọn kho xuất phát',
+    originHint: 'Yêu cầu giao sẽ lấy vùng của kho này.',
+    noRegionalWarehouse: 'Chưa có kho đang hoạt động được gán vùng. Hãy cập nhật vị trí kho trong mục Quản lý kho.',
     expectedPackageCount: 'Số kiện dự kiến',
     packagesAfterReceiving: 'Có thể để trống: kho nhập kiện kèm yêu cầu khi tiếp nhận hàng.',
     packagesLoading: 'Đang tải kiện ở kho kiện',
@@ -92,7 +129,7 @@ export const requirements = {
 
     createTitle: 'Tạo yêu cầu giao',
     editTitle: 'Sửa yêu cầu {id}',
-    description: 'Yêu cầu gồm kiện ở kho kiện, giao tới một điểm đến trước hạn. Một kiện chỉ thuộc một yêu cầu.',
+    description: 'Yêu cầu gồm kiện ở kho kiện, giao tới một hoặc nhiều điểm đến trước hạn. Một kiện chỉ thuộc một yêu cầu.',
     lockedNote: 'Yêu cầu đã vào chuyến: chỉ còn sửa được hạn giao và ưu tiên.',
     destinationName: 'Tên điểm đến',
     address: 'Địa chỉ',
@@ -113,6 +150,7 @@ export const requirements = {
     errors: {
       invalidCount: 'Số kiện dự kiến phải là số nguyên lớn hơn 0',
       customerRequired: 'Vui lòng chọn khách hàng',
+      originRequired: 'Vui lòng chọn kho xuất phát',
 
 
 
