@@ -8,6 +8,8 @@ import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { isApiError } from '@/lib/api-client'
+import { claimErrorMessage } from './trip-claim-message'
 import { useCan } from '@/features/auth/useCan'
 import { usesBackend } from '@/lib/backend-config'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
@@ -35,7 +37,7 @@ function BackendTripClaimsPage() {
   function handleApprove(row: PendingTripClaimRow) {
     approve.mutate({ tripId: row.tripId, claimId: row.claimId }, {
       onSuccess: () => toast.success(t('tripClaims.approved', { name: row.driverName })),
-      onError: (error) => toast.error(dataErrorMessage(error, t)),
+      onError: (error) => toast.error(claimErrorMessage(error, t)),
     })
   }
 
@@ -47,7 +49,8 @@ function BackendTripClaimsPage() {
       toast.success(t('tripClaims.rejected', { name: row.driverName }))
       setRejecting(null)
     } catch (error) {
-      toast.error(dataErrorMessage(error, t))
+      if (isApiError(error) && error.code === 'TRIP_CLAIM_ALREADY_DECIDED') setRejecting(null)
+      toast.error(claimErrorMessage(error, t))
     }
   }
 

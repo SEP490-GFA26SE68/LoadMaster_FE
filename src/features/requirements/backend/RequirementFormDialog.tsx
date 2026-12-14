@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { useCan } from '@/features/auth/useCan'
+import { useCompanyWarehousesQuery } from '@/features/company-warehouses/useCompanyWarehousesQuery'
 import { Banner } from '@/components/Banner'
 import { CoordinatePicker, parseCoordinates, StopsCoordinateMap } from '@/components/map'
 import { cn } from '@/lib/utils'
@@ -17,13 +17,14 @@ import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { DeliveryRequirement } from '@/lib/mock-db'
+import { isRegion } from '@/lib/mock-db/region-model'
 import { downloadBlob } from '@/features/trips/download-file'
 
 import type { CreateCustomerInput } from './customers-api'
 import { NewCustomerFields } from './NewCustomerFields'
 import type { RequirementRow } from './requirements-api'
 import { useCreateCustomerMutation, useCustomersQuery, useRequirementTripQuery } from './useRequirementFormQuery'
-import { REQUIREMENT_SERVER_SUPPORT } from './requirements-capabilities'
+import { canCreateRequirement, REQUIREMENT_SERVER_SUPPORT } from './requirements-capabilities'
 import {
   deadlineIso,
   earliestExcelDeadline,
@@ -66,8 +67,15 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
   const t = useT()
   const current = row?.requirement
   const { user } = useAuth()
-  const can = useCan()
-  const canCreate = user?.role === 'dispatcher' && can('requirements.edit') && REQUIREMENT_SERVER_SUPPORT.create
+  const canCreate = canCreateRequirement(user?.role)
+  const needsOrigin = !current && user?.role === 'companyManager'
+  const warehouses = useCompanyWarehousesQuery(true, needsOrigin)
+  const originOptions = useMemo(() => (warehouses.data ?? []).flatMap(warehouse =>
+    warehouse.isActive && isRegion(warehouse.region)
+      ? [{ value: String(warehouse.id), label: `${warehouse.warehouseName} · ${t('admin.users.form.regionOption', { region: warehouse.region })}` }]
+      : [],
+  ), [warehouses.data, t])
+  const originUnavailable = needsOrigin && (warehouses.isError || originOptions.length === 0)
   const submitting = useRef(false)
   const [extensionReason, setExtensionReason] = useState('')
 
@@ -94,8 +102,11 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
   const excelReady = excelFile !== null && excelPreview !== null
 
   const schema = useMemo(
-    () => requirementSchema(t, current, { perDestinationSchedule: excelPreview !== null }),
-    [t, current, excelPreview],
+    () => requirementSchema(t, current, {
+      perDestinationSchedule: excelPreview !== null,
+      ...(needsOrigin ? { originIds: originOptions.map((option) => option.value) } : {}),
+    }),
+    [t, current, excelPreview, needsOrigin, originOptions],
   )
   const form = useForm<RequirementFormValues>({ resolver: zodResolver(schema), defaultValues: initialValues(current) })
 
@@ -139,7 +150,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
   }
 
   function handleSubmit(values: RequirementFormValues) {
-    if (locked || submitting.current) return
+    if (locked || originUnavailable || submitting.current) return
     submitting.current = true
     const done = (saved: DeliveryRequirement) => {
       toast.success(current ? t('requirements.form.saved', { id: saved.id }) : t('requirements.form.created', { id: saved.id }))
@@ -150,7 +161,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
     } else if (!excelFile || !excelPreview) {
       setExcelMissing(true)
       submitting.current = false
-    } else if (excelFile) {
+    } else {
       const now = new Date()
       const stopErrors = excelStops.map((stop) => validateExcelStop(stop, now))
       setExcelStopErrors(stopErrors)
@@ -166,6 +177,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
         priority: input.priority,
         note: input.note,
         file: excelFile,
+        ...(needsOrigin && values.originWarehouseId ? { originWarehouseId: values.originWarehouseId } : {}),
         destinations: excelStops.map((stop) => {
           const point = parseCoordinates(stop.coordinates.lat, stop.coordinates.lng)
           return {
@@ -237,6 +249,16 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
         ) : null}
 
         <div className="flex flex-col gap-3.5">
+          {needsOrigin && (warehouses.isPending ? (
+            <div className="flex justify-center py-4"><Spinner /></div>
+          ) : warehouses.isError ? (
+            <Banner tone="danger" role="alert">{dataErrorMessage(warehouses.error, t)}</Banner>
+          ) : originOptions.length === 0 ? (
+            <Banner tone="info">{t('requirements.form.noRegionalWarehouse')}</Banner>
+          ) : (
+            <SelectField required control={form.control} name="originWarehouseId" label={t('requirements.form.originWarehouse')}
+              placeholder={t('requirements.form.originPlaceholder')} hint={t('requirements.form.originHint')} options={originOptions} />
+          ))}
           {customers.isPending ? (
             <div className="flex justify-center py-4"><Spinner /></div>
           ) : customers.isError ? (
@@ -568,7 +590,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
           <Button
             type="submit"
             loading={mutation.isPending}
-            disabled={mutation.isPending || customers.isPending || customers.isError || addingCustomer || createCustomerMutation.isPending || (!current && !excelReady)}
+            disabled={mutation.isPending || originUnavailable || customers.isPending || customers.isError || addingCustomer || createCustomerMutation.isPending || (!current && !excelReady)}
           >
             {current ? t('requirements.form.save') : t('requirements.form.create')}
           </Button>

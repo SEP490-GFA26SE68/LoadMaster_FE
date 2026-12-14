@@ -96,6 +96,8 @@ test('manager calculates warehouse payroll, locks it, then reads a worker statem
   renderPayroll()
   await user.click(await screen.findByRole('tab', { name: 'Kho' }))
   expect(await screen.findByText('Mức lương nhân viên kho')).toBeInTheDocument()
+  expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
+  expect(screen.getByText(/Tự động lấy lương theo vùng làm việc/)).toBeInTheDocument()
   expect(await screen.findByText('Tháng này chưa chốt lương')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Tính bảng lương' }))
@@ -121,7 +123,7 @@ test('manager calculates warehouse payroll, locks it, then reads a worker statem
   const details = await screen.findByRole('dialog', { name: /Chi tiết lương · Lê Văn Hải/ })
   expect(await within(details).findByText('TRIP-2026-1105')).toBeInTheDocument()
   expect(details).toHaveTextContent('Tiền theo kg =')
-  expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương cứng' })).toBeInTheDocument()
+  expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   await user.click(within(details).getByRole('button', { name: 'Đóng' }))
 
   await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))

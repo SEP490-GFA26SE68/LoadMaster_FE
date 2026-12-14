@@ -78,7 +78,8 @@ export function TripFormChecklist({ form, schema, selected, existing, locked }: 
     locked
       ? { key: 'depot', state: 'lock', title: t('trips.create.checklist.depot'), detail: t('trips.create.checklist.depotLocked') }
       : {
-        key: 'depot', ...issueRow(groups.depot), title: t('trips.create.checklist.depot'),
+        key: 'depot', ...issueRow(groups.depot),
+        title: values.destinationWarehouseId !== undefined ? t('tripWarehouse.endpoints') : t('trips.create.checklist.depot'),
         detail: groups.depot.state === 'pass' && depotName ? depotName : undefined,
       },
     // Tạo chuyến: chưa có điểm giao — điểm tự sinh khi đưa yêu cầu giao vào chuyến (D-73)
@@ -171,6 +172,7 @@ function issueLabel(path: string, t: TFunction): string | null {
   if (path === 'scheduledDate') return t('trips.create.scheduledDate')
   if (path === 'departureTime') return t('trips.create.departureTime')
   if (path === 'vehicleId') return t('trips.create.vehicle')
+  if (path === 'destinationWarehouseId') return t('tripWarehouse.destination')
   if (path === 'depot.name') return t('trips.create.depotName')
   if (path === 'depot.address') return t('trips.create.depotAddress')
   if (path === 'depot.coordinates') return t('trips.create.depotCoordinates')

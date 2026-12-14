@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { pollInterval } from '@/lib/polling'
 import { approveTripClaim, fetchPendingTripClaims, fetchTripClaims, rejectTripClaim } from './trip-claims-api'
 
 export const PENDING_TRIP_CLAIMS_QUERY_KEY = ['trips', 'claims', 'pending'] as const
@@ -10,6 +11,7 @@ export function useTripClaimsQuery(tripId: string) {
     queryFn: () => fetchTripClaims(tripId),
     enabled: tripId !== '',
     staleTime: 0,
+    refetchInterval: (query) => pollInterval(query, 10_000),
   })
 }
 
@@ -19,6 +21,7 @@ export function usePendingTripClaimsQuery() {
     queryKey: PENDING_TRIP_CLAIMS_QUERY_KEY,
     queryFn: () => fetchPendingTripClaims(),
     staleTime: 0,
+    refetchInterval: (query) => pollInterval(query, 10_000),
   })
 }
 
@@ -27,7 +30,7 @@ export function useApprovePendingTripClaimMutation() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ tripId, claimId }: { tripId: string; claimId: string }) => approveTripClaim(tripId, claimId),
-    onSuccess: (_data, { tripId }) => Promise.all([
+    onSettled: (_data, _error, { tripId }) => Promise.all([
       client.invalidateQueries({ queryKey: PENDING_TRIP_CLAIMS_QUERY_KEY }),
       client.invalidateQueries({ queryKey: ['trips', tripId, 'backend-detail'] }),
       client.invalidateQueries({ queryKey: ['trips', tripId, 'claims'] }),
@@ -40,7 +43,7 @@ export function useRejectPendingTripClaimMutation() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ tripId, claimId, reason }: { tripId: string; claimId: string; reason: string }) => rejectTripClaim(tripId, claimId, reason),
-    onSuccess: (_data, { tripId }) => Promise.all([
+    onSettled: (_data, _error, { tripId }) => Promise.all([
       client.invalidateQueries({ queryKey: PENDING_TRIP_CLAIMS_QUERY_KEY }),
       client.invalidateQueries({ queryKey: ['trips', tripId, 'backend-detail'] }),
       client.invalidateQueries({ queryKey: ['trips', tripId, 'claims'] }),
@@ -53,7 +56,7 @@ export function useApproveTripClaimMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (claimId: string) => approveTripClaim(tripId, claimId),
-    onSuccess: () => Promise.all([
+    onSettled: () => Promise.all([
       client.invalidateQueries({ queryKey: PENDING_TRIP_CLAIMS_QUERY_KEY }),
       client.invalidateQueries({ queryKey: ['trips', tripId, 'backend-detail'] }),
       client.invalidateQueries({ queryKey: ['trips', tripId, 'claims'] }),
@@ -66,7 +69,7 @@ export function useRejectTripClaimMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ claimId, reason }: { claimId: string; reason: string }) => rejectTripClaim(tripId, claimId, reason),
-    onSuccess: () => Promise.all([
+    onSettled: () => Promise.all([
       client.invalidateQueries({ queryKey: PENDING_TRIP_CLAIMS_QUERY_KEY }),
       client.invalidateQueries({ queryKey: ['trips', tripId, 'claims'] }),
     ]),

@@ -26,6 +26,12 @@ function event(
 /** Người xem mở được mọi trang đích: liên kết chỉ còn phụ thuộc vào đối tượng có còn trong kho hay không. */
 const canOpenAll = () => true
 
+test('nhật ký sửa vùng làm việc của tài khoản', () => {
+  const updated = event('user.updated', { type: 'user', id: 'US-0010' }, { fields: 'region' })
+  expect(describe(updated).details).toContain('Vùng làm việc')
+  expect(describe(updated, en).details).toContain('Work region')
+})
+
 function describe(value: AuditEvent, { t, format } = vi) {
   return describeEvent(value, DIRECTORY, t, format, canOpenAll)
 }

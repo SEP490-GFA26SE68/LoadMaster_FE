@@ -86,7 +86,7 @@ test('creates an immutable company rate version, calculates the month, then lock
     'POST /api/company/payroll/periods/2026-11/lock': reply({ ...payroll, status: 'LOCKED' }),
   })
 
-  await createPayrollRate({ effectiveFrom: '2026-11-01', baseSalaryVnd: 8_000_000, rateVndPerKg: 100, commissionPercent: 15, handlingFeeVndPerKg: 150, handlingDriverPercent: 85, kpiTargetKg: null, kpiBonusVnd: null })
+  await createPayrollRate({ effectiveFrom: '2026-11-01', rateVndPerKg: 100, commissionPercent: 15, handlingFeeVndPerKg: 150, handlingDriverPercent: 85, kpiTargetKg: null, kpiBonusVnd: null })
   await calculatePayrollPeriod('2026-11')
   await lockPayrollPeriod('2026-11')
 
@@ -95,7 +95,7 @@ test('creates an immutable company rate version, calculates the month, then lock
     'POST /api/company/payroll/periods/2026-11/calculate',
     'POST /api/company/payroll/periods/2026-11/lock',
   ])
-  expect(calls[0]?.body).toStrictEqual({ effectiveFrom: '2026-11-01', baseSalaryVnd: 8_000_000, rateVndPerKg: 100, commissionPercent: 15, handlingFeeVndPerKg: 150, handlingDriverPercent: 85, kpiTargetKg: null, kpiBonusVnd: null })
+  expect(calls[0]?.body).toStrictEqual({ effectiveFrom: '2026-11-01', rateVndPerKg: 100, commissionPercent: 15, handlingFeeVndPerKg: 150, handlingDriverPercent: 85, kpiTargetKg: null, kpiBonusVnd: null })
 })
 
 test('sends KPI target and bonus when creating a company rate version', async () => {
@@ -104,8 +104,7 @@ test('sends KPI target and bonus when creating a company rate version', async ()
   })
 
   await createPayrollRate({
-    effectiveFrom: '2026-12-01',
-    baseSalaryVnd: 8_000_000,
+    effectiveFrom: '2027-01-01',
     rateVndPerKg: 100,
     commissionPercent: 15,
     handlingFeeVndPerKg: 150,
@@ -115,8 +114,7 @@ test('sends KPI target and bonus when creating a company rate version', async ()
   })
 
   expect(calls[0]?.body).toStrictEqual({
-    effectiveFrom: '2026-12-01',
-    baseSalaryVnd: 8_000_000,
+    effectiveFrom: '2027-01-01',
     rateVndPerKg: 100,
     commissionPercent: 15,
     handlingFeeVndPerKg: 150,

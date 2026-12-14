@@ -184,6 +184,7 @@ export const audit = {
       phone: 'Phone',
       role: 'Role',
       depot: 'Depot / branch',
+      region: 'Work region',
       companyName: 'Company name',
       destinationName: 'Destination name',
       address: 'Address',

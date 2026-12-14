@@ -50,14 +50,14 @@ const firstClaim: PendingClaimDto = {
 
 let claims: PendingClaimDto[]
 let loadFailures: number
-let failApprove: boolean
+let failApprove: string | null
 let backend: ReturnType<typeof stubBackend>
 
 beforeEach(() => {
   connectApiAuth(() => Promise.resolve('token-1'))
   claims = [{ ...firstClaim }]
   loadFailures = 0
-  failApprove = false
+  failApprove = null
   toastError.mockClear()
   backend = stubBackend({
     'GET /api/trip-claims': () => {
@@ -68,7 +68,7 @@ beforeEach(() => {
       return { body: envelope(claims) }
     },
     'POST /api/trips/42/claims/8/approve': () => {
-      if (failApprove) return { status: 409, body: { success: false, code: 'TRIP_CLAIM_TRIP_TAKEN', message: 'Chuyến này đã có tài xế nhận' } }
+      if (failApprove) return { status: 409, body: { success: false, code: failApprove, errors: { decision: 'APPROVED', decidedByName: 'Minh' }, message: 'Chuyến này đã có tài xế nhận' } }
       claims = []
       return { body: envelope({ claimId: 8 }) }
     },
@@ -200,11 +200,15 @@ test('lỗi tải hiện thông báo và nút thử lại tải được danh s�
   expect(await screen.findByText('Nguyễn An')).toBeInTheDocument()
 })
 
-test('lỗi chuyến đã có tài xế hiện đúng câu dịch', async () => {
-  failApprove = true
+test.each([
+  ['TRIP_CLAIM_TRIP_TAKEN', 'Chuyến này đã có tài xế nhận.'],
+  ['TRIP_CLAIM_ALREADY_DECIDED', 'Minh đã duyệt phiếu xin chuyến.'],
+  ['DRIVER_TRIP_UNFINISHED', 'Tài xế còn chuyến chưa hoàn thành.'],
+] as const)('hiện đúng lý do không duyệt được phiếu %s', async (code, message) => {
+  failApprove = code
   const { user } = renderPage()
   const row = await screen.findByRole('listitem')
   await user.click(within(row).getByRole('button', { name: 'Duyệt phiếu của Nguyễn An' }))
 
-  await waitFor(() => expect(toastError).toHaveBeenCalledWith('Chuyến này đã có tài xế nhận.'))
+  await waitFor(() => expect(toastError).toHaveBeenCalledWith(message))
 })

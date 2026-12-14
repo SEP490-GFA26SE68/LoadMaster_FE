@@ -41,11 +41,12 @@ export function excelStopErrorText(
 export function requirementSchema(
   t: TFunction,
   original?: DeliveryRequirement,
-  options?: { readonly perDestinationSchedule?: boolean },
+  options?: { readonly perDestinationSchedule?: boolean; readonly originIds?: readonly string[] },
 ) {
   return z
     .object({
       customerId: z.string(),
+      originWarehouseId: z.string().optional(),
       expectedPackageCount: z.string(),
       destinationName: z.string(),
       address: z.string(),
@@ -57,6 +58,9 @@ export function requirementSchema(
       coordinates: z.object({ lat: z.string(), lng: z.string() }),
     })
     .superRefine((values, ctx) => {
+      if (options?.originIds && !options.originIds.includes(values.originWarehouseId ?? '')) {
+        ctx.addIssue({ code: 'custom', path: ['originWarehouseId'], message: t('requirements.form.errors.originRequired') })
+      }
       const errors = validateRequirement(values, new Date(), original, options)
       for (const field of Object.keys(errors) as (keyof RequirementFormValues)[]) {
         const code = errors[field]

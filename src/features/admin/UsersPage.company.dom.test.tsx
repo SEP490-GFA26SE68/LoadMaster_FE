@@ -128,6 +128,8 @@ test('tạo tài khoản: chỉ năm vai trò công ty; không hiện mật kh�
   expect((await screen.findAllByRole('option')).map((option) => option.textContent))
     .toStrictEqual(['Quản trị công ty', 'Quản lý công ty', 'Điều phối viên', 'Nhân viên kho', 'Tài xế'])
   await user.click(screen.getByRole('option', { name: 'Tài xế' }))
+  await user.click(within(form).getByRole('combobox', { name: 'Vùng làm việc' }))
+  await user.click(screen.getByRole('option', { name: 'Vùng II' }))
   await user.click(within(form).getByRole('button', { name: 'Thêm người dùng' }))
 
   // Không hiện popup mật khẩu tạm đối với quản trị công ty
@@ -136,6 +138,8 @@ test('tạo tài khoản: chỉ năm vai trò công ty; không hiện mật kh�
   expect(await screen.findByText(/Đã thêm nhân viên Mai Văn Phúc.*phuc\.mai@loadmaster\.vn/, {}, SLOW)).toBeInTheDocument()
 
   expect(within(await rowOf('Mai Văn Phúc')).getByText('0915 111 222')).toBeInTheDocument()
+  await user.click(within(await rowOf('Mai Văn Phúc')).getByRole('button', { name: 'Mai Văn Phúc' }))
+  expect(await screen.findByText('Vùng II')).toBeInTheDocument()
   expect(screen.getByText(/^13 nhân viên · /)).toBeInTheDocument()
 })
 
@@ -188,6 +192,8 @@ test('sửa: lưu thay đổi; email trùng thì báo trong hộp thoại, dữ 
   await user.click(within(await openMenu(user, 'Trương Văn Lộc')).getByRole('menuitem', { name: 'Sửa thông tin' }))
   const form = await screen.findByRole('dialog', { name: 'Sửa người dùng' })
   const email = within(form).getByLabelText(/^Email/)
+  await user.click(within(form).getByRole('combobox', { name: 'Vùng làm việc' }))
+  await user.click(screen.getByRole('option', { name: 'Vùng II' }))
   await fill(user, email, 'kho@loadmaster.vn')
   await user.click(within(form).getByRole('button', { name: 'Lưu thay đổi' }))
   expect(await within(form).findByRole('alert', {}, SLOW)).toHaveTextContent('Email kho@loadmaster.vn đã có người dùng.')

@@ -11,7 +11,6 @@ const percent = decimalVnd.pipe(z.number().max(100))
 
 export const payrollRateFormSchema = z.object({
   effectiveFrom: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-  baseSalaryVnd: decimalVnd,
   rateVndPerKg: decimalVnd,
   commissionPercent: percent,
   handlingFeeVndPerKg: decimalVnd,

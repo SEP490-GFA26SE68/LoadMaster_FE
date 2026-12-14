@@ -17,7 +17,7 @@ const PHONE = /^[0-9+().\s-]*$/
  * tay ở Chi tiết chuyến (D-73); form sửa chỉ đổi chữ của điểm giao hiện có (tên, địa chỉ, liên hệ). Kiện thêm ở Chi tiết chuyến. Câu
  * lỗi lấy từ từ điển nên schema dựng theo `t`.
  */
-export function createTripFormSchema(t: TFunction) {
+export function createTripFormSchema(t: TFunction, requireDestination = false) {
   const stop = z.object({
     name: z.string().trim().min(1, t('trips.create.stopNameRequired')).max(120, t('trips.create.tooLong')),
     address: z.string().trim().max(200, t('trips.create.tooLong')),
@@ -41,6 +41,9 @@ export function createTripFormSchema(t: TFunction) {
     departureTime: z.string().regex(/^\d{2}:\d{2}$/, t('trips.create.timeRequired')),
     vehicleId: z.string().min(1, t('trips.create.vehicleRequired')),
     driverId: z.string(),
+    destinationWarehouseId: z.string().optional().refine(id => !requireDestination || Boolean(id), {
+      message: t('tripWarehouse.destinationPlaceholder'),
+    }),
     depot,
     stops: z.array(stop),
   })

@@ -33,7 +33,7 @@ export const profile = {
     changed: 'Đã đổi mật khẩu',
     forgot: 'Quên mật khẩu?',
   },
-  company: { title: 'Công ty', status: 'Trạng thái', open: 'Mở Thông tin công ty' },
+  company: { title: 'Công ty', status: 'Trạng thái', regionUnassigned: 'Chưa gán vùng', open: 'Mở Thông tin công ty' },
   preferences: { title: 'Tuỳ chọn', language: 'Ngôn ngữ', languageHint: 'Đổi ngay, không phải tải lại trang.' },
   permissions: {
     title: 'Quyền của bạn',

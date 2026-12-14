@@ -9,7 +9,7 @@ import { MonthInput } from '@/components/ui/TemporalInput'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
-import { nextMonthPeriod } from './payroll-api'
+import { firstRateMonth } from './payroll-api'
 import { isFuturePayrollMonth } from './payroll-version-row'
 import type { WarehousePayrollRate } from './warehouse-payroll-api'
 import {
@@ -39,7 +39,7 @@ function currentMonth(): string {
 }
 
 /**
- * Tab "Kho" của `/bang-luong`: mức lương nhân viên kho (lương cứng, tiền mỗi kg đã xếp, KPI tuỳ chọn), tính / chốt / mở chốt / xoá bản
+ * Tab "Kho" của `/bang-luong`: mức lương nhân viên kho (tiền mỗi kg đã xếp, KPI tuỳ chọn), tính / chốt / mở chốt / xoá bản
  * nháp theo tháng, bảng một dòng mỗi nhân viên và phiếu lương từng người kèm các chuyến đã xếp. Bố cục và luồng như tab Tài xế.
  */
 export function WarehousePayrollPanel() {
@@ -60,12 +60,13 @@ export function WarehousePayrollPanel() {
   const deleteDraft = useDeleteDraftWarehousePayrollPeriodMutation()
   const busy = calculate.isPending || lock.isPending || deleteDraft.isPending
   const hasRates = (rates.data?.length ?? 0) > 0
-  const minMonth = hasRates ? nextMonthPeriod() : currentMonth()
+  const minMonth = firstRateMonth(hasRates, currentMonth())
   const rateForm = useForm<WarehousePayrollRateFormInput, unknown, WarehousePayrollRateFormValues>({
     resolver: zodResolver(warehousePayrollRateFormSchema),
     defaultValues: { effectiveFrom: minMonth, ...EMPTY_WAREHOUSE_RATE_FORM },
   })
-  const { isDirty } = rateForm.formState
+  const { setValue, formState: { isDirty, defaultValues } } = rateForm
+  const editingVersion = Boolean(defaultValues?.rateVndPerKg)
   const formMonth = useWatch({ control: rateForm.control, name: 'effectiveFrom' })
   const isExistingMonth = rates.data?.some((rate) => rate.effectiveFrom.startsWith(formMonth))
   const rateForPeriod = rates.data?.reduce<WarehousePayrollRate | null>((latest, rate) => {
@@ -75,8 +76,8 @@ export function WarehousePayrollPanel() {
   const hasKpi = rateForPeriod?.kpiTargetKg != null || board?.workers.some((worker) => worker.kpiAchieved) === true
 
   useEffect(() => {
-    if (rates.data && !isDirty) rateForm.setValue('effectiveFrom', minMonth)
-  }, [hasRates, minMonth])
+    if (!isDirty && !editingVersion) setValue('effectiveFrom', minMonth)
+  }, [editingVersion, isDirty, minMonth, setValue])
 
   function saveRate(values: WarehousePayrollRateFormValues) {
     createRate.mutate(

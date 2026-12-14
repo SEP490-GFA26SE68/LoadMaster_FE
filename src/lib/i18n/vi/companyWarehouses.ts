@@ -1,5 +1,14 @@
 
 export const companyWarehouses = {
+    areaHint: 'Chọn vị trí kho để hệ thống tự xác định vùng lương qua APIBox.',
+    regionLocked: 'Kho thuộc vùng {region}. Vị trí mới phải nằm trong cùng vùng.',
+    locating: 'Đang xác định vùng từ vị trí kho…',
+    addressPlaceholder: 'Tự điền khi chọn vị trí',
+    region: 'Vùng {region}',
+    regionMissing: 'Chưa xác định vùng',
+    regionMismatch: 'Vùng tra được khác vùng hiện tại của kho. Hãy kiểm tra lại địa bàn.',
+    wagePreview: 'Vùng {region} · Tối thiểu {amount}/tháng từ 01/01/2027',
+    staffNeedsRegion: 'Hãy chỉnh sửa kho và xác định vùng trước khi phân công nhân viên.',
     title: 'Quản lý kho',
     add: 'Thêm kho',
     edit: 'Chỉnh sửa kho',
@@ -28,7 +37,7 @@ export const companyWarehouses = {
     locationMissing: 'Chưa xác định tọa độ kho',
     retry: 'Thử lại',
     staffTitle: "Phân công nhân viên kho",
-    staffHint: "Chỉ nhân viên kho đang hoạt động được phân công. Thu hồi có hiệu lực với các lần check-in sau khi máy chủ xác nhận.",
+    staffHint: "Chỉ phân công nhân viên kho đang hoạt động cùng vùng. Thu hồi có hiệu lực với các lần check-in sau khi máy chủ xác nhận.",
     staffChoose: "Chọn nhân viên kho",
     staffAssign: "Phân công",
     staffAssigned: "Đang phân công",

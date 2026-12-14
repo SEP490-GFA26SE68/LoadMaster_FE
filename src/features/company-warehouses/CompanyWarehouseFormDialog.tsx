@@ -1,8 +1,9 @@
 
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-import { CoordinatePicker } from '@/components/map'
+import { CoordinatePicker, parseCoordinates, type CoordinateText } from '@/components/map'
 import { Button } from '@/components/ui/Button'
 import {
   Dialog,
@@ -11,9 +12,10 @@ import {
   DialogHeader,
 } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
-import { dataErrorMessage, useT } from '@/lib/i18n'
+import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import {
+  previewWarehouseRegion,
   type CompanyWarehouse,
   type CompanyWarehouseInput,
 } from './company-warehouses-api'
@@ -29,61 +31,66 @@ type Props = {
   warehouse?: CompanyWarehouse | null
 }
 
-export function CompanyWarehouseFormDialog({
-  open,
-  onOpenChange,
-  warehouse,
-}: Props) {
+export function CompanyWarehouseFormDialog(props: Props) {
+  return props.open ? <WarehouseForm key={props.warehouse?.id ?? 'new'} {...props} /> : null
+}
+
+function useWarehouseLocation({ lat, lng }: CoordinateText) {
+  const parsed = parseCoordinates(lat, lng)
+  const latitude = parsed.kind === 'ok' ? parsed.lat : null
+  const longitude = parsed.kind === 'ok' ? parsed.lng : null
+  const [settled, setSettled] = useState<{ latitude: number; longitude: number } | null>(null)
+
+  useEffect(() => {
+    if (latitude === null || longitude === null) return
+    const timer = setTimeout(() => setSettled({ latitude, longitude }), 450)
+    return () => clearTimeout(timer)
+  }, [latitude, longitude])
+
+  // Hide the previous point immediately, including while the next one is still being typed.
+  const point = settled?.latitude === latitude && settled.longitude === longitude ? settled : null
+  const preview = useQuery({
+    queryKey: ['warehouse-region', point],
+    queryFn: () => previewWarehouseRegion(point!),
+    enabled: point !== null,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  })
+  return {
+    result: point && preview.isSuccess ? preview.data : null,
+    loading: parsed.kind === 'ok' && (!point || preview.isFetching),
+    failed: point && preview.isError && !preview.isFetching,
+    retry: preview.refetch,
+  }
+}
+
+function WarehouseForm({ open, onOpenChange, warehouse }: Props) {
   const t = useT()
+  const format = useFormat()
+  const [addressText, setAddressText] = useState(
+    warehouse?.address ? { value: warehouse.address, manual: false } : null,
+  )
   const create = useCreateCompanyWarehouseMutation()
   const update = useUpdateCompanyWarehouseMutation()
 
-  const [name, setName] = useState('')
-  const [address, setAddress] = useState('')
+  const [name, setName] = useState(warehouse?.warehouseName ?? '')
   const [coordinates, setCoordinates] = useState({
-    lat: '',
-    lng: '',
+    lat: warehouse?.latitude?.toString() ?? '',
+    lng: warehouse?.longitude?.toString() ?? '',
   })
 
-  useEffect(() => {
-    if (!open) return
-
-    setName(warehouse?.warehouseName ?? '')
-    setAddress(warehouse?.address ?? '')
-    setCoordinates({
-      lat: warehouse?.latitude?.toString() ?? '',
-      lng: warehouse?.longitude?.toString() ?? '',
-    })
-  }, [open, warehouse])
-
+  const preview = useWarehouseLocation(coordinates)
+  const address = addressText?.value ?? preview.result?.locality ?? ''
+  const mismatch = Boolean(warehouse?.region && preview.result && warehouse.region !== preview.result.region)
   const pending = create.isPending || update.isPending
+  const canSave = Boolean(preview.result && !mismatch && !preview.loading && name.trim() && address.trim())
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
 
-    const latitude = coordinates.lat.trim()
-      ? Number(coordinates.lat)
-      : null
-
-    const longitude = coordinates.lng.trim()
-      ? Number(coordinates.lng)
-      : null
-
-    if (
-      !name.trim() ||
-      !address.trim() ||
-      name.trim().length > 255 ||
-      address.trim().length > 500 ||
-      (latitude === null) !== (longitude === null) ||
-      (latitude !== null &&
-        (!Number.isFinite(latitude) ||
-          latitude < -90 ||
-          latitude > 90)) ||
-      (longitude !== null &&
-        (!Number.isFinite(longitude) ||
-          longitude < -180 ||
-          longitude > 180))
-    ) {
+    const point = parseCoordinates(coordinates.lat, coordinates.lng)
+    if (pending || !canSave || point.kind !== 'ok' || name.trim().length > 255 || address.trim().length > 500) {
       toast.error(t('companyWarehouses.invalidInput'))
       return
     }
@@ -91,8 +98,8 @@ export function CompanyWarehouseFormDialog({
     const input: CompanyWarehouseInput = {
       warehouseName: name.trim(),
       address: address.trim(),
-      latitude,
-      longitude,
+      latitude: point.lat,
+      longitude: point.lng,
     }
 
     try {
@@ -134,34 +141,59 @@ export function CompanyWarehouseFormDialog({
           />
 
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
-            <Input
-              label={t('companyWarehouses.name')}
-              value={name}
-              maxLength={255}
-              required
-              onChange={(event) => setName(event.target.value)}
-            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={t('companyWarehouses.name')}
+                value={name}
+                maxLength={255}
+                required
+                onChange={event => setName(event.target.value)}
+              />
+              <Input
+                label={t('companyWarehouses.address')}
+                placeholder={t('companyWarehouses.addressPlaceholder')}
+                value={address}
+                maxLength={500}
+                required
+                onChange={event => setAddressText({ value: event.target.value, manual: true })}
+              />
+            </div>
 
-            <Input
-              label={t('companyWarehouses.address')}
-              value={address}
-              maxLength={500}
-              required
-              onChange={(event) => {
-                setAddress(event.target.value)
-
-                // Địa chỉ đã thay đổi: không giữ tọa độ cũ.
-                setCoordinates({ lat: '', lng: '' })
-              }}
-            />
+            <div aria-live="polite" className="text-sm text-text-2">
+              {preview.loading ? (
+                <p role="status">{t('companyWarehouses.locating')}</p>
+              ) : preview.failed ? (
+                <div role="alert" className="flex flex-wrap items-center gap-2 text-danger">
+                  {t('apiErrors.APIBOX_LOOKUP_FAILED')}
+                  <Button type="button" size="sm" variant="secondary" onClick={() => void preview.retry()}>
+                    {t('companyWarehouses.retry')}
+                  </Button>
+                </div>
+              ) : preview.result ? (
+                <div className="space-y-1 rounded-lg bg-primary/10 px-3 py-2">
+                  <p className="font-medium text-primary">
+                    {t('companyWarehouses.wagePreview', {
+                      region: preview.result.region, amount: format.currency(preview.result.monthly),
+                    })}
+                  </p>
+                  {preview.result.locality && <p>{preview.result.locality}</p>}
+                  {mismatch && <p role="alert" className="text-danger">{t('companyWarehouses.regionMismatch')}</p>}
+                </div>
+              ) : (
+                <p>{warehouse?.region
+                  ? t('companyWarehouses.regionLocked', { region: warehouse.region })
+                  : t('companyWarehouses.areaHint')}</p>
+              )}
+            </div>
 
             <CoordinatePicker
               label={t('companyWarehouses.coordinates')}
               value={coordinates}
-              onChange={setCoordinates}
-              onPlacePicked={(place) => {
-                setAddress(place.address)
+              onChange={next => {
+                setCoordinates(next)
+                setAddressText(current => current?.manual ? current : null)
               }}
+              onPlacePicked={place => setAddressText({ value: place.address, manual: false })}
               hint={t('companyWarehouses.coordinatesHint')}
             />
           </div>
@@ -176,7 +208,7 @@ export function CompanyWarehouseFormDialog({
               {t('companyWarehouses.cancel')}
             </Button>
 
-            <Button type="submit" loading={pending}>
+            <Button type="submit" loading={pending} disabled={!canSave}>
               {t('companyWarehouses.save')}
             </Button>
           </DialogFooter>

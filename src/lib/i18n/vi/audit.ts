@@ -213,6 +213,7 @@ export const audit = {
       phone: 'Số điện thoại',
       role: 'Vai trò',
       depot: 'Kho / chi nhánh',
+      region: 'Vùng làm việc',
       companyName: 'Tên công ty',
       // Yêu cầu giao (FE-4b-01)
       destinationName: 'Tên điểm đến',

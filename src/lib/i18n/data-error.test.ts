@@ -3,6 +3,12 @@ import { MockDbError, type MockDbErrorCode, type MockDbErrorParams } from '@/lib
 import { ApiError } from '@/lib/api-client'
 import { createTranslator, dataErrorMessage } from '@/lib/i18n'
 
+test('warehouse saves explain the APIBox failure in each language', () => {
+  const error = new ApiError('APIBOX_LOOKUP_FAILED', { status: 502 })
+  expect(dataErrorMessage(error, createTranslator('vi'))).toMatch(/APIBox.*vị trí/)
+  expect(dataErrorMessage(error, createTranslator('en'))).toMatch(/APIBox.*location/)
+})
+
 /** Một bộ tham số mẫu cho mỗi mã lỗi của kho — thiếu mã là lỗi kiểu. */
 const SAMPLES: { [Code in MockDbErrorCode]: MockDbErrorParams[Code] } = {
   NOT_FOUND: { collection: 'trips', id: 'TRIP-404' },
@@ -41,6 +47,7 @@ const SAMPLES: { [Code in MockDbErrorCode]: MockDbErrorParams[Code] } = {
   PACKAGE_TYPE_IN_USE: { packageTypeId: 'PT-001', count: 12 },
   QUANTITY_INVALID: { min: 1, max: 500 },
   COMPANY_REQUIRED: {},
+  WORK_REGION_REQUIRED: {},
   FORBIDDEN_COMPANY: { collection: 'trips', id: 'TRIP-PN-001' },
   PACKAGE_UNAVAILABLE: { packageId: 'PK-0035', status: 'ASSIGNED' },
   PACKAGES_REQUIRED: {},

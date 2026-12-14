@@ -10,12 +10,11 @@ const decimalVnd = z
   .pipe(z.number().finite().nonnegative())
 
 /**
- * Mức lương kho của công ty: lương cứng, tiền mỗi kg đã xếp, và KPI tuỳ chọn. Chỉ tiêu để trống là không dùng KPI (máy chủ lưu
+ * Mức lương kho của công ty: tiền mỗi kg đã xếp, và KPI tuỳ chọn. Chỉ tiêu để trống là không dùng KPI (máy chủ lưu
  * chỉ tiêu `null`, thưởng 0); có chỉ tiêu thì thưởng bắt buộc và lớn hơn 0 — cùng luật với KPI của tài xế.
  */
 export const warehousePayrollRateFormSchema = z.object({
   effectiveFrom: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-  baseSalaryVnd: decimalVnd,
   rateVndPerKg: decimalVnd,
   kpiTargetKg: z.string(),
   kpiBonusVnd: z.string(),
@@ -38,16 +37,15 @@ export const warehousePayrollRateFormSchema = z.object({
 export type WarehousePayrollRateFormInput = z.input<typeof warehousePayrollRateFormSchema>
 export type WarehousePayrollRateFormValues = z.output<typeof warehousePayrollRateFormSchema>
 
-export const EMPTY_WAREHOUSE_RATE_FORM = { baseSalaryVnd: '', rateVndPerKg: '', kpiTargetKg: '', kpiBonusVnd: '' } as const
+export const EMPTY_WAREHOUSE_RATE_FORM = { rateVndPerKg: '', kpiTargetKg: '', kpiBonusVnd: '' } as const
 
 /** Giá trị của form từ một phiên bản đã lưu (hoặc vừa lưu): KPI không dùng thì hai ô KPI để trống. */
 export function warehouseRateFormValues(
   effectiveFrom: string,
-  rate: { readonly baseSalaryVnd: number; readonly rateVndPerKg: number; readonly kpiTargetKg: number | null; readonly kpiBonusVnd: number | null },
+  rate: { readonly rateVndPerKg: number; readonly kpiTargetKg: number | null; readonly kpiBonusVnd: number | null },
 ): WarehousePayrollRateFormInput {
   return {
     effectiveFrom: effectiveFrom.slice(0, 7),
-    baseSalaryVnd: String(rate.baseSalaryVnd),
     rateVndPerKg: String(rate.rateVndPerKg),
     kpiTargetKg: rate.kpiTargetKg == null ? '' : String(rate.kpiTargetKg),
     kpiBonusVnd: rate.kpiTargetKg == null ? '' : String(rate.kpiBonusVnd ?? ''),

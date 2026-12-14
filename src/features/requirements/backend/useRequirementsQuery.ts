@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import type { RequirementChanges, RequirementInput } from '@/lib/mock-db'
+import type { RequirementChanges } from '@/lib/mock-db'
 import {
   assignRequirementToTrip,
   createDeliveryRequirement,
@@ -70,7 +70,7 @@ function refreshRequirements(client: QueryClient, tripsToo = false) {
 
 export function useCreateRequirementMutation() {
   const client = useQueryClient()
-  return useMutation({ mutationFn: (input: RequirementInput) => createDeliveryRequirement(input), onSuccess: () => refreshRequirements(client) })
+  return useMutation({ mutationFn: createDeliveryRequirement, onSuccess: () => refreshRequirements(client) })
 }
 
 export function useCreateRequirementFromExcelMutation() {

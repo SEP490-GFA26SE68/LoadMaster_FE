@@ -87,6 +87,7 @@ export const serverAudit = {
     email: 'Email',
     fullName: 'Họ tên',
     phoneNumber: 'Số điện thoại',
+    region: 'Vùng làm việc',
     role: 'Vai trò',
     status: 'Trạng thái',
     companyId: 'Công ty',

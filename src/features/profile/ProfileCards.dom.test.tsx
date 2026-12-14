@@ -36,6 +36,8 @@ test('a company account sees its status and its company', async () => {
   const company = screen.getByRole('region', { name: 'Công ty' })
   expect(await within(company).findByText('LOG-001', undefined, SLOW)).toBeInTheDocument()
   expect(within(company).getByText('Mã công ty')).toBeInTheDocument()
+  expect(within(company).getByText('Vùng làm việc')).toBeInTheDocument()
+  expect(within(company).getByText('Chưa gán vùng')).toBeInTheDocument()
 })
 
 test('a platform account belongs to no company, so it has no company card', () => {
@@ -58,6 +60,9 @@ test('the language is chosen here and changes the screen in place', async () => 
   const preferences = within(screen.getByRole('region', { name: 'Tuỳ chọn' }))
   await user.click(preferences.getByRole('button', { name: /English/ }))
   expect(await screen.findByRole('heading', { level: 1, name: 'My profile' })).toBeInTheDocument()
+  const company = within(screen.getByRole('region', { name: 'Company' }))
+  expect(await company.findByText('Work region')).toBeInTheDocument()
+  expect(company.getByText('Not assigned')).toBeInTheDocument()
 })
 
 test('a long list of permissions opens on demand', async () => {

@@ -218,8 +218,20 @@ test('the company card shows what the server says about the company of the accou
   expect(factsOf(company)).toStrictEqual([
     'Tên công ty', 'Vận tải Long Bình', 'Mã công ty', 'LB', 'Mã số thuế', '0312345678',
     'Email thanh toán', 'ketoan@longbinh.vn', 'Trạng thái', 'Đang hoạt động',
+    'Vùng làm việc', 'Chưa gán vùng',
   ])
   expect(within(company).queryByRole('link')).toBeNull()
+  expect(fetchMock.mock.calls.every(([url]) => String(url).endsWith('/api/users/me'))).toBe(true)
+})
+
+test('a manager with a legacy region sees company-wide scope in the profile', async () => {
+  const fetchMock = backendWith(['Nguyễn Thanh Tùng'], null, {
+    companyName: 'Vận tải Long Bình', userRoleType: 'MANAGER', region: 'II',
+  })
+  renderProfile()
+  const company = await screen.findByRole('region', { name: 'Công ty' })
+  expect(factsOf(company)).toStrictEqual(['Tên công ty', 'Vận tải Long Bình', 'Vùng làm việc', 'Toàn công ty'])
+  expect(within(company).queryByRole('combobox')).not.toBeInTheDocument()
   expect(fetchMock.mock.calls.every(([url]) => String(url).endsWith('/api/users/me'))).toBe(true)
 })
 

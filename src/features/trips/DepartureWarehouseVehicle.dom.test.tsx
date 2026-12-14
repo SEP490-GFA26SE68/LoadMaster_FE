@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, page, stubBackend, type FakeRoutes } from '@/test/fake-backend'
+import { createBackendTrip } from './trips-backend-api'
 import { TripFormPage } from './TripFormPage'
 import type { TripDetailApiResponse } from './trips-api'
 
@@ -85,7 +86,9 @@ const A1={...WAREHOUSE,id:101,warehouseName:'A1',isDefault:true}
 const A2={...WAREHOUSE,id:102,warehouseName:'A2'}
 const EMPTY={...WAREHOUSE,id:103,warehouseName:'A-empty'}
 function auditRoutes(extra:FakeRoutes={}) {
- return routes(TRIP,{'GET /api/vehicles/departure-choices': ({query}) => ({body:flatPage(query.warehouseId==='102'?[vehicle(3)]:query.warehouseId==='103'?[]:[vehicle(1),vehicle(2)])}), 'GET /api/company-warehouses':{body:envelope([A1,A2,EMPTY])},...extra})
+ return routes(TRIP, {
+   'GET /api/company-warehouses/trip-destinations': { body: envelope([{ id: 202, warehouseName: 'Kho đích miền Trung', region: 'III' }]) },
+   'GET /api/vehicles/departure-choices': ({query}) => ({body:flatPage(query.warehouseId==='102'?[vehicle(3)]:query.warehouseId==='103'?[]:[vehicle(1),vehicle(2)])}), 'GET /api/company-warehouses':{body:envelope([A1,A2,EMPTY])},...extra})
 }
 async function chooseWarehouse(user:ReturnType<typeof userEvent.setup>,id:string) {
  await screen.findByRole('combobox',{name:'Chọn kho xuất phát'})
@@ -96,6 +99,42 @@ async function vehicleOptions(user:ReturnType<typeof userEvent.setup>) {
  await user.click(await screen.findByRole('combobox',{name:'Xe'}))
  await screen.findByRole('listbox')
 }
+test('out-of-region destination can be selected without becoming an origin', async () => {
+  stubBackend(auditRoutes())
+  const { user } = renderAt('/chuyen/moi')
+  await chooseWarehouse(user, '101')
+  const destination = await screen.findByRole('combobox', { name: 'Chọn kho đích' })
+  expect(screen.getByText(/chuyến mở.*vùng của kho đích/i)).toBeInTheDocument()
+  const checks = screen.getByRole('region', { name: 'Kiểm tra trước khi lưu' })
+  expect(checks).toHaveTextContent('Chọn kho kết thúc chuyến')
+  await user.selectOptions(destination, '202')
+  expect(checks).not.toHaveTextContent('Chọn kho kết thúc chuyến')
+  expect(destination).toHaveValue('202')
+  expect(screen.getByRole('combobox', { name: 'Chọn kho xuất phát' })).not.toHaveTextContent('Kho đích miền Trung')
+})
+
+test('create sends both warehouse IDs and refuses a missing destination', async () => {
+  const { calls } = stubBackend({ 'POST /api/trips': { body: envelope(TRIP) } })
+  const trip = { name: 'Liên vùng', vehicleId: '1', departureAt: '2027-01-12T03:00:00Z',
+    originWarehouseId: '101', destinationWarehouseId: '202' }
+  await createBackendTrip(trip)
+  expect(calls[0]?.body).toMatchObject({ originWarehouseId: 101, destinationWarehouseId: 202 })
+  await expect(createBackendTrip({ ...trip, destinationWarehouseId: '' })).rejects.toThrow()
+  expect(calls).toHaveLength(1)
+})
+
+test('clearing the departure resets the eligible vehicles but keeps the destination', async () => {
+  stubBackend(auditRoutes())
+  const { user } = renderAt('/chuyen/moi')
+  await chooseWarehouse(user, '101')
+  const destination = await screen.findByRole('combobox', { name: 'Chọn kho đích' })
+  await user.selectOptions(destination, '202')
+  await chooseWarehouse(user, '')
+  expect(screen.getByRole('combobox', { name: 'Chọn kho xuất phát' })).toHaveValue('')
+  expect(screen.getByRole('combobox', { name: 'Xe' })).toBeDisabled()
+  expect(destination).toHaveValue('202')
+})
+
 test('T01 choosing A1 excludes physically A2 vehicle V3',async()=>{
  stubBackend(auditRoutes());const {user}=renderAt('/chuyen/moi');await chooseWarehouse(user,'101');await vehicleOptions(user)
  expect(PHYSICAL.A2).toContain(3);expect(screen.queryByRole('option',{name:'V3'})).not.toBeInTheDocument()

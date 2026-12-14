@@ -62,8 +62,8 @@ test('saving a rate without a KPI target sends null for both KPI fields', async 
     }),
   })
 
-  await createWarehousePayrollRate({ effectiveFrom: '2026-12-01', baseSalaryVnd: 7_000_000, rateVndPerKg: 100, kpiTargetKg: null, kpiBonusVnd: 300_000 })
-  expect(calls[0]?.body).toStrictEqual({ effectiveFrom: '2026-12-01', baseSalaryVnd: 7_000_000, rateVndPerKg: 100, kpiTargetKg: null, kpiBonusVnd: null })
+  await createWarehousePayrollRate({ effectiveFrom: '2026-12-01', rateVndPerKg: 100, kpiTargetKg: null, kpiBonusVnd: 300_000 })
+  expect(calls[0]?.body).toStrictEqual({ effectiveFrom: '2026-12-01', rateVndPerKg: 100, kpiTargetKg: null, kpiBonusVnd: null })
 })
 
 test('a month without payroll is null; calculate and lock map the worker rows', async () => {

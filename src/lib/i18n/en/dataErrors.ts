@@ -38,6 +38,7 @@ export const dataErrors = {
   PACKAGE_TYPE_IN_USE: 'Package type {packageTypeId} is still used by {count} packages, so it cannot be deleted.',
   QUANTITY_INVALID: 'The quantity must be a whole number from {min} to {max}.',
   COMPANY_REQUIRED: 'This account does not belong to a company, so it cannot view or change operational data.',
+  WORK_REGION_REQUIRED: 'Please select a work region.',
   FORBIDDEN_COMPANY: '{id} belongs to another company and cannot be used.',
   PACKAGE_UNAVAILABLE: 'Package {packageId} cannot be used at this step.',
   PACKAGES_REQUIRED: 'Pick at least one package.',

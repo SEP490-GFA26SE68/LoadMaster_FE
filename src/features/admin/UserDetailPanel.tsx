@@ -80,6 +80,11 @@ export function UserDetailPanel({ id, user, guards, company, scope, onAction, on
             {company ? (
               <Field label={t('admin.users.columns.company')}><UserCompany companyId={company.id} companyName={company.name} /></Field>
             ) : null}
+            {user.role === 'companyManager' ? (
+              <Field label={t('admin.users.form.workRegion')}>{t('admin.users.form.companyWide')}</Field>
+            ) : user.region ? (
+              <Field label={t('admin.users.form.workRegion')}>{t('admin.users.form.regionOption', { region: user.region })}</Field>
+            ) : null}
             {userDepotAvailable ? <Field label={t('admin.users.columns.depot')}><UserDepot value={user.depot} /></Field> : null}
             {userActivityAvailable ? <Field label={t('admin.users.columns.lastActive')}><LastActive value={user.lastActiveAt} /></Field> : null}
           </dl>

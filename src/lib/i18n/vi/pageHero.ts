@@ -26,7 +26,7 @@ export const pageHero = {
   tripReport: 'Kiện đã giao, sự cố và thời gian xếp, giao của chuyến.',
   subscriptionPlans: 'Danh mục gói cước bán cho công ty: giá, credit mỗi tháng và hạng thuật toán của từng gói.',
   billing: 'Gói cước của công ty, số dư credit, lịch sử và thanh toán.',
-  payroll: 'Cấu hình mức lương công ty, tính lương tài xế theo chuyến, lương điều phối (cứng, tăng ca, KPI) và lương kho theo kg đã xếp, rồi chốt từng tháng.',
+  payroll: 'Cấu hình lương vùng và các khoản theo vai trò, tính lương cho tài xế, điều phối viên và nhân viên kho, rồi chốt từng tháng.',
   warehousePayroll: 'Xem lương cứng, số kg đã xếp và KPI tháng của bạn sau khi quản lý chốt bảng lương.',
   dispatcherPayroll: 'Xem lương cứng, tiền tăng ca và KPI tháng của bạn sau khi quản lý tính bảng lương.',
   payment: 'Hoàn tất hoặc huỷ một giao dịch đăng ký gói, gia hạn hay nạp credit.',
