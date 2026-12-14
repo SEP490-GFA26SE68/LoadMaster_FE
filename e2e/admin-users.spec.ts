@@ -36,6 +36,8 @@ test('a driver account the company administrator creates signs in with its one-t
   await form.getByRole('textbox', { name: 'Kho / chi nhánh', exact: true }).fill('Kho Long Bình')
   await form.getByRole('combobox', { name: 'Vai trò', exact: true }).click()
   await page.getByRole('option', { name: 'Tài xế', exact: true }).click()
+  await form.getByRole('combobox', { name: 'Vùng làm việc', exact: true }).click()
+  await page.getByRole('option', { name: 'Vùng II', exact: true }).click()
   await form.getByRole('button', { name: 'Thêm người dùng', exact: true }).click()
 
   // Quản trị công ty không thấy mật khẩu tạm (gửi qua email, 14/11/2026): màn chỉ báo đã gửi. Kho mẫu không gửi email, nên test lấy
@@ -81,6 +83,29 @@ test('a driver account the company administrator creates signs in with its one-t
   await signIn(page, NEW_DRIVER.email, password)
   await expect(page.getByRole('alert')).toHaveText('Tài khoản đã bị khoá. Liên hệ quản trị viên của bạn để mở khoá.')
   await expect(page).toHaveURL(/\/dang-nhap$/)
+  expect(browserErrors).toStrictEqual([])
+})
+
+test('company admin edits managers company-wide and must choose a region to switch to driver', async ({ page, login, browserErrors }) => {
+  await login('/nguoi-dung', 'companyAdmin')
+  const menu = page.getByRole('button', { name: 'Thao tác cho Trần Thị Mai', exact: true })
+  const edit = page.getByRole('menuitem', { name: 'Sửa thông tin', exact: true })
+  const form = page.getByRole('dialog', { name: 'Sửa người dùng', exact: true })
+  const region = form.getByRole('combobox', { name: 'Vùng làm việc', exact: true })
+  await menu.click()
+  await edit.click()
+  await expect(region).toHaveCount(0)
+  await form.getByRole('combobox', { name: 'Vai trò' }).click()
+  await page.getByRole('option', { name: 'Tài xế', exact: true }).click()
+  await form.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()
+  await expect(form.getByText('Vui lòng chọn vùng làm việc')).toBeVisible()
+  await region.click()
+  await page.getByRole('option', { name: 'Vùng II', exact: true }).click()
+  await form.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()
+  await expect(form).toBeHidden()
+  await menu.click()
+  await edit.click()
+  await expect(region).toHaveText('Vùng II')
   expect(browserErrors).toStrictEqual([])
 })
 

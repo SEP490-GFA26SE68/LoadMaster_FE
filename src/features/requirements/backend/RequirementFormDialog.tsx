@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { useCan } from '@/features/auth/useCan'
+import { useCompanyWarehousesQuery } from '@/features/company-warehouses/useCompanyWarehousesQuery'
 import { Banner } from '@/components/Banner'
 import { CoordinatePicker } from '@/components/map'
 import { Button } from '@/components/ui/Button'
@@ -16,12 +16,13 @@ import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { DeliveryRequirement } from '@/lib/mock-db'
+import { isRegion } from '@/lib/mock-db/region-model'
 
 import type { CreateCustomerInput } from './customers-api'
 import { NewCustomerFields } from './NewCustomerFields'
 import type { RequirementRow } from './requirements-api'
 import { useCreateCustomerMutation, useCustomersQuery, useRequirementTripQuery } from './useRequirementFormQuery'
-import { REQUIREMENT_SERVER_SUPPORT } from './requirements-capabilities'
+import { canCreateRequirement, REQUIREMENT_SERVER_SUPPORT } from './requirements-capabilities'
 import { initialValues, toChanges, toInput, type RequirementFormValues } from './requirement-form'
 import { requirementSchema } from './requirement-form-schema'
 import { REQUIREMENT_PRIORITY_ORDER } from './requirement-list'
@@ -47,8 +48,15 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
   const t = useT()
   const current = row?.requirement
   const { user } = useAuth()
-  const can = useCan()
-  const canCreate = user?.role === 'dispatcher' && can('requirements.edit') && REQUIREMENT_SERVER_SUPPORT.create
+  const canCreate = canCreateRequirement(user?.role)
+  const needsOrigin = !current && user?.role === 'companyManager'
+  const warehouses = useCompanyWarehousesQuery(true, needsOrigin)
+  const originOptions = useMemo(() => (warehouses.data ?? []).flatMap(warehouse =>
+    warehouse.isActive && isRegion(warehouse.region)
+      ? [{ value: String(warehouse.id), label: `${warehouse.warehouseName} · ${t('admin.users.form.regionOption', { region: warehouse.region })}` }]
+      : [],
+  ), [warehouses.data, t])
+  const originUnavailable = needsOrigin && (warehouses.isError || originOptions.length === 0)
   const submitting = useRef(false)
   const [extensionReason, setExtensionReason] = useState('')
 
@@ -66,7 +74,9 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
   const update = useUpdateRequirementMutation(current?.id ?? '')
   const mutation = current ? update : create
 
-  const schema = useMemo(() => requirementSchema(t, current), [t, current])
+  const schema = useMemo(() => requirementSchema(t, current,
+    needsOrigin ? originOptions.map(option => option.value) : undefined,
+  ), [t, current, needsOrigin, originOptions])
   const form = useForm<RequirementFormValues>({ resolver: zodResolver(schema), defaultValues: initialValues(current) })
 
   const [addingCustomer, setAddingCustomer] = useState(false)
@@ -109,7 +119,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
   }
 
   function handleSubmit(values: RequirementFormValues) {
-    if (locked || submitting.current) return
+    if (locked || originUnavailable || submitting.current) return
     submitting.current = true
     const done = (saved: DeliveryRequirement) => {
       toast.success(current ? t('requirements.form.saved', { id: saved.id }) : t('requirements.form.created', { id: saved.id }))
@@ -118,14 +128,17 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
     if (current) {
       update.mutate(toChanges(values, current), { onSuccess: done, onSettled: () => { submitting.current = false } })
     } else {
-      create.mutate(toInput(values), { onSuccess: done, onSettled: () => { submitting.current = false } })
+      const input = toInput(values)
+      create.mutate(needsOrigin ? { ...input, originWarehouseId: values.originWarehouseId } : input, {
+        onSuccess: done, onSettled: () => { submitting.current = false },
+      })
     }
   }
 
   const scheduleReadOnly = locked && !canEditSchedule && !canExtendDeadline
 
   return (
-    <form noValidate onSubmit={form.handleSubmit(handleSubmit)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <form noValidate onSubmit={event => void form.handleSubmit(handleSubmit)(event)} className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <DialogHeader icon={ClipboardList} title={current ? t('requirements.form.editTitle', { id: current.id }) : t('requirements.form.createTitle')}
         description={t('requirements.form.description')} />
 
@@ -135,6 +148,16 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
         {!current && !locked && REQUIREMENT_DRAFT_AVAILABLE ? <RequirementDraftPanel form={form} /> : null}
 
         <div className="flex flex-col gap-3.5">
+          {needsOrigin && (warehouses.isPending ? (
+            <div className="flex justify-center py-4"><Spinner /></div>
+          ) : warehouses.isError ? (
+            <Banner tone="danger" role="alert">{dataErrorMessage(warehouses.error, t)}</Banner>
+          ) : originOptions.length === 0 ? (
+            <Banner tone="info">{t('requirements.form.noRegionalWarehouse')}</Banner>
+          ) : (
+            <SelectField required control={form.control} name="originWarehouseId" label={t('requirements.form.originWarehouse')}
+              placeholder={t('requirements.form.originPlaceholder')} hint={t('requirements.form.originHint')} options={originOptions} />
+          ))}
           {customers.isPending ? (
             <div className="flex justify-center py-4"><Spinner /></div>
           ) : customers.isError ? (
@@ -247,7 +270,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
           <Button
             type="submit"
             loading={mutation.isPending}
-            disabled={mutation.isPending || customers.isPending || customers.isError || addingCustomer || createCustomerMutation.isPending}
+            disabled={mutation.isPending || originUnavailable || customers.isPending || customers.isError || addingCustomer || createCustomerMutation.isPending}
           >
             {current ? t('requirements.form.save') : t('requirements.form.create')}
           </Button>

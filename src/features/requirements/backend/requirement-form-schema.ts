@@ -28,10 +28,11 @@ function errorText(field: keyof RequirementFormValues, code: RequirementFieldErr
   return t('requirements.form.errors.priorityRequired')
 }
 
-export function requirementSchema(t: TFunction, original?: DeliveryRequirement) {
+export function requirementSchema(t: TFunction, original?: DeliveryRequirement, originIds?: readonly string[]) {
   return z
     .object({
       customerId: z.string(),
+      originWarehouseId: z.string().optional(),
       expectedPackageCount: z.string(),
       destinationName: z.string(),
       address: z.string(),
@@ -43,6 +44,9 @@ export function requirementSchema(t: TFunction, original?: DeliveryRequirement) 
       coordinates: z.object({ lat: z.string(), lng: z.string() }),
     })
     .superRefine((values, ctx) => {
+      if (originIds && !originIds.includes(values.originWarehouseId ?? '')) {
+        ctx.addIssue({ code: 'custom', path: ['originWarehouseId'], message: t('requirements.form.errors.originRequired') })
+      }
       const errors = validateRequirement(values, new Date(), original)
       for (const field of Object.keys(errors) as (keyof RequirementFormValues)[]) {
         const code = errors[field]

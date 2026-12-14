@@ -23,7 +23,10 @@ function StaffPanel({ scope, warehouse }: { scope: string; warehouse: CompanyWar
   const loading = staff.isPending || assignments.isPending || history.isPending
   const error = staff.error ?? assignments.error ?? history.error
   const disabled = loading || Boolean(error) || mutation.isPending
-  const available = (staff.data ?? []).filter(person => person.status === 'ACTIVE' && !rows.some(row => row.userId === person.userId && row.active))
+  const available = (staff.data ?? []).filter(person =>
+    warehouse.region && person.region === warehouse.region && person.status === 'ACTIVE'
+    && !rows.some(row => row.userId === person.userId && row.active),
+  )
   async function change(userId: number, active: boolean) {
     if (latch.current) return
     latch.current = true
@@ -38,11 +41,11 @@ function StaffPanel({ scope, warehouse }: { scope: string; warehouse: CompanyWar
   return <details className="mt-4 border-t border-border pt-4" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="min-h-14 cursor-pointer py-4 font-medium">{t('companyWarehouses.staffTitle')}</summary>
     {open && (!usesBackend('companies') ? <p>{t('companyWarehouses.staffBackendOnly')}</p> : <div className="space-y-4">
-      <p className="text-text-2">{t('companyWarehouses.staffHint')}</p>
+      <p className="text-text-2">{t(warehouse.region ? 'companyWarehouses.staffHint' : 'companyWarehouses.staffNeedsRegion')}</p>
       {loading && <p role="status">{t('companyWarehouses.staffLoading')}</p>}
       {error && <div role="alert"><p>{dataErrorMessage(error, t)}</p><Button variant="secondary" onClick={() => void refresh()}>{t('companyWarehouses.retry')}</Button></div>}
       <label className="block">{t('companyWarehouses.staffChoose')}
-        <select className="mt-2 min-h-14 w-full rounded border border-border bg-bg px-3 text-base" value={selected} disabled={disabled || !warehouse.isActive} onChange={event => setSelected(event.target.value)}>
+        <select className="mt-2 min-h-14 w-full rounded border border-border bg-bg px-3 text-base" value={selected} disabled={disabled || !warehouse.isActive || !warehouse.region} onChange={event => setSelected(event.target.value)}>
           <option value="">{t('companyWarehouses.staffChoose')}</option>
           {available.map(person => <option key={person.userId} value={person.userId}>{person.fullName} (#{person.userId})</option>)}
         </select>

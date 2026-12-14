@@ -13,6 +13,7 @@ export const MAX_NOTE = 300
 
 export type RequirementFormValues = {
   customerId: string
+  originWarehouseId?: string
   expectedPackageCount: string
   destinationName: string
   address: string

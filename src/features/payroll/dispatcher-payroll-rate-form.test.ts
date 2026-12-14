@@ -3,8 +3,7 @@ import { expect, test } from 'vitest'
 import { dispatcherPayrollRateFormSchema } from './dispatcher-payroll-rate-form'
 
 const base = {
-  effectiveFrom: '2026-12',
-  baseSalaryVnd: '10000000',
+  effectiveFrom: '2027-01',
   overtimeVndPerHour: '50000',
   overtimeHoursPerDay: '2',
   overtimeDaysPerMonth: '4',

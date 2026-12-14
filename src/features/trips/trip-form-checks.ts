@@ -35,7 +35,7 @@ export function formIssues(schema: z.ZodType, values: unknown): FormIssue[] {
 /** Nhóm của một trường: tên, ngày và giờ xuất phát chung một dòng, xe một dòng, kho xuất phát một dòng, mọi ô của điểm giao một dòng. */
 export function groupOf(path: string): CheckGroup {
   if (path === 'vehicleId' || path === 'driverId') return 'vehicle'
-  if (path === 'depot' || path.startsWith('depot.')) return 'depot'
+  if (path === 'destinationWarehouseId' || path === 'depot' || path.startsWith('depot.')) return 'depot'
   if (path === 'stops' || path.startsWith('stops.')) return 'stops'
   return 'name'
 }

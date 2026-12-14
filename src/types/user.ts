@@ -1,3 +1,5 @@
+import type { Region } from '@/lib/mock-db/region-model'
+
 export const ROLES = [
   'systemAdmin',
   'systemManager',
@@ -16,6 +18,10 @@ export const PLATFORM_ROLES = [
   'systemManager',
   'systemSupporter',
 ] as const satisfies readonly Role[]
+
+export function requiresWorkRegion(role: Role): boolean {
+  return role === 'dispatcher' || role === 'warehouse' || role === 'driver'
+}
 
 export function isPlatformRole(role: Role): boolean {
   return PLATFORM_ROLES.some((item) => item === role)
@@ -85,6 +91,7 @@ export type User = {
   status: UserStatus
 
   depot?: string
+  region?: Region
 
   /** Tên đăng nhập của máy chủ, chỉ khi khác email. */
   username?: string

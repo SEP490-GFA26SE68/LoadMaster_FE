@@ -25,16 +25,14 @@ import type { RequirementRow } from './requirements-api'
 import { RequirementsTableContext, type RequirementAction, type RequirementsTableContextValue } from './requirements-table-context'
 import { useDeleteRequirementMutation, useRequirementsPageQuery, useUnassignRequirementMutation } from './useRequirementsQuery'
 import { useNavigate } from 'react-router'
-import { REQUIREMENT_SERVER_SUPPORT } from './requirements-capabilities'
+import { canCreateRequirement } from './requirements-capabilities'
 
 
 type Editing = { kind: 'create' } | { kind: 'edit'; row: RequirementRow }
 
 /**
- * Yêu cầu giao `/yeu-cau-giao` khi đọc ghi máy chủ (FE-4b-02, D-72). Điều phối viên (`requirements.edit`) tạo, sửa, xoá: nút
- * chính "Tạo yêu cầu giao" trên dải trời; đưa yêu cầu vào chuyến / gỡ khỏi chuyến (`trips.edit`) từ menu cuối dòng. Quản lý công ty
- * chỉ xem. Một thẻ gồm thanh tìm / lọc (trạng thái, ưu tiên, khoảng hạn) và bảng, mặc định sắp theo hạn gần
- * nhất trước; bấm mã yêu cầu mở chi tiết. Tìm, lọc, sắp xếp giữ trên URL (D-52).
+ * Quản lý công ty lập yêu cầu theo kho xuất phát. Điều phối viên lập theo vùng làm việc,
+ * sửa và xoá theo quyền requirements.edit, gán và gỡ khỏi chuyến theo quyền trips.edit.
  */
 export function RequirementsPage() {
   const t = useT()
@@ -42,7 +40,7 @@ export function RequirementsPage() {
   const navigate = useNavigate()
   const canEdit = can('requirements.edit')
   const { user } = useAuth()
-  const canCreate = user?.role === 'dispatcher' && canEdit && REQUIREMENT_SERVER_SUPPORT.create
+  const canCreate = canCreateRequirement(user?.role)
   const canAssign = can('trips.edit')
   const remove = useDeleteRequirementMutation()
   const unassign = useUnassignRequirementMutation()
@@ -171,25 +169,25 @@ export function RequirementsPage() {
       </div>
 
       <RequirementDetailDialog requirementId={viewing} onClose={() => setViewing(null)} />
+      {(editing?.kind === 'edit' ? canEdit : canCreate) ? (
+        <RequirementFormDialog
+          open={editing !== null}
+          onOpenChange={(open) => { if (!open) setEditing(null) }}
+          row={editing?.kind === 'edit' ? editing.row : undefined}
+        />
+      ) : null}
       {canEdit ? (
-        <>
-          <RequirementFormDialog
-            open={editing !== null}
-            onOpenChange={(open) => { if (!open) setEditing(null) }}
-            row={editing?.kind === 'edit' ? editing.row : undefined}
-          />
-          <ConfirmDialog
-            open={deleting !== null}
-            onOpenChange={(open) => { if (!open) setDeleting(null) }}
-            title={t('requirements.remove.title', { id: deleting?.requirement.id ?? '' })}
-            description={t('requirements.remove.description', { destination: deleting?.requirement.destinationName ?? '', count: deleting?.requirement.packageIds.length ?? 0 })}
-            cancelLabel={t('requirements.remove.keep')}
-            confirmLabel={t('requirements.remove.confirm')}
-            danger
-            pending={remove.isPending}
-            onConfirm={handleDelete}
-          />
-        </>
+        <ConfirmDialog
+          open={deleting !== null}
+          onOpenChange={(open) => { if (!open) setDeleting(null) }}
+          title={t('requirements.remove.title', { id: deleting?.requirement.id ?? '' })}
+          description={t('requirements.remove.description', { destination: deleting?.requirement.destinationName ?? '', count: deleting?.requirement.packageIds.length ?? 0 })}
+          cancelLabel={t('requirements.remove.keep')}
+          confirmLabel={t('requirements.remove.confirm')}
+          danger
+          pending={remove.isPending}
+          onConfirm={handleDelete}
+        />
       ) : null}
       {canAssign ? (
         <RequirementAssignDialog open={assigning !== null} onOpenChange={(open) => { if (!open) setAssigning(null) }} requirementId={assigning ?? undefined} requirement={all.find(row => row.requirement.id === assigning)?.requirement} />

@@ -168,7 +168,7 @@ export type VehicleOption = {
  * Xe và tài xế chọn được ở form chuyến (D-46, D-53): xe kèm trạng thái để khoá xe bảo dưỡng, xe Ngừng sử dụng không có; mọi người dùng vai trò tài xế. `depot`:
  * kho của công ty của người đang đăng nhập — kho xuất phát mặc định của chuyến mới (D-76).
  */
-export type TripFormOptions = { readonly vehicles: readonly VehicleOption[]; readonly drivers: readonly User[]; readonly depot: CompanyDepot | null }
+export type TripFormOptions = { readonly vehicles: readonly VehicleOption[]; readonly drivers: readonly (User & { readonly busy?: boolean })[]; readonly depot: CompanyDepot | null }
 
 // GET /api/vehicles · GET /api/vehicle-types · GET /api/trips/driver-options (BE)
 export async function fetchTripFormOptions(): Promise<TripFormOptions> {

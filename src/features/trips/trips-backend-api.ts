@@ -192,6 +192,7 @@ export type BackendTripFrame = {
   readonly vehicleId: string
   readonly departureAt: string
   readonly originWarehouseId: string
+  readonly destinationWarehouseId: string
   readonly driverId?: string | null
 }
 
@@ -362,6 +363,7 @@ export async function createBackendTrip({
   vehicleId,
   departureAt,
   originWarehouseId,
+  destinationWarehouseId,
   driverId = null,
 }: BackendTripFrame): Promise<CreatedTrip> {
 
@@ -370,6 +372,10 @@ export async function createBackendTrip({
   const vehicleIdNumber = Number(vehicleId)
   const driverIdNumber = driverId ? Number(driverId) : null
   const warehouseIdNumber = Number(originWarehouseId)
+  const destinationId = Number(destinationWarehouseId)
+  if (!Number.isSafeInteger(destinationId) || destinationId <= 0) {
+    throw new Error('Invalid destination warehouse ID')
+  }
 
   if (
     !Number.isSafeInteger(warehouseIdNumber) ||
@@ -425,6 +431,7 @@ export async function createBackendTrip({
         vehicleId: vehicleIdNumber,
         driverId: driverIdNumber,
         originWarehouseId: warehouseIdNumber,
+        destinationWarehouseId: destinationId,
       }),
     },
   )
@@ -652,6 +659,7 @@ export async function fetchBackendTripFormOptions(warehouseId?: string, tripId?:
   return {
     vehicles: options,
     drivers: drivers.map((driver) => ({
+      busy: driver.busy ?? false,
       id: String(driver.id),
       fullName: driver.fullName,
       email: '',
@@ -666,6 +674,7 @@ export async function fetchBackendTripFormOptions(warehouseId?: string, tripId?:
 }
 
 type DriverOptionApi = {
+  busy?: boolean
   id: number
   fullName: string
 }

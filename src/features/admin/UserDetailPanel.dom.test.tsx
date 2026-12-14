@@ -58,7 +58,7 @@ test('danh sách về lại từ kho không gắn lại ô: menu thao tác đang
   // Quản trị công ty của Long Bình sửa một nhân viên ở máy khác (quản trị hệ thống không sửa nhân sự công ty), rồi trả phiên cho người xem
   const db = getMockDb()
   db.restoreSession('US-LB-01')
-  await db.updateUser('US-0007', { depot: 'Kho Bình Dương' })
+  await db.updateUser('US-0007', { depot: 'Kho Bình Dương', region: 'I' })
   db.restoreSession('US-0005')
   await client.invalidateQueries({ queryKey: ['users'] })
   // Menu Radix là modal: phần còn lại bị aria-hidden nên tìm theo chữ, không theo vai trò
@@ -114,6 +114,7 @@ test('panel chi tiết: bấm dòng mở đúng người, quyền của vai trò
   await user.click(within(await rowOf('Trần Thị Mai')).getByText('quanly@loadmaster.vn'))
   // Quản lý công ty: thêm customers.manage; giữ các quyền hiện có, không có duyệt phương án.
   const next = screen.getByRole('complementary', { name: 'Chi tiết tài khoản Trần Thị Mai' })
+  expect(within(next).getByText('Toàn công ty')).toBeInTheDocument()
   expect(within(within(next).getByRole('region', { name: 'Công việc được phép' })).getAllByRole('listitem')).toHaveLength(13)
   expect(within(next).getByText('Xem, thêm và sửa khách hàng')).toBeInTheDocument()
   expect(within(await rowOf('Nguyễn Thanh Tùng')).getByRole('button', { name: 'Nguyễn Thanh Tùng' })).toHaveAttribute('aria-pressed', 'false')

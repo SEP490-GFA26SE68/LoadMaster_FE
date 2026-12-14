@@ -16,8 +16,8 @@ import { REQUIREMENT_SERVER_SUPPORT } from './requirements-capabilities'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/lib/backend-config', () => ({
-  backendConfig: { authSource: 'mock', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
-  usesBackend: (feature: string) => feature === 'trips',
+  backendConfig: { authSource: 'mock', apiUrl: 'http://be.test', features: new Set(['trips', 'companies']), keycloak: { url: '', realm: '', clientId: '' } },
+  usesBackend: (feature: string) => feature === 'trips' || feature === 'companies',
 }))
 const saved = {
   id: 741, companyId: 1, customerId: 12, customerName: 'Khách fixture', destination: 'Địa chỉ máy chủ',
@@ -57,11 +57,44 @@ test.each([{ data: [] }, { data: [saved] }])('Dispatcher can open existing form 
   expect(await dialog.findByLabelText(/^Số kiện dự kiến/)).not.toHaveAttribute('readonly')
   expect(REQUIREMENT_SERVER_SUPPORT).toEqual({ create: true, manage: true, unassign: true })
 })
-test('read-only Manager cannot create', async () => {
-  const { calls } = stubBackend({ 'GET /api/delivery-requirements': { body: list([]) } })
+test('manager selects an active regional warehouse and sends only its id', async () => {
+  const { calls } = stubBackend({
+    'GET /api/delivery-requirements': { body: list([]) },
+    'GET /api/customers': customers,
+    'GET /api/company-warehouses': { body: envelope([
+      { id: 4, warehouseName: 'Kho Nha Trang', isActive: true, region: 'II' },
+      { id: 5, warehouseName: 'Kho đóng', isActive: false, region: 'I' },
+      { id: 6, warehouseName: 'Kho trống', isActive: true, region: null },
+    ]) },
+    'POST /api/delivery-requirements': { status: 201, body: envelope(saved) },
+  })
   mount('companyManager')
-  await screen.findByText('Chưa có yêu cầu giao nào.')
-  expect(screen.queryByRole('button', { name: 'Tạo yêu cầu giao' })).not.toBeInTheDocument()
+  const dialog = await fill()
+  const origin = await dialog.findByRole('combobox', { name: 'Kho xuất phát' })
+  expect(origin).toBeRequired()
+  await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
+  expect(await dialog.findByText('Vui lòng chọn kho xuất phát')).toBeInTheDocument()
+  expect(calls.some(c => c.method === 'POST')).toBe(false)
+  await userEvent.click(origin)
+  expect(screen.queryByRole('option', { name: /Kho đóng|Kho trống/ })).toBeNull()
+  await userEvent.click(await screen.findByRole('option', { name: /Kho Nha Trang.*Vùng II/ }))
+  await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  const posts = calls.filter(c => c.method === 'POST')
+  expect(posts).toHaveLength(1)
+  expect(posts[0]?.body).toMatchObject({ originWarehouseId: 4, customerId: 12 })
+  expect(posts[0]?.body).not.toHaveProperty('region')
+})
+
+test('manager cannot submit without an active warehouse with a region', async () => {
+  const { calls } = stubBackend({
+    'GET /api/delivery-requirements': { body: list([]) }, 'GET /api/customers': customers,
+    'GET /api/company-warehouses': { body: envelope([]) },
+  })
+  mount('companyManager')
+  const dialog = await open()
+  expect(await dialog.findByText(/Chưa có kho đang hoạt động được gán vùng/)).toBeInTheDocument()
+  expect(dialog.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled()
   expect(calls.every(c => c.method === 'GET')).toBe(true)
 })
 test('invalid form does not POST and shows field validation', async () => {

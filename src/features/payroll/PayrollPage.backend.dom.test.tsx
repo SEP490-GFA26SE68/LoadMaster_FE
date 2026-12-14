@@ -17,6 +17,54 @@ vi.mock('@/lib/backend-config', () => ({
 
 afterEach(() => vi.unstubAllGlobals())
 
+test('manager can create, edit and remove a regional rate above the 2027 floor', async () => {
+  const root = '/api/company/regional-payroll'
+  const month = nextMonthPeriod() < '2027-01' ? '2027-01' : nextMonthPeriod()
+  const effectiveFrom = `${month}-01`
+  let custom: number | null = null
+  const { calls } = stubBackend({
+    'GET /api/company/payroll/settings': reply([]),
+    [`GET ${root}/settings`]: () => reply([
+      { region: 'I', minimumMonthly: 5700000, monthly: 6300000, effectiveFrom: '2026-12-01' },
+      { region: 'II', minimumMonthly: 5080000, monthly: custom ?? 5080000, effectiveFrom: custom ? effectiveFrom : null },
+    ]),
+    [`PUT ${root}/II`]: call => {
+      custom = (call.body as { monthly: number }).monthly
+      return reply(custom)
+    },
+    [`DELETE ${root}/II`]: () => {
+      custom = null
+      return reply(true)
+    },
+  })
+  const user = userEvent.setup()
+  renderPayroll()
+  expect(screen.getByText(/Cấu hình lương vùng/)).toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: 'Lương vùng' }))
+  expect(screen.getByText(/chưa có vùng/)).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Đặt lương vùng II' }))
+  expect(calls.find(c => c.path === `${root}/settings`)?.query).toEqual({ month: effectiveFrom })
+  expect(screen.queryByRole('button', { name: 'Xóa lương vùng I' })).not.toBeInTheDocument()
+  async function save(value: string) {
+    fireEvent.change(screen.getByLabelText(/Lương công ty/), { target: { value } })
+    await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
+  }
+  await save('5079999')
+  expect(await screen.findByText(/ít nhất 5.080.000/)).toBeInTheDocument()
+  expect(calls.some(c => c.method === 'PUT')).toBe(false)
+  await save('6200000')
+  await user.click(await screen.findByRole('button', { name: 'Sửa lương vùng II' }))
+  await save('6500000')
+  await user.click(await screen.findByRole('button', { name: 'Xóa lương vùng II' }))
+  expect(calls.some(c => c.method === 'DELETE')).toBe(false)
+  await user.click(screen.getByRole('button', { name: 'Xác nhận xóa' }))
+  expect(await screen.findByRole('button', { name: 'Đặt lương vùng II' })).toBeInTheDocument()
+  expect(calls.filter(c => c.method === 'PUT').map(c => c.body)).toEqual([
+    { effectiveFrom, monthly: 6200000 }, { effectiveFrom, monthly: 6500000 },
+  ])
+  expect(calls.find(c => c.method === 'DELETE')?.query).toEqual({ effectiveFrom })
+})
+
 function reply(data: unknown) {
   return { body: envelope(data) }
 }
@@ -276,13 +324,13 @@ test('starts a driver base salary adjustment after the selected payroll month', 
   expect(await screen.findByRole('button', { name: 'Nguyen Van An' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Nguyen Van An' }))
 
-  expect(await screen.findByRole('region', { name: 'Điều chỉnh lương cứng' })).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   expect(screen.getByText(new RegExp(`Áp dụng từ tháng sau \\(${effectiveMonth}\\)`))).toBeInTheDocument()
   const input = screen.getByLabelText(/Mức lương mới/)
   await user.type(input, '9500000')
   await user.click(screen.getByRole('button', { name: 'Lưu mức lương mới' }))
 
-  expect(await screen.findByText('Đã lưu mức lương cứng cho tài xế từ tháng sau.')).toBeInTheDocument()
+  expect(await screen.findByText('Đã lưu lương riêng cho tài xế từ tháng sau.')).toBeInTheDocument()
   await waitFor(() => expect(savedEffectiveFrom).toBe(`${effectiveMonth}-01`))
   expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain('PUT /api/company/payroll/drivers/21/base-salary')
 })
@@ -291,7 +339,7 @@ test('starts a driver base salary adjustment after the selected payroll month', 
 const monthPicker = (input: HTMLElement) => input.parentElement?.querySelector('input[type="month"]')
 const monthText = (period: string) => `${period.slice(5)}/${period.slice(0, 4)}`
 
-test('effectiveFrom input sets min month to current month when company has no rates, and next month when rates exist', async () => {
+test('new role rates start no earlier than regional payroll and respect the next month rule', async () => {
   const date = new Date()
   const currentMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
   const nextMonth = nextMonthPeriod(date)
@@ -306,8 +354,9 @@ test('effectiveFrom input sets min month to current month when company has no ra
 
   const { unmount } = renderPayroll()
   const inputNew = await screen.findByLabelText(/Áp dụng từ tháng/)
-  expect(monthPicker(inputNew)).toHaveAttribute('min', currentMonth)
-  expect(inputNew).toHaveValue(monthText(currentMonth))
+  const firstMonth = currentMonth < '2027-01' ? '2027-01' : currentMonth
+  expect(monthPicker(inputNew)).toHaveAttribute('min', firstMonth)
+  expect(inputNew).toHaveValue(monthText(firstMonth))
 
   unmount()
 
@@ -345,13 +394,13 @@ test('displays translated error message when createPayrollRate fails because eff
   })
 
   renderPayroll()
-  const baseSalaryInput = await screen.findByLabelText(/Lương cứng mỗi tài xế/)
-  const perKgInput = screen.getByLabelText(/Cước theo khối lượng/)
+  const perKgInput = await screen.findByLabelText(/Cước theo khối lượng/)
+  expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
+  expect(screen.getByText(/Tự động lấy lương theo vùng làm việc/)).toBeInTheDocument()
   const commissionInput = screen.getByLabelText(/Hoa hồng tài xế trên cước/)
   const handlingFeeInput = screen.getByLabelText(/Phí bốc dỡ/)
   const handlingPercentInput = screen.getByLabelText(/Tài xế hưởng phí bốc dỡ/)
 
-  await user.type(baseSalaryInput, '8000000')
   await user.type(perKgInput, '100')
   await user.type(commissionInput, '15')
   await user.type(handlingFeeInput, '150')
@@ -375,8 +424,7 @@ test('rate form says what is wrong: required, too many decimals, above 100', asy
   })
 
   renderPayroll()
-  await user.type(await screen.findByLabelText(/Lương cứng mỗi tài xế/), '15000000')
-  await user.type(screen.getByLabelText(/Cước theo khối lượng/), '40000')
+  await user.type(await screen.findByLabelText(/Cước theo khối lượng/), '40000')
   await user.type(screen.getByLabelText(/Hoa hồng tài xế trên cước/), '0.2222')
   await user.type(screen.getByLabelText(/Tài xế hưởng phí bốc dỡ/), '101')
   await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
@@ -412,11 +460,11 @@ test('clicking a saved rate version populates form for editing and allows updati
   renderPayroll()
   await chooseSavedVersion(user, nextMonth)
 
-  const baseSalaryInput = screen.getByLabelText(/Lương cứng mỗi tài xế/)
-  expect(baseSalaryInput).toHaveValue(8_000_000)
-
-  await user.clear(baseSalaryInput)
-  await user.type(baseSalaryInput, '9000000')
+  const perKgInput = screen.getByLabelText(/Cước theo khối lượng/)
+  expect(perKgInput).toHaveValue(100)
+  expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
+  await user.clear(perKgInput)
+  await user.type(perKgInput, '150')
   const saveButton = screen.getByRole('button', { name: 'Lưu phiên bản mức lương' })
   await waitFor(() => expect(saveButton).not.toBeDisabled())
   await user.click(saveButton)
@@ -492,9 +540,9 @@ test('deletes a draft before editing its saved rate and calculating again', asyn
   expect(await screen.findByText('Tháng này chưa chốt lương')).toBeInTheDocument()
 
   await chooseSavedVersion(user, period)
-  const salary = screen.getByRole('spinbutton', { name: /Lương cứng mỗi tài xế/ })
-  await user.clear(salary)
-  await user.type(salary, '9000000')
+  const perKg = screen.getByRole('spinbutton', { name: /Cước theo khối lượng/ })
+  await user.clear(perKg)
+  await user.type(perKg, '110')
   await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain('PUT /api/company/payroll/settings'))
   await user.click(screen.getByRole('button', { name: 'Tính bảng lương' }))
@@ -509,7 +557,7 @@ test('refreshes a later draft after its saved company rate changes', async () =>
   let salary = 20_000
   const { calls } = stubBackend({
     'GET /api/company/payroll/settings': () => reply([
-      { id: 4, effectiveFrom: `${currentMonth}-01`, baseSalaryVnd: salary, rateVndPerKg: 100, commissionPercent: 15, handlingFeeVndPerKg: 150, handlingDriverPercent: 85 },
+      { id: 4, effectiveFrom: `${currentMonth}-01`, baseSalaryVnd: 0, rateVndPerKg: salary, commissionPercent: 15, handlingFeeVndPerKg: 150, handlingDriverPercent: 85 },
     ]),
     [`GET /api/company/payroll/periods/${currentMonth}`]: {
       status: 404,
@@ -518,10 +566,10 @@ test('refreshes a later draft after its saved company rate changes', async () =>
     [`GET /api/company/payroll/periods/${nextMonth}`]: () => reply({
       period: nextMonth,
       status: 'DRAFT',
-      drivers: [{ driverId: 21, driverName: 'Nguyen Van An', baseSalaryVnd: salary, totalKg: 0, kgAmountVnd: 0, handlingAmountVnd: 0, totalSalaryVnd: salary }],
+      drivers: [{ driverId: 21, driverName: 'Nguyen Van An', baseSalaryVnd: 0, totalKg: 1, kgAmountVnd: salary, handlingAmountVnd: 0, totalSalaryVnd: salary }],
     }),
     'PUT /api/company/payroll/settings': ({ body }) => {
-      salary = (body as { baseSalaryVnd: number }).baseSalaryVnd
+      salary = (body as { rateVndPerKg: number }).rateVndPerKg
       return reply({ id: 4, ...(body as object) })
     },
   })
@@ -532,9 +580,9 @@ test('refreshes a later draft after its saved company rate changes', async () =>
   expect(await screen.findByRole('button', { name: 'Nguyen Van An' })).toBeInTheDocument()
   expect(screen.getAllByText('20.000 ₫').length).toBeGreaterThan(0)
   await chooseSavedVersion(user, currentMonth)
-  const salaryInput = screen.getByRole('spinbutton', { name: /Lương cứng mỗi tài xế/ })
-  await user.clear(salaryInput)
-  await user.type(salaryInput, '30000')
+  const perKgInput = screen.getByRole('spinbutton', { name: /Cước theo khối lượng/ })
+  await user.clear(perKgInput)
+  await user.type(perKgInput, '30000')
   await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
 
   await waitFor(() => expect(calls.filter((call) => call.method === 'GET' && call.path === `/api/company/payroll/periods/${nextMonth}`).length).toBeGreaterThan(1))
@@ -662,7 +710,6 @@ test('shows the KPI bonus field for a positive target and sends both KPI values 
   const bonus = await screen.findByRole('spinbutton', { name: 'Tiền thưởng KPI (đ)' })
   await user.type(bonus, '2500000.25')
 
-  await user.type(screen.getByRole('spinbutton', { name: 'Lương cứng mỗi tài xế' }), '8000000')
   await user.type(screen.getByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
   await user.type(screen.getByRole('spinbutton', { name: 'Hoa hồng tài xế trên cước' }), '15')
   await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
@@ -670,8 +717,7 @@ test('shows the KPI bonus field for a positive target and sends both KPI values 
   await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
 
   await waitFor(() => expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/company/payroll/settings')?.body).toStrictEqual({
-    effectiveFrom: `${period}-01`,
-    baseSalaryVnd: 8_000_000,
+    effectiveFrom: `${period < '2027-01' ? '2027-01' : period}-01`,
     rateVndPerKg: 100,
     commissionPercent: 15,
     handlingFeeVndPerKg: 150,
@@ -695,8 +741,7 @@ test('rate form gives a separate correction for each invalid KPI field', async (
   })
 
   renderPayroll()
-  await user.type(await screen.findByRole('spinbutton', { name: 'Lương cứng mỗi tài xế' }), '8000000')
-  await user.type(screen.getByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
+  await user.type(await screen.findByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
   await user.type(screen.getByRole('spinbutton', { name: 'Hoa hồng tài xế trên cước' }), '15')
   await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
   await user.type(screen.getByRole('spinbutton', { name: 'Tài xế hưởng phí bốc dỡ' }), '85')
@@ -741,8 +786,7 @@ test('shows the translated backend error when KPI bonus is rejected', async () =
   })
 
   renderPayroll()
-  await user.type(await screen.findByRole('spinbutton', { name: 'Lương cứng mỗi tài xế' }), '8000000')
-  await user.type(screen.getByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
+  await user.type(await screen.findByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
   await user.type(screen.getByRole('spinbutton', { name: 'Hoa hồng tài xế trên cước' }), '15')
   await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
   await user.type(screen.getByRole('spinbutton', { name: 'Tài xế hưởng phí bốc dỡ' }), '85')
@@ -811,7 +855,7 @@ test('shows total kilograms and KPI achievement with the server bonus in payroll
   renderPayroll()
   expect(await screen.findByRole('columnheader', { name: 'Tổng kg' })).toBeInTheDocument()
   const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
-  expect(headers).toEqual(['Tài xế', 'Lương cứng', 'Tổng kg', 'Tiền cước theo kg', 'Tiền bốc dỡ', 'Thưởng KPI', 'Tiền phạt', 'Tổng lương'])
+  expect(headers).toEqual(['Tài xế', 'Lương áp dụng', 'Tổng kg', 'Tiền cước theo kg', 'Tiền bốc dỡ', 'Thưởng KPI', 'Tiền phạt', 'Tổng lương'])
   expect(screen.getByRole('columnheader', { name: 'Thưởng KPI' })).toBeInTheDocument()
   const achievedRow = screen.getByRole('button', { name: 'Nguyen Van An' }).closest('tr')
   const missedRow = screen.getByRole('button', { name: 'Tran Van Binh' }).closest('tr')

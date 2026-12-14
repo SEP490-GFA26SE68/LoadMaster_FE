@@ -22,6 +22,8 @@ export const tripClaims = {
   reject: 'Reject',
   approveLabel: 'Approve {name}\'s claim',
   rejectLabel: 'Reject {name}\'s claim',
+  approvedBy: '{name} approved the trip claim.',
+  rejectedBy: '{name} rejected the trip claim.',
   approved: 'Approved {name}\'s claim.',
   rejected: 'Rejected {name}\'s claim.',
   readOnly: 'You can view trip claims but cannot decide them.',

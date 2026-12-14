@@ -119,6 +119,8 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   renderPayroll()
   await user.click(await screen.findByRole('tab', { name: 'Điều phối' }))
   expect(await screen.findByText('Mức lương điều phối')).toBeInTheDocument()
+  expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
+  expect(screen.getByText(/Tự động lấy lương theo vùng làm việc/)).toBeInTheDocument()
   expect(await screen.findByText('Tháng này chưa chốt lương')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Tính bảng lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain(
@@ -130,7 +132,7 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
 
   await user.click(screen.getByRole('button', { name: 'Nguyễn Thanh Tùng' }))
   const draftDetails = await screen.findByRole('dialog', { name: /Chi tiết lương/ })
-  expect(within(draftDetails).getByRole('heading', { name: 'Điều chỉnh lương cứng' })).toBeInTheDocument()
+  expect(within(draftDetails).getByRole('heading', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   await user.click(within(draftDetails).getByRole('button', { name: 'Đóng' }))
 
   await user.click(screen.getByRole('button', { name: 'Chốt bảng lương' }))
@@ -149,7 +151,7 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   await user.click(screen.getByRole('button', { name: 'Nguyễn Thanh Tùng' }))
   const details = await screen.findByRole('dialog', { name: /Chi tiết lương/ })
   expect(details).toHaveTextContent(/Tăng ca =/)
-  expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương cứng' })).toBeInTheDocument()
+  expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   await user.click(within(details).getByRole('button', { name: 'Đóng' }))
 
   await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))

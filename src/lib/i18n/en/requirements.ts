@@ -82,6 +82,10 @@ export const requirements = {
     saveCoordinates: 'Save coordinates',
     coordinatesSaved: 'Destination coordinates saved',
     customer: 'Customer/Shipper',
+    originWarehouse: 'Origin warehouse',
+    originPlaceholder: 'Choose an origin warehouse',
+    originHint: 'This delivery requirement will use the warehouse’s region.',
+    noRegionalWarehouse: 'No active warehouse has a region yet. Update the warehouse location in Warehouse management.',
     expectedPackageCount: 'Expected packages',
     packagesAfterReceiving: 'You can leave this empty: the warehouse imports packages with the requirement when it receives them.',
     packagesLoading: 'Loading packages from the package pool',
@@ -108,6 +112,7 @@ export const requirements = {
     errors: {
       invalidCount: 'Expected package count must be a positive integer',
       customerRequired: 'Please select a customer',
+      originRequired: 'Please select an origin warehouse',
 
       destinationRequired: 'Enter the destination name.',
       addressRequired: 'Enter the address.',

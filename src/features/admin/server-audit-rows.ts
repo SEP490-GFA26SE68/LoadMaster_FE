@@ -37,7 +37,7 @@ type ServerAuditEntity = (typeof ENTITIES)[number]
 const TRIP_FIELDS = ['tripName', 'departureTime', 'originWarehouseId', 'vehicleId', 'driverId'] as const
 type TripField = (typeof TRIP_FIELDS)[number]
 /** Trường của bản ghi tài khoản (`entityName` `User`); máy chủ không bao giờ ghi mật khẩu. */
-const USER_FIELDS = ['email', 'fullName', 'phoneNumber', 'role', 'status', 'companyId'] as const
+const USER_FIELDS = ['email', 'fullName', 'phoneNumber', 'role', 'region', 'status', 'companyId'] as const
 type UserField = (typeof USER_FIELDS)[number]
 const USER_STATUSES = ['ACTIVE', 'INACTIVE', 'LOCKED'] as const
 

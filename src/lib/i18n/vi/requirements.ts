@@ -84,6 +84,10 @@ export const requirements = {
     saveCoordinates: 'Lưu tọa độ',
     coordinatesSaved: 'Đã bổ sung tọa độ điểm đến',
     customer: 'Khách hàng / Chủ hàng',
+    originWarehouse: 'Kho xuất phát',
+    originPlaceholder: 'Chọn kho xuất phát',
+    originHint: 'Yêu cầu giao sẽ lấy vùng của kho này.',
+    noRegionalWarehouse: 'Chưa có kho đang hoạt động được gán vùng. Hãy cập nhật vị trí kho trong mục Quản lý kho.',
     expectedPackageCount: 'Số kiện dự kiến',
     packagesAfterReceiving: 'Có thể để trống: kho nhập kiện kèm yêu cầu khi tiếp nhận hàng.',
     packagesLoading: 'Đang tải kiện ở kho kiện',
@@ -113,6 +117,7 @@ export const requirements = {
     errors: {
       invalidCount: 'Số kiện dự kiến phải là số nguyên lớn hơn 0',
       customerRequired: 'Vui lòng chọn khách hàng',
+      originRequired: 'Vui lòng chọn kho xuất phát',
 
 
 

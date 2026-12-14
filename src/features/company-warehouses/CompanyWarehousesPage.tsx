@@ -152,6 +152,11 @@ export function CompanyWarehousesPage() {
                     </h2>
 
                     <div className="mt-2 flex flex-wrap gap-2">
+                      <span className="rounded-full border border-border px-2.5 py-1 text-xs font-medium">
+                        {warehouse.region
+                          ? t('companyWarehouses.region', { region: warehouse.region })
+                          : t('companyWarehouses.regionMissing')}
+                      </span>
                       {warehouse.isDefault ? (
                         <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
                           {t('companyWarehouses.default')}

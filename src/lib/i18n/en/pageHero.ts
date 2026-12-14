@@ -23,7 +23,7 @@ export const pageHero = {
   tripReport: 'Packages delivered, issues, and loading and delivery times of the trip.',
   subscriptionPlans: 'The plans sold to companies: price, credits per month and the algorithm tier of each plan.',
   billing: 'The company’s plan, credit balance, history and payments.',
-  payroll: 'Set company pay rates, calculate driver trip pay, dispatcher pay (fixed, overtime, KPI) and warehouse pay by loaded kg, then lock each month.',
+  payroll: 'Set regional wages and role-specific rates, calculate pay for drivers, dispatchers and warehouse staff, then lock each month.',
   warehousePayroll: 'See your fixed salary, loaded kg and monthly KPI after the manager locks payroll.',
   dispatcherPayroll: 'See your fixed salary, overtime and monthly KPI after the manager calculates payroll.',
   payment: 'Complete or cancel a transaction to subscribe, renew or top up credits.',

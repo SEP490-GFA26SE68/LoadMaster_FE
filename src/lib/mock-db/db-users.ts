@@ -1,4 +1,5 @@
-import { isPlatformRole, type Role, type User } from '@/types/user'
+import { isPlatformRole, requiresWorkRegion, type Role, type User } from '@/types/user'
+import { isRegion } from './region-model'
 import { nextId, put, type DbContext } from './db-context'
 import { MockDbError } from './errors'
 import type { MockDb, UserChanges } from './types'
@@ -21,15 +22,19 @@ export function temporaryPassword(): string {
   return [...bytes].map((byte) => PASSWORD_ALPHABET[byte % PASSWORD_ALPHABET.length]).join('')
 }
 
-const USER_FIELDS = ['fullName', 'email', 'phone', 'role', 'depot'] as const satisfies readonly (keyof UserChanges)[]
+const USER_FIELDS = ['fullName', 'email', 'phone', 'role', 'depot', 'region'] as const satisfies readonly (keyof UserChanges)[]
 
-/**
- * Người dùng nền tảng không thuộc kho hay công ty nào (FE-0-03): tài khoản vai trò nền tảng bỏ cả `depot` lẫn `companyId` trước khi
- * ghi — dù nơi gọi có gửi.
- */
-function withoutCompanyForPlatform(user: User): User {
+/** Áp dụng phạm vi công ty và vùng làm việc trước khi ghi tài khoản mẫu. */
+function normalizeUserScope(user: User): User {
+  if (user.role === 'companyManager') {
+    const { region: _region, ...manager } = user
+    return manager
+  }
+  if (requiresWorkRegion(user.role) && !isRegion(user.region)) {
+    throw new MockDbError('WORK_REGION_REQUIRED', {})
+  }
   if (!isPlatformRole(user.role)) return user
-  const { depot: _depot, companyId: _companyId, ...rest } = user
+  const { depot: _depot, companyId: _companyId, region: _region, ...rest } = user
   return rest
 }
 
@@ -139,7 +144,7 @@ export function userMethods(ctx: DbContext): UserMethods {
         assertRoleInScope(input.role)
         const companyId = ctx.scope.newUserCompany(requested)
         assertEmailFree(input.email)
-        const user = put(users, withoutCompanyForPlatform({
+        const user = put(users, normalizeUserScope({
           ...input, ...(companyId === undefined ? {} : { companyId }), email: input.email.trim(), id: nextId('US', users.keys(), 4), status: 'active', lastActiveAt: null,
         }))
         const password = temporaryPassword()
@@ -152,7 +157,7 @@ export function userMethods(ctx: DbContext): UserMethods {
         const current = scope.own(id)
         assertManages(current)
         // Vai trò sau khi sửa là vai trò nền tảng thì kho gửi kèm không tính là thay đổi (form luôn gửi cả ô kho)
-        const changes: UserChanges = isPlatformRole(input.role ?? current.role) ? { ...input, depot: undefined } : input
+        const changes: UserChanges = isPlatformRole(input.role ?? current.role) ? { ...input, depot: undefined, region: undefined } : input
         const changed = USER_FIELDS.filter((field) => changes[field] !== undefined && changes[field] !== current[field])
         if (changed.length === 0) return current
         if (changed.includes('email')) assertEmailFree(changes.email ?? '', id)
@@ -164,8 +169,9 @@ export function userMethods(ctx: DbContext): UserMethods {
         }
         const next = { ...current }
         for (const field of changed) Object.assign(next, { [field]: changes[field] })
+        const updated = normalizeUserScope(next)
         ctx.log('user.updated', { type: 'user', id }, { fields: changed.join(',') })
-        return put(users, withoutCompanyForPlatform(next))
+        return put(users, updated)
       }),
     setUserStatus: (id, status) =>
       ctx.respond(() => {

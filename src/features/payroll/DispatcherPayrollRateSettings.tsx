@@ -1,7 +1,7 @@
 import type { FormEventHandler } from 'react'
 import { useState } from 'react'
 import { History } from 'lucide-react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -56,8 +56,8 @@ export function DispatcherPayrollRateSettings({
   const open = versionsOpen ?? internalVersionsOpen
   const setOpen = onVersionsOpenChange ?? setInternalVersionsOpen
   const { register, formState: { errors, isDirty } } = form
-  const values = form.watch()
-  const amountMessage = (name: 'baseSalaryVnd' | 'overtimeVndPerHour' | 'kpiAmountVnd'): string | undefined =>
+  const values = useWatch({ control: form.control })
+  const amountMessage = (name: 'overtimeVndPerHour' | 'kpiAmountVnd'): string | undefined =>
     !errors[name] ? undefined : String(values[name] ?? '').trim() === '' ? t('payroll.rate.required') : t('payroll.rate.invalidAmount')
   const hoursMessage = (): string | undefined => {
     if (!errors.overtimeHoursPerDay) return undefined
@@ -78,7 +78,7 @@ export function DispatcherPayrollRateSettings({
       <CardBody className="flex flex-col gap-5">
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
           <Controller control={form.control} name="effectiveFrom" render={({ field }) => <MonthInput label={t('payroll.rate.effectiveFrom')} min={minMonth} required error={errors.effectiveFrom ? t('payroll.rate.invalidMonth') : undefined} {...field} />} />
-          <Input label={t('payroll.dispatcher.baseSalary')} type="number" min="0" step="1" inputMode="decimal" required suffix={t('payroll.vnd')} error={amountMessage('baseSalaryVnd')} {...register('baseSalaryVnd')} />
+          <p className="rounded-lg bg-surface-raised px-3 py-2 text-small text-ink-2">{t('payroll.rate.regionalHint')}</p>
           <Input label={t('payroll.dispatcher.overtimeHour')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.dispatcher.overtimeHourUnit')} error={amountMessage('overtimeVndPerHour')} {...register('overtimeVndPerHour')} />
           <Input label={t('payroll.dispatcher.overtimeHoursPerDay')} type="number" min="0" max="24" step="0.01" inputMode="decimal" required suffix={t('payroll.dispatcher.hoursUnit')} error={hoursMessage()} {...register('overtimeHoursPerDay')} />
           <Input label={t('payroll.dispatcher.overtimeDaysPerMonth')} type="number" min="0" max="31" step="1" inputMode="numeric" required suffix={t('payroll.dispatcher.daysUnit')} error={daysMessage()} {...register('overtimeDaysPerMonth')} />
@@ -143,7 +143,6 @@ function DispatcherRateVersionsDialog({
           <thead>
             <tr className="border-b border-line-strong text-ink-2">
               <th className="whitespace-nowrap px-2 py-2 font-medium">{t('payroll.rate.month')}</th>
-              <th className="whitespace-nowrap px-2 py-2 text-right font-medium">{t('payroll.rate.baseShort')}</th>
               <th className="whitespace-nowrap px-2 py-2 text-right font-medium">{t('payroll.dispatcher.overtimeHourUnit')}</th>
               <th className="whitespace-nowrap px-2 py-2 text-right font-medium">{t('payroll.rate.hoursShort')}</th>
               <th className="whitespace-nowrap px-2 py-2 text-right font-medium">{t('payroll.rate.daysShort')}</th>
@@ -168,7 +167,6 @@ function DispatcherRateVersionsDialog({
                       {period}
                     </button>
                   </td>
-                  <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{format.currency(rate.baseSalaryVnd)}</td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{format.currency(rate.overtimeVndPerHour)}</td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{rate.overtimeHoursPerDay}</td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{rate.overtimeDaysPerMonth}</td>

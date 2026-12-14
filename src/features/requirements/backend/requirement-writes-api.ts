@@ -3,7 +3,7 @@ import type { DeliveryRequirement, RequirementChanges, RequirementInput } from '
 import { requirementFromApi, serverId, toVietnamLocalDateTime, type DeliveryRequirementApi } from './requirement-dto'
 
 /**
- * Ghi yêu cầu giao vào máy chủ (điều phối viên, `DELIVERY_DEMAND_MANAGE`). Mã trong đường dẫn là mã số của máy chủ.
+ * Khi lập yêu cầu, quản lý gửi mã kho xuất phát để máy chủ tra vùng. Điều phối viên dùng vùng tài khoản.
  *
  * | Hàm                            | Endpoint                                                    |
  * |--------------------------------|-------------------------------------------------------------|
@@ -21,7 +21,7 @@ const path = (id: string) => `/api/delivery-requirements/${serverId(id)}`
 const read = (dto: DeliveryRequirementApi) => requirementFromApi(dto)
 
 // POST /api/delivery-requirements
-export async function createDeliveryRequirement(input: RequirementInput): Promise<DeliveryRequirement> {
+export async function createDeliveryRequirement(input: RequirementInput & { originWarehouseId?: string }): Promise<DeliveryRequirement> {
   const customerId = serverId(input.customerId ?? '')
   const expectedPackageCount = input.expectedPackageCount
   if (expectedPackageCount === undefined || !Number.isSafeInteger(expectedPackageCount) || expectedPackageCount < 1) {
@@ -29,6 +29,7 @@ export async function createDeliveryRequirement(input: RequirementInput): Promis
   }
   const body = {
     customerId,
+    ...(input.originWarehouseId ? { originWarehouseId: serverId(input.originWarehouseId) } : {}),
     destination: input.address.trim(),
     destinationLat: input.lat ?? null,
     destinationLng: input.lng ?? null,

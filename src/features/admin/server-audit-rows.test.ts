@@ -20,6 +20,12 @@ function entry(actionType: string, after: ServerAuditEntry['after'], before: Ser
 
 const row = (value: ServerAuditEntry, locale = vi) => serverAuditRow(value, locale.t, locale.format)
 
+test('đổi vùng làm việc của tài khoản trong nhật ký máy chủ', () => {
+  const updated = { ...entry('USER_UPDATED', { region: 'II' }), entityName: 'User' }
+  expect(row(updated).details).toContain('Vùng làm việc')
+  expect(row(updated, en).details).toContain('Work region')
+})
+
 test('xếp xong: trạng thái phiên xếp không phải trạng thái chuyến, không có chip', () => {
   const done = row(entry('LOADING_COMPLETED', { status: 'COMPLETED', tripStatus: 'LOADING', driverId: 31 }))
   expect(done.change).toBeNull()

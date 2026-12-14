@@ -2,13 +2,13 @@ import { useDepartureVehicles } from './useDepartureVehicles'
 import { DepartureVehicleState } from './DepartureVehicleState'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Save } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useBlocker, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { useCompanyWarehousesQuery } from '@/features/company-warehouses/useCompanyWarehousesQuery'
+import { useCompanyWarehousesQuery, useTripDestinationsQuery } from '@/features/company-warehouses/useCompanyWarehousesQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { createTripFormSchema, departureAtOf, depotFormValues, driverIdOf, tripFormDefaults, type TripFormValues } from './trip-form.schema'
 import { tripFormChoices } from './trip-form-choices'
@@ -32,13 +32,20 @@ export function BackendTripFormPage() {
   const formId = useId()
   const navigate = useNavigate()
   const warehousesQuery = useCompanyWarehousesQuery(true)
-  const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('')
+  const destinations = useTripDestinationsQuery()
+  const warehouses = useMemo(() => warehousesQuery.data ?? [], [warehousesQuery.data])
+  const [originId, setOriginId] = useState<string | null>(null)
+  // null dùng kho mặc định lần đầu. Chuỗi rỗng là người dùng đã bỏ chọn kho.
+  const origin = warehouses.find(warehouse =>
+    warehouse.isActive && warehouse.latitude !== null && warehouse.longitude !== null
+    && (originId === null ? warehouse.isDefault : String(warehouse.id) === originId))
+  const selectedWarehouseId = origin ? String(origin.id) : ''
   const options = useDepartureVehicles(selectedWarehouseId)
 
   const create = useCreateBackendTripMutation()
-  const schema = useMemo(() => createTripFormSchema(t), [t])
+  const schema = useMemo(() => createTripFormSchema(t, true), [t])
   // Lỗi hiện dưới ô ngay khi rời ô (không đợi bấm lưu), cùng lúc với thẻ kiểm tra bên phải
-  const form = useForm<TripFormValues>({ resolver: zodResolver(schema), defaultValues: tripFormDefaults(), mode: 'onTouched' })
+  const form = useForm<TripFormValues>({ resolver: zodResolver(schema), defaultValues: { ...tripFormDefaults(), destinationWarehouseId: '' }, mode: 'onTouched' })
   const vehicleId = useWatch({ control: form.control, name: 'vehicleId' })
   const choices = useMemo(() => tripFormChoices(options.data, undefined, t), [options.data, t])
   const selected = options.data?.vehicles.find((option) => option.vehicle.id === vehicleId)
@@ -55,31 +62,27 @@ export function BackendTripFormPage() {
     if (savedPath !== null) void navigate(savedPath)
   }, [savedPath, navigate])
 
-  const warehouses = useMemo(() => warehousesQuery.data ?? [], [warehousesQuery.data])
-
-  const applyWarehouse = useCallback((warehouseId: string) => {
-    const warehouse = warehouses.find((item) => String(item.id) === warehouseId)
-    if (!warehouse || warehouse.latitude === null || warehouse.longitude === null) return
-    form.setValue(
-      'depot',
-      depotFormValues({ name: warehouse.warehouseName, address: warehouse.address, lat: warehouse.latitude, lng: warehouse.longitude }),
-      { shouldDirty: false, shouldValidate: true },
-    )
-    form.setValue('vehicleId', '', { shouldDirty: true, shouldValidate: false })
-    setSelectedWarehouseId(warehouseId)
-  }, [warehouses, form])
-
-  // Kho mặc định đang hoạt động của công ty là kho xuất phát ban đầu
   useEffect(() => {
-    if (selectedWarehouseId !== '' || warehousesQuery.isPending) return
-    const defaultWarehouse = warehouses.find((warehouse) =>
-      warehouse.isDefault && warehouse.isActive && warehouse.latitude !== null && warehouse.longitude !== null)
-    if (defaultWarehouse) applyWarehouse(String(defaultWarehouse.id))
-  }, [selectedWarehouseId, warehousesQuery.isPending, warehouses, applyWarehouse])
+    const depot = origin && origin.latitude !== null && origin.longitude !== null
+      ? { name: origin.warehouseName, address: origin.address, lat: origin.latitude, lng: origin.longitude }
+      : null
+    form.setValue('depot', depotFormValues(depot), { shouldValidate: Boolean(depot) })
+  }, [form, origin])
+
+  function applyWarehouse(warehouseId: string) {
+    if (warehouseId === selectedWarehouseId) return
+    setOriginId(warehouseId)
+    form.setValue('vehicleId', '', { shouldDirty: true, shouldValidate: false })
+  }
 
   function handleSubmit(values: TripFormValues) {
     if (!selectedWarehouseId) {
       toast.error(t('tripWarehouse.placeholder'))
+      return
+    }
+    const destinationId = values.destinationWarehouseId
+    if (!destinationId || !destinations.data?.some(item => String(item.id) === destinationId)) {
+      toast.error(t('tripWarehouse.destinationPlaceholder'))
       return
     }
     if (!options.isSuccess || options.isFetching || !options.data.vehicles.some(({ vehicle }) => vehicle.id === values.vehicleId)) {
@@ -90,6 +93,7 @@ export function BackendTripFormPage() {
       vehicleId: values.vehicleId,
       departureAt: departureAtOf(values),
       originWarehouseId: selectedWarehouseId,
+      destinationWarehouseId: destinationId,
       driverId: driverIdOf(values.driverId),
     }, {
       onSuccess: (trip) => {
@@ -126,6 +130,12 @@ export function BackendTripFormPage() {
               loading={warehousesQuery.isPending}
               selectedWarehouseId={selectedWarehouseId}
               onWarehouseChange={applyWarehouse}
+              destination={{
+                options: destinations.data ?? [],
+                loading: destinations.isPending,
+                failed: destinations.isError,
+                retry: () => void destinations.refetch(),
+              }}
             />
             <TripFormCargoSection existing={undefined} locked={false} />
           </form>

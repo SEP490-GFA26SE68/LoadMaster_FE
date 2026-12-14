@@ -3,8 +3,7 @@ import { expect, test } from 'vitest'
 import { payrollRateFormSchema } from './payroll-rate-form'
 
 const base = {
-  effectiveFrom: '2026-12',
-  baseSalaryVnd: '15000000',
+  effectiveFrom: '2027-01',
   rateVndPerKg: '40000',
   commissionPercent: '15',
   handlingFeeVndPerKg: '150',

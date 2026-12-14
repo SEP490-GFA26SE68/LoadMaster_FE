@@ -16,6 +16,7 @@ import { FieldMessage } from '@/components/ui/field-styles'
 import { isApiError } from '@/lib/api-client'
 import { dataErrorMessage, useT, type MessageKey } from '@/lib/i18n'
 import type { UserScope } from '@/lib/mock-db'
+import { REGIONS } from '@/lib/mock-db/region-model'
 import type { Role, User } from '@/types/user'
 import { useNavigate } from 'react-router'
 import type { AccountBlock } from './account-guards'
@@ -23,6 +24,7 @@ import {
   companyError,
   translateUserFormError,
   userFormSchema,
+  needsRegion,
   type UserFormInput,
   type UserFormValues,
 } from './user-form.schema'
@@ -55,6 +57,7 @@ function toFormValues(user: User): UserFormInput {
     email: user.email,
     phone: user.phone,
     role: user.role,
+    region: user.role === 'companyManager' ? '' : user.region ?? '',
     depot: user.depot ?? '',
     companyId: user.companyId ?? '',
   }
@@ -102,6 +105,11 @@ export function UserFormDialog({
 
   const errors = form.formState.errors
   const role = useWatch({ control: form.control, name: 'role' })
+  const showRegion = needsRegion(scope, role)
+  const descriptions = isEdit ? DESCRIPTION.edit : DESCRIPTION.create
+  const description = isEdit && role === 'companyManager'
+    ? 'admin.users.form.managerDescription'
+    : descriptions[platform ? 'platform' : withDepot ? 'company' : 'companyNoDepot']
   const roleOptions = roles.map((value) => ({ value, label: t(`roles.${value}`) }))
   // Nối backend: quản trị hệ thống mời Quản trị công ty thì chọn công ty của người đó (`userFormRoles`)
   const needsCompany = platform && role === 'companyAdmin'
@@ -123,7 +131,7 @@ export function UserFormDialog({
           <DialogHeader
             icon={isEdit ? UserPen : UserPlus}
             title={isEdit ? t('admin.users.form.editTitle') : t('admin.users.form.createTitle')}
-            description={t(DESCRIPTION[isEdit ? 'edit' : 'create'][platform ? 'platform' : withDepot ? 'company' : 'companyNoDepot'])}
+            description={t(description)}
           />
           <div className="flex flex-col gap-5 px-7 pt-5 pb-6">
             <div className="grid grid-cols-2 gap-4">
@@ -156,6 +164,18 @@ export function UserFormDialog({
                   hint={t('admin.users.form.device', { device: t(`admin.users.devices.${role}`) })}
                 />
               )}
+              {showRegion ? (
+                <SelectField
+                  required
+                  control={form.control}
+                  name="region"
+                  label={t('admin.users.form.workRegion')}
+                  placeholder={t('admin.users.form.regionPlaceholder')}
+                  options={REGIONS.map((value) => ({ value, label: t('admin.users.form.regionOption', { region: value }) }))}
+                  error={translateUserFormError(t, errors.region?.message)}
+                  className={withDepot ? undefined : 'col-span-2'}
+                />
+              ) : null}
               {needsCompany ? (
                 <div className="col-span-2 flex flex-col gap-1.5">
                   <SelectField required control={form.control} name="companyId" label={t('admin.users.form.company')} options={companyOptions} />

@@ -3,6 +3,15 @@ import type { Dictionary } from '../types'
 import type { companyWarehouses as source } from '../vi/companyWarehouses'
 
 export const companyWarehouses = {
+    areaHint: 'Choose a warehouse location to automatically identify the wage region via APIBox.',
+    regionLocked: 'This warehouse is in region {region}. The new location must be in the same region.',
+    locating: 'Identifying the region from the warehouse location…',
+    addressPlaceholder: 'Filled in when you select a location',
+    region: 'Region {region}',
+    regionMissing: 'Region unknown',
+    regionMismatch: 'The result differs from the warehouse region. Check the location.',
+    wagePreview: 'Region {region} · Minimum {amount}/month from January 1, 2027',
+    staffNeedsRegion: 'Edit the warehouse to set its region before assigning staff.',
     title: 'Warehouse Management',
     add: 'Add warehouse',
     edit: 'Edit warehouse',
@@ -31,7 +40,7 @@ export const companyWarehouses = {
     locationMissing: 'Warehouse coordinates not yet available',
     retry: 'Retry',
     staffTitle: "Warehouse staff assignments",
-    staffHint: "Only active warehouse staff can be assigned. Revocation affects subsequent check-ins once confirmed by the server.",
+    staffHint: "Only active staff in this region can be assigned. Revocation affects subsequent check-ins once confirmed by the server.",
     staffChoose: "Choose warehouse staff",
     staffAssign: "Assign staff",
     staffAssigned: "Assigned",
