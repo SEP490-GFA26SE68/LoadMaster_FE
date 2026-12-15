@@ -86,12 +86,12 @@ test('creates a dispatcher rate, calculates, updates overtime and KPI, and locks
 
   await createDispatcherPayrollRate({
     effectiveFrom: '2026-12-01',
-    overtimeVndPerHour: 55_000,
     overtimeHoursPerDay: 2.5,
     overtimeDaysPerMonth: 4,
     kpiAmountVnd: 500_000,
   })
   expect(calls[0]?.body).not.toHaveProperty('baseSalaryVnd')
+  expect(calls[0]?.body).not.toHaveProperty('overtimeVndPerHour')
   await calculateDispatcherPayrollPeriod('2026-11')
   await updateDispatcherPayrollLine('2026-11', 31, { overtimeDays: 4, kpiAmountVnd: 1_000_000 })
   await setDispatcherPenalty('2026-11', 31, { penaltyVnd: 50_000, note: 'Đi muộn' })

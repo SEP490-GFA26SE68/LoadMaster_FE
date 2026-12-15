@@ -7,7 +7,7 @@ export const companyWarehouses = {
     region: 'Vùng {region}',
     regionMissing: 'Chưa xác định vùng',
     regionMismatch: 'Vùng tra được khác vùng hiện tại của kho. Hãy kiểm tra lại địa bàn.',
-    wagePreview: 'Vùng {region} · Tối thiểu {amount}/tháng từ 01/01/2027',
+    wagePreview: 'Vùng {region} · Tối thiểu hiện tại {amount}/tháng',
     staffNeedsRegion: 'Hãy chỉnh sửa kho và xác định vùng trước khi phân công nhân viên.',
     title: 'Quản lý kho',
     add: 'Thêm kho',

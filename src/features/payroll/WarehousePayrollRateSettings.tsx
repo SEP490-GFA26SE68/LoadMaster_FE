@@ -66,7 +66,6 @@ export function WarehousePayrollRateSettings({
       <CardBody className="flex flex-col gap-5">
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
           <Controller control={form.control} name="effectiveFrom" render={({ field }) => <MonthInput label={t('payroll.rate.effectiveFrom')} min={minMonth} required error={errors.effectiveFrom ? t('payroll.rate.invalidMonth') : undefined} {...field} />} />
-          <p className="rounded-lg bg-surface-raised px-3 py-2 text-small text-ink-2">{t('payroll.rate.regionalHint')}</p>
           <Input label={t('payroll.warehouse.perKg')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.rate.perKgUnit')} error={amountMessage('rateVndPerKg')} {...register('rateVndPerKg')} />
           <Input label={t('payroll.warehouse.kpiTarget')} type="number" min="0" step="0.01" inputMode="decimal" hint={t('payroll.warehouse.kpiHelp')} error={kpiTargetMessage} {...register('kpiTargetKg')} />
           {showKpiBonus ? (

@@ -120,7 +120,8 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   await user.click(await screen.findByRole('tab', { name: 'Điều phối' }))
   expect(await screen.findByText('Mức lương điều phối')).toBeInTheDocument()
   expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
-  expect(screen.getByText(/Tự động lấy lương theo vùng làm việc/)).toBeInTheDocument()
+  expect(screen.queryByText(/Tự động lấy lương theo vùng làm việc/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Tiền tăng ca mô phỏng/)).not.toBeInTheDocument()
   expect(await screen.findByText('Tháng này chưa chốt lương')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Tính bảng lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain(
@@ -176,6 +177,8 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   ))
   const saved = calls.find((call) => call.method === 'PUT' && call.path === '/api/company/dispatcher-payroll/settings')
   expect(saved?.body).toMatchObject({ effectiveFrom: '2026-11-01', kpiAmountVnd: 2_000_000 })
+  expect(saved?.body).not.toHaveProperty('overtimeVndPerHour')
+  expect(screen.queryByLabelText(/Tiền mỗi giờ tăng ca/)).not.toBeInTheDocument()
 })
 
 function dispatcherPenaltyRoutes(status: 'DRAFT' | 'LOCKED', penaltyVnd: number, penaltyNote: string | null) {

@@ -97,7 +97,7 @@ test('manager calculates warehouse payroll, locks it, then reads a worker statem
   await user.click(await screen.findByRole('tab', { name: 'Kho' }))
   expect(await screen.findByText('Mức lương nhân viên kho')).toBeInTheDocument()
   expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
-  expect(screen.getByText(/Tự động lấy lương theo vùng làm việc/)).toBeInTheDocument()
+  expect(screen.queryByText(/Tự động lấy lương theo vùng làm việc/)).not.toBeInTheDocument()
   expect(await screen.findByText('Tháng này chưa chốt lương')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Tính bảng lương' }))

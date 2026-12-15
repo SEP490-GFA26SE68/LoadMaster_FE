@@ -57,7 +57,7 @@ export function DispatcherPayrollRateSettings({
   const setOpen = onVersionsOpenChange ?? setInternalVersionsOpen
   const { register, formState: { errors, isDirty } } = form
   const values = useWatch({ control: form.control })
-  const amountMessage = (name: 'overtimeVndPerHour' | 'kpiAmountVnd'): string | undefined =>
+  const amountMessage = (name: 'kpiAmountVnd'): string | undefined =>
     !errors[name] ? undefined : String(values[name] ?? '').trim() === '' ? t('payroll.rate.required') : t('payroll.rate.invalidAmount')
   const hoursMessage = (): string | undefined => {
     if (!errors.overtimeHoursPerDay) return undefined
@@ -78,8 +78,6 @@ export function DispatcherPayrollRateSettings({
       <CardBody className="flex flex-col gap-5">
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
           <Controller control={form.control} name="effectiveFrom" render={({ field }) => <MonthInput label={t('payroll.rate.effectiveFrom')} min={minMonth} required error={errors.effectiveFrom ? t('payroll.rate.invalidMonth') : undefined} {...field} />} />
-          <p className="rounded-lg bg-surface-raised px-3 py-2 text-small text-ink-2">{t('payroll.rate.regionalHint')}</p>
-          <Input label={t('payroll.dispatcher.overtimeHour')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.dispatcher.overtimeHourUnit')} error={amountMessage('overtimeVndPerHour')} {...register('overtimeVndPerHour')} />
           <Input label={t('payroll.dispatcher.overtimeHoursPerDay')} type="number" min="0" max="24" step="0.01" inputMode="decimal" required suffix={t('payroll.dispatcher.hoursUnit')} error={hoursMessage()} {...register('overtimeHoursPerDay')} />
           <Input label={t('payroll.dispatcher.overtimeDaysPerMonth')} type="number" min="0" max="31" step="1" inputMode="numeric" required suffix={t('payroll.dispatcher.daysUnit')} error={daysMessage()} {...register('overtimeDaysPerMonth')} />
           <Input label={t('payroll.dispatcher.kpiBonus')} type="number" min="0" step="1" inputMode="decimal" required suffix={t('payroll.vnd')} error={amountMessage('kpiAmountVnd')} {...register('kpiAmountVnd')} />
@@ -143,7 +141,6 @@ function DispatcherRateVersionsDialog({
           <thead>
             <tr className="border-b border-line-strong text-ink-2">
               <th className="whitespace-nowrap px-2 py-2 font-medium">{t('payroll.rate.month')}</th>
-              <th className="whitespace-nowrap px-2 py-2 text-right font-medium">{t('payroll.dispatcher.overtimeHourUnit')}</th>
               <th className="whitespace-nowrap px-2 py-2 text-right font-medium">{t('payroll.rate.hoursShort')}</th>
               <th className="whitespace-nowrap px-2 py-2 text-right font-medium">{t('payroll.rate.daysShort')}</th>
               <th className="whitespace-nowrap px-2 py-2 text-right font-medium">{t('payroll.dispatcher.kpi')}</th>
@@ -167,7 +164,6 @@ function DispatcherRateVersionsDialog({
                       {period}
                     </button>
                   </td>
-                  <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{format.currency(rate.overtimeVndPerHour)}</td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{rate.overtimeHoursPerDay}</td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{rate.overtimeDaysPerMonth}</td>
                   <td className="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{format.currency(rate.kpiAmountVnd ?? 0)}</td>

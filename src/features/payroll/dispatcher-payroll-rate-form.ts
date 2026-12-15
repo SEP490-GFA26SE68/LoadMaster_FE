@@ -9,7 +9,6 @@ const decimalVnd = z
 
 export const dispatcherPayrollRateFormSchema = z.object({
   effectiveFrom: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-  overtimeVndPerHour: decimalVnd,
   overtimeHoursPerDay: decimalVnd.pipe(z.number().max(24)),
   overtimeDaysPerMonth: z
     .string()

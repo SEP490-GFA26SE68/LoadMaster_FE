@@ -7,7 +7,7 @@ export function payrollVersionMonth(effectiveFrom: string) {
   return effectiveFrom.slice(0, 7)
 }
 
-export function isFuturePayrollMonth(period: string, now = new Date()) {
+export function currentPayrollMonth(now = new Date()) {
   const monthParts = new Intl.DateTimeFormat('en', {
     timeZone: 'Asia/Ho_Chi_Minh',
     year: 'numeric',
@@ -15,8 +15,11 @@ export function isFuturePayrollMonth(period: string, now = new Date()) {
   }).formatToParts(now)
   const year = monthParts.find(({ type }) => type === 'year')?.value
   const month = monthParts.find(({ type }) => type === 'month')?.value
-  const currentMonth = `${year}-${month}`
-  return period > currentMonth
+  return `${year}-${month}`
+}
+
+export function isFuturePayrollMonth(period: string, now = new Date()) {
+  return period > currentPayrollMonth(now)
 }
 
 export function lockedPayrollMonth(

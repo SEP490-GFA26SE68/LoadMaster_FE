@@ -60,10 +60,10 @@ export function DispatcherPayrollPanel() {
   const minMonth = firstRateMonth(hasRates, currentMonth())
   const rateForm = useForm<DispatcherPayrollRateFormInput, unknown, DispatcherPayrollRateFormValues>({
     resolver: zodResolver(dispatcherPayrollRateFormSchema),
-    defaultValues: { effectiveFrom: minMonth, overtimeVndPerHour: '', overtimeHoursPerDay: '', overtimeDaysPerMonth: '', kpiAmountVnd: '' },
+    defaultValues: { effectiveFrom: minMonth, overtimeHoursPerDay: '', overtimeDaysPerMonth: '', kpiAmountVnd: '' },
   })
   const { setValue, formState: { isDirty, defaultValues } } = rateForm
-  const editingVersion = Boolean(defaultValues?.overtimeVndPerHour)
+  const editingVersion = Boolean(defaultValues?.overtimeHoursPerDay)
 
   const currentFormMonth = useWatch({ control: rateForm.control, name: 'effectiveFrom' })
   const isExistingMonth = rates.data?.some((rate) => rate.effectiveFrom.startsWith(currentFormMonth))
@@ -76,7 +76,6 @@ export function DispatcherPayrollPanel() {
   function handleSelectRate(rate: DispatcherPayrollRate) {
     rateForm.reset({
       effectiveFrom: rate.effectiveFrom.slice(0, 7),
-      overtimeVndPerHour: String(rate.overtimeVndPerHour),
       overtimeHoursPerDay: String(rate.overtimeHoursPerDay),
       overtimeDaysPerMonth: String(rate.overtimeDaysPerMonth),
       kpiAmountVnd: String(rate.kpiAmountVnd ?? 0),
@@ -91,7 +90,6 @@ export function DispatcherPayrollPanel() {
           toast.success(t('payroll.rateSaved'))
           rateForm.reset({
             effectiveFrom: values.effectiveFrom,
-            overtimeVndPerHour: String(values.overtimeVndPerHour),
             overtimeHoursPerDay: String(values.overtimeHoursPerDay),
             overtimeDaysPerMonth: String(values.overtimeDaysPerMonth),
             kpiAmountVnd: String(values.kpiAmountVnd),
