@@ -59,7 +59,7 @@ export type DispatcherPayrollStatement =
       readonly status: 'DRAFT' | 'LOCKED' | null
     })
 
-export type DispatcherPayrollRateInput = Omit<DispatcherPayrollRate, 'id' | 'baseSalaryVnd' | 'periodStatus'>
+export type DispatcherPayrollRateInput = Omit<DispatcherPayrollRate, 'id' | 'baseSalaryVnd' | 'overtimeVndPerHour' | 'periodStatus'>
 
 export function kpiBonusForPeriod(
   period: string,

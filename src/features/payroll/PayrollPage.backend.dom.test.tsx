@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
+import { toast } from 'sonner'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { I18nProvider } from '@/lib/i18n'
@@ -17,16 +18,97 @@ vi.mock('@/lib/backend-config', () => ({
 
 afterEach(() => vi.unstubAllGlobals())
 
+test('manager confirms reset for all regions without calling APIBox sync', async () => {
+  let reset = false
+  const { calls } = stubBackend({
+    'GET /api/company/payroll/settings': reply([]),
+    'GET /api/company/regional-payroll/settings': () => reply([{
+      region: 'I', minimumMonthly: 5700000, minimumHourly: 27400,
+      monthly: reset ? 5700000 : 7000000, hourly: reset ? 27400 : 35000,
+      effectiveFrom: reset ? null : '2026-12-01',
+    }]),
+    'POST /api/company/regional-payroll/reset': () => { reset = true; return reply(true) },
+  })
+  renderPayroll()
+  await userEvent.click(screen.getByRole('tab', { name: 'Lương vùng' }))
+  await screen.findByText(/7\.000\.000/)
+  await userEvent.click(screen.getByRole('button', { name: 'Khôi phục mặc định' }))
+  expect(reset).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Xác nhận khôi phục' }))
+  expect(await screen.findByText('Đang dùng mức tối thiểu')).toBeInTheDocument()
+  expect(calls.filter(c => c.method === 'POST').map(c => [c.path, c.body]))
+    .toEqual([['/api/company/regional-payroll/reset', { effectiveFrom: nextMonthPeriod() + '-01' }]])
+})
+
+test('missing minimum wages prompt sync and disappear when rates load', async () => {
+  let synced = false
+  stubBackend({
+    'GET /api/company/payroll/settings': reply([]),
+    'GET /api/company/regional-payroll/settings': () => synced
+      ? reply([{ region: 'I', monthly: 5700000, minimumMonthly: 5700000, minimumHourly: 27400, syncedAt: '2026-12-15T16:35:06Z' }])
+      : { status: 409, body: { success: false, code: 'PAYROLL_MINIMUM_WAGE_MISSING' } },
+    'POST /api/company/regional-payroll/sync': () => {
+      synced = true
+      return reply(true)
+    },
+  })
+  renderPayroll()
+  await userEvent.click(screen.getByRole('tab', { name: 'Lương vùng' }))
+  expect(await screen.findByText(/Chưa có dữ liệu lương tối thiểu vùng/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Đồng bộ từ APIBox' }))
+  expect(await screen.findByText('Vùng I')).toBeInTheDocument()
+  expect(screen.queryByText(/Chưa có dữ liệu lương tối thiểu vùng/)).toBeNull()
+  expect(screen.queryByText(/Đồng bộ lúc/)).toBeNull()
+})
+
+test('regional wage sync distinguishes APIBox quota errors', async () => {
+  const error = vi.spyOn(toast, 'error')
+  stubBackend({
+    'GET /api/company/payroll/settings': reply([]),
+    'GET /api/company/regional-payroll/settings': reply([]),
+    'POST /api/company/regional-payroll/sync': { status: 502, body: {
+      success: false, code: 'APIBOX_LOOKUP_FAILED', errors: { reason: 'LIMIT' },
+    } },
+  })
+  try {
+    renderPayroll()
+    await userEvent.click(screen.getByRole('tab', { name: 'Lương vùng' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Đồng bộ từ APIBox' }))
+    await waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringContaining('giới hạn')))
+  } finally {
+    error.mockRestore()
+  }
+})
+
+test('regional wage sync reports a payroll error for APIBox lookup failures', async () => {
+  const error = vi.spyOn(toast, 'error')
+  stubBackend({
+    'GET /api/company/payroll/settings': reply([]),
+    'GET /api/company/regional-payroll/settings': reply([]),
+    'POST /api/company/regional-payroll/sync': { status: 502, body: { success: false, code: 'APIBOX_LOOKUP_FAILED' } },
+  })
+  try {
+    renderPayroll()
+    await userEvent.click(screen.getByRole('tab', { name: 'Lương vùng' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Đồng bộ từ APIBox' }))
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Không thể đồng bộ lương tối thiểu tháng và giờ từ APIBox. Vui lòng thử lại sau.'))
+  } finally {
+    error.mockRestore()
+  }
+})
+
 test('manager can create, edit and remove a regional rate above the 2027 floor', async () => {
   const root = '/api/company/regional-payroll'
-  const month = nextMonthPeriod() < '2027-01' ? '2027-01' : nextMonthPeriod()
+  const month = nextMonthPeriod()
   const effectiveFrom = `${month}-01`
   let custom: number | null = null
   const { calls } = stubBackend({
     'GET /api/company/payroll/settings': reply([]),
+    [`POST ${root}/sync`]: reply(true),
     [`GET ${root}/settings`]: () => reply([
-      { region: 'I', minimumMonthly: 5700000, monthly: 6300000, effectiveFrom: '2026-12-01' },
-      { region: 'II', minimumMonthly: 5080000, monthly: custom ?? 5080000, effectiveFrom: custom ? effectiveFrom : null },
+      { region: 'I', minimumMonthly: 5700000, minimumHourly: 27400, decree: '399/2026/NĐ-CP', monthly: 6300000, effectiveFrom: '2026-12-01' },
+      { region: 'II', minimumMonthly: 5080000, minimumHourly: 24400, hourly: custom ? 35000 : 24400, monthly: custom ?? 5080000, effectiveFrom: custom ? effectiveFrom : null },
     ]),
     [`PUT ${root}/II`]: call => {
       custom = (call.body as { monthly: number }).monthly
@@ -41,7 +123,13 @@ test('manager can create, edit and remove a regional rate above the 2027 floor',
   renderPayroll()
   expect(screen.getByText(/Cấu hình lương vùng/)).toBeInTheDocument()
   await user.click(screen.getByRole('tab', { name: 'Lương vùng' }))
-  expect(screen.getByText(/chưa có vùng/)).toBeInTheDocument()
+  expect(screen.queryByText(/chưa có vùng/)).toBeNull()
+  expect(await screen.findByText(/Tối thiểu theo giờ.*27\.400/)).toBeInTheDocument()
+  expect(screen.getByText(/399\/2026\/NĐ-CP/)).toBeInTheDocument()
+  expect(screen.queryByText(/Dữ liệu khởi tạo/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Đồng bộ từ APIBox' }))
+  await waitFor(() => expect(calls.filter(c => c.path === `${root}/settings`).length).toBeGreaterThan(1))
+  expect(calls.some(c => c.path === `${root}/sync` && c.method === 'POST')).toBe(true)
   await user.click(await screen.findByRole('button', { name: 'Đặt lương vùng II' }))
   expect(calls.find(c => c.path === `${root}/settings`)?.query).toEqual({ month: effectiveFrom })
   expect(screen.queryByRole('button', { name: 'Xóa lương vùng I' })).not.toBeInTheDocument()
@@ -52,6 +140,11 @@ test('manager can create, edit and remove a regional rate above the 2027 floor',
   await save('5079999')
   expect(await screen.findByText(/ít nhất 5.080.000/)).toBeInTheDocument()
   expect(calls.some(c => c.method === 'PUT')).toBe(false)
+  fireEvent.change(screen.getByLabelText(/Đơn giá giờ/), { target: { value: '24399' } })
+  await save('6200000')
+  expect(await screen.findByText(/ít nhất 24.400/)).toBeInTheDocument()
+  expect(calls.some(c => c.method === 'PUT')).toBe(false)
+  fireEvent.change(screen.getByLabelText(/Đơn giá giờ/), { target: { value: '35000' } })
   await save('6200000')
   await user.click(await screen.findByRole('button', { name: 'Sửa lương vùng II' }))
   await save('6500000')
@@ -60,9 +153,29 @@ test('manager can create, edit and remove a regional rate above the 2027 floor',
   await user.click(screen.getByRole('button', { name: 'Xác nhận xóa' }))
   expect(await screen.findByRole('button', { name: 'Đặt lương vùng II' })).toBeInTheDocument()
   expect(calls.filter(c => c.method === 'PUT').map(c => c.body)).toEqual([
-    { effectiveFrom, monthly: 6200000 }, { effectiveFrom, monthly: 6500000 },
+    { effectiveFrom, monthly: 6200000, hourly: 35000 }, { effectiveFrom, monthly: 6500000, hourly: 35000 },
   ])
   expect(calls.find(c => c.method === 'DELETE')?.query).toEqual({ effectiveFrom })
+})
+
+test.each([false, true])('regional rates in the current month with locked=%s', async locked => {
+  stubBackend({
+    'GET /api/company/payroll/settings': reply([]),
+    'GET /api/company/regional-payroll/settings': () => reply([
+      { region: 'II', minimumMonthly: 4730000, minimumHourly: 22700, monthly: 4730000, effectiveFrom: null, locked },
+    ]),
+  })
+  renderPayroll()
+  await userEvent.click(screen.getByRole('tab', { name: 'Lương vùng' }))
+  const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' }).format(new Date())
+  fireEvent.change(screen.getByLabelText('Tháng áp dụng'), { target: { value: month } })
+  await screen.findByText('Vùng II')
+  if (locked) {
+    expect(screen.getByText(/đã chốt lương/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đặt lương vùng II' })).toBeNull()
+  } else {
+    expect(screen.getByRole('button', { name: 'Đặt lương vùng II' })).toBeInTheDocument()
+  }
 })
 
 function reply(data: unknown) {
@@ -308,6 +421,10 @@ test('starts a driver base salary adjustment after the selected payroll month', 
       trips: [],
     }),
     'PUT /api/company/payroll/drivers/21/base-salary': ({ body }) => {
+      if ((body as { baseSalaryVnd: number }).baseSalaryVnd === 5500000) {
+        return { status: 400, body: { success: false, code: 'PAYROLL_BELOW_REGIONAL_MINIMUM',
+          errors: { region: 'I', month: '01/2027', minimum: 5700000 } } }
+      }
       savedEffectiveFrom = (body as { effectiveFrom: string }).effectiveFrom
       return reply({
       id: 1,
@@ -327,6 +444,10 @@ test('starts a driver base salary adjustment after the selected payroll month', 
   expect(await screen.findByRole('region', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   expect(screen.getByText(new RegExp(`Áp dụng từ tháng sau \\(${effectiveMonth}\\)`))).toBeInTheDocument()
   const input = screen.getByLabelText(/Mức lương mới/)
+  await user.type(input, '5500000')
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương mới' }))
+  expect(await screen.findByText(/vùng I.*01\/2027.*5\.700\.000/)).toBeInTheDocument()
+  await user.clear(input)
   await user.type(input, '9500000')
   await user.click(screen.getByRole('button', { name: 'Lưu mức lương mới' }))
 
@@ -354,7 +475,7 @@ test('new role rates start no earlier than regional payroll and respect the next
 
   const { unmount } = renderPayroll()
   const inputNew = await screen.findByLabelText(/Áp dụng từ tháng/)
-  const firstMonth = currentMonth < '2027-01' ? '2027-01' : currentMonth
+  const firstMonth = currentMonth < '2026-01' ? '2026-01' : currentMonth
   expect(monthPicker(inputNew)).toHaveAttribute('min', firstMonth)
   expect(inputNew).toHaveValue(monthText(firstMonth))
 
@@ -396,7 +517,7 @@ test('displays translated error message when createPayrollRate fails because eff
   renderPayroll()
   const perKgInput = await screen.findByLabelText(/Cước theo khối lượng/)
   expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
-  expect(screen.getByText(/Tự động lấy lương theo vùng làm việc/)).toBeInTheDocument()
+  expect(screen.queryByText(/Tự động lấy lương theo vùng làm việc/)).not.toBeInTheDocument()
   const commissionInput = screen.getByLabelText(/Hoa hồng tài xế trên cước/)
   const handlingFeeInput = screen.getByLabelText(/Phí bốc dỡ/)
   const handlingPercentInput = screen.getByLabelText(/Tài xế hưởng phí bốc dỡ/)
@@ -717,7 +838,7 @@ test('shows the KPI bonus field for a positive target and sends both KPI values 
   await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
 
   await waitFor(() => expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/company/payroll/settings')?.body).toStrictEqual({
-    effectiveFrom: `${period < '2027-01' ? '2027-01' : period}-01`,
+    effectiveFrom: `${period < '2026-01' ? '2026-01' : period}-01`,
     rateVndPerKg: 100,
     commissionPercent: 15,
     handlingFeeVndPerKg: 150,

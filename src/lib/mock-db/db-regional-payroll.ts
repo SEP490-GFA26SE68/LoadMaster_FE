@@ -12,6 +12,7 @@ export type RegionalPayrollInput = {
   readonly overrideBaseVnd?: number
   readonly productivityVnd?: number
   readonly handlingVnd?: number
+  readonly overtimeHours?: number
   readonly overtimeVnd?: number
   readonly loadedKg?: number
   readonly ratePerKg?: number
@@ -34,7 +35,10 @@ export type RegionalPayrollPeriod = {
   readonly entries: readonly RegionalPayrollEntry[]
 }
 
-let customRates: Map<string, Record<Region, number>> = new Map()
+const minimum2026: Readonly<Record<Region, number>> = {
+  I: 5_310_000, II: 4_730_000, III: 4_140_000, IV: 3_700_000,
+}
+let customRates: Map<string, Partial<Record<Region, number>>> = new Map()
 let periods: Map<string, RegionalPayrollPeriod> = new Map()
 
 export function resetMockRegionalPayroll(): void {
@@ -42,12 +46,8 @@ export function resetMockRegionalPayroll(): void {
   periods = new Map()
 }
 
-function ratesOf(companyId: string): Record<Region, number> {
-  return customRates.get(companyId) ?? { ...REGIONAL_BASE_SALARY_2027 }
-}
-
 export async function setMockRegionalRate(companyId: string, region: Region, baseSalaryVnd: number): Promise<void> {
-  const current = ratesOf(companyId)
+  const current = customRates.get(companyId)
   customRates.set(companyId, { ...current, [region]: baseSalaryVnd })
 }
 
@@ -62,14 +62,18 @@ export async function calculateMockRegionalPayroll(
     throw new Error('Payroll period is already locked')
   }
 
-  const companyRates = ratesOf(companyId)
+  const companyRates = customRates.get(companyId)
+  const minimum = period < '2027-01' ? minimum2026 : REGIONAL_BASE_SALARY_2027
+  const hourly = period < '2027-01'
+    ? { I: 25_500, II: 22_700, III: 20_000, IV: 17_800 }
+    : { I: 27_400, II: 24_400, III: 21_400, IV: 19_400 }
   const entries: RegionalPayrollEntry[] = []
 
   for (const [userId, input] of Object.entries(inputs)) {
     const user = getMockRegionalUser(userId)
     if (!user || user.companyId !== companyId) continue
 
-    const regionalBase = companyRates[user.region]
+    const regionalBase = Math.max(minimum[user.region], companyRates?.[user.region] ?? 0)
     const effectiveBase = Math.max(regionalBase, input.overrideBaseVnd ?? 0)
     const kpi = input.kpiVnd ?? 0
     const penalty = input.penaltyVnd ?? 0
@@ -78,7 +82,10 @@ export async function calculateMockRegionalPayroll(
     if (user.role === 'driver') {
       total = effectiveBase + (input.productivityVnd ?? 0) + (input.handlingVnd ?? 0) + kpi - penalty
     } else if (user.role === 'dispatcher') {
-      total = effectiveBase + (input.overtimeVnd ?? 0) + kpi - penalty
+      const overtime = input.overtimeHours === undefined
+        ? input.overtimeVnd ?? 0
+        : Math.round(hourly[user.region] * input.overtimeHours)
+      total = effectiveBase + overtime + kpi - penalty
     } else if (user.role === 'warehouse') {
       total = Math.max(0, effectiveBase + (input.loadedKg ?? 0) * (input.ratePerKg ?? 0) + kpi - penalty)
     }

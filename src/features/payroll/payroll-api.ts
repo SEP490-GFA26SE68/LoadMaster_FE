@@ -194,7 +194,7 @@ export function setDriverBaseSalary(input: SetDriverBaseSalaryInput): Promise<Dr
   })
 }
 
-export const REGIONAL_PAYROLL_START = '2027-01'
+export const REGIONAL_PAYROLL_START = '2026-01'
 
 export function firstRateMonth(hasRates: boolean, currentMonth: string): string {
   const earliest = hasRates ? nextMonthPeriod() : currentMonth
