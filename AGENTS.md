@@ -2017,7 +2017,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   ba lớp: lớp 1 lọc nhanh (xe rảnh ở kho xuất phát; tải trọng, thể tích, kiện không lọt), lớp 2 xếp thử theo thể tích thùng tăng dần, lớp 3 trong job
   tối ưu gói Toàn diện AI. App vẽ đúng điều máy chủ trả: thứ tự xe như máy chủ, kết luận `verdict` một dòng (`RECOMMENDED` · `NOT_FOUND` "chưa tìm ra" ·
   `CANNOT_FIT` "chắc chắn không vừa" · `NO_VEHICLE` · `UNCHECKED` "chưa xếp thử" — hai câu giữa là hai chuyện khác nhau), nhãn kết quả từng xe
-  ("Nhỏ nhất xếp đủ", "Xếp đủ", "Chưa xếp thử", "Xếp thử n / m kiện"), xe bị loại mờ kèm lý do bằng chữ (lớp 1 dùng câu của hộp Đổi xe; `PACKING_CANNOT_FIT` không tham số là "chắc chắn không chở được hết hàng", khác `PACKING_SHORT` "xếp thử không đủ"); mã lý do lạ hay tham số sai dạng thành một câu chung,
+  ("Nhỏ nhất xếp đủ", "Xếp đủ", "Chưa xếp thử", "Xếp thử n / m kiện"), xe bị loại mờ kèm lý do bằng chữ (thể tích, khối lượng, tải trục dùng câu của hộp Đổi xe; kiện không lọt là câu riêng đếm theo **kiện** — máy chủ đếm theo kiện, hộp Đổi xe của kho mẫu theo dòng kiện; `PACKING_CANNOT_FIT` không tham số là "chắc chắn không chở được hết hàng", khác `PACKING_SHORT` "xếp thử không đủ"); mã lý do lạ hay tham số sai dạng thành một câu chung,
   xe bị loại không bao giờ chọn được dù máy chủ gửi gì, không mã thô nào lên màn. Lời từ chối `VEHICLE_CANNOT_CARRY_CARGO` (tạo chuyến, gán yêu cầu
   giao, đổi xe) đọc `errors.issues` thành cùng các câu đó (`cargoRefusalOf`, `CargoRefusal`). Kho mẫu không có gợi ý xe (D-20).
   **`/chuyen/moi` bản máy chủ** (`BackendTripCreateGate`): hỏi máy chủ có endpoint chưa một lần mỗi phiên (`probeVehicleSuggestions`: `POST
