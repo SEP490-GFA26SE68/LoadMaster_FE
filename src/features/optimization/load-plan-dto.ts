@@ -51,6 +51,34 @@ export type OptimizationJobDto = {
   readonly progress?: JobProgressDto | null
   /** Lần chạy lại với hạt giống mới (`{ rerun: true }`); vắng là lần chạy thường. */
   readonly rerun?: boolean | null
+  /** Xe nhỏ hơn liền trước cũng xếp đủ (lớp 3 của gợi ý xe, gói Toàn diện AI); vắng / `null` khi không có hoặc máy chủ cũ. */
+  readonly smallerVehicle?: SmallerVehicleDto | null
+}
+
+type SmallerVehicleDto = {
+  readonly vehicleId?: string | number | null
+  readonly vehicleName?: string | null
+  readonly licensePlate?: string | null
+  readonly placed?: number | null
+  readonly total?: number | null
+}
+
+/** Xe nhỏ hơn mà job đã xếp thử đủ: tên theo quy ước "Tên · biển số", số kiện xếp được / tổng. */
+export type SmallerVehicle = {
+  readonly vehicleId: string
+  readonly name: string
+  readonly placed: number
+  readonly total: number
+}
+
+/** Đọc chặt: thiếu mã xe, tên, hay số kiện không phải số nguyên không âm (xếp được vượt tổng) thì `null` — không có khối gợi ý. */
+function smallerVehicleOf(dto: SmallerVehicleDto | null | undefined): SmallerVehicle | null {
+  if (!dto || dto.vehicleId == null || String(dto.vehicleId).trim() === '') return null
+  const name = [dto.vehicleName?.trim(), dto.licensePlate?.trim()].filter((part) => part !== undefined && part !== '').join(' · ')
+  const { placed, total } = dto
+  if (name === '' || !Number.isSafeInteger(placed) || !Number.isSafeInteger(total)) return null
+  if (placed! < 0 || total! <= 0 || placed! > total!) return null
+  return { vehicleId: String(dto.vehicleId), name, placed: placed!, total: total! }
 }
 
 /** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu chấm điểm J. */
@@ -180,6 +208,8 @@ export type OptimizationJob = {
   readonly progress?: JobProgress | null
   /** Lần chạy lại với hạt giống mới; vắng / `false` là lần chạy thường (máy chủ cũ không trả). */
   readonly rerun?: boolean
+  /** Xe nhỏ hơn cũng xếp đủ (gói Toàn diện AI); vắng / `null` khi không có. Job không lưu phương án trên xe đó. */
+  readonly smallerVehicle?: SmallerVehicle | null
 }
 
 export type LoadPlacement = {
@@ -306,6 +336,7 @@ export function optimizationJobOf(dto: OptimizationJobDto): OptimizationJob {
     elapsedMs: elapsedMsOf(dto.elapsedMs),
     progress: jobProgressOf(dto.progress),
     rerun: dto.rerun === true,
+    smallerVehicle: smallerVehicleOf(dto.smallerVehicle),
   }
 }
 

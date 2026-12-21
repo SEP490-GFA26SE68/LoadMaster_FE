@@ -10,11 +10,6 @@ export const trips = {
     notReady: 'Chưa tiếp nhận đủ kiện',
     confirm: 'Gán vào chuyến',
     success: 'Gán yêu cầu giao thành công',
-    vehicleSuggest: {
-      title: 'Xe gợi ý',
-      smaller: 'Xe nhỏ hơn vẫn chứa đủ kiện và đầy thùng hơn: {name} ({payload} kg). Đổi xe rồi tối ưu lại nếu muốn dùng gợi ý này.',
-      larger: 'Xe hiện tại có thể quá nhỏ. Gợi ý loại lớn hơn: {name} ({payload} kg). Đổi xe rồi tối ưu lại.',
-    },
     unassignedTitle: 'Chưa được gán',
     unassignedEmpty: 'Không có yêu cầu đủ kiện để gán.',
     assignedTitle: 'Đã được gán',

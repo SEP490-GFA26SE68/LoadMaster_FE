@@ -17,8 +17,7 @@ import { BackendRunPlanCard, Metric } from './BackendRunPlanCard'
 import { placedSummary, runPlanCards } from './run-plan-cards'
 import { useBackendTripIdQuery } from './useBackendTripQuery'
 import { useRunVehiclesQuery } from './useRunVehiclesQuery'
-import { fetchTripVehicleSuggestions } from './trip-edit-backend-api'
-import { useQuery } from '@tanstack/react-query'
+import { RunVehicleOffers } from './RunVehicleOffers'
 
 export { bestPlanIds } from './run-plan-best'
 
@@ -29,7 +28,8 @@ export { bestPlanIds } from './run-plan-best'
  * tối ưu" (`BackendRerunAction`) tạo lần chạy mới với hạt giống mới, và lần chạy lại mang một dòng nói vậy. Kết quả của máy chủ
  * không mang MOCK RESULT. Cảnh báo dữ liệu của lần chạy (đọc trạng thái job; đọc lỗi thì bỏ qua) nằm trên các thẻ. Xe của phương án
  * (`useRunVehiclesQuery`) đọc lỗi thì chỉ mất ảnh và thanh tải trục, màn vẫn hiện. Lần chạy "Không có lời giải" có thêm lý do có thể theo kiểm
- * sức chở hiện tại của chuyến (`NoSolutionReasonsForTrip`).
+ * sức chở hiện tại của chuyến (`NoSolutionReasonsForTrip`). Dưới thẻ lần chạy là đề nghị đổi xe (`RunVehicleOffers`): xe nhỏ hơn cũng xếp đủ, hay
+ * xe lớn hơn kế tiếp khi phương án đầy nhất còn thiếu kiện.
  */
 export function BackendRunComparisonPage() {
   const { tripId: tripParam = '' } = useParams()
@@ -52,7 +52,6 @@ export function BackendRunComparisonPage() {
       />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-shell py-6">
         {!loading && !error && job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasonsForTrip tripParam={tripParam} /> : null}
-        {resolved.data ? <VehicleSuggestionBanner tripId={resolved.data} /> : null}
         {loading ? <div role="status" className="grid place-items-center py-12"><Spinner /></div>
           : error ? <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
             : (plans.data ?? []).length === 0 ? <p className="text-body text-ink-2">{t('serverPlans.compare.empty')}</p>
@@ -82,6 +81,7 @@ function RunPlans({ plans, tripParam, jobId, job, warnings }: {
       <BackendRerunAction tripParam={tripParam} viewedJobId={jobId} stale={plans.some((plan) => plan.stale)} />
       <DataWarningsBanner warnings={warnings} codes={packageCodeIndex(plans)} />
       <RunCard plans={plans} job={job} />
+      <RunVehicleOffers tripParam={tripParam} plans={plans} job={job} />
       {job?.rerun ? <p data-run-rerun className="flex items-center gap-1.5 text-small text-ink-2"><RefreshCw className="size-4" strokeWidth={1.5} aria-hidden />{t('serverRun.rerun.tag')}</p> : null}
       {pinned > 0 ? <p data-run-pinned className="flex items-center gap-1.5 text-small text-ink-2"><Pin className="size-4" strokeWidth={1.5} aria-hidden />{t('trips.compare.candidates.pinned', { count: pinned })}</p> : null}
       {plans.some((plan) => plan.score) ? <p data-score-note className="text-small text-pretty text-ink-2">{t('serverPlans.score.noBest')}</p> : null}
@@ -90,29 +90,6 @@ function RunPlans({ plans, tripParam, jobId, job, warnings }: {
           <BackendRunPlanCard key={plan.id} plan={plan} plans={plans} sameAs={sameAs} vehicle={vehicles.data?.get(plan.id)} tripParam={tripParam} />
         ))}
       </div>
-    </div>
-  )
-}
-
-function VehicleSuggestionBanner({ tripId }: { tripId: string }) {
-  const t = useT()
-  const query = useQuery({
-    queryKey: ['trips', tripId, 'vehicle-suggestions'],
-    queryFn: () => fetchTripVehicleSuggestions(tripId),
-    enabled: tripId !== '',
-  })
-  const smaller = query.data?.smaller
-  const larger = query.data?.larger
-  if (!smaller && !larger) return null
-  return (
-    <div className="rounded-lg border border-border bg-bg px-4 py-3 text-sm">
-      <p className="font-semibold">{t('trips.assign.vehicleSuggest.title')}</p>
-      {smaller ? (
-        <p className="mt-1 text-text-2">{t('trips.assign.vehicleSuggest.smaller', { name: smaller.name, payload: smaller.maxPayloadKg })}</p>
-      ) : null}
-      {larger ? (
-        <p className="mt-1 text-text-2">{t('trips.assign.vehicleSuggest.larger', { name: larger.name, payload: larger.maxPayloadKg })}</p>
-      ) : null}
     </div>
   )
 }

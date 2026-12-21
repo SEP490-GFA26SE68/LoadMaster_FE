@@ -1737,7 +1737,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   không đi ra khỏi `-api.ts` (hoặc file `*-dto.ts` chỉ `-api.ts` import). Đọc controller và DTO thật ở repo backend trước, không đoán. Mỗi
   hàm nối có test với `fetch` giả: `vi.mock('@/lib/backend-config', …)` bật đúng nhóm, `fetch` giả qua `src/test/fake-backend.ts`
   (`stubBackend`, `envelope`, `page`); test màn ở chế độ backend đặt tên `*.backend.dom.test.tsx`.
-- **Công cụ chung:** `api()` có `get` / `post` / `put` / `patch` / `delete` (mở phong bì, trả `data`), `getRaw` (cả thân), `postForm`
+- **Công cụ chung:** `api()` có `get` / `post` / `put` / `patch` / `delete` (mở phong bì, trả `data`; tuỳ chọn `signal` — nơi gọi huỷ thì lời hứa
+  bị từ chối bằng lý do huỷ, không phải `ApiError`, như `signal` của TanStack Query), `getRaw` (cả thân), `postForm`
   (multipart), `download` (Blob); `fetchAllPages` (`lib/api-page.ts`) chỉ trả T[] khi xác nhận đủ trang; chạm cap (mặc định50, size200) hoặc metadata sai/mất/mâu thuẫn thì throw, không trả partial như complete. Endpoint unpaged đã xác minh phải opt-in `allowUnpaged:true`. Preview cố ý chỉ đọc trang đầu dùng `fetchFirstPage` và cờ `complete`; không dùng preview thiếu trang để kết luận một mã không tồn tại. Không thay tenant/auth hoặc tự tăng cap.
   (multipart), `download` (Blob); `fetchAllPages` (`lib/api-page.ts`) đọc đủ mọi trang rồi màn lọc, sắp, phân trang ở client như với kho mẫu —
   quá `maxPages` mà máy chủ chưa báo trang cuối là lỗi `LIST_TOO_LONG`, không cắt im lặng; chỉ đọc phần đầu thì gọi kèm `truncate`.
@@ -1969,7 +1970,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   chồng lấn, chỗ đỡ ≥ 70 %, tải trục — `MANUAL_EDIT_*`), tính lại trọng tâm, tải trục và số dỡ-xếp lại (tâm kiện theo X nằm ngoài vùng điểm
   giao của mình; vùng dựng lại như dịch vụ tối ưu, thiếu dữ liệu thì để trống) và lưu một bản duyệt mới `manuallyEdited`,
   màn mở bản đó (`?revision=`). **Đổi xe** ở góc khung 3D (`trips.edit`, chuyến Đã lập kế hoạch) dùng `ChangeVehicleDialog` với
-  `GET /api/trips/{id}/vehicle-choices` (xe kèm lý do cùng mã với `vehicleFit`) và `PATCH /api/trips/{id}` (`trip-vehicle-backend-api.ts`).
+  `GET /api/trips/{id}/vehicle-choices` (xe kèm lý do cùng mã với `vehicleFit`) và `PATCH /api/trips/{id}` (`trip-vehicle-backend-api.ts`) — máy chủ có gợi ý xe thì
+  hộp đọc gợi ý xe thay `vehicle-choices` (mục "Gợi ý xe" dưới).
   Ghim, bỏ ghim, chạy lại cũng chỉ khi chuyến Đã lập kế hoạch
   (máy chủ từ chối 409 `TRIP_LOCKED`, câu ở `apiErrors`): chuyến còn Nháp thì nút "Ghim" và "Chạy lại giữ ghim" mờ kèm lý do
   (`serverPlans.planner.pinDraftReason`), pha vận hành khoá cả Planner. Thẻ kiện đang chọn có nút "Ghim" / "Bỏ
@@ -2010,6 +2012,29 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   có ô), cột Hoàn tất ghi `completedAt` của từng điểm (máy chủ cũ: đã xong hay chưa), bảng đối chiếu tách Quét QR / Gõ mã theo
   `verificationMethods` (máy chủ cũ: một cột "Bằng nhãn"), chuyến huỷ lúc đang chạy nói số kiện hoàn trả (`cancellation.returned`); nút "Báo cáo chuyến" ở Chi tiết chuyến máy chủ cho mọi người xem được chuyến. Vị trí xe ở Chi tiết chuyến (`liveMonitoring`) và nút mở chuyến của Giám sát chỉ có khi
   `trips` và `monitoring` cùng nguồn.
+- **Gợi ý xe** (theo nhóm `trips`, Review 3 giai đoạn 5; kiểu và luật thuần `trips/vehicle-suggestion.ts`, DTO `vehicle-suggestion-dto.ts`, lớp mạng
+  `vehicle-suggestions-api.ts` → `useVehicleSuggestionsQuery.ts`, phần vẽ chung `VehicleSuggestionParts.tsx`; nhánh từ điển `vehicleSuggest`). Máy chủ chạy
+  ba lớp: lớp 1 lọc nhanh (xe rảnh ở kho xuất phát; tải trọng, thể tích, kiện không lọt), lớp 2 xếp thử theo thể tích thùng tăng dần, lớp 3 trong job
+  tối ưu gói Toàn diện AI. App vẽ đúng điều máy chủ trả: thứ tự xe như máy chủ, kết luận `verdict` một dòng (`RECOMMENDED` · `NOT_FOUND` "chưa tìm ra" ·
+  `CANNOT_FIT` "chắc chắn không vừa" · `NO_VEHICLE` · `UNCHECKED` "chưa xếp thử" — hai câu giữa là hai chuyện khác nhau), nhãn kết quả từng xe
+  ("Nhỏ nhất xếp đủ", "Xếp đủ", "Chưa xếp thử", "Xếp thử n / m kiện"), xe bị loại mờ kèm lý do bằng chữ (lớp 1 dùng câu của hộp Đổi xe; `PACKING_CANNOT_FIT` không tham số là "chắc chắn không chở được hết hàng", khác `PACKING_SHORT` "xếp thử không đủ"); mã lý do lạ hay tham số sai dạng thành một câu chung,
+  xe bị loại không bao giờ chọn được dù máy chủ gửi gì, không mã thô nào lên màn. Lời từ chối `VEHICLE_CANNOT_CARRY_CARGO` (tạo chuyến, gán yêu cầu
+  giao, đổi xe) đọc `errors.issues` thành cùng các câu đó (`cargoRefusalOf`, `CargoRefusal`). Kho mẫu không có gợi ý xe (D-20).
+  **`/chuyen/moi` bản máy chủ** (`BackendTripCreateGate`): hỏi máy chủ có endpoint chưa một lần mỗi phiên (`probeVehicleSuggestions`: `POST
+  /api/trips/vehicle-suggestions` danh sách rỗng — 404 không mã / 405 là máy chủ cũ → form cũ `BackendTripFormPage` chọn xe từ `departure-choices`;
+  lời từ chối có mã là máy chủ mới; lỗi tạm thời → màn mới). Màn mới (`BackendTripCreatePage`): (1) tên, ngày giờ, tài xế (không ô xe) · (2) kho
+  xuất phát và kho về · (3) `TripRequirementPicker`: yêu cầu đang chờ, chưa vào chuyến, cùng vùng với kho xuất phát (yêu cầu chưa đủ kiện mờ kèm lý
+  do), thứ tự giao sắp bằng nút lên / xuống — là thứ tự điểm giao · (4) `NewTripVehicleSection`: gợi ý xe hỏi lại khi kho, danh sách hay thứ tự đã
+  đứng yên 600 ms (`useSettledKey`; khoá đổi thì lượt cũ bị huỷ qua `signal`). Xe chọn sẵn (`nextVehiclePick`): `RECOMMENDED` → xe nhỏ nhất xếp đủ,
+  `UNCHECKED` → xe chọn được đầu danh sách, kết luận khác không chọn sẵn; người dùng đã tự chọn thì giữ, xe đó không còn chọn được thì bỏ chọn kèm
+  một câu và không chọn xe khác thay. Chỉ cho tạo khi xe đã chọn nằm trong danh sách mới nhất; `POST /api/trips` gửi `requirementIds` theo thứ tự
+  (một giao dịch ở máy chủ). **Chi tiết chuyến** (Nháp / Đã lập kế hoạch có điểm giao, `trips.edit`): thẻ `TripVehicleSuggestionCard` đọc `GET
+  /api/trips/{id}/vehicle-suggestions` (khoá `['trips', tripId, 'vehicle-suggestions']`, nên gán / gỡ yêu cầu, đổi xe làm mới nó): xe đang dùng là xe
+  nhỏ nhất xếp đủ thì một dòng; không thì nêu xe gợi ý, tình trạng xe đang dùng và nút phụ "Đổi xe". Thân dạng cũ (`current` / `smaller` /
+  `larger`) hay không có đường dẫn: không thẻ, hộp Đổi xe về `vehicle-choices`. **So sánh `?lan-chay=`** (`RunVehicleOffers`, phương án còn hiệu
+  lực, chuyến Nháp / Đã lập kế hoạch): job có `smallerVehicle` → khối "Xe nhỏ hơn cũng xếp đủ" (tên, n / n kiện); phương án đầy nhất thiếu kiện →
+  khối xe lớn hơn kế tiếp chọn được (`nextLargerVehicle`, G11: lớn hơn xe đang dùng, nhỏ nhất theo thể tích, tải trọng, tên); nút phụ "Đổi sang xe
+  này" (`trips.edit`) hỏi lại trước, nói phương án hiện tại sẽ lỗi thời, đổi xong toast có lối tới Thiết lập tối ưu.
 - **Yêu cầu giao** (theo nhóm `trips`; `requirements/backend/requirements-api.ts`): đọc `GET /api/delivery-requirements`; "Đưa vào chuyến" chỉ
   chọn chuyến Nháp (`GET /api/trips?status=DRAFT`) rồi `POST /api/trips/{tripId}/delivery-requirements/{requirementId}` bằng mã số của máy chủ —
   máy chủ tự sinh / gộp điểm giao, hộp thoại không nói trước điểm nào; thêm toạ độ còn thiếu `PATCH …/coordinates`. CREATE dùng capability
