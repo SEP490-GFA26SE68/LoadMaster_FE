@@ -80,6 +80,7 @@ import { guestRegistration } from './vi/guestRegistration'
 import { physicalData } from './vi/physicalData'
 import { packingSuggestion } from './vi/packingSuggestion'
 import { capacityCheck } from './vi/capacityCheck'
+import { vehicleSuggest } from './vi/vehicleSuggest'
 import { assistant } from './vi/assistant'
 
 /**
@@ -174,6 +175,7 @@ export const vi = {
   physicalData,
   packingSuggestion,
   capacityCheck,
+  vehicleSuggest,
 
   assistant,
 } as const

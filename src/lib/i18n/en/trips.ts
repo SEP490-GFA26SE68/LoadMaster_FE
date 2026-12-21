@@ -13,11 +13,6 @@ export const trips = {
     notReady: 'Not enough packages received',
     confirm: 'Assign to trip',
     success: 'Delivery requirement assigned successfully',
-    vehicleSuggest: {
-      title: 'Suggested vehicle',
-      smaller: 'A smaller truck still holds every package and fills better: {name} ({payload} kg). Change vehicle and re-optimize to use it.',
-      larger: 'The current truck may be too small. Suggested larger type: {name} ({payload} kg). Change vehicle and re-optimize.',
-    },
     unassignedTitle: 'Not assigned',
     unassignedEmpty: 'No requirement is ready to assign.',
     assignedTitle: 'Assigned',
