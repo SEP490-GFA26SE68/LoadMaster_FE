@@ -161,7 +161,7 @@ test('preselects the smallest vehicle that fits, dims excluded vehicles with wri
   expect(rowOf(25)).toHaveTextContent('Không ở kho xuất phát.')
   expect(rowOf(21)).toHaveTextContent('Hàng nặng 1.850 kg, vượt tải trọng 1.000 kg.')
   expect(rowOf(21)).toHaveTextContent('Hàng 9,6 m³ lớn hơn thể tích thùng 5,0 m³.')
-  expect(rowOf(27)).toHaveTextContent('1 dòng kiện không lọt cửa hoặc lòng thùng: PK-0042.')
+  expect(rowOf(27)).toHaveTextContent('1 kiện không lọt cửa hoặc lòng thùng ở mọi hướng đặt: PK-0042.')
   expect(rowOf(28)).toHaveTextContent('Chắc chắn không chở được hết hàng (kích thước, khối lượng hoặc vật cản trong thùng).')
   expect(rowOf(28)).not.toHaveTextContent('Xếp thử')
   // Mã lý do lạ: một câu chung, không bao giờ mã thô

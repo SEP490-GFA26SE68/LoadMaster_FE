@@ -61,6 +61,12 @@ export const vehicleSuggest = {
     SHORT: 'Xếp thử {placed} / {total} kiện',
   },
   reasons: {
+    // Máy chủ đếm theo kiện (mỗi kiện một mã), khác hộp Đổi xe của kho mẫu đếm theo dòng kiện.
+    CARGO_TOO_LARGE: {
+      one: '{count} kiện không lọt cửa hoặc lòng thùng ở mọi hướng đặt: {packages}.',
+      other: '{count} kiện không lọt cửa hoặc lòng thùng ở mọi hướng đặt: {packages}.',
+    },
+    morePackages: '{list} và {more} kiện khác',
     VEHICLE_BUSY: 'Đang phục vụ chuyến {tripCode}.',
     VEHICLE_BUSY_OTHER: 'Đang phục vụ chuyến khác.',
     VEHICLE_NOT_AT_WAREHOUSE: 'Không ở kho xuất phát.',

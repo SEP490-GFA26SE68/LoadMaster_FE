@@ -10,18 +10,18 @@ import type { SuggestionCargo, SuggestionReason, SuggestionVerdict, VehicleSugge
 
 type Format = ReturnType<typeof useFormat>
 
-/** Mã dòng kiện không lọt xe liệt kê nguyên; nhiều hơn thì "… và N dòng khác" — như hộp Đổi xe. */
+/** Mã kiện không lọt xe liệt kê nguyên; nhiều hơn thì "… và N kiện khác". Máy chủ đếm theo kiện, không theo dòng kiện. */
 const LISTED_PACKAGES = 3
 
-/** Câu của một lý do loại xe. Lớp 1 dùng chung câu với hộp Đổi xe (`trips.vehicleChange.reasons`). */
+/** Câu của một lý do loại xe. Thể tích, khối lượng, tải trục dùng chung câu với hộp Đổi xe (`trips.vehicleChange.reasons`). */
 export function suggestionReasonText(reason: SuggestionReason, t: TFunction, format: Format): string {
   switch (reason.code) {
     case 'CARGO_TOO_LARGE': {
       const listed = format.list(reason.packageIds.slice(0, LISTED_PACKAGES))
       const packages = reason.count > LISTED_PACKAGES && reason.packageIds.length > 0
-        ? t('trips.vehicleChange.morePackages', { list: listed, more: format.integer(reason.count - Math.min(LISTED_PACKAGES, reason.packageIds.length)) })
+        ? t('vehicleSuggest.reasons.morePackages', { list: listed, more: format.integer(reason.count - Math.min(LISTED_PACKAGES, reason.packageIds.length)) })
         : listed
-      return t('trips.vehicleChange.reasons.CARGO_TOO_LARGE', { count: reason.count, packages })
+      return t('vehicleSuggest.reasons.CARGO_TOO_LARGE', { count: reason.count, packages })
     }
     case 'CARGO_VOLUME_EXCEEDED':
       return t('trips.vehicleChange.reasons.CARGO_VOLUME_EXCEEDED', { total: format.volumeM3(reason.totalCm3), cargo: format.volumeM3(reason.cargoCm3) })

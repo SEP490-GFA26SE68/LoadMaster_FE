@@ -59,6 +59,11 @@ export const vehicleSuggest = {
     SHORT: 'Test-loaded {placed} / {total} packages',
   },
   reasons: {
+    CARGO_TOO_LARGE: {
+      one: '{count} package does not fit the door or the cargo space in any orientation: {packages}.',
+      other: '{count} packages do not fit the door or the cargo space in any orientation: {packages}.',
+    },
+    morePackages: '{list} and {more} more packages',
     VEHICLE_BUSY: 'Serving trip {tripCode}.',
     VEHICLE_BUSY_OTHER: 'Serving another trip.',
     VEHICLE_NOT_AT_WAREHOUSE: 'Not at the departure warehouse.',
