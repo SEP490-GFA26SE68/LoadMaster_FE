@@ -192,15 +192,16 @@ describe('requests the mock cannot run at all fail as a mock result', () => {
     const result = run({ ...SPEC_REQUEST, packages: [{ ...SPEC_CARTON_A, quantity: 0 }] })
     expect([result.status, result.isMockResult, result.placements, result.unplacedPackages]).toStrictEqual(['FAILED', true, [], []])
   })
+})
 
-  test('must-load cargo alone over the payload fails, every instance left UNKNOWN', () => {
-    const result = run({ ...SPEC_REQUEST, vehicle: { ...SPEC_TRUCK_6M, maxPayloadKg: 100 } })
-    expect([result.status, result.unplacedPackages.map(({ reasonCode }) => reasonCode), result.metrics.unplacedCount]).toStrictEqual([
-      'FAILED',
-      ['UNKNOWN', 'UNKNOWN', 'UNKNOWN', 'UNKNOWN'],
-      4,
-    ])
-  })
+test('cargo over the payload still comes back as a plan: the truck fills up and the rest stays behind', () => {
+  // Bốn Carton A 30 kg trên xe chở 100 kg: ba kiện lên xe, kiện thứ tư ở lại.
+  const result = run({ ...SPEC_REQUEST, vehicle: { ...SPEC_TRUCK_6M, maxPayloadKg: 100 } })
+  expect([result.status, result.placements.length, result.unplacedPackages.map(({ reasonCode }) => reasonCode)]).toStrictEqual([
+    'COMPLETED',
+    3,
+    ['OVER_PAYLOAD'],
+  ])
 })
 
 describe('a vehicle that declares axles', () => {

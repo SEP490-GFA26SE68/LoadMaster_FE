@@ -32,9 +32,9 @@ test('a package with no usable orientation blocks the run and points at that pac
   expect([summary.groups.vehicle.length, summary.groups.payload.length]).toStrictEqual([0, 0])
 })
 
-test('going over payload without must-load packages only warns: 5,320 kg on a 5,000 kg truck still runs (D-23)', () => {
-  // 133 × 40 kg = 5.320 kg, không kiện nào bắt buộc
-  const heavy: CargoPackage = { ...SPEC_CARTON_A, quantity: 133, weightKg: 40, mustLoad: false }
+test('going over payload only warns: 5,320 kg on a 5,000 kg truck still runs, the plan just leaves packages behind', () => {
+  // 133 × 40 kg = 5.320 kg
+  const heavy: CargoPackage = { ...SPEC_CARTON_A, quantity: 133, weightKg: 40 }
   const request = buildOptimizationRequest({ ...trip, packages: [heavy] }, SPEC_TRUCK_6M, DEFAULT_SETTINGS)
   const summary = groupRequestIssues(validateRequest(request), { tripId: trip.id, vehicleId: SPEC_TRUCK_6M.id })
   expect(summary.canRun).toBe(true)
@@ -43,12 +43,12 @@ test('going over payload without must-load packages only warns: 5,320 kg on a 5,
   ])
 })
 
-test('vehicle issues point at the vehicle page, and must-load over payload blocks the run', () => {
+test('vehicle issues point at the vehicle page and block the run', () => {
   const vehicle = { ...SPEC_TRUCK_6M, doorWidthCm: 250 }
-  const heavy: CargoPackage = { ...SPEC_CARTON_A, quantity: 133, weightKg: 40, mustLoad: true }
+  const heavy: CargoPackage = { ...SPEC_CARTON_A, quantity: 133, weightKg: 40 }
   const request = buildOptimizationRequest({ ...trip, packages: [heavy] }, vehicle, DEFAULT_SETTINGS)
   const summary = groupRequestIssues(validateRequest(request), { tripId: trip.id, vehicleId: vehicle.id })
   expect(summary.canRun).toBe(false)
   expect(summary.groups.vehicle.map(({ issue, to }) => [issue.code, to])).toStrictEqual([['DOOR_EXCEEDS_INNER', '/doi-xe/VEHICLE-001']])
-  expect(summary.groups.payload.map(({ issue }) => issue.code)).toStrictEqual(['MUST_LOAD_PAYLOAD_EXCEEDED', 'PAYLOAD_EXCEEDED'])
+  expect(summary.groups.payload.map(({ issue }) => issue.code)).toStrictEqual(['PAYLOAD_EXCEEDED'])
 })

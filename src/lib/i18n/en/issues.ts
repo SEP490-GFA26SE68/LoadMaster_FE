@@ -14,7 +14,6 @@ export const issues = {
   },
   NO_ALLOWED_ORIENTATION: 'Package {packageId} has no allowed orientation.',
   PAYLOAD_EXCEEDED: 'Total cargo weight {totalKg} exceeds vehicle payload {maxPayloadKg}.',
-  MUST_LOAD_PAYLOAD_EXCEEDED: 'Must-load packages alone weigh {totalKg}, exceeding vehicle payload {maxPayloadKg}.',
   DOOR_TOO_SMALL: 'Package {packageId} cannot pass through the {door} door.',
   EXCEEDS_BOUNDARY: {
     x: {

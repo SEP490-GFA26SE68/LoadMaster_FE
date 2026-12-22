@@ -39,22 +39,8 @@ test('a package too big for the door fails only the door check, and counts as on
   expect([list.errorCount, list.errorGroups]).toStrictEqual([1, ['packages']])
 })
 
-test('must-load cargo over payload fails the payload check; the plain overload stays a warning next to it (D-23)', () => {
-  // 180 × 30 kg = 5.400 kg bắt buộc, cộng 20 × 10 kg không bắt buộc
-  const heavy: CargoPackage = { ...SPEC_CARTON_A, quantity: 180 }
-  const extra: CargoPackage = { ...SPEC_CARTON_A, id: 'PKG-004', quantity: 20, weightKg: 10, mustLoad: false }
-  const list = checklist([heavy, extra])
-  expect(list.payload.state).toBe('fail')
-  expect(list.payload.issues.map(({ issue }) => [issue.code, issue.severity])).toStrictEqual([
-    ['MUST_LOAD_PAYLOAD_EXCEEDED', 'error'],
-    ['PAYLOAD_EXCEEDED', 'warning'],
-  ])
-  expect(list.payload).toMatchObject({ totalKg: 5600 })
-  expect([list.errorCount, list.errorGroups]).toStrictEqual([1, ['payload']])
-})
-
-test('an overload made only of optional cargo is a warning, not a failure', () => {
-  const heavy: CargoPackage = { ...SPEC_CARTON_A, quantity: 133, weightKg: 40, mustLoad: false }
+test('cargo over the payload is a warning, not a failure', () => {
+  const heavy: CargoPackage = { ...SPEC_CARTON_A, quantity: 133, weightKg: 40 }
   const list = checklist([heavy])
   expect(list.payload.state).toBe('warn')
   expect(list.errorCount).toBe(0)

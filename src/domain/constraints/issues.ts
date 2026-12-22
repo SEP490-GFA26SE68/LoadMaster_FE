@@ -10,7 +10,6 @@ export const CONSTRAINT_CODES = [
   'DOOR_EXCEEDS_INNER',
   'NO_ALLOWED_ORIENTATION',
   'PAYLOAD_EXCEEDED',
-  'MUST_LOAD_PAYLOAD_EXCEEDED',
   'DOOR_TOO_SMALL',
   'EXCEEDS_BOUNDARY',
   'OVERLAP',
@@ -53,8 +52,6 @@ export type ConstraintParams = {
   NO_ALLOWED_ORIENTATION: { packageId: string }
   /** Spec 7.3, D-23: tổng mọi kiện vượt tải — cảnh báo. */
   PAYLOAD_EXCEEDED: { totalKg: number; maxPayloadKg: number; overKg: number }
-  /** D-23: riêng tổng kiện `mustLoad` đã vượt tải — lỗi, chặn tối ưu. */
-  MUST_LOAD_PAYLOAD_EXCEEDED: { totalKg: number; maxPayloadKg: number; overKg: number }
   DOOR_TOO_SMALL: { packageId: string; doorWidthCm: number; doorHeightCm: number }
   EXCEEDS_BOUNDARY: { axis: 'x' | 'y' | 'z'; side: 'beforeOrigin' | 'beyondInterior'; overCm: number }
   /** `relatedIds`: kiện bị chồng lấn. */

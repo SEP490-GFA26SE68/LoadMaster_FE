@@ -17,10 +17,10 @@ const STOP_NAMES = [
   'Thực phẩm Sài Gòn', 'Co.opmart Bình Dương', 'Bách Hoá Xanh Dĩ An', 'Long Châu Biên Hoà',
   'Co.opmart Biên Hoà', 'Bách Hoá Xanh Thủ Đức', 'WinMart Tân Uyên', 'Lotte Mart Thuận An',
 ]
-/** Fixture mặc định có 4 điểm giao và không chia vùng — các phép đo có từ trước giữ nguyên thứ chúng đo. */
+/** Fixture mặc định có 4 điểm giao — các phép đo có từ trước giữ nguyên thứ chúng đo. */
 const DEFAULT_STOPS = 4
 
-/** `?debug&packages=N&stops=1|4|8` (FE-5b-07): fixture có chừng đó điểm giao **và có vùng theo điểm giao**, để đo draw call của dải vùng. */
+/** `?debug&packages=N&stops=1|4|8` (FE-5b-07): fixture có chừng đó điểm giao, để đo draw call không tăng theo số điểm giao. */
 export const BENCHMARK_STOP_COUNTS = [1, 4, 8] as const
 export type BenchmarkStopCount = (typeof BENCHMARK_STOP_COUNTS)[number]
 

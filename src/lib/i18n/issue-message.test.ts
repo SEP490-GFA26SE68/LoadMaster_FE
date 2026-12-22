@@ -44,11 +44,6 @@ const SAMPLE_ISSUES: { readonly [C in ConstraintCode]: ConstraintIssue<C> } = {
     severity: 'warning',
     params: { totalKg: 5320, maxPayloadKg: 5000, overKg: 320 },
   },
-  MUST_LOAD_PAYLOAD_EXCEEDED: {
-    code: 'MUST_LOAD_PAYLOAD_EXCEEDED',
-    severity: 'error',
-    params: { totalKg: 5150.5, maxPayloadKg: 5000, overKg: 150.5 },
-  },
   DOOR_TOO_SMALL: {
     code: 'DOOR_TOO_SMALL',
     severity: 'error',

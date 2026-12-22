@@ -16,7 +16,6 @@ export const issues = {
   },
   NO_ALLOWED_ORIENTATION: 'Kiện {packageId} chưa có hướng đặt nào được phép.',
   PAYLOAD_EXCEEDED: 'Tổng khối lượng hàng {totalKg} vượt tải trọng xe {maxPayloadKg}.',
-  MUST_LOAD_PAYLOAD_EXCEEDED: 'Riêng các kiện bắt buộc đã nặng {totalKg}, vượt tải trọng xe {maxPayloadKg}.',
   DOOR_TOO_SMALL: 'Kiện {packageId} không lọt qua cửa {door}.',
   EXCEEDS_BOUNDARY: {
     x: {

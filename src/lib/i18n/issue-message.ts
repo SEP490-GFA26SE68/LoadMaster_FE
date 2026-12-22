@@ -42,8 +42,7 @@ export function formatIssue(issue: ConstraintIssue, t: TFunction, format: Format
     case 'NO_ALLOWED_ORIENTATION':
       return t('issues.NO_ALLOWED_ORIENTATION', { packageId: issue.params.packageId })
     case 'PAYLOAD_EXCEEDED':
-    case 'MUST_LOAD_PAYLOAD_EXCEEDED':
-      return t(`issues.${issue.code}`, {
+      return t('issues.PAYLOAD_EXCEEDED', {
         totalKg: format.weight(issue.params.totalKg),
         maxPayloadKg: format.weight(issue.params.maxPayloadKg),
       })
