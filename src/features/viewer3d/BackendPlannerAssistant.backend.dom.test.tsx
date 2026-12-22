@@ -79,7 +79,7 @@ function Planner({ editing = false, hasEdits = false, onOpenPackages = () => {} 
         <dt>list</dt><dd data-testid="list">{state.leftTab}</dd>
       </dl>
       <button type="button" onClick={() => state.setCameraPreset('goc-cheo')}>reset camera</button>
-      <SceneHud state={state} operations={operations} onInspect={() => {}} onFocus={() => {}} assistant={<PlannerAssistant />} />
+      <SceneHud state={state} operations={operations} onInspect={() => {}} inspecting={false} onFocus={() => {}} assistant={<PlannerAssistant />} />
     </>
   )
 }

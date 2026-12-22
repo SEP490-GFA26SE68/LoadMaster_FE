@@ -214,6 +214,8 @@ export function CameraRig({
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
+      // Esc vừa đóng một hộp (Radix đã nhận phím): mỗi lần bấm Esc làm một việc, camera đứng yên
+      if (event.defaultPrevented) return
       const controls = controlsRef.current, saved = beforeFocus.current
       if (event.key === 'Escape' && spinRef.current.spin) { spinRef.current.onSpinEnd?.(); return }
       if (event.key !== 'Escape' || !controls?.enabled || !saved || (event.target instanceof Element && event.target.closest('[role="dialog"]'))) return

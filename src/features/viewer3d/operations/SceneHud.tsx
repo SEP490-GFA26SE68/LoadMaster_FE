@@ -16,6 +16,17 @@ import type { ScenePlacement, SceneStop } from '@/features/viewer3d/scene-input'
 
 const HUD_BUTTON = cn('pointer-events-auto h-14 px-3 text-body-lg xl:h-8 xl:px-2.5 xl:text-small', GLASS_PRESSED)
 
+/**
+ * Nút phụ của hàng góc dưới phải: 56 px dưới `xl`; từ `xl` là icon 40 px, hàng (container `corner`) đủ chỗ thì kèm chữ — từ 48rem, hoặc từ
+ * 72rem khi hàng còn mang nhóm kiện đã ghim.
+ */
+const CORNER_BUTTON = cn('pointer-events-auto size-14 shrink-0 p-0 glass-dark xl:size-10 @min-[72rem]/corner:w-auto @min-[72rem]/corner:px-3.5',
+  'group-data-[pins=none]/corner:@min-[48rem]/corner:w-auto group-data-[pins=none]/corner:@min-[48rem]/corner:px-3.5')
+const CORNER_LABEL = 'hidden @min-[72rem]/corner:inline group-data-[pins=none]/corner:@min-[48rem]/corner:inline'
+/** Nút của hàng góc đang bật (đang xoay, hộp đang mở): `!` vì `.glass-dark` nằm ngoài `@layer` nên thắng mọi utility nền và viền. */
+const CORNER_ON = cn('aria-pressed:border-cyan-300/50! aria-pressed:bg-cyan-400/25! aria-pressed:bg-none!',
+  'aria-expanded:border-cyan-300/50! aria-expanded:bg-cyan-400/25! aria-expanded:bg-none!')
+
 /** Một dòng của danh sách điểm giao: nút trên kính tối, dòng đang tập trung rõ hơn dòng đang mô phỏng. */
 const STOP_ROW = cn('pointer-events-auto flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 py-1 text-left text-lede transition-colors duration-(--dur-fast) ease-standard',
   'hover:bg-sky-glass-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300', GLASS_PRESSED)
@@ -27,7 +38,9 @@ const STOP_ROW = cn('pointer-events-auto flex min-h-9 w-full items-center gap-2.
  * sách điểm giao và dùng thanh kiện gọn ở góc dưới trái. Góc dưới phải: thẻ xe (`VehicleCard`, từ 768 px — xe của phương án đang xem, `sceneModel.vehicle`,
  * cho mọi người xem được Planner; bấm mở bảng thông số xe, chân bảng có nút phụ "Đổi xe" khi `onChangeVehicle` có — FE-5b-08, D-80;
  * thanh trên của Planner không còn chỗ cho xe ở 1.536–1.760 px) cạnh "Chi tiết / Hiển thị". Cùng hàng, bên trái hai thứ đó: nhãn kiện
- * đã ghim và "Chạy lại giữ ghim" khi phương án có kiện ghim (FE-BL-02) — hàng này nằm dưới cột nổi bên phải nên không bị nó che.
+ * đã ghim và "Chạy lại giữ ghim" khi phương án có kiện ghim (FE-BL-02) — hàng này nằm dưới cột nổi bên phải nên không bị nó che. Từ `xl`,
+ * hộp "Chi tiết / Hiển thị" đang mở (`inspecting`) thì cả hàng lùi sang trái hết phần hộp chiếm; hàng hẹp lại thì chữ của nút phụ ẩn trước,
+ * rồi chữ của nhóm kiện ghim, rồi tên xe (mốc theo bề rộng của chính hàng).
  * Planner bản máy chủ đặt thêm nút "Trợ lý AI" (`assistant`) ngay trước "Chi tiết / Hiển thị". Nút công tắc "Xoay một vòng" (`spin`,
  * `aria-pressed`) đứng ngay trước "Chi tiết / Hiển thị": camera quay đúng một vòng rồi dừng; nơi gọi không truyền khi người xem chọn
  * giảm chuyển động. HUD chỉ có ở chế độ Xem.
@@ -35,9 +48,13 @@ const STOP_ROW = cn('pointer-events-auto flex min-h-9 w-full items-center gap-2.
  * Bốn phần (điểm giao, thẻ G, thanh kiện, góc dưới phải) bọc `memo` và chỉ nhận đúng thứ chúng đọc: bước phát lại chỉ vẽ lại phần có
  * số đổi, chọn kiện chỉ vẽ lại thanh kiện. Nơi gọi giữ tham chiếu cho các hàm và cho `spin`, `assistant`.
  */
-export function SceneHud({ state, operations, onInspect, onFocus, onEdit, onResetFocus, onChangeVehicle, onRerunPinned, rerunBlockedReason, assistant, spin,
+export function SceneHud({ state, operations, onInspect, inspecting, onFocus, onEdit, onResetFocus, onChangeVehicle, onRerunPinned, rerunBlockedReason, assistant, spin,
   vehicleBodyStyle }: {
-  state: LoadPlanViewerState; operations: OperationsState; onInspect: (tab: InspectorTab) => void
+  state: LoadPlanViewerState; operations: OperationsState
+  /** Mở hộp "Chi tiết / Hiển thị" ở một tab; `null` là đóng. */
+  onInspect: (tab: InspectorTab | null) => void
+  /** Hộp đó đang mở. */
+  inspecting: boolean
   onFocus: (p?: ScenePlacement) => void; onEdit?: () => void; onResetFocus?: () => void
   /** Mở hộp thoại Đổi xe (nút ở chân bảng thông số xe); vắng khi chuyến không ở trạng thái Đã lập kế hoạch hoặc người xem không sửa được chuyến. */
   onChangeVehicle?: () => void
@@ -76,7 +93,7 @@ export function SceneHud({ state, operations, onInspect, onFocus, onEdit, onRese
     <div className="flex items-end justify-between gap-2">
       <HudPackageBar selectedId={state.selected?.id ?? null} unloading={unloading} onInspect={onInspect} onFocus={onFocus} onEdit={onEdit} />
       <HudCorner pinnedCount={pinnedCount} pinsUnsaved={pinsUnsaved} rerunBlockedReason={rerunBlockedReason} onRerunPinned={onRerunPinned}
-        vehicle={vehicle} bodyStyle={vehicleBodyStyle} onChangeVehicle={onChangeVehicle} assistant={assistant} spin={spin} onInspect={onInspect} />
+        vehicle={vehicle} bodyStyle={vehicleBodyStyle} onChangeVehicle={onChangeVehicle} assistant={assistant} spin={spin} onInspect={onInspect} inspecting={inspecting} />
     </div>
   </div>
 }
@@ -155,24 +172,30 @@ const HudPackageBar = memo(function HudPackageBar({ selectedId, unloading, onIns
   </div>
 })
 
-/** Góc dưới phải: kiện đã ghim + chạy lại, thẻ xe, trợ lý, xoay một vòng, "Chi tiết / Hiển thị". */
+/** Góc dưới phải: kiện đã ghim + chạy lại, thẻ xe, trợ lý, xoay một vòng, "Chi tiết / Hiển thị" (bấm lại là đóng hộp). */
 const HudCorner = memo(function HudCorner({ pinnedCount, pinsUnsaved, rerunBlockedReason, onRerunPinned, vehicle, bodyStyle, onChangeVehicle, assistant, spin,
-  onInspect }: {
+  onInspect, inspecting }: {
   pinnedCount: number; pinsUnsaved: boolean; rerunBlockedReason?: string; onRerunPinned?: () => void
   vehicle: VehicleConfig; bodyStyle?: VehicleBodyStyle; onChangeVehicle?: () => void; assistant?: ReactNode
-  spin?: { active: boolean; onToggle: () => void }; onInspect: (tab: InspectorTab) => void
+  spin?: { active: boolean; onToggle: () => void }; onInspect: (tab: InspectorTab | null) => void; inspecting: boolean
 }) {
   const t = useT()
-  return <div data-hud-corner className="ml-auto flex shrink-0 items-end gap-2">
+  const spinLabel = t(spin?.active ? 'viewer.hud.stopSpin' : 'viewer.hud.spin')
+  const detailsLabel = t('viewer.hud.detailsLabel')
+  return <div data-hud-corner data-pins={onRerunPinned && pinnedCount > 0 ? 'shown' : 'none'}
+    className={cn('group/corner ml-auto flex shrink-0 items-end gap-2 xl:@container/corner xl:min-w-0 xl:flex-1 xl:justify-end',
+      'transition-[margin-right] duration-(--dur-md) ease-standard motion-reduce:transition-none',
+      // Bề rộng của hộp (`w-105`) cộng khe 12 px
+      inspecting && 'xl:mr-108')}>
     {onRerunPinned ? <PinnedRerun count={pinnedCount} unsaved={pinsUnsaved} blockedReason={rerunBlockedReason} onRerun={onRerunPinned} /> : null}
     <VehicleCard vehicle={vehicle} bodyStyle={bodyStyle} onChangeVehicle={onChangeVehicle} />
     {assistant}
-    {spin ? <Button variant="glass" className={cn('pointer-events-auto size-14 shrink-0 p-0 glass-dark xl:h-10 xl:w-auto xl:px-3.5', GLASS_PRESSED)} aria-pressed={spin.active}
-      aria-label={t(spin.active ? 'viewer.hud.stopSpin' : 'viewer.hud.spin')} onClick={spin.onToggle}>
-      <Rotate3d strokeWidth={1.5} /><span className="hidden xl:inline">{t(spin.active ? 'viewer.hud.stopSpin' : 'viewer.hud.spin')}</span>
+    {spin ? <Button variant="glass" className={cn(CORNER_BUTTON, CORNER_ON)} aria-pressed={spin.active} aria-label={spinLabel} title={spinLabel} onClick={spin.onToggle}>
+      <Rotate3d strokeWidth={1.5} /><span className={CORNER_LABEL}>{spinLabel}</span>
     </Button> : null}
-    <Button variant="glass" className="pointer-events-auto size-14 shrink-0 p-0 glass-dark xl:h-10 xl:w-auto xl:px-3.5" aria-label={t('viewer.hud.detailsLabel')} onClick={() => onInspect('operations')}>
-      <Settings2 strokeWidth={1.5} /><span className="hidden xl:inline">{t('viewer.hud.detailsLabel')}</span>
+    <Button variant="glass" data-inspector-toggle className={cn(CORNER_BUTTON, CORNER_ON)}
+      aria-haspopup="dialog" aria-expanded={inspecting} aria-label={detailsLabel} title={detailsLabel} onClick={() => onInspect(inspecting ? null : 'operations')}>
+      <Settings2 strokeWidth={1.5} /><span className={CORNER_LABEL}>{detailsLabel}</span>
     </Button>
   </div>
 })
