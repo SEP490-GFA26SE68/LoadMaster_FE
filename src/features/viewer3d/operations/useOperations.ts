@@ -10,6 +10,7 @@ export function useOperations(state: LoadPlanViewerState) {
   const [kind, setKindState] = useState<'loading' | 'unloading'>('loading')
   const [loadingFocus, setLoadingFocus] = useState<number | null>(null)
   const [showMass, setShowMass] = useState(false)
+  const [showDock, setShowDock] = useState(true)
   const [inspectBlockers, setInspectBlockers] = useState(false)
   const [follow, setFollow] = useState<'off' | 'on' | 'paused'>('off')
   const { timing, timeScale } = state
@@ -61,7 +62,7 @@ export function useOperations(state: LoadPlanViewerState) {
   const { goToStart: goToStartLoading } = state
   const goToStart = useCallback(() => { stop(); if (kind === 'loading') goToStartLoading(); else setCursor(0) }, [stop, kind, goToStartLoading, setCursor])
   const pauseFollow = useCallback(() => setFollow((f) => f === 'on' ? 'paused' : f), [])
-  return { kind, setKind, focusStop, setFocusStop, showMass, setShowMass,
+  return { kind, setKind, focusStop, setFocusStop, showMass, setShowMass, showDock, setShowDock,
     follow, setFollow, pauseFollow,
     inspectBlockers, setInspectBlockers, semantics, cargo, current, next, unload, stop,
     playing: kind === 'loading' ? state.playing : unload.playing, togglePlaying, stepForward, stepBackward, goToStart }

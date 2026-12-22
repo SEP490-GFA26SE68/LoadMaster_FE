@@ -294,6 +294,8 @@ export const viewer = {
     layers: 'Lớp hiển thị',
     showMass: 'Hiện trọng tâm hàng (G)',
     hideMass: 'Ẩn trọng tâm hàng (G)',
+    showDock: 'Hiện bến xếp hàng',
+    hideDock: 'Ẩn bến xếp hàng',
     colorMode: 'Chế độ tô màu',
     shortcuts: 'Space: phát/dừng · ←/→: từng bước · Esc: thoát tập trung. Kéo mô hình để xoay, chụm hai ngón để phóng to.',
   },

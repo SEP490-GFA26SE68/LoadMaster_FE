@@ -114,6 +114,8 @@ function InspectorDialog({ state, operations, tripId, colorContext, issues, onEd
             <h2 className="font-display font-[650] text-sky-text">{t('viewer.inspector.layers')}</h2>
             <Button variant="glass" aria-pressed={operations.showMass} onClick={() => operations.setShowMass(!operations.showMass)} className={cn('h-14 xl:h-9', GLASS_PRESSED)}>
               {t(operations.showMass ? 'viewer.inspector.hideMass' : 'viewer.inspector.showMass')}</Button>
+            <Button variant="glass" aria-pressed={operations.showDock} onClick={() => operations.setShowDock(!operations.showDock)} className={cn('h-14 xl:h-9', GLASS_PRESSED)}>
+              {t(operations.showDock ? 'viewer.inspector.hideDock' : 'viewer.inspector.showDock')}</Button>
             <GlassSegmented ariaLabel={t('viewer.inspector.colorMode')} options={COLOR_MODES.map((mode) => ({ value: mode, label: t(`viewer.colorModes.${mode}`) }))}
               value={state.colorMode} onChange={state.setColorMode} className="flex-col" itemClassName="xl:min-h-9" />
             <StopLegend stops={[...state.sceneModel.stops]} colorMode={state.colorMode} colorContext={colorContext} />
