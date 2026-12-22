@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { SPEC_CARTON_A } from '@/domain/fixtures/spec-samples'
+import type { OptimizationResult } from '@/domain/models'
 import { haversineKm } from '@/domain/routing'
 import { createMockDb, isStale, stopItemIds } from '@/lib/mock-db'
 import { runMockOptimization } from '@/services/optimization'
@@ -7,9 +8,9 @@ import { loadTrip } from '@/test/trip-flow'
 
 /**
  * Đổi thứ tự điểm giao khi xe đang chạy (FE-BL-03, D-87). Chuyến thử có ba điểm, mỗi điểm một kiện hình lập phương cạnh `sizes[i]` cm;
- * mock xếp kiện của điểm 3 sâu nhất, điểm 1 sát cửa (đã chạy thử để xem toạ độ): với cạnh [40, 100, 100] kiện của điểm 1 nhỏ hơn mặt sau
- * của kiện ở sau nó nên đổi thứ tự chỉ che một phần; với [100, 40, 40] kiện sát cửa to hơn nên che kín. `TRIP-009` của seed: điểm 1 đã
- * hoàn tất, xe đã tới điểm 2, còn điểm 3.
+ * test tự đặt ba kiện thành một hàng dọc sát vách trái (`singleFile`): kiện của điểm 3 sâu nhất, điểm 1 sát cửa. Với cạnh [40, 100, 100]
+ * kiện của điểm 2 to bằng kiện của điểm 3: đặt lệch ngang 50 cm thì chỉ che một nửa. Với [100, 40, 40] kiện sát cửa to hơn nên che
+ * kín. `TRIP-009` của seed: điểm 1 đã hoàn tất, xe đã tới điểm 2, còn điểm 3.
  */
 
 const START = new Date('2026-09-14T05:00:00.000Z')
@@ -25,8 +26,21 @@ function wallClock() {
   return { now: () => new Date(ms), advance: (byMs: number) => { ms += byMs } }
 }
 
+/** Ba kiện một hàng dọc theo xe, điểm cuối trong cùng; `shift` là khoảng lệch ngang của kiện từng điểm. */
+function singleFile(result: OptimizationResult, sizes: readonly number[], shift: readonly number[]): OptimizationResult {
+  const [first = 0, second = 0, third = 0] = sizes
+  const x = [third + second, third, 0]
+  return {
+    ...result,
+    placements: result.placements.map((placement) => {
+      const index = Number(placement.packageInstanceId.split('-')[1]) - 1
+      return { ...placement, xCm: x[index] ?? first, yCm: shift[index] ?? 0, zCm: 0, loadingOrder: 3 - index, unloadingOrder: index + 1 }
+    }),
+  }
+}
+
 /** Chuyến ba điểm đã duyệt, xếp xong và xe vừa xuất phát; tài xế `US-0006`. */
-async function runningTrip(sizes: readonly number[]) {
+async function runningTrip(sizes: readonly number[], shift: readonly number[] = [0, 0, 0]) {
   const wall = wallClock()
   const db = createMockDb({ now: wall.now })
   db.restoreSession(DISPATCHER)
@@ -37,7 +51,7 @@ async function runningTrip(sizes: readonly number[]) {
   await db.optimizeTripRoute(created.id)
   const trip = await db.getTrip(created.id)
   const request = { vehicle: await db.getVehicle(trip.vehicleId), packages: trip.packages, settings: { method: 'MOCK' as const, timeLimitSeconds: 30, randomSeed: 1, enforceLifo: true, prioritizeLowCenterOfGravity: false } }
-  const revision = await db.addRevision({ tripId: trip.id, request, result: runMockOptimization(request, { clock: () => 0 }) })
+  const revision = await db.addRevision({ tripId: trip.id, request, result: singleFile(runMockOptimization(request, { clock: () => 0 }), sizes, shift) })
   await db.approveRevision(revision.id, [], { force: true })
   await loadTrip(db, trip.id)
   await db.startDelivery(trip.id)
@@ -48,7 +62,7 @@ const order = (ids: readonly string[], ...positions: number[]) => positions.map(
 
 describe('an order the cargo can still be unloaded in is applied', () => {
   test('stops, progress, packages, incidents and the route follow the stops to their new numbers; the plan stays approved and unchanged', async () => {
-    const { db, tripId, revisionId, ids } = await runningTrip([40, 100, 100])
+    const { db, tripId, revisionId, ids } = await runningTrip([40, 100, 100], [0, 50, 0])
     expect(ids).toStrictEqual(['STOP-01', 'STOP-02', 'STOP-03'])
     const before = await db.getTrip(tripId)
     // Sự cố báo ở điểm 1 (điểm chưa giao đầu tiên) đi theo điểm đó khi nó sang vị trí 2
@@ -83,7 +97,7 @@ describe('an order the cargo can still be unloaded in is applied', () => {
   })
 
   test('the vehicle goes on from where it is to the new next stop, without jumping', async () => {
-    const { db, wall, tripId, ids } = await runningTrip([40, 100, 100])
+    const { db, wall, tripId, ids } = await runningTrip([40, 100, 100], [0, 50, 0])
     wall.advance(10 * 60_000)
     const here = await db.getLatestLocation(tripId)
     if (!here) throw new Error('the vehicle must have a position')

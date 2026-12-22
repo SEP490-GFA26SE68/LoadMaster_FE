@@ -16,7 +16,6 @@ export const issues = {
   },
   NO_ALLOWED_ORIENTATION: 'Kiện {packageId} chưa có hướng đặt nào được phép.',
   PAYLOAD_EXCEEDED: 'Tổng khối lượng hàng {totalKg} vượt tải trọng xe {maxPayloadKg}.',
-  MUST_LOAD_PAYLOAD_EXCEEDED: 'Riêng các kiện bắt buộc đã nặng {totalKg}, vượt tải trọng xe {maxPayloadKg}.',
   DOOR_TOO_SMALL: 'Kiện {packageId} không lọt qua cửa {door}.',
   EXCEEDS_BOUNDARY: {
     x: {
@@ -51,7 +50,6 @@ export const issues = {
     front: 'Tải trục trước {loadKg} vượt giới hạn {limitKg} (quá {overKg}).',
     rear: 'Tải trục sau {loadKg} vượt giới hạn {limitKg} (quá {overKg}).',
   },
-  MUST_LOAD_UNPLACED: 'Kiện bắt buộc {packageId} chưa được xếp lên xe.',
   LOADING_ORDER_INFEASIBLE: '{id} được xếp trước kiện đỡ nó: {related}.',
   DUPLICATE_INSTANCE_ID: 'Mã {id} bị trùng ở {occurrences} dòng kiện: {related}.',
   ORIENTATION_MISMATCH: 'Kích thước đã xếp của {id} không khớp hướng {orientation}.',

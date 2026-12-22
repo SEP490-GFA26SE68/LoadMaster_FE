@@ -13,6 +13,8 @@ import {
 import { Spinner } from '@/components/ui/Spinner'
 import { ClipboardList } from 'lucide-react'
 import { dataErrorMessage, useT } from '@/lib/i18n'
+import { cargoRefusalOf } from './vehicle-suggestions-api'
+import { CargoRefusal } from './VehicleSuggestionParts'
 
 import { useRequirementsQuery } from '@/features/requirements/backend/useRequirementsQuery'
 import type { DeliveryRequirement } from '@/lib/mock-db'
@@ -46,6 +48,7 @@ export function BackendRequirementAssignDialog({
   const requirements = useRequirementsQuery({ enabled: open })
 
   const assign = useAssignBackendRequirementMutation(tripId)
+  const assignRefusal = assign.isError ? cargoRefusalOf(assign.error) : null
   const handleAssigned = () => {
     toast.success(t('trips.assign.success'))
     setSelectedId(null)
@@ -167,6 +170,8 @@ export function BackendRequirementAssignDialog({
           {assign.isError ? (
             <Banner tone="danger">
               {dataErrorMessage(assign.error, t)}
+              {/* Xe của chuyến không chở được hàng sau khi thêm (Review 3 giai đoạn 5): lý do của máy chủ */}
+              {assignRefusal ? <div className="mt-2"><CargoRefusal reasons={assignRefusal} /></div> : null}
             </Banner>
           ) : null}
         </div>

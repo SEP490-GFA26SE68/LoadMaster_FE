@@ -2,16 +2,16 @@ import { Canvas } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode, type Ref } from 'react'
 import type { Group } from 'three'
 import type { CameraPreset, ColorMode } from '@/features/viewer3d/viewer-types'
-import type { ScenePlacement, SceneZone, ViewerSceneModel } from '@/features/viewer3d/scene-input'
+import type { ScenePlacement, ViewerSceneModel } from '@/features/viewer3d/scene-input'
 import type { VehicleConfig } from '@/domain/models'
 import type { ExperienceMode, PerformanceFlags, VehicleDetail } from '../usePerformanceFlags'
 import type { SceneSemantics } from '../operations/scene-semantics'
 import { RearDoorCue } from '../operations/OperationsCues'
 import { CargoMassDescription, CargoMassMarker } from '../operations/CargoMassMarker'
-import { ZoneStrips } from '../operations/ZoneStrips'
 import { UnloadMotion, type UnloadMotionStep } from '../operations/UnloadMotion'
 import { ExtractionCorridor } from '../operations/ExtractionCorridor'
 import { createColorContext } from '../colors'
+import { useCanvasReload } from './useCanvasReload'
 import { CameraRig } from './CameraRig'
 import { CargoInstances } from './CargoInstances'
 import { cargoStepQuality, type EntryMotion } from './cargo-step-motion'
@@ -20,7 +20,9 @@ import { ObstacleCallout } from './ObstacleCallout'
 import { ObstacleDescriptions } from '../overlays/ObstacleLegend'
 import { Container } from './Container'
 import { TruckCab } from './TruckCab'
+import { VehicleEnvironment } from './VehicleEnvironment'
 import { VehicleFrame } from './VehicleFrame'
+import { DockYard } from './DockYard'
 import { GroundPlane } from './GroundPlane'
 import { groundFootprintOf } from './ground-footprint'
 import { sceneMaterials } from './materials'
@@ -72,11 +74,7 @@ export type SceneCanvasProps = {
    * định — kèm câu `sr-only` ngoài canvas. Chỉ Planner truyền (hàng trên xe ở bước đang xem); vắng là không vẽ.
    */
   centerOfGravity?: readonly ScenePlacement[]
-  /**
-   * Vùng theo điểm giao của phương án (FE-5b-07). Có và không rỗng thì vẽ dải vùng trên sàn (một draw call, mọi tier) và viền
-   * trắng dày quanh kiện nằm ngoài vùng của điểm mình; Planner bật / tắt ở hộp Hiển thị. Kho và tài xế không truyền.
-   */
-  zones?: readonly SceneZone[]
+  dock?: boolean // bến xếp hàng minh hoạ (`DockYard`), chỉ Planner bật
   unloadMotion?: UnloadMotionStep
   onPerfSample?: (sample: PerfSample) => void
   /** Bấm vật cản để xem thông tin; Planner tắt ở chế độ chỉnh sửa để vật cản không nhận raycast (LM-033). */
@@ -93,7 +91,7 @@ export type SceneCanvasProps = {
   onObstacleSelect?: (id: string | null) => void
   /** Xem trước ở form xe: vách sau có ô cửa đúng kích thước cửa của xe và viền thùng rõ hơn; mặc định cánh cửa phủ cả mặt sau. */
   specView?: boolean
-  /** Lề (px) của thanh nút nổi trên khung khi `specView`: camera canh xe vào phần còn lại. */
+  /** Lề (px) của phần nổi trên khung ở form xe và Planner: camera canh xe vào phần còn lại. */
   frameInsets?: Insets
   /**
    * `false`: khung hình không nhận con trỏ, chạm hay lăn chuột (trang giới thiệu) — cuộn trang đi xuyên qua, camera chỉ đổi theo
@@ -106,8 +104,6 @@ export type SceneCanvasProps = {
   fov?: number
   /** Canh camera theo các điểm này (hệ góc thùng) trong khung đã trừ lề, thay cho hộp bao của xe (góc Toàn cảnh trang giới thiệu). */
   framePoints?: FramePoints
-  /** `false`: dải vùng điểm giao không kèm nhãn (mặc định có nhãn). */
-  zoneLabels?: boolean
   /**
    * Trang giới thiệu (xe rời kho): mọi thứ thuộc về xe — thùng, cabin, bánh, kiện, vật cản, dải vùng, nhãn neo — nằm trong **một** group
    * nhận ref này, để nơi gọi dời / chúi cả xe bằng ma trận của group đó (không qua React). Vắng (mặc định): không có group thêm, cây cảnh
@@ -146,9 +142,9 @@ const REST_SAMPLE = { frameTimeMs: null, idle: true } as const
 export function SceneCanvas({
   experience, model, vehicleBodyStyle, placements, flags, preset, focus, onUserControl, spinning = false, onSpinEnd, selectedId, onSelect, onFocus, warningSignal = 0,
   colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId, entryMs, vehicleDetail: vehicleDetailOverride,
-  animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, zones, unloadMotion, onPerfSample, obstaclePicking = true,
+  animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, dock = false, unloadMotion, onPerfSample, obstaclePicking = true,
   frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, interactive = true, frameZoom = 1,
-  fov = 38, framePoints, zoneLabels = true, vehicleRef, vehicleChildren, doorsClosed = false, children,
+  fov = 38, framePoints, vehicleRef, vehicleChildren, doorsClosed = false, children,
 }: SceneCanvasProps) {
   const materials = useMemo(() => sceneMaterials(specView ? SPEC_VIEW_LIFT : 1), [specView])
   // Màu theo kiện gốc chỉ đọc placements của phương án: giữ nguyên khi nơi gọi dựng lại object model mà placements không đổi
@@ -179,12 +175,10 @@ export function SceneCanvas({
   const handleRest = useCallback(() => onPerformanceSample(REST_SAMPLE), [onPerformanceSample])
   const handleMissed = useCallback(() => handleSelect(null), [handleSelect])
   const [channel] = useState(createSceneChannel)
-  // Mất ngữ cảnh WebGL: lớp phủ có câu + nút dựng lại khung; ngữ cảnh tự về cũng dựng lại canvas (three không nạp lại hết bộ đệm)
-  const [contextLost, setContextLost] = useState(false)
-  const [canvasKey, setCanvasKey] = useState(0)
-  const handleContextLost = useCallback(() => setContextLost(true), [])
-  const handleReloadCanvas = useCallback(() => { setContextLost(false); setCanvasKey((key) => key + 1) }, [])
+  const { contextLost, canvasKey, handleContextLost, handleReloadCanvas } = useCanvasReload()
   const landing = experience === 'landing'
+  // Chốt một lần lúc mở: đổi tier giữa chừng không được làm camera canh lại khung
+  const [opening] = useState(() => experience === 'planner' && flags.animationQuality === 'full')
   // Phần tĩnh của cảnh (thùng, mặt đất, cabin, vật cản, cửa sau, dải vùng, camera) là element giữ nguyên qua bước phát lại và chọn kiện:
   // React bỏ qua cả nhánh khi element không đổi, R3F không đối chiếu lại các mesh, `Line` và `<Html>` của chúng mỗi lần khung 3D vẽ lại
   const { vehicle } = model
@@ -195,31 +189,29 @@ export function SceneCanvas({
     doorOpening={specView} edgeOpacity={specView ? 0.6 : undefined} doorsClosed={doorsClosed} />, [vehicle, vehicleBodyStyle, materials, detail, reducedMotion, specView, doorsClosed])
   const ground = useMemo(() => decoration && !landing ? <GroundPlane footprint={groundFootprintOf(vehicle, vehicleBodyStyle)}
     contact={shadows ? 'soft' : 'full'} /> : null, [decoration, landing, vehicle, vehicleBodyStyle, shadows])
+  const dockYard = useMemo(() => dock ? <DockYard vehicle={vehicle} bodyStyle={vehicleBodyStyle} /> : null, [dock, vehicle, vehicleBodyStyle])
   const cab = useMemo(() => decoration ? <TruckCab vehicle={vehicle} bodyStyle={vehicleBodyStyle} materials={materials} shadows={shadows}
     detail={vehicleDetail} /> : null, [decoration, vehicle, vehicleBodyStyle, materials, shadows, vehicleDetail])
   const obstacleParts = useMemo(() => <ObstacleInstances obstacles={vehicle.obstacles} picking={obstaclePicking} onSelect={handleObstacle}
     highlightedId={highlightedObstacleId ?? null} />, [vehicle.obstacles, obstaclePicking, handleObstacle, highlightedObstacleId])
   // Form xe đã có nhãn "Cửa rộng × cao" ngay trên ô cửa; cửa đã đóng (xe rời kho ở trang giới thiệu) thì không còn hướng dỡ để chỉ
   const doorCue = useMemo(() => specView || doorsClosed ? null : <RearDoorCue vehicle={vehicle} />, [specView, doorsClosed, vehicle])
-  const zoneParts = useMemo(() => zones?.length
-    ? <ZoneStrips zones={zones} vehicle={vehicle} reducedMotion={reducedMotion} labels={zoneLabels} /> : null, [zones, vehicle, reducedMotion, zoneLabels])
   const cameraRig = useMemo(() => <CameraRig preset={preset} reducedMotion={reducedMotion} vehicle={frameVehicle ?? vehicle} bodyStyle={vehicleBodyStyle} fit fitRequest={fitRequest}
-    specFrame={specView} frameInsets={frameInsets} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
-    onUserControl={onUserControl} spinning={spinning} onSpinEnd={onSpinEnd} />, [preset, reducedMotion, frameVehicle, vehicle, vehicleBodyStyle, fitRequest, specView,
+    specFrame={specView} tightFrame={experience === 'planner'} opening={opening} frameInsets={frameInsets} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
+    onUserControl={onUserControl} spinning={spinning} onSpinEnd={onSpinEnd} />, [preset, reducedMotion, frameVehicle, vehicle, vehicleBodyStyle, fitRequest, specView, experience, opening,
     frameInsets, focus, decoration, frameZoom, framePoints, landing, onUserControl, spinning, onSpinEnd])
   const otherParts = <>
     {/* Mặt đất + bóng tiếp xúc khi có xe; trang giới thiệu có sân kho riêng */}
-    {ground}
+    {ground}{dockYard}
     {cab}
     <CargoInstances placements={placements} colorMode={colorMode} colorContext={colorContext} sliceCm={sliceCm}
       step={step} selectedId={selected?.id ?? null} onSelect={handleSelect} onFocus={onFocus} outlines={flags.outlines} outlineColor={materials.outline}
       reducedMotion={flags.reducedMotion} animationQuality={cargoQuality} hiddenId={hiddenId}
       semantics={semantics} warningSignal={warningSignal} xraySelection={xraySelection} surfaceDetail={flags.decoration}
-      zoneMarks={Boolean(zones?.length)} entry={entryMotion ? model.vehicle : null} entryMs={entryMs} />
+      entry={entryMotion ? model.vehicle : null} entryMs={entryMs} />
     {obstacleParts}
     {obstacle ? <ObstacleCallout key={obstacle.id} obstacle={obstacle} /> : null}
     {doorCue}
-    {zoneParts}
     {centerOfGravity ? <CargoMassMarker placements={centerOfGravity} vehicle={model.vehicle} /> : null}
     {inspected ? <ExtractionCorridor key={`${inspected.id}:${warningSignal}`} target={inspected} vehicle={model.vehicle} blockers={semantics?.blockers ?? []} reducedMotion={flags.reducedMotion} /> : null}
     {unloadMotion ? <UnloadMotion motion={unloadMotion} remaining={semantics?.massPlacements ?? placements}
@@ -228,7 +220,7 @@ export function SceneCanvas({
   </>
   // Cây cảnh đi qua kênh (`SceneChannel`): phần tử `<Canvas>` chỉ đổi theo thiết lập của khung, không theo bước phát lại hay kiện
   // đang chọn — R3F không cấu hình lại root (và không `setSize`) mỗi lần khung 3D vẽ lại
-  const scene = <>
+  const scene = <VehicleEnvironment enabled={experience === 'planner' && flags.environment}>
     <SceneLighting shadows={flags.shadows} />
     {cameraRig}
     {/* Trang giới thiệu có kịch bản xe riêng (nhóm `vehicleRef`, DepartMotion): không đổi cỡ mượt, cây cảnh giữ như trước */}
@@ -242,7 +234,7 @@ export function SceneCanvas({
     <RestDpr range={flags.dpr} />
     <PerfProbe onSample={handleSample} onRest={handleRest} placementCount={placements.length} qualityTier={flags.tier} scene={model} />
     <ContextLossWatch onLost={handleContextLost} onRestored={handleReloadCanvas} />
-  </>
+  </VehicleEnvironment>
   useLayoutEffect(() => { channel.set(scene) })
   const canvas = useMemo(() => <Canvas key={canvasKey} data-experience={experience} frameloop="demand" dpr={flags.dpr} resize={interactive ? undefined : NO_SCROLL_RESIZE}
     shadows={flags.shadows ? 'percentage' : false} flat events={createViewerPointerEvents}

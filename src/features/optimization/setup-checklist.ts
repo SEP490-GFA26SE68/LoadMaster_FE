@@ -23,10 +23,8 @@ export type SetupChecklist = {
   readonly dimensions: CheckItem & { readonly lines: number; readonly instances: number }
   /** Mọi kiện lọt qua cửa sau; `largest` là dòng kiện thể tích lớn nhất (vắng khi chuyến chưa có kiện). */
   readonly door: CheckItem & { readonly largest: CargoPackage | undefined }
-  /** Kiện không bắt buộc xếp (`mustLoad: false`) — mục thông tin, `null` khi không có. */
-  readonly optional: { readonly instances: number; readonly lines: readonly CargoPackage[] } | null
-  /** Tổng khối lượng và riêng kiện bắt buộc so với tải trọng xe (Spec 7.3). */
-  readonly payload: CheckItem & { readonly totalKg: number; readonly mustLoadKg: number; readonly maxPayloadKg: number }
+  /** Tổng khối lượng so với tải trọng xe (Spec 7.3). */
+  readonly payload: CheckItem & { readonly totalKg: number; readonly maxPayloadKg: number }
   /** Số lỗi chặn tối ưu và nhóm chứa chúng, theo thứ tự Tuyến → Xe → Kiện → Tải trọng — lý do nút Tối ưu tắt. */
   readonly errorCount: number
   readonly errorGroups: readonly CheckGroup[]
@@ -51,7 +49,6 @@ export function buildSetupChecklist(
   routePlanned: boolean,
 ): SetupChecklist {
   const { groups } = summary
-  const optionalLines = packages.filter((pkg) => !pkg.mustLoad)
   const largest = packages.reduce<CargoPackage | undefined>((best, pkg) => (best && volumeOf(best) >= volumeOf(pkg) ? best : pkg), undefined)
   const errorGroups: CheckGroup[] = [
     ...(routePlanned ? [] : ['route' as const]),
@@ -66,13 +63,9 @@ export function buildSetupChecklist(
       instances: packages.reduce((sum, pkg) => sum + pkg.quantity, 0),
     },
     door: { ...item(groups.packages.filter(({ issue }) => issue.code === 'DOOR_TOO_SMALL')), largest },
-    optional: optionalLines.length > 0
-      ? { instances: optionalLines.reduce((sum, pkg) => sum + pkg.quantity, 0), lines: optionalLines }
-      : null,
     payload: {
       ...item(groups.payload),
       totalKg: weightOf(packages),
-      mustLoadKg: weightOf(packages.filter((pkg) => pkg.mustLoad)),
       maxPayloadKg: vehicle.maxPayloadKg,
     },
     errorCount: (routePlanned ? 0 : 1) + GROUPS.reduce((sum, group) => sum + groups[group].filter(({ issue }) => issue.severity === 'error').length, 0),

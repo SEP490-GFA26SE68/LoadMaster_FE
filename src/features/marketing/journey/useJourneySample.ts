@@ -3,7 +3,7 @@ import { landingPlans, type LandingPlan } from '../landing-plans'
 import { LANDING_REQUEST } from '../landing-sample.mock'
 import { useLandingSample } from '../useLandingSample'
 import { useNearViewport } from '../useNearViewport'
-import { savesData } from '../useStageGate'
+import { savesData } from '@/lib/saves-data'
 
 export type JourneySample =
   | { readonly state: 'ready'; readonly plans: readonly LandingPlan[] }

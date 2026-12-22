@@ -13,6 +13,8 @@ import { PackageFlagSection } from './PackageFlagSection'
 import { PackageFormDialog } from './PackageFormDialog'
 import { PackageHistorySection } from './PackageHistorySection'
 import { PackageDeleteAction } from '../PackageDeleteAction'
+import { FRAGILE_LEVEL_MIN } from '../package-limits'
+import { topLoadText } from '@/lib/top-load-text'
 
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
@@ -291,56 +293,14 @@ export function PackageDetailPanel({
                     : t('common.no')}
               </Field>
 
-              <Field label={t('sourcing.form.fragilityLevel')}>
-                {pkg.fragilityLevel ?? '—'}
-              </Field>
-
-              <Field label={t('sourcing.form.stackable')}>
-                {pkg.stackable == null
-                  ? '—'
-                  : pkg.stackable
-                    ? t('common.yes')
-                    : t('common.no')}
+              <Field label={t('sourcing.form.fragile')}>
+                {(pkg.fragilityLevel ?? 0) >= FRAGILE_LEVEL_MIN ? t('common.yes') : t('common.no')}
               </Field>
 
               <Field label={t('sourcing.form.maxTopLoad')}>
-                {pkg.maxTopLoadKg == null
-                  ? '—'
-                  : format.weight(pkg.maxTopLoadKg)}
-              </Field>
-
-              <Field label={t('sourcing.form.maxLayers')}>
-                {pkg.maxLayers ?? '—'}
-              </Field>
-
-              <Field label={t('sourcing.form.minSupportRatio')}>
-                {pkg.minSupportRatio == null
-                  ? '—'
-                  : `${Math.round(pkg.minSupportRatio * 100)}%`}
-              </Field>
-            </dl>
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <h3 className="text-body font-semibold text-ink-strong">
-              {t('sourcing.form.optimization')}
-            </h3>
-
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-              <Field label={t('sourcing.form.priority')}>
-                {pkg.priority ?? '—'}
-              </Field>
-
-              <Field label={t('sourcing.form.mustLoad')}>
-                {pkg.mustLoad == null
-                  ? '—'
-                  : pkg.mustLoad
-                    ? t('common.yes')
-                    : t('common.no')}
-              </Field>
-
-              <Field label={t('sourcing.form.packingGroup')} wide>
-                {pkg.packingGroup || '—'}
+                {pkg.stackable !== false && pkg.maxTopLoadKg == null && pkg.packageTypeId
+                  ? t('sourcing.topLoad.byType')
+                  : topLoadText(pkg.stackable === false ? 0 : pkg.maxTopLoadKg, t, format)}
               </Field>
             </dl>
           </section>

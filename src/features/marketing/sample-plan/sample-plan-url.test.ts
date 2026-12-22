@@ -4,8 +4,8 @@ import { DEFAULT_SAMPLE_STATE, readSampleState, sampleSearch, withSampleState } 
 const read = (query: string) => readSampleState(new URLSearchParams(query))
 
 describe('sample plan URL state', () => {
-  it('opens plan C, loading, stop 1, diagonal view when the link has no parameters', () => {
-    expect(read('')).toStrictEqual({ plan: 'C', mode: 'load', stop: 1, view: 'goc-cheo' })
+  it('opens plan B, loading, stop 1, diagonal view when the link has no parameters', () => {
+    expect(read('')).toStrictEqual({ plan: 'B', mode: 'load', stop: 1, view: 'goc-cheo' })
     expect(DEFAULT_SAMPLE_STATE).toStrictEqual(read(''))
   })
 

@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
+import { RestraintNote } from '@/components/plan-metrics/RestraintNote'
+import type { PlanStopMetrics } from '@/domain/plan-metrics'
 import type { DeadlineStatus } from '@/domain/routing'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { GlassChip, MUTED, StopMark, type GlassChipTone } from '../panels/scene-ui'
-import type { ScenePlacement, SceneStop, SceneZone } from '../scene-input'
+import type { PlanMetricsView } from '../plan-metrics-view'
+import type { SceneStop } from '../scene-input'
 import { IndicatorCard } from './IndicatorCard'
 
 /** Mức hạn: kịp hạn xanh lá, sát hạn hổ phách, trễ hạn dự kiến đỏ — luôn kèm chữ (như chi tiết chuyến, FE-4b-09). */
@@ -13,27 +16,91 @@ function Card({ title, mock, children }: { title: string; mock: boolean; childre
   return <IndicatorCard title={title} tag={mock ? 'mock' : undefined}>{children}</IndicatorCard>
 }
 
-/**
- * Số lần dỡ-xếp lại ở hộp Chi tiết (FE-5b-07, D-79): số kiện nằm ngoài vùng của điểm giao mình trong **bản đang xem, kể cả đang chỉnh
- * tay** — cùng luật với `rehandlingCount` của kết quả (mock và máy chủ). Vùng của mock thì số mang MOCK RESULT, vùng máy chủ trả thì
- * không. Phương án không chia vùng thì chỉ có một câu nói vì sao chưa tính, không có số.
- */
-export function RehandlingPanel({ zones, placements, isMockResult }: {
-  zones: readonly SceneZone[]
-  placements: readonly ScenePlacement[]
-  isMockResult: boolean
-}) {
+/** Số mã kiện ghi ra ở thứ tự dỡ của một điểm giao; phần còn lại thành "và n kiện nữa". */
+const SHOWN_CODES = 6
+
+/** Câu nói vì sao không có chỉ số, hoặc chỉ số là của bản đã lưu chứ chưa tính phần đang chỉnh tay. */
+function MetricsSource({ plan }: { plan: PlanMetricsView }) {
   const t = useT()
-  const count = placements.reduce((sum, placement) => sum + (placement.outOfZone ? 1 : 0), 0)
-  if (zones.length === 0) {
-    return <Card title={t('viewer.rehandling.title')} mock={false}><p className={MUTED}>{t('viewer.rehandling.noZones')}</p></Card>
-  }
+  if (plan.absence) return <p className={MUTED}>{t(`planMetrics.none.${plan.absence}`)}</p>
+  return plan.savedOnly ? <p className="text-amber-200">{t('planMetrics.savedOnly')}</p> : null
+}
+
+/**
+ * Chỉ số theo điểm giao ở hộp Chi tiết: mỗi điểm có số kiện, đoạn chiều dài thùng hàng của điểm đang nằm, kiện xa cửa nhất và thứ tự dỡ;
+ * dòng cuối nói hàng các điểm có nằm chung chiều dài thùng không. Phương án không có chỉ số thì chỉ có câu nói vì sao.
+ */
+export function StopMetricsPanel({ plan, stops, isMockResult }: { plan: PlanMetricsView; stops: readonly SceneStop[]; isMockResult: boolean }) {
+  const t = useT()
+  const format = useFormat()
+  const { metrics } = plan
   return (
-    <Card title={t('viewer.rehandling.title')} mock={isMockResult}>
-      <p data-rehandling-count={count} className={cn('font-semibold', count > 0 ? 'text-amber-200' : 'text-sky-text')}>
-        {count > 0 ? t('viewer.rehandling.count', { count }) : t('viewer.rehandling.none')}
-      </p>
-      <p className={MUTED}>{t('viewer.rehandling.hint')}</p>
+    <Card title={t('planMetrics.stops.title')} mock={metrics !== null && isMockResult}>
+      <MetricsSource plan={plan} />
+      {metrics ? <>
+        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+          {metrics.stops.map((stop) => (
+            <li key={stop.stop} data-stop-metrics={stop.stop} className="flex items-start gap-2">
+              <StopMark stop={stop.stop} decorative />
+              <StopLines stop={stop} name={stops.find(({ number }) => number === stop.stop)?.name ?? ''} />
+            </li>
+          ))}
+        </ul>
+        <p className={MUTED}>
+          {metrics.stopOverlapCm > 0
+            ? t('planMetrics.stops.overlap', { length: format.length(metrics.stopOverlapCm) })
+            : t('planMetrics.stops.noOverlap')}
+        </p>
+      </> : null}
+    </Card>
+  )
+}
+
+function StopLines({ stop, name }: { stop: PlanStopMetrics; name: string }) {
+  const t = useT()
+  const format = useFormat()
+  const { unloadOrder } = stop
+  const codes = unloadOrder?.slice(0, SHOWN_CODES).join(', ')
+  const rest = (unloadOrder?.length ?? 0) - SHOWN_CODES
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="text-sky-text">{t('planMetrics.stops.stop', { number: stop.stop, name })}</span>
+      <span className={MUTED}>{t('planMetrics.stops.packages', { count: stop.packageCount })} · {format.weight(stop.weightKg)}</span>
+      <span className={MUTED}>{t('planMetrics.stops.range', { start: format.length(stop.startXCm), end: format.length(stop.endXCm) })}</span>
+      <span className={MUTED}>{t('planMetrics.stops.farthest', { distance: format.length(stop.farthestFromDoorCm) })}</span>
+      <span className={cn('wrap-anywhere', MUTED)}>
+        {codes === undefined
+          ? t('planMetrics.stops.noUnloadOrder')
+          : t('planMetrics.stops.unloadOrder', { codes: rest > 0 ? t('planMetrics.stops.unloadMore', { codes, count: rest }) : codes })}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Cảnh báo ổn định khi phanh gấp và vào cua ở hộp Chi tiết: hai số riêng (dễ đổ, dễ trượt) kèm giả định của phép tính. Chỉ là cảnh báo để
+ * chèn buộc, không chặn duyệt; phương án chưa được kiểm thì nói vậy, không ghi 0.
+ */
+export function RestraintPanel({ plan, isMockResult }: { plan: PlanMetricsView; isMockResult: boolean }) {
+  const t = useT()
+  const restraint = plan.metrics?.restraint ?? null
+  return (
+    <Card title={t('planMetrics.restraint.title')} mock={restraint !== null && isMockResult}>
+      <MetricsSource plan={plan} />
+      {plan.metrics && !restraint ? <p className={MUTED}>{t('planMetrics.restraint.unavailable')}</p> : null}
+      {restraint ? <>
+        {restraint.looseCount === 0 ? <p className="font-semibold text-sky-text">{t('planMetrics.restraint.none')}</p> : (
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 font-semibold">
+            <li data-tip-count={restraint.tipCount} className={restraint.tipCount > 0 ? 'text-amber-200' : 'text-sky-text'}>
+              {t('planMetrics.restraint.tip', { count: restraint.tipCount })}
+            </li>
+            <li data-slide-count={restraint.slideCount} className={restraint.slideCount > 0 ? 'text-amber-200' : 'text-sky-text'}>
+              {t('planMetrics.restraint.slide', { count: restraint.slideCount })}
+            </li>
+          </ul>
+        )}
+        <RestraintNote restraint={restraint} className={MUTED} />
+      </> : null}
     </Card>
   )
 }

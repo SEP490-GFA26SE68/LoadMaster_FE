@@ -1,4 +1,5 @@
 import type { TruckBodyStyle } from '@/types/vehicle-body-style'
+import type { ContainerBox } from './container-structure'
 
 /**
  * Mảnh đặc **ngoài** lòng thùng của bốn thân xe tải (đơn vị scene, hệ góc thùng: x từ vách trước = 0 tới cửa sau = L, y từ sàn = 0,
@@ -28,6 +29,39 @@ export function pieceBounds(piece: BodyPiece): { min: Vec3; max: Vec3 } {
   const min = piece.center.map((c, i) => c - half(i)) as unknown as Vec3
   const max = piece.center.map((c, i) => c + half(i)) as unknown as Vec3
   return { min, max }
+}
+
+/** Khoảng [từ, tới] trên một trục. */
+export type Span = readonly [number, number]
+/** Hai hộp đối xứng qua giữa xe trên mặt ngoài hai vách bên: `x` dọc thùng, `y` theo cao, `out` là khoảng cách ra ngoài vách. */
+export function sidePair(width: number, x: Span, y: Span, out: Span, tone: BodyTone): [BoxPiece, BoxPiece] {
+  return [
+    boxPiece([x[0], y[0], -out[1]], [x[1], y[1], -out[0]], tone),
+    boxPiece([x[0], y[0], width + out[0]], [x[1], y[1], width + out[1]], tone),
+  ]
+}
+
+/** Thân có sàn hở (mui bạt, lửng): dầm mép sàn cao `DECK` dày `BEAM`, trụ góc vuông cạnh `POST`. */
+export const DECK = 0.12
+export const BEAM = 0.035
+export const POST = 0.05
+
+/** Mặt của mảnh ngoài trùng với một mặt lòng thùng thì lùi ra chừng này. */
+export const WALL_GAP = 0.005
+/**
+ * Mảnh bám sát vách có một mặt nằm đúng trên mặt vách; hai mặt trùng nhau tranh chỗ và lọt qua vách thành răng cưa, thành chấm. Mặt đó
+ * của hộp lùi ra ngoài `WALL_GAP`, các mặt khác giữ nguyên; thanh tròn tựa vào vách thì cả thanh lùi ra. Mảnh không phủ lên vách (trụ ở
+ * góc, xà trên mép nóc) không đổi.
+ */
+export function offWall(piece: BodyPiece, { length, width, height }: ContainerBox): BodyPiece {
+  const { min, max } = pieceBounds(piece), limits = [length, height, width], tiny = 1e-9
+  const over = limits.map((limit, i) => max[i]! > tiny && min[i]! < limit - tiny)
+  const covers = (axis: number) => over.every((inside, i) => i === axis || inside)
+  const near = (axis: number) => (covers(axis) && Math.abs(max[axis]!) < tiny ? -WALL_GAP : 0)
+  const far = (axis: number) => (covers(axis) && Math.abs(min[axis]! - limits[axis]!) < tiny ? WALL_GAP : 0)
+  const move = (point: Vec3, by: (axis: number) => number) => point.map((value, axis) => value + by(axis)) as unknown as Vec3
+  if (piece.kind === 'rod') return { ...piece, center: move(piece.center, (axis) => near(axis) + far(axis)) }
+  return { ...piece, min: move(min, far), max: move(max, near) }
 }
 
 /** Thành thấp của thân mui bạt và thân lửng: một phần tư cao lòng thùng, trong 0,4–0,6 m, không bao giờ cao hơn lòng thùng. */

@@ -388,7 +388,7 @@ test('the detail lines are written in the words and the number formats of the ap
       details: [
         { code: 'OPTION', value: 'B' }, { code: 'OBJECTIVE', value: 'AVOID_CONGESTION' }, { code: 'DISTANCE_KM', value: '42.5' }, { code: 'DURATION_MIN', value: '95' },
         { code: 'LATE_STOPS', value: '1' }, { code: 'STOPS', value: '5' }, { code: 'PACKAGES', value: '12' }, { code: 'VEHICLE', value: '51C-123.45' },
-        { code: 'VOLUME_PERCENT', value: '82.5' }, { code: 'PLACED', value: '10' }, { code: 'UNPLACED', value: '2' }, { code: 'REHANDLING', value: '0' },
+        { code: 'VOLUME_PERCENT', value: '82.5' }, { code: 'PLACED', value: '10' }, { code: 'UNPLACED', value: '2' },
         { code: 'DRIVER', value: 'Trần Văn Bình' }, { code: 'DEPARTURE', value: '2026-11-28T07:30:00' },
       ],
     },
@@ -407,7 +407,6 @@ test('the detail lines are written in the words and the number formats of the ap
     'Thể tích dùng': '82,5%',
     'Kiện đã xếp': '10 kiện',
     'Kiện chưa xếp': '2 kiện',
-    'Kiện dỡ-xếp lại': '0 kiện',
     'Tài xế': 'Trần Văn Bình',
     'Xuất phát': '07:30 28/11/2026',
   })

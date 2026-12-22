@@ -15,9 +15,9 @@ const PHONE = /^[0-9+().\s-]*$/
  * Form khung chuyến (LM-053, LM-088, FE-4b-04): tên, ngày và giờ xuất phát, tài xế, xe, kho xuất phát (tên, địa chỉ, toạ độ) — đúng
  * các trường kho lưu (`Trip`). Điểm giao **không nhập ở đây khi tạo chuyến**: điểm tự sinh khi đưa yêu cầu giao vào chuyến, hoặc thêm
  * tay ở Chi tiết chuyến (D-73); form sửa chỉ đổi chữ của điểm giao hiện có (tên, địa chỉ, liên hệ). Kiện thêm ở Chi tiết chuyến. Câu
- * lỗi lấy từ từ điển nên schema dựng theo `t`.
+ * lỗi lấy từ từ điển nên schema dựng theo `t`. `requireRequirements`: màn lập chuyến có gợi ý xe đòi ít nhất một yêu cầu giao.
  */
-export function createTripFormSchema(t: TFunction, requireDestination = false) {
+export function createTripFormSchema(t: TFunction, requireDestination = false, requireRequirements = false) {
   const stop = z.object({
     name: z.string().trim().min(1, t('trips.create.stopNameRequired')).max(120, t('trips.create.tooLong')),
     address: z.string().trim().max(200, t('trips.create.tooLong')),
@@ -46,6 +46,10 @@ export function createTripFormSchema(t: TFunction, requireDestination = false) {
     }),
     depot,
     stops: z.array(stop),
+    // Màn lập chuyến có gợi ý xe (bản máy chủ): yêu cầu giao chọn ngay khi tạo, theo thứ tự giao
+    requirementIds: z.array(z.string()).optional().refine(ids => !requireRequirements || (ids?.length ?? 0) > 0, {
+      message: t('vehicleSuggest.requirements.required'),
+    }),
   })
 }
 

@@ -19,7 +19,7 @@ type ExtractVariables = { readonly text: string; readonly locale: Locale }
 /**
  * Một lượt "Điền giúp tôi" (`useMutation`, không khoá Query: kết quả không lưu ở cache). Máy chủ đọc ra số thì giá trị mới thay cả form
  * (`form.reset` — đúng kiểu chữ của form; xe `null` giữ thùng xe đang có), rồi các ô còn thiếu được kiểm ngay để lỗi hiện tại chỗ. Không
- * nhận ra kiện nào hay lỗi thì form giữ nguyên. Bộ tối ưu không chạy: khách tự bấm "Tính ba phương án". Việc điền nằm ở `onSuccess` của
+ * nhận ra kiện nào hay lỗi thì form giữ nguyên. Bộ tối ưu không chạy: khách tự bấm "Tính phương án". Việc điền nằm ở `onSuccess` của
  * chính mutation, nên khách đổi sang tab "Tải trục" giữa lúc chờ thì form vẫn được điền.
  */
 export function useTryExtract(form: UseFormReturn<TryFormValues>) {

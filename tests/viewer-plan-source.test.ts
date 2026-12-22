@@ -30,12 +30,12 @@ test('the Planner names who approved an approved revision; an unapproved one, or
 })
 
 /** Nhãn phương án ứng viên ở thanh trên Planner và đích của nút So sánh (FE-5b-06). */
-test('a candidate of a three-plan run, and the approved copy made from it, carry the run and the letter of their objective; a single-plan run has none', async () => {
-  // Seed: RUN-002 của chuyến mẫu ra REV-001-A (tối đa thể tích), REV-001-B (cân bằng tải trục), REV-001 (ít dỡ-xếp lại); REV-002 duyệt từ REV-001
+test('a candidate of a three-plan run, and the approved copy made from it, carry the run and the letter saved with the run; a single-plan run has none', async () => {
+  // Seed: RUN-002 của chuyến mẫu ra REV-001-A (gọn nhất), REV-001 (gom theo điểm giao, nhãn B), REV-001-C (vững nhất); REV-002 duyệt từ REV-001
   expect((await fetchPlanApproval('REV-001-A')).candidate).toStrictEqual({ runId: 'RUN-002', label: 'A' })
-  expect((await fetchPlanApproval('REV-001-B')).candidate).toStrictEqual({ runId: 'RUN-002', label: 'B' })
-  expect((await fetchPlanApproval('REV-001')).candidate).toStrictEqual({ runId: 'RUN-002', label: 'C' })
-  expect((await fetchPlanApproval('REV-002')).candidate).toStrictEqual({ runId: 'RUN-002', label: 'C' })
+  expect((await fetchPlanApproval('REV-001-C')).candidate).toStrictEqual({ runId: 'RUN-002', label: 'C' })
+  expect((await fetchPlanApproval('REV-001')).candidate).toStrictEqual({ runId: 'RUN-002', label: 'B' })
+  expect((await fetchPlanApproval('REV-002')).candidate).toStrictEqual({ runId: 'RUN-002', label: 'B' })
   // Lưu một kết quả lẻ là lần chạy một phương án: không có nhãn, nút So sánh mở ma trận mọi revision
   const { revision } = await optimizedTwoCartonTrip(getMockDb())
   expect(await fetchPlanApproval(revision.id)).toStrictEqual({ approvedByName: null, candidate: null })
