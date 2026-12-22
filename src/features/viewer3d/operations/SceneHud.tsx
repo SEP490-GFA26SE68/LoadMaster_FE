@@ -101,7 +101,8 @@ export function SceneHud({ state, operations, onInspect, inspecting, onFocus, on
 /**
  * Điểm giao theo thứ tự, điểm đang mô phỏng và các nút theo bước / toàn xe / quay lại; `onBack`, `onSkip` chỉ có lúc cần (dỡ hàng).
  * Từ `xl` mỗi dòng của danh sách là nút chọn điểm đang tập trung — chỗ chọn duy nhất ở bề rộng đó. Lượt xếp: bấm lại dòng đang chọn là về
- * mọi điểm; lượt dỡ luôn đang ở một điểm nên bấm một dòng là tới kiện đầu của điểm đó.
+ * mọi điểm; lượt dỡ luôn đang ở một điểm nên bấm một dòng là tới kiện đầu của điểm đó. Dòng có nền là dòng đang chọn; điểm của bước hiện
+ * tại khi đang xem mọi điểm chỉ có viền.
  */
 const HudStops = memo(function HudStops({ stops, counts, stopNumber, unloading, fromResult, focusStop, setFocusStop, follow, setFollow, onResetFocus, onBack, onSkip }: {
   stops: readonly SceneStop[]; counts: ReadonlyMap<number, number>; stopNumber: number | undefined; unloading: boolean; fromResult: boolean
@@ -123,7 +124,7 @@ const HudStops = memo(function HudStops({ stops, counts, stopNumber, unloading, 
             <button type="button" aria-pressed={s.number === focusStop}
               aria-label={t('viewer.hud.focusStop', { number: s.number, name: s.name, count: counts.get(s.number) ?? 0 })}
               onClick={() => setFocusStop(!unloading && s.number === focusStop ? null : s.number)}
-              className={cn(STOP_ROW, s.number === stopNumber && 'bg-cyan-400/14 inset-ring inset-ring-cyan-300/35')}>
+              className={cn(STOP_ROW, s.number === stopNumber && 'inset-ring inset-ring-cyan-300/35')}>
               <StopMark stop={s.number} decorative />
               <span className="min-w-0 flex-1">{s.name}</span>
               <span className="font-display text-small font-semibold tabular-nums text-glass-dark-text/85">{format.integer(counts.get(s.number) ?? 0)}</span>
