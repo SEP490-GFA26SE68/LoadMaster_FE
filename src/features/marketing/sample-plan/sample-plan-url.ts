@@ -1,5 +1,5 @@
 import { PLAN_LABELS, type PlanLabel } from '@/domain/models'
-import { DEFAULT_OBJECTIVE } from '../landing-plans'
+import { DEFAULT_PLAN } from '../landing-plans'
 import { LANDING_STOP_COUNT } from '../landing-sample.mock'
 
 /**
@@ -22,9 +22,9 @@ export type SamplePlanState = {
 export const SAMPLE_PARAMS = { plan: 'phuong-an', mode: 'che-do', stop: 'diem', view: 'goc' } as const
 const MODE_SLUGS: Record<SampleMode, string> = { load: 'xep', unload: 'do' }
 
-export const DEFAULT_SAMPLE_STATE: SamplePlanState = { plan: PLAN_LABELS[DEFAULT_OBJECTIVE], mode: 'load', stop: 1, view: 'goc-cheo' }
+export const DEFAULT_SAMPLE_STATE: SamplePlanState = { plan: DEFAULT_PLAN, mode: 'load', stop: 1, view: 'goc-cheo' }
 
-const PLAN_SET = new Set<string>(Object.values(PLAN_LABELS))
+const PLAN_SET = new Set<string>(PLAN_LABELS)
 
 function readPlan(value: string | null): PlanLabel {
   const upper = value?.trim().toUpperCase() ?? ''

@@ -29,9 +29,9 @@ test('each missing path reads as the name of its form field', () => {
 })
 
 test('the summary says what was filled and that the visitor runs the plans', () => {
-  expect(extractSummary(RESULT, vi)).toBe('Đã điền 1 loại kiện, thùng xe giữ nguyên. Kiểm lại rồi bấm “Tính ba phương án”.')
+  expect(extractSummary(RESULT, vi)).toBe('Đã điền 1 loại kiện, thùng xe giữ nguyên. Kiểm lại rồi bấm “Tính phương án”.')
   const twoWithTruck: TryExtract = { ...RESULT, truck: { lengthCm: 600, widthCm: 230, heightCm: 240, payloadKg: 5000 }, cartons: [RESULT.cartons[0]!, RESULT.cartons[0]!] }
-  expect(extractSummary(twoWithTruck, vi)).toBe('Đã điền thùng xe và 2 loại kiện. Kiểm lại rồi bấm “Tính ba phương án”.')
+  expect(extractSummary(twoWithTruck, vi)).toBe('Đã điền thùng xe và 2 loại kiện. Kiểm lại rồi bấm “Tính phương án”.')
   expect(extractSummary({ ...RESULT, cartons: [] }, vi)).toBe('Chưa nhận ra kiện hàng nào trong mô tả, nên form giữ nguyên. Hãy ghi rõ kích thước, khối lượng và số kiện.')
 })
 

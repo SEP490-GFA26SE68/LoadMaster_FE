@@ -1,4 +1,3 @@
-import { PLAN_LABELS, type PlanLabel } from '@/domain/models'
 import { isStale, type OptimizationRun, type Revision, type RunPlan, type Trip } from '@/lib/mock-db'
 
 /**
@@ -9,8 +8,8 @@ import { isStale, type OptimizationRun, type Revision, type RunPlan, type Trip }
 /** Phương án của một lần chạy: đã có bản được duyệt, hoặc lần chạy đang là bản chờ duyệt của chuyến. */
 export type RunApproval = 'approved' | 'pending'
 
-/** Một phương án ứng viên của lần chạy: nhãn A · B · C theo mục tiêu, và đã có bản duyệt dựng từ nó chưa. */
-export type RunPlanRow = RunPlan & { readonly label: PlanLabel; readonly approved: boolean }
+/** Một phương án của lần chạy (nhãn A · B · C theo thứ tự trong lần chạy), và đã có bản duyệt dựng từ nó chưa. */
+export type RunPlanRow = RunPlan & { readonly approved: boolean }
 
 export type RunHistoryRow = Omit<OptimizationRun, 'plans'> & {
   readonly runnerName: string | null
@@ -38,7 +37,7 @@ type Source = {
 
 /**
  * Bản đang chờ duyệt của chuyến: revision mới nhất, khi chuyến còn lập kế hoạch và bản đó chưa duyệt, đã hoàn tất, không lỗi thời.
- * Duyệt tạo revision đã duyệt mới nằm sau, nên chuyến vừa duyệt không còn bản chờ. Ba phương án của một lần chạy được ghi liền nhau,
+ * Duyệt tạo revision đã duyệt mới nằm sau, nên chuyến vừa duyệt không còn bản chờ. Các phương án của một lần chạy được ghi liền nhau,
  * nên bản mới nhất là một phương án của lần chạy mới nhất.
  */
 function pendingRevisionId({ trip, revisions }: Source): string | undefined {
@@ -55,7 +54,7 @@ export function buildRunHistory(source: Source): RunHistoryRow[] {
   return runs
     .map(({ plans = [], ...run }): RunHistoryRow => {
       const first = revisions.find((item) => item.id === plans[0]?.revisionId)
-      const rows = plans.map((plan): RunPlanRow => ({ ...plan, label: PLAN_LABELS[plan.objective], approved: approvedSources.has(plan.revisionId) }))
+      const rows = plans.map((plan): RunPlanRow => ({ ...plan, approved: approvedSources.has(plan.revisionId) }))
       return {
         ...run,
         runnerName: run.by === null ? null : (userNames.get(run.by) ?? null),

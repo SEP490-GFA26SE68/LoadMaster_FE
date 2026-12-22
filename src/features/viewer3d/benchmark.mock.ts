@@ -1,7 +1,6 @@
 import { orientDimensions, type OrientationCode } from '@/domain/geometry'
 import { computeMetrics } from '@/domain/metrics'
 import type { CargoPackage, OptimizationRequest, OptimizationResult, PackagePlacement, VehicleConfig } from '@/domain/models'
-import { stopVolumes, stopZones, zonePlacements } from '@/domain/zones'
 import type { DeliveryStop } from '@/lib/mock-db'
 import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
 
@@ -18,10 +17,10 @@ const STOP_NAMES = [
   'Thực phẩm Sài Gòn', 'Co.opmart Bình Dương', 'Bách Hoá Xanh Dĩ An', 'Long Châu Biên Hoà',
   'Co.opmart Biên Hoà', 'Bách Hoá Xanh Thủ Đức', 'WinMart Tân Uyên', 'Lotte Mart Thuận An',
 ]
-/** Fixture mặc định có 4 điểm giao và không chia vùng — các phép đo có từ trước giữ nguyên thứ chúng đo. */
+/** Fixture mặc định có 4 điểm giao — các phép đo có từ trước giữ nguyên thứ chúng đo. */
 const DEFAULT_STOPS = 4
 
-/** `?debug&packages=N&stops=1|4|8` (FE-5b-07): fixture có chừng đó điểm giao **và có vùng theo điểm giao**, để đo draw call của dải vùng. */
+/** `?debug&packages=N&stops=1|4|8` (FE-5b-07): fixture có chừng đó điểm giao, để đo draw call không tăng theo số điểm giao. */
 export const BENCHMARK_STOP_COUNTS = [1, 4, 8] as const
 export type BenchmarkStopCount = (typeof BENCHMARK_STOP_COUNTS)[number]
 
@@ -66,11 +65,10 @@ const WALL_GAP_CM = 2
  * lấn, không vượt thùng; kiện gốc ghi kích thước danh nghĩa, placement ghi kích thước đã xoay theo `orientation`.
  * Không phải kết quả tối ưu và không đi qua mock repository.
  *
- * `zonedStops` (FE-5b-07): chia cột theo chừng đó điểm giao rồi chia vùng bằng `stopZones` theo thể tích kiện của từng điểm; placement
- * mang `stopZoneId`, metrics có `rehandlingCount`. Vắng thì fixture như trước: 4 điểm giao, không vùng, một ca LIFO che kín.
+ * `splitStops`: chia cột theo chừng đó điểm giao. Vắng thì 4 điểm giao và một ca LIFO che kín.
  */
-export function createBenchmarkInput(count: BenchmarkCount, zonedStops?: BenchmarkStopCount): BenchmarkInput {
-  const stopCount = zonedStops ?? DEFAULT_STOPS
+export function createBenchmarkInput(count: BenchmarkCount, splitStops?: BenchmarkStopCount): BenchmarkInput {
+  const stopCount = splitStops ?? DEFAULT_STOPS
   const [along, across, layers] = GRID[count]
   const vehicle: VehicleConfig = {
     id: 'BENCH-VEHICLE',
@@ -97,7 +95,7 @@ export function createBenchmarkInput(count: BenchmarkCount, zonedStops?: Benchma
   // trong SIZES) rộng và cao hơn, phủ trọn mặt sau kiện bị chắn.
   const lifoColumn = Array.from({ length: along }, (_, column) => column).findLast((column) => columnStop(column) === 3) ?? 0
   const lifoIndex = lifoColumn * across * layers + (layers - 1) * across + ((lifoColumn + layers - 1) % SIZES.length === 1 ? 1 : 0)
-  const swappedStops = zonedStops === undefined ? new Map([[lifoIndex, 2], [lifoIndex + across * layers, 3]]) : new Map<number, number>()
+  const swappedStops = splitStops === undefined ? new Map([[lifoIndex, 2], [lifoIndex + across * layers, 3]]) : new Map<number, number>()
 
   for (let index = 0; index < count; index++) {
     const column = Math.floor(index / (across * layers))
@@ -153,11 +151,9 @@ export function createBenchmarkInput(count: BenchmarkCount, zonedStops?: Benchma
     .sort((a, b) => packages[a]!.deliveryStop - packages[b]!.deliveryStop || b - a)
     .forEach((index, rank) => { placements[index]!.unloadingOrder = rank + 1 })
   const weightByInstanceId = new Map(packages.map((pkg) => [`${pkg.id}-01`, pkg.weightKg]))
-  const zones = zonedStops === undefined ? undefined : stopZones(vehicle, stopVolumes(packages))
-  const zoned = zones === undefined ? undefined : zonePlacements(zones, placements, new Map(packages.map((pkg) => [`${pkg.id}-01`, pkg.deliveryStop])))
   return {
     trip: {
-      id: zonedStops === undefined ? `BENCH-${count}` : `BENCH-${count}-S${zonedStops}`,
+      id: splitStops === undefined ? `BENCH-${count}` : `BENCH-${count}-S${splitStops}`,
       stops: STOP_NAMES.slice(0, stopCount).map((name, index) => ({ id: `BENCH-STOP-${index + 1}`, name, address: name })),
     },
     request: {
@@ -170,10 +166,9 @@ export function createBenchmarkInput(count: BenchmarkCount, zonedStops?: Benchma
       status: 'COMPLETED',
       method: 'MOCK',
       isMockResult: true,
-      placements: zoned?.placements ?? placements,
+      placements,
       unplacedPackages: [],
-      ...(zones === undefined ? {} : { stopZones: zones }),
-      metrics: computeMetrics({ vehicle, placements, weightByInstanceId, unplacedCount: 0, runtimeMs: 0, rehandlingCount: zoned?.rehandlingCount }),
+      metrics: computeMetrics({ vehicle, placements, weightByInstanceId, unplacedCount: 0, runtimeMs: 0 }),
     },
     ordersRecomputed: false,
   }

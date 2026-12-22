@@ -37,8 +37,6 @@ export type RequirementFormErrors = Partial<
   Record<keyof RequirementFormValues, RequirementFieldError>
 >
 
-const pad = (value: number) => String(value).padStart(2, '0')
-
 const VN_DEADLINE_PARTS = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Ho_Chi_Minh',
   year: 'numeric',

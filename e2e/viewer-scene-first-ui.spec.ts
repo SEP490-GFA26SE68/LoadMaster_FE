@@ -28,8 +28,7 @@ test('planner defaults to the scene; follow step, stop focus, unloading advisory
   await login(`${PLANNER_ROUTE}?debug&quality=balanced`); await showWholePlan(page); await settle(page)
   expect(await page.getByRole('dialog').count()).toBe(0)
   expect((await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!.width).toBeGreaterThanOrEqual(1580)
-  // Dải vùng điểm giao là cue nghiệp vụ: có sẵn khi mở Planner (FE-5b-07); dấu trọng tâm hàng G thì chỉ khi bật
-  expect(await hasSceneObject(page, 'stop-zone-strips')).toBe(true)
+  // Dấu trọng tâm hàng G chỉ có khi bật
   expect(await hasSceneObject(page, 'cargo-center-of-mass')).toBe(false)
   await shot('01-planner-default')
   const seedOrders = await page.evaluate(async ({ scene, operations }) => {

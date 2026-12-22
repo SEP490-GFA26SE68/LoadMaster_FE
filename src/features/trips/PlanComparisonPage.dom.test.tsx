@@ -80,11 +80,11 @@ test('ma trận revision của chuyến seed: số khớp result.metrics, bản 
   expect(await within(hero).findByText('Đã lập kế hoạch')).toBeInTheDocument()
   expect(within(hero).getByText('Đã duyệt')).toBeInTheDocument()
   expect(within(hero).getByText(trip.name)).toBeInTheDocument()
-  // Ba phương án ứng viên của lần chạy seed và bản duyệt dựng từ phương án C: mỗi bản một cột, mang nhãn ứng viên
+  // Ba phương án ứng viên của lần chạy seed và bản duyệt dựng từ phương án B: mỗi bản một cột, mang nhãn ứng viên
   expect(within(hero).getByText('4 phương án đã lưu')).toBeInTheDocument()
-  expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toStrictEqual(['REV-001-A', 'REV-001-B', source.id, approved.id])
+  expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toStrictEqual(['REV-001-A', source.id, 'REV-001-C', approved.id])
   expect(columnTexts('REV-001-A')[0]).toContain('Phương án A')
-  expect(columnTexts(source.id)[0]).toContain('Phương án C')
+  expect(columnTexts(source.id)[0]).toContain('Phương án B')
   const sourceColumn = columnTexts(source.id)
   const approvedColumn = columnTexts(approved.id)
 
