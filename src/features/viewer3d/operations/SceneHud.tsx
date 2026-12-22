@@ -16,11 +16,15 @@ import type { ScenePlacement, SceneStop } from '@/features/viewer3d/scene-input'
 
 const HUD_BUTTON = cn('pointer-events-auto h-14 px-3 text-body-lg xl:h-8 xl:px-2.5 xl:text-small', GLASS_PRESSED)
 
+/** Một dòng của danh sách điểm giao: nút trên kính tối, dòng đang tập trung rõ hơn dòng đang mô phỏng. */
+const STOP_ROW = cn('pointer-events-auto flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 py-1 text-left text-lede transition-colors duration-(--dur-fast) ease-standard',
+  'hover:bg-sky-glass-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300', GLASS_PRESSED)
+
 /**
- * Bối cảnh ở mép khung 3D (V2.3 `.legend`): điểm giao theo thứ tự dỡ với số kiện, bước đang mô phỏng, theo bước / xem toàn xe /
- * quay lại kiện cần dỡ và lối dỡ bị che kín. Thông tin không gian nằm trên chính kiện (nhãn neo). Thẻ kiện đang chọn và panel
- * dỡ hàng nổi bên phải nằm ở `SceneInspector` (cần lỗi ràng buộc của phương án). Dưới 1.280 px bỏ danh sách điểm giao và dùng
- * thanh kiện gọn ở góc dưới trái. Góc dưới phải: thẻ xe (`VehicleCard`, từ 768 px — xe của phương án đang xem, `sceneModel.vehicle`,
+ * Bối cảnh ở mép khung 3D (V2.3 `.legend`): điểm giao theo thứ tự dỡ với số kiện (mỗi dòng là nút tập trung vào điểm đó), bước đang
+ * mô phỏng, theo bước / xem toàn xe / quay lại kiện cần dỡ và lối dỡ bị che kín. Thông tin không gian nằm trên chính kiện (nhãn neo).
+ * Thẻ kiện đang chọn và panel dỡ hàng nổi bên phải nằm ở `SceneInspector` (cần lỗi ràng buộc của phương án). Dưới 1.280 px bỏ danh
+ * sách điểm giao và dùng thanh kiện gọn ở góc dưới trái. Góc dưới phải: thẻ xe (`VehicleCard`, từ 768 px — xe của phương án đang xem, `sceneModel.vehicle`,
  * cho mọi người xem được Planner; bấm mở bảng thông số xe, chân bảng có nút phụ "Đổi xe" khi `onChangeVehicle` có — FE-5b-08, D-80;
  * thanh trên của Planner không còn chỗ cho xe ở 1.536–1.760 px) cạnh "Chi tiết / Hiển thị". Cùng hàng, bên trái hai thứ đó: nhãn kiện
  * đã ghim và "Chạy lại giữ ghim" khi phương án có kiện ghim (FE-BL-02) — hàng này nằm dưới cột nổi bên phải nên không bị nó che.
@@ -63,7 +67,7 @@ export function SceneHud({ state, operations, onInspect, onFocus, onEdit, onRese
   return <div data-scene-hud className={cn('pointer-events-none absolute inset-0 flex flex-col justify-between p-3', DARK_SCOPE)}>
     <div className="flex items-start justify-between gap-3">
       <HudStops stops={state.sceneModel.stops} counts={counts} stopNumber={stopNumber} unloading={unloading} fromResult={unload.fromResult}
-        follow={operations.follow} setFollow={operations.setFollow} onResetFocus={onResetFocus}
+        focusStop={operations.focusStop} setFocusStop={operations.setFocusStop} follow={operations.follow} setFollow={operations.setFollow} onResetFocus={onResetFocus}
         onBack={backTo ? () => { state.select(backTo.id); onFocus(backTo) } : undefined}
         onSkip={unloading && unload.warning ? () => unload.setCursor(unload.cursor + 1) : undefined} />
       {/* Từ 1.280 px thẻ trọng tâm hàng G nằm trong cột nổi bên phải (SceneInspector) */}
@@ -77,9 +81,14 @@ export function SceneHud({ state, operations, onInspect, onFocus, onEdit, onRese
   </div>
 }
 
-/** Điểm giao theo thứ tự, điểm đang mô phỏng và các nút theo bước / toàn xe / quay lại; `onBack`, `onSkip` chỉ có lúc cần (dỡ hàng). */
-const HudStops = memo(function HudStops({ stops, counts, stopNumber, unloading, fromResult, follow, setFollow, onResetFocus, onBack, onSkip }: {
+/**
+ * Điểm giao theo thứ tự, điểm đang mô phỏng và các nút theo bước / toàn xe / quay lại; `onBack`, `onSkip` chỉ có lúc cần (dỡ hàng).
+ * Từ `xl` mỗi dòng của danh sách là nút chọn điểm đang tập trung — chỗ chọn duy nhất ở bề rộng đó. Lượt xếp: bấm lại dòng đang chọn là về
+ * mọi điểm; lượt dỡ luôn đang ở một điểm nên bấm một dòng là tới kiện đầu của điểm đó.
+ */
+const HudStops = memo(function HudStops({ stops, counts, stopNumber, unloading, fromResult, focusStop, setFocusStop, follow, setFollow, onResetFocus, onBack, onSkip }: {
   stops: readonly SceneStop[]; counts: ReadonlyMap<number, number>; stopNumber: number | undefined; unloading: boolean; fromResult: boolean
+  focusStop: OperationsState['focusStop']; setFocusStop: OperationsState['setFocusStop']
   follow: OperationsState['follow']; setFollow: OperationsState['setFollow']; onResetFocus?: () => void; onBack?: () => void; onSkip?: () => void
 }) {
   const format = useFormat()
@@ -93,11 +102,15 @@ const HudStops = memo(function HudStops({ stops, counts, stopNumber, unloading, 
       <h2 className={cn('mb-2.5 font-display text-small font-[650]', MUTED)}>{t('viewer.hud.stopsTitle')}</h2>
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
         {stops.map((s) => (
-          <li key={s.number} aria-current={s.number === stopNumber ? 'step' : undefined}
-            className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-lede aria-[current=step]:bg-cyan-400/14 aria-[current=step]:inset-ring aria-[current=step]:inset-ring-cyan-300/35">
-            <StopMark stop={s.number} />
-            <span className="min-w-0 flex-1">{s.name}</span>
-            <span className="font-display text-small font-semibold tabular-nums text-glass-dark-text/85">{format.integer(counts.get(s.number) ?? 0)}</span>
+          <li key={s.number} aria-current={s.number === stopNumber ? 'step' : undefined}>
+            <button type="button" aria-pressed={s.number === focusStop}
+              aria-label={t('viewer.hud.focusStop', { number: s.number, name: s.name, count: counts.get(s.number) ?? 0 })}
+              onClick={() => setFocusStop(!unloading && s.number === focusStop ? null : s.number)}
+              className={cn(STOP_ROW, s.number === stopNumber && 'bg-cyan-400/14 inset-ring inset-ring-cyan-300/35')}>
+              <StopMark stop={s.number} decorative />
+              <span className="min-w-0 flex-1">{s.name}</span>
+              <span className="font-display text-small font-semibold tabular-nums text-glass-dark-text/85">{format.integer(counts.get(s.number) ?? 0)}</span>
+            </button>
           </li>
         ))}
       </ol>
@@ -105,7 +118,7 @@ const HudStops = memo(function HudStops({ stops, counts, stopNumber, unloading, 
     <div key={stopNumber} className="animate-[lm-fade-in_150ms_var(--ease-standard)] xl:mt-2.5 xl:border-t xl:border-glass-dark-border xl:pt-2.5">
       <p className="font-semibold text-sky-text">{t('viewer.hud.stopOf', { kind, number: stopNumber ?? '', total: stops.length })}</p>
       <p className={cn('text-body-lg font-display font-[650] text-sky-text xl:text-h3', !unloading && 'xl:hidden')}>{stop?.name}</p>
-      <p className={cn('hidden text-body xl:block xl:text-fine', MUTED)}>{t('viewer.hud.packagesHere', { count })} · {t(unloading ? 'viewer.hud.unloadingHint' : 'viewer.hud.loadingHint')}</p>
+      <p className={cn('hidden text-body xl:block xl:text-fine', MUTED)}>{t('viewer.hud.packagesHere', { count })} · {t(unloading ? 'viewer.hud.unloadingHint' : focusStop === null ? 'viewer.hud.loadingHint' : 'viewer.hud.allStopsHint')}</p>
     </div>
     <div className="mt-2.5 flex flex-wrap gap-2">
       <Button variant="glass" className={HUD_BUTTON} aria-pressed={follow === 'on'}

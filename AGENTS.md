@@ -1080,12 +1080,15 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
 
 ### Thanh tiêu đề màn
 
-**Planner** (LM-094, LM-107): từ 1.366 px thanh trên 56 px là hàng điều khiển duy nhất (mã chuyến, MOCK RESULT, chỉ số, Xếp/Dỡ, điểm giao, góc
-nhìn, trạng thái duyệt, Chỉnh sửa, So sánh, Duyệt); hẹp hơn thì điều khiển mô phỏng và Chỉnh sửa xuống thanh công cụ riêng (tablet hai hàng 56
-px). Thêm gì vào hàng này phải đo lại ở 1.366 px (`e2e/planner-compact.spec.ts`). Thanh công cụ Planner dùng `PlannerSelect` (Select Radix); ô
+**Planner** (LM-094, LM-107): từ 1.366 px thanh trên 56 px là hàng điều khiển duy nhất (mã chuyến, MOCK RESULT, chỉ số, Xếp/Dỡ, góc nhìn,
+trạng thái duyệt, Chỉnh sửa, So sánh, Duyệt); hẹp hơn thì điều khiển mô phỏng và Chỉnh sửa xuống thanh công cụ riêng (tablet hai hàng 56
+px). Thêm gì vào hàng này phải đo lại ở 1.366 px (`e2e/planner-compact.spec.ts`). Ô góc nhìn đủ rộng cho nhãn dài nhất của cả hai ngôn ngữ (160
+px từ 1.280 px). **Mỗi bề rộng đúng một chỗ chọn điểm giao đang tập trung**: từ 1.280 px là các dòng của danh sách điểm ở góc trái khung 3D (nút
+`aria-pressed`; lượt xếp bấm lại dòng đang chọn là về mọi điểm), 768–1.279 px là ô chọn ở thanh công cụ, hẹp hơn là ô chọn ở hộp Chi tiết; chế độ
+Chỉnh sửa vẽ trọn phương án nên không có. Thanh công cụ Planner dùng `PlannerSelect` (Select Radix); ô
 chọn kiện (tới 1.000 dòng) giữ `<select>` gốc. Trang Planner nền tối `--canvas-1`; thanh trên là kính tối (`.glass-dark`) nổi cách mép 14 px từ
-1.280 px, vẫn cao 56 px. Tiêu đề là tên tuyến **chỉ từ 1.680 px**; hẹp hơn là mã chuyến và dòng dưới chỉ còn mã revision — không cắt chữ bằng dấu
-ba chấm (`layout-1366`). Nhãn "Duyệt bởi <tên> lúc" mang họ tên người duyệt (FE-0-07): rộng tới 208 px (điện thoại 160 px; tên dài hơn cắt bằng
+1.280 px, vẫn cao 56 px. Tiêu đề là tên tuyến **chỉ từ 1.680 px**; hẹp hơn là mã chuyến; dòng dưới chỉ ghi mã mà tiêu đề chưa nói (`headerLines`),
+không còn mã nào thì không có dòng đó — không cắt chữ bằng dấu ba chấm (`layout-1366`). Nhãn "Duyệt bởi <tên> lúc" mang họ tên người duyệt (FE-0-07): rộng tới 208 px (điện thoại 160 px; tên dài hơn cắt bằng
 dấu ba chấm, tên đầy đủ ở `title`), và từ 1.536 tới dưới 1.760 px — nơi nút So sánh phương án có chữ (chỉ icon dưới 1.536 px) — nhãn chỉ hiện
 "Đã duyệt lúc", tên người duyệt ở `title`; không làm vậy thì nhãn "Đã chỉnh tay" (1.536 px) và tên tuyến (1.680 px) đè lên chỉ số. `planner-compact` đo
 thêm bản đã duyệt ở 1.680 px và bản đã duyệt có chỉnh tay ở 1.536 px. Revision là phương án ứng viên (hoặc bản duyệt dựng từ nó) của một lần

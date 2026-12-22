@@ -430,7 +430,10 @@ export const viewer = {
     stopsTitle: 'Điểm giao · thứ tự dỡ',
     stopOf: '{kind} · Điểm {number} / {total}',
     packagesHere: { one: '{count} kiện tại điểm này', other: '{count} kiện tại điểm này' },
-    loadingHint: 'Theo bước phương án',
+    /** Tên truy cập của một dòng trong danh sách điểm giao: nút bấm để chỉ xem hàng của điểm đó, bấm lại là về mọi điểm. */
+    focusStop: { one: 'Tập trung điểm {number} — {name}, {count} kiện', other: 'Tập trung điểm {number} — {name}, {count} kiện' },
+    loadingHint: 'Bấm một điểm để chỉ xem hàng của điểm đó',
+    allStopsHint: 'Bấm lại điểm này để xem mọi điểm',
     unloadingHint: 'Hướng ra cửa sau',
     resumeFollow: 'Tiếp tục theo bước',
     follow: 'Theo bước: {state}',

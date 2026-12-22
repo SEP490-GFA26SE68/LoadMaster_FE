@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
-import { enterEdit, selectPlacement, SOURCE_MODULES } from './viewer-helpers'
+import { closeInspector, enterEdit, openInspector, selectPlacement, showWholePlan, SOURCE_MODULES, stopRow } from './viewer-helpers'
 
 /**
  * Planner gọn (LM-094, D-51): từ 1.366 px thanh trên là hàng điều khiển duy nhất; bản đã duyệt không có nút Duyệt mà có
@@ -30,12 +30,16 @@ function headerOverflow(page: Page) {
   })
 }
 
-/** Một hàng: điều khiển mô phỏng nằm trong thanh trên, thanh công cụ riêng ẩn, không gì tràn. */
+/** Các ô chọn điểm giao đang nhìn thấy (thanh trên, thanh công cụ, hộp Chi tiết). */
+const stopSelects = (page: Page) => page.getByRole('combobox', { name: 'Tập trung điểm giao', exact: true }).filter({ visible: true })
+
+/** Một hàng: điều khiển mô phỏng nằm trong thanh trên, thanh công cụ riêng ẩn, không gì tràn; điểm giao chọn ở danh sách góc trái khung. */
 async function expectOneRow(page: Page, width: number) {
   await page.setViewportSize({ width, height: width === 1366 ? 768 : 1000 })
   await expect(page.locator('[data-workspace-toolbar]')).toBeHidden()
   await expect(header(page).getByRole('combobox', { name: 'Góc nhìn', exact: true })).toBeVisible()
-  await expect(header(page).getByRole('combobox', { name: 'Tập trung điểm giao', exact: true })).toBeVisible()
+  await expect(stopSelects(page)).toHaveCount(0)
+  await expect(stopRow(page, 1)).toBeVisible()
   expect((await header(page).boundingBox())!.height).toBe(56)
   expect(await headerOverflow(page), `header at ${width} px`).toStrictEqual([])
 }
@@ -70,6 +74,66 @@ async function nudgeOnePackage(page: Page) {
     }
   }
   throw new Error('no package of the seed plan could move by 1 cm')
+}
+
+test('every width has exactly one place to pick a stop; pressing the picked stop again shows every stop', async ({ page, login, browserErrors }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await login(PLANNER_ROUTE, 'dispatcher')
+  await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
+  await showWholePlan(page)
+  const rows = page.locator('[data-hud-stops]').getByRole('button', { name: /^Tập trung điểm \d+ — / })
+  for (const width of [1280, 1365, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(rows.filter({ visible: true }), `${width} px`).toHaveCount(4)
+    await expect(stopSelects(page), `${width} px`).toHaveCount(0)
+  }
+  // Tên điểm trong danh sách không bị cắt
+  expect(await rows.evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => item.textContent))).toStrictEqual([])
+
+  await stopRow(page, 2).click()
+  await expect(stopRow(page, 2)).toHaveAttribute('aria-pressed', 'true')
+  await expect(rows.and(page.locator('[aria-pressed="true"]'))).toHaveCount(1)
+  await stopRow(page, 2).click()
+  await expect(rows.and(page.locator('[aria-pressed="true"]'))).toHaveCount(0)
+
+  // Hẹp hơn thì danh sách không hiện: ô chọn ở thanh công cụ, dưới 768 px ở hộp Chi tiết
+  for (const width of [1279, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(stopSelects(page), `${width} px`).toHaveCount(1)
+    await expect(rows.filter({ visible: true }), `${width} px`).toHaveCount(0)
+  }
+  await page.setViewportSize({ width: 700, height: 900 })
+  await expect(stopSelects(page)).toHaveCount(0)
+  await openInspector(page, 'operations')
+  await expect(stopSelects(page)).toHaveCount(1)
+  await closeInspector(page)
+  expect(browserErrors).toStrictEqual([])
+})
+
+for (const lang of ['vi', 'en'] as const) {
+  test(`the camera select shows its whole label for every view at 1.366 px (${lang})`, async ({ page, login, browserErrors }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await login(PLANNER_ROUTE, 'dispatcher')
+    // `?lang=en` đọc lúc tải trang; phiên đăng nhập nằm trong sessionStorage
+    if (lang === 'en') await page.goto(`${PLANNER_ROUTE}?lang=en`)
+    await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
+    await showWholePlan(page)
+    const camera = header(page).getByRole('combobox')
+    await expect(camera).toHaveCount(1)
+    const labels: string[] = []
+    for (let i = 0; i < 6; i++) {
+      await camera.click()
+      const option = page.getByRole('option').nth(i)
+      const label = (await option.textContent())!
+      await option.click()
+      await expect(camera).toHaveText(label)
+      labels.push(label)
+      expect(await camera.evaluate((el) => [...el.querySelectorAll('span')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent)), label).toStrictEqual([])
+    }
+    expect(new Set(labels).size).toBe(6)
+    expect(await headerOverflow(page)).toStrictEqual([])
+    expect(browserErrors).toStrictEqual([])
+  })
 }
 
 test('an approved plan shows when it was approved; one edited package turns it into "Duyệt bản chỉnh"', async ({ page, login, browserErrors }, testInfo) => {
