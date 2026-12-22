@@ -195,12 +195,12 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   cùng mã khách với trợ lý) → `useTryExtract` (mutation; ô và lượt điền giữ ở `LandingTry` qua `useTryDescribe`, đổi tab vẫn còn). Kết quả
   thành chữ của form (`try-extract-values.ts`: không nhóm nghìn, dấu thập phân theo ngôn ngữ, `null` là ô trống; xe `null` giữ thùng xe đang
   có; một tới bốn loại kiện thay loại cũ; điểm giao không đọc được tạm để điểm 1) rồi `form.reset` và chỉ kiểm các ô còn thiếu — `missing` của
-  máy chủ cộng ô trống, quá bốn loại, quá 1.000 kiện mà FE tự thấy. **Bộ tối ưu không chạy**: khách kiểm lại rồi tự bấm "Tính ba phương án";
+  máy chủ cộng ô trống, quá bốn loại, quá 1.000 kiện mà FE tự thấy. **Bộ tối ưu không chạy**: khách kiểm lại rồi tự bấm "Tính phương án";
   đã có kết quả thì câu báo kết quả cũ hiện như khi sửa tay. Dưới ô: vùng `status` nói đã điền gì (không toast), "Lumo đã giả định" (chữ của
   máy chủ, giữ nguyên) và "Cần bạn nhập thêm" (nhãn ô của form, `try-extract-text.ts`). Không nhận ra kiện nào, hay máy chủ lỗi (`ASSISTANT_*`,
   `INVALID_INPUT`, lỗi mạng): form giữ nguyên, một dòng nói chưa điền được. Chính sách bảo mật nói mô tả đi qua máy chủ tới nhà cung cấp mô hình AI của trợ lý (không nêu tên); dòng
   riêng tư cuối form khi có ô này là `form.privacyWithDescribe` (số trong form ở lại trình duyệt, chỉ mô tả được gửi khi bấm "Điền giúp tôi").
-  Chỉ chạy khi bấm "Tính ba phương án" — **nút phụ**, nút chính của trang ở phần mở đầu —: `try-api.ts` → `useTryRun` (mutation; bấm lại
+  Chỉ chạy khi bấm "Tính phương án" — **nút phụ**, nút chính của trang ở phần mở đầu —: `try-api.ts` → `useTryRun` (mutation; bấm lại
   thì huỷ lần cũ) gọi `optimizeCandidates` của chính bộ tối ưu mô phỏng (Web Worker khi có, luồng gọi khi không), một lần chạy ra một
   tới ba phương án; không tài khoản, kho mẫu, credit hay máy chủ. Xe của bản thử: cửa sau bằng lòng thùng, không vật cản, **không trục**; kiện theo
   mặc định của kiện thêm lẻ (`cargoFromPackage`). Mỗi thẻ phương án: chữ cái + mục tiêu, hình SVG `PlanThumbnail` (không
@@ -2548,8 +2548,8 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   Điểm `AT_RISK` không đòi gì. Không lưu gì khi từ chối. Lớp API: `approveLoadPlan(revisionId, patches, { force })` ở `viewer3d/viewer-api.ts`.
 - **Đổi xe của chuyến Đã lập kế hoạch** (FE-5b-08, D-80). Hàm thuần `vehicleFit(xe, dòng kiện)` (`domain/constraints/vehicle-fit.ts`) trả mã + tham
   số, chỉ kiểm **điều kiện cần** trên tổng hàng (không xếp thử): `CARGO_TOO_LARGE` (dòng kiện không có hướng đặt nào vừa lọt cửa kèm clearance
-  vừa nằm trong lòng thùng), `CARGO_VOLUME_EXCEEDED`, `CARGO_WEIGHT_EXCEEDED`, `AXLE_CAPACITY_EXCEEDED` (tổng hàng nặng hơn phần hai nhóm trục
-  còn nhận được: giới hạn − tải rỗng; xe chưa khai trục hoặc một nhóm chưa có giới hạn thì không kiểm) là **lỗi**; loại hàng là **cảnh báo** của
+  vừa nằm trong lòng thùng), `CARGO_VOLUME_EXCEEDED`, `CARGO_WEIGHT_EXCEEDED` là **lỗi** (tải trục là số tham khảo, không loại xe;
+  `AXLE_CAPACITY_EXCEEDED` chỉ còn khi máy chủ chạy luật cũ gửi về); loại hàng là **cảnh báo** của
   luật phân tách hàng (`REFRIGERATION_MISSING`, `HAZARDOUS_VEHICLE_REQUIRED` — hiện ở dòng xe, không khoá xe). Kho: `changeTripVehicle(tripId,
   vehicleId)` (`db-trip-vehicle.ts`) từ chối theo thứ tự — chuyến đã sang pha vận hành `TRIP_LOCKED`, còn Nháp `TRIP_NOT_PLANNED`, xe của công ty
   khác `FORBIDDEN_COMPANY`, trùng xe đang dùng `VEHICLE_UNCHANGED`, đang bảo dưỡng `VEHICLE_IN_MAINTENANCE`, đang chạy chuyến khác `VEHICLE_BUSY

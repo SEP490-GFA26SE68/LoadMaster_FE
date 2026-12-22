@@ -5,7 +5,7 @@ import type { StoryStatus } from '@/features/viewer3d/landing/story-clock'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-/** Ba góc nhìn của khung 3D: toàn sân kho, cận thùng xe, nhìn từ trên (dải vùng điểm giao kèm nhãn). */
+/** Ba góc nhìn của khung 3D: toàn sân kho, cận thùng xe, nhìn từ trên. */
 export const STAGE_VIEWS = ['overview', 'truck', 'top'] as const satisfies readonly StageView[]
 
 /**

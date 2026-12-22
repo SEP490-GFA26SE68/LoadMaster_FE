@@ -16,7 +16,7 @@ vi.mock('@/lib/backend-config', () => ({
 
 /**
  * "Mô tả hàng bằng lời" khi trợ lý AI chạy trên máy chủ (AGENTS mục 1, "Thử với hàng của bạn"): máy chủ đọc mô tả ra số, form được điền,
- * khách vẫn tự bấm "Tính ba phương án" — bộ tối ưu không chạy. Ô máy chủ không đọc được để trống và hiện lỗi, kèm danh sách "Cần bạn nhập
+ * khách vẫn tự bấm "Tính phương án" — bộ tối ưu không chạy. Ô máy chủ không đọc được để trống và hiện lỗi, kèm danh sách "Cần bạn nhập
  * thêm"; không nhận ra kiện nào hay máy chủ lỗi thì form giữ nguyên. Form mở với xe 520 × 200 × 200 cm, 3.500 kg và hai loại thùng.
  */
 window.matchMedia ??= (query: string) => ({
@@ -72,7 +72,7 @@ const values = (section: Section, group: string) =>
   ['Dài (cm)', 'Rộng (cm)', 'Cao (cm)', group === 'Thùng xe' ? 'Tải trọng (kg)' : 'Nặng (kg)', ...(group === 'Thùng xe' ? [] : ['Số kiện'])]
     .map((name) => (field(section, group, name) as HTMLInputElement).value)
 
-const IDLE = 'Bấm “Tính ba phương án” để xem kết quả với số đang nhập.'
+const IDLE = 'Bấm “Tính phương án” để xem kết quả với số đang nhập.'
 
 test('pressing the button with an empty box sends nothing: the box says to type a description, keeps the example and takes focus', async () => {
   const { section, user, calls } = renderTry({ body: envelope(FULL) })
@@ -104,7 +104,7 @@ test('the server reads the description and the form is filled, but nothing is co
 
   await describe()
 
-  expect(await section.findByText('Đã điền thùng xe và 2 loại kiện. Kiểm lại rồi bấm “Tính ba phương án”.', {}, ANSWER)).toBeInTheDocument()
+  expect(await section.findByText('Đã điền thùng xe và 2 loại kiện. Kiểm lại rồi bấm “Tính phương án”.', {}, ANSWER)).toBeInTheDocument()
   expect(values(section, 'Thùng xe')).toEqual(['600', '230', '240', '5000'])
   expect(values(section, 'Loại kiện 1')).toEqual(['40', '30', '30', '12,5', '200'])
   expect(values(section, 'Loại kiện 2')).toEqual(['120', '100', '150', '80', '20'])
@@ -128,7 +128,7 @@ test('a field the server could not read stays empty with its error, is listed un
 
   const missing = await section.findByRole('list', { name: 'Cần bạn nhập thêm' }, ANSWER)
   expect(within(missing).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Khối lượng — loại kiện 1'])
-  expect(section.getByText('Đã điền 1 loại kiện, thùng xe giữ nguyên. Kiểm lại rồi bấm “Tính ba phương án”.')).toBeInTheDocument()
+  expect(section.getByText('Đã điền 1 loại kiện, thùng xe giữ nguyên. Kiểm lại rồi bấm “Tính phương án”.')).toBeInTheDocument()
   // Xe không có trong mô tả: giữ thùng xe đang có; một loại kiện thay hai loại cũ
   expect(values(section, 'Thùng xe')).toEqual(['520', '200', '200', '3500'])
   expect(values(section, 'Loại kiện 1')).toEqual(['40', '30', '30', '', '200'])
@@ -165,10 +165,10 @@ test('the server cannot read the description: the form stays as it was and an er
 
 test('filling the form after a run marks the three plans as computed with the old numbers', async () => {
   const { section, user, describe } = renderTry({ body: envelope(FULL) })
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
   expect(await section.findByText('Đã tính xong 3 phương án cho 104 kiện.', {}, ANSWER)).toBeInTheDocument()
 
   await describe()
 
-  expect(await section.findByText('Số trong form đã đổi sau lần tính này — bấm “Tính ba phương án” để tính lại.', {}, ANSWER)).toBeInTheDocument()
+  expect(await section.findByText('Số trong form đã đổi sau lần tính này — bấm “Tính phương án” để tính lại.', {}, ANSWER)).toBeInTheDocument()
 })

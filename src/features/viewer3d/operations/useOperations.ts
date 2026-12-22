@@ -10,7 +10,6 @@ export function useOperations(state: LoadPlanViewerState) {
   const [kind, setKindState] = useState<'loading' | 'unloading'>('loading')
   const [loadingFocus, setLoadingFocus] = useState<number | null>(null)
   const [showMass, setShowMass] = useState(false)
-  // Dải vùng điểm giao là cue nghiệp vụ: mở Planner là thấy, tắt được ở hộp Hiển thị (FE-5b-07)
   const [inspectBlockers, setInspectBlockers] = useState(false)
   const [follow, setFollow] = useState<'off' | 'on' | 'paused'>('off')
   const { timing, timeScale } = state

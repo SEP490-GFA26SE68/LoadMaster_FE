@@ -58,7 +58,7 @@ export function CandidateComparison({ tripId, runId, data }: { tripId: string; r
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-shell py-6">
       <RunCard run={run} first={cards[0]?.revision} runnerName={data.runnerName} trip={trip} eta={eta} />
       {cards.some((card) => card.stale) ? <Banner tone="warning" className="flex-none">{t('trips.compare.candidates.stale')}</Banner> : null}
-      <div className={cn('grid flex-none grid-cols-1 items-stretch gap-4', CARD_GRID[cards.length] ?? 'lg:grid-cols-3')}>
+      <div className={cn('grid flex-none grid-cols-1 items-stretch gap-4 lg:gap-y-0', CARD_GRID[cards.length] ?? 'lg:grid-cols-3')}>
         {cards.map((card) => <CandidateCard key={card.id} tripId={tripId} card={card} />)}
       </div>
       <PlanMetricsTable columns={columns} badge={cards.some((card) => card.isMockResult) ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : undefined} />

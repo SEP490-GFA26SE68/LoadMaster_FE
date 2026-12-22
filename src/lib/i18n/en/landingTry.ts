@@ -8,7 +8,7 @@ import type { landingTry as source } from '../vi/landingTry'
  */
 export const landingTry = {
   title: 'Try it with your cargo',
-  lede: 'Type your truck body and cartons, then run: the optimizer works out three plans right in this browser — no account needed.',
+  lede: 'Type your truck body and cartons, then run: the optimizer works out up to three plans right in this browser — no account needed.',
   tabs: {
     label: 'Choose what to try',
     pack: 'Load your own truck',
@@ -16,7 +16,7 @@ export const landingTry = {
   },
   form: {
     label: 'Your truck and cargo',
-    run: 'Work out three plans',
+    run: 'Work out the plans',
     howSubject: 'the trial',
     privacy: 'The figures you type stay in this browser; nothing is sent to a server.',
     privacyWithDescribe: 'The figures in the form stay in this browser. Only the description above is sent, and only when you press “Fill it in for me”.',
@@ -100,7 +100,7 @@ export const landingTry = {
   },
   results: {
     title: 'Plans from this run',
-    idle: 'Press “Work out three plans” to see the result for the figures above.',
+    idle: 'Press “Work out the plans” to see the result for the figures above.',
     plan: 'Plan {label}',
     unplacedTitle: 'Not loaded',
     unplacedRow: 'Carton type {kind}: {count} — {reason}',
@@ -114,7 +114,7 @@ export const landingTry = {
       other: 'This run gives {count} plans: the remaining goal picks the same layout as one of them.',
     },
     source: 'Figures worked out in your browser by the LoadMaster simulated optimizer, in one run for every plan.',
-    stale: 'The figures above changed after this run — press “Work out three plans” to run again.',
+    stale: 'The figures above changed after this run — press “Work out the plans” to run again.',
   },
   running: {
     label: 'Steps of this run',
@@ -123,7 +123,7 @@ export const landingTry = {
     compare: 'Comparing the plans',
   },
   announce: {
-    running: 'Working out three plans.',
+    running: 'Working out the plans.',
     done: { one: '{count} plan ready for {total} cartons.', other: '{count} plans ready for {total} cartons.' },
   },
   failure: {

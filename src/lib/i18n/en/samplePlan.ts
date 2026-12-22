@@ -22,7 +22,7 @@ export const samplePlan: Dictionary<typeof source> = {
   },
   stops: 'Unload at',
   stopOption: 'Stop {number} · {name}',
-  computing: 'The simulated optimizer is working out three plans right in your browser…',
+  computing: 'The simulated optimizer is working out the plans right in your browser…',
   failed: 'This browser could not work out the sample trip. Reload the page to try again.',
   fallback: 'This browser cannot draw the 3D view, so this is an illustration; the figures alongside still come from the run just made.',
   source: 'Every figure is worked out by the LoadMaster simulated optimizer right in your browser — no server, no account.',

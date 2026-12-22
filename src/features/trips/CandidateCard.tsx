@@ -24,7 +24,7 @@ export function CandidateCard({ tripId, card }: { tripId: string; card: Candidat
 
   return (
     <Card role="region" aria-label={t('trips.compare.candidates.card', { label: card.label, objective: t(`runs.objectives.${card.objective}`) })} data-candidate={card.label}
-      className="flex min-w-0 flex-col overflow-hidden">
+      className="flex min-w-0 flex-col overflow-hidden lg:row-span-4 lg:grid lg:grid-rows-subgrid lg:gap-y-0">
       <div className="px-4.5 pt-4 pb-3.5">
         <PlanCardHeading label={card.label} objective={card.objective}>
           {card.isMockResult ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : null}

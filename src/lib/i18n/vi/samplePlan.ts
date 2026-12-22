@@ -22,7 +22,7 @@ export const samplePlan = {
   },
   stops: 'Dỡ ở điểm',
   stopOption: 'Điểm {number} · {name}',
-  computing: 'Bộ tối ưu mô phỏng đang tính ba phương án ngay trên trình duyệt của bạn…',
+  computing: 'Bộ tối ưu mô phỏng đang tính các phương án ngay trên trình duyệt của bạn…',
   failed: 'Trình duyệt này không tính được chuyến mẫu. Tải lại trang để thử lại.',
   fallback: 'Trình duyệt này không vẽ được khung 3D, nên đây là hình minh hoạ; số bên cạnh vẫn là của lần chạy vừa tính.',
   source: 'Mọi số do bộ tối ưu mô phỏng của LoadMaster tính ngay trên trình duyệt của bạn — không máy chủ, không tài khoản.',

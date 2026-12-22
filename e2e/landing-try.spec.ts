@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { attachJson, expect, test } from './fixtures'
 
 /**
- * "Thử với hàng của bạn" (`#thu-ngay`) của trang giới thiệu, trong trình duyệt thật: bấm "Tính ba phương án" với số mặc định thì bộ tối ưu
+ * "Thử với hàng của bạn" (`#thu-ngay`) của trang giới thiệu, trong trình duyệt thật: bấm "Tính phương án" với số mặc định thì bộ tối ưu
  * mô phỏng chạy trên trình duyệt (Web Worker) và ba phương án A · B · C hiện cạnh nhau, không nhãn MOCK RESULT, không lỗi nào trong
  * console; ở 1.440 × 900 cột kết quả gọn trong một màn hình và dính dưới đầu trang — form (hai loại kiện) cao hơn một màn hình, nên bấm nút
  * ở cuối form xong thì cột được cuộn vào, ba phương án nằm trọn trong khung nhìn — cả ở 1.280 × 768, mốc thấp nhất cột còn dính; điện thoại
@@ -12,7 +12,7 @@ import { attachJson, expect, test } from './fixtures'
 test.use({ collectConsoleErrors: true })
 
 const SECTION = '#thu-ngay'
-const RUN = 'Tính ba phương án'
+const RUN = 'Tính phương án'
 
 /** Trang cuộn ngang được không (bề rộng tài liệu vượt khung nhìn quá 1 px). */
 function scrollsSideways(page: Page): Promise<boolean> {

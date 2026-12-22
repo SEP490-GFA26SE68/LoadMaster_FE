@@ -5,7 +5,7 @@
  */
 export const landingTry = {
   title: 'Thử với hàng của bạn',
-  lede: 'Nhập thùng xe và kiện hàng của bạn rồi bấm chạy: bộ tối ưu tính ba phương án ngay trên trình duyệt này — không cần tài khoản.',
+  lede: 'Nhập thùng xe và kiện hàng của bạn rồi bấm chạy: bộ tối ưu tính tối đa ba phương án ngay trên trình duyệt này — không cần tài khoản.',
   tabs: {
     label: 'Chọn bản thử',
     pack: 'Xếp thử xe của bạn',
@@ -13,7 +13,7 @@ export const landingTry = {
   },
   form: {
     label: 'Thùng xe và kiện hàng của bạn',
-    run: 'Tính ba phương án',
+    run: 'Tính phương án',
     howSubject: 'bản thử',
     privacy: 'Số bạn nhập chỉ nằm trên trình duyệt này, không gửi lên máy chủ.',
     /** Khi có ô mô tả (trợ lý AI): số trong form vẫn ở lại trình duyệt, chỉ mô tả bằng lời được gửi đi. */
@@ -21,7 +21,7 @@ export const landingTry = {
   },
   /**
    * Ô "Mô tả hàng bằng lời" đầu tab xếp thử (`try/TryDescribe`), chỉ khi nhóm `assistant` nối máy chủ: khách gõ mô tả, máy chủ đọc ra số
-   * rồi app điền form — khách tự bấm "Tính ba phương án". `{run}` là chữ của nút đó (`form.run`).
+   * rồi app điền form — khách tự bấm "Tính phương án". `{run}` là chữ của nút đó (`form.run`).
    */
   describe: {
     label: 'Mô tả hàng bằng lời',
@@ -105,7 +105,7 @@ export const landingTry = {
   },
   results: {
     title: 'Các phương án của lần chạy',
-    idle: 'Bấm “Tính ba phương án” để xem kết quả với số đang nhập.',
+    idle: 'Bấm “Tính phương án” để xem kết quả với số đang nhập.',
     plan: 'Phương án {label}',
     unplacedTitle: 'Chưa xếp',
     unplacedRow: 'Loại kiện {kind}: {count} kiện — {reason}',
@@ -121,7 +121,7 @@ export const landingTry = {
       other: 'Lần chạy này ra {count} phương án: các mục tiêu còn lại chọn trùng cách xếp.',
     },
     source: 'Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính, một lần chạy cho mọi phương án.',
-    stale: 'Số trong form đã đổi sau lần tính này — bấm “Tính ba phương án” để tính lại.',
+    stale: 'Số trong form đã đổi sau lần tính này — bấm “Tính phương án” để tính lại.',
   },
   /** Danh sách bước của pha "đang tính" (`TryResults`, `try-build.ts`). `{objective}` là mục tiêu của phương án (`runs.objectives`). */
   running: {
@@ -131,7 +131,7 @@ export const landingTry = {
     compare: 'So sánh các phương án',
   },
   announce: {
-    running: 'Đang tính ba phương án.',
+    running: 'Đang tính các phương án.',
     done: { one: 'Đã tính xong {count} phương án cho {total} kiện.', other: 'Đã tính xong {count} phương án cho {total} kiện.' },
   },
   failure: {
