@@ -288,6 +288,8 @@ export const trips = {
     noStopsHint: 'Gán yêu cầu giao để tạo điểm giao cho chuyến.',
     unnamedStop: 'Điểm giao chưa đặt tên',
     requirementId: 'Yêu cầu giao:',
+    plannedArrival: 'Đến dự kiến',
+    actualArrival: 'Đến thực tế',
 
     runOptimization: 'Chạy tối ưu',
     openPlan: 'Xem phương án 3D',
