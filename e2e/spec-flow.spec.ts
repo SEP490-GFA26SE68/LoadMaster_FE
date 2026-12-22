@@ -1,5 +1,5 @@
 import { attachJson, expect, test } from './fixtures'
-import { stageInStore } from './operations-helpers'
+import { reopenSession, stageInStore } from './operations-helpers'
 import {
   addPackage, addStop, heightOf, MOCK_DB, navigateInApp, optimizeAndOpenPlanner, optimizeRoute, SEED_TRIP, switchUser, waitForOtherRevision, waitSceneReady,
 } from './spec-flow-helpers'
@@ -174,8 +174,7 @@ for (const device of ['desktop', 'tablet'] as const) {
     await navigateInApp(page, '/kho?chuyen=TRIP-015')
     await expect(page.getByRole('heading', { level: 1, name: `Kiện chưa soạn (${approved.total})`, exact: true })).toBeVisible()
     await stageInStore(page, 'TRIP-015')
-    await navigateInApp(page, '/kho')
-    await navigateInApp(page, '/kho?chuyen=TRIP-015')
+    await reopenSession(page, '/kho?chuyen=TRIP-015')
     await expect(page.getByText(`Bước 1 / ${approved.total}`)).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: approved.first, exact: true })).toBeVisible()
     await expect(page.getByText('MOCK RESULT', { exact: true })).toBeVisible()

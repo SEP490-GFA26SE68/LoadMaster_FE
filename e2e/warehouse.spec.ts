@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
-import { loadingOrderOf, stageInStore, typeVerifyCode } from './operations-helpers'
+import { loadingOrderOf, reopenSession, stageInStore, typeVerifyCode } from './operations-helpers'
 import { heightOf, MOCK_DB, navigateInApp, overflowingText, SEED_TRIP, switchUser } from './spec-flow-helpers'
 
 /**
@@ -18,11 +18,7 @@ async function smallestText(regions: readonly ReturnType<Page['locator']>[]) {
   return Math.min(...sizes.flat())
 }
 
-/** Rời phiên rồi mở lại: màn đọc lại tiến độ vừa ghi thẳng vào kho của trang. */
-async function reopen(page: Page, tripId: string) {
-  await navigateInApp(page, '/kho')
-  await navigateInApp(page, `/kho?chuyen=${tripId}`)
-}
+const reopen = (page: Page, tripId: string) => reopenSession(page, `/kho?chuyen=${tripId}`)
 
 for (const device of ['desktop', 'tablet'] as const) {
   const details = device === 'tablet' ? { tag: '@tablet' } : {}
