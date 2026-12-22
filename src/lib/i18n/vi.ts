@@ -37,6 +37,7 @@ import { requirements } from './vi/requirements'
 import { readiness } from './vi/readiness'
 import { vehicleTypes } from './vi/vehicleTypes'
 import { tripReport } from './vi/tripReport'
+import { planMetrics } from './vi/planMetrics'
 import { runs } from './vi/runs'
 import { lookup } from './vi/lookup'
 import { map } from './vi/map'
@@ -131,6 +132,7 @@ export const vi = {
   readiness,
   vehicleTypes,
   tripReport,
+  planMetrics,
   runs,
   lookup,
   map,

@@ -2,6 +2,7 @@ import { Pin, RefreshCw } from 'lucide-react'
 import { useMemo } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { PageHero } from '@/components/PageHero'
+import { PlanMetricsTable, type PlanMetricsColumn } from '@/components/plan-metrics/PlanMetricsTable'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { BackendRerunAction } from '@/features/optimization/BackendRerunAction'
@@ -13,23 +14,22 @@ import type { LoadPlan, OptimizationJob } from '@/features/optimization/load-pla
 import { runAlgorithmLabel } from '@/features/optimization/server-algorithms'
 import { useJobPlansQuery, useOptimizationJobQuery, useTripLoadPlansQuery } from '@/features/optimization/useLoadPlansQuery'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { BackendRunPlanCard, Metric } from './BackendRunPlanCard'
-import { placedSummary, runPlanCards } from './run-plan-cards'
+import { missingMetricsReason, placedSummary, planLabelText } from './run-plan-cards'
 import { useBackendTripIdQuery } from './useBackendTripQuery'
 import { useRunVehiclesQuery } from './useRunVehiclesQuery'
 import { RunVehicleOffers } from './RunVehicleOffers'
 
-export { bestPlanIds } from './run-plan-best'
-
 /**
- * So sánh phương án khi nhóm `trips` nối backend: các phương án của một lần chạy (`?lan-chay=<mã job>`, không có thì lần chạy mới nhất của
- * chuyến), mỗi phương án một thẻ theo thứ tự A · B · C với đúng chỉ số máy chủ trả (`BackendRunPlanCard`: hồ sơ, ảnh cách xếp từ chỗ xếp
- * thật, chỉ số, thanh tải trục, biểu đồ điểm và "Tính thế nào?"). Không có nút chính: mỗi thẻ mở Planner, duyệt ở đó; nút phụ "Chạy lại
- * tối ưu" (`BackendRerunAction`) tạo lần chạy mới với hạt giống mới, và lần chạy lại mang một dòng nói vậy. Kết quả của máy chủ
- * không mang MOCK RESULT. Cảnh báo dữ liệu của lần chạy (đọc trạng thái job; đọc lỗi thì bỏ qua) nằm trên các thẻ. Xe của phương án
- * (`useRunVehiclesQuery`) đọc lỗi thì chỉ mất ảnh và thanh tải trục, màn vẫn hiện. Lần chạy "Không có lời giải" có thêm lý do có thể theo kiểm
- * sức chở hiện tại của chuyến (`NoSolutionReasonsForTrip`). Dưới thẻ lần chạy là đề nghị đổi xe (`RunVehicleOffers`): xe nhỏ hơn cũng xếp đủ, hay
- * xe lớn hơn kế tiếp khi phương án đầy nhất còn thiếu kiện.
+ * So sánh phương án khi nhóm `trips` nối backend: một tới ba phương án của một lần chạy (`?lan-chay=<mã job>`, không có thì lần chạy mới nhất
+ * của chuyến), mỗi phương án một thẻ theo thứ tự trong lần chạy (`BackendRunPlanCard`: tên, ảnh cách xếp từ chỗ xếp thật, lý do khi thiếu
+ * kiện), dưới các thẻ là bảng chỉ số đặt cạnh nhau (`PlanMetricsTable`, đúng số máy chủ trả). Không có nút chính: mỗi thẻ mở Planner, duyệt ở
+ * đó; nút phụ "Chạy lại tối ưu" (`BackendRerunAction`) tạo lần chạy mới với hạt giống mới, và lần chạy lại mang một dòng nói vậy. Kết quả của
+ * máy chủ không mang MOCK RESULT. Cảnh báo dữ liệu của lần chạy (đọc trạng thái job; đọc lỗi thì bỏ qua) nằm trên các thẻ. Xe của phương án
+ * (`useRunVehiclesQuery`) đọc lỗi thì chỉ mất ảnh, màn vẫn hiện. Lần chạy "Không có lời giải" có thêm lý do có thể theo kiểm sức chở hiện tại
+ * của chuyến (`NoSolutionReasonsForTrip`). Dưới thẻ lần chạy là đề nghị đổi xe (`RunVehicleOffers`): xe nhỏ hơn cũng xếp đủ, hay xe lớn hơn kế
+ * tiếp khi phương án đầy nhất còn thiếu kiện.
  */
 export function BackendRunComparisonPage() {
   const { tripId: tripParam = '' } = useParams()
@@ -61,8 +61,11 @@ export function BackendRunComparisonPage() {
   )
 }
 
+/** Lưới thẻ theo số phương án của lần chạy: một phương án không giãn hết màn. */
+const CARD_GRID: Readonly<Record<number, string>> = { 1: 'lg:max-w-xl', 2: 'lg:grid-cols-2' }
+
 /**
- * Thẻ lần chạy (thuật toán của gói, thời gian tính, số kiện xếp được) rồi các thẻ phương án; lần chạy giữ ghim (mọi phương án cùng giữ các
+ * Thẻ lần chạy (thuật toán của gói, thời gian tính, số kiện xếp được) rồi các thẻ phương án và bảng chỉ số; lần chạy giữ ghim (mọi phương án cùng giữ các
  * kiện đó) có một dòng nói số kiện giữ nguyên chỗ.
  */
 function RunPlans({ plans, tripParam, jobId, job, warnings }: {
@@ -72,24 +75,29 @@ function RunPlans({ plans, tripParam, jobId, job, warnings }: {
   job: OptimizationJob | undefined
   warnings: readonly DataWarning[]
 }) {
-  const t = useT()
   const vehicles = useRunVehiclesQuery(tripParam, jobId, plans)
-  const cards = useMemo(() => runPlanCards(plans), [plans])
+  const t = useT()
+  const codes = useMemo(() => packageCodeIndex(plans), [plans])
+  const columns = useMemo(() => plans.map((plan): PlanMetricsColumn => ({
+    id: plan.id,
+    label: planLabelText(plan),
+    name: plan.planType ? t(`runs.objectives.${plan.planType}`) : null,
+    metrics: plan.metrics,
+    missing: missingMetricsReason(plan),
+  })), [plans, t])
   const pinned = plans[0]?.placements.filter((placement) => placement.pinned).length ?? 0
   return (
     <div className="flex flex-col gap-4">
       <BackendRerunAction tripParam={tripParam} viewedJobId={jobId} stale={plans.some((plan) => plan.stale)} />
-      <DataWarningsBanner warnings={warnings} codes={packageCodeIndex(plans)} />
+      <DataWarningsBanner warnings={warnings} codes={codes} />
       <RunCard plans={plans} job={job} />
       <RunVehicleOffers tripParam={tripParam} plans={plans} job={job} />
       {job?.rerun ? <p data-run-rerun className="flex items-center gap-1.5 text-small text-ink-2"><RefreshCw className="size-4" strokeWidth={1.5} aria-hidden />{t('serverRun.rerun.tag')}</p> : null}
       {pinned > 0 ? <p data-run-pinned className="flex items-center gap-1.5 text-small text-ink-2"><Pin className="size-4" strokeWidth={1.5} aria-hidden />{t('trips.compare.candidates.pinned', { count: pinned })}</p> : null}
-      {plans.some((plan) => plan.score) ? <p data-score-note className="text-small text-pretty text-ink-2">{t('serverPlans.score.noBest')}</p> : null}
-      <div className="grid gap-4 lg:grid-cols-3 lg:gap-y-3">
-        {cards.map(({ plan, sameAs }) => (
-          <BackendRunPlanCard key={plan.id} plan={plan} plans={plans} sameAs={sameAs} vehicle={vehicles.data?.get(plan.id)} tripParam={tripParam} />
-        ))}
+      <div className={cn('grid gap-4 lg:gap-y-3', CARD_GRID[plans.length] ?? 'lg:grid-cols-3')}>
+        {plans.map((plan) => <BackendRunPlanCard key={plan.id} plan={plan} vehicle={vehicles.data?.get(plan.id)} tripParam={tripParam} codes={codes} />)}
       </div>
+      <PlanMetricsTable columns={columns} />
     </div>
   )
 }

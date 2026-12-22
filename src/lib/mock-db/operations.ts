@@ -80,6 +80,15 @@ export function latestApproved<R extends Pick<Revision, 'approvedAt'>>(revisions
 }
 
 /**
+ * Phương án mở sẵn của một chuyến (Planner và màn So sánh khi không nêu mã): bản đã duyệt mới nhất; chưa duyệt bản nào thì phương án đầu
+ * tiên — A, Gọn nhất — của lần chạy mới nhất.
+ */
+export function openingRevision<R extends Pick<Revision, 'approvedAt' | 'runId'>>(revisions: readonly R[]): R | undefined {
+  const last = revisions.at(-1)
+  return latestApproved(revisions) ?? (last?.runId === undefined ? last : revisions.find((revision) => revision.runId === last.runId))
+}
+
+/**
  * Trạng thái hiển thị của chuyến (D-81, FE-0-05): sáu trạng thái của backend, suy từ pha kho lưu. `loading` và `loaded` là Đang xếp
  * hàng, `delivering` là Đang vận chuyển, `completed` là Đã giao, `cancelled` là Đã huỷ.
  *

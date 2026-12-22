@@ -39,6 +39,7 @@ import { requirements } from './en/requirements'
 import { readiness } from './en/readiness'
 import { vehicleTypes } from './en/vehicleTypes'
 import { tripReport } from './en/tripReport'
+import { planMetrics } from './en/planMetrics'
 import { runs } from './en/runs'
 import { lookup } from './en/lookup'
 import { map } from './en/map'
@@ -125,6 +126,7 @@ export const en = {
   readiness,
   vehicleTypes,
   tripReport,
+  planMetrics,
   runs,
   lookup,
   map,

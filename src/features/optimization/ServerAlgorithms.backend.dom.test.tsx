@@ -29,9 +29,9 @@ const plan = (id: number, label: string | null, objective: string, algorithmName
 })
 
 const RUN = [
-  plan(1, 'A', 'MAX_VOLUME', 'GA', 'EP_DBLF_GA_AI'),
-  plan(2, 'B', 'AXLE_BALANCE', 'LUMO_R2', 'EP_DBLF_GA_AI'),
-  plan(3, 'C', 'MIN_REHANDLING', 'NEW_ENGINE_X', 'EP_DBLF_GA_AI'),
+  plan(1, 'A', 'GON_NHAT', 'GA', 'EP_DBLF_GA_AI'),
+  plan(2, 'B', 'GOM_DIEM_GIAO', 'LUMO_R2', 'EP_DBLF_GA_AI'),
+  plan(3, 'C', 'VUNG_NHAT', 'NEW_ENGINE_X', 'EP_DBLF_GA_AI'),
 ]
 
 beforeEach(() => {
@@ -74,13 +74,13 @@ test('So sánh: thẻ lần chạy ghi hạng của gói, mỗi thẻ ghi thuậ
 
 test('So sánh: phương án cũ không có thuật toán riêng đọc theo hạng của lần chạy; máy chủ cũ không trả hạng thì không có thẻ lần chạy', async () => {
   stubBackend({ 'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([
-    plan(1, 'A', 'MAX_VOLUME', 'EP_DBLF_GA', null), plan(2, 'B', 'AXLE_BALANCE', 'EP_LUMO_R1_1', null),
+    plan(1, 'A', 'GON_NHAT', 'EP_DBLF_GA', null), plan(2, 'B', 'GOM_DIEM_GIAO', 'EP_LUMO_R1_1', null),
   ]) } })
   renderAt('/chuyen/TRIP-42/so-sanh?lan-chay=job-1', '/chuyen/:tripId/so-sanh', <PlanComparisonPage />)
 
   const headings = await screen.findAllByRole('heading', { level: 2 })
   expect(document.querySelector('[data-run-card]')).toBeNull()
-  expect(within(cardOf(headings[0]!)).getByText('EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ')).toBeInTheDocument()
+  expect(within(cardOf(headings[0]!)).getByText('EP-DBLF + Heuristic-4 + SA')).toBeInTheDocument()
   expect(within(cardOf(headings[1]!)).getByText('EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt')).toBeInTheDocument()
 })
 
@@ -110,13 +110,13 @@ test('hộp chạy của Thiết lập tối ưu ghi hạng của gói máy ch�
 
   await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
   const dialog = await screen.findByRole('dialog')
-  expect(await within(dialog).findByText('EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ')).toBeInTheDocument()
+  expect(await within(dialog).findByText('EP-DBLF + Heuristic-4 + SA')).toBeInTheDocument()
   expect(within(dialog).getByText('Thuật toán của gói')).toBeInTheDocument()
 })
 
 test('Lumo Ultimate (mã LUMO_ULTIMATE của gói ULTIMATE) có tên đọc được, không hiện nguyên mã', async () => {
   stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [
-    plan(1, 'A', 'MAX_VOLUME', 'LUMO_ULTIMATE', 'EP_DBLF_GA_AI'),
+    plan(1, 'A', 'GON_NHAT', 'LUMO_ULTIMATE', 'EP_DBLF_GA_AI'),
   ] }) } })
   renderAt('/x', '/x', <BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms />)
 

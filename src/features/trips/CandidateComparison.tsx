@@ -3,6 +3,7 @@ import { useId, useMemo } from 'react'
 import { Link } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { EmptyState } from '@/components/EmptyState'
+import { PlanMetricsTable, type PlanMetricsColumn } from '@/components/plan-metrics/PlanMetricsTable'
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
@@ -10,7 +11,8 @@ import type { DeadlineStatus } from '@/domain/routing'
 import { useCan } from '@/features/auth/useCan'
 import { useFormat, useT } from '@/lib/i18n'
 import type { OptimizationRun, Revision, Trip, TripEta } from '@/lib/mock-db'
-import { bestCandidates, candidateCards } from './candidate-comparison'
+import { cn } from '@/lib/utils'
+import { candidateCards } from './candidate-comparison'
 import { CandidateCard } from './CandidateCard'
 import { PackageStopMarker } from './PackageStopMarker'
 import type { RunComparison } from './plan-compare-api'
@@ -18,18 +20,23 @@ import type { RunComparison } from './plan-compare-api'
 /** Mức hạn: kịp hạn xanh lá, sát hạn hổ phách, trễ hạn dự kiến đỏ — luôn kèm chữ (như chi tiết chuyến, FE-4b-09). */
 const DEADLINE_TONE: Readonly<Record<DeadlineStatus, BadgeTone>> = { OK: 'success', AT_RISK: 'warning', MISSED: 'danger' }
 
+/** Lưới thẻ theo số phương án của lần chạy: một phương án không giãn hết màn. */
+const CARD_GRID: Readonly<Record<number, string>> = { 1: 'lg:max-w-xl', 2: 'lg:grid-cols-2' }
+
 /**
- * So sánh ba phương án ứng viên của một lần chạy (FE-5b-06, D-77; `/chuyen/:tripId/so-sanh?lan-chay=<mã lần chạy>`): thẻ đầu nói lần
+ * So sánh các phương án (một tới ba) của một lần chạy (FE-5b-06, D-77; `/chuyen/:tripId/so-sanh?lan-chay=<mã lần chạy>`): thẻ đầu nói lần
  * chạy nào (người chạy, thiết lập và **tên thuật toán đã chạy** — màn so sánh là nơi được dùng từ vựng thuật toán) rồi mức hạn của các
- * điểm giao **một lần** (ba phương án cùng một tuyến); dưới đó ba thẻ A · B · C cạnh nhau. Giá trị tốt nhất của từng chỉ số được đánh
- * dấu trung tính. Màn không có nút primary: mỗi thẻ một nút phụ "Mở trong Planner", việc duyệt ở Planner.
+ * điểm giao **một lần** (các phương án cùng một tuyến); dưới đó mỗi phương án một thẻ cạnh nhau, rồi bảng chỉ số đặt các phương án cạnh
+ * nhau, giá trị tốt nhất đánh dấu trung tính. Màn không có nút primary: mỗi thẻ một nút phụ "Mở trong Planner", việc duyệt ở Planner.
  */
 export function CandidateComparison({ tripId, runId, data }: { tripId: string; runId: string; data: RunComparison }) {
   const t = useT()
   const can = useCan()
   const { trip, run, revisions, eta } = data
   const cards = useMemo(() => (run ? candidateCards(trip, run, revisions) : []), [trip, run, revisions])
-  const best = useMemo(() => bestCandidates(cards), [cards])
+  const columns = useMemo(() => cards.map((card): PlanMetricsColumn => (
+    { id: card.id, label: card.label, name: t(`runs.objectives.${card.objective}`), metrics: card.metrics, missing: 'empty' }
+  )), [cards, t])
   const allRevisions = (
     <Button variant="secondary" asChild><Link to={`/chuyen/${tripId}/so-sanh`}>{t('trips.compare.candidates.allRevisions')}</Link></Button>
   )
@@ -51,10 +58,10 @@ export function CandidateComparison({ tripId, runId, data }: { tripId: string; r
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-shell py-6">
       <RunCard run={run} first={cards[0]?.revision} runnerName={data.runnerName} trip={trip} eta={eta} />
       {cards.some((card) => card.stale) ? <Banner tone="warning" className="flex-none">{t('trips.compare.candidates.stale')}</Banner> : null}
-      <p className="flex-none px-1 text-small text-ink-3">{t('trips.compare.candidates.bestHint')}</p>
-      <div className="grid flex-none grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
-        {cards.map((card) => <CandidateCard key={card.id} tripId={tripId} card={card} best={best} />)}
+      <div className={cn('grid flex-none grid-cols-1 items-stretch gap-4', CARD_GRID[cards.length] ?? 'lg:grid-cols-3')}>
+        {cards.map((card) => <CandidateCard key={card.id} tripId={tripId} card={card} />)}
       </div>
+      <PlanMetricsTable columns={columns} badge={cards.some((card) => card.isMockResult) ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : undefined} />
       <div className="flex flex-none flex-wrap items-center gap-2.5">
         {allRevisions}
         {canRun ? (
@@ -67,7 +74,7 @@ export function CandidateComparison({ tripId, runId, data }: { tripId: string; r
   )
 }
 
-/** Thẻ đầu màn: lần chạy (thời điểm, người chạy, thuật toán và thiết lập chung của ba phương án) và mức hạn các điểm giao. */
+/** Thẻ đầu màn: lần chạy (thời điểm, người chạy, thuật toán và thiết lập chung của các phương án) và mức hạn các điểm giao. */
 function RunCard({ run, first, runnerName, trip, eta }: {
   run: OptimizationRun
   first: Revision | undefined

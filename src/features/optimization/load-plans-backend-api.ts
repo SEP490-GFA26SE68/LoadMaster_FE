@@ -24,15 +24,15 @@ import {
 
 /** Kiểu của app dựng từ DTO — màn import từ đây, không từ `load-plan-dto.ts`. */
 export type { JobProgress, JobStage, LoadPlacement, LoadPlan, OptimizationJob, SmallerVehicle } from './load-plan-dto'
-export type { PlacementReason, PlacementWhy, PlanScore, ScoreComponent, ScoreComponentCode, ScoreTerm } from './plan-score-dto'
-export { SCORE_PROFILES } from './plan-score-dto'
+export type { PlacementReason, PlacementWhy } from './placement-why-dto'
+export type { PlanUnfit, UnfitReason } from '@/types/plan-unfit'
 
 const tripPath = (tripId: string) => `/api/trips/${encodeURIComponent(tripId)}`
 const jobPath = (jobId: string) => `/api/trips/optimization-jobs/${encodeURIComponent(jobId)}`
 
 /**
- * Gửi một lần chạy (credit của một lần chạy, ba phương án). Hết credit: 402 `INSUFFICIENT_CREDITS`, không tạo job nào. `keepPinsFromPlanId`: giữ nguyên
- * các kiện đã ghim của phương án đó (cùng chuyến) trong cả ba phương án; bộ ghim không đứng vững là 400 `PINNED_SET_INVALID` trước khi chạy,
+ * Gửi một lần chạy (credit của một lần chạy, một tới ba phương án). Hết credit: 402 `INSUFFICIENT_CREDITS`, không tạo job nào. `keepPinsFromPlanId`: giữ nguyên
+ * các kiện đã ghim của phương án đó (cùng chuyến) trong mọi phương án; bộ ghim không đứng vững là 400 `PINNED_SET_INVALID` trước khi chạy,
  * không trừ credit.
  */
 // POST /api/trips/{tripId}/optimize-loading

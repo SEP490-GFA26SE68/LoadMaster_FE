@@ -10,8 +10,8 @@ import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
 import { saveOptimizationAction } from './initial-optimization-action'
 
 /**
- * Thẻ "Sức chở" của Thiết lập tối ưu (máy chủ): số của `GET …/capacity-check`, issue chặn làm nút chạy mờ kèm lý do và cách sửa, issue cảnh
- * báo vẫn chạy được; lời từ chối 400 `MUST_LOAD_EXCEEDS_VEHICLE` nói các số của `errors`; lần chạy "Không có lời giải" nói lý do có thể.
+ * Thẻ "Sức chở" của Thiết lập tối ưu (máy chủ): số của `GET …/capacity-check`, hàng vượt xe là cảnh báo kèm cách sửa
+ * và vẫn chạy được (kể cả khi máy chủ còn gửi mức chặn cho kiện bắt buộc xếp); lời từ chối 400 `MUST_LOAD_EXCEEDS_VEHICLE` nói các số của `errors`; lần chạy "Không có lời giải" nói lý do có thể.
  */
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -56,7 +56,7 @@ function renderSetup() {
   )
 }
 
-test('must-load cargo over the vehicle: figures against the vehicle, run button dimmed with the reason and how to fix, nothing sent', async () => {
+test('cargo over the vehicle: figures against the vehicle, how to fix, and the run still goes even when the server marks must-load as blocking', async () => {
   setup({ 'GET /api/trips/42/capacity-check': { body: envelope(CHECK) } })
   renderSetup()
   const card = (await screen.findByRole('heading', { name: 'Sức chở' })).closest('[data-capacity-card]') as HTMLElement
@@ -64,24 +64,13 @@ test('must-load cargo over the vehicle: figures against the vehicle, run button 
   expect(within(card).getByText('Tổng hàng · 872 kiện')).toBeInTheDocument()
   expect(within(card).getByText('75,7 / 25,7 m³')).toBeInTheDocument()
   expect(within(card).getByText('6.432 kg / 5.500 kg')).toBeInTheDocument()
-  expect(within(card).getByText('32,2 / 25,7 m³')).toBeInTheDocument()
   expect(within(card).getByText('40,1 / 12,4 m²')).toBeInTheDocument()
-  expect(within(card).getByText('Trong đó bắt buộc xếp: 20,3 m²')).toBeInTheDocument()
-  expect(within(card).getByText('Hàng bắt buộc xếp chiếm 32,2 m³, lớn hơn thùng xe (25,7 m³).')).toBeInTheDocument()
-  expect(within(card).getByText('Bỏ "Bắt buộc xếp" ở các kiện không nhất thiết đi chuyến này.')).toBeInTheDocument()
-  // Mã lạ bị bỏ; cảnh báo không lặp lại khi đã có lý do chặn
+  expect(within(card).getByText('Hàng vượt sức chở của xe: vẫn chạy được, nhưng phương án sẽ thiếu kiện và chưa duyệt được.')).toBeInTheDocument()
+  expect(within(card).getByText('Tổng hàng chiếm 75,7 m³, lớn hơn thùng xe (25,7 m³).')).toBeInTheDocument()
+  expect(within(card).getByText('Chia hàng ra nhiều chuyến, hoặc đổi sang xe lớn hơn.')).toBeInTheDocument()
+  expect(card).not.toHaveTextContent(/bắt buộc/i)
+  // Mã lạ và mã của kiện bắt buộc xếp bị bỏ
   expect(card.querySelectorAll('[data-capacity-issue]')).toHaveLength(1)
-
-  expect(runButton()).toBeDisabled()
-  expect(runButton()).toHaveAccessibleDescription('Chưa chạy được: hàng bắt buộc xếp vượt sức chở của xe.')
-  expect(posts()).toEqual([])
-})
-
-test('only warnings: the banner says the result will be partial and the run still goes', async () => {
-  setup({ 'GET /api/trips/42/capacity-check': { body: envelope(WARNING_ONLY) } })
-  renderSetup()
-  expect(await screen.findByText('Hàng vượt sức chở của xe: vẫn chạy được, nhưng sẽ ra phương án một phần — một số kiện ở lại.')).toBeInTheDocument()
-  expect(screen.getByText('Tổng hàng nặng 6.432 kg, hơn tải trọng của xe (5.500 kg).')).toBeInTheDocument()
   await userEvent.click(runButton())
   await waitFor(() => expect(posts().map((call) => call.path)).toEqual(['/api/trips/42/optimize-loading']))
 })
@@ -98,8 +87,8 @@ test('400 MUST_LOAD_EXCEEDS_VEHICLE: the figures from errors and how to fix, no 
   setup({ 'POST /api/trips/42/optimize-loading': { status: 400, body: { success: false, code: 'MUST_LOAD_EXCEEDS_VEHICLE', message: 'raw server text', errors: CHECK } } })
   renderSetup()
   await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
-  const banner = (await screen.findByText('Chưa chạy: hàng bắt buộc xếp vượt sức chở của xe Tải 5,5 tấn. Lần chạy không được tạo, không trừ credit.')).closest('[data-capacity-rejection]') as HTMLElement
-  expect(within(banner).getByText('Hàng bắt buộc xếp chiếm 32,2 m³, lớn hơn thùng xe (25,7 m³).')).toBeInTheDocument()
+  const banner = (await screen.findByText('Chưa chạy: hàng vượt sức chở của xe Tải 5,5 tấn. Lần chạy không được tạo, không trừ credit.')).closest('[data-capacity-rejection]') as HTMLElement
+  expect(within(banner).getByText('Tổng hàng chiếm 75,7 m³, lớn hơn thùng xe (25,7 m³).')).toBeInTheDocument()
   expect(within(banner).getByText('Chia hàng ra nhiều chuyến, hoặc đổi sang xe lớn hơn.')).toBeInTheDocument()
   expect(screen.queryByText('raw server text')).not.toBeInTheDocument()
   expect(calls.some((call) => call.path.startsWith('/api/trips/optimization-jobs/'))).toBe(false)
@@ -109,12 +98,12 @@ test('400 MUST_LOAD_EXCEEDS_VEHICLE with unreadable figures: the app sentence', 
   setup({ 'POST /api/trips/42/optimize-loading': { status: 400, body: { success: false, code: 'MUST_LOAD_EXCEEDS_VEHICLE', message: 'raw', errors: { issues: [] } } } })
   renderSetup()
   await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
-  expect(await screen.findByText(/^Hàng bắt buộc xếp vượt sức chở của xe: lần chạy không được tạo, không trừ credit\./)).toBeInTheDocument()
+  expect(await screen.findByText(/^Hàng vượt sức chở của xe: lần chạy không được tạo, không trừ credit\./)).toBeInTheDocument()
 })
 
 test.each([
   ['current issues as possible reasons', envelope(WARNING_ONLY), 'Tổng hàng chiếm 75,7 m³, lớn hơn thùng xe (25,7 m³).'],
-  ['one general sentence when there is no issue', envelope({ ...CHECK, issues: [] }), 'Theo dữ liệu hiện tại của chuyến, hàng không vượt sức chở của xe. Thử bỏ "Bắt buộc xếp" ở các kiện không cần, hoặc cho phép xếp chồng.'],
+  ['one general sentence when there is no issue', envelope({ ...CHECK, issues: [] }), 'Theo dữ liệu hiện tại của chuyến, hàng không vượt sức chở của xe. Kiểm lại kích thước kiện, hướng đặt và tải trên tối đa.'],
 ])('NO_SOLUTION run: %s', async (_name, capacity, sentence) => {
   saveOptimizationAction({ userId: 'test-user', companyId: 'test-company', tripId: '42' }, { key: crypto.randomUUID(), request: { tripId: '42' }, jobId: JOB })
   setup({

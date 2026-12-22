@@ -127,7 +127,7 @@ test('xác nhận rồi gửi đúng một lần { rerun: true } kèm Idempotenc
 test('máy chủ chưa có giá chạy lại: không có nút', async () => {
   stubBackend(routes({ 'GET /api/credits/pricing': pricing({}) }))
   renderComparison()
-  await screen.findAllByRole('link', { name: 'Mở trong Planner' })
+  await screen.findAllByRole('link', { name: /trong Planner$/ })
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(button()).not.toBeInTheDocument()
@@ -142,7 +142,7 @@ test.each<[string, Role | 'dispatcher', FakeRoutes]>([
   identity.role = role
   const { calls } = stubBackend(routes(overrides))
   renderComparison()
-  await screen.findAllByRole('link', { name: 'Mở trong Planner' })
+  await screen.findAllByRole('link', { name: /trong Planner$/ })
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(button()).not.toBeInTheDocument()
   if (role === 'companyManager') expect(calls.some((call) => call.path === '/api/credits/pricing')).toBe(false)

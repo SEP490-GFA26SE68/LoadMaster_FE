@@ -906,10 +906,9 @@ export const trips = {
       runTitle: 'Lần chạy {run}',
       runLine: '{time} {date} · {runner}',
       runLineNoRunner: '{time} {date}',
-      /** Thiết lập chung của ba phương án; tên thuật toán là từ vựng thuật toán — chỉ màn so sánh và thiết lập nâng cao dùng. */
+      /** Thiết lập chung của các phương án; tên thuật toán là từ vựng thuật toán — chỉ màn so sánh và thiết lập nâng cao dùng. */
       pinned: { one: 'Lần chạy này giữ nguyên chỗ {count} kiện đã ghim.', other: 'Lần chạy này giữ nguyên chỗ {count} kiện đã ghim.' },
       settings: '{algorithm} · random seed {seed} · LIFO {lifo} · trọng tâm thấp {lowCenter} · giới hạn {seconds} giây',
-      bestHint: 'Giá trị tốt nhất giữa các phương án in đậm kèm nhãn "Tốt nhất". Chỉ số mà các phương án bằng nhau thì không đánh dấu.',
       deadlinesTitle: 'Mức hạn các điểm giao',
       deadlinesHint: 'Các phương án cùng một tuyến nên cùng giờ đến dự kiến và mức hạn.',
       stop: 'Điểm {number} · {name}',
@@ -917,31 +916,9 @@ export const trips = {
       deadline: 'Hạn {time} {date}',
       noDeadline: 'Không có hạn',
       noRoute: 'Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.',
-      /** Tên truy cập của thẻ; trên thẻ nhãn A · B · C là ô chữ lớn, tiêu đề là tên mục tiêu. */
+      /** Tên truy cập của thẻ; trên thẻ nhãn A · B · C là ô chữ lớn, tiêu đề là tên loại phương án. */
       card: 'Phương án {label} — {objective}',
-      metrics: {
-        volume: 'Thể tích',
-        payload: 'Tải trọng',
-        frontAxle: 'Tải trục trước',
-        rearAxle: 'Tải trục sau',
-        axleGap: 'Chênh mức tải hai trục',
-        centerOfGravity: 'Trọng tâm hàng',
-        rehandling: 'Dỡ-xếp lại',
-        unplaced: 'Kiện chưa xếp',
-        runtime: 'Thời gian chạy',
-      },
-      axleValue: '{load} / {limit}',
-      axlePercent: '{percent} giới hạn',
-      axleNoLimit: 'Chưa khai giới hạn',
-      /** Chênh lệch giữa hai tỷ lệ phần trăm: điểm phần trăm. */
-      gapValue: '{value} điểm %',
-      notComputed: 'Chưa tính được',
-      axleUnavailable: { NO_AXLES: 'Xe chưa khai báo trục', SINGLE_AXLE: 'Xe mới khai một trục', AXLES_COINCIDE: 'Các trục của xe trùng vị trí' },
-      /** Toạ độ trọng tâm hàng theo trục dọc thùng (từ vách trong), ngang (từ vách trái) và cao (từ sàn). */
-      cog: '{x} · {y} · {z} cm',
-      cogAxes: 'dọc · ngang · cao',
-      noCog: 'Chưa xếp kiện nào',
-      noZones: 'Không chia vùng',
+      runtime: 'Thời gian chạy',
       open: 'Mở trong Planner',
       openLabel: 'Mở phương án {label} trong Planner',
       approved: 'Đã duyệt',

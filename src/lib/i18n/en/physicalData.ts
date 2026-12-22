@@ -41,10 +41,6 @@ export const physicalData = {
   },
   warnings: {
     title: 'Missing package data',
-    TOP_LOAD_CAPACITY_MISSING: {
-      one: '{count} package has no top load capacity — enter it on the package type or on the package.',
-      other: '{count} packages have no top load capacity — enter it on the package type or on each package.',
-    },
     PACKAGE_TYPE_MISSING: {
       one: '{count} package has no package type, so it is not rotated when loading.',
       other: '{count} packages have no package type, so they are not rotated when loading.',

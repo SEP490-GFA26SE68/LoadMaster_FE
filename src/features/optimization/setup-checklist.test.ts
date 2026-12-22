@@ -12,14 +12,13 @@ function checklist(packages: CargoPackage[], routePlanned = true) {
 }
 
 test('a clean trip passes every check and reports the numbers each check read', () => {
-  const small: CargoPackage = { ...SPEC_CARTON_A, id: 'PKG-002', lengthCm: 40, widthCm: 30, heightCm: 20, quantity: 10, weightKg: 5, mustLoad: false }
+  const small: CargoPackage = { ...SPEC_CARTON_A, id: 'PKG-002', lengthCm: 40, widthCm: 30, heightCm: 20, quantity: 10, weightKg: 5 }
   const list = checklist([SPEC_CARTON_A, small])
   expect([list.vehicle.state, list.dimensions.state, list.door.state, list.payload.state]).toStrictEqual(['pass', 'pass', 'pass', 'pass'])
   expect(list.dimensions).toMatchObject({ lines: 2, instances: 14 })
   expect(list.door.largest?.id).toBe('PKG-001')
-  expect(list.optional).toStrictEqual({ instances: 10, lines: [small] })
-  // 4 × 30 kg + 10 × 5 kg; riêng kiện bắt buộc là 120 kg
-  expect(list.payload).toMatchObject({ totalKg: 170, mustLoadKg: 120, maxPayloadKg: 5000 })
+  // 4 × 30 kg + 10 × 5 kg
+  expect(list.payload).toMatchObject({ totalKg: 170, maxPayloadKg: 5000 })
   expect([list.errorCount, list.errorGroups, list.canRun, list.route.state]).toStrictEqual([0, [], true, 'pass'])
 })
 
@@ -37,7 +36,6 @@ test('a package too big for the door fails only the door check, and counts as on
   expect(list.door.state).toBe('fail')
   expect(list.door.issues.map(({ issue }) => issue.code)).toStrictEqual(['DOOR_TOO_SMALL'])
   expect(list.dimensions.state).toBe('pass')
-  expect(list.optional).toBeNull()
   expect([list.errorCount, list.errorGroups]).toStrictEqual([1, ['packages']])
 })
 
@@ -51,7 +49,7 @@ test('must-load cargo over payload fails the payload check; the plain overload s
     ['MUST_LOAD_PAYLOAD_EXCEEDED', 'error'],
     ['PAYLOAD_EXCEEDED', 'warning'],
   ])
-  expect(list.payload).toMatchObject({ totalKg: 5600, mustLoadKg: 5400 })
+  expect(list.payload).toMatchObject({ totalKg: 5600 })
   expect([list.errorCount, list.errorGroups]).toStrictEqual([1, ['payload']])
 })
 

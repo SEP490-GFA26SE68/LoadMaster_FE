@@ -1,23 +1,24 @@
 import { roundCm, roundKg } from '@/domain/geometry'
-import { PLAN_OBJECTIVES, type PlanLabel, type PlanObjective } from '@/domain/models'
+import { PLAN_LABELS, PLAN_OBJECTIVES, type PlanLabel, type PlanObjective } from '@/domain/models'
+import type { PlanMetrics } from '@/domain/plan-metrics'
 import { ApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 
 import { dataWarningsOf, type DataWarning, type DataWarningDto } from './data-warnings'
 import { elapsedMsOf, jobProgressOf, type JobProgress, type JobProgressDto } from './job-progress-dto'
 export type { JobProgress, JobStage } from './job-progress-dto'
-import { placementWhyOf, planScoreOf, type PlacementWhy, type PlacementWhyDto, type PlanScore, type PlanScoreDto } from './plan-score-dto'
+import { finiteOf as numberOf, type Decimal } from './decimal-dto'
+import { placementWhyOf, type PlacementWhy, type PlacementWhyDto } from './placement-why-dto'
+import { planUnfitOf, serverPlanMetricsOf, type PlanMetricsDto, type PlanUnfitDto } from './plan-metrics-dto'
+import type { PlanUnfit } from '@/types/plan-unfit'
 
 /**
  * DTO tối ưu xếp hàng của backend (`LoadingOptimizationController`, `LoadPlanController`) và phép đổi sang kiểu của app. Chỉ lớp `-api.ts`
  * của tối ưu và của Planner import file này. Toạ độ, kích thước là **cm**, khối lượng kg, tỷ lệ sử dụng 0..1 (app đổi sang %). Hàm thuần.
  *
- * Hợp đồng đích (đang được sửa ở backend, 05/11/2026): trạng thái job là phong bì `ApiResponse` camelCase; mỗi lần chạy ra ba phương án
- * cùng job, mỗi phương án có `objective` và `candidateLabel` (`A`, `B`, `C`; phương án cũ `null`). Trường nào máy chủ chưa trả thì vắng.
+ * Mỗi lần chạy ra một tới ba phương án cùng job; phương án có tên (`planType`), nhãn theo thứ tự trong lần chạy (`A`, `B`, `C`) và bảng
+ * chỉ số. Phương án cũ không có tên, không có bảng chỉ số. Trường nào máy chủ chưa trả thì vắng.
  */
-
-/** BigDecimal của Jackson: số, hoặc chuỗi khi máy chủ ghi BigDecimal bằng chuỗi. */
-type Decimal = number | string
 
 /** `POST /api/trips/{tripId}/optimize-loading` (202). */
 export type OptimizationStartDto = {
@@ -43,7 +44,7 @@ export type OptimizationJobDto = {
   readonly pinnedCount?: number | null
   /** Thuật toán của lần chạy — hạng của gói (`EP_DBLF`, `EP_DBLF_GA`, `EP_DBLF_GA_AI`); máy chủ cũ không trả. */
   readonly runAlgorithm?: string | null
-  /** Cảnh báo dữ liệu đầu vào (kiện thiếu σ, kiện chưa có loại kiện); máy chủ cũ không trả. */
+  /** Cảnh báo dữ liệu đầu vào (kiện chưa có loại kiện); máy chủ cũ không trả. */
   readonly dataWarnings?: readonly DataWarningDto[] | null
   /** Thời gian đã chạy của job đang chạy; vắng khi chưa bắt đầu, đã xong, hoặc máy chủ cũ. */
   readonly elapsedMs?: number | null
@@ -81,7 +82,7 @@ function smallerVehicleOf(dto: SmallerVehicleDto | null | undefined): SmallerVeh
   return { vehicleId: String(dto.vehicleId), name, placed: placed!, total: total! }
 }
 
-/** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu chấm điểm J. */
+/** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu trả. */
 export type PlacementDto = PlacementWhyDto & {
   readonly id: number
   readonly packageId: number
@@ -118,16 +119,6 @@ export type UnplacedDto = {
   readonly weightKg?: Decimal | null
 }
 
-/** `StopZoneResponse`: vùng theo điểm giao dọc trục X, cm. */
-export type StopZoneDto = {
-  readonly id: string
-  readonly stopId?: number | null
-  readonly stopSequence?: number | null
-  readonly startXCm?: Decimal | null
-  readonly endXCm?: Decimal | null
-  readonly volumeRatio?: Decimal | null
-}
-
 /** `LoadPlanDetailResponse`. */
 export type LoadPlanDto = {
   readonly id: number
@@ -136,14 +127,16 @@ export type LoadPlanDto = {
   readonly vehicleId?: number | null
   readonly jobUuid?: string | null
   readonly objective?: string | null
-  /** Hợp đồng đích: `A` · `B` · `C` theo mục tiêu; phương án cũ `null`. */
+  /** `A` · `B` · `C` theo thứ tự trong lần chạy; phương án cũ `null`. */
   readonly candidateLabel?: string | null
-  /** Hồ sơ ưu tiên của ứng viên (`A`, `B`, `C`); vắng khi máy chủ chưa chấm điểm J. */
-  readonly candidateProfile?: string | null
-  /** Ứng viên đứng trước có cùng hệt cách xếp (`A`, `B`). */
-  readonly duplicateOf?: string | null
-  /** Điểm J kèm phân rã; vắng khi cờ `PLAN_SCORE_J` của máy chủ tắt. */
-  readonly planScore?: PlanScoreDto | null
+  /** Tên phương án (`GON_NHAT`, `GOM_DIEM_GIAO`, `VUNG_NHAT`); phương án cũ `null`. */
+  readonly planType?: string | null
+  /** Mọi kiện của chuyến đã có chỗ; phương án cũ `null`. */
+  readonly complete?: boolean | null
+  /** Bảng chỉ số; phương án cũ và bản đã chỉnh tay `null`. */
+  readonly planMetrics?: PlanMetricsDto | null
+  /** Vì sao không xếp hết; `null` khi đủ kiện hoặc phương án cũ. */
+  readonly unfit?: PlanUnfitDto | null
   /** Thuật toán đã tạo ra phương án (`EP_DBLF`, `GA`, `SA`, `EP_LUMO_R1_1`, `LUMO_R1`…); phương án cũ: thuật toán của lần chạy. */
   readonly algorithmName?: string | null
   /** Thuật toán của lần chạy — hạng của gói; máy chủ cũ không trả. */
@@ -161,15 +154,12 @@ export type LoadPlanDto = {
   readonly cogZ?: Decimal | null
   readonly frontAxleLoad?: Decimal | null
   readonly rearAxleLoad?: Decimal | null
-  readonly rehandlingCount?: number | null
   /** Bản duyệt dựng từ bản chỉnh tay (`POST /api/load-plans/{id}/approve-edits`). */
   readonly manuallyEdited?: boolean | null
   /** Hàng, xe hoặc điểm giao của chuyến đã đổi sau khi tối ưu: không duyệt được. */
   readonly stale?: boolean | null
   readonly placements?: readonly PlacementDto[] | null
   readonly unplaced?: readonly UnplacedDto[] | null
-  /** Vùng theo điểm giao; máy chủ chỉ trả khi vùng dựng lại cho ra đúng `rehandlingCount` đã lưu. */
-  readonly stopZones?: readonly StopZoneDto[] | null
 }
 
 /** `TripLoadPlansResponse`: cũ trước mới sau. */
@@ -250,15 +240,6 @@ export type LoadUnplaced = {
   readonly weightKg: number | null
 }
 
-/** Vùng theo điểm giao của phương án (cm), theo thứ tự điểm giao của máy chủ. */
-export type LoadStopZone = {
-  readonly id: string
-  readonly stopId: string | null
-  readonly stopSequence: number | null
-  readonly startXCm: number
-  readonly endXCm: number
-}
-
 /** Một phương án của máy chủ. Số máy chủ không trả là `null` — màn bỏ phần đó, không vẽ 0. */
 export type LoadPlan = {
   readonly id: string
@@ -266,8 +247,15 @@ export type LoadPlan = {
   /** Mã số xe mà phương án được tính cho; vắng / `null` là không biết (Planner coi như xe hiện tại của chuyến). */
   readonly vehicleId?: string | null
   readonly jobId: string | null
-  readonly objective: PlanObjective | null
+  /** Tên phương án; `null` với phương án tạo theo cách cũ. */
+  readonly planType: PlanObjective | null
   readonly label: PlanLabel | null
+  /** Mọi kiện của chuyến đã có chỗ; `null` khi máy chủ không nói. */
+  readonly complete: boolean | null
+  /** Bảng chỉ số máy chủ tính (mã kiện là mã số của máy chủ); `null` với phương án cũ và bản đã chỉnh tay. */
+  readonly metrics: PlanMetrics | null
+  /** Vì sao không xếp hết; `null` khi đủ kiện hoặc máy chủ không nói. */
+  readonly unfit: PlanUnfit | null
   /** Thuật toán đã tạo ra phương án; `runAlgorithm` là thuật toán của lần chạy (hạng của gói). */
   readonly algorithmName: string | null
   readonly runAlgorithm: string | null
@@ -280,28 +268,13 @@ export type LoadPlan = {
   readonly centerOfGravityCm: { readonly x: number; readonly y: number; readonly z: number } | null
   readonly frontAxleLoadKg: number | null
   readonly rearAxleLoadKg: number | null
-  readonly rehandlingCount: number | null
   readonly manuallyEdited: boolean
   readonly stale: boolean
   readonly placements: readonly LoadPlacement[]
   readonly unplaced: readonly LoadUnplaced[]
-  /** `null` khi máy chủ không trả vùng (hoặc trả vùng thiếu mốc): Planner không có dải vùng, không đếm dỡ-xếp lại. */
-  readonly stopZones: readonly LoadStopZone[] | null
-  /** Điểm J theo hồ sơ của chính ứng viên; vắng khi máy chủ không chấm. */
-  readonly score?: PlanScore
-  /** Ứng viên đứng trước có cùng hệt cách xếp; vắng khi không trùng. */
-  readonly duplicateOf?: PlanLabel
 }
 
 export type TripLoadPlans = { readonly approvedPlanId: string | null; readonly plans: readonly LoadPlan[] }
-
-const LABELS: readonly PlanLabel[] = ['A', 'B', 'C']
-
-function numberOf(value: Decimal | null | undefined): number | null {
-  if (value === null || value === undefined || value === '') return null
-  const number = Number(value)
-  return Number.isFinite(number) ? number : null
-}
 
 function requiredNumber(value: Decimal | null | undefined): number {
   const number = numberOf(value)
@@ -384,33 +357,19 @@ function unplacedOf(dto: UnplacedDto): LoadUnplaced {
   }
 }
 
-/** Vùng thiếu mốc hay không gắn được với điểm giao nào thì bỏ cả bộ vùng: không vẽ nửa bộ. */
-function stopZonesOf(dtos: readonly StopZoneDto[] | null | undefined): LoadStopZone[] | null {
-  if (!dtos || dtos.length === 0) return null
-  const zones: LoadStopZone[] = []
-  for (const dto of dtos) {
-    const [startXCm, endXCm] = [numberOf(dto.startXCm), numberOf(dto.endXCm)]
-    const stopId = dto.stopId === null || dto.stopId === undefined ? null : String(dto.stopId)
-    const stopSequence = dto.stopSequence ?? null
-    if (startXCm === null || endXCm === null || endXCm < startXCm || (stopId === null && stopSequence === null)) return null
-    zones.push({ id: String(dto.id), stopId, stopSequence, startXCm: roundCm(startXCm), endXCm: roundCm(endXCm) })
-  }
-  return zones
-}
-
 export function loadPlanOf(dto: LoadPlanDto): LoadPlan {
-  const objective = PLAN_OBJECTIVES.find((item) => item === dto.objective) ?? null
-  const label = LABELS.find((item) => item === dto.candidateLabel) ?? null
-  const duplicateOf = LABELS.find((item) => item === dto.duplicateOf && item !== label)
-  const score = planScoreOf(dto.planScore, dto.candidateProfile, label)
+  const planType = PLAN_OBJECTIVES.find((item) => item === (dto.planType ?? dto.objective)) ?? null
   const [x, y, z] = [numberOf(dto.cogX), numberOf(dto.cogY), numberOf(dto.cogZ)]
   return {
     id: String(dto.id),
     tripId: String(dto.tripId),
     vehicleId: dto.vehicleId == null ? null : String(dto.vehicleId),
     jobId: dto.jobUuid ?? null,
-    objective,
-    label,
+    planType,
+    label: PLAN_LABELS.find((item) => item === dto.candidateLabel) ?? null,
+    complete: dto.complete ?? null,
+    metrics: serverPlanMetricsOf(dto.planMetrics),
+    unfit: planUnfitOf(dto.unfit),
     algorithmName: dto.algorithmName?.trim() || null,
     runAlgorithm: dto.runAlgorithm?.trim() || null,
     computationMs: dto.computationMs ?? null,
@@ -422,20 +381,16 @@ export function loadPlanOf(dto: LoadPlanDto): LoadPlan {
     centerOfGravityCm: x === null || y === null || z === null ? null : { x, y, z },
     frontAxleLoadKg: numberOf(dto.frontAxleLoad),
     rearAxleLoadKg: numberOf(dto.rearAxleLoad),
-    rehandlingCount: dto.rehandlingCount ?? null,
     manuallyEdited: dto.manuallyEdited === true,
     stale: dto.stale === true,
     placements: (dto.placements ?? []).map(placementOf),
     unplaced: (dto.unplaced ?? []).map(unplacedOf),
-    stopZones: stopZonesOf(dto.stopZones),
-    ...(score === null ? {} : { score }),
-    ...(duplicateOf === undefined ? {} : { duplicateOf }),
   }
 }
 
 /** Phương án của một lần chạy theo thứ tự A · B · C; phương án không có nhãn đứng sau, giữ thứ tự máy chủ trả. */
 export function sortCandidates(plans: readonly LoadPlan[]): LoadPlan[] {
-  const rank = (plan: LoadPlan) => (plan.label === null ? LABELS.length : LABELS.indexOf(plan.label))
+  const rank = (plan: LoadPlan) => (plan.label === null ? PLAN_LABELS.length : PLAN_LABELS.indexOf(plan.label))
   return plans.map((plan, index) => ({ plan, index })).sort((a, b) => rank(a.plan) - rank(b.plan) || a.index - b.index).map(({ plan }) => plan)
 }
 

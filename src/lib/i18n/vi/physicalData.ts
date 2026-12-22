@@ -43,10 +43,6 @@ export const physicalData = {
   },
   warnings: {
     title: 'Dữ liệu kiện còn thiếu',
-    TOP_LOAD_CAPACITY_MISSING: {
-      one: '{count} kiện chưa có sức chịu nén mặt trên — nhập ở loại kiện hoặc riêng từng kiện.',
-      other: '{count} kiện chưa có sức chịu nén mặt trên — nhập ở loại kiện hoặc riêng từng kiện.',
-    },
     PACKAGE_TYPE_MISSING: {
       one: '{count} kiện chưa gắn loại kiện nên không được xoay khi xếp.',
       other: '{count} kiện chưa gắn loại kiện nên không được xoay khi xếp.',
