@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createQualityPolicy, observeQuality, type QualityObservation } from './quality-policy'
+import { usesSoftwareRenderer } from './software-renderer'
 
 export type QualityTier = 'high' | 'balanced' | 'low'
 export type AnimationQuality = 'full' | 'reduced' | 'none'
@@ -74,7 +75,7 @@ function detectInitialTier(): QualityTier {
   const cores = navigator.hardwareConcurrency ?? 4
   const memoryGb =
     (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4
-  if (cores <= 2 || memoryGb <= 2) return 'low'
+  if (cores <= 2 || memoryGb <= 2 || usesSoftwareRenderer()) return 'low'
   return cores >= 8 && memoryGb >= 8 ? 'high' : 'balanced'
 }
 

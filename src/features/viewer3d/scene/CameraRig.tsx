@@ -10,6 +10,7 @@ import { fitInsetFrame, insetFrame, NO_INSETS, VEHICLE_FIT_MARGIN, vehicleFitCor
 import { boxCenter, containerCenter, SCENE_SCALE, type Vec3 } from './units'
 import { PLANNER_FRAME_MARGIN, plannerFramePoints } from './planner-frame'
 import { specFramePoints } from './vehicle-spec-marks'
+import { OPENING_SMOOTH_TIME, openingEye } from './opening-shot'
 import { truckLayout, vehicleFrameKey } from './truck-layout'
 import { useOrbitSpin } from './useOrbitSpin'
 
@@ -48,6 +49,7 @@ const SPEC_FRAME_MARGIN = 1.08
 
 /** smoothTime của SmoothDamp ≈ 60% thời gian tới đích → ~500ms */
 const SMOOTH_TIME = 0.3
+const REDUCED_SMOOTH_TIME = 0.05
 
 /**
  * Khoá canh khung của xe. Khung chỉ phụ thuộc kích thước lòng thùng và hạng xe (`vehicleFrameKey`: mũi cabin, mặt đất), nên nơi gọi
@@ -69,6 +71,7 @@ export function CameraRig({
   fitRequest = 0,
   specFrame = false,
   tightFrame = false,
+  opening = false,
   frameInsets = NO_INSETS,
   vehicleDecoration = false,
   zoom = 1,
@@ -91,6 +94,8 @@ export function CameraRig({
   specFrame?: boolean
   /** Planner: canh theo các điểm xe thật sự chạm tới (`plannerFramePoints`), vào phần khung `frameInsets` chừa lại. */
   tightFrame?: boolean
+  /** Lần canh đầu lia từ xa vào thay vì đứng sẵn ở góc nhìn. */
+  opening?: boolean
   /** Lề (px) của phần nổi trên khung, chỉ dùng với `specFrame` và `tightFrame`: xe canh vào phần còn lại. Đổi lề không tự canh lại camera. */
   frameInsets?: Insets
   vehicleDecoration?: boolean
@@ -130,6 +135,7 @@ export function CameraRig({
     applied.current = { preset, vehicle: frameKey, style: bodyStyle, request: fitRequest, points: framePoints }
     if (spinRef.current.spin) spinRef.current.onSpinEnd?.()
     beforeFocus.current = null
+    controls.smoothTime = reducedMotion ? REDUCED_SMOOTH_TIME : SMOOTH_TIME
     const transition = !reducedMotion && !(jumpFirst && !previous)
     let [x, y, z] = (specFrame ? SPEC_PRESET_POSITIONS[preset] : undefined) ?? PRESET_POSITIONS[preset]
     if (framePoints && vehicle && camera instanceof PerspectiveCamera) {
@@ -148,7 +154,12 @@ export function CameraRig({
       const { position, target } = fitInsetFrame(points, [x, y, z], {
         fovDeg: camera.fov, width: size.width, height: size.height, insets: frameInsets, margin: specFrame ? SPEC_FRAME_MARGIN : PLANNER_FRAME_MARGIN, minDistance: 3,
       })
-      void controls.setLookAt(...position, ...target, transition)
+      // Lần canh đầu của Planner: vào cảnh từ xa rồi lướt tới đúng khung, chạm vào là nhường ngay (`handleControlStart`).
+      if (opening && !previous && transition) {
+        void controls.setLookAt(...openingEye(position, target), ...target, false)
+        controls.smoothTime = OPENING_SMOOTH_TIME
+        void controls.setLookAt(...position, ...target, true).then(() => { controls.smoothTime = SMOOTH_TIME })
+      } else void controls.setLookAt(...position, ...target, transition)
       invalidate()
       return
     }
@@ -175,7 +186,7 @@ export function CameraRig({
     const targetY = below !== undefined && vehicle ? -containerCenter(vehicle)[1] + truckLayout(vehicle, bodyStyle).groundY * below : 0
     void controls.setLookAt(x, y + targetY, z, 0, targetY, 0, transition)
     invalidate()
-  }, [preset, reducedMotion, vehicle, bodyStyle, fit, fitRequest, specFrame, tightFrame, frameInsets, vehicleDecoration, zoom, framePoints, jumpFirst, size.width, size.height, camera, invalidate])
+  }, [preset, reducedMotion, vehicle, bodyStyle, fit, fitRequest, specFrame, tightFrame, opening, frameInsets, vehicleDecoration, zoom, framePoints, jumpFirst, size.width, size.height, camera, invalidate])
 
   // Lấy nét theo kích thước lòng thùng, không theo tham chiếu xe: object xe mới cùng kích thước không lấy nét lại
   const innerLengthCm = vehicle?.innerLengthCm, innerWidthCm = vehicle?.innerWidthCm, innerHeightCm = vehicle?.innerHeightCm
@@ -217,6 +228,7 @@ export function CameraRig({
 
   function handleControlStart() {
     if (spinRef.current.spin) spinRef.current.onSpinEnd?.()
+    if (controlsRef.current && !reducedMotion) controlsRef.current.smoothTime = SMOOTH_TIME
     onUserControl?.()
   }
 
@@ -225,7 +237,7 @@ export function CameraRig({
       ref={controlsRef}
       makeDefault
       onControlStart={handleControlStart}
-      smoothTime={reducedMotion ? 0.05 : SMOOTH_TIME}
+      smoothTime={reducedMotion ? REDUCED_SMOOTH_TIME : SMOOTH_TIME}
       minDistance={3}
       maxDistance={80}
       minPolarAngle={0.02}
