@@ -15,9 +15,12 @@ test.each(['', '0', '-1', '1.5', '9007199254740992'])('reject invalid expected c
 })
 test('excel stops require a future deadline each and reject partial coordinates', () => {
   const [stop] = emptyExcelStops(1, '', '17:00')
+  const dated = { coordinates: EMPTY_COORDINATES, deadlineDate: '2099-12-31', deadlineTime: '17:00' }
+  const halfPinned = { ...dated, coordinates: { lat: '16', lng: '' } }
   expect(validateExcelStop(stop!, now).deadlineDate).toBe('required')
-  expect(validateExcelStop({ coordinates: EMPTY_COORDINATES, deadlineDate: '2099-12-31', deadlineTime: '17:00' }, now)).toEqual({})
-  expect(validateExcelStop({ coordinates: { lat: '16', lng: '' }, deadlineDate: '2099-12-31', deadlineTime: '17:00' }, now).coordinates).toBe('coordinatesInvalid')
+  expect(validateExcelStop(dated, now)).toEqual({})
+  expect(validateExcelStop(halfPinned, now).coordinates).toBe('coordinatesInvalid')
+  expect([stop!, dated, halfPinned].map((values) => isExcelStopComplete(values, now))).toEqual([false, true, false])
 })
 test('reject missing customer, past deadline and partial coordinates', () => {
   const errors = validateRequirement({ ...valid(), customerId: '', deadlineDate: '2020-01-01', coordinates: { lat: '10', lng: '' } }, now)

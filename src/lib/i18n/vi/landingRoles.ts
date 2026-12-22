@@ -23,7 +23,7 @@ export const landingRoles = {
       p2: 'Giờ đến dự kiến đặt cạnh hạn giao của từng điểm, đã tính giờ nghỉ bắt buộc của tài xế.',
     },
     warehouse: {
-      p1: 'Mỗi màn một kiện: kiện nào, vào vùng của điểm giao nào trong thùng.',
+      p1: 'Mỗi màn một kiện: kiện nào, của điểm giao nào, đặt ở đâu trong thùng.',
       p2: 'Kiện phải đối chiếu — quét mã, gõ mã hoặc xác nhận tay — mới tính là đã xếp.',
     },
     driver: {
@@ -60,7 +60,7 @@ export const landingRoles = {
   text: {
     dispatcher: 'Hình minh hoạ màn Giám sát: sơ đồ tuyến từ kho qua {count} điểm giao, xe đang tới điểm {number}, vị trí xe là vị trí mô phỏng. Cả tuyến {summary}.',
     stop: 'Điểm {number} · {name}: dự kiến {eta}, hạn giao {deadline} — {status}.',
-    warehouse: 'Hình minh hoạ màn xếp hàng: đã xếp {loaded} / {total} kiện. Kiện cần xếp là {id}, {size}, {weight}, vào vùng của điểm {number} · {name}, {place}. Nút của bước là "{action}".',
+    warehouse: 'Hình minh hoạ màn xếp hàng: đã xếp {loaded} / {total} kiện. Kiện cần xếp là {id}, {size}, {weight}, của điểm {number} · {name}. Nút của bước là "{action}".',
     driver: 'Hình minh hoạ màn điểm giao: điểm {number} / {total} · {name}, dự kiến đến {eta}, hạn giao {deadline} — {status}. Cần dỡ {count} kiện. Nút của bước là "{action}".',
     companyManager: 'Hình minh hoạ bảng điều khiển: {packages} kiện, {stops} điểm giao, {weight} hàng, bằng {percent} tải trọng xe. Khối lượng theo điểm giao:',
     stopWeight: 'Điểm {number} · {name}: {weight}.',

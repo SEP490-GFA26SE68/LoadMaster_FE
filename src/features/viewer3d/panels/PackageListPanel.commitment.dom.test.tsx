@@ -21,9 +21,9 @@ const unplaced = (code: string, reason: string | null, violatedConstraints?: str
 })
 
 const PLAN: LoadPlan = {
-  id: '501', tripId: '42', jobId: 'job-1', objective: 'MAX_VOLUME', label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF',
+  id: '501', tripId: '42', jobId: 'job-1', planType: 'GON_NHAT', complete: null, metrics: null, unfit: null, label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF',
   computationMs: null, name: null, volumePercent: null, payloadPercent: null, approved: false, approvedByName: null, centerOfGravityCm: null,
-  frontAxleLoadKg: null, rearAxleLoadKg: null, rehandlingCount: null, manuallyEdited: false, stale: false, stopZones: null, placements: [],
+  frontAxleLoadKg: null, rearAxleLoadKg: null, manuallyEdited: false, stale: false, placements: [],
   unplaced: [
     unplaced('PK-OVER', 'OVER_WEIGHT', ['WEIGHT_LIMIT_EXCEEDED']),
     unplaced('PK-AXLE', 'CONSTRAINT_VIOLATED', ['AXLE_LOAD_EXCEEDED']),

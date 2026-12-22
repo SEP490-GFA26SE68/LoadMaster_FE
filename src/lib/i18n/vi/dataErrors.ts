@@ -71,6 +71,7 @@ export const dataErrors = {
   MISSING_STOP_COORDINATES: 'Điểm giao số {stopNumbers} chưa có toạ độ nên chưa tối ưu tuyến được.',
   // Luật duyệt và đổi xe (FE-5b-08)
   APPROVAL_BLOCKED: 'Phương án {revisionId} còn {count} lỗi phải xử lý nên chưa duyệt được.',
+  PLAN_INCOMPLETE: 'Phương án {revisionId} còn {count} kiện chưa xếp nên chưa duyệt được.',
   LATE_STOPS_UNCONFIRMED: 'Điểm giao số {stopNumbers} trễ hạn dự kiến: cần xác nhận trước khi duyệt.',
   PINNED_SET_INVALID: 'Các kiện đã ghim của chuyến {tripId} có {count} lỗi nên không giữ nguyên được: bỏ giữ ghim hoặc sửa lại ghim.',
   TRIP_NOT_PLANNED: 'Chuyến {tripId} chưa ở trạng thái Đã lập kế hoạch nên chưa đổi xe ở đây được.',

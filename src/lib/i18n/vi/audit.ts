@@ -239,9 +239,6 @@ export const audit = {
       weightKg: 'Khối lượng',
       quantity: 'Số lượng',
       deliveryStop: 'Điểm giao',
-      fragilityLevel: 'Mức dễ vỡ',
-      maxTopLoadKg: 'Tải tối đa bên trên',
-      priority: 'Ưu tiên',
     },
   },
 } as const

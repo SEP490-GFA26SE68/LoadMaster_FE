@@ -63,6 +63,7 @@ export const dataErrors = {
   ROUTE_STOPS_REQUIRED: 'Trip {tripId} has no stops, so its route cannot be optimized yet.',
   MISSING_STOP_COORDINATES: 'Stop {stopNumbers} has no coordinates, so the route cannot be optimized yet.',
   APPROVAL_BLOCKED: 'Plan {revisionId} still has {count} errors to fix, so it cannot be approved yet.',
+  PLAN_INCOMPLETE: 'Plan {revisionId} still leaves {count} packages off the truck, so it cannot be approved yet.',
   LATE_STOPS_UNCONFIRMED: 'Stop {stopNumbers} is expected to miss its deadline: confirm before approving.',
   PINNED_SET_INVALID: 'The pinned packages of trip {tripId} have {count} errors and cannot be kept as they are: stop keeping the pins or fix them.',
   TRIP_NOT_PLANNED: 'Trip {tripId} is not Planned yet, so its vehicle cannot be changed here.',

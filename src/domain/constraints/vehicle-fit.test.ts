@@ -16,7 +16,7 @@ const TWO_AXLES: VehicleConfig = {
   ],
 }
 
-test('a vehicle whose cargo space, door, payload and axles take the cargo fits, with nothing to report', () => {
+test('a vehicle whose cargo space, door and payload take the cargo fits, with nothing to report', () => {
   expect(vehicleFit(SPEC_TRUCK_6M, [SPEC_CARTON_A])).toStrictEqual({ fits: true, issues: [] })
   expect(vehicleFit(SPEC_TRUCK_6M, [])).toStrictEqual({ fits: true, issues: [] })
 })
@@ -63,22 +63,10 @@ test('cargo with more volume than the cargo space, or more weight than the paylo
   expect(vehicleFit(SPEC_TRUCK_6M, [line('PKG-001', { weightKg: 250, quantity: 20 })]).fits).toBe(true)
 })
 
-test('cargo heavier than what the two axle groups can still take, wherever it sits, makes the vehicle unfit (D-78)', () => {
-  const cargo = (weightKg: number) => [line('PKG-001', { weightKg, quantity: 10 })]
-  expect(vehicleFit(TWO_AXLES, cargo(450))).toStrictEqual({
-    fits: false,
-    issues: [{ code: 'AXLE_CAPACITY_EXCEEDED', severity: 'error', params: { totalKg: 4500, capacityKg: 4000, overKg: 500 } }],
-  })
-  expect(vehicleFit(TWO_AXLES, cargo(400))).toStrictEqual({ fits: true, issues: [] })
-  // limits of the vehicle type win over the axles' own: (3,500 − 1,800) + (5,000 − 1,200) = 5,500 kg
-  expect(vehicleFit({ ...TWO_AXLES, frontAxleLimitKg: 3500, rearAxleLimitKg: 5000 }, cargo(450))).toStrictEqual({ fits: true, issues: [] })
-})
-
-test('a vehicle that declares no axles, or no limit for one group, is not judged on axles', () => {
-  const heavy = [line('PKG-001', { weightKg: 450, quantity: 10 })]
-  expect(vehicleFit({ ...TWO_AXLES, axles: undefined }, heavy).fits).toBe(true)
-  const [front, rear] = TWO_AXLES.axles!
-  expect(vehicleFit({ ...TWO_AXLES, axles: [front!, { ...rear!, maxLoadKg: 0 }] }, heavy).fits).toBe(true)
+test('axle loads are for reference only: cargo heavier than what the axle groups can take does not make the vehicle unfit', () => {
+  const cargo = [line('PKG-001', { weightKg: 450, quantity: 10 })]
+  expect(vehicleFit(TWO_AXLES, cargo)).toStrictEqual({ fits: true, issues: [] })
+  expect(vehicleFit({ ...TWO_AXLES, axles: undefined }, cargo)).toStrictEqual({ fits: true, issues: [] })
 })
 
 test('cargo class is reported as a warning and does not make the vehicle unfit: refrigerated cargo without a cooling unit, hazardous cargo (D-74)', () => {

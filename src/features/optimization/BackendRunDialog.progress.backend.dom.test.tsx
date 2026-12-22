@@ -71,7 +71,7 @@ test('tiến trình đủ: bước, ghi chú, thuật toán, số sống, đầu
   )
   await screen.findByText('118 / 120 kiện')
   expect(steps()).toEqual(['queue:done', 'build:done', 'improve:current', 'select:pending', 'save:pending'])
-  expect(screen.getByText('Đang tìm cách xếp được nhiều hàng hơn, cân hơn từ các cách đã có.')).toBeInTheDocument()
+  expect(screen.getByText('Đang tìm cách xếp được nhiều hàng hơn, gọn hơn từ các cách đã có.')).toBeInTheDocument()
   const status = screen.getAllByRole('status')
   expect(status).toHaveLength(1)
   expect(status[0]).toHaveTextContent(/— Tìm cách xếp tốt hơn$/)

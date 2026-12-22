@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
-import { loadInStore, stageInStore, typeVerifyCode } from './operations-helpers'
+import { loadInStore, reopenSession, stageInStore, typeVerifyCode } from './operations-helpers'
 import { MOCK_DB, navigateInApp } from './spec-flow-helpers'
 import {
   cameraPreset, closeInspector, focusStop, hasSceneObject, instancePoint, metrics, openInspector, sceneSnapshot, selectedPlacementId,
@@ -157,8 +157,7 @@ test('warehouse isolates the current package and advances after verification', a
   // kho xếp tới trước nó (ghi thẳng vào kho của trang), báo hỏng, sang bước 10 — khung 3D có 8 kiện đã xếp và kiện hiện tại, không vẽ
   // kiện hỏng như đã xếp
   await loadInStore(page, 'TRIP-2026-0914', 'PKG-006-12')
-  await navigateInApp(page, '/kho')
-  await navigateInApp(page, SESSION)
+  await reopenSession(page, SESSION)
   await expect(page.getByRole('heading', { level: 1, name: 'PKG-006-12', exact: true })).toBeVisible()
   await page.locator('canvas:not(.maplibregl-canvas)').waitFor(); await settle(page)
   await button(page, 'Kiện hỏng').click()

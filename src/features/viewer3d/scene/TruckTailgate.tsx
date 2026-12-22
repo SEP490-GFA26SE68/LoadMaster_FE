@@ -5,6 +5,7 @@ import { bodyToneColors, piecesGeometry } from './body-piece-geometry'
 import { TAILGATE_THICKNESS, tailgatePieces } from './body-pieces'
 import type { SceneMaterials } from './materials'
 import { useDisposeOnChange } from './useDisposeOnChange'
+import { useVehicleEnv } from './vehicle-env-context'
 
 const NO_RAYCAST = () => null
 
@@ -18,6 +19,7 @@ export function TruckTailgate({ length, height, width, jamb, materials, detail, 
   materials: SceneMaterials; detail: boolean; reducedMotion: boolean; closed: boolean
 }) {
   const invalidate = useThree((state) => state.invalidate)
+  const env = useVehicleEnv()
   const spring = useSpring({ from: { angle: -Math.PI / 2 }, angle: closed ? 0 : -Math.PI,
     immediate: reducedMotion, config: { duration: 500, easing: easings.easeOutCubic }, onChange: () => invalidate() })
   const geometry = useMemo(() => piecesGeometry(tailgatePieces(height, width, jamb, detail), bodyToneColors(materials), 8),
@@ -25,7 +27,7 @@ export function TruckTailgate({ length, height, width, jamb, materials, detail, 
   useDisposeOnChange(geometry)
   return <animated.group name="truck-tailgate" position={[length + TAILGATE_THICKNESS, 0, 0]} rotation-z={spring.angle}>
     <mesh geometry={geometry} castShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.78} metalness={0.12} />
+      <meshStandardMaterial vertexColors roughness={0.7} metalness={0.16} {...env(0.4)} />
     </mesh>
   </animated.group>
 }

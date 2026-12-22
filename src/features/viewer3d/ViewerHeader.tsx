@@ -66,7 +66,7 @@ export const ViewerHeader = memo(function ViewerHeader({ tripId, title, revision
               panel chỉnh sửa, Lỗi thời và LIFO tắt ở thanh thông báo / hộp thoại Duyệt; điện thoại không có tên tuyến và mã */}
           <div className="flex min-w-0 flex-col items-start gap-1 md:flex-row md:items-center md:gap-2">
             <span className="hidden font-mono text-caption leading-4 whitespace-nowrap text-cyan-200 md:inline">
-              {title ? <><span className="hidden min-[1680px]:inline">{codes}</span><span className="min-[1680px]:hidden">{revisionId ?? tripId}</span></> : codes}
+              {title ? <><span className="hidden min-[1680px]:inline">{codes}</span>{revisionId ? <span className="min-[1680px]:hidden">{revisionId}</span> : null}</> : revisionId}
             </span>
             {/* Nhãn phương án ứng viên chỉ là một chữ cái để hàng vẫn vừa 1.366 px; tên đầy đủ ở `title` và cho trình đọc màn hình */}
             {candidateLabel ? (

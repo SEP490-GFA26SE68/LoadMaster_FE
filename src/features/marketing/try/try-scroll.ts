@@ -3,7 +3,7 @@ const HEADER_PX = 80
 const REDUCE = '(prefers-reduced-motion: reduce)'
 
 /**
- * Sau khi tính xong, đưa cột kết quả vào khung nhìn nếu đang bị cắt (nút "Tính ba phương án" nằm cuối form dài, nên cột kết quả dính
+ * Sau khi tính xong, đưa cột kết quả vào khung nhìn nếu đang bị cắt (nút "Tính phương án" nằm cuối form dài, nên cột kết quả dính
  * có thể đang nằm một phần trên mép trên hoặc dưới mép dưới). Chỉ cuộn khi cột vừa khung nhìn: cột cao hơn màn hình (điện thoại, kết quả
  * ngay dưới nút) thì để nguyên chỗ khách đang đứng. Giảm chuyển động thì nhảy thẳng. `scroll-margin-top` của cột chừa chỗ đầu trang.
  */

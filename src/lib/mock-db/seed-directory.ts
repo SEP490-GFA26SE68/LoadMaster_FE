@@ -79,7 +79,7 @@ export const CARGO = {
   gachOp: goods({ name: 'Thùng gạch ốp tường', lengthCm: 60, widthCm: 30, heightCm: 15, weightKg: 24, maxTopLoadKg: 96, maxStackCount: 5, fragilityLevel: 'MEDIUM' }),
   caPheHat: goods({ name: 'Bao cà phê hạt 20 kg', lengthCm: 60, widthCm: 40, heightCm: 20, weightKg: 20, maxTopLoadKg: 120, maxStackCount: 6 }),
   lyThuyTinh: goods({
-    name: 'Thùng ly thuỷ tinh', lengthCm: 40, widthCm: 30, heightCm: 25, weightKg: 13.5, maxTopLoadKg: 30, maxStackCount: 3,
+    name: 'Thùng ly thuỷ tinh', lengthCm: 40, widthCm: 30, heightCm: 25, weightKg: 13.5, maxTopLoadKg: 0, stackable: false,
     fragilityLevel: 'HIGH', minSupportRatio: 1, mustLoad: false, notes: 'Hàng dễ vỡ, không đặt dưới kiện nặng',
   }),
 } satisfies Record<string, CargoTemplate>

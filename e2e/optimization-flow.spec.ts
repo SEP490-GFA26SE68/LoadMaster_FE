@@ -33,12 +33,12 @@ function stored(page: Page, tripId = TRIP_ID) {
   }, { url: MOCK_DB, id: tripId })
 }
 
-test('one run reports the progress of three plans, saves them as three revisions of one run, opens their comparison, and one is approved in the Planner', async ({ page, login, browserErrors }) => {
+test('one run reports the progress of three goals, saves each distinct plan as a revision of one run, opens their comparison, and one is approved in the Planner', async ({ page, login, browserErrors }) => {
   await login(SETUP)
   await expect(optimize(page)).toBeEnabled()
   // Không còn ô chọn mục tiêu hay thuật toán: màn liệt kê ba phương án và nói tên thuật toán sẽ chạy
-  await expect(page.getByRole('list', { name: 'Ba phương án mỗi lần chạy', exact: true }).getByRole('listitem')).toHaveText([
-    /Tối đa thể tích/, /Cân bằng tải trục/, /Ít dỡ-xếp lại/,
+  await expect(page.getByRole('list', { name: 'Tối đa ba phương án mỗi lần chạy', exact: true }).getByRole('listitem')).toHaveText([
+    /Gọn nhất/, /Gom theo điểm giao/, /Vững nhất/,
   ])
   await page.locator('summary').filter({ hasText: 'Thiết lập nâng cao' }).click()
   await expect(page.getByRole('radio')).toHaveCount(0)
@@ -48,27 +48,27 @@ test('one run reports the progress of three plans, saves them as three revisions
   await optimize(page).click()
   const dialog = page.getByRole('dialog', { name: RUNNING })
   await expect(dialog).toBeVisible()
-  // Tiến trình báo cả ba phương án, theo thứ tự A · B · C
-  await expect(dialog.locator('[data-plan-progress]')).toHaveText([/^A.*Tối đa thể tích/, /^B.*Cân bằng tải trục/, /^C.*Ít dỡ-xếp lại/])
+  // Tiến trình báo cả ba mục tiêu đang tính
+  await expect(dialog.locator('[data-plan-progress]')).toHaveText([/^Gọn nhất/, /^Gom theo điểm giao/, /^Vững nhất/])
   await expect(dialog).toContainText(/Đã xong \d \/ 3 phương án/)
 
   // Chạy xong: màn So sánh của đúng lần chạy mới (seed của Long Bình có RUN-001 … RUN-015)
   await page.waitForURL(`/chuyen/${TRIP_ID}/so-sanh?lan-chay=RUN-016`)
-  await expect(page.locator('[data-candidate]')).toHaveCount(3)
+  // Mục tiêu "Vững nhất" ra đúng cách xếp của phương án đứng trước nên lần chạy này có hai phương án
+  await expect(page.locator('[data-candidate]')).toHaveCount(2)
   const after = await stored(page)
-  expect(after.revisions.length).toBe(before.revisions.length + 3)
+  expect(after.revisions.length).toBe(before.revisions.length + 2)
   const added = after.revisions.slice(before.revisions.length)
   expect(added.map(({ id, runId, objective, algorithm, status, mock, approved }) => ({ id, runId, objective, algorithm, status, mock, approved }))).toStrictEqual([
-    { id: 'REV-028', runId: 'RUN-016', objective: 'MAX_VOLUME', algorithm: 'EP_DBLF', status: 'COMPLETED', mock: true, approved: false },
-    { id: 'REV-029', runId: 'RUN-016', objective: 'AXLE_BALANCE', algorithm: 'EP_DBLF', status: 'COMPLETED', mock: true, approved: false },
-    { id: 'REV-030', runId: 'RUN-016', objective: 'MIN_REHANDLING', algorithm: 'EP_DBLF', status: 'COMPLETED', mock: true, approved: false },
+    { id: 'REV-028', runId: 'RUN-016', objective: 'GON_NHAT', algorithm: 'EP_DBLF', status: 'COMPLETED', mock: true, approved: false },
+    { id: 'REV-029', runId: 'RUN-016', objective: 'GOM_DIEM_GIAO', algorithm: 'EP_DBLF', status: 'COMPLETED', mock: true, approved: false },
   ])
-  expect(added.map(({ jobId }) => jobId.replace(/^MOCK-\d+-[0-9a-f]{8}/, 'JOB'))).toStrictEqual(['JOB-A', 'JOB-B', 'JOB-C'])
+  expect(added.map(({ jobId }) => jobId.replace(/^MOCK-\d+-[0-9a-f]{8}/, 'JOB'))).toStrictEqual(['JOB-A', 'JOB-B'])
   expect(after.runs.slice(before.runs.length)).toStrictEqual([
-    { id: 'RUN-016', status: 'COMPLETED', algorithm: 'EP_DBLF', failureCode: undefined, plans: ['REV-028', 'REV-029', 'REV-030'] },
+    { id: 'RUN-016', status: 'COMPLETED', algorithm: 'EP_DBLF', failureCode: undefined, plans: ['REV-028', 'REV-029'] },
   ])
-  // Ba thẻ mang đúng mã của ba revision vừa lưu
-  for (const [label, id] of [['A', 'REV-028'], ['B', 'REV-029'], ['C', 'REV-030']] as const) {
+  // Mỗi thẻ mang đúng mã của revision vừa lưu
+  for (const [label, id] of [['A', 'REV-028'], ['B', 'REV-029']] as const) {
     await expect(page.locator(`[data-candidate="${label}"]`)).toContainText(id)
     await expect(page.locator(`[data-candidate="${label}"]`).getByText('MOCK RESULT', { exact: true })).toBeVisible()
   }
@@ -80,13 +80,13 @@ test('one run reports the progress of three plans, saves them as three revisions
   await page.getByRole('button', { name: 'Duyệt phương án', exact: true }).click()
   await page.getByRole('dialog', { name: 'Duyệt phương án này?' }).getByRole('button', { name: 'Duyệt', exact: true }).click()
   await waitForOtherRevision(page, 'REV-029')
-  expect(new URL(page.url()).searchParams.get('revision')).toBe('REV-031')
+  expect(new URL(page.url()).searchParams.get('revision')).toBe('REV-030')
 
   // Quay lại màn So sánh của lần chạy: thẻ B mang nhãn đã duyệt và lối tới bản đã duyệt
   await navigateInApp(page, `/chuyen/${TRIP_ID}/so-sanh?lan-chay=RUN-016`)
   const approved = page.locator('[data-candidate="B"]')
   await expect(approved.getByText('Đã duyệt', { exact: true })).toBeVisible()
-  await expect(approved.getByRole('link', { name: 'Mở bản đã duyệt REV-031', exact: true })).toBeVisible()
+  await expect(approved.getByRole('link', { name: 'Mở bản đã duyệt REV-030', exact: true })).toBeVisible()
   await expect(page.locator('[data-candidate="A"]').getByText('Đã duyệt', { exact: true })).toHaveCount(0)
   expect(browserErrors).toStrictEqual([])
 })
@@ -114,15 +114,15 @@ test('an unavailable service shows the error dialog with a working retry, and th
   await expect(page.getByRole('dialog', { name: 'Không chạy được tối ưu' })).toBeVisible()
 })
 
-test('cargo over the payload gives a partial result notice, and every candidate card says how many packages it left out', async ({ page, login }) => {
+test('cargo over the payload gives a partial result notice, and the comparison says how many packages every plan left out', async ({ page, login }) => {
   // Sửa kho trước khi màn thiết lập đọc (Query giữ dữ liệu 30 s); app ghi thật thì mutation tự làm mới.
   await login('/doi-xe')
   await page.evaluate(async ({ url, tripId }) => {
     const { getMockDb } = (await import(url)) as typeof import('@/lib/mock-db')
     const db = getMockDb()
     const trip = await db.getTrip(tripId)
-    // 150 × 48 kg = 7.200 kg thêm vào 5.844 kg của seed: vượt tải 9.500 kg của xe, kiện không bắt buộc nên vẫn chạy được
-    const bulky = { ...trip.packages[0]!, id: 'PKG-950', name: 'Kiện dư', quantity: 150, mustLoad: false, priority: 0 }
+    // 150 × 48 kg = 7.200 kg thêm vào 5.844 kg của seed: vượt tải 9.500 kg của xe; vẫn chạy được, phương án ra thiếu kiện
+    const bulky = { ...trip.packages[0]!, id: 'PKG-950', name: 'Kiện dư', quantity: 150 }
     await db.updateTrip(tripId, { packages: [...trip.packages, bulky] })
   }, { url: MOCK_DB, tripId: TRIP_ID })
   // Kho nằm trong bộ nhớ trang: chuyển route phía client, không tải lại.
@@ -132,10 +132,14 @@ test('cargo over the payload gives a partial result notice, and every candidate 
   await optimize(page).click()
   await expect(page.getByText(/Kết quả một phần: \d+ kiện chưa xếp\./)).toBeVisible({ timeout: 30_000 })
   await page.waitForURL(/\/so-sanh\?lan-chay=RUN-016$/)
-  await expect(page.locator('[data-candidate]')).toHaveCount(3)
-  const unplaced = await page.locator('[data-candidate] [data-metric="unplaced"] dd').allInnerTexts()
-  expect(unplaced).toHaveLength(3)
-  for (const text of unplaced) expect(Number(/^(\d+) kiện/.exec(text)?.[1]), text).toBeGreaterThan(0)
+  await expect(page.locator('[data-candidate]').first()).toBeVisible()
+  const packed = await page.locator('[data-metric="packed"] td').allInnerTexts()
+  expect(packed).toHaveLength(await page.locator('[data-candidate]').count())
+  for (const text of packed) {
+    const [, placed, total] = /(\d+)\s*\/\s*(\d+)/.exec(text) ?? []
+    expect(total, text).toBe('282')
+    expect(Number(placed), text).toBeLessThan(282)
+  }
 })
 
 test('a draft trip cannot be optimized: the route check sends the dispatcher to the trip, and the store rejects a run as well', async ({ page, login }) => {
@@ -149,7 +153,7 @@ test('a draft trip cannot be optimized: the route check sends the dispatcher to 
     const { getMockDb } = (await import(url)) as typeof import('@/lib/mock-db')
     const db = getMockDb()
     const source = (await db.listRevisions('TRIP-2026-0914'))[0]!
-    return db.saveOptimizationRun({ tripId: 'TRIP-014', request: source.request, jobId: 'JOB', plans: [{ objective: 'MAX_VOLUME', result: source.result }] })
+    return db.saveOptimizationRun({ tripId: 'TRIP-014', request: source.request, jobId: 'JOB', plans: [{ objective: 'GON_NHAT', result: source.result }] })
       .then(() => 'saved', (error: { code?: string }) => error.code)
   }, { url: MOCK_DB })
   expect(rejected).toBe('ROUTE_NOT_PLANNED')

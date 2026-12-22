@@ -16,7 +16,7 @@ export const terms = {
     body: 'LoadMaster is browser-based software that helps small and medium transport companies plan trips and load cargo onto vehicles. The service covers:',
     items: {
       plan: 'creating delivery requirements, planning trips and optimizing the order of delivery stops;',
-      optimize: '3D load optimization: each run gives three plans for the dispatcher to review, adjust by hand and approve;',
+      optimize: '3D load optimization: each run gives up to three plans for the dispatcher to review, adjust by hand and approve;',
       operate: 'loading at the warehouse and delivery by drivers following the approved plan, checking every package by its QR code;',
       monitor: 'monitoring trips on the road, trip reports, the dashboard and driver payroll.',
     },
