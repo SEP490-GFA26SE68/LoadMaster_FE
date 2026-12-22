@@ -1553,13 +1553,14 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   chỗ cho thanh nên thanh giữ chiều cao: 95 px từ 1.280 px, 145 px trên điện thoại — thêm gì vào thanh thì đo lại.
 - **Không có vùng điểm giao.** Phương án không chia thùng thành vùng: khung 3D không vẽ dải trên sàn, kiện không mang vùng, không có số lần
   dỡ-xếp lại. Hàng của mỗi điểm giao nằm ở đâu là **chỉ số theo điểm giao** đo từ chỗ xếp thật (`@/domain/plan-metrics`, dưới).
-- **Hộp Chi tiết** (tab Vận hành của hộp thông tin) hiện các chỉ số của phương án đang xem, đều là DOM, không thêm draw call: `StopMetricsPanel`
-  ("Theo điểm giao": mỗi điểm số kiện · kg, đoạn thùng tính từ vách trước, kiện xa cửa nhất, thứ tự dỡ; điểm nào chồng lấn đoạn thùng với điểm
+- **Hộp Chi tiết** (tab Vận hành của hộp thông tin) hiện các chỉ số của phương án đang xem, đều là DOM, không thêm draw call. Đứng đầu là
+  `StopTimesPanel` ("Giờ đến và thời gian dỡ", `overlays/StopTimesPanel.tsx`): **một bảng, mỗi điểm giao một dòng** — số kèm màu, tên, mức hạn bằng
+  chữ dưới tên ("Không có hạn" chỉ khi điểm thật sự không có hạn), giờ đến theo tuyến của chuyến (`adaptResult` đưa vào `SceneStop.eta` /
+  `deadlineStatus`), thời gian dỡ làm tròn tới phút —, bấm cả dòng (bàn phím: nút ở tên điểm, `aria-expanded`) mới mở ngày giờ, hạn giao, số giây và
+  số kiện phải dời; MOCK RESULT chỉ cho giờ đến của tuyến mock, "Ước tính" kèm tổng và giả định cho thời gian dỡ; nguồn không có số thì bỏ cả cột và
+  nói vì sao. Rồi tới `StopMetricsPanel` ("Theo điểm giao": mỗi điểm số kiện · kg, đoạn thùng tính từ vách trước, kiện xa cửa nhất, thứ tự dỡ; điểm nào chồng lấn đoạn thùng với điểm
   khác thì nói bao nhiêu cm), `RestraintPanel` ("Ổn định khi phanh và vào cua": kiện dễ đổ, dễ trượt kèm giả định; cảnh báo để chèn buộc, không
-  chặn duyệt), `DeadlinePanel` (từng điểm giao: giờ đến dự kiến và mức hạn theo tuyến của chuyến — `adaptResult` đưa vào `SceneStop.eta` /
-  `deadlineStatus`; điểm không có hạn ghi "Không có hạn"; chuyến chưa tối ưu tuyến thì chỉ một câu) — ba panel ở `overlays/PlanIndicators.tsx` —,
-  `UnloadTimePanel` (thời gian dỡ ước tính từng điểm giao kèm số kiện phải dời, tổng và giả định, nhãn "Ước tính"; nhánh từ điển
-  `plannerPhysics`), `AxleLoadPanel` (tải trục trước / sau so giới hạn) và `GravityPanel` (G: cách vách trước, lệch ngang so với giữa thùng, cao
+  chặn duyệt) — hai panel ở `overlays/PlanIndicators.tsx` —, `AxleLoadPanel` (tải trục trước / sau so giới hạn) và `GravityPanel` (G: cách vách trước, lệch ngang so với giữa thùng, cao
   trên sàn — cùng tập hàng với dấu G, `operations/GravityCards.tsx`). Tab Chỉ số (`panels/PlanMetricsPanel.tsx`) là `metrics` của
   kết quả, bảng chỉ số của phương án, rồi trọng tâm và tải trục ở nhóm Tham khảo. Nguồn số là `planMetricsView` (`plan-metrics-view.ts`): phương án của kho mẫu tính lại bằng
   `planMetricsOf` theo cả bản đang chỉnh tay; phương án máy chủ là `planMetrics` đã lưu, đang có kiện dời / xoay thì màn nói số chưa gồm phần

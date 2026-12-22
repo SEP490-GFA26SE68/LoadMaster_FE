@@ -1,16 +1,12 @@
 import type { ReactNode } from 'react'
 import { RestraintNote } from '@/components/plan-metrics/RestraintNote'
 import type { PlanStopMetrics } from '@/domain/plan-metrics'
-import type { DeadlineStatus } from '@/domain/routing'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { GlassChip, MUTED, StopMark, type GlassChipTone } from '../panels/scene-ui'
+import { MUTED, StopMark } from '../panels/scene-ui'
 import type { PlanMetricsView } from '../plan-metrics-view'
 import type { SceneStop } from '../scene-input'
 import { IndicatorCard } from './IndicatorCard'
-
-/** Mức hạn: kịp hạn xanh lá, sát hạn hổ phách, trễ hạn dự kiến đỏ — luôn kèm chữ (như chi tiết chuyến, FE-4b-09). */
-const DEADLINE_TONE: Readonly<Record<DeadlineStatus, GlassChipTone>> = { OK: 'ok', AT_RISK: 'warn', MISSED: 'bad' }
 
 function Card({ title, mock, children }: { title: string; mock: boolean; children: ReactNode }) {
   return <IndicatorCard title={title} tag={mock ? 'mock' : undefined}>{children}</IndicatorCard>
@@ -101,35 +97,6 @@ export function RestraintPanel({ plan, isMockResult }: { plan: PlanMetricsView; 
         )}
         <RestraintNote restraint={restraint} className={MUTED} />
       </> : null}
-    </Card>
-  )
-}
-
-/**
- * Mức hạn của từng điểm giao ở hộp Chi tiết (FE-5b-07): giờ đến dự kiến và mức hạn theo tuyến đã tối ưu của chuyến (kết quả của mock
- * tối ưu tuyến, kèm MOCK RESULT; `mock={false}` khi giờ đến do máy chủ tính). Điểm không có hạn ghi rõ là không có hạn; chuyến chưa tối
- * ưu tuyến thì chỉ có một câu, không có giờ nào.
- */
-export function DeadlinePanel({ stops, mock = true }: { stops: readonly SceneStop[]; mock?: boolean }) {
-  const t = useT()
-  const format = useFormat()
-  const routed = stops.some((stop) => stop.eta !== undefined)
-  return (
-    <Card title={t('viewer.deadlines.title')} mock={routed && mock}>
-      {routed ? (
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-          {stops.map((stop) => (
-            <li key={stop.number} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <StopMark stop={stop.number} decorative />
-              <span className="min-w-0 flex-1 text-sky-text">{t('viewer.deadlines.stop', { number: stop.number, name: stop.name })}</span>
-              {stop.deadlineStatus
-                ? <GlassChip tone={DEADLINE_TONE[stop.deadlineStatus]} size="tag">{t(`common.deadlineStatuses.${stop.deadlineStatus}`)}</GlassChip>
-                : <span className={MUTED}>{t('viewer.deadlines.noDeadline')}</span>}
-              {stop.eta ? <span className={cn('w-full pl-7.5 tabular-nums', MUTED)}>{t('viewer.deadlines.eta', { time: format.time(stop.eta), date: format.date(stop.eta) })}</span> : null}
-            </li>
-          ))}
-        </ul>
-      ) : <p className={MUTED}>{t('viewer.deadlines.noRoute')}</p>}
     </Card>
   )
 }

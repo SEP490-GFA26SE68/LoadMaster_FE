@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
 import { AxleLoadPanel } from '../overlays/AxleLoadPanel'
-import { DeadlinePanel, RestraintPanel, StopMetricsPanel } from '../overlays/PlanIndicators'
-import { UnloadTimePanel } from '../overlays/UnloadTimePanel'
+import { RestraintPanel, StopMetricsPanel } from '../overlays/PlanIndicators'
+import { StopTimesPanel } from '../overlays/StopTimesPanel'
 import { DARK_FIELD, DARK_SUBCARD, GLASS_PANEL, GLASS_PRESSED, MUTED } from '../panels/scene-ui'
 import { stopOrderConsistent } from './operations-model'
 import { BlockerPanel } from './BlockerPanel'
@@ -22,8 +22,8 @@ type PanelProps = {
 
 /**
  * Tab "Vận hành" của hộp thông tin: điểm giao đang mô phỏng, thứ tự xếp/dỡ, kiện chắn lối dỡ, rồi các chỉ số của phương án đang xem
- * (Spec vật lý 10.2–10.3): chỉ số theo điểm giao, cảnh báo ổn định khi phanh và vào cua, mức hạn và thời gian dỡ ước tính của từng điểm
- * giao, rồi hai số tham khảo — tải trục và trọng tâm hàng G của hàng ở bước đang xem.
+ * (Spec vật lý 10.2–10.3): bảng giờ đến, mức hạn và thời gian dỡ của từng điểm giao, chỗ nằm trên thùng của hàng từng điểm, cảnh báo ổn
+ * định khi phanh và vào cua, rồi hai số tham khảo — tải trục và trọng tâm hàng G của hàng ở bước đang xem.
  */
 export function OperationsPanel({ state, operations, onSelect, onEdit }: PanelProps) {
   const t = useT()
@@ -51,11 +51,10 @@ export function OperationsPanel({ state, operations, onSelect, onEdit }: PanelPr
     {operations.inspectBlockers ? <BlockerPanel tone="dark" target={state.placements.find((p) => p.id === operations.semantics.inspectionId)}
       lifo={operations.semantics.lifo} onSelect={onSelect} onEdit={onEdit} /> : null}
     {operations.kind === 'unloading' ? <p className={MUTED}>{t('viewer.operations.blockers.corridor')}</p> : null}
+    {/* Giờ đến của tuyến do máy chủ tính thì không mang MOCK RESULT; thời gian dỡ luôn là ước tính của Planner */}
+    <StopTimesPanel stops={state.sceneModel.stops} timing={state.timing} mock={mock} />
     <StopMetricsPanel plan={state.planMetrics} stops={state.sceneModel.stops} isMockResult={mock} />
     <RestraintPanel plan={state.planMetrics} isMockResult={mock} />
-    {/* Mức hạn đọc giờ đến dự kiến của tuyến: máy chủ tính thì không mang MOCK RESULT */}
-    <DeadlinePanel stops={state.sceneModel.stops} mock={mock} />
-    <UnloadTimePanel stops={state.sceneModel.stops} timing={state.timing} />
     {/* Tải trục là ước lượng tính ở FE trên hàng ở bước đang xem (`cargo`, cùng tập với dấu G). Phương án của máy chủ có số tải trục
         của cả phương án ở tab Chỉ số nên chỉ có panel này khi đang dừng giữa lượt, nhãn "Ước tính". */}
     {mock || cargo.at

@@ -39,8 +39,6 @@ export const plannerPhysics = {
   },
   estimateTag: 'Estimate',
   unloadTime: {
-    title: 'Estimated unloading time',
-    stop: 'Stop {number} · {name}',
     value: '≈ {duration}',
     moved: { one: 'Move {count} blocking package', other: 'Move {count} blocking packages' },
     total: 'Whole trip ≈ {duration}',

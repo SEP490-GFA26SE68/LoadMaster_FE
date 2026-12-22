@@ -156,9 +156,21 @@ export const viewer = {
       AXLES_COINCIDE: 'Chưa tính được: các trục của xe đang khai cùng một vị trí.',
     },
   },
-  /** Mức hạn của từng điểm giao theo tuyến đã tối ưu của chuyến, ở hộp Chi tiết. */
+  /** Bảng giờ đến, mức hạn và thời gian dỡ của từng điểm giao ở hộp Chi tiết; `unload` là dòng thời gian dỡ khi mở một điểm. */
+  stopTimes: {
+    title: 'Giờ đến và thời gian dỡ',
+    stop: 'Điểm giao',
+    arrival: 'Giờ đến',
+    unloading: 'Thời gian dỡ',
+    arrivalSource: 'Giờ đến, mức hạn',
+    deadline: 'Hạn giao {time} {date}',
+    unload: { one: 'Dỡ {count} kiện ≈ {duration}', other: 'Dỡ {count} kiện ≈ {duration}' },
+    noArrival: 'Chưa có giờ đến',
+    noPackages: 'Không có kiện',
+    noUnloading: 'Phương án chưa xếp kiện nào nên chưa có thời gian dỡ.',
+  },
+  /** Giờ đến và hạn của một điểm giao: bảng trên và hộp thoại Duyệt. */
   deadlines: {
-    title: 'Mức hạn',
     eta: 'Dự kiến đến {time} {date}',
     noDeadline: 'Không có hạn',
     noRoute: 'Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.',
