@@ -42,6 +42,24 @@ describe('probeVehicleSuggestions', () => {
 })
 
 describe('fetchNewTripVehicleSuggestions', () => {
+  test('waits longer than the server waits for the optimizer (30 seconds) before giving up', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      // Máy chủ không trả lời: chỉ có giới hạn thời gian của lượt gọi kết thúc nó
+      vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+      }))
+      let outcome: unknown = 'pending'
+      void fetchNewTripVehicleSuggestions({ originWarehouseId: '3', requirementIds: ['11'] }).catch((error: unknown) => { outcome = error })
+      await vi.advanceTimersByTimeAsync(35_000)
+      expect(outcome).toBe('pending')
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(outcome).toMatchObject({ code: 'TIMEOUT' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test('sends the warehouse and the requirements in delivery order, and reads the vehicles in server order', async () => {
     const { calls } = stubBackend({
       'POST /api/trips/vehicle-suggestions': {

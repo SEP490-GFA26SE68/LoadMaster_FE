@@ -18,8 +18,8 @@ const unsupported = (): Promise<never> => Promise.reject(new ApiError('NOT_SUPPO
 
 const PATH = '/api/trips/vehicle-suggestions'
 
-/** Máy chủ chờ dịch vụ tối ưu tới 20 giây cho lớp 2 (xếp thử): lượt gọi được chờ lâu hơn mặc định 15 giây của client. */
-const SUGGEST_TIMEOUT_MS = 30_000
+/** Máy chủ chờ dịch vụ tối ưu tới 30 giây cho lớp 2 (xếp thử): lượt gọi phải chờ lâu hơn máy chủ, và hơn mặc định 15 giây của client. */
+const SUGGEST_TIMEOUT_MS = 40_000
 
 /**
  * Máy chủ cũ chưa có endpoint: đường dẫn không có (404 không mã nghiệp vụ) hoặc khớp `GET /api/trips/{id}` nên phương thức không được hỗ
