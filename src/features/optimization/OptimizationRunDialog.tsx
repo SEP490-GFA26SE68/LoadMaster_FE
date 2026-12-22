@@ -2,7 +2,6 @@ import { Check, LoaderCircle, Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/Dialog'
-import { PLAN_LABELS } from '@/domain/models'
 import { useFormat, useT } from '@/lib/i18n'
 import { DEFAULT_RUN_ALGORITHM } from '@/lib/mock-db'
 import type { OptimizationCredit } from './optimization-api'
@@ -96,14 +95,8 @@ export function OptimizationRunDialog({ progress, context, onCancel }: {
             {plans.map(({ objective, placed }) => {
               const finished = placed !== undefined && placed >= total
               return (
-                <li key={objective} data-plan-progress={PLAN_LABELS[objective]} className="flex items-center gap-2.5 text-small text-ink-2">
-                  <span aria-hidden className="grid size-5.5 flex-none place-items-center rounded-[7px] bg-n-100 font-display text-caption font-bold text-ink-2">
-                    {PLAN_LABELS[objective]}
-                  </span>
-                  <span className="min-w-0 flex-1 text-ink-strong">
-                    <span className="sr-only">{t('optimization.candidateLabel', { label: PLAN_LABELS[objective] })}: </span>
-                    {t(`runs.objectives.${objective}`)}
-                  </span>
+                <li key={objective} data-plan-progress={objective} className="flex items-center gap-2.5 text-small text-ink-2">
+                  <span className="min-w-0 flex-1 text-ink-strong">{t(`runs.objectives.${objective}`)}</span>
                   <span className="flex-none text-ink-3 tabular-nums">
                     {placed === undefined ? t('optimization.running.planWaiting') : t('optimization.running.planProgress', { placed: format.integer(placed), total: format.integer(total) })}
                   </span>

@@ -87,7 +87,7 @@ const HudStops = memo(function HudStops({ stops, counts, stopNumber, unloading, 
   const stop = stops.find((s) => s.number === stopNumber)
   const count = stopNumber === undefined ? 0 : counts.get(stopNumber) ?? 0
   const kind = t(!unloading ? 'viewer.operations.loading' : fromResult ? 'viewer.operations.unloading' : 'viewer.operations.suggestedUnloading')
-  return <section aria-label={t('viewer.hud.stopsTitle')}
+  return <section data-hud-stops aria-label={t('viewer.hud.stopsTitle')}
     className={cn('min-w-0 max-w-80 p-3 text-body-lg xl:w-74 xl:p-3.5 xl:text-body', GLASS_PANEL)}>
     <div className="hidden xl:block">
       <h2 className={cn('mb-2.5 font-display text-small font-[650]', MUTED)}>{t('viewer.hud.stopsTitle')}</h2>

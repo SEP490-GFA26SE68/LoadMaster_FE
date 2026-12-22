@@ -5,9 +5,9 @@ export const runs = {
   title: 'Optimization runs',
   algorithm: 'Algorithm',
   objectives: {
-    MAX_VOLUME: 'Maximize volume',
-    AXLE_BALANCE: 'Balance axle load',
-    MIN_REHANDLING: 'Least rehandling',
+    GON_NHAT: 'Most compact',
+    GOM_DIEM_GIAO: 'Grouped by stop',
+    VUNG_NHAT: 'Most stable',
   },
   algorithms: {
     EP_DBLF: 'EP + DBLF (mock)',
@@ -27,7 +27,7 @@ export const runs = {
     runner: 'Run by',
     choice: 'Settings',
     status: 'Result',
-    plan: 'Plans A · B · C',
+    plan: 'Plans',
     approval: 'Approval',
   },
   approval: {

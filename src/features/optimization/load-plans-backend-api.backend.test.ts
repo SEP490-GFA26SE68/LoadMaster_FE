@@ -22,10 +22,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const PLAN = (id: number, label: string | null, objective: string | null) => ({
-  id, tripId: 42, jobUuid: 'job-1', objective, candidateLabel: label, algorithmName: 'EP_DBLF', computationMs: 840,
+const PLAN = (id: number, label: string | null, planType: string | null) => ({
+  id, tripId: 42, jobUuid: 'job-1', objective: planType, planType, candidateLabel: label, algorithmName: 'EP_DBLF', computationMs: 840,
   volumeUtilization: '0.625', weightUtilization: null, approved: false, approvedByName: null, cogX: null, cogY: null, cogZ: null,
-  frontAxleLoad: null, rearAxleLoad: null, rehandlingCount: 2,
+  frontAxleLoad: null, rearAxleLoad: null,
   placements: [{ id: id * 10, packageId: 301, packageCode: 'PK-301', weightKg: '20.5', posX: '0', posY: '0', posZ: '0',
     packedLength: '100', packedWidth: '50', packedHeight: '40', rotationType: 1, stepSequence: 1, stopId: 91, stopSequence: 1 }],
   unplaced: [{ packageId: 302, trackingBarcode: 'BC-302', reason: 'CONSTRAINT_VIOLATED', violatedConstraints: ['AXLE_CONFIG_MISSING'] }],
@@ -58,14 +58,14 @@ test('trạng thái cũ TIMEOUT đọc là FAILED; job đang chạy chưa xong',
   await expect(fetchOptimizationJob('b')).resolves.toMatchObject({ status: 'RUNNING', finished: false })
 })
 
-test('phương án của một lần chạy theo thứ tự A · B · C, kèm mục tiêu; số vắng là null', async () => {
+test('phương án của một lần chạy theo thứ tự A · B · C, kèm tên; số vắng là null', async () => {
   stubBackend({
-    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([PLAN(3, 'C', 'MIN_REHANDLING'), PLAN(1, 'A', 'MAX_VOLUME'), PLAN(2, 'B', 'AXLE_BALANCE')]) },
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([PLAN(3, 'C', 'VUNG_NHAT'), PLAN(1, 'A', 'GON_NHAT'), PLAN(2, 'B', 'GOM_DIEM_GIAO')]) },
   })
   const plans = await fetchJobPlans('job-1')
-  expect(plans.map((plan) => [plan.id, plan.label, plan.objective])).toEqual([['1', 'A', 'MAX_VOLUME'], ['2', 'B', 'AXLE_BALANCE'], ['3', 'C', 'MIN_REHANDLING']])
+  expect(plans.map((plan) => [plan.id, plan.label, plan.planType])).toEqual([['1', 'A', 'GON_NHAT'], ['2', 'B', 'GOM_DIEM_GIAO'], ['3', 'C', 'VUNG_NHAT']])
   const [first] = plans
-  expect(first).toMatchObject({ volumePercent: 62.5, payloadPercent: null, frontAxleLoadKg: null, centerOfGravityCm: null, rehandlingCount: 2, computationMs: 840 })
+  expect(first).toMatchObject({ volumePercent: 62.5, payloadPercent: null, frontAxleLoadKg: null, centerOfGravityCm: null, metrics: null, computationMs: 840 })
   expect(first?.placements[0]).toMatchObject({ code: 'PK-301', weightKg: 20.5, lengthCm: 100, rotationType: 1, stopId: '91', stopSequence: 1 })
   expect(first?.unplaced).toEqual([{
     packageId: '302', code: 'BC-302', reason: 'CONSTRAINT_VIOLATED',
@@ -75,8 +75,8 @@ test('phương án của một lần chạy theo thứ tự A · B · C, kèm m�
 
 test('phương án của chuyến kèm phương án đã duyệt; Duyệt gọi endpoint của phương án', async () => {
   const backend = stubBackend({
-    'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: 2, plans: [PLAN(1, 'A', 'MAX_VOLUME'), PLAN(2, 'B', 'AXLE_BALANCE')] }) },
-    'POST /api/load-plans/1/approve': { body: envelope({ ...PLAN(1, 'A', 'MAX_VOLUME'), approved: true, approvedByName: 'Nguyễn Văn An' }) },
+    'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: 2, plans: [PLAN(1, 'A', 'GON_NHAT'), PLAN(2, 'B', 'GOM_DIEM_GIAO')] }) },
+    'POST /api/load-plans/1/approve': { body: envelope({ ...PLAN(1, 'A', 'GON_NHAT'), approved: true, approvedByName: 'Nguyễn Văn An' }) },
   })
   const trip = await fetchTripLoadPlans('42')
   expect(trip.approvedPlanId).toBe('2')
@@ -113,13 +113,13 @@ test('sửa chuyến chỉ gửi trường đã đổi; bỏ tài xế là unass
 test('trạng thái job mang cảnh báo dữ liệu: mã lạ bị bỏ, máy chủ cũ không trả là rỗng', async () => {
   stubBackend({
     'GET /api/trips/optimization-jobs/w': { body: envelope({ jobId: 'w', status: 'COMPLETED', dataWarnings: [
-      { code: 'TOP_LOAD_CAPACITY_MISSING', packageIds: ['3', '4'] }, { code: 'PACKAGE_TYPE_MISSING', packageIds: ['4'] },
+      { code: 'PACKAGE_TYPE_MISSING', packageIds: ['4'] },
       { code: 'NEW_SERVER_WARNING', packageIds: ['5'] },
     ] }) },
     'GET /api/trips/optimization-jobs/old': { body: envelope({ jobId: 'old', status: 'COMPLETED' }) },
   })
   await expect(fetchOptimizationJob('w')).resolves.toMatchObject({ dataWarnings: [
-    { code: 'TOP_LOAD_CAPACITY_MISSING', packageIds: ['3', '4'] }, { code: 'PACKAGE_TYPE_MISSING', packageIds: ['4'] },
+    { code: 'PACKAGE_TYPE_MISSING', packageIds: ['4'] },
   ] })
   await expect(fetchOptimizationJob('old')).resolves.toMatchObject({ dataWarnings: [] })
 })

@@ -1,75 +1,46 @@
 import { expect, test } from 'vitest'
 import { approvalBlockers, blockerSummary, deadlineReview, type ConstraintIssue } from '@/domain/constraints'
-import { SPEC_CARTON_A } from '@/domain/fixtures/spec-samples'
-import type { CargoPackage, UnplacedPackage } from '@/domain/models'
+import type { UnplacedPackage } from '@/domain/models'
 
 const OVERLAP: ConstraintIssue = { code: 'OVERLAP', severity: 'error', packageInstanceId: 'PKG-001-02', relatedIds: ['PKG-001-01'], params: {} }
 const LEANING: ConstraintIssue = { code: 'COG_LATERAL', severity: 'warning', params: { offsetCm: 90, limitCm: 24 } }
-/** Carton A is mustLoad; the leaflets are not. */
-const OPTIONAL: CargoPackage = { ...SPEC_CARTON_A, id: 'PKG-002', name: 'Tờ rơi khuyến mãi', quantity: 2, mustLoad: false }
+const REAR_OVERLOAD: ConstraintIssue = { code: 'AXLE_OVERLOAD', severity: 'warning', params: { group: 'rear', loadKg: 6240.5, limitKg: 6000, overKg: 240.5 } }
 
 function unplaced(...ids: string[]): UnplacedPackage[] {
   return ids.map((packageInstanceId) => ({ packageInstanceId, reasonCode: 'NO_SPACE', message: 'Hết chỗ' }))
 }
 
-test('a clean, current plan with every must-load package placed can be approved, warnings included', () => {
-  expect(approvalBlockers({ issues: [LEANING], packages: [SPEC_CARTON_A], unplacedPackages: [], stale: false })).toStrictEqual({
-    canApprove: true,
-    issues: [],
-    stale: false,
+test('a current plan with every package placed can be approved, warnings included — an axle over its limit is one of them', () => {
+  expect(approvalBlockers({ issues: [LEANING, REAR_OVERLOAD], unplacedPackages: [], stale: false })).toStrictEqual({
+    canApprove: true, issues: [], unplacedCount: 0, stale: false,
   })
 })
 
 test('engine errors block approval', () => {
-  expect(approvalBlockers({ issues: [LEANING, OVERLAP], packages: [SPEC_CARTON_A], unplacedPackages: [], stale: false })).toStrictEqual({
-    canApprove: false,
-    issues: [OVERLAP],
-    stale: false,
+  expect(approvalBlockers({ issues: [LEANING, OVERLAP], unplacedPackages: [], stale: false })).toStrictEqual({
+    canApprove: false, issues: [OVERLAP], unplacedCount: 0, stale: false,
   })
 })
 
-test('unplaced instances of a must-load package block approval once per package; optional packages left behind do not', () => {
-  const blockers = approvalBlockers({
-    issues: [],
-    packages: [SPEC_CARTON_A, OPTIONAL],
-    unplacedPackages: unplaced('PKG-001-02', 'PKG-002-01', 'PKG-001-04'),
-    stale: false,
-  })
-  expect(blockers).toStrictEqual({
-    canApprove: false,
-    issues: [{ code: 'MUST_LOAD_UNPLACED', severity: 'blockApproval', params: { packageId: 'PKG-001' } }],
-    stale: false,
+test('any package left behind blocks approval, whichever package it is', () => {
+  expect(approvalBlockers({ issues: [], unplacedPackages: unplaced('PKG-001-02', 'PKG-002-01', 'PKG-001-04'), stale: false })).toStrictEqual({
+    canApprove: false, issues: [], unplacedCount: 3, stale: false,
   })
 })
 
 test('a stale revision cannot be approved even without any issue', () => {
-  expect(approvalBlockers({ issues: [], packages: [SPEC_CARTON_A], unplacedPackages: [], stale: true })).toStrictEqual({
-    canApprove: false,
-    issues: [],
-    stale: true,
+  expect(approvalBlockers({ issues: [], unplacedPackages: [], stale: true })).toStrictEqual({
+    canApprove: false, issues: [], unplacedCount: 0, stale: true,
   })
 })
 
-test('an axle overload is an error and blocks approval (D-78)', () => {
-  const rearOverload: ConstraintIssue = { code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'rear', loadKg: 6240.5, limitKg: 6000, overKg: 240.5 } }
-  expect(approvalBlockers({ issues: [LEANING, rearOverload], packages: [SPEC_CARTON_A], unplacedPackages: [], stale: false })).toStrictEqual({
-    canApprove: false,
-    issues: [rearOverload],
-    stale: false,
-  })
-})
-
-test('the blocker summary counts each kind of reason apart: stale, must-load left behind, axle overload, other constraint errors (FE-5b-08)', () => {
-  const rearOverload: ConstraintIssue = { code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'rear', loadKg: 6240.5, limitKg: 6000, overKg: 240.5 } }
+test('the blocker summary counts each kind of reason apart: stale, packages left behind, constraint errors', () => {
   const blockers = approvalBlockers({
-    issues: [LEANING, OVERLAP, rearOverload, OVERLAP],
-    packages: [SPEC_CARTON_A, { ...OPTIONAL, mustLoad: true }],
-    unplacedPackages: unplaced('PKG-001-02', 'PKG-002-01'),
-    stale: true,
+    issues: [LEANING, OVERLAP, REAR_OVERLOAD, OVERLAP], unplacedPackages: unplaced('PKG-001-02', 'PKG-002-01'), stale: true,
   })
-  expect(blockerSummary(blockers)).toStrictEqual({ stale: true, mustLoadUnplaced: 2, axleOverload: 1, constraintErrors: 2 })
-  expect(blockerSummary(approvalBlockers({ issues: [LEANING], packages: [SPEC_CARTON_A], unplacedPackages: [], stale: false }))).toStrictEqual({
-    stale: false, mustLoadUnplaced: 0, axleOverload: 0, constraintErrors: 0,
+  expect(blockerSummary(blockers)).toStrictEqual({ stale: true, unplaced: 2, constraintErrors: 2 })
+  expect(blockerSummary(approvalBlockers({ issues: [LEANING], unplacedPackages: [], stale: false }))).toStrictEqual({
+    stale: false, unplaced: 0, constraintErrors: 0,
   })
 })
 

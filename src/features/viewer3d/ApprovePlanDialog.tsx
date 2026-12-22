@@ -67,7 +67,7 @@ function ApproveSteps({ metrics, canSubmit, approval, deadlines, checks, pending
   const format = useFormat()
   const [step, setStep] = useState<'review' | 'late'>('review')
   const { blockers, warnings, patches } = approval
-  const blocked = blockers.stale || blockers.issues.length > 0
+  const blocked = !blockers.canApprove
   const lifoCount = warnings.filter((issue) => LIFO_CODES.has(issue.code)).length
   if (step === 'late') {
     return <LateStopsConfirm stops={deadlines.missed} pending={pending} onBack={() => setStep('review')} onConfirm={() => onConfirm(true)} />
@@ -100,6 +100,7 @@ function ApproveSteps({ metrics, canSubmit, approval, deadlines, checks, pending
                   <b className="font-semibold text-red-700">{t('viewer.plan.dialog.blockersTitle')}</b>
                   <ul className="m-0 flex list-none flex-col gap-1 p-0 text-red-700">
                     {blockers.stale ? <li>{t('viewer.plan.dialog.stale')}</li> : null}
+                    {blockers.unplacedCount > 0 ? <li>{t('viewer.plan.dialog.unplaced', { count: blockers.unplacedCount })}</li> : null}
                     {blockers.issues.map((issue, index) => <li key={`${issue.code}-${index}`}>{formatIssue(issue, t, format)}</li>)}
                   </ul>
                 </div>

@@ -6,7 +6,7 @@ import type { VehicleConfig } from '@/domain/models'
 import { SCENE_SCALE } from '../scene/units'
 import { SceneTag } from '../scene/SceneTag'
 
-/** Điểm neo (đơn vị cảnh) của nhãn "Cửa sau": nhãn căn giữa theo chiều ngang, mép trên ở điểm neo. `ZoneStrips` chiếu điểm này thay vì đo DOM. */
+/** Điểm neo (đơn vị cảnh) của nhãn "Cửa sau": nhãn căn giữa theo chiều ngang, mép trên ở điểm neo. */
 export function rearDoorCueAnchor(vehicle: Pick<VehicleConfig, 'innerLengthCm' | 'innerWidthCm'>): [number, number, number] {
   return [vehicle.innerLengthCm * SCENE_SCALE + 0.7, 0.05, vehicle.innerWidthCm * SCENE_SCALE / 2]
 }

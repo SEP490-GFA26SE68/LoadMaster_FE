@@ -5,7 +5,7 @@ import { EXHAUST_AT, PUFFS, puffAt, SMOKE_END, SMOKE_START, smokeActive } from '
 import {
   ARRIVE_AT, arriveDim, BACK_AT, DELIVERED_AT, DEPART_AT, DEPART_M, departDistance, departPitch, DOCK_AT, DOORS_OPEN_AT, doorsShut, ENGINE_AT,
   laneArrival, laneDrop, LANE_DROP_M, LANE_DROP_MS, LOADING_AT, loadedCount, phaseAt, READY_AT, ROLL_AT, ROLL_MS, STOP_SCENE_AT, STORY_MS,
-  sweepFade, sweepX, truckOffset, UNLOAD_AT, UNLOAD_DROP_M, unloadArrival, unloadDrop, unloadedCount, ZONES_AT,
+  sweepFade, sweepX, truckOffset, UNLOAD_AT, UNLOAD_DROP_M, unloadArrival, unloadDrop, unloadedCount, SWEEP_END_MS,
 } from '@/features/viewer3d/landing/story-timeline'
 
 describe('story clock', () => {
@@ -124,7 +124,7 @@ describe('story clock', () => {
 
 describe('story timeline', () => {
   test('phases follow the 2 / 2 / 5 / 2 / 4 / 4.4 / 3.2 / 1 s beats and the story lasts 23.6 s, under 25 s', () => {
-    expect(ZONES_AT).toBe(3400)
+    expect(SWEEP_END_MS).toBe(3400)
     expect(READY_AT).toBe(9000)
     expect(DEPART_AT).toBe(11000)
     expect(ARRIVE_AT).toBe(15000)
