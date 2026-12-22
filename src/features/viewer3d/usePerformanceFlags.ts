@@ -48,7 +48,8 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     outlines: true,
     decoration: true,
     vehicleDetail: 'full',
-    environment: true,
+    // Phản chiếu làm mỗi khung đắt thêm hơn 40% khi vẽ bằng phần mềm (1.000 kiện): chỉ tier high có
+    environment: false,
     animationQuality: 'reduced',
     postprocessing: false,
     dpr: [1, 1.5],

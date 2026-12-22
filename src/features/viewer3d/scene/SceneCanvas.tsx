@@ -180,6 +180,8 @@ export function SceneCanvas({
   const handleContextLost = useCallback(() => setContextLost(true), [])
   const handleReloadCanvas = useCallback(() => { setContextLost(false); setCanvasKey((key) => key + 1) }, [])
   const landing = experience === 'landing'
+  // Chốt một lần lúc mở: đổi tier giữa chừng không được làm camera canh lại khung
+  const [opening] = useState(() => experience === 'planner' && flags.animationQuality === 'full')
   // Phần tĩnh của cảnh (thùng, mặt đất, cabin, vật cản, cửa sau, dải vùng, camera) là element giữ nguyên qua bước phát lại và chọn kiện:
   // React bỏ qua cả nhánh khi element không đổi, R3F không đối chiếu lại các mesh, `Line` và `<Html>` của chúng mỗi lần khung 3D vẽ lại
   const { vehicle } = model
@@ -198,8 +200,8 @@ export function SceneCanvas({
   // Form xe đã có nhãn "Cửa rộng × cao" ngay trên ô cửa; cửa đã đóng (xe rời kho ở trang giới thiệu) thì không còn hướng dỡ để chỉ
   const doorCue = useMemo(() => specView || doorsClosed ? null : <RearDoorCue vehicle={vehicle} />, [specView, doorsClosed, vehicle])
   const cameraRig = useMemo(() => <CameraRig preset={preset} reducedMotion={reducedMotion} vehicle={frameVehicle ?? vehicle} bodyStyle={vehicleBodyStyle} fit fitRequest={fitRequest}
-    specFrame={specView} tightFrame={experience === 'planner'} opening={experience === 'planner' && flags.animationQuality === 'full'} frameInsets={frameInsets} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
-    onUserControl={onUserControl} spinning={spinning} onSpinEnd={onSpinEnd} />, [preset, reducedMotion, frameVehicle, vehicle, vehicleBodyStyle, fitRequest, specView, experience,
+    specFrame={specView} tightFrame={experience === 'planner'} opening={opening} frameInsets={frameInsets} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
+    onUserControl={onUserControl} spinning={spinning} onSpinEnd={onSpinEnd} />, [preset, reducedMotion, frameVehicle, vehicle, vehicleBodyStyle, fitRequest, specView, experience, opening,
     frameInsets, focus, decoration, frameZoom, framePoints, landing, onUserControl, spinning, onSpinEnd])
   const otherParts = <>
     {/* Mặt đất + bóng tiếp xúc khi có xe; trang giới thiệu có sân kho riêng */}
