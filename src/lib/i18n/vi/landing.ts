@@ -49,7 +49,7 @@ export const landing = {
     view: {
       overview: 'Toàn cảnh',
       truck: 'Thùng xe',
-      zones: 'Vùng điểm giao',
+      top: 'Nhìn từ trên',
     },
     replay: 'Xếp lại',
     replayLabel: 'Xếp lại thùng xe từ đầu',
@@ -61,7 +61,7 @@ export const landing = {
       resumeLabel: 'Tiếp tục chuyến mẫu',
     },
   },
-  /** Tên bốn điểm giao của chuyến mẫu — khung 3D ghi tên này trên dải vùng; bản tiếng Anh không có chữ có dấu. */
+  /** Tên bốn điểm giao của chuyến mẫu ở khung 3D, bảng phương án và trang phương án mẫu; bản tiếng Anh không có chữ có dấu. */
   sample: {
     stop1: 'Siêu thị',
     stop2: 'Cửa hàng tiện lợi',

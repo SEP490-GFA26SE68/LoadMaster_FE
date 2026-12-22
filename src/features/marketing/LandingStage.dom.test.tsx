@@ -295,11 +295,11 @@ test('three views, overview by default from 1,280 px: the chosen view goes to th
   renderStage()
   const views = screen.getByRole('group', { name: 'Góc nhìn' })
   const pressed = () => within(views).getAllByRole('button').map((view) => [view.textContent, view.getAttribute('aria-pressed')])
-  expect(pressed()).toStrictEqual([['Toàn cảnh', 'true'], ['Thùng xe', 'false'], ['Vùng điểm giao', 'false']])
+  expect(pressed()).toStrictEqual([['Toàn cảnh', 'true'], ['Thùng xe', 'false'], ['Nhìn từ trên', 'false']])
 
-  await user.click(within(views).getByRole('button', { name: 'Vùng điểm giao' }))
-  expect(pressed()).toStrictEqual([['Toàn cảnh', 'false'], ['Thùng xe', 'false'], ['Vùng điểm giao', 'true']])
-  expect(await screen.findByTestId('viewer', {}, SLOW)).toHaveAttribute('data-viewer-view', 'zones')
+  await user.click(within(views).getByRole('button', { name: 'Nhìn từ trên' }))
+  expect(pressed()).toStrictEqual([['Toàn cảnh', 'false'], ['Thùng xe', 'false'], ['Nhìn từ trên', 'true']])
+  expect(await screen.findByTestId('viewer', {}, SLOW)).toHaveAttribute('data-viewer-view', 'top')
 })
 
 test('on a phone the frame opens on the truck body, the views sit under it, then the three plans', () => {

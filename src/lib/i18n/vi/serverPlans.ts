@@ -210,5 +210,6 @@ export const serverPlans = {
     approvedEdits: 'Đã duyệt bản chỉnh',
     editsBlocked: { one: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.', other: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.' },
     staleReason: 'Phương án đã lỗi thời: tối ưu lại rồi mới duyệt được.',
+    incompleteReason: { one: 'Phương án còn {count} kiện chưa xếp nên chưa duyệt được.', other: 'Phương án còn {count} kiện chưa xếp nên chưa duyệt được.' },
   },
 } as const

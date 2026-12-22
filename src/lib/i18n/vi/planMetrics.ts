@@ -44,6 +44,8 @@ export const planMetrics = {
   cog: '{x} · {y} · {z} cm',
   axleNotChecked: 'Chưa kiểm tải trục',
   axleNotCheckedNote: 'Xe chưa khai trục hoặc khai chưa đủ, nên phương án chưa được kiểm tải trục.',
+  /** Phương án máy chủ đang có kiện đã dời hoặc xoay chưa duyệt. */
+  savedOnly: 'Chỉ số của phương án đã lưu, chưa tính phần đang chỉnh tay.',
   /** Phương án không có bảng chỉ số: nói vì sao, không vẽ số 0. */
   none: {
     edited: 'Phương án đã chỉnh tay nên không có bảng chỉ số.',
@@ -63,7 +65,6 @@ export const planMetrics = {
     friction: 'Hệ số ma sát {friction} là giả định, chưa đo trên sàn xe và bao bì thật.',
     advice: 'Đây là cảnh báo để chèn, buộc hàng trước khi chạy; không chặn duyệt.',
     filter: 'Chỉ kiện dễ đổ hoặc dễ trượt',
-    show: 'Xem các kiện này',
     unavailable: 'Phương án này chưa được kiểm ổn định khi phanh và vào cua.',
   },
   stops: {

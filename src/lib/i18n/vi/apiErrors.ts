@@ -239,6 +239,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
 
   // Phương án: lỗi thời và duyệt bản chỉnh tay
   PLAN_STALE: 'Phương án đã lỗi thời vì xe hoặc kiện của chuyến đã đổi: tối ưu lại rồi mới duyệt được.',
+  PLAN_INCOMPLETE: 'Phương án còn kiện chưa xếp nên chưa duyệt được: đổi xe lớn hơn hoặc bớt kiện rồi tối ưu lại.',
   MANUAL_EDIT_INVALID: 'Bản chỉnh không hợp lệ: có kiện không thuộc phương án, hướng đặt không được phép, kiện đã ghim bị dời hoặc không có gì thay đổi.',
   MANUAL_EDIT_OUT_OF_BOUNDS: 'Có kiện nằm ra ngoài lòng thùng.',
   MANUAL_EDIT_OVERLAP: 'Có kiện chồng lên kiện khác hoặc lên vật cản.',

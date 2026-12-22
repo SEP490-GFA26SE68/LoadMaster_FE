@@ -34,8 +34,8 @@ const STAGE_TIMEOUT_MS = 15_000
 const PACKAGE_COUNT = LANDING_REQUEST.packages.reduce((count, line) => count + line.quantity, 0)
 
 /**
- * Nhãn "Cửa sau · Hướng dỡ" của khung 3D chỉ hiện ở góc Thùng xe: góc Toàn cảnh có cầu dẫn nằm đúng chỗ đó, góc Vùng điểm giao có nhãn
- * vùng; điện thoại thì nhãn xuống hai dòng và bị mép khung cắt.
+ * Nhãn "Cửa sau · Hướng dỡ" của khung 3D chỉ hiện ở góc Thùng xe: góc Toàn cảnh có cầu dẫn nằm đúng chỗ đó, góc Nhìn từ
+ * trên nhìn cửa từ trên xuống; điện thoại thì nhãn xuống hai dòng và bị mép khung cắt.
  */
 const DOOR_CUE = 'max-sm:[&_[data-rear-door-cue]]:hidden [&:not([data-view=truck])_[data-rear-door-cue]]:hidden'
 /** Khung cao 600 px từ 1.440 px, 560 px tới 1.439 px; hẹp hơn theo tỉ lệ. */

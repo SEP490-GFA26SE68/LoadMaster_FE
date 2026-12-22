@@ -1,5 +1,5 @@
 import { createConstraintEngine, type ConstraintIssue } from '@/domain/constraints'
-import { rotationTypeOf } from '../backend-plan-scene'
+import { rotationTypeOf } from '../backend-plan-engine'
 import type { ScenePlacement, ViewerSceneModel } from '../scene-input'
 import type { BackendPlacementEdit } from '../viewer-backend-api'
 import type { ViewerDraft } from '../viewer-draft'
@@ -69,6 +69,6 @@ export function backendEditApproval(
     edits,
     pinnedPlacementIds,
     hasEdits: edits.length > 0 || approval.pinsChanged,
-    errors: approval.blockers.issues.filter((issue) => issue.code !== 'MUST_LOAD_UNPLACED' && !baselineKeys.has(issueKey(issue))),
+    errors: approval.blockers.issues.filter((issue) => !baselineKeys.has(issueKey(issue))),
   }
 }

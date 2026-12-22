@@ -6,7 +6,7 @@ import { useT, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /** Ba góc nhìn của khung 3D: toàn sân kho, cận thùng xe, nhìn từ trên (dải vùng điểm giao kèm nhãn). */
-export const STAGE_VIEWS = ['overview', 'truck', 'zones'] as const satisfies readonly StageView[]
+export const STAGE_VIEWS = ['overview', 'truck', 'top'] as const satisfies readonly StageView[]
 
 /**
  * Bề mặt của thẻ, nút và dải số quanh khung 3D: nền tối đặc, không kính (nằm trên cảnh đang chuyển động, đọc lâu). Viền là bóng trong
@@ -25,7 +25,7 @@ export const CONTROL = cn(
 
 /**
  * Nhóm ba góc nhìn (`aria-pressed`). `inline`: một hàng nằm đè trên khung. `segmented`: dưới khung trên điện thoại, ba cột bằng nhau
- * cao 56 px, chữ 16 px, nhãn dài ("Vùng điểm giao") xuống hai dòng thay vì tràn.
+ * cao 56 px, chữ 16 px, nhãn dài ("Nhìn từ trên") xuống hai dòng thay vì tràn.
  */
 export function StageViews({ view, onChange, layout, className }: {
   view: StageView

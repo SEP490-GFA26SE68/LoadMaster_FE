@@ -36,7 +36,7 @@ export const landing = {
     view: {
       overview: 'Overview',
       truck: 'Truck body',
-      zones: 'Stop zones',
+      top: 'From above',
     },
     replay: 'Load again',
     replayLabel: 'Load the truck again from empty',

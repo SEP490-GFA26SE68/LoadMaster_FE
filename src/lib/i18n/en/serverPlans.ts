@@ -202,5 +202,6 @@ export const serverPlans = {
     approvedEdits: 'Edits approved',
     editsBlocked: { one: 'Cannot approve yet: the edits cause {count} constraint error.', other: 'Cannot approve yet: the edits cause {count} constraint errors.' },
     staleReason: 'The plan is outdated: optimize again before approving.',
+    incompleteReason: { one: 'The plan still leaves {count} package off the truck, so it cannot be approved.', other: 'The plan still leaves {count} packages off the truck, so it cannot be approved.' },
   },
 } satisfies Dictionary<typeof source>

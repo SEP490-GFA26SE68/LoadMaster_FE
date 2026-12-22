@@ -43,6 +43,7 @@ export const planMetrics: Dictionary<typeof source> = {
   cog: '{x} · {y} · {z} cm',
   axleNotChecked: 'Axle load not checked',
   axleNotCheckedNote: 'The vehicle has no axles declared, or not enough data, so axle loads were not checked for this plan.',
+  savedOnly: 'Metrics of the saved plan; your unsaved edits are not included.',
   none: {
     edited: 'This plan was edited by hand, so it has no metrics.',
     legacy: 'This plan has no metrics yet. Run the optimization again to get them.',
@@ -61,7 +62,6 @@ export const planMetrics: Dictionary<typeof source> = {
     friction: 'The friction coefficient {friction} is an assumption, not measured on the real floor and packaging.',
     advice: 'This is a warning to block or lash the cargo before driving; it does not block approval.',
     filter: 'Only packages that may tip or slide',
-    show: 'Show these packages',
     unavailable: 'This plan has not been checked for stability under braking and cornering.',
   },
   stops: {

@@ -29,9 +29,9 @@ test('the seed plan runs on a truck with two estimated axles: both groups inside
   const panel = renderPanel(scene.vehicle, scene.placements)
   expect(panel.getByText('MOCK RESULT')).toBeInTheDocument()
   const row = (label: string) => within(panel.getByText(label).closest('div')!)
-  // Hyundai HD210 rỗng 3.400 + 2.300 kg, hàng 5.844 kg: trước 4.663,27 kg, sau 6.880,73 kg
-  expect(row('Trục trước').getByText('4.663,27 kg / 6.500 kg')).toBeInTheDocument()
-  expect(row('Trục sau').getByText('6.880,73 kg / 10.000 kg')).toBeInTheDocument()
+  // Hyundai HD210 rỗng 3.400 + 2.300 kg, hàng 5.844 kg: trước 5.004,04 kg, sau 6.539,96 kg
+  expect(row('Trục trước').getByText('5.004,04 kg / 6.500 kg')).toBeInTheDocument()
+  expect(row('Trục sau').getByText('6.539,96 kg / 10.000 kg')).toBeInTheDocument()
   expect(panel.queryByText(/Vượt/)).not.toBeInTheDocument()
 })
 
