@@ -30,6 +30,10 @@ function headerOverflow(page: Page) {
   })
 }
 
+/** Mã chuyến, mã phương án đang nhìn thấy ở khối tiêu đề, theo thứ tự đọc (`innerText` bỏ phần `display: none`). */
+const titleCodes = (page: Page) => header(page).locator('h1').locator('..')
+  .evaluate((node) => (node as HTMLElement).innerText.match(/(TRIP|REV)-[\w-]+/g) ?? [])
+
 /** Các ô chọn điểm giao đang nhìn thấy (thanh trên, thanh công cụ, hộp Chi tiết). */
 const stopSelects = (page: Page) => page.getByRole('combobox', { name: 'Tập trung điểm giao', exact: true }).filter({ visible: true })
 
@@ -42,6 +46,7 @@ async function expectOneRow(page: Page, width: number) {
   await expect(stopRow(page, 1)).toBeVisible()
   expect((await header(page).boundingBox())!.height).toBe(56)
   expect(await headerOverflow(page), `header at ${width} px`).toStrictEqual([])
+  expect(await titleCodes(page), `mỗi mã ghi đúng một lần ở ${width} px`).toStrictEqual([expect.stringMatching(/^TRIP-/), expect.stringMatching(/^REV-/)])
 }
 
 /** Kiện trên cùng (không kiện nào đè lên) của bản seed đã duyệt, gần cửa trước — ứng viên dời 1 cm hợp lệ. */
