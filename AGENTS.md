@@ -1562,6 +1562,10 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   chỉnh tay; phương án cũ hay đã chỉnh tay trên máy chủ (`planMetrics: null`) thì nói vì sao không có bảng. Kiện dễ đổ / dễ trượt mang nhãn ở
   dòng của nó trong tab Danh sách (kèm ô lọc "Chỉ kiện dễ đổ hoặc dễ trượt") và một dòng nói khi nào ở thẻ kiện đang chọn. Thanh trên của
   Planner không thêm gì (vẫn đo ở 1.366 px).
+- **Thẻ kiện đang chọn** (`panels/SelectedPackagePanel`, số ở `SelectedPackageFacts`): kích thước, khối lượng, thứ tự xếp, thứ tự dỡ, vị trí
+  đứng đầu; lỗi ràng buộc, cảnh báo dễ đổ / dễ trượt và "Vì sao đặt ở đây" luôn thấy khi có; kiện gốc, tỷ lệ đỡ đáy, hướng xoay, xếp chồng
+  nằm sau nút "Xem thêm" (`aria-expanded`, giữ mở khi chọn kiện khác). Tập trung · Chỉnh sửa · Ghim là **một hàng** đứng ngoài vùng cuộn, chữ
+  ngắn kèm tên truy cập đầy đủ; thêm nút vào hàng này phải đo lại ở thẻ 332 px.
 - Bản đã duyệt chưa có dời/xoay/ghim (LM-094): không có nút Duyệt, hiện "Đã duyệt lúc HH:mm dd/MM"; có thì "Duyệt bản chỉnh".
   Lý do chặn Duyệt ở tooltip + `aria-describedby` của nút, không in ở thanh. Pha chuyến khác `planning` hoặc thiếu `plans.approve`: không
   Chỉnh sửa, không Duyệt, một dòng lý do (`viewer.lock`). Hộp thông tin chỉ mở từ nút "Chi tiết / Hiển thị" ở góc khung 3D và thẻ kiện

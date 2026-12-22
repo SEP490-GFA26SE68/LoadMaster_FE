@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { VehicleConfig } from '@/domain/models'
@@ -62,6 +63,7 @@ function renderCard(placement: ScenePlacement | undefined) {
   return within(screen.getByRole('complementary', { name: 'Kiện đang chọn' }))
 }
 
+const openMore = (card: ReturnType<typeof renderCard>) => userEvent.click(card.getByRole('button', { name: 'Xem thêm' }))
 const whySection = (card: ReturnType<typeof renderCard>) => within(card.getByRole('region', { name: 'Vì sao đặt ở đây' }))
 
 test('lý do theo mã thành câu thường, số đo theo ngôn ngữ; mã lạ bị bỏ; tỷ lệ đỡ của máy chủ thay ô "Tỷ lệ đỡ đáy"', async () => {
@@ -73,6 +75,7 @@ test('lý do theo mã thành câu thường, số đo theo ngôn ngữ; mã lạ
     'Được đỡ 85,0%',
     'Cách cửa 300 cm',
   ])
+  await openMore(card)
   expect(card.queryByText('Tỷ lệ đỡ đáy')).not.toBeInTheDocument()
 })
 
@@ -84,10 +87,11 @@ test('số đo máy chủ không trả thì không có dòng', async () => {
   ])
 })
 
-test('máy chủ không trả lý do hay số đo: không có mục, ô "Tỷ lệ đỡ đáy" như cũ', async () => {
+test('máy chủ không trả lý do hay số đo: không có mục, ô "Tỷ lệ đỡ đáy" ở phần "Xem thêm"', async () => {
   const scene = await sceneFromServer()
   const card = renderCard(scene.placementById.get('PK-303'))
   expect(card.queryByText('Vì sao đặt ở đây')).not.toBeInTheDocument()
+  await openMore(card)
   expect(card.getByText('Tỷ lệ đỡ đáy')).toBeInTheDocument()
 })
 

@@ -350,6 +350,9 @@ export const viewer = {
     above: 'phía trên: {id} ({weight})',
     pinned: 'Đã ghim vị trí',
     notPinned: 'Chưa ghim',
+    /** Nút mở phần thông số phụ của thẻ kiện: kiện gốc, hướng xoay, tỷ lệ đỡ đáy, xếp chồng */
+    more: 'Xem thêm',
+    stacking: 'Xếp chồng',
   },
   packageList: {
     label: 'Danh sách kiện',
@@ -443,6 +446,9 @@ export const viewer = {
     selectPackage: 'Chọn kiện',
     focus: 'Tập trung vào kiện',
     edit: 'Chỉnh sửa kiện',
+    /** Chữ hiện trên nút ở chân thẻ kiện; tên truy cập là hai câu đủ ở trên */
+    focusShort: 'Tập trung',
+    editShort: 'Chỉnh sửa',
     detailsLabel: 'Chi tiết / Hiển thị',
     /** Nút công tắc ở góc dưới phải khung 3D: camera quay đúng một vòng rồi dừng */
     spin: 'Xoay một vòng',

@@ -325,6 +325,8 @@ export const viewer = {
     above: 'above: {id} ({weight})',
     pinned: 'Position pinned',
     notPinned: 'Not pinned',
+    more: 'More details',
+    stacking: 'Stacking',
   },
   packageList: {
     label: 'Package list',
@@ -411,6 +413,8 @@ export const viewer = {
     selectPackage: 'Select package',
     focus: 'Focus on package',
     edit: 'Edit package',
+    focusShort: 'Focus',
+    editShort: 'Edit',
     detailsLabel: 'Details / Display',
     spin: 'Orbit once',
     stopSpin: 'Stop orbiting',
