@@ -18,7 +18,7 @@ type Db = typeof import('@/lib/mock-db')
  */
 export async function reopenSession(page: Page, session: string) {
   await navigateInApp(page, '/kho')
-  await expect(page.getByRole('heading', { level: 1, name: 'Chuyến cần xếp', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^(Chuyến cần xếp|Trips to load)$/ })).toBeVisible()
   await navigateInApp(page, session)
 }
 
