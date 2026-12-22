@@ -373,7 +373,7 @@ export const viewer = {
     sourcePackage: 'Within a stop, each later source package is one shade darker',
   },
   cues: {
-    rearDoor: 'Rear door · Unloading direction',
+    rearDoor: 'Rear door · Unloading',
   },
   spec: {
     length: 'Length {value}',

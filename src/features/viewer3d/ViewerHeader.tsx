@@ -69,7 +69,7 @@ export const ViewerHeader = memo(function ViewerHeader({ tripId, title, revision
           </h1>
           {/* Dưới 1.536 px chỉ còn mã và MOCK RESULT: font Linux của CI rộng hơn, hàng nhãn đủ ba tag tràn ở 1.366 px. "Đã chỉnh tay" còn ở
               panel chỉnh sửa, Lỗi thời và LIFO tắt ở thanh thông báo / hộp thoại Duyệt; điện thoại không có tên tuyến và mã */}
-          <div className="flex min-w-0 flex-col items-start gap-1 md:flex-row md:items-center md:gap-2">
+          <div className="flex min-w-0 flex-col items-start gap-1 empty:hidden md:flex-row md:items-center md:gap-2">
             {/* Chỉ ghi mã mà <h1> ở bề rộng đó chưa nói; không có gì để ghi thì không có dòng */}
             {wide === narrow
               ? wide ? <span className={cn(CODES, 'hidden md:inline')}>{wide}</span> : null
