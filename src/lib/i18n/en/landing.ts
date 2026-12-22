@@ -56,7 +56,7 @@ export const landing = {
   plans: {
     title: 'Plans',
     lede: 'Choose by the number of 3D optimization runs a month. Route optimization uses no credits.',
-    credit: { one: 'One 3D optimization run uses {count} credit and gives all three plans.', other: 'One 3D optimization run uses {count} credits and gives all three plans.' },
+    credit: { one: 'One 3D optimization run uses {count} credit and gives up to three plans.', other: 'One 3D optimization run uses {count} credits and gives up to three plans.' },
     credits: '{count} credits a month',
     compare: 'Compare the plans',
     provisional: 'Prices and credits for {names} are provisional, pending confirmation.',

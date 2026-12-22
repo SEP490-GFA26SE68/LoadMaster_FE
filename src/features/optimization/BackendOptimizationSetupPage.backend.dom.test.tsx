@@ -26,7 +26,7 @@ const placement = (id: number, pinned: boolean) => ({
 
 const PLAN = {
   id: 12, tripId: 42, jobUuid: 'job-1', objective: 'GON_NHAT', candidateLabel: 'A', algorithmName: 'EP_DBLF', computationMs: 800,
-  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: 0,
+  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null,
   placements: [placement(1, true), placement(2, true), placement(3, false)], unplaced: [],
 }
 

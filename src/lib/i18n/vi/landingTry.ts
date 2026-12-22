@@ -1,6 +1,6 @@
 /**
  * Phần "Thử với hàng của bạn" của trang giới thiệu (`#thu-ngay`, `features/marketing/try`): khách nhập thùng xe và kiện hàng, bộ tối ưu
- * mô phỏng của ứng dụng chạy ngay trên trình duyệt và trả ba phương án A · B · C. Không nhãn MOCK RESULT trên trang công khai: câu nguồn
+ * mô phỏng của ứng dụng chạy ngay trên trình duyệt và trả các phương án A · B · C. Không nhãn MOCK RESULT trên trang công khai: câu nguồn
  * dưới kết quả nói số do bộ tối ưu mô phỏng tính.
  */
 export const landingTry = {
@@ -104,24 +104,23 @@ export const landingTry = {
     totalQuantity: 'Bản thử xếp tối đa {max} kiện mỗi lần',
   },
   results: {
-    title: 'Ba phương án của lần chạy',
+    title: 'Các phương án của lần chạy',
     idle: 'Bấm “Tính ba phương án” để xem kết quả với số đang nhập.',
     plan: 'Phương án {label}',
-    sameAs: 'Giống hệt phương án {label}',
-    placed: 'Xếp được',
-    placedValue: '{placed} / {total}',
-    volume: 'Lấp đầy thể tích',
-    balance: 'Trọng tâm lệch giữa thùng',
-    rehandling: 'Kiện dỡ-xếp lại',
     unplacedTitle: 'Chưa xếp',
     unplacedRow: 'Loại kiện {kind}: {count} kiện — {reason}',
     /** Bản thử coi cửa sau là cả mặt cắt lòng thùng, nên "không lọt cửa" của bộ tối ưu nghĩa là kiện cao hoặc rộng hơn lòng thùng. */
     doorTooSmall: 'Cao hoặc rộng hơn lòng thùng',
     legend: 'Màu kiện theo điểm giao',
     stopName: 'Điểm {number}',
-    balanceNote: 'Bản thử không hỏi trục xe nên không tính tải trục: phương án B cân bằng bằng cách đưa trọng tâm hàng về giữa chiều dài thùng.',
-    singleStopNote: 'Mọi kiện cùng một điểm giao nên không kiện nào phải dỡ-xếp lại — chọn điểm giao khác nhau cho các loại kiện để so số này.',
-    source: 'Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính, một lần chạy cho cả ba phương án.',
+    axleNote: 'Bản thử không hỏi trục xe nên không kiểm tải trục.',
+    singleStopNote: 'Mọi kiện cùng một điểm giao nên không có chồng lấn giữa các điểm giao để so — chọn điểm giao khác nhau cho các loại kiện để xem số này.',
+    /** Mục tiêu nào chọn đúng cách xếp của mục tiêu trước thì lần chạy không lặp lại phương án đó. */
+    fewer: {
+      one: 'Lần chạy này ra {count} phương án: các mục tiêu còn lại chọn trùng cách xếp.',
+      other: 'Lần chạy này ra {count} phương án: các mục tiêu còn lại chọn trùng cách xếp.',
+    },
+    source: 'Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính, một lần chạy cho mọi phương án.',
     stale: 'Số trong form đã đổi sau lần tính này — bấm “Tính ba phương án” để tính lại.',
   },
   /** Danh sách bước của pha "đang tính" (`TryResults`, `try-build.ts`). `{objective}` là mục tiêu của phương án (`runs.objectives`). */
@@ -129,11 +128,11 @@ export const landingTry = {
     label: 'Các bước của lần tính',
     read: 'Đọc thùng xe và {total} kiện',
     plan: 'Xếp phương án {label} — {objective}',
-    compare: 'So sánh ba phương án',
+    compare: 'So sánh các phương án',
   },
   announce: {
     running: 'Đang tính ba phương án.',
-    done: 'Đã tính xong ba phương án cho {total} kiện.',
+    done: { one: 'Đã tính xong {count} phương án cho {total} kiện.', other: 'Đã tính xong {count} phương án cho {total} kiện.' },
   },
   failure: {
     invalid: 'Bộ tối ưu không nhận các số này:',

@@ -39,7 +39,7 @@ const box = (id: number, x: string) => ({
 
 const plan = (id: number, label: string, extra: object = {}) => ({
   id, tripId: 42, jobUuid: 'job-1', vehicleId: 23, objective: null, candidateLabel: label, algorithmName: 'EP_DBLF', computationMs: null,
-  volumeUtilization: '0.6', weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: null,
+  volumeUtilization: '0.6', weightUtilization: null, approved: false, approvedByName: null,
   placements: [box(1, '0'), box(2, '100')], unplaced: [], ...extra,
 })
 

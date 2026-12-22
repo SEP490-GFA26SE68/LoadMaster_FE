@@ -145,7 +145,7 @@ test('no carton recognised: the form stays as it was and the box says so', async
 
   expect(await section.findByText(/^Chưa nhận ra kiện hàng nào trong mô tả, nên form giữ nguyên/, {}, ANSWER)).toBeInTheDocument()
   expect(values(section, 'Thùng xe')).toEqual(['520', '200', '200', '3500'])
-  expect(values(section, 'Loại kiện 1')).toEqual(['60', '40', '40', '15', '80'])
+  expect(values(section, 'Loại kiện 1')).toEqual(['60', '40', '40', '15', '84'])
   expect(values(section, 'Loại kiện 2')).toEqual(['80', '60', '50', '30', '20'])
   expect(section.queryByRole('list', { name: 'Cần bạn nhập thêm' })).not.toBeInTheDocument()
 })
@@ -157,7 +157,7 @@ test('the server cannot read the description: the form stays as it was and an er
 
   expect(await section.findByRole('alert', {}, ANSWER)).toHaveTextContent('Lumo chưa đọc được mô tả lúc này nên chưa điền giúp được. Bạn nhập số vào form nhé.')
   expect(values(section, 'Thùng xe')).toEqual(['520', '200', '200', '3500'])
-  expect(values(section, 'Loại kiện 1')).toEqual(['60', '40', '40', '15', '80'])
+  expect(values(section, 'Loại kiện 1')).toEqual(['60', '40', '40', '15', '84'])
   expect(values(section, 'Loại kiện 2')).toEqual(['80', '60', '50', '30', '20'])
   expect(section.queryByText(/^Đã điền/)).not.toBeInTheDocument()
   expect(document.querySelector('[data-sonner-toast]')).toBeNull()
@@ -166,7 +166,7 @@ test('the server cannot read the description: the form stays as it was and an er
 test('filling the form after a run marks the three plans as computed with the old numbers', async () => {
   const { section, user, describe } = renderTry({ body: envelope(FULL) })
   await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
-  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.', {}, ANSWER)).toBeInTheDocument()
+  expect(await section.findByText('Đã tính xong 3 phương án cho 104 kiện.', {}, ANSWER)).toBeInTheDocument()
 
   await describe()
 

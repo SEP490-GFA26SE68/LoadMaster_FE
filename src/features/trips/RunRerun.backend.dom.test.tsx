@@ -29,7 +29,7 @@ const button = () => screen.queryByRole('button', { name: /^Chạy lại tối �
 
 const plan = (id: number, label: string, job: string, extra: object = {}) => ({
   id, tripId: 42, jobUuid: job, vehicleId: null, objective: null, candidateLabel: label, algorithmName: 'EP_DBLF', computationMs: 500,
-  volumeUtilization: '0.6', weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: null,
+  volumeUtilization: '0.6', weightUtilization: null, approved: false, approvedByName: null,
   placements: [{ id: id * 10, packageId: 100 + id, packageCode: `PK-${id}`, posX: '0', posY: '0', posZ: '0', packedLength: '100', packedWidth: '100', packedHeight: '100', stopSequence: 1, weightKg: '20' }],
   unplaced: [], ...extra,
 })

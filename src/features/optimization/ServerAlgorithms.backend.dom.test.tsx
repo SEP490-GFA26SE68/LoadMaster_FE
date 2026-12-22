@@ -25,7 +25,7 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), warning: vi.fn(), success: v
 
 const plan = (id: number, label: string | null, objective: string, algorithmName: string, runAlgorithm: string | null) => ({
   id, tripId: 42, jobUuid: 'job-1', objective, candidateLabel: label, algorithmName, runAlgorithm, computationMs: null,
-  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: 0, placements: [], unplaced: [],
+  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, placements: [], unplaced: [],
 })
 
 const RUN = [

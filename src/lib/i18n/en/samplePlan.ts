@@ -38,10 +38,8 @@ export const samplePlan: Dictionary<typeof source> = {
     title: 'At stop {number} · {name}',
     count: 'Cartons unloaded',
     moved: 'Later-stop cartons to move',
-    outOfZone: 'Cartons in the wrong zone',
-    outOfZoneValue: '{foreign} in · {stray} out',
     note: 'Counted from the placements of plan {label}: a later-stop carton between this stop’s cargo and the rear door has to come out first.',
-    outOfZoneHow: 'The truck floor is split into zones by delivery stop, the first stop next to the door. {foreign} cartons of other stops have their centre inside the zone of stop {number}; {stray} cartons of stop {number} sit outside its zone — each one is a re-handling.',
+    spanHow: 'Measured from the front wall to both ends of the stop’s cargo: {start} and {end}. The package farthest from the rear door is {farthest} from it — the carry when unloading.',
     howSubject: 'stop {number}',
   },
   share: {
