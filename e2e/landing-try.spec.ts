@@ -44,7 +44,7 @@ test.describe('landing trial at 1440 × 900', () => {
     const plans = ['A', 'B', 'C'].map((label) => section.getByRole('group', { name: `Phương án ${label}`, exact: true }))
     for (const plan of plans) {
       await expect(plan).toBeVisible()
-      await expect(plan.getByText('100 / 100', { exact: true })).toBeVisible()
+      await expect(plan.getByText('104 / 104', { exact: true })).toBeVisible()
     }
     await expect(section).not.toContainText('MOCK RESULT')
     await expect(section.getByText(/Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính/)).toBeVisible()

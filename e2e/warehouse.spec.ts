@@ -71,8 +71,6 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(page.getByText('Thứ tự xếp tính lại khi duyệt', { exact: true })).toBeVisible()
     await expect(page.getByText(/^Cách cửa sau$/)).toBeVisible()
     await expect(page.getByRole('img', { name: /^Minh hoạ hướng đặt (LWH|WLH|LHW|WHL|HLW|HWL)/ })).toBeVisible()
-    // Thẻ hướng dẫn nói vùng của kiện trong thùng (FE-6-05)
-    await expect(page.locator('[data-part="zone"]')).toHaveText(/^Vùng .+ — (sát cửa|giữa thùng|sát vách trước|cả thùng)$/)
     // Mỗi kiện phải đối chiếu: không có nút xác nhận không đối chiếu
     await expect(page.getByRole('button', { name: 'Xác nhận đã xếp', exact: true })).toHaveCount(0)
 

@@ -155,7 +155,7 @@ for (const device of ['desktop', 'tablet'] as const) {
     // Duyệt
     await approve.click()
     const dialog = page.getByRole('dialog', { name: 'Duyệt phương án này?' })
-    await expect(dialog).toContainText('Không còn cảnh báo ràng buộc.')
+    await expect(dialog).toContainText('Không có lỗi chặn duyệt')
     const confirm = dialog.getByRole('button', { name: 'Duyệt', exact: true })
     if (tablet) heights.confirm = await heightOf(confirm)
     await confirm.click()
