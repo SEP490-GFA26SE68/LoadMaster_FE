@@ -37,8 +37,6 @@ export const MAX_IMPORT_ROWS = 1000
 const HEADER_ALIASES: Readonly<
   Record<ImportColumn, readonly string[]>
 > = {
-  package_code: ['package code', 'ma kien', 'ma kien hang'],
-  package_name: ['package name', 'ten kien'],
   package_code: ['package code', 'ma kien', 'ma kien hang', 'ma kien khach'],
   package_name: ['package name', 'ten kien'],
   length: ['length', 'dai', 'chieu dai'],
@@ -50,6 +48,8 @@ const HEADER_ALIASES: Readonly<
   orientation: ['orientation', 'huong dat'],
   upright_only: ['upright only', 'giu thang dung'],
   priority: ['priority', 'do uu tien'],
+  group: ['group', 'nhom'],
+  note: ['note', 'ghi chu'],
   handling_class: ['handling class', 'loai hang'],
   package_type: [
     'package type',
