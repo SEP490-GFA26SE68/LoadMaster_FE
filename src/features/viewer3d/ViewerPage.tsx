@@ -12,12 +12,16 @@ import {
 } from './benchmark.mock'
 import { benchmarkObstacleCountFromSearch, withBenchmarkObstacles, type BenchmarkObstacleCount } from './benchmark-obstacles.mock'
 import { BackendResultSession } from './BackendPlannerSession'
+import { preloadLoadPlanViewer } from './load-plan-viewer-chunk'
 import { PlannerErrorBoundary } from './PlannerErrorBoundary'
 import { adaptResult } from './scene-input'
 import { usePlanSourceQuery } from './usePlanSourceQuery'
 import type { PlanSource } from './viewer-api'
 import { ViewerSession } from './ViewerSession'
 import { ViewerSkeleton } from './ViewerSkeleton'
+
+/** Three.js tải song song với phương án, không chờ đọc xong phương án mới tải. */
+preloadLoadPlanViewer()
 
 /**
  * Xem phương án 3D — toàn màn, không có nav rail (theo bản design). Trang này chỉ chọn nguồn dữ liệu:

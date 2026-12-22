@@ -13,15 +13,15 @@ import { optimizedTwoCartonTrip, twoCartonRequest, twoCartonResult, twoCartonTri
 
 const NOW = new Date('2026-09-14T03:00:00.000Z')
 
-test('a plan that leaves a must-load package behind cannot be approved, with or without force, and nothing is added', async () => {
+test('a plan that leaves a package behind cannot be approved, with or without force, and nothing is added', async () => {
   const db = createMockDb()
-  // Carton A is mustLoad; PKG-002-01 did not fit
+  // PKG-002-01 did not fit
   const { trip, revision } = await optimizedTwoCartonTrip(db, {
     ...twoCartonResult(),
     placements: twoCartonResult().placements.slice(0, 1),
     unplacedPackages: [{ packageInstanceId: 'PKG-002-01', reasonCode: 'NO_SPACE', message: 'NO_SPACE' }],
   })
-  const blocked = { code: 'APPROVAL_BLOCKED', params: { revisionId: revision.id, count: 1, codes: ['MUST_LOAD_UNPLACED'] } }
+  const blocked = { code: 'PLAN_INCOMPLETE', params: { revisionId: revision.id, count: 1 } }
   await expect(db.approveRevision(revision.id, [])).rejects.toMatchObject(blocked)
   await expect(db.approveRevision(revision.id, [], { force: true })).rejects.toMatchObject(blocked)
   expect(await db.listRevisions(trip.id)).toStrictEqual([revision])
@@ -40,7 +40,7 @@ test('a draft that puts one package inside another cannot be approved; the same 
   expect((await db.approveRevision(revision.id, [])).approvedAt).toBeDefined()
 })
 
-test('a plan that overloads an axle group cannot be approved (D-78)', async () => {
+test('an axle load past its limit does not stop the approval: the figure is for reference', async () => {
   const db = createMockDb()
   const trip = await db.createTrip(twoCartonTrip())
   // 60 kg of cargo centred at x 240, axles at x −120 and x 420: 60 × 360 / 540 = 40 kg on the rear, 20 kg on the front.
@@ -56,11 +56,7 @@ test('a plan that overloads an axle group cannot be approved (D-78)', async () =
     },
   }
   const revision = await db.addRevision({ tripId: trip.id, request, result: twoCartonResult() })
-  await expect(db.approveRevision(revision.id, [])).rejects.toMatchObject({
-    code: 'APPROVAL_BLOCKED',
-    params: { revisionId: revision.id, count: 1, codes: ['AXLE_OVERLOAD'] },
-  })
-  expect(await db.listRevisions(trip.id)).toStrictEqual([revision])
+  expect(await db.approveRevision(revision.id, [])).toMatchObject({ sourceRevisionId: revision.id, approvedAt: expect.any(String) })
 })
 
 /**

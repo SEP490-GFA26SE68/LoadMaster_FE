@@ -1,13 +1,14 @@
-import { HANDLING_CLASSES, type FragilityLevel, type HandlingClass } from '@/domain/models'
+import { HANDLING_CLASSES, type HandlingClass } from '@/domain/models'
 import { createTranslator, isLocaleLoaded, loadLocale, LOCALES } from '@/lib/i18n'
 import { normalizeSearchText } from '@/lib/list-filter'
 
 /**
- * Cột của file nhập kiện (LM-093, D-49): đúng tên trường `CargoPackage` (Spec mục 6), theo thứ tự file mẫu. Dòng tiêu đề nhận cả tên
+ * Cột của file nhập kiện (LM-093, D-49), theo thứ tự file mẫu: tên trường `CargoPackage` (Spec mục 6), riêng `fragile` là một câu có /
+ * không và `maxTopLoadKg` để trống là không giới hạn (`stacking-rule` của domain đổi sang ba trường của Spec). Dòng tiêu đề nhận cả tên
  * trường lẫn tiêu đề tiếng Việt / tiếng Anh của từ điển (`trips.import.columns`), không phân biệt dấu, hoa thường và phần đơn vị trong
  * ngoặc: "Dài (cm)", "dai", "Length (cm)", "lengthCm" cùng là một cột.
  */
-export const IMPORT_FIELDS = [
+export const TEMPLATE_FIELDS = [
   'id',
   'name',
   'lengthCm',
@@ -18,18 +19,20 @@ export const IMPORT_FIELDS = [
   'deliveryStop',
   'allowedOrientations',
   'keepUpright',
-  'fragilityLevel',
-  'stackable',
+  'fragile',
   'maxTopLoadKg',
-  'maxStackCount',
-  'minSupportRatio',
-  'priority',
-  'mustLoad',
-  'groupId',
   'notes',
-  // FE-3b-07 (D-68): loại hàng của kiện kho kiện tạo từ dòng này; đứng cuối để file theo mẫu cũ (19 cột) vẫn nhập được
+  // FE-3b-07 (D-68): loại hàng của kiện kho kiện tạo từ dòng này
   'handlingClass',
 ] as const
+
+export type TemplateField = (typeof TEMPLATE_FIELDS)[number]
+
+/**
+ * Cột đọc được: cột của file mẫu và hai cột của file mẫu cũ còn ý nghĩa — "Cho xếp chồng" (không = không đặt gì lên trên) và tỷ lệ đỡ
+ * đáy. Các cột cũ khác (số tầng, độ ưu tiên, bắt buộc xếp, nhóm) là cột không nhận ra: file vẫn nhập được, cột đó bị bỏ qua.
+ */
+export const IMPORT_FIELDS = [...TEMPLATE_FIELDS, 'stackable', 'minSupportRatio'] as const
 
 export type ImportField = (typeof IMPORT_FIELDS)[number]
 
@@ -49,7 +52,6 @@ export function loadImportLocales(): Promise<void> {
 const cacheable = () => LOCALES.every(isLocaleLoaded)
 
 let headerAliases: ReadonlyMap<string, ImportField> | undefined
-let fragilityAliases: ReadonlyMap<string, FragilityLevel> | undefined
 let handlingAliases: ReadonlyMap<string, HandlingClass> | undefined
 
 /** Tiêu đề cột đã chuẩn hoá → trường: tên trường, tiêu đề vi và en. Hai trường trùng một tiêu đề là lỗi lập trình, báo ngay. */
@@ -67,24 +69,19 @@ export function importHeaderAliases(): ReadonlyMap<string, ImportField> {
     const t = createTranslator(locale)
     for (const field of IMPORT_FIELDS) add(t(`trips.import.columns.${field}`), field)
   }
+  for (const title of LEGACY_FRAGILITY_TITLES) add(title, 'fragile')
   if (cacheable()) headerAliases = aliases
   return aliases
 }
 
-const FRAGILITY_LEVELS: readonly FragilityLevel[] = ['NONE', 'LOW', 'MEDIUM', 'HIGH']
+/** Cột mức dễ vỡ của file mẫu cũ: tên trường, tiêu đề vi, en. */
+const LEGACY_FRAGILITY_TITLES = ['fragilityLevel', 'Muc de vo', 'Fragility'] as const
 
-/** Mức dễ vỡ đã bỏ dấu → mã: chính mã (`NONE`…) và nhãn vi/en của form kiện ("Trung bình", "Medium"). */
-export function importFragilityAliases(): ReadonlyMap<string, FragilityLevel> {
-  if (fragilityAliases) return fragilityAliases
-  const aliases = new Map<string, FragilityLevel>()
-  for (const level of FRAGILITY_LEVELS) aliases.set(normalizeSearchText(level), level)
-  for (const locale of LOCALES) {
-    const t = createTranslator(locale)
-    for (const level of FRAGILITY_LEVELS) aliases.set(normalizeSearchText(t(`trips.form.fragilityLevels.${level}`)), level)
-  }
-  if (cacheable()) fragilityAliases = aliases
-  return aliases
-}
+/** Bốn mức của cột cũ đó (mã và nhãn vi / en, đã bỏ dấu) → có phải hàng dễ vỡ: chỉ mức cao nhất. */
+export const LEGACY_FRAGILITY: ReadonlyMap<string, boolean> = new Map([
+  ['none', false], ['low', false], ['medium', false], ['high', true],
+  ['thap', false], ['trung binh', false], ['cao', true],
+])
 
 /** Loại hàng đã bỏ dấu → mã: chính mã (`FRAGILE`…) và nhãn vi/en của chip loại hàng ("Dễ vỡ", "Fragile"). */
 export function importHandlingAliases(): ReadonlyMap<string, HandlingClass> {

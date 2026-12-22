@@ -207,9 +207,6 @@ export const audit = {
       weightKg: 'Weight',
       quantity: 'Quantity',
       deliveryStop: 'Delivery stop',
-      fragilityLevel: 'Fragility',
-      maxTopLoadKg: 'Max load on top',
-      priority: 'Priority',
     },
   },
 } satisfies Dictionary<typeof source>

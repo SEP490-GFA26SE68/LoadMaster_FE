@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { SKY_FOCUS } from '@/components/sky-focus'
 import { Badge } from '@/components/ui/Badge'
-import { PLAN_LABELS, PLAN_OBJECTIVES, type PlanLabel } from '@/domain/models'
+import { PLAN_OBJECTIVES, planLabelAt, type PlanLabel } from '@/domain/models'
 import { useFormat, useT, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { PlanHow } from './how/PlanHow'
@@ -41,7 +41,7 @@ function FigureCell({ label, value, best }: { label: MessageKey; value?: string;
 
 /**
  * Bộ chọn "Một lần chạy, ba phương án" dưới khung 3D: một lần chạy của bộ tối ưu mô phỏng ra ba phương án A · B · C theo ba mục tiêu;
- * ba nút 56 px (`aria-pressed`, tên truy cập "Phương án A — Tối đa thể tích"), chọn một thì khung 3D xếp lại theo nó, và dưới nút là số
+ * ba nút 56 px (`aria-pressed`, tên truy cập "Phương án A — Gọn nhất"), chọn một thì khung 3D xếp lại theo nó, và dưới nút là số
  * của phương án đang chọn — mọi số đọc từ chính lần chạy đó, và "Tính thế nào?" mở công thức của từng số (`PlanHow`). Bảng so cả ba phương án nằm ở chặng điều phối của "Một chuyến hàng".
  * `plans` rỗng: cùng bố cục, chỉ nhãn và vạch giữ chỗ (dải không nhảy khi số hiện ra).
  */
@@ -70,9 +70,7 @@ export function StagePlans({ plans, selected, onSelect, total, className }: {
         </p>
       </div>
       <div role={plans ? 'group' : undefined} aria-labelledby={plans ? titleId : undefined} aria-hidden={plans ? undefined : true} className="grid grid-cols-3 gap-2">
-        {PLAN_OBJECTIVES.map((objective) => {
-          const label = PLAN_LABELS[objective]
-          const plan = plans?.find((candidate) => candidate.id === label)
+        {(plans ?? PLAN_OBJECTIVES.map((objective, index) => ({ id: planLabelAt(index), objective }))).map(({ id: label, objective }) => {
           const body = (
             <>
               <span className={LETTER}>{label}</span>
@@ -81,7 +79,7 @@ export function StagePlans({ plans, selected, onSelect, total, className }: {
               </span>
             </>
           )
-          return plan ? (
+          return plans ? (
             <button key={label} type="button" aria-pressed={label === selected}
               aria-label={t('landingStage.plans.name', { label, objective: t(`runs.objectives.${objective}`) })}
               onClick={() => { if (label !== selected) onSelect(label) }} className={CHOICE}>
@@ -96,7 +94,7 @@ export function StagePlans({ plans, selected, onSelect, total, className }: {
         ))}
       </div>
       {plan ? (
-        <PlanHow key={plan.id} tone="dark" request={LANDING_REQUEST} result={plan.result} metrics={FIGURE_ORDER} subject={t('landingTry.results.plan', { label: plan.id })} className="-my-1" />
+        <PlanHow key={plan.id} tone="dark" request={LANDING_REQUEST} result={plan.result} plan={plan.metrics} metrics={FIGURE_ORDER} subject={t('landingTry.results.plan', { label: plan.id })} className="-my-1" />
       ) : null}
     </section>
   )

@@ -5,7 +5,7 @@ import { createFormatter } from '@/lib/format'
 import { createTranslator } from '@/lib/i18n'
 import { parseCsv } from './csv'
 import { previewImport, type ImportPreview, type ImportTable, type ReadyPreview } from './package-import'
-import { importFragilityAliases, importHandlingAliases, importHeaderAliases } from './package-import-columns'
+import { importHandlingAliases, importHeaderAliases } from './package-import-columns'
 import { importFileProblemMessage, importProblemMessage } from './package-import-messages'
 import { csvTemplateBlob, importTemplateRows, toCsv, xlsxTemplateBlob } from './package-import-template'
 import { readImportFile } from './read-import-file'
@@ -25,8 +25,7 @@ const viFormat = createFormatter('vi-VN')
 
 function preview(table: ImportTable, existing: readonly CargoPackage[] = [EXISTING]): ImportPreview {
   return previewImport(table, {
-    existing, stopCount: 2, vehicle: SPEC_TRUCK_6M, headers: importHeaderAliases(), fragility: importFragilityAliases(),
-    handling: importHandlingAliases(),
+    existing, stopCount: 2, vehicle: SPEC_TRUCK_6M, headers: importHeaderAliases(), handling: importHandlingAliases(),
   })
 }
 
@@ -50,12 +49,12 @@ test('a Vietnamese Excel CSV — BOM, ";", decimal commas, a blank line — read
     {
       id: 'PKG-101', name: 'Bao gạo 25 kg', lengthCm: 70, widthCm: 45, heightCm: 15.6, weightKg: 25.13, quantity: 4, deliveryStop: 2,
       allowedOrientations: ['LWH', 'LHW', 'WLH', 'WHL', 'HLW', 'HWL'], keepUpright: false, fragilityLevel: 'NONE', stackable: true,
-      maxTopLoadKg: 0, minSupportRatio: 0.7, priority: 0, mustLoad: false, handlingClass: 'STANDARD',
+      maxTopLoadKg: 50_000, minSupportRatio: 0.7, priority: 0, mustLoad: false, handlingClass: 'STANDARD',
     },
     {
       id: 'PKG-102', name: 'Thùng nước suối', lengthCm: 50, widthCm: 35, heightCm: 25, weightKg: 13, quantity: 10, deliveryStop: 1,
       allowedOrientations: ['LWH', 'WLH'], keepUpright: true, fragilityLevel: 'NONE', stackable: true,
-      maxTopLoadKg: 0, minSupportRatio: 0.7, priority: 0, mustLoad: false, handlingClass: 'STANDARD',
+      maxTopLoadKg: 50_000, minSupportRatio: 0.7, priority: 0, mustLoad: false, handlingClass: 'STANDARD',
     },
   ])
 })
@@ -81,12 +80,42 @@ test('the optional handling class column: the code or its label in either langua
 
 test('English titles and field names are accepted in one header; unknown columns are listed and skipped', () => {
   const table = [
-    ['Package ID', 'name', 'Length (cm)', 'widthCm', 'Height', 'Weight (kg)', 'Quantity', 'deliveryStop', 'Fragility', 'Barcode'],
-    ['PKG-201', 'Glass jars', 40, 30, 25, 13.5, 2, 1, 'Medium', '893000'],
+    ['Package ID', 'name', 'Length (cm)', 'widthCm', 'Height', 'Weight (kg)', 'Quantity', 'deliveryStop', 'Max top load (kg)', 'Barcode'],
+    ['PKG-201', 'Glass jars', 40, 30, 25, 13.5, 2, 1, 40, '893000'],
   ]
   const result = ready(preview(table))
   expect(result.ignoredColumns).toStrictEqual(['Barcode'])
-  expect(result.valid[0]).toMatchObject({ id: 'PKG-201', lengthCm: 40, weightKg: 13.5, fragilityLevel: 'MEDIUM' })
+  expect(result.valid[0]).toMatchObject({ id: 'PKG-201', lengthCm: 40, weightKg: 13.5, fragilityLevel: 'NONE', maxTopLoadKg: 40 })
+})
+
+test('one fragile column and one top load: fragile carries nothing, 0 is nothing on top, blank is no limit', () => {
+  const result = ready(preview([
+    [...HEADER, 'Hàng dễ vỡ', 'Tải trên tối đa (kg)'],
+    ['PKG-701', 'Bình gốm', 40, 30, 25, 6, 1, 1, 'LWH', 'có', 'có', 60],
+    ['PKG-702', 'Khay trứng', 40, 30, 25, 6, 1, 1, 'LWH', 'có', 'không', 0],
+    ['PKG-703', 'Thùng sữa', 40, 30, 25, 6, 1, 1, 'LWH', 'có', '', ''],
+    ['PKG-704', 'Thùng lạ', 40, 30, 25, 6, 1, 1, 'LWH', 'có', 'hơi hơi', -5],
+    ['PKG-705', 'Tải âm', 40, 30, 25, 6, 1, 1, 'LWH', 'có', 'không', -5],
+  ]))
+  expect(result.valid.map((pkg) => [pkg.id, pkg.fragilityLevel, pkg.stackable, pkg.maxTopLoadKg])).toStrictEqual([
+    ['PKG-701', 'HIGH', false, 0], ['PKG-702', 'NONE', false, 0], ['PKG-703', 'NONE', true, 50_000],
+  ])
+  expect(messages(result, 5)).toStrictEqual(['Hàng dễ vỡ: "hơi hơi" không phải có/không.'])
+  expect(messages(result, 6)?.join(' ')).toContain('Tải phía trên không được nhỏ hơn 0 kg.')
+})
+
+test('a file of the former template still imports: the four levels become yes or no, the dropped columns are skipped', () => {
+  const result = ready(preview([
+    [...HEADER, 'Mức dễ vỡ', 'Cho xếp chồng', 'Tải trên tối đa (kg)', 'Số tầng tối đa', 'Tỷ lệ đỡ đáy', 'Độ ưu tiên', 'Bắt buộc xếp', 'Nhóm'],
+    ['PKG-801', 'Ly thuỷ tinh', 40, 30, 25, 6, 1, 1, 'LWH', 'có', 'HIGH', 'không', 0, 1, 0.8, 1, 'có', 'G1'],
+    ['PKG-802', 'Trái cây', 40, 30, 25, 6, 1, 1, 'LWH', 'có', 'Trung bình', 'có', 60, 5, 0.8, 0, 'không', ''],
+    ['PKG-803', 'Hoa tươi', 40, 30, 25, 6, 1, 1, 'LWH', 'có', 'Không', 'không', '', '', '', '', '', ''],
+  ]))
+  expect(result.invalidCount).toBe(0)
+  expect(result.ignoredColumns).toStrictEqual(['Số tầng tối đa', 'Độ ưu tiên', 'Bắt buộc xếp', 'Nhóm'])
+  expect(result.valid.map((pkg) => [pkg.fragilityLevel, pkg.stackable, pkg.maxTopLoadKg, pkg.minSupportRatio, pkg.mustLoad])).toStrictEqual([
+    ['HIGH', false, 0, 0.8, false], ['NONE', true, 60, 0.8, false], ['NONE', false, 0, 0.7, false],
+  ])
 })
 
 test('missing required columns fail the whole file with the column titles in the current language', () => {
@@ -151,7 +180,7 @@ test('the template of either language, for this trip, imports as two valid packa
     expect(result.invalidCount).toBe(0)
     // Cột cuối của file mẫu là loại hàng (FE-3b-07); hai dòng mẫu cùng loại để nhập mẫu không vướng phân tách hàng (FE-4b-06)
     expect(result.valid.map((pkg) => pkg.handlingClass)).toStrictEqual(['STANDARD', 'STANDARD'])
-    expect(rows[0]).toHaveLength(20)
+    expect(rows[0]).toHaveLength(14)
   }
   const rows = importTemplateRows(vi, [EXISTING], 2)
   expect(rows[0]?.at(-1)).toBe('Loại hàng')

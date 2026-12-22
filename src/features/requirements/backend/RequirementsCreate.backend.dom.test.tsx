@@ -82,24 +82,28 @@ test('manager selects an active regional warehouse and sends only its id', async
       { id: 5, warehouseName: 'Kho đóng', isActive: false, region: 'I' },
       { id: 6, warehouseName: 'Kho trống', isActive: true, region: null },
     ]) },
-    'POST /api/delivery-requirements': { status: 201, body: envelope(saved) },
+    'POST /api/delivery-requirements/excel/preview': { body: envelope(preview) },
+    'POST /api/delivery-requirements/excel': { status: 201, body: envelope(saved) },
   })
+  const creates = () => calls.filter(c => c.method === 'POST' && c.path !== '/api/delivery-requirements/excel/preview')
   mount('companyManager')
   const dialog = await fill()
   const origin = await dialog.findByRole('combobox', { name: 'Kho xuất phát' })
   expect(origin).toBeRequired()
   await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
   expect(await dialog.findByText('Vui lòng chọn kho xuất phát')).toBeInTheDocument()
-  expect(calls.some(c => c.method === 'POST')).toBe(false)
+  expect(creates()).toHaveLength(0)
   await userEvent.click(origin)
   expect(screen.queryByRole('option', { name: /Kho đóng|Kho trống/ })).toBeNull()
   await userEvent.click(await screen.findByRole('option', { name: /Kho Nha Trang.*Vùng II/ }))
   await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  const posts = calls.filter(c => c.method === 'POST')
-  expect(posts).toHaveLength(1)
-  expect(posts[0]?.body).toMatchObject({ originWarehouseId: 4, customerId: 12 })
-  expect(posts[0]?.body).not.toHaveProperty('region')
+  // Tạo yêu cầu đi qua file Excel: mã kho nằm trong form gửi kèm file, không gửi vùng
+  expect(creates().map(c => c.path)).toEqual(['/api/delivery-requirements/excel'])
+  const form = creates()[0]?.form
+  expect(form?.get('originWarehouseId')).toBe('4')
+  expect(form?.get('customerId')).toBe('12')
+  expect(form?.has('region')).toBe(false)
 })
 
 test('manager cannot submit without an active warehouse with a region', async () => {

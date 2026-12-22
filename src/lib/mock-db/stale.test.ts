@@ -22,7 +22,7 @@ test('a result is added as a revision stamped with the input version of the trip
     manuallyEdited: false,
     ordersRecomputed: false,
     // LM-104: nơi gọi không chọn thì kho ghi mục tiêu và thuật toán mặc định; kết quả lưu lẻ là một lần chạy một phương án
-    run: { objective: 'MAX_VOLUME', algorithm: 'EP_DBLF' },
+    run: { objective: 'GON_NHAT', label: 'A', algorithm: 'EP_DBLF' },
     runId: 'RUN-016',
   })
   expect(await db.listRevisions(trip.id)).toStrictEqual([revision])

@@ -23,13 +23,15 @@ const VEHICLE_STATUS: Record<VehicleOption['status'], { tone: BadgeTone; dot: Ba
  * tài xế một hàng (8/4 cột), rồi ô thông số xe đang chọn. Ngày và giờ theo giờ Việt Nam. Ngày chạy có gợi ý thứ và "hôm nay / ngày mai". Kho đã bắt đầu xếp thì ô xe khoá kèm lý do; ô thông số
  * chuyển xám, không còn chip trạng thái. Ô nhập mang `aria-label` bằng đúng chữ nhãn để dấu * không lọt vào tên truy cập.
  */
-export function TripFormInfoSection({ form, vehicles, drivers, selected, locked, vehicleLocked = false }: {
+export function TripFormInfoSection({ form, vehicles, drivers, selected, locked, vehicleLocked = false, showVehicle = true }: {
   form: UseFormReturn<TripFormValues>
   vehicles: readonly SelectOption[]
   drivers: readonly SelectOption[]
   selected: VehicleOption | undefined
   locked: boolean
   vehicleLocked?: boolean
+  /** `false`: màn lập chuyến có gợi ý xe — xe chọn ở mục riêng sau yêu cầu giao, mục này chỉ còn tài xế. */
+  showVehicle?: boolean
 }) {
   const t = useT()
   const format = useFormat()
@@ -88,25 +90,27 @@ export function TripFormInfoSection({ form, vehicles, drivers, selected, locked,
             )}
           />
         </div>
-        <fieldset disabled={locked || vehicleLocked} className="m-0 min-w-0 border-0 p-0 md:col-span-8">
-          <SelectField
-            control={form.control}
-            name="vehicleId"
-            label={<>{t('trips.create.vehicle')}<FieldMark kind="required" /></>}
-            placeholder={t('trips.create.vehiclePlaceholder')}
-            options={vehicles}
-            hint={vehicleHint}
-          />
-        </fieldset>
+        {showVehicle ? (
+          <fieldset disabled={locked || vehicleLocked} className="m-0 min-w-0 border-0 p-0 md:col-span-8">
+            <SelectField
+              control={form.control}
+              name="vehicleId"
+              label={<>{t('trips.create.vehicle')}<FieldMark kind="required" /></>}
+              placeholder={t('trips.create.vehiclePlaceholder')}
+              options={vehicles}
+              hint={vehicleHint}
+            />
+          </fieldset>
+        ) : null}
         <SelectField
-          className="md:col-span-4"
+          className={showVehicle ? 'md:col-span-4' : 'md:col-span-6'}
           control={form.control}
           name="driverId"
           label={<>{t('trips.create.driver')}<FieldMark kind="optional" /></>}
           options={drivers}
           hint={t('trips.create.driverHint')}
         />
-        {selected ? (
+        {selected && showVehicle ? (
           <dl
             className={cn(
               'm-0 flex flex-wrap items-center gap-x-7.5 gap-y-2 rounded-[12px] border px-4 py-2.75 md:col-span-8',
