@@ -22,8 +22,8 @@ const AXLE_SIDE_OFFSET = 0.12
 const AXLE_LABEL_SPACING = 2.4
 
 /** Cánh cửa sau mở 110°: đầu cánh lệch khỏi bản lề chừng này lần bề rộng cánh, về phía sau và sang ngang. */
-const DOOR_SWING_BACK = 0.94
-const DOOR_SWING_SIDE = 0.34
+export const DOOR_SWING_BACK = 0.94
+export const DOOR_SWING_SIDE = 0.34
 
 export type SpecMarkRole = 'dimension' | 'door' | 'axle'
 export type SpecLabel = 'length' | 'width' | 'height' | 'door' | 'axles'
