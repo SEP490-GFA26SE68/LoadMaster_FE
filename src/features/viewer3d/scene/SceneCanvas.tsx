@@ -11,6 +11,7 @@ import { CargoMassDescription, CargoMassMarker } from '../operations/CargoMassMa
 import { UnloadMotion, type UnloadMotionStep } from '../operations/UnloadMotion'
 import { ExtractionCorridor } from '../operations/ExtractionCorridor'
 import { createColorContext } from '../colors'
+import { useCanvasReload } from './useCanvasReload'
 import { CameraRig } from './CameraRig'
 import { CargoInstances } from './CargoInstances'
 import { cargoStepQuality, type EntryMotion } from './cargo-step-motion'
@@ -174,11 +175,7 @@ export function SceneCanvas({
   const handleRest = useCallback(() => onPerformanceSample(REST_SAMPLE), [onPerformanceSample])
   const handleMissed = useCallback(() => handleSelect(null), [handleSelect])
   const [channel] = useState(createSceneChannel)
-  // Mất ngữ cảnh WebGL: lớp phủ có câu + nút dựng lại khung; ngữ cảnh tự về cũng dựng lại canvas (three không nạp lại hết bộ đệm)
-  const [contextLost, setContextLost] = useState(false)
-  const [canvasKey, setCanvasKey] = useState(0)
-  const handleContextLost = useCallback(() => setContextLost(true), [])
-  const handleReloadCanvas = useCallback(() => { setContextLost(false); setCanvasKey((key) => key + 1) }, [])
+  const { contextLost, canvasKey, handleContextLost, handleReloadCanvas } = useCanvasReload()
   const landing = experience === 'landing'
   // Chốt một lần lúc mở: đổi tier giữa chừng không được làm camera canh lại khung
   const [opening] = useState(() => experience === 'planner' && flags.animationQuality === 'full')
