@@ -42,8 +42,7 @@ export function formatIssue(issue: ConstraintIssue, t: TFunction, format: Format
     case 'NO_ALLOWED_ORIENTATION':
       return t('issues.NO_ALLOWED_ORIENTATION', { packageId: issue.params.packageId })
     case 'PAYLOAD_EXCEEDED':
-    case 'MUST_LOAD_PAYLOAD_EXCEEDED':
-      return t(`issues.${issue.code}`, {
+      return t('issues.PAYLOAD_EXCEEDED', {
         totalKg: format.weight(issue.params.totalKg),
         maxPayloadKg: format.weight(issue.params.maxPayloadKg),
       })
@@ -108,8 +107,6 @@ export function formatIssue(issue: ConstraintIssue, t: TFunction, format: Format
         heightCm: format.length(issue.params.heightCm),
         limitCm: format.length(issue.params.limitCm),
       })
-    case 'MUST_LOAD_UNPLACED':
-      return t('issues.MUST_LOAD_UNPLACED', { packageId: issue.params.packageId })
     case 'DUPLICATE_INSTANCE_ID':
       return t('issues.DUPLICATE_INSTANCE_ID', {
         id: subjectOf(issue),

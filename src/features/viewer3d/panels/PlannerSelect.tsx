@@ -42,8 +42,8 @@ export function PlannerSelect({ label, value, options, onValueChange, className,
           className,
         )}
       >
-        {/* Icon chỉ hiện từ 1.536 px: hàng gộp 1.366 px không đủ chỗ */}
-        {Icon ? <Icon aria-hidden className="hidden size-4 flex-none 2xl:block" strokeWidth={1.5} /> : null}
+        {/* Icon chỉ hiện từ 1.760 px: hẹp hơn nó chiếm chỗ của chữ ("Góc ch…") */}
+        {Icon ? <Icon aria-hidden className="hidden size-4 flex-none min-[1760px]:block" strokeWidth={1.5} /> : null}
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

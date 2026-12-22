@@ -6,9 +6,9 @@ import type { Trip, TripChanges } from './types'
 /** Trường của chuyến có một giá trị đơn, ghi được "trước → sau". */
 const SCALAR_TRIP_FIELDS = ['name', 'scheduledDate', 'driverId', 'vehicleId'] as const
 
-/** Trường của một dòng kiện ghi được "trước → sau" (số, chữ). Cờ và danh sách hướng đặt chỉ ghi mã kiện. */
+/** Trường của một dòng kiện ghi được "trước → sau" (số, chữ). Cờ, hướng đặt, dễ vỡ và tải trên chỉ ghi mã kiện. */
 export const PACKAGE_CHANGE_FIELDS = [
-  'name', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'quantity', 'deliveryStop', 'fragilityLevel', 'maxTopLoadKg', 'priority',
+  'name', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'quantity', 'deliveryStop',
 ] as const
 
 export type PackageChangeField = (typeof PACKAGE_CHANGE_FIELDS)[number]

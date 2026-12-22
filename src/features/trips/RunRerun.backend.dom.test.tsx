@@ -29,7 +29,7 @@ const button = () => screen.queryByRole('button', { name: /^Chạy lại tối �
 
 const plan = (id: number, label: string, job: string, extra: object = {}) => ({
   id, tripId: 42, jobUuid: job, vehicleId: null, objective: null, candidateLabel: label, algorithmName: 'EP_DBLF', computationMs: 500,
-  volumeUtilization: '0.6', weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: null,
+  volumeUtilization: '0.6', weightUtilization: null, approved: false, approvedByName: null,
   placements: [{ id: id * 10, packageId: 100 + id, packageCode: `PK-${id}`, posX: '0', posY: '0', posZ: '0', packedLength: '100', packedWidth: '100', packedHeight: '100', stopSequence: 1, weightKg: '20' }],
   unplaced: [], ...extra,
 })
@@ -127,7 +127,7 @@ test('xác nhận rồi gửi đúng một lần { rerun: true } kèm Idempotenc
 test('máy chủ chưa có giá chạy lại: không có nút', async () => {
   stubBackend(routes({ 'GET /api/credits/pricing': pricing({}) }))
   renderComparison()
-  await screen.findAllByRole('link', { name: 'Mở trong Planner' })
+  await screen.findAllByRole('link', { name: /trong Planner$/ })
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(button()).not.toBeInTheDocument()
@@ -142,7 +142,7 @@ test.each<[string, Role | 'dispatcher', FakeRoutes]>([
   identity.role = role
   const { calls } = stubBackend(routes(overrides))
   renderComparison()
-  await screen.findAllByRole('link', { name: 'Mở trong Planner' })
+  await screen.findAllByRole('link', { name: /trong Planner$/ })
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(button()).not.toBeInTheDocument()
   if (role === 'companyManager') expect(calls.some((call) => call.path === '/api/credits/pricing')).toBe(false)

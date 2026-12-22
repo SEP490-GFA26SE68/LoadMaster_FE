@@ -56,10 +56,10 @@ const placement = (index: number): LoadPlacement => ({
 })
 
 const PLAN: LoadPlan = {
-  id: '41', tripId: '7', jobId: 'job-1', objective: 'MAX_VOLUME', label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF', computationMs: null,
+  id: '41', tripId: '7', jobId: 'job-1', planType: 'GON_NHAT', complete: null, metrics: null, unfit: null, label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF', computationMs: null,
   name: null, volumePercent: null, payloadPercent: 12.5, approved: false, approvedByName: null, centerOfGravityCm: null,
-  frontAxleLoadKg: null, rearAxleLoadKg: null, rehandlingCount: null, manuallyEdited: false, stale: false,
-  placements: [placement(1), placement(2), placement(3)], unplaced: [], stopZones: null,
+  frontAxleLoadKg: null, rearAxleLoadKg: null, manuallyEdited: false, stale: false,
+  placements: [placement(1), placement(2), placement(3)], unplaced: [],
 }
 
 const STOPS = [{ id: '91', sequence: 1, name: 'Cửa hàng Thủ Đức', deadline: null }]

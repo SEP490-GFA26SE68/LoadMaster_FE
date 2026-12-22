@@ -63,7 +63,7 @@ export function LoadingSessionView({ trip, plan }: { trip: Trip; plan: Revision 
       <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
         {current ? (
           <>
-            <PackageInstructionCard placement={current} placements={model.placements} vehicle={model.vehicle} stops={model.stops} zones={model.zones} />
+            <PackageInstructionCard placement={current} placements={model.placements} vehicle={model.vehicle} stops={model.stops} />
             {/* Khung giữ chỗ nằm đúng ô của khung 3D để lúc tải xong bố cục không nhảy */}
             <div className="order-first min-h-96 lg:order-last lg:min-h-0">
               {/* Kiểu thân xe đọc xong mới dựng khung 3D: xe không đổi dáng ngay sau khi hiện */}

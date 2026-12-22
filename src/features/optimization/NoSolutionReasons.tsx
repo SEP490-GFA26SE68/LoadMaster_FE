@@ -19,7 +19,7 @@ export function NoSolutionReasons({ tripId }: { tripId: string }) {
         {check !== null && check.issues.length > 0 ? (
           <>
             <p className="font-medium">{t('capacityCheck.noSolution.heading')}</p>
-            <CapacityIssueList check={check} codes={check.issues} />
+            <CapacityIssueList check={check} />
           </>
         ) : <p>{t('capacityCheck.noSolution.generic')}</p>}
       </div>

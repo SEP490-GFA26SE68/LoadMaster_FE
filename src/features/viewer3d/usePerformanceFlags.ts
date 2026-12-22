@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createQualityPolicy, observeQuality, type QualityObservation } from './quality-policy'
+import { usesSoftwareRenderer } from './software-renderer'
 
 export type QualityTier = 'high' | 'balanced' | 'low'
 export type AnimationQuality = 'full' | 'reduced' | 'none'
@@ -20,6 +21,8 @@ export type PerformanceFlags = {
    */
   decoration: boolean
   vehicleDetail: VehicleDetail
+  /** Ảnh phản chiếu studio trên vật liệu của xe (`VehicleEnvironment`, chỉ Planner bật). */
+  environment: boolean
   animationQuality: AnimationQuality
   postprocessing: false
   reducedMotion: boolean
@@ -35,6 +38,7 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     outlines: true,
     decoration: true,
     vehicleDetail: 'full',
+    environment: true,
     animationQuality: 'full',
     postprocessing: false,
     dpr: [1, 2],
@@ -44,6 +48,8 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     outlines: true,
     decoration: true,
     vehicleDetail: 'full',
+    // Phản chiếu làm mỗi khung đắt thêm hơn 40% khi vẽ bằng phần mềm (1.000 kiện): chỉ tier high có
+    environment: false,
     animationQuality: 'reduced',
     postprocessing: false,
     dpr: [1, 1.5],
@@ -54,6 +60,7 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     decoration: false,
     // Xe bản gọn: thêm vài draw call / vài trăm tam giác, đổi lại không bao giờ "mất xe" khi máy chậm
     vehicleDetail: 'simple',
+    environment: false,
     animationQuality: 'none',
     postprocessing: false,
     // DPR lúc chuyển động; cảnh nghỉ thì `RestDpr` vẽ lại một khung nét (`restDprOf`). DOM labels stay sharp at native resolution.
@@ -69,7 +76,7 @@ function detectInitialTier(): QualityTier {
   const cores = navigator.hardwareConcurrency ?? 4
   const memoryGb =
     (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4
-  if (cores <= 2 || memoryGb <= 2) return 'low'
+  if (cores <= 2 || memoryGb <= 2 || usesSoftwareRenderer()) return 'low'
   return cores >= 8 && memoryGb >= 8 ? 'high' : 'balanced'
 }
 

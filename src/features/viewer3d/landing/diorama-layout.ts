@@ -10,7 +10,7 @@ import type { Vec3 } from '../scene/units'
  * hình poster SVG ở `features/marketing/DioramaPoster.tsx`, cùng các số này.
  */
 
-export type StageView = 'overview' | 'truck' | 'zones'
+export type StageView = 'overview' | 'truck' | 'top'
 /** Bề rộng trang: `wide` từ 1.280 px · `medium` 768–1.279 px · `narrow` dưới 768 px. */
 export type HeroTier = 'wide' | 'medium' | 'narrow'
 
@@ -24,7 +24,7 @@ export const HERO_INSETS: Record<HeroTier, Insets> = {
   narrow: { top: 72, right: 12, bottom: 12, left: 12 },
 }
 
-/** Camera của khung: góc nhìn dọc hẹp (độ), sân kho đọc như mô hình thu nhỏ; góc Xe và Vùng điểm giao không HUD nên đứng gần hơn khung vừa khít `zoom` lần. */
+/** Camera của khung: góc nhìn dọc hẹp (độ), sân kho đọc như mô hình thu nhỏ; góc Xe và Nhìn từ trên không HUD nên đứng gần hơn khung vừa khít `zoom` lần. */
 export const STAGE_CAMERA = { fov: 26, zoom: 1.3 } as const
 
 export type Range = readonly [number, number]
