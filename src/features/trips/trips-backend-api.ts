@@ -320,8 +320,8 @@ export type TripDetailApiResponse = {
   departureTime: string
   originName: string
   originAddress: string | null
-  originLatitude: number
-  originLongitude: number
+  readonly originLatitude: number | null
+  readonly originLongitude: number | null
   status:
   | 'DRAFT'
   | 'PLANNED'

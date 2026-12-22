@@ -20,7 +20,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 /** Dòng mới nhất của bảng "Lần chạy tối ưu" (dòng 0 là tiêu đề). */
 const newestRun = (page: Page) => page.locator('[data-run-history]').getByRole('row').nth(1)
 
-test('the dispatcher optimizes into the run's plans, approves one of them; the company manager reads it and has no approval queue', async ({ page, login, browserErrors }, testInfo) => {
+test('the dispatcher optimizes into several plans, approves one of them; the company manager reads it and has no approval queue', async ({ page, login, browserErrors }, testInfo) => {
   test.setTimeout(4 * 60_000)
 
   // Điều phối: không còn ô chọn mục tiêu hay thuật toán — thiết lập nâng cao chỉ nói tên thuật toán sẽ chạy
