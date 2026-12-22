@@ -1546,7 +1546,11 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   nâng 12 · 11 · 10, van hai cánh 13 · 12 · 11, xe tải 15 · 14 · 11 ở high · balanced · low); tier low vẽ lưới thưa hơn và bỏ chi tiết dán
   (`simple` của `VanCab`, `vanSimpleDetails`) nhưng giữ dáng; mọi chi tiết gộp màu theo đỉnh, bánh một InstancedMesh, không
   `computeBoundingSphere` trong animation.
-- Timeline dùng ô cao bằng nhau, 8–64 bins theo chiều rộng, slider giữ toàn bộ bước.
+- Timeline (`Timeline.tsx`; Planner, màn tài xế và phương án mẫu dùng chung) dùng ô cao bằng nhau, 8–64 bins theo chiều rộng, slider giữ toàn bộ
+  bước. Dưới các ô là nhãn của từng điểm giao (`aria-hidden`): `timelineSegments` gộp các ô liền nhau có cùng điểm giao chiếm nhiều nhất
+  (`dominantStop` — một luật cho màu ô, khe hở giữa hai đoạn và nhãn), nhãn đứng thẳng dưới ô đầu của đoạn, đoạn hẹp chỉ còn chấm màu và số, không
+  dấu ba chấm; chữ 16 px, 12 px từ 1.280 px. Nút Phát là nút kính cyan lớn hơn các nút cạnh nó (48 px từ 1.280 px), không gradient. Khung 3D nhường
+  chỗ cho thanh nên thanh giữ chiều cao: 95 px từ 1.280 px, 145 px trên điện thoại — thêm gì vào thanh thì đo lại.
 - **Không có vùng điểm giao.** Phương án không chia thùng thành vùng: khung 3D không vẽ dải trên sàn, kiện không mang vùng, không có số lần
   dỡ-xếp lại. Hàng của mỗi điểm giao nằm ở đâu là **chỉ số theo điểm giao** đo từ chỗ xếp thật (`@/domain/plan-metrics`, dưới).
 - **Hộp Chi tiết** (tab Vận hành của hộp thông tin) hiện các chỉ số của phương án đang xem, đều là DOM, không thêm draw call: `StopMetricsPanel`
