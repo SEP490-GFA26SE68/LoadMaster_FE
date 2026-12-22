@@ -257,7 +257,7 @@ test('@phone at 390 px the page never scrolls sideways, the truck view is the de
   const heights = await plans.getByRole('button').evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height))
   expect(heights).toHaveLength(3)
   for (const height of heights) expect(height).toBeGreaterThanOrEqual(56)
-  await expect(figuresOf(stage)).toContainText('Dỡ-xếp lại')
+  await expect(figuresOf(stage)).toContainText('Chồng lấn điểm giao')
   expect(await scrollsSideways(page)).toBe(false)
   expect(browserErrors).toStrictEqual([])
 })
