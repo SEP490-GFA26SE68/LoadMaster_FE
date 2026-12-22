@@ -18,10 +18,10 @@ test('the run of the sample trip gives cards A, B, C with the metrics of each re
     axles: [card.metrics?.reference.frontAxleKg, card.metrics?.reference.rearAxleKg],
     mock: card.isMockResult, stale: card.stale, approvedAs: card.approvedAs,
   }))).toStrictEqual([
-    { id: 'REV-001-A', label: 'A', objective: 'GON_NHAT', placed: 132, unplaced: 0, length: 590, overlap: 160, weightHeight: 351_080, axles: [5326.12, 6217.88], mock: true, stale: false, approvedAs: [] },
+    { id: 'REV-001-A', label: 'A', objective: 'GON_NHAT', placed: 132, unplaced: 0, length: 670, overlap: 160, weightHeight: 347_700, axles: [4887.04, 6656.96], mock: true, stale: false, approvedAs: [] },
     // the seed approved the plan grouped by stop
-    { id: 'REV-001', label: 'B', objective: 'GOM_DIEM_GIAO', placed: 132, unplaced: 0, length: 610, overlap: 0, weightHeight: 351_080, axles: [5004.04, 6539.96], mock: true, stale: false, approvedAs: ['REV-002'] },
-    { id: 'REV-001-C', label: 'C', objective: 'VUNG_NHAT', placed: 132, unplaced: 0, length: 720, overlap: 40, weightHeight: 236_150, axles: [4496.5, 7047.5], mock: true, stale: false, approvedAs: [] },
+    { id: 'REV-001', label: 'B', objective: 'GOM_DIEM_GIAO', placed: 132, unplaced: 0, length: 690, overlap: 0, weightHeight: 347_700, axles: [4621.97, 6922.03], mock: true, stale: false, approvedAs: ['REV-002'] },
+    { id: 'REV-001-C', label: 'C', objective: 'VUNG_NHAT', placed: 132, unplaced: 0, length: 670, overlap: 160, weightHeight: 331_125, axles: [4868.26, 6675.74], mock: true, stale: false, approvedAs: [] },
   ])
 })
 

@@ -71,12 +71,12 @@ test('the run of the seed trip: deadlines once on top, then cards A, B, C and on
 
   // Bảng chỉ số: ba phương án cạnh nhau, số tính từ chính chỗ xếp; tốt nhất đánh dấu trung tính, bằng nhau thì không
   const row = (key: string) => ['A', 'B', 'C'].map((label) => metric(key, label))
-  expect(row('usedLength').map(({ value, best }) => [value?.startsWith('590 cm') || value?.startsWith('610 cm') || value?.startsWith('720 cm'), best])).toStrictEqual([[true, true], [true, false], [true, false]])
-  expect(row('stopOverlap')).toStrictEqual([{ value: '160 cm', best: false }, { value: '0 cmTốt nhất', best: true }, { value: '40 cm', best: false }])
+  expect(row('usedLength').map(({ value, best }) => [/^\d{3} cm/.exec(value ?? '')?.[0], best])).toStrictEqual([['670 cm', true], ['690 cm', false], ['670 cm', true]])
+  expect(row('stopOverlap')).toStrictEqual([{ value: '160 cm', best: false }, { value: '0 cmTốt nhất', best: true }, { value: '160 cm', best: false }])
   expect(row('weightHeight').map(({ best }) => best)).toStrictEqual([false, false, true])
   expect(row('packed').map(({ value, best }) => [value, best])).toStrictEqual([['132 / 132', false], ['132 / 132', false], ['132 / 132', false]])
-  expect(row('frontAxle').map(({ value }) => value)).toStrictEqual(['5.326,12 kg', '5.004,04 kg', '4.496,5 kg'])
-  expect(row('rearAxle').map(({ value }) => value)).toStrictEqual(['6.217,88 kg', '6.539,96 kg', '7.047,5 kg'])
+  expect(row('frontAxle').map(({ value }) => value)).toStrictEqual(['4.887,04 kg', '4.621,97 kg', '4.868,26 kg'])
+  expect(row('rearAxle').map(({ value }) => value)).toStrictEqual(['6.656,96 kg', '6.922,03 kg', '6.675,74 kg'])
 
   const marks = screen.getAllByText('Tốt nhất')
   expect(marks.every((mark) => !/green|red|success|danger/.test(mark.className))).toBe(true)

@@ -109,9 +109,9 @@ test('the three plans of the sample trip load the same 132 packages three differ
   })
   // chiều dài dùng (cm), chồng lấn điểm giao (cm), khối lượng × độ cao (kg·cm): mỗi phương án thấp nhất ở chỉ số của chính nó
   expect(figures).toStrictEqual([
-    ['A', 'GON_NHAT', 132, 590, 160, 351_080],
-    ['B', 'GOM_DIEM_GIAO', 132, 610, 0, 351_080],
-    ['C', 'VUNG_NHAT', 132, 720, 40, 236_150],
+    ['A', 'GON_NHAT', 132, 670, 160, 347_700],
+    ['B', 'GOM_DIEM_GIAO', 132, 690, 0, 347_700],
+    ['C', 'VUNG_NHAT', 132, 670, 160, 331_125],
   ])
   expect(new Set(candidates.map(({ result }) => result.metrics.usedVolumeCm3)).size).toBe(1)
   expect(new Set(candidates.map(({ result }) => JSON.stringify(result.placements))).size).toBe(3)

@@ -43,7 +43,7 @@ export type CompanyOption = {
  * `package-type-limits.ts`, kho ghi lại mỗi lần lưu loại kiện.
  */
 export type PackageTypeLimits = {
-  /** Khối lượng tối đa xếp chồng lên trên, kg; 0 là không cho xếp chồng. */
+  /** Tải trên tối đa, kg; 0 là không đặt gì lên trên, `UNLIMITED_TOP_LOAD_KG` trở lên là không giới hạn. */
   maxStackWeightKg: number
   rotationAllowed: boolean
   fragile: boolean
@@ -65,7 +65,7 @@ export type PackageType = PackageTypeLimits & {
   stackable: boolean
   /** Số tầng tối đa khi xếp chồng cùng loại; vắng là không giới hạn. */
   maxStackCount?: number
-  /** Tải tối đa đặt lên trên, kg; 0 khi không xếp chồng được. */
+  /** Tải tối đa đặt lên trên, kg; 0 là không đặt gì lên trên, `UNLIMITED_TOP_LOAD_KG` trở lên là không giới hạn. */
   maxTopLoadKg: number
   /** ISO 8601 */
   createdAt: string
