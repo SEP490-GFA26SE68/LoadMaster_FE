@@ -1,4 +1,4 @@
-import { PLAN_OBJECTIVES, type FragilityLevel, type OrientationCode, type PlanObjective } from '@/domain/models'
+import { PLAN_OBJECTIVES, type FragilityLevel, type OrientationCode, type PlanLabel, type PlanObjective } from '@/domain/models'
 import type { DeadlineStatus } from '@/domain/routing'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 
@@ -88,15 +88,17 @@ export type OptimizationAlgorithm = (typeof OPTIMIZATION_ALGORITHMS)[number]
 /** Thuật toán kho ghi cho lần chạy khi nơi gọi không nói. */
 export const DEFAULT_RUN_ALGORITHM: OptimizationAlgorithm = 'EP_DBLF'
 
-/** Mục tiêu và thuật toán của lần chạy đã tạo một revision; nhãn A · B · C suy từ mục tiêu (`PLAN_LABELS`). */
-export type RunSettings = { objective: OptimizationObjective; algorithm: OptimizationAlgorithm }
+/** Phương án (tên và nhãn A · B · C theo thứ tự trong lần chạy) và thuật toán của lần chạy đã tạo một revision. */
+export type RunSettings = { objective: OptimizationObjective; label: PlanLabel; algorithm: OptimizationAlgorithm }
 
 /** Mặc định khi nơi gọi lưu một kết quả lẻ mà không nói mục tiêu (`addRevision`). */
-export const DEFAULT_RUN_SETTINGS: RunSettings = { objective: 'MAX_VOLUME', algorithm: DEFAULT_RUN_ALGORITHM }
+export const DEFAULT_RUN_SETTINGS: RunSettings = { objective: 'GON_NHAT', label: 'A', algorithm: DEFAULT_RUN_ALGORITHM }
 
 /** Một phương án ứng viên của lần chạy: revision đã lưu và vài số của kết quả. */
 export type RunPlan = {
   objective: OptimizationObjective
+  /** Nhãn theo thứ tự của phương án trong lần chạy. */
+  label: PlanLabel
   revisionId: string
   jobId: string
   placedCount: number

@@ -44,7 +44,7 @@ describe('pins live in the plan', () => {
     await expect(db.approveRevision(approved.id, [], { pinned: ['PKG-404-01'] })).rejects.toMatchObject({ code: 'PATCH_UNKNOWN_INSTANCE' })
   })
 
-  test('running again with pins saves one run of three revisions that record the pins, costs the credits of one run, and keeps the pinned packages in place', async () => {
+  test('running again with pins saves one run whose revisions record the pins, costs the credits of one run, and keeps the pinned packages in place', async () => {
     const { db, trip, vehicle, source } = await openTrip012()
     const approved = await db.approveRevision(source.id, [], { pinned: source.result.placements.slice(0, 2).map(({ packageInstanceId }) => packageInstanceId) })
     const pinnedPlacements = approved.result.placements.filter(({ pinned }) => pinned === true)
@@ -58,7 +58,7 @@ describe('pins live in the plan', () => {
     expect((await db.getCreditBalance()).balance).toBe(balance - BILLING_CONSTANTS.optimizationCost)
     expect((await db.listOptimizationRuns(trip.id)).length).toBe(runsBefore + 1)
     expect(saved.run).toMatchObject({ status: 'COMPLETED', pinnedCount: 2 })
-    expect(saved.revisions).toHaveLength(3)
+    expect(saved.revisions).toHaveLength(job.plans.length)
     for (const revision of saved.revisions) {
       expect(revision.request.pinnedPlacements).toHaveLength(2)
       for (const pin of pinnedPlacements) {

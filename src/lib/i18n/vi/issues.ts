@@ -51,7 +51,6 @@ export const issues = {
     front: 'Tải trục trước {loadKg} vượt giới hạn {limitKg} (quá {overKg}).',
     rear: 'Tải trục sau {loadKg} vượt giới hạn {limitKg} (quá {overKg}).',
   },
-  MUST_LOAD_UNPLACED: 'Kiện bắt buộc {packageId} chưa được xếp lên xe.',
   LOADING_ORDER_INFEASIBLE: '{id} được xếp trước kiện đỡ nó: {related}.',
   DUPLICATE_INSTANCE_ID: 'Mã {id} bị trùng ở {occurrences} dòng kiện: {related}.',
   ORIENTATION_MISMATCH: 'Kích thước đã xếp của {id} không khớp hướng {orientation}.',

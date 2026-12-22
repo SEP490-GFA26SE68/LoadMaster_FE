@@ -108,8 +108,6 @@ export function formatIssue(issue: ConstraintIssue, t: TFunction, format: Format
         heightCm: format.length(issue.params.heightCm),
         limitCm: format.length(issue.params.limitCm),
       })
-    case 'MUST_LOAD_UNPLACED':
-      return t('issues.MUST_LOAD_UNPLACED', { packageId: issue.params.packageId })
     case 'DUPLICATE_INSTANCE_ID':
       return t('issues.DUPLICATE_INSTANCE_ID', {
         id: subjectOf(issue),
