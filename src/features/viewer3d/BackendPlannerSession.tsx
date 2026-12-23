@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/Button'
 import { useCan } from '@/features/auth/useCan'
 import { PlannerAssistant } from '@/features/marketing/assistant/PlannerAssistant'
+import { isIncompletePlan } from '@/features/trips/run-plan-cards'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { TripStatus } from '@/types/trip'
 import { backendEditApproval, baselineErrorKeys } from './approval/backend-edit-approval'
@@ -32,13 +33,15 @@ import { PlannerTimeline } from './PlannerTimeline'
 import { useApproveBackendEditsMutation, useBackendPlanQuery, useTogglePinMutation } from './useBackendPlanQuery'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
 import { usePerformanceFlags } from './usePerformanceFlags'
+import { useHudInsets } from './useHudInsets'
 import { usePlannerSessionControls } from './usePlannerSessionControls'
+import { loadLoadPlanViewer } from './load-plan-viewer-chunk'
 import type { BackendPlanSource } from './viewer-backend-api'
 import { ViewerHeader } from './ViewerHeader'
 import { debugQualityTier } from './viewer-options'
 import { ViewerSkeleton } from './ViewerSkeleton'
 
-const LoadPlanViewer = lazy(() => import('./LoadPlanViewer').then((module) => ({ default: module.LoadPlanViewer })))
+const LoadPlanViewer = lazy(loadLoadPlanViewer)
 
 /** Trạng thái chuyến của máy chủ → lý do khoá của Planner. Nháp và Đã lập kế hoạch còn lập kế hoạch: không khoá theo pha. */
 const STATUS_LOCK: Readonly<Record<TripStatus, PlannerLock | null>> = {
@@ -95,7 +98,7 @@ export function BackendResultSession() {
  * chỉnh" (`POST /api/load-plans/{id}/approve-edits`: máy chủ kiểm lại và lưu một bản duyệt mới đánh dấu chỉnh tay), "Chạy lại giữ ghim"
  * (`optimization.run`) và "Đổi xe" (`trips.edit`) ở góc dưới phải khung 3D. Chuyến còn Nháp thì ghim và chạy lại mờ kèm lý do (máy chủ
  * từ chối `TRIP_LOCKED`); pha vận hành khoá cả Planner. Phương án lỗi thời (máy chủ `stale`: đổi xe, đổi kiện của chuyến) có thanh cảnh báo,
- * không chỉnh tay, không Duyệt. Kết quả của máy chủ không mang MOCK RESULT. Quản lý công ty xem chỉ đọc (thiếu `plans.approve`). Phím tắt
+ * không chỉnh tay, không Duyệt. Phương án còn kiện chưa xếp có thanh cảnh báo kèm lý do và không Duyệt được (`PLAN_INCOMPLETE`). Kết quả của máy chủ không mang MOCK RESULT. Quản lý công ty xem chỉ đọc (thiếu `plans.approve`). Phím tắt
  * như Planner của kho mẫu. Nhóm `assistant` nối máy chủ: nút "Trợ lý AI" ở góc dưới phải khung 3D, câu trả lời điều khiển được khung 3D
  * (`usePlannerAssistant`). Như phiên kho mẫu, phần không đổi theo bước phát lại và lần chọn kiện nhận props giữ tham chiếu (`memo`).
  */
@@ -120,16 +123,19 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const state = useLoadPlanViewer(model, { initialSelectedId: model.placements[0]?.id, autoPlay: !flags.reducedMotion })
   const editor = useManualEditor(state)
   const operations = useOperations(state)
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
+  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view', inspectorTab !== null)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
     usePlannerSessionControls(state, operations, editor, { stops: model.stops, reducedMotion: flags.reducedMotion })
   const colorContext = useMemo(() => createColorContext(model), [model])
   const perfStore = useMemo(() => createPerfStore(), [])
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
 
   const stale = plan.stale
+  const incomplete = isIncompletePlan(plan)
+  const incompleteReason = incomplete ? t('serverPlans.planner.incompleteReason', { count: plan.unplaced.length }) : null
   const phaseLock = STATUS_LOCK[source.status]
   const lock: PlannerLock | null = phaseLock ?? (can('plans.approve') ? null : 'readOnly')
-  const approve = lock !== null ? null : source.status === 'DRAFT' ? 'draft' : stale ? 'stale' : 'ready'
+  const approve = lock !== null ? null : source.status === 'DRAFT' ? 'draft' : stale ? 'stale' : incomplete ? 'incomplete' : 'ready'
   // Ghim và chạy lại chỉ khi chuyến Đã lập kế hoạch (máy chủ: `TRIP_LOCKED`): Nháp thì nút mờ kèm lý do, pha vận hành đã khoá cả Planner
   const pinnable = lock === null && source.status === 'PLANNED'
   const pinBlocked = lock === null && source.status === 'DRAFT' ? t('serverPlans.planner.pinDraftReason') : undefined
@@ -138,7 +144,8 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const keepPinsPath = `/chuyen/${encodeURIComponent(tripCode)}/toi-uu?giu-ghim=${encodeURIComponent(plan.id)}`
   // Chỉnh tay và Duyệt bản chỉnh: chuyến Đã lập kế hoạch, phương án chưa lỗi thời (máy chủ: `PLAN_TRIP_NOT_PLANNED`, `PLAN_STALE`)
   const editable = pinnable && !stale
-  const handleEdit = useMemo(() => editable ? () => handleModeChange('edit') : undefined, [editable, handleModeChange])
+  // Hộp thông tin không modal nên "Chỉnh sửa" bấm được lúc nó đang mở: đóng hộp để về chế độ Xem nó không tự hiện lại
+  const handleEdit = useMemo(() => editable ? () => { setInspectorTab(null); handleModeChange('edit') } : undefined, [editable, handleModeChange])
   const canChangeVehicle = phaseLock === null && source.status === 'PLANNED' && can('trips.edit')
   // State mở của hộp Đổi xe nằm ở chính hộp thoại: mở / đóng không vẽ lại phiên và khung 3D
   const vehicleDialog = useDialogOpener()
@@ -160,7 +167,8 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   } : undefined, [pinnable, pinBlocked, pinPending, placementIds, togglePin, t])
 
   const edits = useMemo(() => editApproval?.hasEdits ? {
-    blockedReason: editApproval.errors.length > 0 ? t('serverPlans.planner.editsBlocked', { count: editApproval.errors.length }) : null,
+    // Dời kiện không làm phương án đủ kiện: bản chỉnh của phương án thiếu kiện cũng bị chặn (`PLAN_INCOMPLETE`)
+    blockedReason: incompleteReason ?? (editApproval.errors.length > 0 ? t('serverPlans.planner.editsBlocked', { count: editApproval.errors.length }) : null),
     pending: editsPending,
     onConfirm: (done: () => void) => {
       approveEdits({ edits: editApproval.edits, pinnedPlacementIds: editApproval.pinnedPlacementIds }, {
@@ -172,7 +180,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
         onError: (error) => toast.error(dataErrorMessage(error, t)),
       })
     },
-  } : undefined, [editApproval, editsPending, approveEdits, t, navigate, tripCode])
+  } : undefined, [editApproval, incompleteReason, editsPending, approveEdits, t, navigate, tripCode])
 
   const editing = editor.mode === 'edit'
   usePlannerAssistant({ tripCode, planId: plan.id, state, operations, editing, hasEdits: editApproval?.hasEdits ?? false, onOpenPackages: () => setInspectorTab('packages') })
@@ -186,6 +194,8 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const assistant = useMemo(() => <PlannerAssistant />, [])
   const debugOverlay = useMemo(() => showPerf ? <DebugOverlay store={perfStore} /> : null, [showPerf, perfStore])
   const approved = plan.approved
+  const unfitDetail = plan.unfit
+    ? [t(`planMetrics.unfit.kinds.${plan.unfit.kind}`), ...plan.unfit.reasons.map(({ code }) => t(`planMetrics.unfit.reasons.${code}`))].join(' ') : undefined
   const notices = useMemo(() => (
     <div className="flex flex-none flex-col items-start gap-2 px-2 pt-2 empty:hidden xl:px-3.5 xl:pt-2.5">
       <PlannerLockNotice lock={lock} />
@@ -197,8 +207,11 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
       {approve === 'draft' && !approved ? (
         <PlannerNoticeBar role="status" tone="warning" icon={TriangleAlert} title={t('serverPlans.planner.draftReason')} />
       ) : null}
+      {incompleteReason ? (
+        <PlannerNoticeBar role="status" data-planner-incomplete tone="warning" icon={TriangleAlert} title={incompleteReason} detail={unfitDetail} />
+      ) : null}
     </div>
-  ), [lock, stale, staleDetail, rerunTo, approve, approved, t])
+  ), [lock, stale, staleDetail, rerunTo, approve, approved, incompleteReason, unfitDetail, t])
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas-1">
       <ViewerHeader tripId={tripCode} title={source.tripName} revisionId={model.revision?.id ?? null} stale={stale} metrics={model.metrics}
@@ -210,12 +223,12 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
       {notices}
       {editing ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> : <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editing ? 'flex-col xl:flex-row' : ''}`}>
-        <div className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
+        <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
           <Suspense fallback={<ViewerSkeleton packageCount={model.placements.length} stopCount={model.stops.length} />}>
             <LoadPlanViewer state={state} flags={flags} editor={editor} operations={operations} onPerfSample={showPerf ? perfStore.publish : undefined}
-              vehicleBodyStyle={vehicleBodyStyle} />
+              vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} />
           </Suspense>
-          {editing ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab}
+          {editing ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined}
             onRerunPinned={handleRerunPinned} rerunBlockedReason={pinBlocked}
             onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} assistant={assistant} vehicleBodyStyle={vehicleBodyStyle} />}

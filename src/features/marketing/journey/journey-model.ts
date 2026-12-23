@@ -17,19 +17,19 @@ const UNLOAD = { from: 0.61, span: 0.17 } as const
 export const TRUCK_VIEW = { width: 720, height: 280 } as const
 /** Lòng thùng: từ vách trước (sau cabin) tới cửa sau. */
 export const CARGO = { x: 168, y: 36, width: 514, height: 166 } as const
-const ZONE_GAP = 6
+const SECTION_GAP = 6
 const BOX_GAP = 2
 const COLUMN_WIDTH = 40
 
 /** Bốn vùng từ vách trước ra cửa: điểm giao cuối nằm sâu nhất. Mỗi vùng ba cột kiện, mỗi cột liệt kê chiều cao kiện từ sàn lên. */
-const ZONE_COLUMNS: readonly { stop: number; columns: readonly (readonly number[])[] }[] = [
+const SECTION_COLUMNS: readonly { stop: number; columns: readonly (readonly number[])[] }[] = [
   { stop: 4, columns: [[56, 52, 54], [40, 40, 40, 40], [60, 48, 54]] },
   { stop: 3, columns: [[48, 48, 48], [64, 50, 48], [40, 40, 40, 40]] },
   { stop: 2, columns: [[52, 52, 56], [44, 44, 44], [56, 56]] },
   { stop: 1, columns: [[40, 40, 40], [60, 52], [48, 48]] },
 ]
 
-export type TruckZone = { readonly stop: number; readonly x: number; readonly width: number }
+export type TruckSection = { readonly stop: number; readonly x: number; readonly width: number }
 export type TruckBox = {
   readonly id: string
   readonly stop: number
@@ -43,25 +43,25 @@ export type TruckBox = {
   readonly off: number
 }
 
-const ZONE_WIDTH = (CARGO.width - ZONE_GAP * (ZONE_COLUMNS.length - 1)) / ZONE_COLUMNS.length
+const SECTION_WIDTH = (CARGO.width - SECTION_GAP * (SECTION_COLUMNS.length - 1)) / SECTION_COLUMNS.length
 
-export const TRUCK_ZONES: readonly TruckZone[] = ZONE_COLUMNS.map(({ stop }, index) => ({
+export const TRUCK_SECTIONS: readonly TruckSection[] = SECTION_COLUMNS.map(({ stop }, index) => ({
   stop,
-  x: CARGO.x + index * (ZONE_WIDTH + ZONE_GAP),
-  width: ZONE_WIDTH,
+  x: CARGO.x + index * (SECTION_WIDTH + SECTION_GAP),
+  width: SECTION_WIDTH,
 }))
 
-type Slot = Omit<TruckBox, 'on' | 'off'> & { readonly zone: number; readonly column: number; readonly level: number }
+type Slot = Omit<TruckBox, 'on' | 'off'> & { readonly section: number; readonly column: number; readonly level: number }
 
 function slots(): Slot[] {
   const floor = CARGO.y + CARGO.height
-  return ZONE_COLUMNS.flatMap(({ stop, columns }, zone) =>
+  return SECTION_COLUMNS.flatMap(({ stop, columns }, section) =>
     columns.flatMap((heights, column) => {
-      const x = TRUCK_ZONES[zone]!.x + column * (COLUMN_WIDTH + BOX_GAP)
+      const x = TRUCK_SECTIONS[section]!.x + column * (COLUMN_WIDTH + BOX_GAP)
       let top = floor
       return heights.map((height, level) => {
         top -= height + (level === 0 ? 0 : BOX_GAP)
-        return { id: `${stop}-${column}-${level}`, stop, x, y: top, width: COLUMN_WIDTH, height, zone, column, level }
+        return { id: `${stop}-${column}-${level}`, stop, x, y: top, width: COLUMN_WIDTH, height, section, column, level }
       })
     }),
   )
@@ -76,9 +76,9 @@ const round = (value: number) => Math.round(value * 10_000) / 10_000
 export function truckBoxes(): TruckBox[] {
   const all = slots()
   const count = all.length
-  const unloadOrder = [...all].sort((a, b) => b.zone - a.zone || b.column - a.column || b.level - a.level)
+  const unloadOrder = [...all].sort((a, b) => b.section - a.section || b.column - a.column || b.level - a.level)
   const offIndex = new Map(unloadOrder.map((slot, index) => [slot.id, index]))
-  return all.map(({ zone: _zone, column: _column, level: _level, ...box }, index) => ({
+  return all.map(({ section: _section, column: _column, level: _level, ...box }, index) => ({
     ...box,
     on: round(LOAD.from + (index * LOAD.span) / count),
     off: round(UNLOAD.from + ((offIndex.get(box.id) ?? 0) * UNLOAD.span) / count),

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
 import { SelectField } from '@/components/ui/SelectField'
+import { WheelArchHint } from '@/components/WheelArchHint'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { parseVehicleBodyStyle } from '@/types/vehicle-body-style'
 import {
@@ -319,6 +320,8 @@ export function VehicleTypeDialog({ open, onOpenChange, type, pending, onSubmit 
                   </Button>
 
                 </div>
+
+                <WheelArchHint bodyStyle={parseVehicleBodyStyle(values.bodyStyle)} obstacles={values.obstacles ?? []} className="mb-3 text-small" />
 
                 {obstacles.fields.length === 0 ? (
                   <p className="text-small text-ink-3">

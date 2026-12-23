@@ -9,22 +9,19 @@ import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
 import { Switch } from '@/components/ui/Switch'
-import { dataErrorMessage, useT } from '@/lib/i18n'
+import { dataErrorMessage, useT, type MessageKey } from '@/lib/i18n'
 
 import type {
   PackageType,
   PackageTypeInput,
 } from './package-types-api'
 import {
-  CANNOT_CLEAR,
-  clearsSavedValue,
   packageTypeFormSchema,
   toPackageTypeForm,
   toPackageTypeInput,
   type PackageTypeFormInput,
   type PackageTypeFormValues,
 } from './package-type-form'
-import { TopLoadCapacityField } from './TopLoadCapacityField'
 
 export function PackageTypeFormDialog({
   type,
@@ -77,7 +74,7 @@ export function PackageTypeFormDialog({
   })
 
   const numeric = (
-    field: 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg' | 'maxStackWeightKg',
+    field: 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg',
     label: string,
     suffix: string,
     step: string,
@@ -100,13 +97,8 @@ export function PackageTypeFormDialog({
   async function handleValid(values: PackageTypeFormValues) {
     setServerError(null)
 
-    if (clearsSavedValue(type?.topLoadCapacityKgM2, values.topLoadCapacityKgM2)) {
-      form.setError('topLoadCapacityKgM2', { message: CANNOT_CLEAR }, { shouldFocus: true })
-      return
-    }
-
     try {
-      await onSubmit(toPackageTypeInput(values))
+      await onSubmit(toPackageTypeInput(values, type))
     } catch (error) {
       setServerError(error)
     }
@@ -154,17 +146,22 @@ export function PackageTypeFormDialog({
               {numeric('weightKg', t('trips.form.weight'), 'kg', '0.01')}
             </div>
 
-            {numeric(
-              'maxStackWeightKg',
-              t('sourcing.server.packageType.maxStackWeight'),
-              'kg',
-              '0.01',
-            )}
-
-            <TopLoadCapacityField form={form} />
+            <Input
+              id={`${baseId}-maxStackWeightKg`}
+              label={t('sourcing.form.maxTopLoad')}
+              hint={t('sourcing.form.maxTopLoadHint')}
+              numeric
+              suffix="kg"
+              type="number"
+              step="0.01"
+              min={0}
+              className="text-left"
+              error={errors.maxStackWeightKg?.message ? t(errors.maxStackWeightKg.message as MessageKey) : undefined}
+              {...register('maxStackWeightKg', { valueAsNumber: true })}
+            />
 
             <Switch
-              label={t('sourcing.server.packageType.fragile')}
+              label={t('sourcing.form.fragile')}
               checked={isFragile}
               onCheckedChange={(checked) =>
                 setValue('isFragile', checked, { shouldDirty: true })

@@ -1,6 +1,6 @@
 /**
  * Hộp thoại chạy tối ưu xếp hàng của máy chủ (đồng hồ, các bước, số sống, đầu vào của lần chạy) và phần thêm của màn So sánh theo lần
- * chạy bản máy chủ (ảnh cách xếp, hồ sơ, biểu đồ điểm, tải trục so giới hạn, phương án trùng). Số đều là số máy chủ trả hoặc của chuyến.
+ * chạy bản máy chủ (thời gian tính, số kiện xếp được, ảnh cách xếp). Số đều là số máy chủ trả hoặc của chuyến.
  */
 export const serverRun = {
   /** Thời gian tính dễ đọc: dưới 1 giây ghi ms, từ 1 giây ghi giây một chữ số lẻ. */
@@ -15,25 +15,76 @@ export const serverRun = {
   },
   steps: {
     label: 'Các bước của lần chạy',
-    queue: { label: 'Chờ tới lượt', note: 'Lần chạy đang chờ dịch vụ tối ưu nhận việc.' },
-    compute: { label: 'Tính ba phương án', note: 'Dịch vụ tối ưu đang xếp hàng của chuyến vào thùng xe.' },
-    build: { label: 'Xếp thử các cách đầu tiên', note: 'Đang thử đặt kiện vào thùng theo nhiều cách khác nhau.' },
-    improve: { label: 'Tìm cách xếp tốt hơn', note: 'Đang tìm cách xếp được nhiều hàng hơn, cân hơn từ các cách đã có.' },
-    select: { label: 'Chọn ba phương án và chấm điểm', note: 'Đang chọn ba phương án A · B · C và chấm điểm theo hồ sơ của từng phương án.' },
-    save: { label: 'Kiểm lại và lưu kết quả', note: 'Đang kiểm lại ràng buộc của từng phương án rồi lưu.' },
+    queue: { label: 'Chờ tới lượt', note: 'Lần chạy đang đợi dịch vụ tối ưu nhận.' },
+    compute: { label: 'Tính các phương án', note: 'Dịch vụ tối ưu đang xếp hàng của chuyến vào thùng xe.' },
+    build: {
+      label: 'Xếp thử các cách đầu tiên',
+      note: 'Đang thử đặt kiện vào thùng theo nhiều cách khác nhau.',
+      /** Chỉ khi máy chủ báo `layoutsPlanned` là 6. */
+      noteOrders: 'Máy xếp cả chuyến theo sáu trình tự khác nhau để có điểm xuất phát tốt.',
+    },
+    improve: { label: 'Tìm cách xếp tốt hơn', note: 'Máy đổi chỗ, xoay và xếp lại từng nhóm kiện; cách nào chở được nhiều hơn hoặc gọn hơn thì giữ.' },
+    select: { label: 'Chọn phương án', note: 'Chọn trong các cách đã giữ: gọn nhất, gom theo điểm giao, vững nhất.' },
+    /** Hạng Cơ bản ra một phương án. */
+    selectSingle: { label: 'Chọn phương án', note: 'Chọn phương án gọn nhất trong các cách đã xếp.' },
+    smallerVehicle: { label: 'Thử thêm trên xe nhỏ hơn', note: 'Phương án đã chọn xong. Máy đang kiểm tra xe nhỏ hơn có chở đủ chuyến này không.' },
+    save: { label: 'Kiểm lại và lưu kết quả', note: 'Kiểm lại luật an toàn của từng phương án rồi lưu.' },
+    /** Điện thoại: các bước khác gộp thành một dòng, bấm mở. */
+    position: 'Bước {index} / {count}',
   },
   algorithm: 'Thuật toán đang chạy',
   live: {
     layouts: 'Cách xếp đã thử',
     placed: 'Xếp được nhiều nhất',
     placedValue: '{placed} / {total} kiện',
+    /** Số đang đếm lên và đơn vị đứng riêng: trên điện thoại đơn vị là chữ nhỏ. */
+    placedCount: '{placed} / {total}',
+    placedUnit: 'kiện',
     volume: 'Lấp đầy cao nhất',
+    usedLength: 'Chiều dài thùng đã dùng',
+    usedLengthHint: 'càng ngắn càng gọn',
+    usedLengthValue: '{used} / {total}',
+    evaluations: 'Lượt tìm kiếm',
+    searchClock: '{elapsed} / {budget} giây tìm kiếm',
+    noBetter: { one: 'Đã thử {count} lượt, chưa cách nào ngắn hơn.', other: 'Đã thử {count} lượt, chưa cách nào ngắn hơn.' },
   },
+  /** Hình thùng xe: câu nói hình đang vẽ gì. */
+  figure: {
+    sample: 'Hình minh hoạ theo số kiện đã xếp được',
+    real: 'Cách xếp tốt nhất tới lúc này',
+    /** Hình còn là cách xếp thật lần trước, số đã là của cách tốt hơn vừa tìm được. */
+    earlier: 'Cách xếp thật lúc trước; số là của cách tốt hơn vừa tìm được',
+    capped: 'Vẽ {drawn} / {placed} kiện',
+    legend: 'Màu theo điểm giao',
+  },
+  /** Đường kết quả theo thời gian; hai câu `*Summary` là nội dung tương đương cho trình đọc màn hình. */
+  trace: {
+    placed: 'Số kiện xếp được theo thời gian',
+    length: 'Chiều dài đã dùng theo thời gian',
+    placedSummary: 'Sau {seconds} giây, số kiện xếp được đi từ {from} tới {to}.',
+    lengthSummary: 'Sau {seconds} giây, chiều dài đã dùng đi từ {from} tới {to}.',
+  },
+  offline: 'Mất kết nối, đang thử lại. Lần chạy vẫn tiếp tục ở máy chủ.',
+  offlineStopped: 'Chưa đọc được trạng thái. Lần chạy vẫn tiếp tục ở máy chủ.',
+  /** Dải nhỏ ở Thiết lập tối ưu khi hộp đã đóng mà lần chạy chưa xong. */
+  background: {
+    running: 'Đang chạy',
+    open: 'Mở lại hộp chạy',
+  },
+  /** Thẻ phương án của cảnh kết. */
+  finale: { volume: 'Lấp đầy {value}' },
+  lastRunDone: 'Lần chạy gần nhất đã xong.',
+  lastRunPartial: 'Lần chạy gần nhất đã xong, còn kiện chưa xếp được.',
+  done: { one: 'Đã xong: {count} phương án. Đang mở màn So sánh.', other: 'Đã xong: {count} phương án. Đang mở màn So sánh.' },
+  viewPlans: 'Xem các phương án',
+  /** Lần chạy không ra phương án và máy chủ báo đã hoàn credit. */
+  refunded: 'Lần chạy này không trừ credit.',
   inputs: {
     title: 'Đầu vào của lần chạy',
     packages: 'Số kiện',
     stops: 'Điểm giao',
     vehicle: 'Xe',
+    credit: 'Credit của lần chạy',
   },
   compare: {
     runComputation: 'Thời gian tính của lần chạy',
@@ -41,33 +92,13 @@ export const serverRun = {
     placedValue: '{placed} / {total}',
     placedRange: '{min}–{max} / {total}',
     thumbnail: 'Cách xếp của phương án {label}: {placed} / {total} kiện trong thùng, nhìn từ phía cửa sau',
-    profile: {
-      A: 'Ưu tiên chở được nhiều hàng nhất trong một chuyến.',
-      B: 'Ưu tiên tải đặt an toàn: trọng tâm thấp và giữa thùng, hai trục cân bằng.',
-      C: 'Ưu tiên dỡ nhanh ở từng điểm giao: ít kiện phải dỡ ra rồi xếp lại.',
-      default: 'Hồ sơ mặc định: cân giữa lượng hàng chở được và các khoản trừ.',
-    },
-    bars: {
-      title: 'Điểm cộng và điểm trừ',
-      plus: '+{points}',
-      minus: '−{points}',
-      biggest: 'Khoản trừ lớn nhất: {name}, {points} điểm.',
-      noPenalty: 'Không khoản trừ nào lấy điểm của phương án này.',
-    },
-    axle: {
-      usage: '{load} / {limit}',
-      over: 'Vượt {kg}',
-    },
-    sameAs: {
-      text: 'Cùng cách xếp với phương án {label}: ảnh và chỉ số giống hệt. Điểm có thể khác vì phương án này được chấm theo hồ sơ của nó.',
-    },
   },
   /** Chạy lại tối ưu với hạt giống mới ở màn So sánh theo lần chạy (chỉ khi máy chủ có giá chạy lại). */
   rerun: {
     button: { one: 'Chạy lại tối ưu · {count} credit', other: 'Chạy lại tối ưu · {count} credit' },
     buttonFree: 'Chạy lại tối ưu',
     confirmTitle: 'Chạy lại tối ưu?',
-    confirmBody: 'Máy chủ tính lại ba phương án A · B · C của chuyến với hạt giống ngẫu nhiên mới, để tìm cách xếp khác lần trước. Lần chạy đang xem vẫn được giữ và mở lại được.',
+    confirmBody: 'Máy chủ tính lại các phương án của chuyến với hạt giống ngẫu nhiên mới, để tìm cách xếp khác lần trước. Lần chạy đang xem vẫn được giữ và mở lại được.',
     confirmSame: 'Chuyến ít kiện hay dễ xếp thì kết quả có thể giống hệt lần trước.',
     cost: { one: 'Lần chạy lại dùng {count} credit · còn {left}', other: 'Lần chạy lại dùng {count} credit · còn {left}' },
     confirm: 'Chạy lại',

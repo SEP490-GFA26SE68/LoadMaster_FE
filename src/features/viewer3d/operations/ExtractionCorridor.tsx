@@ -18,7 +18,8 @@ export function ExtractionCorridor({ target, vehicle, blockers, reducedMotion }:
   const invalidate = useThree((s) => s.invalidate)
   const spring = useSpring({ from: { opacity: 0.05 }, opacity: 0.22, config: { duration: reducedMotion ? 100 : 180 }, onChange: () => invalidate() })
   const start = (target.position.x + target.lengthCm) * SCENE_SCALE, end = vehicle.innerLengthCm * SCENE_SCALE + 0.6
-  const y = target.position.z * SCENE_SCALE + 0.008, z = (target.position.y + target.widthCm / 2) * SCENE_SCALE
+  const { innerWidthCm } = vehicle
+  const y = target.position.z * SCENE_SCALE + 0.008, z = boxCenter(target, innerWidthCm)[2]
   const color = readToken(blockers.length ? '--warning' : '--success')
   const points = useMemo(() => {
     const points: Vec3[] = [[start, y, z], [end, y, z]]
@@ -29,20 +30,20 @@ export function ExtractionCorridor({ target, vehicle, blockers, reducedMotion }:
     }
     // Two relationship lines at most; all blocker IDs remain available in the panel.
     for (const blocker of blockers.slice(0, 2)) {
-      const from = boxCenter(target), to = boxCenter(blocker)
+      const from = boxCenter(target, innerWidthCm), to = boxCenter(blocker, innerWidthCm)
       from[1] += target.heightCm * SCENE_SCALE / 2 + 0.02
       to[1] += blocker.heightCm * SCENE_SCALE / 2 + 0.02
       points.push(from, to)
     }
     return points
-  }, [start, end, y, z, target, blockers])
+  }, [start, end, y, z, target, blockers, innerWidthCm])
   return <group name="extraction-corridor">
     <mesh position={[(start + end) / 2, y, z]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
       <planeGeometry args={[Math.max(0.001, end - start), target.widthCm * SCENE_SCALE]} />
       <animated.meshBasicMaterial color={color} transparent opacity={spring.opacity} depthWrite={false} />
     </mesh>
     <Line points={points} segments color={color} lineWidth={2} raycast={() => null} />
-    {blockers[0] ? <SceneCallout position={boxCenter(blockers[0])} offset={[150, 36]} width={180}>
+    {blockers[0] ? <SceneCallout position={boxCenter(blockers[0], innerWidthCm)} offset={[150, 36]} width={180}>
       <SceneTag tone="warn" title={t('viewer.operations.blockers.callout', { count: blockers.length })} />
     </SceneCallout> : null}
   </group>

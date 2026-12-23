@@ -33,7 +33,7 @@ export function useChangeVehicleMutation(tripId: string) {
  * Một lần chạy tối ưu (LM-048; ba phương án ứng viên, FE-5b-05): mutation gọi service, giữ bước đang làm và tiến trình của từng phương
  * án, và cho huỷ.
  * Huỷ là `abort` — worker bị `terminate`, cả ba phương án bị bỏ, không revision nào được tạo. Xong thì làm mới revision của chuyến để
- * Planner và So sánh đọc bản mới.
+ * Planner và So sánh đọc bản mới; tiến trình giữ ở số cuối trong lúc đó (hộp còn mở), lần chạy sau đặt lại từ đầu.
  */
 export function useOptimizationRun(tripId: string) {
   const client = useQueryClient()
@@ -53,7 +53,6 @@ export function useOptimizationRun(tripId: string) {
     },
     onSettled: () => {
       controller.current = null
-      setProgress(null)
       return Promise.all([
         client.invalidateQueries({ queryKey: ['trips', tripId] }),
         client.invalidateQueries({ queryKey: ['dashboard'] }),

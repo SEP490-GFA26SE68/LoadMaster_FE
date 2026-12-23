@@ -20,7 +20,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 /** Dòng mới nhất của bảng "Lần chạy tối ưu" (dòng 0 là tiêu đề). */
 const newestRun = (page: Page) => page.locator('[data-run-history]').getByRole('row').nth(1)
 
-test('the dispatcher optimizes into three plans, approves one of them; the company manager reads it and has no approval queue', async ({ page, login, browserErrors }, testInfo) => {
+test('the dispatcher optimizes into several plans, approves one of them; the company manager reads it and has no approval queue', async ({ page, login, browserErrors }, testInfo) => {
   test.setTimeout(4 * 60_000)
 
   // Điều phối: không còn ô chọn mục tiêu hay thuật toán — thiết lập nâng cao chỉ nói tên thuật toán sẽ chạy
@@ -33,10 +33,10 @@ test('the dispatcher optimizes into three plans, approves one of them; the compa
   await expect(button(page, 'Duyệt phương án')).toBeVisible()
   await expect(page.locator('[data-planner-lock]')).toHaveCount(0)
 
-  // Lịch sử lần chạy: lần mới nhất đứng đầu với ba phương án A · B · C, đang chờ duyệt; lần ra bản đã duyệt của seed vẫn "Đã duyệt"
+  // Lịch sử lần chạy: lần mới nhất đứng đầu với các phương án của nó (chuyến này ra hai cách xếp khác nhau), đang chờ duyệt; lần ra bản đã duyệt của seed vẫn "Đã duyệt"
   await navigateInApp(page, SETUP)
   await expect(newestRun(page)).toContainText('EP + DBLF (mock)')
-  await expect(newestRun(page).getByRole('link', { name: /^Mở phương án REV-\d+ trong Planner$/ })).toHaveText([/^A · REV-\d+$/, /^B · REV-\d+$/, /^C · REV-\d+$/])
+  await expect(newestRun(page).getByRole('link', { name: /^Mở phương án REV-\d+ trong Planner$/ })).toHaveText([/^A · REV-\d+$/, /^B · REV-\d+$/])
   await expect(newestRun(page)).toContainText(DISPATCHER)
   await expect(newestRun(page)).toContainText('Có kết quả')
   await expect(newestRun(page)).toContainText('Chờ duyệt')

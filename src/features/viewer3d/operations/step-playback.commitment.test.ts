@@ -33,9 +33,9 @@ const box = (step: number, stop: number, weightKg: number, x: number, y = 0): Lo
 })
 
 const PLAN: LoadPlan = {
-  id: '501', tripId: '42', jobId: 'job-1', objective: 'MAX_VOLUME', label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF',
+  id: '501', tripId: '42', jobId: 'job-1', planType: 'GON_NHAT', complete: null, metrics: null, unfit: null, label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF',
   computationMs: null, name: null, volumePercent: null, payloadPercent: null, approved: false, approvedByName: null, centerOfGravityCm: null,
-  frontAxleLoadKg: null, rearAxleLoadKg: null, rehandlingCount: null, manuallyEdited: false, stale: false, stopZones: null, unplaced: [],
+  frontAxleLoadKg: null, rearAxleLoadKg: null, manuallyEdited: false, stale: false, unplaced: [],
   placements: [box(1, 3, 200, 0), box(2, 3, 200, 0, 100), box(3, 2, 400, 100), box(4, 1, 400, 200), box(5, 1, 800, 300)],
 }
 
@@ -125,7 +125,7 @@ describe('F-12 axle gauges (commitment)', () => {
     expect(checkAxleLoads(loads)).toEqual([])
   })
 
-  test('TC-F12-W05 – the full plan overloads the rear axle: 2,450 kg against 2,000 kg, 450 kg over, and it is a blocking error', () => {
+  test('TC-F12-W05 – the full plan overloads the rear axle: 2,450 kg against 2,000 kg, 450 kg over, reported as a warning', () => {
     // rear cargo = 2,000 × (230 − (−100)) / 400 = 1,650 kg; front cargo = 350 kg
     const loads = loadsAt(5)
     expect(loads).toMatchObject({
@@ -134,7 +134,7 @@ describe('F-12 axle gauges (commitment)', () => {
       rear: { cargoLoadKg: 1650, loadKg: 2450, limitKg: 2000 },
     })
     expect(checkAxleLoads(loads)).toEqual([
-      { code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'rear', loadKg: 2450, limitKg: 2000, overKg: 450 } },
+      { code: 'AXLE_OVERLOAD', severity: 'warning', params: { group: 'rear', loadKg: 2450, limitKg: 2000, overKg: 450 } },
     ])
   })
 

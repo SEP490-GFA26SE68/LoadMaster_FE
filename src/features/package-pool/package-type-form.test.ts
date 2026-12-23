@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest'
-import { EMPTY_PACKAGE_TYPE, packageTypeFormSchema, toPackageTypeInput, uprightOrientations, type PackageTypeFormInput } from './package-type-form'
+import type { PackageType } from '@/lib/mock-db'
+import {
+  EMPTY_PACKAGE_TYPE, packageTypeFormSchema, toPackageTypeForm, toPackageTypeInput, uprightOrientations, type PackageTypeFormInput,
+} from './package-type-form'
 
 const VALID: PackageTypeFormInput = {
   ...EMPTY_PACKAGE_TYPE,
@@ -27,20 +30,31 @@ test('an empty form reports codes of the Spec package schema, not sentences', ()
   ])
 })
 
-test('a blank layer count means no limit; the store input keeps Spec orientation order', () => {
-  const values = packageTypeFormSchema.parse(VALID)
-  expect(toPackageTypeInput(values)).toStrictEqual({
+test('the store input keeps Spec orientation order; a blank top load means no limit', () => {
+  const stored = (input: PackageTypeFormInput) => toPackageTypeInput(packageTypeFormSchema.parse(input))
+  expect(stored(VALID)).toStrictEqual({
     name: 'Thùng nước mắm 12 chai', lengthCm: 40, widthCm: 30, heightCm: 28, weightKg: 15, allowedOrientations: ['LWH', 'WLH'],
     keepUpright: true, fragilityLevel: 'NONE', stackable: true, maxTopLoadKg: 45,
   })
-  expect(toPackageTypeInput(packageTypeFormSchema.parse({ ...VALID, maxStackCount: 4 })).maxStackCount).toBe(4)
+  expect(stored({ ...VALID, maxTopLoadKg: Number.NaN })).toMatchObject({ fragilityLevel: 'NONE', stackable: true, maxTopLoadKg: 50_000 })
 })
 
-test('stacking rules follow D-25: no top load without stacking, layer count is a whole number from 1', () => {
-  expect(codes({ ...VALID, stackable: false })).toStrictEqual(['maxTopLoadKg:package.maxTopLoadKg.notStackable'])
-  expect(codes({ ...VALID, maxStackCount: 0 })).toStrictEqual(['maxStackCount:package.maxStackCount.min'])
-  expect(codes({ ...VALID, maxStackCount: 2.5 })).toStrictEqual(['maxStackCount:package.maxStackCount.integer'])
+test('zero or a fragile type means nothing goes on top; a negative top load is refused', () => {
+  const stored = (input: PackageTypeFormInput) => toPackageTypeInput(packageTypeFormSchema.parse(input))
+  expect(stored({ ...VALID, maxTopLoadKg: 0 })).toMatchObject({ fragilityLevel: 'NONE', stackable: false, maxTopLoadKg: 0 })
+  expect(stored({ ...VALID, fragile: true })).toMatchObject({ fragilityLevel: 'HIGH', stackable: false, maxTopLoadKg: 0 })
+  expect(codes({ ...VALID, maxTopLoadKg: -1 })).toStrictEqual(['maxTopLoadKg:package.maxTopLoadKg.nonNegative'])
   expect(codes({ ...VALID, allowedOrientations: [] })).toStrictEqual(['allowedOrientations:package.allowedOrientations.empty'])
+})
+
+test('editing a type shows no limit as a blank box and keeps the layer count the form no longer asks for', () => {
+  const type: PackageType = {
+    ...toPackageTypeInput(packageTypeFormSchema.parse({ ...VALID, maxTopLoadKg: Number.NaN })), maxStackCount: 4,
+    id: 'PT-001', companyId: 'LOG-001', createdAt: '2026-09-01T00:00:00.000Z', maxStackWeightKg: 50_000, rotationAllowed: true, fragile: false,
+  }
+  const form = toPackageTypeForm(type)
+  expect(form).toMatchObject({ fragile: false, maxTopLoadKg: Number.NaN })
+  expect(toPackageTypeInput(packageTypeFormSchema.parse(form), type)).toMatchObject({ maxTopLoadKg: 50_000, maxStackCount: 4 })
 })
 
 test('keeping a package upright leaves only the two upright orientations', () => {
