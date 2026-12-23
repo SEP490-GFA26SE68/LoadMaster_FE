@@ -1,8 +1,11 @@
 import type { Vec3 } from './body-pieces'
+import { cabLampAreas } from './cab-lamps'
+import { cabSurface } from './cab-surface'
 import type { TruckLayout } from './truck-layout'
+import type { P2 } from './van-shape'
 
 /**
- * Chỗ đặt đèn của xe tải (AGENTS mục 7), hệ trục nhóm xe: x dọc (cửa sau = L), y cao, z ngang. Hình học (`truck-cab-details.ts`,
+ * Chỗ đặt đèn của xe tải (AGENTS mục 7), hệ trục nhóm xe: x dọc (cửa sau = L), y cao, z ngang. Hình học (`cab-lamps.ts`,
  * `truck-geometry.ts`) vẽ đúng ở đây và điểm neo (`vehicle-anchors.ts`) đọc cùng số nên đèn sáng sau này luôn trùng chụp đèn. Thuần.
  */
 
@@ -16,17 +19,21 @@ export interface LampSpot {
 export type LampPair = readonly [LampSpot, LampSpot]
 
 const pair = (at: (side: -1 | 1) => LampSpot): LampPair => [at(-1), at(1)]
+/** Mặt kính đèn nhô khỏi mặt mang đèn chừng này. */
+const LENS = 0.018
 
-/** Đèn pha và xi-nhan trên mặt trước cabin. */
-export function cabLamps({ cab }: Pick<TruckLayout, 'cab'>): { readonly head: LampPair; readonly indicator: LampPair } {
-  const face = cab.beltY - cab.bottomY
-  const width = Math.min(0.32, (cab.z[1] - cab.z[0]) * 0.16)
-  const edge = (side: -1 | 1) => (side < 0 ? cab.z[0] : cab.z[1])
-  const x = cab.frontX - 0.02
-  return {
-    head: pair((side) => ({ center: [x, cab.bottomY + face * 0.3, edge(side) - side * (width / 2 + 0.06)], width, height: face * 0.2 })),
-    indicator: pair((side) => ({ center: [x, cab.bottomY + face * 0.13, edge(side) - side * 0.1], width: 0.1, height: face * 0.1 })),
-  }
+/** Đèn pha và xi-nhan trên mặt trước cabin: tâm và cỡ của ô đèn trên mặt cong, đúng chỗ `cab-lamps.ts` vẽ. */
+export function cabLamps(layout: TruckLayout): { readonly head: LampPair; readonly indicator: LampPair } {
+  const surface = cabSurface(layout)
+  const { head, indicator, out } = cabLampAreas(surface, layout)
+  const spot = (outline: readonly P2[]) => pair((side) => {
+    const s = outline.map(([across]) => across), y = outline.map(([, up]) => up)
+    const [inner, outer, low, high] = [Math.min(...s), Math.max(...s), Math.min(...y), Math.max(...y)]
+    const middle = (low + high) / 2
+    const edge = (across: number) => surface.at(side * across, middle)[2]
+    return { center: surface.at(side * (inner + outer) / 2, middle, out + LENS), width: Math.abs(edge(outer) - edge(inner)), height: high - low }
+  })
+  return { head: spot(head.flat()), indicator: spot(indicator) }
 }
 
 /** Cụm đèn hậu trên một vỏ: từ ngoài vào là đỏ (hậu, phanh) · hổ phách (xi-nhan) · trắng (lùi). */

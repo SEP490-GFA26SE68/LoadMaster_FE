@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { BoxGeometry } from 'three'
 import type { VehicleConfig } from '@/domain/models'
 import { splitVehicleName } from '@/lib/vehicle-name'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
@@ -7,36 +6,15 @@ import type { SceneMaterials } from './materials'
 import { containerSize } from './units'
 import type { VehicleDetail } from '../usePerformanceFlags'
 import { LicensePlate } from './LicensePlate'
-import { tintGeometry } from './tint-geometry'
-import { truckCabBody, windshieldPose } from './truck-cab-body'
 import { truckDetails, truckSimpleDetails } from './truck-geometry'
-import { truckLayout, type TruckLayout } from './truck-layout'
+import { truckLayout } from './truck-layout'
+import { TruckCabin } from './TruckCabin'
 import { useDisposeOnChange } from './useDisposeOnChange'
 import { vanDetails, vanSimpleDetails } from './van-details'
 import { VanCab } from './VanCab'
 import { useVehicleEnv } from './vehicle-env-context'
 import { paintedMaterials } from './vehicle-paint'
 import { VehicleWheels } from './VehicleWheels'
-
-/** Cabin hộp của xe tải: thân đùn một draw, kính chắn gió một draw; màu theo đỉnh để dùng chung shader với chi tiết xe. */
-function CabBody({ layout, materials, shadows }: { layout: TruckLayout; materials: SceneMaterials; shadows: boolean }) {
-  const body = useMemo(() => tintGeometry(truckCabBody(layout), materials.cab), [layout, materials])
-  const glass = useMemo(() => {
-    const { position, rotation, size } = windshieldPose(layout)
-    return tintGeometry(new BoxGeometry(...size).rotateZ(rotation[2]).translate(...position), materials.windshield)
-  }, [layout, materials])
-  useDisposeOnChange(body)
-  useDisposeOnChange(glass)
-  const env = useVehicleEnv()
-  return <>
-    <mesh geometry={body} castShadow={shadows}>
-      <meshStandardMaterial vertexColors roughness={0.38} metalness={0.2} {...env(0.55)} />
-    </mesh>
-    <mesh geometry={glass}>
-      <meshStandardMaterial vertexColors roughness={0.12} metalness={0.5} {...env(1)} />
-    </mesh>
-  </>
-}
 
 /**
  * Xe minh hoạ quanh thùng theo hạng (`truckLayout` → `vehicleClassOf`: van, tải nhẹ, tải trung, tải nặng): thân cabin, kính, chi tiết
@@ -66,7 +44,7 @@ export function TruckCab({ vehicle, materials, shadows, detail: level = 'full', 
   return <group name="vehicle-decoration">
     {layout.van
       ? <VanCab layout={layout} length={L} width={W} height={H} materials={painted} shadows={shadows} simple={simple} />
-      : <CabBody layout={layout} materials={painted} shadows={shadows} />}
+      : <TruckCabin layout={layout} materials={painted} shadows={shadows} simple={simple} />}
     <mesh name="vehicle-details" geometry={detail} castShadow={shadows}>
       <meshStandardMaterial vertexColors roughness={0.5} metalness={0.35} {...env(0.6)} />
     </mesh>

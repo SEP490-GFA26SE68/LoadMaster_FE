@@ -33,7 +33,8 @@ export function cabLampAreas(surface: CabSurface, layout: Pick<TruckLayout, 'gro
   const bend = corner - front
   switch (look.lamp) {
     case 'teardrop': {
-      const end = corner - bend * 0.36
+      // Phần ngoài của góc bo là xi-nhan, đủ rộng để nhìn thẳng từ trước vẫn thấy
+      const end = corner - bend * 0.62
       return {
         head: [roundedOutline([[front - 0.32, face(0.46)], [front - 0.03, face(0.37)], [end, face(0.36)], [end, face(0.6)], [front - 0.05, face(0.58)]], 0.035, 3)],
         indicator: roundedOutline([[end + 0.008, face(0.37)], [corner, face(0.41)], [corner, face(0.56)], [end + 0.008, face(0.6)]], 0.02, 2),

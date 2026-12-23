@@ -1,4 +1,7 @@
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute } from 'three'
+import { cabGlass } from '@/features/viewer3d/scene/cab-glass'
+import { cabSkin } from '@/features/viewer3d/scene/cab-skin'
+import { cabSurface } from '@/features/viewer3d/scene/cab-surface'
 import { bodyToneColors, piecesGeometry } from '@/features/viewer3d/scene/body-piece-geometry'
 import { hasTailgate, tailgatePieces } from '@/features/viewer3d/scene/body-pieces'
 import type { Rgb } from '@/features/viewer3d/scene/container-structure'
@@ -6,7 +9,6 @@ import { DOOR_LEAF, doorHardware } from '@/features/viewer3d/scene/door-hardware
 import { sceneMaterials } from '@/features/viewer3d/scene/materials'
 import { truckBodyExterior } from '@/features/viewer3d/scene/truck-body-exterior'
 import { truckBodyShell } from '@/features/viewer3d/scene/truck-body-shells'
-import { truckCabBody } from '@/features/viewer3d/scene/truck-cab-body'
 import { truckDetails, truckSimpleDetails } from '@/features/viewer3d/scene/truck-geometry'
 import { truckGhostMesh } from '@/features/viewer3d/scene/truck-ghost'
 import type { TruckLayout } from '@/features/viewer3d/scene/truck-layout'
@@ -65,6 +67,7 @@ export function vehicleParts(layout: TruckLayout, detail: boolean, cargo = detai
 
   const body = layout.body ?? 'TRUCK_BOX'
   const m = bodyMaterials(scene, body)
+  const cabin = cabSurface(layout)
   const variant = body === 'TRUCK_REEFER' ? 'reefer' : 'box'
   const doors = hasTailgate(body)
     ? [one('tailgate', piecesGeometry(tailgatePieces(H, W, 0, cargo), bodyToneColors(m), 8), true)]
@@ -73,7 +76,8 @@ export function vehicleParts(layout: TruckLayout, detail: boolean, cargo = detai
         ...(cargo ? [one('hardware', doorHardware(H, W, side, variant, m), true)] : []),
       ])
   return [
-    one('cab', truckCabBody(layout)),
+    one('skin', cabSkin(cabin, cab, detail)),
+    one('glass', cabGlass(cabin, cab, detail)),
     one('details', (detail ? truckDetails : truckSimpleDetails)(L, W, layout, cab)),
     wheels,
     one('shell', shell(truckBodyShell(body, box, {

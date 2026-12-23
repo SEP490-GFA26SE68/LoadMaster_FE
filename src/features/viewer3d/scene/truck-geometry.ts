@@ -1,18 +1,12 @@
 import { BoxGeometry, type BufferGeometry } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { addCabDetails } from './cab-details'
 import type { SceneMaterials } from './materials'
 import { addReefer } from './reefer-unit'
-import { addCabDetails } from './truck-cab-details'
 import { addChassisParts, partAdders } from './truck-chassis'
 import { rearLamps } from './truck-lamps'
 import { tintGeometry } from './tint-geometry'
 import type { TruckLayout } from './truck-layout'
-
-function merged(parts: BufferGeometry[]) {
-  const geometry = mergeGeometries(parts)!
-  parts.forEach((part) => part.dispose())
-  return geometry
-}
+import { mergedFlat } from './van-mesh'
 
 /**
  * Đuôi xe (cao độ theo mặt đất của hạng): tấm chắn bùn cao su sau bánh cuối kèm thanh treo, cụm đèn hậu (vỏ, đèn đỏ, xi-nhan hổ phách,
@@ -61,30 +55,25 @@ function addRear(parts: BufferGeometry[], layout: TruckLayout, length: number, w
 /** Chi tiết cabin, đuôi xe, dàn lạnh và khung gầm gộp màu theo đỉnh vào một vật liệu/một draw. Không phải hình học trục thật. */
 export function truckDetails(length: number, width: number, layout: TruckLayout, m: SceneMaterials) {
   const parts: BufferGeometry[] = []
-  addCabDetails(parts, layout, width, m)
+  addCabDetails(parts, layout, m)
   addRear(parts, layout, length, width, m)
   if (layout.reefer) addReefer(parts, layout.reefer, m)
   addChassisParts(parts, layout, length, width, m)
-  return merged(parts)
+  return mergedFlat(parts)
 }
 
 /**
- * Xe bản gọn (tier low, `vehicleDetail: 'simple'`): tấm gầm thùng, hai thanh khung sườn, cản trước và ga-lăng tối — đủ nối cabin với
- * bánh theo đúng cao độ của hạng, một draw, vài chục tam giác thay cho hàng chục nghìn của `truckDetails`.
+ * Xe bản gọn (tier low, `vehicleDetail: 'simple'`): cùng cabin nhưng lưới thưa và bỏ chi tiết nhỏ (`addCabDetails` bản gọn), tấm gầm thùng và
+ * hai thanh khung sườn — đủ nối cabin với bánh theo đúng cao độ của hạng, một draw, vài trăm tam giác.
  */
 export function truckSimpleDetails(length: number, width: number, layout: TruckLayout, m: SceneMaterials) {
-  const { frame, cab } = layout
+  const { frame } = layout
   const [railTop, railBottom] = frame.y
-  const bumperBottom = Math.max(layout.groundY + 0.22, layout.wheelY - layout.wheelRadius * 0.1)
-  const cabW = cab.z[1] - cab.z[0]
-  const parts = [
+  const parts: BufferGeometry[] = [
     tintGeometry(new BoxGeometry(length, 0.04, width).translate(length / 2, -0.04, width / 2), m.skirt),
     ...frame.railZ.map((z) => tintGeometry(new BoxGeometry(frame.toX - frame.fromX, railTop - railBottom, 0.1)
       .translate((frame.fromX + frame.toX) / 2, (railTop + railBottom) / 2, z), m.chassis)),
-    tintGeometry(new BoxGeometry(0.16, cab.bottomY + 0.06 - bumperBottom, cabW)
-      .translate(cab.frontX - 0.04, (cab.bottomY + 0.06 + bumperBottom) / 2, width / 2), m.trim),
-    tintGeometry(new BoxGeometry(0.04, (cab.beltY - cab.bottomY) * 0.38, cabW * 0.6)
-      .translate(cab.frontX - 0.01, cab.bottomY + (cab.beltY - cab.bottomY) * 0.46, width / 2), m.chassis),
   ]
-  return merged(parts)
+  addCabDetails(parts, layout, m, false)
+  return mergedFlat(parts)
 }
