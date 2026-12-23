@@ -1,14 +1,15 @@
 /**
- * Gợi ý quy tắc xếp hàng ở form thêm / sửa kiện của máy chủ (kiện không gắn loại kiện): chọn bao bì và hàng bên trong, điền sẵn các ô bằng
- * số ước tính theo luật cố định, lý do dưới từng ô, và cảnh báo khi các ô tự mâu thuẫn.
+ * Gợi ý quy tắc xếp hàng ở form thêm / sửa kiện của máy chủ (kiện không gắn loại kiện): đọc bao bì của kiện và hàng bên trong, điền sẵn các
+ * ô bằng số ước tính theo luật cố định, lý do dưới từng ô, và cảnh báo khi các ô tự mâu thuẫn. `packaging` và `packagings` còn là nhãn và
+ * danh sách của ô "Bao bì" ở form kiện (cả hai nguồn).
  */
 export const packingSuggestion = {
   title: 'Gợi ý quy tắc xếp hàng',
-  description: 'Chọn bao bì và hàng bên trong rồi bấm "Điền gợi ý". Các ô bên dưới được điền bằng số ước tính theo luật cố định — kiểm lại và sửa nếu cần; chưa lưu cho tới khi bấm Lưu.',
+  description: 'Chọn "Bao bì" ở phần Thông tin cơ bản và hàng bên trong ở đây, rồi bấm "Điền gợi ý". Các ô bên dưới được điền bằng số ước tính theo luật cố định — kiểm lại và sửa nếu cần; chưa lưu cho tới khi bấm Lưu.',
   packaging: 'Bao bì',
   contents: 'Hàng bên trong',
   fill: 'Điền gợi ý',
-  needInputs: 'Nhập dài, rộng, cao của kiện trước khi điền gợi ý.',
+  needInputs: 'Chọn bao bì và nhập dài, rộng, cao của kiện trước khi điền gợi ý.',
   filled: 'Đã điền gợi ý. Các số là ước tính — kiểm lại trước khi lưu.',
   packagings: {
     CARTON_3PLY: 'Carton 3 lớp',

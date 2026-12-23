@@ -1867,14 +1867,17 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   vỡ thì tắt ở kiện không gỡ được và màn nói vậy) và "Tải trên tối đa" (kg; để trống là không giới hạn — kiện có loại kiện thì để trống là theo
   loại —, 0 là không đặt gì lên trên). App không có ô và không gửi sức chịu nén mặt trên, số tầng, nhóm kiện, độ ưu tiên, bắt buộc xếp hay mức dễ
   vỡ 0–5: công tắc dễ vỡ ghi đúng mức `FRAGILE_LEVEL_MIN` (3) khi bật, 0 khi tắt. Kiện máy chủ trả `stackable: false` đọc thành tải trên 0. Máy
-  chủ bỏ qua `null` khi sửa, nên xoá giá trị đã lưu đi qua `clearFields` (kiện: `orientation`, `uprightOnly`, `stackable`, `maxTopLoadKg`; loại
-  kiện: `maxStackingWeightKg`). Form loại kiện: mã, tên, kích thước, khối lượng, tải trên tối đa, cờ dễ vỡ và các trục được xoay.
-  **Gợi ý quy tắc xếp hàng** (form kiện, chỉ khi kiện không gắn loại kiện — gắn loại thì quy tắc theo loại): chọn "Bao bì" (thùng carton 3 / 5 lớp,
-  thùng gỗ, pallet, thùng xốp, bao mềm) và "Hàng bên trong" (hàng thường, dễ vỡ, chất lỏng, hàng nặng) rồi nút phụ "Điền gợi ý" điền đúng bốn ô trên
-  bằng `setValue` — không bao giờ lưu. Luật cố định, **không AI**, hàm thuần `packing-suggestion.ts`; mọi hằng số ở **một bảng** `PACKING_ESTIMATES`,
-  là ước tính chờ số đo thật; carton tính sức chịu nén bằng công thức McKee (`estimateTopLoadCapacity` ở `top-load-capacity.ts`) nhân diện tích
-  mặt trên ra tải trên theo kg. Thiếu dài, rộng, cao, khối lượng thì nút mờ kèm lý do. Dưới mỗi ô vừa điền một dòng lý do, chỉ còn khi ô giữ đúng
-  giá trị đã gợi ý (`SuggestionReasonLine`). Cảnh báo không chặn khi các ô tự mâu thuẫn (`ruleWarnings`): giữ thẳng đứng mà Hướng đặt còn hướng
+  chủ bỏ qua `null` khi sửa, nên xoá giá trị đã lưu đi qua `clearFields` (kiện: `orientation`, `uprightOnly`, `stackable`, `maxTopLoadKg`,
+  `packagingKind`; loại kiện: `maxStackingWeightKg`). Form loại kiện: mã, tên, kích thước, khối lượng, tải trên tối đa, cờ dễ vỡ và các trục được xoay.
+  **Bao bì** (`packagingKind`, danh sách `PACKAGING_KINDS` ở `types/packaging-kind.ts`: thùng carton 3 / 5 lớp, thùng gỗ, pallet, thùng xốp, bao mềm)
+  là trường tuỳ chọn của kiện: ô `PackagingKindField` ngay sau Loại hàng, "Chưa cấu hình" là chưa khai. Nó chỉ đổi bề mặt kiện ở khung 3D; bộ tối ưu,
+  file nhập và nhãn không dùng. Máy chủ chưa có trường này, hay trả giá trị lạ, thì ô là chưa khai, không báo lỗi (`parsePackagingKind`).
+  **Gợi ý quy tắc xếp hàng** (form kiện, chỉ khi kiện không gắn loại kiện — gắn loại thì quy tắc theo loại): đọc ô "Bao bì" của form, chọn "Hàng bên
+  trong" (hàng thường, dễ vỡ, chất lỏng, hàng nặng) rồi nút phụ "Điền gợi ý" điền đúng bốn ô trên bằng `setValue` — không bao giờ lưu. Luật cố định,
+  **không AI**, hàm thuần `packing-suggestion.ts`; mọi hằng số ở **một bảng** `PACKING_ESTIMATES`, là ước tính chờ số đo thật; carton tính sức chịu
+  nén bằng công thức McKee (`estimateTopLoadCapacity` ở `top-load-capacity.ts`) nhân diện tích mặt trên ra tải trên theo kg. Chưa chọn bao bì, thiếu
+  dài, rộng, cao hay khối lượng thì nút mờ kèm lý do. Dưới mỗi ô vừa điền một dòng lý do, chỉ còn khi ô giữ đúng giá trị đã gợi ý
+  (`SuggestionReasonLine`). Cảnh báo không chặn khi các ô tự mâu thuẫn (`ruleWarnings`): giữ thẳng đứng mà Hướng đặt còn hướng
   nằm, hàng dễ vỡ mà tải trên lớn hơn 0. Ô Hướng đặt kiểm cùng luật với máy chủ (`isValidOrientation`: trống, hoặc mọi mục là 0–5, hoặc mọi mục là
   tên LWH… không phân biệt hoa thường; tối đa 100 ký tự).
   **Giới hạn ô số của kiện** (như máy chủ) ở **một hằng** `PACKAGE_LIMITS` (`package-pool/package-limits.ts`), dùng cho schema form kiện, gợi ý
@@ -2260,8 +2263,8 @@ Thêm hàm công khai vào kho thì khai nó ở bảng `PROBES` của `tenancy.
 **Kho kiện, yêu cầu giao, loại hàng**
 
 **Kho kiện theo mô hình backend** (FE-3b-01). Kiện là `Package` (`PK-NNNN`, Phương Nam `PK-PN-NNNN`): `companyId`, `packageCode` (mã của bên
-gửi; nơi tạo không đưa thì bằng mã của kho), `qrToken`, kích thước và khối lượng **của chính kiện**, `handlingClass`, `destination`,
-`packageTypeId?`, `status`, `flags`, `source` (`IMPORT | MANUAL | TRIP`), `requirementId?` (yêu cầu giao đang giữ kiện), `tripId?`,
+gửi; nơi tạo không đưa thì bằng mã của kho), `qrToken`, kích thước và khối lượng **của chính kiện**, `handlingClass`, `packagingKind?`,
+`destination`, `packageTypeId?`, `status`, `flags`, `source` (`IMPORT | MANUAL | TRIP`), `requirementId?` (yêu cầu giao đang giữ kiện), `tripId?`,
 `stopId?`, người và thời điểm tạo. Trạng thái **ghi thật**, không suy lúc đọc — chỉ `movePackage` (`db-packages.ts`) đổi `status`, theo bảng
 `PACKAGE_TRANSITIONS`: `IMPORTED → ASSIGNED → STAGED → LOADED → IN_TRANSIT → DELIVERED | RETURNED`; `ASSIGNED`, `STAGED`, `LOADED` được về
 `IMPORTED` (rời chuyến); sai bảng là `INVALID_PACKAGE_STATUS_TRANSITION`. Kiện của chuyến đổi trạng thái ở **mốc chốt** của chuyến
@@ -2402,7 +2405,10 @@ ràng buộc: `CONSTRAINT_CODES`, `issues` vi / en, một mẫu trong `issue-mes
 Bảng (`PackagesPage` + `PackagesTable`, hàm thuần `packages-list.ts`): mới nhất trước; tab trạng thái `trang-thai` và ba bộ lọc `loai-hang`,
 `co`, `gan` (đã / chưa vào yêu cầu giao hay chuyến) là slug trên URL; bấm dòng mở `PackageDetailPanel` (mã QR, cờ, lịch sử), panel mở thì bảng bỏ
 bốn cột đã có trong panel. **Lịch sử kiện** là `Package.history` do kho ghi ở đúng chỗ đổi kiện (tạo, `movePackage`, gắn / gỡ cờ) — màn không
-suy từ nhật ký; `fetchPackageDetail` ghép tên người làm. "Thêm kiện" là form một kiện (`package-form.ts`, lỗi là mã). **Nhập file**
+suy từ nhật ký; `fetchPackageDetail` ghép tên người làm. "Thêm kiện" là form một kiện (`package-form.ts`, lỗi là mã), có ô "Bao bì"
+tuỳ chọn. **Bao bì ghép lúc đọc phương án** (`packagingByInstance` từ nhãn của chuyến, ở `fetchPlanSource`, `fetchWarehouseTrip`,
+`fetchDriverTrip`): không nằm trong dòng kiện, request tối ưu hay revision, nên khai bao bì không đổi mã job và không làm phương án lỗi thời.
+**Nhập file**
 (`package-pool-import.ts`, hàm thuần trả mã): cột `package_code, length, width, height, weight, handling_class, destination` + tuỳ chọn
 `package_type`, tìm theo tiêu đề vi / en, đơn vị cm / kg; lỗi file là mã `dataErrors` (`UNSUPPORTED_FILE_TYPE`, `EMPTY_FILE`, `FILE_TOO_LARGE`
 10 MB, `BATCH_TOO_LARGE` 1.000 dòng, `IMPORT_COLUMNS_MISSING`); lỗi dòng kèm số dòng của file (tiêu đề là dòng 1): `PACKAGE_CODE_REQUIRED`,

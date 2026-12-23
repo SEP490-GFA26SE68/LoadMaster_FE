@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { createTranslator } from '@/lib/i18n'
-import { EMPTY_PACKAGE, isPackageFormError, NO_PACKAGE_TYPE, PACKAGE_FORM_ERRORS, packageFormSchema, toPackageInput } from './package-form'
+import { EMPTY_PACKAGE, isPackageFormError, NO_PACKAGE_TYPE, NO_PACKAGING, PACKAGE_FORM_ERRORS, packageFormSchema, toPackageInput } from './package-form'
 
 const VALID = { ...EMPTY_PACKAGE, lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 18, destination: ' KCN Hoà Khánh, Đà Nẵng ' }
 
@@ -15,6 +15,13 @@ test('a valid form becomes the store input: blank code and "no package type" are
   const full = packageFormSchema.parse({ ...VALID, packageCode: ' HK-DNG-2609-06 ', handlingClass: 'FRAGILE', packageTypeId: 'PT-006' })
   expect(toPackageInput(full)).toMatchObject({ packageCode: 'HK-DNG-2609-06', handlingClass: 'FRAGILE', packageTypeId: 'PT-006' })
   expect(EMPTY_PACKAGE.packageTypeId).toBe(NO_PACKAGE_TYPE)
+})
+
+test('packaging is optional: "not declared" is left out of the store input, a declared one is kept, an unknown one is refused', () => {
+  expect(EMPTY_PACKAGE.packagingKind).toBe(NO_PACKAGING)
+  expect(toPackageInput(packageFormSchema.parse(VALID))).not.toHaveProperty('packagingKind')
+  expect(toPackageInput(packageFormSchema.parse({ ...VALID, packagingKind: 'WOOD_CRATE' }))).toMatchObject({ packagingKind: 'WOOD_CRATE' })
+  expect(codes({ ...VALID, packagingKind: 'STEEL_DRUM' }).map(([path]) => path)).toStrictEqual(['packagingKind'])
 })
 
 test('the empty form reports every missing field as a code: three sizes, weight, destination', () => {

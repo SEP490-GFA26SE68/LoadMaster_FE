@@ -49,6 +49,8 @@ async function choose(user: ReturnType<typeof userEvent.setup>, label: string, o
 
 const spin = (name: string) => screen.getByRole('spinbutton', { name })
 
+const NEEDS = 'Chọn bao bì và nhập dài, rộng, cao của kiện trước khi điền gợi ý.'
+
 const HIDDEN_FIELDS = ['topLoadCapacityKgM2', 'maxLayers', 'minSupportRatio', 'priority', 'mustLoad', 'packingGroup'] as const
 
 test('fragile content: the suggestion turns "Hàng dễ vỡ" on with nothing on top, never saves on its own, and Save sends it', async () => {
@@ -73,7 +75,7 @@ test('fragile content: the suggestion turns "Hàng dễ vỡ" on with nothing on
   await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
   await vi.waitFor(() => expect(onUpdated).toHaveBeenCalledOnce())
   const body = backend.calls.find((call) => call.method === 'PUT')?.body
-  expect(body).toMatchObject({ orientation: '0,2', uprightOnly: true, fragilityLevel: 3, maxTopLoadKg: 0 })
+  expect(body).toMatchObject({ orientation: '0,2', uprightOnly: true, fragilityLevel: 3, maxTopLoadKg: 0, packagingKind: 'CARTON_5PLY' })
   for (const field of HIDDEN_FIELDS) expect(body).not.toHaveProperty(field)
 })
 
@@ -136,10 +138,25 @@ test('without dimensions the button is dimmed with the reason beside it', async 
   stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
   renderEdit()
   const user = userEvent.setup()
+  await choose(user, 'Bao bì', 'Thùng gỗ')
+  const fill = screen.getByRole('button', { name: 'Điền gợi ý' })
+  expect(fill).toBeEnabled()
   await user.clear(spin('Dài'))
+  expect(fill).toBeDisabled()
+  expect(fill).toHaveAccessibleDescription(NEEDS)
+})
+
+test('the suggestion reads the packaging of the form: one field only, and nothing to suggest until it is declared', async () => {
+  stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
+  renderEdit()
+  const user = userEvent.setup()
+  expect(screen.getAllByRole('combobox', { name: 'Bao bì' })).toHaveLength(1)
   const fill = screen.getByRole('button', { name: 'Điền gợi ý' })
   expect(fill).toBeDisabled()
-  expect(fill).toHaveAccessibleDescription('Nhập dài, rộng, cao của kiện trước khi điền gợi ý.')
+  expect(fill).toHaveAccessibleDescription(NEEDS)
+  await choose(user, 'Bao bì', 'Thùng gỗ')
+  expect(fill).toBeEnabled()
+  expect(fill).not.toHaveAccessibleDescription(NEEDS)
 })
 
 test('a package with a package type gets its rules from the type: no suggestion block', async () => {

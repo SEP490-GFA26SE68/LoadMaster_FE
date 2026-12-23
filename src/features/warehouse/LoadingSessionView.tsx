@@ -9,6 +9,7 @@ import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { pendingManualConfirms, type Revision, type Trip } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
 import { ConfirmedOverlay } from './ConfirmedOverlay'
 import { ConfirmNotices } from './ConfirmNotices'
 import { DamagedPackageDialog } from './DamagedPackageDialog'
@@ -35,9 +36,13 @@ const PositionViewer = lazy(() =>
  * thiếu đã xử lý ở bước soạn. Nút phụ "Kiện hỏng" bỏ kiện của bước lại kho (`DamagedPackageDialog`). Còn xác nhận tay chờ duyệt thì
  * chưa hoàn tất xếp được (FE-6-04) — màn nói lý do tại chỗ; xác nhận tay bị từ chối đưa bước hiện tại về đúng kiện đó.
  */
-export function LoadingSessionView({ trip, plan }: { trip: Trip; plan: Revision }) {
+export function LoadingSessionView({ trip, plan, packaging }: {
+  trip: Trip
+  plan: Revision
+  packaging: Readonly<Record<string, PackagingKind>>
+}) {
   const t = useT()
-  const model = useSessionModel(trip, plan)
+  const model = useSessionModel(trip, plan, packaging)
   const body = useVehicleBodyStyle(model.vehicle.id)
   const session = useLoadingSession(trip.id, model.placements, trip.loading)
   const scan = useLoadingScan({ tripId: trip.id, pending: session.pending, onConfirmed: session.celebrate })

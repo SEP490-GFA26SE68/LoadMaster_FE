@@ -2,6 +2,7 @@ import { ApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 import type { VehicleObstacle } from '@/domain/models'
 import type { BackendObstacle } from '@/features/fleet/fleet-dto'
+import { parsePackagingKind, type PackagingKind } from '@/types/packaging-kind'
 import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
 
 /**
@@ -59,6 +60,8 @@ export type PlacementStepDto = {
   readonly manualStatus?: string | null
   readonly manualStep?: string | null
   readonly manualRejectReason?: string | null
+  /** Bao bì đã khai của kiện; vắng khi kiện chưa khai hoặc máy chủ cũ không trả. */
+  readonly packagingKind?: string | null | undefined
 }
 
 /** Phiên xếp: `POST /api/warehouse/tasks/{tripId}/start` và `GET /api/warehouse/tasks/{tripId}` trả cùng dạng. Lòng thùng và cửa: cm. */
@@ -154,6 +157,8 @@ export type ServerPlacement = {
   /** Điểm giao thật của kiện (qua yêu cầu giao): số thứ tự và tên; `null` khi máy chủ không trả. */
   readonly stopSequence: number | null
   readonly stopName: string | null
+  /** Bao bì đã khai của kiện; vắng là chưa khai. */
+  readonly packagingKind?: PackagingKind
 }
 
 /** Kết quả từng kiện trong phiên: đã xếp đúng chỗ, đã xếp kèm sai lệch vị trí, hoặc kiện hỏng bị bỏ lại kho. */
@@ -242,6 +247,7 @@ export function taskOf(dto: WarehouseTaskDto): ServerWarehouseTrip {
 export function placementOf(dto: PlacementStepDto): ServerPlacement {
   const barcode = dto.trackingBarcode?.trim() || null
   const packageId = dto.packageId === null ? null : String(dto.packageId)
+  const packagingKind = parsePackagingKind(dto.packagingKind)
   return {
     id: String(dto.placementId),
     packageId,
@@ -260,6 +266,7 @@ export function placementOf(dto: PlacementStepDto): ServerPlacement {
     sequence: numberOf(dto.sequence),
     stopSequence: typeof dto.stopSequence === 'number' ? dto.stopSequence : null,
     stopName: dto.stopName?.trim() || null,
+    ...(packagingKind ? { packagingKind } : {}),
   }
 }
 

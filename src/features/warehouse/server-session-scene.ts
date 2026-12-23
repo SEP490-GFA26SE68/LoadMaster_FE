@@ -46,6 +46,7 @@ export function serverSessionScene(session: ServerLoadingSession): ServerSession
       pinned: false,
       stopId: null,
       stopSequence: item.stopSequence,
+      ...(item.packagingKind ? { packagingKind: item.packagingKind } : {}),
     })),
   }
   const vehicle: VehicleConfig = {
