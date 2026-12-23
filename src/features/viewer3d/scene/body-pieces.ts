@@ -3,7 +3,7 @@ import type { ContainerBox } from './container-structure'
 
 /**
  * Mảnh đặc **ngoài** lòng thùng của bốn thân xe tải (đơn vị scene, hệ góc thùng: x từ vách trước = 0 tới cửa sau = L, y từ sàn = 0,
- * z từ vách trái = 0): hộp hoặc thanh tròn, mỗi mảnh một tông màu. Component gộp mọi mảnh vào **một** lưới màu theo đỉnh. Thuần, không
+ * z từ vách phải = 0 tới vách trái = W): hộp hoặc thanh tròn, mỗi mảnh một tông màu. Component gộp mọi mảnh vào **một** lưới màu theo đỉnh. Thuần, không
  * Three.js — test kiểm không mảnh nào chạm vào khoảng mở (0, L) × (0, H) × (0, W) của lòng thùng.
  */
 export type Vec3 = readonly [number, number, number]

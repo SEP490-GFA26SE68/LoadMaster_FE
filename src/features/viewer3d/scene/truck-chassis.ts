@@ -95,7 +95,8 @@ export function addChassisParts(parts: BufferGeometry[], layout: TruckLayout, le
     for (const [x, y] of [[startX, fromY], [endX, toY]] as const) box([0.07, 0.1, 0.1], [x, y, mid], m.chassis)
   }
 
-  // Bình nhiên liệu ngoài khung sườn trái, ắc quy bên phải, bình hơi giữa khung (xe có phanh hơi), bầu giảm thanh và ống xả.
+  // Bình nhiên liệu ngoài khung sườn bên phải xe (z nhỏ, biến `leftRail`), ắc quy bên trái xe, bình hơi giữa khung (xe có
+  // phanh hơi), bầu giảm thanh và ống xả.
   const [leftRail, rightRail] = frame.railZ
   // Bình theo cỡ bánh: xe 1,9 t chừng 0,7 m (100 L), tải nặng tới 1,3 m (400 L)
   const tankR = Math.min(0.27, Math.max(0.1, (drop + r * 0.5) / 2))

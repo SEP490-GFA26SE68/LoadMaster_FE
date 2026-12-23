@@ -1,6 +1,6 @@
 /**
  * Hình học thuần của thùng xe (đơn vị scene, hệ góc thùng: x dọc từ vách trước = 0 tới cửa sau = L, y cao từ sàn = 0, z ngang từ
- * vách trái = 0). Không import three: component dựng BufferGeometry từ các mảng này.
+ * vách phải = 0 tới vách trái = W). Không import three: component dựng BufferGeometry từ các mảng này.
  *
  * - `containerShell`: sàn + ba vách trong **một** lưới màu theo đỉnh. Mọi mặt đơn, pháp tuyến hướng vào trong (sàn hướng lên), nên
  *   vách gần camera tự biến mất cùng mọi chi tiết vẽ trên nó. Gân sóng tôn, trụ góc, đà nóc của vách và ray chằng hàng chỉ là màu
