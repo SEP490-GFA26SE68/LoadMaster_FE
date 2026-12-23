@@ -19,6 +19,7 @@ import type { DriveRun } from './drive-types'
 import { RoadWorld } from './RoadWorld'
 import { StopMarkers } from './StopMarker'
 import { bodyPivot, type BodyPivot } from './suspension'
+import { DriveSmoke } from './DriveSmoke'
 import { VehicleLights } from './VehicleLights'
 
 type DriveSceneProps = {
@@ -110,6 +111,7 @@ export const DriveWorld = memo(function DriveWorld({ run, live, stage, rig, vehi
   return <>
     <group visible={live}>
       <RoadWorld footprint={footprint} uniforms={stage.road} dress={dress} contact={contact} />
+      {dress.smoke ? <DriveSmoke run={run} stage={stage} vehicle={vehicle} bodyStyle={bodyStyle} /> : null}
       {run ? <StopMarkers controls={run.controls} stopNumbers={stopNumbers} stage={stage} pivot={pivot} boxLength={toScene(vehicle.innerLengthCm)} /> : null}
     </group>
     {run ? <>

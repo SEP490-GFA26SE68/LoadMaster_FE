@@ -1603,7 +1603,9 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   bản chỉnh chưa duyệt thì tính lại), chặng sau `restraintOf` trên hàng còn lại; tải trục, trọng tâm từ `axleLoadsOf`, `cargoCenterOfMass`; tính
   lúc rảnh (`useDriveFacts`) — MOCK RESULT ở kho mẫu, "Ước tính" ở máy chủ và bản chỉnh chưa duyệt. Hình không theo tỉ lệ thời gian, quãng đường
   (màn nói vậy), không hiện vận tốc. Viền `--restraint-mark` chỉ lúc vào cua, phanh, luôn kèm câu "Nếu …" và số kiện; không câu nào nói kiện sẽ
-  đổ. Kiện giao sau chắn lối được đưa ra rồi đặt lại; kiện bị che kín mờ tại chỗ.
+  đổ. Kiện giao sau chắn lối được đưa ra rồi đặt lại; kiện bị che kín mờ tại chỗ. Khói ống xả (`drive-smoke.ts`, chỉ bậc high) phả ra mỗi lần xe
+  rời chỗ, ở lại trên đường và tan hết trước khi xe vào cua; mesh dùng chung với trang giới thiệu (`scene/SmokePuffs`: một lượt vẽ, ẩn khi không
+  còn bụm nào).
 - Ngân sách lúc chạy với 1.000 kiện: 55 / 45 / 29 lượt vẽ (high / balanced / low), thêm tối đa 5 shader, dịch xong trước khi xe lăn. Máy chậm
   (hai mẫu chậm liền nhau) lùi dần: hạ độ phân giải → bỏ cảnh ven đường và khói → ngừng vẽ lại bóng → hạ bậc, chỉ hạ bậc lúc xe đứng. Rê chuột
   không dò tia vào kiện (`CargoInstances pickable={false}`). Giảm chuyển động: chuỗi cảnh đứng yên, bấm "Điểm kế" để đi tiếp (`driveStills`).
