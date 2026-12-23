@@ -80,7 +80,7 @@ export function DriveBar({ run, legs, following, onFollow, onExit, estimated }: 
       {controls.still ? null : <Button variant="glass" className={CONTROL} aria-label={t('plannerDrive.next')} title={t('plannerDrive.next')} aria-keyshortcuts="ArrowRight"
         disabled={status === 'finished'} onClick={controls.next}><ChevronRight strokeWidth={1.5} /></Button>}
     </div>
-    <div className="min-w-0 flex-1 basis-60 xl:w-84 xl:flex-none">
+    <div className="min-w-0 flex-1 basis-60 xl:w-104 xl:flex-none">
       <p className="truncate font-display font-semibold" title={sentence}>{sentence}</p>
       <p className={cn('flex h-6 items-center gap-2 text-body-lg xl:h-5 xl:text-small', MUTED)}>
         {atRisk ? <>

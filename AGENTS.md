@@ -407,7 +407,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   `setColorMode`, `openTab` — qua cầu nối thuần `viewer-bridge.ts` (`registerViewer` / `viewerContext` / `dispatchUiActions`, không Three.js):
   kiểm lại từng lệnh (lệnh lạ, tham số sai, mã kiện phương án không có thì bỏ im lặng, không toast), tối đa 5 lệnh mỗi lượt, chỉ chạy lệnh của
   câu trả lời **vừa về** (không chạy lại khi mở lại khung chat), bỏ hết khi đang Chỉnh sửa, khi không có Planner hay Planner đã sang phương án
-  khác. Không có lệnh dời, xoay, ghim hay duyệt. Màn chào trong ứng dụng gợi ý câu theo vai trò (`app-starters.ts`: màn đang mở, chuyến — tài xế: chuyến của mình và điểm kế tiếp —, việc của kho và tra kiện (nhân viên kho), credit, phiếu
+  khác. Không có lệnh dời, xoay, ghim hay duyệt. Đang chạy giả định (mục 7 "Operations") thì mọi lệnh giao diện cũng bị bỏ. Màn chào trong ứng dụng gợi ý câu theo vai trò (`app-starters.ts`: màn đang mở, chuyến — tài xế: chuyến của mình và điểm kế tiếp —, việc của kho và tra kiện (nhân viên kho), credit, phiếu
   lương (tài xế, nhân viên kho), yêu cầu hỗ trợ, gói cước — chỉ câu máy chủ có công cụ trả lời cho vai trò đó), gửi cho mô hình như câu gõ. Điều phối viên và quản lý
   công ty có thêm nút phụ **"Tóm tắt hôm nay"** ở màn chào (`briefingAvailable`, `briefing-api.ts` → `useBriefingQuery`: `enabled: false`,
   chỉ gọi `GET /api/assistant/briefing` khi bấm): máy chủ đếm số theo công ty và đệm bản tin 2 giờ, mô hình chỉ viết câu; bản tin vào cuộc
@@ -1584,6 +1584,20 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   (`dominantStop` — một luật cho màu ô, khe hở giữa hai đoạn và nhãn), nhãn đứng thẳng dưới ô đầu của đoạn, đoạn hẹp chỉ còn chấm màu và số, không
   dấu ba chấm; chữ 16 px, 12 px từ 1.280 px. Nút Phát là nút kính cyan lớn hơn các nút cạnh nó (48 px từ 1.280 px), không gradient. Khung 3D nhường
   chỗ cho thanh nên thanh giữ chiều cao: 95 px từ 1.280 px, 145 px trên điện thoại — thêm gì vào thanh thì đo lại.
+- **Chạy giả định** (đợt 8; `viewer3d/drive/`) — chỉ ở Planner (kho mẫu, máy chủ), không ở kho, tài xế, bản nhúng, trang giới thiệu. Nút "Chạy
+  giả định" ở hàng góc dưới phải khung 3D (chế độ Xem, phương án có kiện) cho xe đã chất hàng chạy thử cả chuyến: đóng cửa, rời kho, vào cua,
+  phanh, mở cửa dỡ từng điểm. Đang chạy thì hàng góc, hộp Chi tiết, thanh công cụ và lệnh giao diện của Lumo nghỉ, thanh chạy (`DriveBar`) thay
+  thanh phát; tab ẩn hay có hộp thoại thì xe đứng lại. Cảnh và thanh chạy là một gói tải lười (`drive-module.ts`), tải khi rê hay focus vào nút.
+- Kịch bản chạy là hàm thuần (`drive-timeline.ts`, `drive-controller.ts`, có test); mỗi khung hình `DriveScene` ghi thẳng một ma trận thân xe
+  và vài uniform của mặt đường (thế giới chạy ngược, xe đứng giữa cảnh), React chỉ nghe mốc đổi pha, đổi điểm, nhịp dỡ (tối đa 24 nhịp mỗi
+  điểm). Số: thứ tự dỡ, kiện phải dời từ `unloadSequence` / `unloadingPass`; kiện dễ đổ, dễ trượt của chặng đầu là số đã lưu của phương án (có
+  bản chỉnh chưa duyệt thì tính lại), chặng sau `restraintOf` trên hàng còn lại; tải trục, trọng tâm từ `axleLoadsOf`, `cargoCenterOfMass`; tính
+  lúc rảnh (`useDriveFacts`) — MOCK RESULT ở kho mẫu, "Ước tính" ở máy chủ và bản chỉnh chưa duyệt. Hình không theo tỉ lệ thời gian, quãng đường
+  (màn nói vậy), không hiện vận tốc. Viền `--restraint-mark` chỉ lúc vào cua, phanh, luôn kèm câu "Nếu …" và số kiện; không câu nào nói kiện sẽ
+  đổ. Kiện giao sau chắn lối được đưa ra rồi đặt lại; kiện bị che kín mờ tại chỗ.
+- Ngân sách lúc chạy với 1.000 kiện: 55 / 45 / 29 lượt vẽ (high / balanced / low), thêm tối đa 5 shader, dịch xong trước khi xe lăn. Máy chậm
+  (hai mẫu chậm liền nhau) lùi dần: hạ độ phân giải → bỏ cảnh ven đường và khói → ngừng vẽ lại bóng → hạ bậc, chỉ hạ bậc lúc xe đứng. Rê chuột
+  không dò tia vào kiện (`CargoInstances pickable={false}`). Giảm chuyển động: chuỗi cảnh đứng yên, bấm "Điểm kế" để đi tiếp (`driveStills`).
 - **Không có vùng điểm giao.** Phương án không chia thùng thành vùng: khung 3D không vẽ dải trên sàn, kiện không mang vùng, không có số lần
   dỡ-xếp lại. Hàng của mỗi điểm giao nằm ở đâu là **chỉ số theo điểm giao** đo từ chỗ xếp thật (`@/domain/plan-metrics`, dưới).
 - **Hộp Chi tiết** (tab Vận hành của hộp thông tin) hiện các chỉ số của phương án đang xem, đều là DOM, không thêm draw call. Đứng đầu là
@@ -1704,6 +1718,7 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Một bước phát lại xếp hàng | 400–700ms | decelerate |
 | Kiện vào thùng khi Planner đang phát | ~0,9 khoảng chờ tới bước sau, 400–4.000 ms | giảm tốc theo đường cong |
 | Nhịp sáng khi chọn kiện (viền 3D) | 480ms, một lần | nở rồi về |
+| Chạy giả định (Planner): một chặng đường / dỡ một điểm | 5,8 s / tối đa 3,6 s | kịch bản `drive-timeline.ts` |
 | Pha "đang tính" của bản thử (đọc 450 ms, mỗi phương án 750 ms, so sánh 300 ms) | 3 s | — |
 | Dựng phương án của bản thử (một thẻ: kiện rơi 1 s + 300 ms; ba thẻ so le 350 ms) | ~2,7 s cả lượt | decelerate |
 | Bảng giá: xếp kiện vào ba thùng lần đầu (kiện rơi 380 ms, một thùng ~0,8 s, so le 300 ms) | ~1,5 s cả lượt | decelerate |
@@ -2993,7 +3008,7 @@ nặng nhất lúc mở): `restoreSession(null)` chỉ xoá phiên của kho đ�
 - Vùng chạm tối thiểu 44px desktop, **56px trên tablet và điện thoại**.
 - Hộp thoại chọn kết quả (tìm nhanh) theo mẫu combobox + listbox (`aria-activedescendant`), con trỏ ở ô nhập; mở bằng phím tắt thì đóng
   xong trả con trỏ về chỗ cũ (LM-099).
-- Màn hình dispatcher phải dùng được hoàn toàn bằng bàn phím. Màn 3D có phím tắt: Space phát/dừng, ←/→ lùi/tiến một bước, Home về đầu. Kéo thả điểm giao làm được bằng bàn phím qua dnd-kit (Space nhấc, mũi tên di chuyển, Space thả).
+- Màn hình dispatcher phải dùng được hoàn toàn bằng bàn phím. Màn 3D có phím tắt: Space phát/dừng, ←/→ lùi/tiến một bước, Home về đầu. Đang chạy giả định: Space dừng / chạy tiếp, ←/→ điểm trước / điểm kế, Home chạy lại từ đầu, Esc thoát. Kéo thả điểm giao làm được bằng bàn phím qua dnd-kit (Space nhấc, mũi tên di chuyển, Space thả).
 - Màu điểm giao luôn đi kèm nhãn hoặc số, không bao giờ chỉ dựa vào màu. Trong 3D, chèn nhãn ẩn `sr-only` cho khối màu.
 - Chữ tối thiểu 16px trên tablet và điện thoại.
 - Mọi màn toàn màn hình (kho, tài xế, 3D) phải có lối thoát nhìn thấy được. Màn kiosk không có nghĩa là không có đường ra.

@@ -1,21 +1,22 @@
 import { SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { toast } from 'sonner'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/Button'
 import { useCan } from '@/features/auth/useCan'
 import { PlannerAssistant } from '@/features/marketing/assistant/PlannerAssistant'
 import { isIncompletePlan } from '@/features/trips/run-plan-cards'
-import { dataErrorMessage, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import type { TripStatus } from '@/types/trip'
-import { backendEditApproval, baselineErrorKeys } from './approval/backend-edit-approval'
 import type { PlannerLock } from './approval/planner-access'
-import { backendPlacementIds, backendPlanScene, planShownOn, unknownStopCodes } from './backend-plan-scene'
+import { useBackendPlanEdits } from './approval/useBackendPlanEdits'
+import { backendPlanScene, planShownOn, unknownStopCodes } from './backend-plan-scene'
 import { BackendPlannerActions } from './BackendPlannerActions'
 import { createColorContext } from './colors'
 import { createPerfStore, DebugOverlay } from './DebugOverlay'
 import { useDialogOpener } from './dialog-opener'
+import { DriveDock, DriveOverlay } from './drive/DriveSlots'
+import { usePlannerDrive } from './drive/usePlannerDrive'
 import { EditorGestureHud } from './editor/EditorGestureHud'
 import { EditorPanel } from './editor/EditorPanel'
 import { EditorToolbar } from './editor/EditorToolbar'
@@ -30,7 +31,7 @@ import { PlannerSimulationControls } from './PlannerSimulationControls'
 import { SceneInspector } from './panels/SceneInspector'
 import { WorkspaceToolbar, type InspectorTab } from './panels/WorkspaceToolbar'
 import { PlannerTimeline } from './PlannerTimeline'
-import { useApproveBackendEditsMutation, useBackendPlanQuery, useTogglePinMutation } from './useBackendPlanQuery'
+import { useBackendPlanQuery } from './useBackendPlanQuery'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
 import { usePerformanceFlags } from './usePerformanceFlags'
 import { useHudInsets } from './useHudInsets'
@@ -99,7 +100,7 @@ export function BackendResultSession() {
  * từ chối `TRIP_LOCKED`); pha vận hành khoá cả Planner. Phương án lỗi thời (máy chủ `stale`: đổi xe, đổi kiện của chuyến) có thanh cảnh báo,
  * không chỉnh tay, không Duyệt. Phương án còn kiện chưa xếp có thanh cảnh báo kèm lý do và không Duyệt được (`PLAN_INCOMPLETE`). Kết quả của máy chủ không mang MOCK RESULT. Quản lý công ty xem chỉ đọc (thiếu `plans.approve`). Phím tắt
  * như Planner của kho mẫu. Nhóm `assistant` nối máy chủ: nút "Trợ lý AI" ở góc dưới phải khung 3D, câu trả lời điều khiển được khung 3D
- * (`usePlannerAssistant`). Như phiên kho mẫu, phần không đổi theo bước phát lại và lần chọn kiện nhận props giữ tham chiếu (`memo`).
+ * (`usePlannerAssistant`). "Chạy giả định" (`usePlannerDrive`) thay hàng góc, hộp thông tin và thanh phát bằng thanh chạy. Như phiên kho mẫu, phần không đổi theo bước phát lại và lần chọn kiện nhận props giữ tham chiếu (`memo`).
  */
 function BackendPlannerSession({ tripCode, source }: { tripCode: string; source: BackendPlanSource & { plan: NonNullable<BackendPlanSource['plan']> } }) {
   const [searchParams] = useSearchParams()
@@ -123,7 +124,10 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const editor = useManualEditor(state)
   const operations = useOperations(state)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
-  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view', inspectorTab !== null)
+  const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
+  const { mode: drive, start: driveStart, close: exitDrive } = usePlannerDrive({ state, operations, editor, still: flags.reducedMotion, closeInspector: handleCloseInspector })
+  const driving = drive.run !== null
+  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view' && !driving, inspectorTab !== null)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
     usePlannerSessionControls(state, operations, editor, { stops: model.stops, reducedMotion: flags.reducedMotion })
   const colorContext = useMemo(() => createColorContext(model), [model])
@@ -148,47 +152,15 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const canChangeVehicle = phaseLock === null && source.status === 'PLANNED' && can('trips.edit')
   // State mở của hộp Đổi xe nằm ở chính hộp thoại: mở / đóng không vẽ lại phiên và khung 3D
   const vehicleDialog = useDialogOpener()
-  const { mutate: togglePin, isPending: pinPending } = useTogglePinMutation(tripCode, plan.id)
-  const { mutate: approveEdits, isPending: editsPending } = useApproveBackendEditsMutation(plan.id)
-  const placementIds = useMemo(() => backendPlacementIds(plan), [plan])
-  // Lỗi có sẵn của phương án: tính lười, chỉ khi bản chỉnh đã dời / xoay kiện — chế độ Xem không dựng constraint engine nào
-  const baseline = useMemo(() => { let keys: ReadonlySet<string> | undefined; return () => (keys ??= baselineErrorKeys(model)) }, [model])
-  const editApproval = useMemo(() => editable ? backendEditApproval(model, state.placements, state.draft, placementIds, baseline) : null,
-    [editable, model, state.placements, state.draft, placementIds, baseline])
-  const pin = useMemo(() => pinnable || pinBlocked !== undefined ? {
-    pending: pinPending,
-    disabledReason: pinBlocked,
-    onToggle: (placement: { id: string; pinned: boolean }) => {
-      const placementId = placementIds.get(placement.id)
-      if (!pinnable || placementId === undefined || pinPending) return
-      togglePin({ placementId, pinned: !placement.pinned }, { onError: (error) => toast.error(dataErrorMessage(error, t)) })
-    },
-  } : undefined, [pinnable, pinBlocked, pinPending, placementIds, togglePin, t])
-
-  const edits = useMemo(() => editApproval?.hasEdits ? {
-    // Dời kiện không làm phương án đủ kiện: bản chỉnh của phương án thiếu kiện cũng bị chặn (`PLAN_INCOMPLETE`)
-    blockedReason: incompleteReason ?? (editApproval.errors.length > 0 ? t('serverPlans.planner.editsBlocked', { count: editApproval.errors.length }) : null),
-    pending: editsPending,
-    onConfirm: (done: () => void) => {
-      approveEdits({ edits: editApproval.edits, pinnedPlacementIds: editApproval.pinnedPlacementIds }, {
-        onSuccess: (approved) => {
-          done()
-          toast.success(t('serverPlans.planner.approvedEdits'))
-          void navigate(`/chuyen/${encodeURIComponent(tripCode)}/phuong-an?revision=${encodeURIComponent(approved.id)}`, { replace: true })
-        },
-        onError: (error) => toast.error(dataErrorMessage(error, t)),
-      })
-    },
-  } : undefined, [editApproval, incompleteReason, editsPending, approveEdits, t, navigate, tripCode])
+  const { editApproval, pin, edits } = useBackendPlanEdits({ tripCode, plan, model, state, editable, pinnable, pinBlocked, incompleteReason })
 
   const editing = editor.mode === 'edit'
-  usePlannerAssistant({ tripCode, planId: plan.id, state, operations, editing, hasEdits: editApproval?.hasEdits ?? false, onOpenPackages: () => setInspectorTab('packages') })
+  usePlannerAssistant({ tripCode, planId: plan.id, state, operations, editing, driving, hasEdits: editApproval?.hasEdits ?? false, onOpenPackages: () => setInspectorTab('packages') })
   const poseEdits = (editApproval?.edits.length ?? 0) > 0
   const rerunTo = stale && can('optimization.run') && phaseLock === null ? `/chuyen/${encodeURIComponent(tripCode)}/toi-uu` : undefined
   const handleRerunPinned = useMemo(() => canRerun ? () => void navigate(keepPinsPath) : undefined, [canRerun, navigate, keepPinsPath])
-  const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
   // Phần tử truyền làm prop cho phần bọc `memo` (thanh trên, HUD) giữ nguyên qua bước phát lại
-  const controls = useMemo(() => editing ? undefined : <PlannerSimulationControls {...simulation} />, [editing, simulation])
+  const controls = useMemo(() => editing || driving ? undefined : <PlannerSimulationControls {...simulation} />, [editing, driving, simulation])
   const actions = useMemo(() => <BackendPlannerActions tripCode={tripCode} plan={plan} approve={approve} edits={edits} />, [tripCode, plan, approve, edits])
   const assistant = useMemo(() => <PlannerAssistant />, [])
   const debugOverlay = useMemo(() => showPerf ? <DebugOverlay store={perfStore} /> : null, [showPerf, perfStore])
@@ -220,25 +192,26 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
         {actions}
       </ViewerHeader>
       {notices}
-      {editing ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> : <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
+      {editing ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> : driving ? null : <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editing ? 'flex-col xl:flex-row' : ''}`}>
         <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
           <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} onPerfSample={showPerf ? perfStore.publish : undefined}
-            vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} />
-          {editing ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
+            vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} drive={drive} />
+          <DriveOverlay drive={drive} />
+          {editing || driving ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined}
             onRerunPinned={handleRerunPinned} rerunBlockedReason={pinBlocked}
-            onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} assistant={assistant} vehicleBodyStyle={vehicleBodyStyle} />}
+            onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} drive={driveStart} assistant={assistant} vehicleBodyStyle={vehicleBodyStyle} />}
           {debugOverlay}
           {editing && state.selected ? <EditorGestureHud placement={state.selected} editor={editor} /> : null}
         </div>
-        {editing ? <EditorPanel state={state} editor={editor} /> : (
+        {editing ? <EditorPanel state={state} editor={editor} /> : driving ? null : (
           <SceneInspector state={state} operations={operations} tripId={tripCode} colorContext={colorContext} issues={editApproval?.errors ?? NO_ISSUES} pin={pin}
             onEdit={handleEdit} onFocus={editor.focusSelected} onSelect={handleSelect}
             tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} listSection={state.leftTab} vehicleBodyStyle={vehicleBodyStyle} marksDrawn={flags.decoration} />
         )}
       </div>
-      {editing ? null : <PlannerTimeline state={state} operations={operations} />}
+      {editing ? null : driving ? <DriveDock drive={drive} onExit={exitDrive} estimated /> : <PlannerTimeline state={state} operations={operations} />}
       {canChangeVehicle ? <ChangeVehicleHost opener={vehicleDialog} tripId={tripCode} /> : null}
     </PlannerShell>
   )
