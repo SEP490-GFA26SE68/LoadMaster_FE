@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { expect, PLANNER_ROUTE, test } from './fixtures'
 import {
   closeInspector, instancePoint, openInspector, R3F_DEPS, showWholePlan, waitCameraSettled, waitDemandIdle, waitSceneOpen, type R3FModule,
@@ -87,6 +87,43 @@ for (const tier of ['high', 'balanced', 'low'] as const) {
       expect(await addedSince(page, opened), `unloading step ${step}`).toEqual([])
     }
     expect(browserErrors).toEqual([])
+  })
+}
+
+/** Tệp ảnh phản chiếu của xe; gói mã tham chiếu tới nó có thêm query nên không khớp. */
+const STUDIO_MAP = /\/vehicle-studio[^/?]*\.bin$/
+/** Số lần dữ liệu của ảnh phản chiếu được gửi lên card: 1 là còn ảnh giữ chỗ, 2 là ảnh của tệp đã vào. */
+const reflectionUploads = (page: Page) => page.evaluate(async (url) => {
+  const { _roots } = (await import(url)) as R3FModule
+  const { scene } = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState()
+  const versions = new Set<number>()
+  scene.traverse((object) => {
+    const material = (object as unknown as { material?: { envMap?: { version: number } | null } }).material
+    if (material?.envMap) versions.add(material.envMap.version)
+  })
+  return [...versions]
+}, R3F_DEPS)
+
+const LATE_MAPS = [
+  { name: 'arrives late', uploads: 2, answer: (route: Route) => route.continue() },
+  { name: 'cannot be loaded', uploads: 1, answer: (route: Route) => route.fulfill({ status: 404 }) },
+]
+for (const { name, uploads, answer } of LATE_MAPS) {
+  test(`high: no shader is compiled again when the reflection map ${name}`, async ({ page, login, browserErrors }) => {
+    // Giữ tệp lại tới khi cảnh đã mở và nghỉ: chậm bao nhiêu cũng vậy, không phụ thuộc máy nhanh hay chậm
+    let release = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await page.route(STUDIO_MAP, async (route) => { await held; await answer(route) })
+    await login(`${PLANNER_ROUTE}?debug&packages=132&quality=high`)
+    await waitDemandIdle(page)
+    const opened = await programs(page)
+    expect(await reflectionUploads(page), 'the placeholder is in use').toEqual([1])
+    const answered = page.waitForResponse(STUDIO_MAP)
+    release()
+    await answered
+    await expect.poll(() => reflectionUploads(page), 'every vehicle material shares one reflection map').toEqual([uploads])
+    expect(await addedSince(page, opened), 'after the answer').toEqual([])
+    expect(browserErrors.filter((message) => !message.includes('404'))).toEqual([])
   })
 }
 

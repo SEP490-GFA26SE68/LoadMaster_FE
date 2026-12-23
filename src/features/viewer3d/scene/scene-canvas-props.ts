@@ -69,6 +69,11 @@ export type SceneCanvasProps = {
   /** Lề (px) của phần nổi trên khung ở form xe và Planner: camera canh xe vào phần còn lại. */
   frameInsets?: Insets
   /**
+   * Tệp ảnh phản chiếu của xe (`vehicle-environment-map.ts`). Chỉ Planner truyền — nơi gọi nạp chứ không phải khung 3D, để bản nhúng của
+   * app điện thoại và các màn khác không mang tệp đó; vắng thì xe không có ảnh phản chiếu.
+   */
+  environmentUrl?: string
+  /**
    * `false`: khung hình không nhận con trỏ, chạm hay lăn chuột (trang giới thiệu) — cuộn trang đi xuyên qua, camera chỉ đổi theo
    * `preset`. R3F đặt `pointer-events` ngay trên phần tử bọc canvas nên CSS của phần tử cha không ghi đè được: phải đặt ở `style`.
    */

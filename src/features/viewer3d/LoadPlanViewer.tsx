@@ -1,4 +1,5 @@
 import { startTransition, useCallback, useState } from 'react'
+import studioMapUrl from '@/assets/studio/vehicle-studio.bin?url'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 import type { ScenePlacement } from './scene-input'
 import type { LoadPlanViewerState } from './useLoadPlanViewer'
@@ -55,7 +56,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
     entryMs={state.entryMs} vehicleDetail="full"
     centerOfGravity={operations.showMass ? editing ? state.placements : operations.cargo.placements : undefined}
     dock={operations.showDock && !editing && state.cameraPreset !== 'gam-xe'}
-    onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets}
+    onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} environmentUrl={studioMapUrl}
     unloadMotion={!editing && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,
       placement: operations.unload.ordered[operations.unload.cursor - 1], durationMs: UNLOAD_MOTION_MS } : undefined}>
     {editing ? <EditorCameraSettle /> : null}

@@ -34,7 +34,7 @@ export function SceneCanvas({
   experience, model, vehicleBodyStyle, placements, flags, preset, focus, onUserControl, spinning = false, onSpinEnd, selectedId, onSelect, onFocus, warningSignal = 0,
   colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId, entryMs, vehicleDetail: vehicleDetailOverride,
   animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, dock = false, unloadMotion, onPerfSample, obstaclePicking = true,
-  frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, interactive = true, frameZoom = 1,
+  frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, environmentUrl, interactive = true, frameZoom = 1,
   fov = 38, framePoints, vehicleRef, vehicleChildren, doorsClosed = false, children,
 }: SceneCanvasProps) {
   const materials = useMemo(() => sceneMaterials(specView ? SPEC_VIEW_LIFT : 1), [specView])
@@ -98,7 +98,7 @@ export function SceneCanvas({
   </>
   // Cây cảnh đi qua kênh (`SceneChannel`): phần tử `<Canvas>` chỉ đổi theo thiết lập của khung, không theo bước phát lại hay kiện
   // đang chọn — R3F không cấu hình lại root (và không `setSize`) mỗi lần khung 3D vẽ lại
-  const scene = <VehicleEnvironment enabled={experience === 'planner' && flags.environment}>
+  const scene = <VehicleEnvironment enabled={environmentUrl !== undefined && flags.environment} url={environmentUrl}>
     <SceneLighting shadows={flags.shadows} />
     {/* Trang giới thiệu có kịch bản xe riêng (nhóm `vehicleRef`, DepartMotion): không đổi cỡ mượt, cây cảnh giữ như trước */}
     {landing ? <group position={[-cx, -cy, -cz]}>
