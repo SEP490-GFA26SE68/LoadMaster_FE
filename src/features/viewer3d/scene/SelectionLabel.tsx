@@ -9,9 +9,11 @@ import { boxCenter, boxSize } from './units'
  * Nhãn neo trên đỉnh kiện đang chọn / hiện tại / tiếp theo — trường hợp duy nhất mục 7 cho phép dùng `<Html>` của drei, vì nhãn
  * phải bám theo vật thể 3D. Kính tối hai dòng (V2.3): vai trò · điểm giao, rồi mã kiện; "tiếp theo" chỉ một dòng. Kiện đã ghim (FE-BL-02) thêm dòng "Đã ghim" kèm biểu tượng ghim.
  */
-export function SelectionLabel({ placement, role = 'selected' }: { placement: ScenePlacement; role?: 'selected' | 'current' | 'next' }) {
+export function SelectionLabel({ placement, innerWidthCm, role = 'selected' }: {
+  placement: ScenePlacement; innerWidthCm: number; role?: 'selected' | 'current' | 'next'
+}) {
   const t = useT()
-  const [cx, cy, cz] = boxCenter(placement)
+  const [cx, cy, cz] = boxCenter(placement, innerWidthCm)
   const size = boxSize(placement)
 
   return (

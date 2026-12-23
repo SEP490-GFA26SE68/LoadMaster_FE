@@ -1,5 +1,6 @@
 import type { VehicleConfig, VehicleObstacle } from '@/domain/models'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import type { PositionCm } from '@/features/viewer3d/scene-types'
 
 /**
  * Đổi hệ toạ độ nghiệp vụ Spec (cm; x dài, y ngang, z cao) sang Three.js
@@ -18,39 +19,50 @@ export const toScene = (centimeters: number) => centimeters * SCENE_SCALE
 /** Đơn vị scene → cm nghiệp vụ (chưa làm tròn; editor commit qua `roundCm`). */
 export const fromScene = (sceneUnits: number) => sceneUnits / SCENE_SCALE
 
-export function boxCenter(p: ScenePlacement): Vec3 {
-  return [
-    toScene(p.position.x + p.lengthCm / 2),
-    toScene(p.position.z + p.heightCm / 2),
-    toScene(p.position.y + p.widthCm / 2),
-  ]
+/** Hộp cm theo trục nghiệp vụ: góc sát vách trước – vách trái – sàn và ba kích thước đã áp hướng đặt. */
+export type BoxCm = Pick<ScenePlacement, 'position' | 'lengthCm' | 'widthCm' | 'heightCm'>
+
+/** Toạ độ ngang y (cm, đo từ vách trái) → trục z của scene. */
+export const sceneZ = (yCm: number, innerWidthCm: number) => toScene(innerWidthCm - innerWidthCm + yCm)
+/** Quãng kéo theo trục z của scene → quãng y nghiệp vụ (cm). */
+export const widthDeltaCm = (sceneDz: number) => fromScene(sceneDz)
+/** Hướng tăng của ba trục nghiệp vụ trong scene. */
+export const AXIS_DIRECTION: Readonly<Record<keyof PositionCm, Vec3>> = { x: [1, 0, 0], y: [0, 0, 1], z: [0, 1, 0] }
+
+/** Một điểm cm nghiệp vụ → scene. */
+export function scenePoint(p: PositionCm, innerWidthCm: number): Vec3 {
+  return [toScene(p.x), toScene(p.z), sceneZ(p.y, innerWidthCm)]
+}
+
+export function boxCenter(p: BoxCm, innerWidthCm: number): Vec3 {
+  return scenePoint({
+    x: p.position.x + p.lengthCm / 2, y: p.position.y + p.widthCm / 2, z: p.position.z + p.heightCm / 2,
+  }, innerWidthCm)
+}
+
+/** Hai góc đối của hộp trong scene: [min, max], min luôn nhỏ hơn max ở cả ba trục. */
+export function boxCorners(p: BoxCm, innerWidthCm: number): [Vec3, Vec3] {
+  const [x, y, z] = boxCenter(p, innerWidthCm)
+  const [length, height, width] = boxSize(p)
+  return [[x - length / 2, y - height / 2, z - width / 2], [x + length / 2, y + height / 2, z + width / 2]]
 }
 
 /** Kích thước theo trục Three.js: [dài, cao, ngang] */
-export function boxSize(p: ScenePlacement): Vec3 {
+export function boxSize(p: Pick<BoxCm, 'lengthCm' | 'widthCm' | 'heightCm'>): Vec3 {
   return [toScene(p.lengthCm), toScene(p.heightCm), toScene(p.widthCm)]
 }
 
 /** Hộp cm của vật cản: góc (x, y, z) sát vách trước – vách trái – sàn và ba kích thước theo trục nghiệp vụ. */
 export type ObstacleBox = Pick<VehicleObstacle, 'xCm' | 'yCm' | 'zCm' | 'lengthCm' | 'widthCm' | 'heightCm'>
 
+const obstacleBoxCm = (o: ObstacleBox): BoxCm => ({ ...o, position: { x: o.xCm, y: o.yCm, z: o.zCm } })
+
 /** Tâm vật cản theo trục Three.js (LM-033). */
-export function obstacleCenter(o: ObstacleBox): Vec3 {
-  return [toScene(o.xCm + o.lengthCm / 2), toScene(o.zCm + o.heightCm / 2), toScene(o.yCm + o.widthCm / 2)]
-}
-
+export const obstacleCenter = (o: ObstacleBox, innerWidthCm: number): Vec3 => boxCenter(obstacleBoxCm(o), innerWidthCm)
 /** Kích thước vật cản theo trục Three.js: [dài, cao, ngang] */
-export function obstacleSize(o: ObstacleBox): Vec3 {
-  return [toScene(o.lengthCm), toScene(o.heightCm), toScene(o.widthCm)]
-}
-
-/** Hai góc đối của hộp vật cản trong scene: [min, max]. Dùng cho viền, không đổi đơn vị ở nơi khác. */
-export function obstacleCorners(o: ObstacleBox): [Vec3, Vec3] {
-  return [
-    [toScene(o.xCm), toScene(o.zCm), toScene(o.yCm)],
-    [toScene(o.xCm + o.lengthCm), toScene(o.zCm + o.heightCm), toScene(o.yCm + o.widthCm)],
-  ]
-}
+export const obstacleSize = (o: ObstacleBox): Vec3 => boxSize(o)
+/** Hai góc đối của hộp vật cản trong scene: [min, max]. */
+export const obstacleCorners = (o: ObstacleBox, innerWidthCm: number): [Vec3, Vec3] => boxCorners(obstacleBoxCm(o), innerWidthCm)
 
 export function containerSize(v: Pick<VehicleConfig, 'innerLengthCm' | 'innerWidthCm' | 'innerHeightCm'>) {
   return {
