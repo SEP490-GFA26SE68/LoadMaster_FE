@@ -1992,7 +1992,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   không theo đồng hồ hay số sống. **Nhịp đọc job** (`run-poll.ts`): 1 giây cho 15 lần đầu rồi 2 giây; mất mạng thì nói đang thử lại, năm lần liên tiếp
   thì dừng kèm nút kiểm tra lại. Đóng hộp không dừng lần chạy: màn có dải "Đang chạy" kèm đồng hồ và nút mở lại (`RunBackgroundBar`); mở lại màn khi
   lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" (nói thêm khi còn kiện chưa xếp được) kèm lối sang So sánh, không tự mở hộp
-  hay tự chuyển màn. Dải có gì để nói (`runSummary`) thì thẻ hành động phía trên không in lại trạng thái hay tên phương án (`summarized`); câu của
+  hay tự chuyển màn. Thẻ hành động phía trên dải (`summarized`) không liệt kê phương án — thẻ "Phương án xếp hàng" ngay dưới đã có, và lần chạy không
+  có lời giải thì máy chủ vẫn lưu một phương án rỗng —; dải có gì để nói (`runSummary`) thì thẻ cũng không in lại trạng thái. Câu của
   dải là vùng `role="status"`, đồng hồ đứng ngoài vùng đó. Trạng thái của lần
   chạy ở `BackendSetupRun`, không ở màn: một lần đọc job không vẽ lại các thẻ đứng sau hộp, và đọc lại chuyến lỗi không gỡ hộp hay cảnh kết đang mở. **Cảnh kết**
   (`RunFinale`, `useRunCompletion`): lần chạy xong trước mắt người xem thì các thẻ phương án nền tối hiện lần lượt, hình dựng từ chỗ xếp thật

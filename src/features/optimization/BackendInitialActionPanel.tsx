@@ -17,7 +17,7 @@ type Props = {
   /** Phần tử nói lý do nút chạy bị mờ (`aria-describedby`). */
   describedBy?: string
   keepPinsFromPlanId?: string
-  /** Màn có dải tóm tắt lần chạy ngay dưới (`RunBackgroundBar`): thẻ không in lại trạng thái và tên phương án mà dải đã nói. */
+  /** Màn có dải tóm tắt (`RunBackgroundBar`) và thẻ phương án ngay dưới: thẻ này không in lại trạng thái mà dải đã nói, không liệt kê phương án. */
   summarized?: boolean
   /** Lần chạy của hành động hiện tại đổi: trạng thái, phương án, kết nối. */
   onRunChange?: (run: RunSnapshot) => void
@@ -74,7 +74,7 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, s
     {job.data?.creditStatus === 'REFUND_PENDING' ? <p role="status">{t('optimization.backend.action.refundPending')}</p> : null}
     {job.data?.creditStatus === 'REFUNDED' ? <p role="status">{t('optimization.backend.action.refunded')}</p> : null}
     {plans.isError ? <p role="alert">{t('optimization.backend.plansFailed')}</p> : null}
-    {told ? null : plans.data?.map(plan => <div key={plan.id}>
+    {summarized ? null : plans.data?.map(plan => <div key={plan.id}>
       <span>{plan.plan_name ?? plan.planName ?? plan.candidateLabel ?? String(plan.id)}</span>
       {typeof plan.packed_items_count === 'number' ? <span> · {plan.packed_items_count}</span> : null}
     </div>)}

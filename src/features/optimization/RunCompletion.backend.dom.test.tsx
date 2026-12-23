@@ -175,6 +175,20 @@ test.each<[string, string | undefined, string | null]>([
   else expect(within(dialog).queryByText(/credit/i)).not.toBeInTheDocument()
 })
 
+test('không có lời giải, đóng hộp: màn giữ lý do, không in tên phương án rỗng máy chủ lưu', async () => {
+  media = installMatchMedia({})
+  openSetup()
+  const dialog = await screen.findByRole('dialog')
+  plansReply = { body: envelope([{ ...EMPTY_PLAN, planName: 'Plan_d45ddc29' }]) }
+  jobReply = { body: envelope({ jobId: 'job-9', status: 'NO_SOLUTION', planCount: 1, packedPlanCount: 0 }) }
+  await within(dialog).findByText(/^Loại xe chưa đủ thông số trục/, undefined, { timeout: 4000 })
+  await userEvent.click(within(dialog).getAllByRole('button', { name: 'Đóng' }).at(-1)!)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByText('Không có phương án hợp lệ')).toBeInTheDocument()
+  expect(screen.getByText(/^Loại xe chưa đủ thông số trục/)).toBeInTheDocument()
+  expect(screen.queryByText('Plan_d45ddc29')).not.toBeInTheDocument()
+})
+
 test('giảm chuyển động: không có cảnh kết, mở thẳng So sánh', async () => {
   media = installMatchMedia({ '(prefers-reduced-motion: reduce)': true })
   openSetup()
