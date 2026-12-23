@@ -7,9 +7,9 @@ const WIDTH = 560
 const HEIGHT = 40
 
 /**
- * Đường kết quả theo thời gian: một đại lượng — số kiện khi chưa xếp đủ, chiều dài đã dùng khi đã đủ. Chỗ của nó luôn có sẵn để hộp không
- * nhảy khi đường hiện ra; chưa có cách nào tốt hơn thì nói đúng như vậy (việc bình thường, không phải cảnh báo). Hình `aria-hidden`, nội
- * dung là câu tóm tắt cho trình đọc màn hình.
+ * Đường kết quả theo thời gian: một đại lượng — số kiện khi chưa xếp đủ, chiều dài đã dùng khi đã đủ. Chưa đủ hai
+ * mốc thì chưa có đường; đã tìm mà chưa có cách nào tốt hơn thì nói đúng như vậy (việc bình thường, không phải cảnh báo). Hình
+ * `aria-hidden`, nội dung là câu tóm tắt cho trình đọc màn hình.
  */
 export const RunTrace = memo(function RunTrace({ samples, total, untilMs, evaluations }: {
   samples: readonly RunSample[]

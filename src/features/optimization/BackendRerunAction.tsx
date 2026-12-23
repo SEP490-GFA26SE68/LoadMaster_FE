@@ -67,7 +67,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   const navigate = useNavigate()
   const client = useQueryClient()
   const reasonId = useId()
-  const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes } = useBackendOptimizationAction(scope, block !== null)
+  const { initial, jobId, job, plans, terminal, resolved, mayStart, run } = useBackendOptimizationAction(scope, block !== null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [dialogJob, setDialogJob] = useState<string | null>(null)
   const requested = useRef(false)
@@ -134,7 +134,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
       {initial.notice && initial.notice !== 'rejected' ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
       {initial.notice === 'rejected' ? <OrientationJobBanner /> : null}
       {initial.rejection ? <OptimizationRejection error={initial.rejection} /> : null}
-      {jobId !== null && job.isError && dialogJob !== jobId ? <p role="alert" className="text-body text-danger">{dataErrorMessage(job.error, t)}</p> : null}
+      {jobId !== null && job.isError && run?.connection === null && dialogJob !== jobId ? <p role="alert" className="text-body text-danger">{dataErrorMessage(job.error, t)}</p> : null}
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
@@ -151,17 +151,19 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
           <p>{t('serverRun.rerun.confirmSame')}</p>
         </div>
       </ConfirmDialog>
-      {dialogJob !== null && dialogJob === jobId ? (
+      {run !== null && dialogJob === run.jobId ? (
         <BackendRunDialog
           open
           onOpenChange={(open) => { if (!open) setDialogJob(null) }}
-          jobId={dialogJob}
-          job={job.data ?? null}
-          error={job.error ?? plans.error}
+          jobId={run.jobId}
+          job={run.job}
+          error={run.error}
+          connection={run.connection}
+          onCheck={run.recheck}
           hasPlans={hasPlans}
-          constraintCodes={constraintCodes}
+          constraintCodes={run.constraintCodes}
           inputs={inputs}
-          compareTo={`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(dialogJob)}`}
+          compareTo={`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`}
         />
       ) : null}
     </div>

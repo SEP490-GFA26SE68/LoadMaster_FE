@@ -27,8 +27,8 @@ export const RunClock = memo(function RunClock({ running, serverElapsedMs, limit
         <span aria-hidden className="block h-1.5 w-full min-w-20 overflow-hidden rounded-full bg-n-100">
           <span
             data-run-time-bar
-            className="block h-full rounded-full bg-azure-500 transition-[width] duration-(--dur-md) ease-(--ease-standard) motion-reduce:transition-none"
-            style={{ width: `${(share.fraction * 100).toFixed(1)}%` }}
+            className="block h-full origin-left rounded-full bg-azure-500 transition-transform duration-(--dur-md) ease-(--ease-standard) motion-reduce:transition-none"
+            style={{ transform: `scaleX(${share.fraction.toFixed(3)})` }}
           />
         </span>
       )}

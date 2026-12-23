@@ -7,7 +7,6 @@ import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeRoutes } from '@/test/fake-backend'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
-import { saveOptimizationAction } from './initial-optimization-action'
 
 /**
  * Thẻ "Sức chở" của Thiết lập tối ưu (máy chủ): số của `GET …/capacity-check`, hàng vượt xe là cảnh báo kèm cách sửa
@@ -105,13 +104,14 @@ test.each([
   ['current issues as possible reasons', envelope(WARNING_ONLY), 'Tổng hàng chiếm 75,7 m³, lớn hơn thùng xe (25,7 m³).'],
   ['one general sentence when there is no issue', envelope({ ...CHECK, issues: [] }), 'Theo dữ liệu hiện tại của chuyến, hàng không vượt sức chở của xe. Kiểm lại kích thước kiện, hướng đặt và tải trên tối đa.'],
 ])('NO_SOLUTION run: %s', async (_name, capacity, sentence) => {
-  saveOptimizationAction({ userId: 'test-user', companyId: 'test-company', tripId: '42' }, { key: crypto.randomUUID(), request: { tripId: '42' }, jobId: JOB })
   setup({
     'GET /api/trips/42/capacity-check': { body: capacity },
+    'POST /api/trips/42/optimize-loading': { body: envelope({ jobId: JOB, tripId: 42 }) },
     [`GET /api/trips/optimization-jobs/${JOB}`]: { body: envelope({ jobId: JOB, status: 'NO_SOLUTION' }) },
     [`GET /api/trips/optimization-jobs/${JOB}/plans`]: { body: envelope([]) },
   })
   renderSetup()
+  await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
   const dialog = await screen.findByRole('dialog')
   expect(await within(dialog).findByText(sentence)).toBeInTheDocument()
 })

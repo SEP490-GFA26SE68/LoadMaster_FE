@@ -253,12 +253,12 @@ test('PARTIAL fetches the saved plan and shows its packed count without starting
   expect(planReads).toBe(1); expect(posts).toHaveLength(1)
 })
 
-test.each(['PENDING', 'RUNNING'])('%s keeps polling the same job and never reposts', async active => {
+test.each(['PENDING', 'RUNNING'])('%s keeps polling the same job (every second at first) and never reposts', async active => {
   status = active
   const view = mount(); fireEvent.click(runButton())
   await waitFor(() => expect(polls.length).toBeGreaterThan(0))
   const query = view.client.getQueryCache().find({ queryKey: ['backend', '1', '10', 'optimization-job', 'job-1'] })!
   const interval = query.observers[0]!.options.refetchInterval
-  expect(typeof interval === 'function' ? interval(query) : interval).toBe(2000)
+  expect(typeof interval === 'function' ? interval(query) : interval).toBe(1000)
   expect(runButton()).toBeDisabled(); expect(planReads).toBe(0); expect(posts).toHaveLength(1)
 })

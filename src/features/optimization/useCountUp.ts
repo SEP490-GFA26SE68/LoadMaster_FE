@@ -32,9 +32,10 @@ export function useCountUp(value: number | null, format: (value: number) => stri
       return
     }
     element.textContent = text.current(from)
-    const start = performance.now()
+    let start: number | null = null
     let frame = 0
     const tick = (time: number) => {
+      start ??= time
       const next = countFrame(from, value, (time - start) / COUNT_MS, step)
       shown.current = next
       element.textContent = text.current(next)

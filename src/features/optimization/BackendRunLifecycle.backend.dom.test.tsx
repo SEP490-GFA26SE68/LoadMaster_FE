@@ -1,0 +1,118 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { connectApiAuth } from '@/lib/api-client'
+import { I18nProvider } from '@/lib/i18n'
+import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
+import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { saveOptimizationAction } from './initial-optimization-action'
+
+/**
+ * Vòng đời của hộp chạy ở Thiết lập tối ưu: mở lại màn khi lần chạy trước còn chạy hoặc đã xong, đóng hộp mà lần chạy vẫn tiếp tục, và mất
+ * kết nối giữa chừng. Lần chạy đã xong từ trước không được tự đưa người dùng đi đâu.
+ */
+vi.mock('@/lib/backend-config', () => ({
+  backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
+  usesBackend: (feature: string) => feature === 'trips',
+}))
+vi.mock('@/features/auth/AuthProvider', async original => ({ ...await original<typeof import('@/features/auth/AuthProvider')>(), useCurrentUser: () => ({ id: 'test-user', companyId: 'test-company' }) }))
+
+const running = (placed: number): FakeReply => ({
+  body: envelope({
+    jobId: 'job-9', status: 'RUNNING', elapsedMs: 19_000, timeLimitSec: 90,
+    progress: { stage: 'IMPROVING', algorithm: 'GA', layoutsTried: 40, totalPackages: 150, bestPlacedCount: placed, bestVolumePercent: '70' },
+  }),
+})
+const COMPLETED: FakeReply = { body: envelope({ jobId: 'job-9', status: 'COMPLETED', planCount: 1 }) }
+const PLAN = {
+  id: 12, tripId: 42, jobUuid: 'job-9', objective: 'GON_NHAT', candidateLabel: 'A', algorithmName: 'EP_DBLF', computationMs: 800,
+  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, placements: [], unplaced: [],
+}
+
+let jobReply: () => FakeReply
+
+beforeEach(() => {
+  sessionStorage.clear()
+  connectApiAuth(() => Promise.resolve('token-1'))
+  jobReply = () => running(140)
+  stubBackend({
+    'GET /api/trips/42/detail': { body: envelope({ trip: { id: 42, tripCode: 'TRIP-0042', status: 'PLANNED' }, stops: [{ id: 91, stopSequence: 1 }] }) },
+    'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [] }) },
+    'GET /api/trips/optimization-jobs/job-9': () => jobReply(),
+    'GET /api/trips/optimization-jobs/job-9/plans': { body: envelope([PLAN]) },
+  })
+  // Lần chạy của lần mở màn trước, còn trong sessionStorage của tab
+  saveOptimizationAction({ userId: 'test-user', companyId: 'test-company', tripId: '42' }, {
+    key: crypto.randomUUID(), request: { tripId: '42' }, jobId: 'job-9', dispatchStatus: 'ACCEPTED',
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function reopenSetup() {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <I18nProvider>
+        <MemoryRouter initialEntries={['/chuyen/42/toi-uu']}>
+          <Routes>
+            <Route path="/chuyen/:tripId/toi-uu" element={<BackendOptimizationSetupRoute />} />
+            <Route path="/chuyen/:tripId/so-sanh" element={<p>Màn So sánh</p>} />
+          </Routes>
+        </MemoryRouter>
+      </I18nProvider>
+    </QueryClientProvider>,
+  )
+}
+
+test('mở lại màn khi lần chạy đã xong: ở lại màn, có một dòng và lối sang So sánh', async () => {
+  jobReply = () => COMPLETED
+  reopenSetup()
+  expect(await screen.findByText('Lần chạy gần nhất đã xong.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Xem các phương án' })).toHaveAttribute('href', '/chuyen/TRIP-0042/so-sanh?lan-chay=job-9')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.queryByText('Màn So sánh')).not.toBeInTheDocument()
+})
+
+test('mở lại màn khi đang chạy: hộp mở ngay; đóng hộp thì còn dải đang chạy và nút mở lại', async () => {
+  reopenSetup()
+  const dialog = await screen.findByRole('dialog')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByText(/^00:(19|2\d)$/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Mở lại hộp chạy' }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
+})
+
+test('mở lại Thiết lập khi lần chạy trước không có lời giải: không mở hộp, thẻ hành động nói lý do', async () => {
+  jobReply = () => ({ body: envelope({ jobId: 'job-9', status: 'NO_SOLUTION' }) })
+  reopenSetup()
+  expect(await screen.findByText(/^Theo dữ liệu hiện tại của chuyến/)).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.queryByText('Lần chạy gần nhất đã xong.')).not.toBeInTheDocument()
+})
+
+test('đang xem thì lần chạy xong: tự sang So sánh', async () => {
+  reopenSetup()
+  await screen.findByRole('dialog')
+  jobReply = () => COMPLETED
+  expect(await screen.findByText('Màn So sánh', undefined, { timeout: 6000 })).toBeInTheDocument()
+})
+
+test('mất kết nối giữa chừng: giữ hình và số cũ, nói đang thử lại; có mạng lại thì tiếp tục', async () => {
+  reopenSetup()
+  const dialog = await screen.findByRole('dialog')
+  expect(await within(dialog).findByText('140 / 150 kiện')).toBeInTheDocument()
+
+  jobReply = () => { throw new TypeError('Failed to fetch') }
+  expect(await within(dialog).findByText('Mất kết nối, đang thử lại. Lần chạy vẫn tiếp tục ở máy chủ.', undefined, { timeout: 4000 })).toBeInTheDocument()
+  expect(within(dialog).getByText('140 / 150 kiện')).toBeInTheDocument()
+  expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
+
+  jobReply = () => running(150)
+  await waitFor(() => expect(within(dialog).getByText('150 / 150 kiện')).toBeInTheDocument(), { timeout: 6000 })
+  expect(within(dialog).queryByText(/^Mất kết nối/)).not.toBeInTheDocument()
+}, 20_000)

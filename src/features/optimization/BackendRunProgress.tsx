@@ -40,15 +40,16 @@ export function BackendRunProgress({ job, steps, watch, size, inputs }: {
   const total = progress?.totalPackages ?? null
   const evaluations = progress?.search?.evaluations ?? null
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+    <div className="flex flex-col gap-4 lg:grid lg:min-h-[28.5rem] lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:[@media(max-height:719px)]:min-h-0">
       <RunStage size={size} placed={best.placed} total={total} volumePercent={best.volumePercent} usedLengthCm={best.usedLengthCm} evaluations={evaluations} />
       <div className="flex flex-col gap-4 max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <RunSteps items={steps} />
         {progress ? <LiveFigures progress={progress} /> : null}
         {inputs ? <RunInputsList inputs={inputs} /> : null}
       </div>
-      <div className="min-w-0 max-lg:order-2">
+      <div className="flex min-w-0 flex-col gap-2.5 max-lg:order-2">
         <RunTrace samples={watch.samples} total={total} untilMs={job?.elapsedMs ?? 0} evaluations={evaluations} />
+        {progress?.algorithm ? <RunningAlgorithm algorithm={progress.algorithm} /> : null}
       </div>
     </div>
   )
@@ -77,11 +78,22 @@ function RunSteps({ items }: { items: readonly StepItem[] }) {
   )
 }
 
+/** Thuật toán đang chạy, đứng dưới đường kết quả: tên dài nên cần cả bề ngang của cột trái. */
+function RunningAlgorithm({ algorithm }: { algorithm: NonNullable<JobProgress['algorithm']> }) {
+  const t = useT()
+  return (
+    <dl className="m-0 flex flex-wrap gap-x-2 text-small">
+      <dt className="text-ink-3">{t('serverRun.algorithm')}</dt>
+      <dd className="m-0 text-ink-1">{planAlgorithmLabel(algorithm, t)}</dd>
+    </dl>
+  )
+}
+
 /** Vòng tìm (giây đã dùng so giây được phép) và số sống; số nào máy chủ chưa có thì không có dòng đó. */
 function LiveFigures({ progress }: { progress: JobProgress }) {
   const t = useT()
   const format = useFormat()
-  const { search, algorithm, layoutsTried } = progress
+  const { search, layoutsTried } = progress
   const searching = progress.stage === 'IMPROVING' && search !== undefined ? search : null
   return (
     <div data-run-live className="flex flex-col gap-2 border-t border-line-soft pt-3 max-lg:order-3">
@@ -102,7 +114,6 @@ function LiveFigures({ progress }: { progress: JobProgress }) {
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-small">
         {layoutsTried === null ? null : <Row label={t('serverRun.live.layouts')}>{format.integer(layoutsTried)}</Row>}
         {search === undefined ? null : <Row label={t('serverRun.live.evaluations')}>{format.integer(search.evaluations)}</Row>}
-        {algorithm === null ? null : <Row label={t('serverRun.algorithm')} text>{planAlgorithmLabel(algorithm, t)}</Row>}
       </dl>
     </div>
   )

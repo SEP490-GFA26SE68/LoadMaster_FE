@@ -67,7 +67,7 @@
 @media (min-width: 1024px) {
   .run-stage-view {
     height: 350px;
-    padding-top: 34px;
+    padding-top: 50px;
   }
 
   @media (max-height: 719px) {

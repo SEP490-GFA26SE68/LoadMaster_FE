@@ -14,6 +14,7 @@ import { NoSolutionReasons } from './NoSolutionReasons'
 import { RunClock } from './RunClock'
 import { RunStage } from './run-stage/RunStage'
 import { bestSample } from './run-stage/run-best'
+import type { RunConnection } from './run-poll'
 import { runAlgorithmLabel } from './server-algorithms'
 import { serverRunItems } from './server-run-items'
 import { solverConstraintMessage } from './solver-constraints'
@@ -26,7 +27,7 @@ import { useRunTrace } from './useRunTrace'
  * không ra chỗ đặt — các mã ràng buộc cứng đã chặn (`violatedConstraints`). Cảnh báo dữ liệu của job (`dataWarnings`) hiện ngay khi máy
  * chủ trả, chỉ có số kiện (hộp thoại chưa có phương án để đổi mã số sang mã kiện).
  */
-export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], inputs, tripId }: {
+export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], inputs, tripId, connection = null, onCheck }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   jobId: string
@@ -41,6 +42,10 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   inputs?: RunInputs
   /** Mã số chuyến của máy chủ: lần chạy "Không có lời giải" nói lý do có thể theo kiểm sức chở hiện tại. */
   tripId?: string
+  /** Mất kết nối trong lúc đọc trạng thái: giữ hình và số đã đọc, câu trạng thái nói đang thử lại hay đã dừng. */
+  connection?: RunConnection
+  /** Đọc lại trạng thái ngay, khi app đã thôi tự đọc. */
+  onCheck?: () => void
 }) {
   const t = useT()
   const status = job?.status ?? 'PENDING'
@@ -54,16 +59,20 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   const size = inputs?.vehicleSize ?? null
   const last = failed ? bestSample(job?.progress) : null
   const statusText = error ? dataErrorMessage(error, t) : t(getBackendJobStatusKey(status))
+  const offline = connection === null ? null : t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sheet className={cn('md:max-h-[calc(100dvh-3rem)]', running ? 'w-240' : 'w-160')}>
         <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} className="max-md:px-5 max-md:pt-3">
           {running ? <RunClock running={status === 'RUNNING'} serverElapsedMs={job?.elapsedMs ?? null} limitSec={job?.timeLimitSec ?? null} /> : null}
         </DialogHeader>
-        <div className="flex min-h-0 flex-col gap-4 px-5 py-4 md:overflow-y-auto md:px-7">
+        <div className="flex min-h-0 flex-col gap-4 px-5 py-4 max-md:flex-none md:overflow-y-auto md:px-7">
           <p role={failed || error ? 'alert' : 'status'} className={failed || error ? 'text-body text-danger' : 'text-body text-ink-1'}>
-            {currentStep ? `${statusText} — ${currentStep.label}` : statusText}
+            {offline ?? (currentStep ? `${statusText} — ${currentStep.label}` : statusText)}
           </p>
+          {connection === 'stopped' && onCheck ? (
+            <Button type="button" variant="secondary" className="self-start" onClick={onCheck}>{t('optimization.backend.action.checkStatus')}</Button>
+          ) : null}
           {running ? <BackendRunProgress key={jobId} job={job} steps={steps} watch={watch} size={size} inputs={inputs} /> : null}
           {last === null || last.placed === null ? null : (
             <RunStage strip size={size} placed={last.placed} total={job?.progress?.totalPackages ?? null} volumePercent={last.volumePercent} usedLengthCm={last.usedLengthCm} evaluations={null} />
@@ -87,7 +96,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
             <p className="text-small text-ink-2">{t('serverPlans.job.plans', { count: job.packedPlanCount })}</p>
           ) : null}
         </div>
-        <DialogFooter className="flex-wrap max-md:px-5">
+        <DialogFooter className="flex-wrap max-md:sticky max-md:bottom-0 max-md:z-1 max-md:px-5">
           <RunNote jobId={jobId} job={job} />
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             {finished || error ? t('serverPlans.job.close') : t('serverPlans.job.keepWaiting')}

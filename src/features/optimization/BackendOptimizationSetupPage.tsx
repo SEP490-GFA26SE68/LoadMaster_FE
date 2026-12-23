@@ -19,7 +19,8 @@ import { useTripLoadPlansQuery } from './useLoadPlansQuery'
 import { BackendInitialActionPanel } from './BackendInitialActionPanel'
 import { CapacityCard } from './CapacityCard'
 import { useCapacityCheckQuery } from './useCapacityCheckQuery'
-import type { OptimizationJob } from './load-plan-dto'
+import { RunBackgroundBar } from './RunBackgroundBar'
+import type { RunSnapshot } from './useBackendOptimizationAction'
 export { BackendInitialActionPanel as BackendOptimizationSetupPage } from './BackendInitialActionPanel'
 
 /** Mã trên URL có thể là mã chuyến (liên kết từ Giám sát, nhật ký): đổi sang mã số của máy chủ trước. */
@@ -68,24 +69,19 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const [keepPins, setKeepPins] = useState(true)
   const pinSource = keepFrom === null ? undefined : plans.data?.plans.find((plan) => plan.id === keepFrom)
   const pinnedCount = pinSource?.placements.filter((placement) => placement.pinned).length ?? 0
-  const [jobId, setJobId] = useState<string | null>(null)
+  const [run, setRun] = useState<RunSnapshot | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [job, setJob] = useState<OptimizationJob | null>(null)
-  const [jobError, setJobError] = useState<unknown>(null)
-  const [hasPlans, setHasPlans] = useState(false)
-  const [constraintCodes, setConstraintCodes] = useState<readonly string[]>([])
-  const lastJobId = useRef<string | null>(null)
-  const onJobChange = useCallback((id: string, state: OptimizationJob | null, savedPlans: boolean, error?: unknown, codes?: readonly string[]) => {
-    setJobId(id)
-    setJob(state)
-    setHasPlans(savedPlans)
-    setJobError(error ?? null)
-    setConstraintCodes(codes ?? [])
-    if (lastJobId.current !== id) {
-      lastJobId.current = id
-      setDialogOpen(true)
-    }
+  const openedFor = useRef<string | null>(null)
+  const handleRunChange = useCallback((next: RunSnapshot) => {
+    setRun(next)
+    // Lần chạy có sẵn từ trước khi mở màn: chờ lần đọc đầu; còn chạy thì mở hộp, đã xong thì chỉ có dòng "Lần chạy gần nhất đã xong"
+    if (openedFor.current === next.jobId || (next.restored && next.job === null)) return
+    openedFor.current = next.jobId
+    if (!(next.restored && next.job?.finished)) setDialogOpen(true)
   }, [])
+  const jobId = run?.jobId ?? null
+  const job = run?.job ?? null
+  const hasPlans = (run?.plans?.length ?? 0) > 0
   const tripCode = detail.data?.trip.tripCode ?? tripId
   const finished = job?.finished === true
   const watching = jobId !== null && dialogOpen
@@ -107,6 +103,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const editable = trip.status === 'DRAFT' || trip.status === 'PLANNED'
   const blocked = !editable ? t('serverPlans.setup.locked') : stops.length === 0 ? t('serverPlans.setup.noStops') : null
   const tripPath = `/chuyen/${encodeURIComponent(trip.tripCode)}`
+  const compareTo = (id: string) => `${tripPath}/so-sanh?lan-chay=${encodeURIComponent(id)}`
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -118,7 +115,8 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
         <div className="flex flex-col gap-4">
-          <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={blocked ? reasonId : undefined} keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined} onJobChange={onJobChange} />
+          <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={blocked ? reasonId : undefined} keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined} onRunChange={handleRunChange} />
+          {run !== null && !dialogOpen ? <RunBackgroundBar run={run} compareTo={compareTo(run.jobId)} onOpen={() => setDialogOpen(true)} /> : null}
           {blocked ? (
             <Banner tone="warning" action={<Button variant="secondary" size="sm" asChild><Link to={tripPath}>{t('serverPlans.setup.backToTrip')}</Link></Button>}>
               <span id={reasonId}>{blocked}</span>
@@ -129,18 +127,20 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
           <BackendLoadPlansCard tripId={tripId} tripCode={trip.tripCode} showAlgorithms />
         </div>
       </div>
-      {jobId !== null ? (
+      {run !== null ? (
         <BackendRunDialog
           open={dialogOpen}
           onOpenChange={setDialogOpen}
-          jobId={jobId}
-          job={job}
-          error={jobError}
+          jobId={run.jobId}
+          job={run.job}
+          error={run.error}
+          connection={run.connection}
+          onCheck={run.recheck}
           hasPlans={hasPlans}
-          constraintCodes={constraintCodes}
+          constraintCodes={run.constraintCodes}
           tripId={tripId}
           inputs={inputs}
-          compareTo={`${tripPath}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`}
+          compareTo={compareTo(run.jobId)}
         />
       ) : null}
     </div>

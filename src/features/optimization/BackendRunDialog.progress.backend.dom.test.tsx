@@ -78,10 +78,10 @@ test('tiến trình đủ: bước, ghi chú, thuật toán, số sống, đầu
   const live = document.querySelector<HTMLElement>('[data-run-live]')!
   expect(within(live).getByText('42')).toBeInTheDocument()
   expect(within(document.querySelector<HTMLElement>('[data-run-best]')!).getByText('81,5%')).toBeInTheDocument()
-  expect(within(live).getByText('GA — giải thuật di truyền (giải mã bằng EP + DBLF)')).toBeInTheDocument()
+  expect(screen.getByText('GA — giải thuật di truyền (giải mã bằng EP + DBLF)')).toBeInTheDocument()
   expect(document.querySelector('[data-run-elapsed]')).toHaveTextContent('00:12')
   expect(screen.getByText('Giới hạn 01:00')).toBeInTheDocument()
-  expect(document.querySelector<HTMLElement>('[data-run-time-bar]')!.style.width).toBe('20%')
+  expect(document.querySelector<HTMLElement>('[data-run-time-bar]')!.style.transform).toBe('scaleX(0.200)')
   const inputs = document.querySelector<HTMLElement>('[data-run-inputs]')!
   expect(within(inputs).getByText('120')).toBeInTheDocument()
   expect(within(inputs).getByText('Xe tải 1,5 tấn · 51C-123.45')).toBeInTheDocument()
@@ -114,7 +114,7 @@ test('đồng hồ neo theo elapsedMs, chạy tiếp ở trình duyệt, không 
   expect(document.querySelector('[data-run-elapsed]')).toHaveTextContent('00:06')
   rerender(dialog(optimizationJobOf({ ...JOB, elapsedMs: 61_000 })))
   expect(document.querySelector('[data-run-elapsed]')).toHaveTextContent('01:01')
-  expect(document.querySelector<HTMLElement>('[data-run-time-bar]')!.style.width).toBe('100%')
+  expect(document.querySelector<HTMLElement>('[data-run-time-bar]')!.style.transform).toBe('scaleX(1.000)')
   expect(document.querySelector('[data-run-finishing]')).toHaveTextContent('Đã tới giới hạn thời gian')
 })
 
