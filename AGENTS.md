@@ -1470,7 +1470,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   đi vào root R3F qua `scene/SceneChannel.tsx` (`createSceneChannel` + `SceneChannelContent`, state thường — không
   `useSyncExternalStore` — để cập nhật theo độ ưu tiên sự kiện của R3F), vì R3F v9 cấu hình lại root và gọi `setSize` mỗi lần `<Canvas>`
   vẽ lại: store đổi, mọi `useThree` vẽ lại và cảnh vẽ thêm một khung. Phần tĩnh của cảnh (thùng, nền, cabin, vật cản, dấu cửa,
-  camera) dựng một lần bằng `useMemo`. Chrome của Planner (`ViewerHeader`, `PlannerNotices`, `WorkspaceToolbar`, `PlannerActions`,
+  camera) dựng một lần bằng `useMemo` (`useSceneParts`; thiết lập khung ở `scene/canvas-options.ts`). Chrome của Planner (`ViewerHeader`, `PlannerNotices`, `WorkspaceToolbar`, `PlannerActions`,
   `VehicleCard`, `SelectedPackagePanel`, `Timeline`…) bọc `memo` và nhận props hẹp, callback ổn định (`usePlannerSessionControls`,
   phần tử dựng sẵn bằng `useMemo`); `CargoFeedback` giữ khoá theo vai trò, spring chạy lại theo `placement.id`. Repo không có React
   Compiler: thêm prop cho các component này thì giữ tham chiếu ổn định. Phím tắt phát lại (Space, ←, →, Home) và bấm chọn kiện trên khung ở
