@@ -19,12 +19,12 @@ import type { ScenePlacement, SceneStop } from '@/features/viewer3d/scene-input'
 const HUD_BUTTON = cn('pointer-events-auto h-14 px-3 text-body-lg xl:h-8 xl:px-2.5 xl:text-small', GLASS_PRESSED)
 
 /**
- * Nút phụ của hàng góc dưới phải: 56 px dưới `xl`; từ `xl` là icon 40 px, hàng (container `corner`) đủ chỗ thì kèm chữ — từ 48rem, hoặc từ
- * 72rem khi hàng còn mang nhóm kiện đã ghim.
+ * Nút phụ của hàng góc dưới phải: 56 px dưới `xl`; từ `xl` là icon 40 px, hàng (container `corner`) đủ chỗ thì kèm chữ — từ 58rem, hoặc từ
+ * 82rem khi hàng còn mang nhóm kiện đã ghim.
  */
-const CORNER_BUTTON = cn('pointer-events-auto size-14 shrink-0 p-0 glass-dark xl:size-10 @min-[72rem]/corner:w-auto @min-[72rem]/corner:px-3.5',
-  'group-data-[pins=none]/corner:@min-[48rem]/corner:w-auto group-data-[pins=none]/corner:@min-[48rem]/corner:px-3.5')
-const CORNER_LABEL = 'hidden @min-[72rem]/corner:inline group-data-[pins=none]/corner:@min-[48rem]/corner:inline'
+const CORNER_BUTTON = cn('pointer-events-auto size-14 shrink-0 p-0 glass-dark xl:size-10 @min-[82rem]/corner:w-auto @min-[82rem]/corner:px-3.5',
+  'group-data-[pins=none]/corner:@min-[58rem]/corner:w-auto group-data-[pins=none]/corner:@min-[58rem]/corner:px-3.5')
+const CORNER_LABEL = 'hidden @min-[82rem]/corner:inline group-data-[pins=none]/corner:@min-[58rem]/corner:inline'
 /** Nút của hàng góc đang bật (đang xoay, hộp đang mở): `!` vì `.glass-dark` nằm ngoài `@layer` nên thắng mọi utility nền và viền. */
 const CORNER_ON = cn('aria-pressed:border-cyan-300/50! aria-pressed:bg-cyan-400/25! aria-pressed:bg-none!',
   'aria-expanded:border-cyan-300/50! aria-expanded:bg-cyan-400/25! aria-expanded:bg-none!')

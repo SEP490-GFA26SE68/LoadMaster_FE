@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
-import type { LightShadow, Object3D, Scene, WebGLRenderer } from 'three'
+import { Scene, type WebGLRenderer } from 'three'
 import { useSceneRig } from './scene-rig'
 import { createShadowFollow, type ShadowCaster } from './shadow-follow'
 import { createShadowTracker } from './shadow-signature'
@@ -14,17 +14,8 @@ const lastPass = new WeakMap<WebGLRenderer, ShadowPass>()
 /** Lượt bóng gần nhất của renderer; `undefined` khi cảnh không có bóng theo yêu cầu (tier không bóng). Chỉ `PerfProbe` đọc. */
 export const shadowPassOf = (gl: WebGLRenderer): ShadowPass | undefined => lastPass.get(gl)
 
-/** Tắt mọi bóng của cảnh bằng cường độ — uniform, không phải khoá shader — và trả hàm bật lại đúng như cũ. */
-function muteShadows(scene: Scene): () => void {
-  const muted: { shadow: LightShadow; intensity: number }[] = []
-  scene.traverse((object) => {
-    const { shadow } = object as Object3D & { shadow?: LightShadow }
-    if (!object.castShadow || !shadow) return
-    muted.push({ shadow, intensity: shadow.intensity })
-    shadow.intensity = 0
-  })
-  return () => { for (const entry of muted) entry.shadow.intensity = entry.intensity }
-}
+/** Cảnh không vật nào: vẽ nó vào bản đồ bóng là một bản đồ trống (mọi chỗ đều được chiếu sáng), không shader chiều sâu nào phải dịch. */
+const NOTHING = new Scene()
 
 /** Một hẹn giờ duy nhất: đang hẹn thì lần hẹn sau bị bỏ qua (nợ cũ và nợ mới trả cùng lúc), vô hạn thì không hẹn. */
 function createWake() {
@@ -60,8 +51,9 @@ function createWake() {
  * (tier không còn bóng, canvas dựng lại) thì trả renderer về mặc định của three.
  *
  * Khung vẽ **đầu tiên** không có lượt bóng: hình hiện ra trước, khung kế mới dịch shader chiều sâu và vẽ bóng. Bóng vẫn bật từ đầu
- * (bật sau là mọi shader dịch lại); cường độ 0 trong đúng khung đó vì chưa có bản đồ bóng nào để đọc. Ngoài lần này và lần trả nợ
- * không xin khung nào (giữ `frameloop="demand"`).
+ * (bật sau là mọi shader dịch lại) nên khung đó đọc một bản đồ trống: không có bản đồ nào thì three gắn một texture không so chiều sâu
+ * vào sampler bóng và trình duyệt bỏ mọi lệnh vẽ vật có bóng của khung. Ngoài lần này và lần trả nợ không xin khung nào (giữ
+ * `frameloop="demand"`).
  */
 export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
   const get = useThree((state) => state.get)
@@ -78,19 +70,14 @@ export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
     const render = shadowMap.render
     let first = true
     let owed = false
-    let unmute: (() => void) | null = null
     shadowMap.autoUpdate = false
     shadowMap.needsUpdate = false
     scene.onBeforeRender = function (this: Scene, ...args: Parameters<Scene['onBeforeRender']>) {
       previous.apply(this, args)
       if (first) {
-        first = false
-        unmute = muteShadows(scene)
         get().invalidate()
         return
       }
-      unmute?.()
-      unmute = null
       const body = rig?.body.current
       if (body) follow.apply(body)
       if (rig?.shadows.locked && follow.ready) return
@@ -103,6 +90,11 @@ export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
       shadowMap.needsUpdate = true
     }
     shadowMap.render = function (...args: Parameters<typeof render>) {
+      if (first) {
+        first = false
+        shadowMap.needsUpdate = args[0].length > 0
+        return render.call(this, args[0], NOTHING, args[2])
+      }
       if (!shadowMap.enabled || !shadowMap.needsUpdate || args[0].length === 0) return render.apply(this, args)
       const { calls, triangles, frame } = gl.info.render
       gl.info.render.frame = frame + 0.5
@@ -118,7 +110,6 @@ export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
     }
     return () => {
       wake.cancel()
-      unmute?.()
       scene.onBeforeRender = previous
       shadowMap.render = render
       shadowMap.autoUpdate = true

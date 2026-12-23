@@ -14,6 +14,7 @@ vi.mock('@react-three/fiber', () => ({
 const { ShadowOnDemand } = await import('./ShadowOnDemand')
 
 let passes: number
+let blanks: number
 let pushedAt: number
 let fresh: boolean
 let scene: Scene
@@ -38,16 +39,16 @@ function draw() {
   fresh = false
   scene.updateMatrixWorld()
   scene.onBeforeRender(gl, scene, camera, null as never, null as never, null as never)
-  const intensity = light.shadow.intensity
   push()
   gl.info.render.frame += 1
   gl.shadowMap.render([light], scene, camera)
-  return { passes, intensity }
+  return { passes, blanks }
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
   passes = 0
+  blanks = 0
   pushedAt = -1
   invalidate.mockReset()
   scene = new Scene()
@@ -60,11 +61,16 @@ beforeEach(() => {
     enabled: true,
     autoUpdate: true,
     needsUpdate: false,
-    render: () => {
+    // Lượt bóng của một cảnh không vật nào chỉ xoá bản đồ, không đẩy dữ liệu của ai
+    render: (_lights: unknown, drawn: Scene) => {
       if (!shadowMap.autoUpdate && !shadowMap.needsUpdate) return
+      shadowMap.needsUpdate = false
+      if (drawn.children.length === 0) {
+        blanks += 1
+        return
+      }
       passes += 1
       push()
-      shadowMap.needsUpdate = false
     },
   }
   gl = { shadowMap, info: { render: { calls: 0, triangles: 0, frame: 0 } } } as unknown as WebGLRenderer
@@ -76,7 +82,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** Hai khung mở cảnh: khung không bóng rồi khung vẽ bóng đầu tiên. */
+/** Hai khung mở cảnh: khung đọc bản đồ trống rồi khung vẽ bóng đầu tiên. */
 function open() {
   draw()
   draw()
@@ -92,13 +98,13 @@ function slide(ms: number) {
   }
 }
 
-test('the first drawn frame has no shadow pass; the very next one, asked for right away, draws it', () => {
+test('the first drawn frame reads a blank shadow map, no caster drawn; the very next one, asked for right away, draws the shadow', () => {
   render(<ShadowOnDemand />)
-  // Chưa có bản đồ bóng nào: cường độ 0 để khung đầu không lấy nhầm bản đồ rỗng làm vùng tối
-  expect(draw()).toEqual({ passes: 0, intensity: 0 })
+  // Không có bản đồ nào thì sampler bóng nhận một texture không so chiều sâu và trình duyệt bỏ mọi lệnh vẽ của khung đầu
+  expect(draw()).toEqual({ passes: 0, blanks: 1 })
   expect(invalidate).toHaveBeenCalledOnce()
-  expect(draw()).toEqual({ passes: 1, intensity: 1 })
-  expect(draw()).toEqual({ passes: 1, intensity: 1 })
+  expect(draw()).toEqual({ passes: 1, blanks: 1 })
+  expect(draw()).toEqual({ passes: 1, blanks: 1 })
   expect(invalidate).toHaveBeenCalledOnce()
 })
 
@@ -106,7 +112,6 @@ test('unmounting hands the renderer back to three, even before the first shadow 
   const view = render(<ShadowOnDemand />)
   draw()
   view.unmount()
-  expect(light.shadow.intensity).toBe(1)
   expect(gl.shadowMap.autoUpdate).toBe(true)
   expect(draw().passes).toBe(1)
 })
