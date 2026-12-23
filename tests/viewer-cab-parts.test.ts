@@ -29,14 +29,15 @@ describe.each(CABS)('$name cab parts', (item) => {
   const steer = layout.axles.find(({ kind }) => kind === 'steer')!
   const build = (detail: boolean) => { const parts: BufferGeometry[] = []; addCabDetails(parts, layout, m, detail); return parts }
 
-  test('fits the grille between the bumper and the windscreen, clear of the lamps', () => {
+  test('fits the grille between the bumper and the windscreen, clear of the lamps and their housing', () => {
     const { foot, head } = grilleArea(surface), bumper = bumperArea(surface, layout)
     expect(foot[1]).toBeGreaterThan(bumper.top)
     expect(head[1]).toBeGreaterThan(foot[1] + 0.05)
     expect(head[1]).toBeLessThan(cab.beltY)
     const half = (y: number) => foot[0] + (head[0] - foot[0]) * Math.min(1, Math.max(0, (y - foot[1]) / (head[1] - foot[1])))
-    const facing = cabLampAreas(surface, layout).head.flat().filter(([, y]) => y > foot[1] - 0.02 && y < head[1] + 0.02)
-    for (const [s, y] of facing) expect(s - half(y)).toBeGreaterThan(0.02)
+    const lamps = cabLampAreas(surface, layout), beside = ([, y]: readonly [number, number]) => y > foot[1] - 0.02 && y < head[1] + 0.02
+    for (const [s, y] of lamps.head.flat().filter(beside)) expect(s - half(y)).toBeGreaterThan(0.02)
+    for (const [s, y] of lamps.housing.filter(beside)) expect(s - half(y)).toBeGreaterThan(0.01)
   })
 
   test('hangs the mirrors outside both doors, no wider than a real pair', () => {
