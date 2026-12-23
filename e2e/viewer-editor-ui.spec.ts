@@ -132,7 +132,8 @@ test('edit mode keeps a fixed mesh budget from 132 to 1,000 packages', async ({ 
     const editMetrics = await metrics(page), scene = await sceneSnapshot(page)
     expect(Number(editMetrics.drawCalls)).toBeLessThan(100)
     expect(scene.instances.filter((mesh) => mesh.name.startsWith('cargo-')).length).toBe(3)
-    expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': count, 'cargo-dim': 0, 'cargo-hull': 0 })
+    // Kiện đang chọn (kiện của bước cuối) do một khối riêng vẽ để kéo được, nên lưới kiện bớt đúng nó
+    expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': count - 1, 'cargo-dim': 0, 'cargo-hull': 0 })
     expect(scene.instances.find((mesh) => mesh.name === 'snap-surfaces')?.count).toBe(3)
     expect(scene.instances.find((mesh) => mesh.name === 'overlap-regions')?.count).toBe(4)
     expect(scene.meshes).toBeLessThan(50)
