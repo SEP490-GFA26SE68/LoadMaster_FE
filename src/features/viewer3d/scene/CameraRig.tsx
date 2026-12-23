@@ -10,6 +10,7 @@ import { fitInsetFrame, insetFrame, NO_INSETS, VEHICLE_FIT_MARGIN, vehicleFitCor
 import { boxCenter, containerCenter, SCENE_SCALE, type Vec3 } from './units'
 import { PLANNER_FRAME_MARGIN, plannerFramePoints } from './planner-frame'
 import { specFramePoints } from './vehicle-spec-marks'
+import { REDUCED_SMOOTH_TIME, SMOOTH_TIME } from './camera-motion'
 import { OPENING_SMOOTH_TIME, openingEye } from './opening-shot'
 import { truckLayout, vehicleFrameKey } from './truck-layout'
 import { useOrbitSpin } from './useOrbitSpin'
@@ -46,10 +47,6 @@ const MAX_POLAR_ANGLE = Math.PI - 0.12
 
 /** Lề quanh các điểm của `specFramePoints`: chỗ cho nhãn DOM neo ở mép hình. */
 const SPEC_FRAME_MARGIN = 1.08
-
-/** smoothTime của SmoothDamp ≈ 60% thời gian tới đích → ~500ms */
-const SMOOTH_TIME = 0.3
-const REDUCED_SMOOTH_TIME = 0.05
 
 /**
  * Khoá canh khung của xe. Khung chỉ phụ thuộc kích thước lòng thùng và hạng xe (`vehicleFrameKey`: mũi cabin, mặt đất), nên nơi gọi
