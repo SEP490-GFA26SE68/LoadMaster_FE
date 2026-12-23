@@ -83,7 +83,7 @@ describe('góc máy theo xe', () => {
   })
 
   test('máy quay chỉ đổi góc vài lần mỗi điểm, không đổi giữa lúc dỡ', () => {
-    const shots = driveTimeline([{ packages: 30, hasBlockers: true }]).spans.map((span) => driveShot(span.phase))
+    const shots = driveTimeline([{ packages: 30, moved: 1 }]).spans.map((span) => driveShot(span.phase))
     const changes = shots.filter((shot, index) => index > 0 && shot !== shots[index - 1])
     expect(changes).toEqual(['cruise', 'corner', 'brake', 'dock', 'settle'])
   })

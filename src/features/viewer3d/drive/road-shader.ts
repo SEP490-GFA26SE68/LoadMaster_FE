@@ -16,10 +16,12 @@ export type RoadUniforms = {
   uView: { value: Vector3 }
   /** Đèn pha đang sáng bao nhiêu (0 … 1). */
   uHead: { value: number }
+  /** Cả con đường rõ tới đâu (0 … 1): hiện dần lúc rời kho. */
+  uShow: { value: number }
 }
 
 export const createRoadUniforms = (): RoadUniforms => ({
-  uTravel: { value: 0 }, uBend: { value: 0 }, uPivot: { value: new Vector3() }, uView: { value: new Vector3() }, uHead: { value: 0 },
+  uTravel: { value: 0 }, uBend: { value: 0 }, uPivot: { value: new Vector3() }, uView: { value: new Vector3() }, uHead: { value: 0 }, uShow: { value: 0 },
 })
 
 /** Vạch đứt: một chu kỳ (m), nửa là vạch. Chia hết `ROAD_LENGTH` để quãng đã đi quay vòng mà vạch không nhảy. */
@@ -53,6 +55,7 @@ void main() {
 const ROAD_FRAGMENT = `
 uniform float uTravel;
 uniform float uHead;
+uniform float uShow;
 uniform vec3 uAsphalt;
 uniform vec3 uVerge;
 uniform vec3 uPaint;
@@ -87,13 +90,14 @@ void main() {
   // Vệt đèn pha trên mặt đường, trước mũi xe
   vec2 beam = vec2((uFoot.x - uFoot.z - vGround.x - 5.5) / 4.6, (vGround.y - uFoot.y) / 1.8);
   color += uLamp * uHead * exp(-1.7 * dot(beam, beam));
-  gl_FragColor = vec4(color, alpha * roadFade(vRoad.x));
+  gl_FragColor = vec4(color, alpha * uShow * roadFade(vRoad.x));
   #include <colorspace_fragment>
 }
 `
 
 const SIDE_VERTEX = `${ROAD_AT}
 uniform float uTravel;
+uniform float uShow;
 uniform vec3 uView;
 attribute float anchor;
 attribute vec3 tint;
@@ -105,7 +109,7 @@ void main() {
   place.y += position.y;
   float between = smoothstep(uView.y - 5.0, uView.y, s) * (1.0 - smoothstep(uView.z, uView.z + 5.0, s));
   float hidden = between * clamp(sign(position.z) * uView.x, 0.0, 1.0);
-  vTint = vec4(tint, roadFade(s) * (1.0 - hidden));
+  vTint = vec4(tint, uShow * roadFade(s) * (1.0 - hidden));
   // Cả khối của một vật cùng độ rõ: vật đã tan hẳn thì gom về một điểm, không tốn điểm ảnh nào
   gl_Position = vTint.a < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * modelViewMatrix * vec4(place, 1.0);
 }

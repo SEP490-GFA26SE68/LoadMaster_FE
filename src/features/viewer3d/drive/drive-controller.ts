@@ -44,16 +44,18 @@ export function createDriveController({ timeline, packagesAt, still }: DriveCont
   const sameMoment = (a: DriveSnapshot, b: DriveSnapshot) =>
     a.status === b.status && a.phase === b.phase && a.stopIndex === b.stopIndex
   /** `paced`: đang chạy thường, số kiện đã dỡ đổi dày quá thì chờ gộp với nhịp sau. */
-  const publish = (paced: boolean) => {
+  const refresh = (paced: boolean) => {
     const next = read()
     const same = sameMoment(next, snapshot)
-    if (same && next.unloaded === snapshot.unloaded) return
-    if (paced && same && snapshot.unloaded > 0 && sinceEmit < UNLOAD_EMIT_MS) return
+    if (same && next.unloaded === snapshot.unloaded) return false
+    if (paced && same && snapshot.unloaded > 0 && sinceEmit < UNLOAD_EMIT_MS) return false
     snapshot = next
     sinceEmit = 0
-    for (const listener of listeners) listener()
+    return true
   }
-  const change = (act: () => void) => { act(); publish(false) }
+  const announce = () => { for (const listener of listeners) listener() }
+  /** Lệnh của người xem: luôn báo — tua trong cùng một quãng không đổi gì để đọc nhưng khung 3D vẫn phải vẽ lại. */
+  const change = (act: () => void) => { act(); refresh(false); announce() }
 
   const startOfLeg = (stopIndex: number) => timeline.spans.find((span) => span.stopIndex === stopIndex)?.from ?? 0
   const legAt = (ms: number) => spanAt(timeline, ms).stopIndex
@@ -71,7 +73,7 @@ export function createDriveController({ timeline, packagesAt, still }: DriveCont
       const real = Math.min(DRIVE_TICK_CAP_MS, deltaMs)
       sinceEmit += real
       clock.tick(real * speed)
-      publish(true)
+      if (refresh(true)) announce()
     },
     ready: () => change(() => { sceneReady = true }),
     factsReady: () => change(() => { legReady = true }),

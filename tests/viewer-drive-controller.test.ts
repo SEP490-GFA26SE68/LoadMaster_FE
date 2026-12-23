@@ -3,8 +3,8 @@ import { createDriveController, DRIVE_TICK_CAP_MS, UNLOAD_EMIT_MS } from '@/feat
 import { driveStills, driveTimeline } from '@/features/viewer3d/drive/drive-timeline'
 
 const stops = [
-  { packages: 40, hasBlockers: false },
-  { packages: 3, hasBlockers: true },
+  { packages: 40, moved: 0 },
+  { packages: 3, moved: 1 },
 ]
 const timeline = driveTimeline(stops)
 const make = (still = false) => createDriveController({ timeline, packagesAt: (index) => stops[index]!.packages, still })
@@ -35,6 +35,19 @@ describe('đồng hồ chạy giả định', () => {
     expect(drive.getSnapshot().status).toBe('running')
     drive.tick(16)
     expect(drive.time()).toBe(16)
+  })
+
+  test('lệnh của người xem luôn báo cho khung 3D vẽ lại, kể cả khi không có gì mới để đọc trên màn', () => {
+    const drive = started()
+    const { from, to } = spanOf('cruise', 0)
+    drive.seek(from + 1)
+    drive.pause()
+    const before = drive.getSnapshot()
+    const seen = vi.fn()
+    drive.subscribe(seen)
+    drive.seek((from + to) / 2)
+    expect(seen).toHaveBeenCalledTimes(1)
+    expect(drive.getSnapshot()).toBe(before)
   })
 
   test('máy giật một khung dài thì xe không nhảy cóc: một nhịp tiến tối đa chừng ấy thời gian thật, nhân với tốc độ', () => {
