@@ -20,18 +20,14 @@ export const landingStage = {
     pending: 'Ba phương án hiện ra khi bộ tối ưu tính xong.',
     name: 'Phương án {label} — {objective}',
     best: 'Tốt nhất',
-    volume: 'Lấp đầy',
-    axleGap: 'Chênh tải hai trục',
-    axleGapValue: '{value} điểm %',
-    rehandling: 'Dỡ-xếp lại',
-    unplaced: 'Chưa xếp',
   },
   /** Hàng số của điểm 1 trong dải số: mọi số đếm trên phương án đang xem. */
   stop: {
     title: 'Ở điểm {number} · {name}',
     count: 'Kiện của điểm',
     moved: 'Phải dời để lấy ra',
-    foreign: 'Kiện điểm khác trong vùng',
-    stray: 'Kiện của điểm nằm ngoài vùng',
+    span: 'Đoạn thùng của điểm',
+    spanValue: '{start} – {end}',
+    farthest: 'Kiện xa cửa sau nhất',
   },
 } as const

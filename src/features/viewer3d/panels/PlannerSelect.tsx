@@ -42,8 +42,8 @@ export function PlannerSelect({ label, value, options, onValueChange, className,
           className,
         )}
       >
-        {/* Icon chỉ hiện từ 1.536 px: hàng gộp 1.366 px không đủ chỗ */}
-        {Icon ? <Icon aria-hidden className="hidden size-4 flex-none 2xl:block" strokeWidth={1.5} /> : null}
+        {/* Nơi truyền `icon` phải đủ rộng cho icon cạnh nhãn dài nhất; hẹp hơn 1.280 px thì chỉ có chữ */}
+        {Icon ? <Icon aria-hidden className="hidden size-4 flex-none xl:block" strokeWidth={1.5} /> : null}
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -57,7 +57,10 @@ export function PlannerSelect({ label, value, options, onValueChange, className,
   )
 }
 
-/** Góc nhìn camera: cùng một điều khiển ở thanh công cụ chế độ Xem và chế độ Chỉnh sửa. */
+/**
+ * Góc nhìn camera: cùng một điều khiển ở thanh trên, thanh công cụ chế độ Xem và chế độ Chỉnh sửa. Bề rộng mặc định vừa icon cạnh nhãn
+ * dài nhất ("Bên hông", "Underside") của cả hai ngôn ngữ — không để "Góc ch…".
+ */
 export function CameraSelect({ label, preset, onPreset, className, tone, icon }: {
   label: string
   preset: CameraPreset
@@ -73,7 +76,7 @@ export function CameraSelect({ label, preset, onPreset, className, tone, icon }:
       value={preset}
       tone={tone}
       icon={icon}
-      className={cn('w-36 flex-none xl:w-28', className)}
+      className={cn('w-36 flex-none xl:w-40', className)}
       options={CAMERA_PRESETS.map((value) => ({ value, label: t(`viewer.camera.${value}`) }))}
       onValueChange={(value) => {
         const next = CAMERA_PRESETS.find((candidate) => candidate === value)

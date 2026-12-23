@@ -41,11 +41,11 @@ export type IssueLink = { readonly issue: ConstraintIssue; readonly to: string }
 
 export type RequestIssueSummary = {
   readonly groups: Readonly<Record<IssueGroup, readonly IssueLink[]>>
-  /** Nút Tối ưu chỉ bị chặn bởi `error` (D-23) — vượt tải thường là cảnh báo, `MUST_LOAD_PAYLOAD_EXCEEDED` là lỗi. */
+  /** Nút Tối ưu chỉ bị chặn bởi `error` (D-23) — vượt tải trọng chỉ là cảnh báo. */
   readonly canRun: boolean
 }
 
-const PAYLOAD_CODES = new Set<ConstraintIssue['code']>(['PAYLOAD_EXCEEDED', 'MUST_LOAD_PAYLOAD_EXCEEDED'])
+const PAYLOAD_CODES = new Set<ConstraintIssue['code']>(['PAYLOAD_EXCEEDED'])
 
 function packageIdOf(issue: ConstraintIssue): string | undefined {
   const params: Readonly<Record<string, unknown>> = issue.params

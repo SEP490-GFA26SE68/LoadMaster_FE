@@ -1,7 +1,7 @@
 import { TriangleAlert } from 'lucide-react'
 import type { CargoPackage } from '@/domain/models'
 import { useFormat, useT } from '@/lib/i18n'
-import { isFragile } from './package-requirements'
+import { isFragile } from '@/domain/cargo'
 
 /**
  * Ghi chú hàng dễ vỡ ở cột phải của Chi tiết chuyến (V2): số kiện mức Cao và tên các dòng kiện đó, để điều phối xem yêu cầu trước khi

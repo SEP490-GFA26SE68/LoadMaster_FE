@@ -7,6 +7,7 @@ import { useCan } from '@/features/auth/useCan'
 import { RequirementAssignDialog } from '@/features/requirements/RequirementAssignDialog'
 import { tripLabelsPath } from '@/features/package-pool/packages-list'
 import type { CargoPackage } from '@/domain/models'
+import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { BackendTripDetailPage } from './BackendTripDetailPage'
@@ -59,6 +60,7 @@ import {
  * Nhóm `trips` nối backend thì màn là `BackendTripDetailPage`: chỉ phần máy chủ trả, không thẻ nào đọc kho mẫu bằng mã của máy chủ.
  */
 export function TripDetailPage() {
+  usePreloadPlanner()
   return TRIPS_CAPABILITIES.backend ? <BackendTripDetailPage /> : <StoreTripDetailPage />
 }
 

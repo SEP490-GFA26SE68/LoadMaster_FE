@@ -60,7 +60,7 @@ export function proxyPoint(page: Page, deltaCm: Vector3Tuple = [0, 0, 0]): Promi
     const position = proxy.getWorldPosition(proxy.position.clone())
     position.x += delta[0] / 100
     position.y += delta[2] / 100
-    position.z += delta[1] / 100
+    position.z -= delta[1] / 100
     position.project(s.camera)
     const r = canvas.getBoundingClientRect()
     return { x: r.x + (position.x + 1) * r.width / 2, y: r.y + (1 - position.y) * r.height / 2 }
@@ -298,9 +298,13 @@ export async function cameraPreset(page: Page, label: CameraPresetLabel) {
   await pickOption(page, 'Góc nhìn', label)
 }
 
-/** Tập trung một điểm giao bằng ô "Tập trung điểm giao" (dòng "Điểm N · <tên>"). */
+/** Nút của một điểm trong danh sách ở góc trái khung 3D (từ 1.280 px): "Tập trung điểm N — <tên>, <số kiện> kiện". */
+export const stopRow = (page: Page, stop: number) => page.locator('[data-hud-stops]').getByRole('button', { name: new RegExp(`^Tập trung điểm ${stop} — `) })
+
+/** Tập trung một điểm giao ở chỗ chọn của bề rộng đang đo: danh sách ở góc trái khung từ 1.280 px, hẹp hơn là ô "Tập trung điểm giao". */
 export async function focusStop(page: Page, stop: number) {
-  await pickOption(page, 'Tập trung điểm giao', new RegExp(`^Điểm ${stop} · `))
+  if (page.viewportSize()!.width >= 1280) await stopRow(page, stop).click()
+  else await pickOption(page, 'Tập trung điểm giao', new RegExp(`^Điểm ${stop} · `))
 }
 
 const INSPECTOR_TABS = { package: 'Kiện', operations: 'Vận hành', display: 'Hiển thị', packages: 'Danh sách', metrics: 'Chỉ số' } as const

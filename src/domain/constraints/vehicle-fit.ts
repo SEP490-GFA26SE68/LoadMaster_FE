@@ -1,18 +1,17 @@
 import { effectiveOrientations, gt, orientDimensions, roundKg } from '@/domain/geometry'
-import { axleLoadsOf } from '@/domain/metrics'
 import type { CargoPackage, VehicleConfig } from '@/domain/models'
 import { segregation, type SegregationWarning } from './segregation'
 
 /**
- * Xe có chở được hàng của chuyến không — kiểm khi **đổi xe** (FE-5b-08, D-80): kích thước, tải trọng, trục, loại hàng. Hàm thuần, trả
+ * Xe có chở được hàng của chuyến không — kiểm khi **đổi xe** (FE-5b-08, D-80): kích thước, tải trọng, loại hàng. Hàm thuần, trả
  * mã + tham số (D-28). Chỉ kiểm điều kiện **cần** trên tổng hàng, không xếp thử: xe qua được ở đây vẫn có thể để lại kiện khi tối ưu,
  * nhưng xe bị loại thì không cách xếp nào chở hết.
  *
  * - `CARGO_TOO_LARGE`: dòng kiện không có hướng đặt nào vừa lọt cửa (kèm clearance, Spec 7.4) vừa nằm trong lòng thùng.
  * - `CARGO_VOLUME_EXCEEDED`: tổng thể tích kiện lớn hơn thể tích lòng thùng.
  * - `CARGO_WEIGHT_EXCEEDED`: tổng khối lượng lớn hơn tải trọng.
- * - `AXLE_CAPACITY_EXCEEDED`: tổng khối lượng lớn hơn phần hai nhóm trục còn nhận được (giới hạn − tải rỗng, D-78) — đặt hàng ở đâu
- *   cũng có nhóm trục vượt giới hạn. Xe chưa khai trục, hoặc một nhóm chưa có giới hạn, thì không kiểm.
+ * - `AXLE_CAPACITY_EXCEEDED`: hàm này **không** trả — tải trục là số tham khảo, không loại xe. Mã còn ở đây vì máy chủ chạy luật cũ vẫn có
+ *   thể gửi về.
  * - Loại hàng: cảnh báo xe của luật phân tách hàng (`REFRIGERATION_MISSING`, `HAZARDOUS_VEHICLE_REQUIRED`, D-74) — **không** loại xe.
  */
 export const VEHICLE_FIT_ERROR_CODES = ['CARGO_TOO_LARGE', 'CARGO_VOLUME_EXCEEDED', 'CARGO_WEIGHT_EXCEEDED', 'AXLE_CAPACITY_EXCEEDED'] as const
@@ -45,13 +44,6 @@ function passesDoorAndInterior(pkg: CargoPackage, vehicle: VehicleConfig): boole
   })
 }
 
-/** Khối lượng hàng hai nhóm trục còn nhận được; `undefined` khi không tính được tải trục hoặc một nhóm chưa có giới hạn. */
-function axleCapacityKg(vehicle: VehicleConfig): number | undefined {
-  const loads = axleLoadsOf(vehicle, { totalKg: 0 })
-  if (loads.status !== 'computed' || loads.front.limitKg === undefined || loads.rear.limitKg === undefined) return undefined
-  return loads.front.limitKg - loads.front.emptyLoadKg + (loads.rear.limitKg - loads.rear.emptyLoadKg)
-}
-
 export function vehicleFit(vehicle: VehicleConfig, packages: readonly CargoPackage[]): VehicleFit {
   const issues: VehicleFitIssue[] = []
   const tooLarge = packages.filter((pkg) => !passesDoorAndInterior(pkg, vehicle)).map((pkg) => pkg.id)
@@ -64,11 +56,6 @@ export function vehicleFit(vehicle: VehicleConfig, packages: readonly CargoPacka
   const totalKg = roundKg(packages.reduce((sum, pkg) => sum + pkg.weightKg * pkg.quantity, 0))
   if (gt(totalKg, vehicle.maxPayloadKg)) {
     issues.push({ code: 'CARGO_WEIGHT_EXCEEDED', severity: 'error', params: { totalKg, maxPayloadKg: vehicle.maxPayloadKg, overKg: roundKg(totalKg - vehicle.maxPayloadKg) } })
-  }
-
-  const capacityKg = axleCapacityKg(vehicle)
-  if (capacityKg !== undefined && gt(totalKg, capacityKg)) {
-    issues.push({ code: 'AXLE_CAPACITY_EXCEEDED', severity: 'error', params: { totalKg, capacityKg: roundKg(capacityKg), overKg: roundKg(totalKg - capacityKg) } })
   }
 
   const fits = issues.length === 0

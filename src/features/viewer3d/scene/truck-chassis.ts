@@ -22,7 +22,7 @@ export function partAdders(parts: BufferGeometry[]) {
 /**
  * Khung gầm minh hoạ (AGENTS mục 7): gầm thùng, khung sườn, dầm ngang, trục, vi sai, nhíp, giảm chấn, các-đăng, động cơ/hộp số,
  * bình nhiên liệu, bình hơi, ắc quy, ống xả, lốp dự phòng, chắn bùn. Mọi độ cao suy từ `layout` (mặt dưới sàn, khung sườn, tâm bánh)
- * nên xe sàn thấp (van) hay sàn cao (tải nặng) đều khít. Gộp vào hình học chi tiết màu theo đỉnh (một draw call). Không phải dữ liệu
+ * nên sàn thấp hay cao đều khít. Van có gầm riêng ở `van-underbody.ts`. Gộp vào hình học chi tiết màu theo đỉnh (một draw call). Không phải dữ liệu
  * trục có thẩm quyền.
  */
 export function addChassisParts(parts: BufferGeometry[], layout: TruckLayout, length: number, width: number, m: SceneMaterials) {
@@ -33,7 +33,6 @@ export function addChassisParts(parts: BufferGeometry[], layout: TruckLayout, le
   const mid = width / 2
   const [railTop, railBottom] = frame.y
   const railY = (railTop + railBottom) / 2, railH = railTop - railBottom
-  const van = profile.cab === 'van'
   /** Khoảng từ mặt dưới khung sườn tới tâm bánh: nơi nhíp, bình, ống xả nằm */
   const drop = Math.max(0.04, railBottom - wheelY)
 
@@ -77,11 +76,11 @@ export function addChassisParts(parts: BufferGeometry[], layout: TruckLayout, le
     }
   }
 
-  // Động cơ dưới cabin (van: dưới nắp máy), hộp số, và các-đăng nghiêng từ hộp số xuống từng cầu chủ động.
-  const engineX = van ? cab.frontX + 0.45 : (cab.frontX + cab.backX) / 2 + 0.05
-  const engineTop = van ? cab.bottomY + 0.3 : Math.min(0.05, cab.bottomY + 0.4)
+  // Động cơ dưới cabin, hộp số, và các-đăng nghiêng từ hộp số xuống từng cầu chủ động.
+  const engineX = (cab.frontX + cab.backX) / 2 + 0.05
+  const engineTop = Math.min(0.05, cab.bottomY + 0.4)
   const engineH = Math.max(0.2, engineTop - (wheelY - r * 0.1))
-  box([van ? 0.6 : 1.0, engineH, Math.min(0.72, span + 0.2)], [engineX, engineTop - engineH / 2, mid], m.chassis)
+  box([1.0, engineH, Math.min(0.72, span + 0.2)], [engineX, engineTop - engineH / 2, mid], m.chassis)
   const gearY = railBottom - 0.05
   box([0.55, Math.min(0.34, drop + 0.1), 0.44], [layout.gearboxX, gearY, mid], m.metal)
   for (const segment of driveshaft) {
@@ -95,36 +94,32 @@ export function addChassisParts(parts: BufferGeometry[], layout: TruckLayout, le
     for (const [x, y] of [[startX, fromY], [endX, toY]] as const) box([0.07, 0.1, 0.1], [x, y, mid], m.chassis)
   }
 
-  // Bình nhiên liệu ngoài khung sườn trái, ắc quy bên phải, bình hơi giữa khung (xe có phanh hơi), bầu giảm thanh và ống xả.
+  // Bình nhiên liệu ngoài khung sườn bên phải xe (z nhỏ, biến `leftRail`), ắc quy bên trái xe, bình hơi giữa khung (xe có
+  // phanh hơi), bầu giảm thanh và ống xả.
   const [leftRail, rightRail] = frame.railZ
   // Bình theo cỡ bánh: xe 1,9 t chừng 0,7 m (100 L), tải nặng tới 1,3 m (400 L)
   const tankR = Math.min(0.27, Math.max(0.1, (drop + r * 0.5) / 2))
-  const tankLength = van ? 0.6 : Math.min(1.3, Math.max(0.7, r * 1.8))
+  const tankLength = Math.min(1.3, Math.max(0.7, r * 1.8))
   const tankY = railBottom - tankR + 0.02
   const fuelX = Math.max(cab.backX + 0.9, length * 0.2)
   const tankZ = Math.max(tankR + 0.04, leftRail - tankR - 0.15)
   cylinder(tankR, tankLength, 'x', [fuelX, tankY, tankZ], m.metal, 20)
-  if (!van) {
-    for (const dx of [-1, 1]) box([0.04, tankR * 2.08, tankR * 2.08], [fuelX + dx * (tankLength / 2 - 0.15), tankY, tankZ], m.chassis)
-    const batteryZ = Math.min(width - 0.2, rightRail + 0.36)
-    box([0.6, tankR * 1.4, 0.38], [fuelX, railBottom - tankR * 0.7, batteryZ], m.chassis)
-    box([0.62, 0.04, 0.4], [fuelX, railBottom + 0.01, batteryZ], m.metal)
-    for (const dz of [-0.2, 0.2]) cylinder(Math.min(0.1, drop * 0.6), 0.8, 'x', [length * 0.38, railBottom - 0.06, mid + dz], m.light, 14)
-  }
+  for (const dx of [-1, 1]) box([0.04, tankR * 2.08, tankR * 2.08], [fuelX + dx * (tankLength / 2 - 0.15), tankY, tankZ], m.chassis)
+  const batteryZ = Math.min(width - 0.2, rightRail + 0.36)
+  box([0.6, tankR * 1.4, 0.38], [fuelX, railBottom - tankR * 0.7, batteryZ], m.chassis)
+  box([0.62, 0.04, 0.4], [fuelX, railBottom + 0.01, batteryZ], m.metal)
+  for (const dz of [-0.2, 0.2]) cylinder(Math.min(0.1, drop * 0.6), 0.8, 'x', [length * 0.38, railBottom - 0.06, mid + dz], m.light, 14)
   const [ex, ey, ez] = layout.exhaust
   cylinder(Math.min(0.14, tankR * 0.6), 0.75, 'x', [ex - 0.55, ey + 0.04, rightRail + 0.18], m.metal, 16)
   cylinder(0.04, ez - rightRail - 0.18, 'z', [ex, ey, (ez + rightRail + 0.18) / 2], m.chassis, 8)
-  if (!van) {
-    // Lốp dự phòng treo dưới khung, giữa hai thanh.
-    const spareR = Math.min(r * 0.9, span / 2 - 0.02)
-    cylinder(spareR, 0.26, 'y', [length * 0.55, railBottom - 0.15, mid], m.wheel, 24)
-    cylinder(spareR * 0.6, 0.27, 'y', [length * 0.55, railBottom - 0.15, mid], m.metal, 16)
-  }
+  // Lốp dự phòng treo dưới khung, giữa hai thanh.
+  const spareR = Math.min(r * 0.9, span / 2 - 0.02)
+  cylinder(spareR, 0.26, 'y', [length * 0.55, railBottom - 0.15, mid], m.wheel, 24)
+  cylinder(spareR * 0.6, 0.27, 'y', [length * 0.55, railBottom - 0.15, mid], m.metal, 16)
 
   // Chắn bùn trên các cầu chủ động, thanh chắn hông giữa cầu trước và cụm cầu sau.
   const drive = axles.filter((axle) => axle.kind === 'drive')
-  // Van: thân liền khối che bánh, không chắn bùn rời
-  if (!drive.length || van) return
+  if (!drive.length) return
   const first = drive[0]!.x - r * 1.24, last = drive.at(-1)!.x + r * 1.24
   const guardY = Math.min(-0.02, wheelY + r + 0.05)
   for (const z of [0.36, width - 0.36]) {
