@@ -46,7 +46,8 @@ export function useCargoColors(
       surface?.setW(index, tone === 'muted' ? MUTED : 1)
       opaque.setColorAt(index, color)
       dim.setColorAt(index, color.set(dimColor(hex)))
-      hull?.setColorAt(index, color.set(tone === 'blocker' ? readToken('--warning') : outlineColor))
+      const mark = tone === 'blocker' ? '--warning' : tone === 'restraint' ? '--restraint-mark' : null
+      hull?.setColorAt(index, color.set(mark ? readToken(mark) : outlineColor))
       opaque.instanceColor?.addUpdateRange(index * 3, 3)
       dim.instanceColor?.addUpdateRange(index * 3, 3)
       hull?.instanceColor?.addUpdateRange(index * 3, 3)

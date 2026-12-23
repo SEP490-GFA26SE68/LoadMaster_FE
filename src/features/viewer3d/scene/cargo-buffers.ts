@@ -1,9 +1,19 @@
 import { Box3, InstancedMesh, Object3D, Sphere, Vector3 } from 'three'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import type { CargoAppearance } from '../operations/scene-semantics'
 import { boxCenter, boxCorners, boxSize } from './units'
 import { entryLift, entryStartDx, type CargoInterior } from './cargo-entry'
 
 export const HULL_PADDING = 0.012
+/** Viền của kiện dễ đổ, dễ trượt lúc chạy giả định: dày gần gấp ba, để nhận ra bằng bề dày chứ không chỉ bằng màu. */
+export const RESTRAINT_PADDING = 0.034
+
+/** Bề dày vỏ viền của một kiện; 0 là không vẽ. Viền chung theo tier, hai viền nghiệp vụ (chắn lối dỡ, dễ đổ / trượt) có ở mọi tier. */
+export function hullPadding(visibility: CargoAppearance['visibility'], tone: CargoAppearance['tone'] | undefined, outlines: boolean): number {
+  if (visibility !== 'opaque') return 0
+  if (tone === 'restraint') return RESTRAINT_PADDING
+  return outlines || tone === 'blocker' ? HULL_PADDING : 0
+}
 
 export const DROP_HEIGHT = 0.22
 const dummy = new Object3D()

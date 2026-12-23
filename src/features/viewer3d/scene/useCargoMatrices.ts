@@ -5,7 +5,7 @@ import { DynamicDrawUsage, type InstancedMesh } from 'three'
 import { freeFallDropM } from '@/domain/handling'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { AnimationQuality } from '../usePerformanceFlags'
-import { cargoBounds, drawInstances, HULL_PADDING, writeCargoMatrix } from './cargo-buffers'
+import { cargoBounds, drawInstances, HULL_PADDING, hullPadding, writeCargoMatrix } from './cargo-buffers'
 import type { CargoInterior } from './cargo-entry'
 import { REDUCED_DROP_HEIGHT, stepMotionConfig, stepMotionFor, stepMotionOffset, type StepMotion } from './cargo-step-motion'
 import { toScene } from './units'
@@ -17,7 +17,7 @@ export type CargoMeshes = {
   dim: RefObject<InstancedMesh | null>
   hull: RefObject<InstancedMesh | null>
 }
-type CachedSlot = { placement: ScenePlacement; visibility: ReturnType<typeof cargoVisibility>; hullVisible: boolean }
+type CachedSlot = { placement: ScenePlacement; visibility: ReturnType<typeof cargoVisibility>; hull: number }
 
 /** Kiện đang rơi tự do sau khi mất chỗ đỡ lúc chỉnh tay: quãng rơi còn lại, đơn vị cảnh (= m). */
 type FallingItem = { id: string; height: number }
@@ -111,21 +111,21 @@ export function useCargoMatrices({
       let visibility = semantic?.visibility ?? cargoVisibility(placement, step, sliceCm)
       if (id === hiddenId) visibility = 'hidden'
       else if (visibility === 'opaque' && placement.position.x + placement.lengthCm > sliceCm) visibility = 'dim'
-      const hullVisible = visibility === 'opaque' && (outlines || semantic?.tone === 'blocker')
+      const padding = hullPadding(visibility, semantic?.tone, outlines)
       const before = cache.current[index]
       const geometryDiffers = before?.placement !== placement && (before?.placement.id !== id || !sameGeometry(before?.placement, placement))
       geometryChanged ||= geometryDiffers
-      if (moved || geometryDiffers || before?.visibility !== visibility || before?.hullVisible !== hullVisible || interruptedId === id) {
+      if (moved || geometryDiffers || before?.visibility !== visibility || before?.hull !== padding || interruptedId === id) {
         // Nếu item này đang trong settle animation, bắt đầu từ vị trí cao hơn
         const settle = newSettles.get(id)
         const yOffset = settle ? settle.height : 0
         writeCargoMatrix(opaque, index, placement, innerWidthCm, visibility === 'opaque', yOffset)
         writeCargoMatrix(dim, index, placement, innerWidthCm, visibility === 'dim', yOffset)
-        if (hull) writeCargoMatrix(hull, index, placement, innerWidthCm, hullVisible, yOffset, HULL_PADDING)
+        if (hull) writeCargoMatrix(hull, index, placement, innerWidthCm, padding > 0, yOffset, padding)
       }
       // Slot không đổi giữ nguyên object cũ: bước phát lại chỉ đổi vài slot, không cấp phát lại cả nghìn slot
-      if (before?.placement === placement && before.visibility === visibility && before.hullVisible === hullVisible) return before
-      return { placement, visibility, hullVisible }
+      if (before?.placement === placement && before.visibility === visibility && before.hull === padding) return before
+      return { placement, visibility, hull: padding }
     })
     if (geometryChanged) {
       const bounds = cargoBounds(placements, innerWidthCm, entry)
@@ -139,7 +139,7 @@ export function useCargoMatrices({
     previousMeshes.current = currentMeshes
     drawInstances(opaque, shownCount(nextCache, (slot) => slot.visibility === 'opaque'))
     drawInstances(dim, shownCount(nextCache, (slot) => slot.visibility === 'dim'))
-    if (hull) drawInstances(hull, shownCount(nextCache, (slot) => slot.hullVisible))
+    if (hull) drawInstances(hull, shownCount(nextCache, (slot) => slot.hull > 0))
     // Ảnh chụp vị trí cho lần vẽ sau: chỉ dựng lại khi placements đổi (giữ nguyên thì ảnh chụp cũ vẫn đúng)
     if (placementsChanged || previousPositions.current.size === 0) {
       const nextPositions = new Map<string, { z: number }>()
@@ -208,8 +208,8 @@ export function useCargoMatrices({
         airborne ||= offset > 0
         // Rơi trong đúng lưới đang vẽ kiện đó: lưới kia chỉ vẽ tới chỗ cuối còn hiện của nó, ghi sang đó là kiện biến mất
         writeCargoMatrix(slot.visibility === 'dim' ? dim : opaque, index, placement, innerWidthCm, true, offset)
-        if (meshes.hull.current && slot.hullVisible) {
-          writeCargoMatrix(meshes.hull.current, index, placement, innerWidthCm, true, offset, HULL_PADDING)
+        if (meshes.hull.current && slot.hull > 0) {
+          writeCargoMatrix(meshes.hull.current, index, placement, innerWidthCm, true, offset, slot.hull)
         }
       }
       if (airborne) needsInvalidate = true
