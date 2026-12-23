@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Color, InstancedBufferAttribute, Matrix4, PlaneGeometry, type InstancedMesh } from 'three'
 import { readToken } from '@/lib/tokens'
 import { PUFFS, puffAt, smokeActive } from './exhaust-smoke'
-import type { StorySource } from './story-clock'
+import type { StorySource } from '../story/story-clock'
 
 /**
  * Bảng quay mặt về camera: tâm theo ma trận của bụm, cạnh theo cỡ của bụm, dựng trong không gian nhìn. Mỗi bụm xoay một góc riêng (theo

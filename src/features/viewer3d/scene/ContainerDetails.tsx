@@ -1,8 +1,10 @@
 import { animated, useSpring } from '@react-spring/three'
 import { useThree } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import type { Group } from 'three'
 import { DOOR_LEAF, doorHardware, type DoorVariant } from './door-hardware'
 import { DOOR_AJAR, DOOR_SWING_MS, doorSwing, leafDelay } from './door-swing'
+import { DoorFollower } from './DoorFollower'
 import type { SceneMaterials } from './materials'
 import { TintedBox } from './TintedBox'
 import { useDisposeOnChange } from './useDisposeOnChange'
@@ -41,8 +43,10 @@ export function ContainerDoor({ length, height, width, hingeZ, side, materials, 
   const hardware = useMemo(() => detail ? doorHardware(height, width, side, variant, materials) : null,
     [detail, height, width, side, variant, materials])
   useDisposeOnChange(hardware)
+  const leaf = useRef<Group>(null)
   const thickness = DOOR_LEAF[variant]
-  return <animated.group position={[length, 0, hingeZ]} rotation-y={spring.angle}>
+  return <animated.group ref={leaf} position={[length, 0, hingeZ]} rotation-y={spring.angle}>
+    <DoorFollower door={leaf} axis="y" open={side * DOOR_OPEN_RAD} closed={closed} delay={leafDelay(side)} />
     {/* Không đổ bóng: cánh mở đứng chéo ngoài cửa, bóng của nó vắt ngang hàng như một dấu hiệu nghiệp vụ */}
     <TintedBox position={[thickness / 2, height / 2, side * width / 4]} size={[thickness, height, width / 2]}
       color={variant === 'reefer' ? materials.insulated : materials.panel} roughness={0.82} />

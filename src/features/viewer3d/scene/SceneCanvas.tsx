@@ -21,6 +21,7 @@ import { RestDpr } from './RestDpr'
 import { AfterWarmup } from './ShaderWarmup'
 import { WarmupMaterials } from './WarmupMaterials'
 import { containerCenter } from './units'
+import { SceneRigContext } from './scene-rig'
 import { ContextLossWatch } from './context-loss'
 import { createViewerPointerEvents } from './pointer-events'
 import { ContextLostOverlay } from '../overlays/ContextLostOverlay'
@@ -35,7 +36,7 @@ export function SceneCanvas({
   colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId, entryMs, vehicleDetail: vehicleDetailOverride,
   animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, dock = false, unloadMotion, onPerfSample, obstaclePicking = true,
   frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, environmentUrl, onShadersSent, interactive = true, frameZoom = 1,
-  fov = 38, framePoints, vehicleRef, vehicleChildren, doorsClosed = false, children,
+  fov = 38, framePoints, vehicleRef, vehicleChildren, doorsClosed = false, rig, world, driving = false, children,
 }: SceneCanvasProps) {
   const materials = useMemo(() => sceneMaterials(specView ? SPEC_VIEW_LIFT : 1), [specView])
   // Màu theo kiện gốc chỉ đọc placements của phương án: giữ nguyên khi nơi gọi dựng lại object model mà placements không đổi
@@ -74,13 +75,13 @@ export function SceneCanvas({
   const { reducedMotion } = flags
   const cargoQuality = cargoStepQuality(flags.animationQuality, { animate: animateLoading, entryMotion, reducedMotion })
   const parts = useSceneParts({ vehicle, bodyStyle: vehicleBodyStyle, materials, flags, vehicleDetail: vehicleDetailOverride ?? flags.vehicleDetail, decoration, landing, dock,
-    specView, doorsClosed, obstaclePicking, onObstacle: handleObstacle, highlightedObstacleId })
+    specView, doorsClosed, driving, obstaclePicking, onObstacle: handleObstacle, highlightedObstacleId })
   const cameraRig = useMemo(() => <CameraRig preset={preset} reducedMotion={reducedMotion} vehicle={frameVehicle ?? vehicle} bodyStyle={vehicleBodyStyle} fit fitRequest={fitRequest}
     specFrame={specView} tightFrame={experience === 'planner'} opening={opening} frameInsets={frameInsets} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
     onUserControl={onUserControl} spinning={spinning} onSpinEnd={onSpinEnd} />, [preset, reducedMotion, frameVehicle, vehicle, vehicleBodyStyle, fitRequest, specView, experience, opening,
     frameInsets, focus, decoration, frameZoom, framePoints, landing, onUserControl, spinning, onSpinEnd])
-  const otherParts = <>
-    {parts.ground}{parts.dockYard}
+  const underParts = <>{parts.ground}{parts.dockYard}{parts.runningGear}{world}</>
+  const bodyParts = <>
     {parts.vehicle}
     <CargoInstances placements={placements} innerWidthCm={vehicle.innerWidthCm} colorMode={colorMode} colorContext={colorContext} sliceCm={sliceCm}
       step={step} selectedId={selected?.id ?? null} onSelect={handleSelect} onFocus={onFocus} outlines={flags.outlines} outlineColor={materials.outline}
@@ -98,23 +99,23 @@ export function SceneCanvas({
   </>
   // Cây cảnh đi qua kênh (`SceneChannel`): phần tử `<Canvas>` chỉ đổi theo thiết lập của khung, không theo bước phát lại hay kiện
   // đang chọn — R3F không cấu hình lại root (và không `setSize`) mỗi lần khung 3D vẽ lại
-  const scene = <VehicleEnvironment enabled={environmentUrl !== undefined && flags.environment} url={environmentUrl}>
+  const scene = <SceneRigContext value={rig ?? null}><VehicleEnvironment enabled={environmentUrl !== undefined && flags.environment} url={environmentUrl}>
     <SceneLighting shadows={flags.shadows} />
     {/* Trang giới thiệu có kịch bản xe riêng (nhóm `vehicleRef`, DepartMotion): không đổi cỡ mượt, cây cảnh giữ như trước */}
     {landing ? <group position={[-cx, -cy, -cz]}>
-      {vehicleRef ? <group ref={vehicleRef} name="vehicle-motion">{parts.container}{otherParts}</group> : <>{parts.container}{otherParts}</>}
+      {vehicleRef ? <group ref={vehicleRef} name="vehicle-motion">{parts.container}{underParts}{bodyParts}</group> : <>{parts.container}{underParts}{bodyParts}</>}
       {children}
-    </group> : <VehicleFrame vehicle={model.vehicle} animate={!flags.reducedMotion && flags.animationQuality !== 'none'} container={parts.container}>
-      {otherParts}
+    </group> : <VehicleFrame vehicle={model.vehicle} animate={!flags.reducedMotion && flags.animationQuality !== 'none'} container={parts.container} outside={underParts} body={rig?.body}>
+      {bodyParts}
       {children}
     </VehicleFrame>}
     <RestDpr range={flags.dpr} maxPixels={flags.maxPixels} />
-    <PerfProbe onSample={handleSample} onRest={handleRest} placementCount={placements.length} qualityTier={flags.tier} scene={model} />
+    <PerfProbe onSample={handleSample} onRest={handleRest} placementCount={placements.length} qualityTier={flags.tier} scene={driving ? modelPlacements : model} />
     <ContextLossWatch onLost={handleContextLost} onRestored={handleReloadCanvas} />
     {experience === 'planner' || experience === 'driver' ? <WarmupMaterials unloading={flags.animationQuality !== 'none'} /> : null}
     {/* Cuối cảnh: dịch shader khi mọi vật đã có mặt, rồi mới gắn camera và cho vẽ khung đầu */}
     <AfterWarmup onSent={onShadersSent}>{cameraRig}</AfterWarmup>
-  </VehicleEnvironment>
+  </VehicleEnvironment></SceneRigContext>
   useLayoutEffect(() => { channel.set(scene) })
   const canvas = useMemo(() => <Canvas key={canvasKey} data-experience={experience} frameloop="demand" dpr={flags.dpr} resize={interactive ? undefined : NO_SCROLL_RESIZE}
     shadows={flags.shadows ? 'percentage' : false} flat events={createViewerPointerEvents}

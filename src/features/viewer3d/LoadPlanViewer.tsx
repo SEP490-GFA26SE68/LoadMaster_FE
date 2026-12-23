@@ -13,6 +13,7 @@ import { ViewerSkeleton } from './ViewerSkeleton'
 import { useRevealChrome } from './planner-shell-context'
 import { FirstFrame } from './landing/frame-watch'
 import { SceneCanvas } from './scene/SceneCanvas'
+import { createSceneRig } from './scene/scene-rig'
 import { EditorCameraSettle } from './editor/EditorCameraSettle'
 import { EditorProxy } from './editor/EditorProxy'
 import { EditorFloorGrid } from './editor/EditorGuides'
@@ -37,6 +38,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
 }) {
   const editing = editor.mode === 'edit'
   const [drawn, setDrawn] = useState(false)
+  const [rig] = useState(createSceneRig)
   const revealChrome = useRevealChrome()
   const { markSceneReady } = state
   const handleFirstFrame = useCallback(() => { setDrawn(true); markSceneReady() }, [markSceneReady])
@@ -58,7 +60,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
     entryMs={state.entryMs} vehicleDetail="full"
     centerOfGravity={operations.showMass ? editing ? state.placements : operations.cargo.placements : undefined}
     dock={operations.showDock && !editing && state.cameraPreset !== 'gam-xe'}
-    onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} environmentUrl={studioMapUrl} onShadersSent={revealChrome}
+    onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} environmentUrl={studioMapUrl} onShadersSent={revealChrome} rig={rig}
     unloadMotion={!editing && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,
       placement: operations.unload.ordered[operations.unload.cursor - 1], durationMs: UNLOAD_MOTION_MS } : undefined}>
     {editing ? <EditorCameraSettle /> : null}

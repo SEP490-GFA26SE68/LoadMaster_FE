@@ -1,9 +1,11 @@
 import { animated, useSpring } from '@react-spring/three'
 import { useThree } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import type { Group } from 'three'
 import { bodyToneColors, piecesGeometry } from './body-piece-geometry'
 import { TAILGATE_THICKNESS, tailgatePieces } from './body-pieces'
 import { DOOR_AJAR, DOOR_SWING_MS, doorSwing } from './door-swing'
+import { DoorFollower } from './DoorFollower'
 import type { SceneMaterials } from './materials'
 import { useDisposeOnChange } from './useDisposeOnChange'
 import { useVehicleEnv } from './vehicle-env-context'
@@ -26,7 +28,9 @@ export function TruckTailgate({ length, height, width, jamb, materials, detail, 
   const geometry = useMemo(() => piecesGeometry(tailgatePieces(height, width, jamb, detail), bodyToneColors(materials), 8),
     [height, width, jamb, detail, materials])
   useDisposeOnChange(geometry)
-  return <animated.group name="truck-tailgate" position={[length + TAILGATE_THICKNESS, 0, 0]} rotation-z={spring.angle}>
+  const gate = useRef<Group>(null)
+  return <animated.group ref={gate} name="truck-tailgate" position={[length + TAILGATE_THICKNESS, 0, 0]} rotation-z={spring.angle}>
+    <DoorFollower door={gate} axis="z" open={-Math.PI} closed={closed} />
     <mesh geometry={geometry} castShadow raycast={NO_RAYCAST}>
       <meshStandardMaterial vertexColors roughness={0.7} metalness={0.16} {...env(0.4)} />
     </mesh>

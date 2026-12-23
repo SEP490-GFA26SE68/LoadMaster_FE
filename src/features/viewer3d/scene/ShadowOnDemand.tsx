@@ -1,6 +1,8 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
 import type { LightShadow, Object3D, Scene, WebGLRenderer } from 'three'
+import { useSceneRig } from './scene-rig'
+import { createShadowFollow, type ShadowCaster } from './shadow-follow'
 import { createShadowTracker } from './shadow-signature'
 import { createShadowThrottle } from './shadow-throttle'
 
@@ -48,6 +50,9 @@ function createWake() {
  * chờ được ghi nợ, **một** hẹn giờ xin khung kế khi hết quãng. Bóng có thể chậm tới 83 ms lúc đang chuyển động, khung dừng luôn đúng.
  * `locked` giữ nguyên bản đồ bóng đang có và không xin khung nào; mở khoá thì trả nợ.
  *
+ * Có `rig` (Planner) thì `rig.shadows.locked` khoá theo khung hình: xe đang lăn bánh không vẽ lại bóng, và ở mọi khung không có lượt
+ * bóng, ma trận tra bóng đi theo thân xe (`shadow-follow`) nên bóng không trượt trên thùng khi thân nhún. Chỉ khoá khi đã có bản đồ.
+ *
  * Lượt bóng chạy dưới số khung riêng (`info.render.frame` + 0,5). three đẩy dữ liệu của một vật lên card một lần cho mỗi số khung và
  * tăng số đó ngay trước lượt bóng, tức lượt bóng dùng mất số của lần vẽ sau: lần vẽ sau mà không có lượt bóng thì hiện ma trận, màu cũ.
  *
@@ -60,6 +65,7 @@ function createWake() {
  */
 export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
   const get = useThree((state) => state.get)
+  const rig = useSceneRig()
   const [{ throttle, wake }] = useState(() => ({ throttle: createShadowThrottle(), wake: createWake() }))
 
   // Đọc renderer và cảnh qua `get` trong effect: đây là chỗ duy nhất ghi đè hành vi của chúng, không phải giá trị trả về từ hook
@@ -67,6 +73,7 @@ export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
     const { gl, scene } = get()
     const shadowMap = gl.shadowMap
     const tracker = createShadowTracker()
+    const follow = createShadowFollow()
     const previous = scene.onBeforeRender
     const render = shadowMap.render
     let first = true
@@ -84,6 +91,9 @@ export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
       }
       unmute?.()
       unmute = null
+      const body = rig?.body.current
+      if (body) follow.apply(body)
+      if (rig?.shadows.locked && follow.ready) return
       if (tracker.changed(scene)) owed = true
       if (!owed) return
       const answer = throttle.request(performance.now())
@@ -97,6 +107,7 @@ export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
       const { calls, triangles, frame } = gl.info.render
       gl.info.render.frame = frame + 0.5
       render.apply(this, args)
+      if (rig?.body.current) follow.capture(args[0] as unknown as ShadowCaster[], rig.body.current)
       gl.info.render.frame = frame
       lastPass.set(gl, {
         passes: (lastPass.get(gl)?.passes ?? 0) + 1,
@@ -114,7 +125,7 @@ export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
       shadowMap.needsUpdate = true
       lastPass.delete(gl)
     }
-  }, [get, throttle, wake])
+  }, [get, rig, throttle, wake])
 
   useEffect(() => {
     if (!locked) return

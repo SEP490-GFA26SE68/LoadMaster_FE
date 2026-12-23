@@ -10,6 +10,7 @@ import type { UnloadMotionStep } from '../operations/UnloadMotion'
 import type { EntryMotion } from './cargo-step-motion'
 import type { FramePoints, Insets } from './frame-fit'
 import type { PerfSample } from './PerfProbe'
+import type { SceneRig } from './scene-rig'
 
 /** Prop của khung 3D dùng chung (`SceneCanvas`): Planner, kho, tài xế, form xe, trang giới thiệu, phương án mẫu và bản nhúng. */
 export type SceneCanvasProps = {
@@ -99,5 +100,11 @@ export type SceneCanvasProps = {
    * 110° như mọi màn.
    */
   doorsClosed?: boolean
+  /** Tay cầm để hoạt ảnh ghi tư thế thân xe, bánh, cửa và khoá bóng theo khung hình (`scene-rig`); chỉ Planner truyền. */
+  rig?: SceneRig
+  /** Vẽ quanh xe nhưng ngoài thân xe — con đường và phố của Chạy giả định: thân nhún, cảnh này đứng yên. */
+  world?: ReactNode
+  /** Đang Chạy giả định: bỏ mũi tên "Cửa sau · Hướng dỡ"; lúc vào và lúc ra tính là cảnh vừa đổi với phép đo tốc độ khung. */
+  driving?: boolean
   children?: ReactNode
 }
