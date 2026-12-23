@@ -53,7 +53,8 @@ export function VanSwingLeaf({ length, boxWidth, door, rear, side, materials, de
   const geometry = useMemo(() => vanSwingLeaf({ width, height }, rear, side, materials, detail), [width, height, rear, side, materials, detail])
   useDisposeOnChange(geometry)
   return <animated.group position={[length, 0, side > 0 ? jamb : boxWidth - jamb]} rotation-y={spring.angle}>
-    <mesh name="van-door-leaf" geometry={geometry} castShadow raycast={NO_RAYCAST}>
+    {/* Không đổ bóng, như cánh thùng kín: bóng cánh mở vắt chéo lên hàng */}
+    <mesh name="van-door-leaf" geometry={geometry} raycast={NO_RAYCAST}>
       <meshStandardMaterial vertexColors roughness={0.36} metalness={0.18} {...env(0.55)} />
     </mesh>
   </animated.group>

@@ -373,7 +373,8 @@ export const viewer = {
     sourcePackage: 'Within a stop, each later source package is one shade darker',
   },
   cues: {
-    rearDoor: 'Rear door · Unloading',
+    rearDoor: 'Rear door',
+    unloading: 'Unloading',
   },
   spec: {
     length: 'Length {value}',
@@ -407,6 +408,10 @@ export const viewer = {
     noObstacles: 'None',
     obstacleCount: '{type} × {count}',
     bodyStyle: 'Body style',
+  },
+  vehicle: {
+    illustration: 'Illustration',
+    wheelArchHint: 'Real vans have wheel arches inside the cargo area. Add them under Obstacles so the result matches the vehicle.',
   },
   hud: {
     stopsTitle: 'Stops · unloading order',

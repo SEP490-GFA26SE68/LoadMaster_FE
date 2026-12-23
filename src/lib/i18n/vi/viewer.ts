@@ -402,7 +402,8 @@ export const viewer = {
     sourcePackage: 'Cùng điểm giao, kiện gốc sau tối hơn một nấc',
   },
   cues: {
-    rearDoor: 'Cửa sau · Hướng dỡ',
+    rearDoor: 'Cửa sau',
+    unloading: 'Hướng dỡ',
   },
   /** Nhãn đường kích thước trên mô hình ở form xe (`VehicleSpecMarks`): số là số đang nhập. */
   spec: {
@@ -439,6 +440,11 @@ export const viewer = {
     noObstacles: 'Không có',
     obstacleCount: '{type} × {count}',
     bodyStyle: 'Kiểu thân xe',
+  },
+  /** Xe trong khung 3D: chữ cạnh kiểu thân ở bảng thông số xe; câu nhắc dùng chung với form xe và form loại xe (`WheelArchHint`). */
+  vehicle: {
+    illustration: 'Hình minh hoạ',
+    wheelArchHint: 'Xe van thật có hốc bánh lấn vào khoang. Khai hốc bánh ở mục Vật cản để kết quả đúng với xe.',
   },
   /** HUD trên khung 3D của Planner. */
   hud: {

@@ -42,7 +42,8 @@ export function ContainerDoor({ length, height, width, hingeZ, side, materials, 
   useDisposeOnChange(hardware)
   const thickness = DOOR_LEAF[variant]
   return <animated.group position={[length, 0, hingeZ]} rotation-y={spring.angle}>
-    <mesh position={[thickness / 2, height / 2, side * width / 4]} castShadow>
+    {/* Không đổ bóng: cánh mở đứng chéo ngoài cửa, bóng của nó vắt ngang hàng như một dấu hiệu nghiệp vụ */}
+    <mesh position={[thickness / 2, height / 2, side * width / 4]}>
       <boxGeometry args={[thickness, height, width / 2]} />
       <meshStandardMaterial color={variant === 'reefer' ? materials.insulated : materials.panel} roughness={0.82} />
     </mesh>
