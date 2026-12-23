@@ -37,6 +37,9 @@ export const serverRun = {
     layouts: 'Cách xếp đã thử',
     placed: 'Xếp được nhiều nhất',
     placedValue: '{placed} / {total} kiện',
+    /** Số đang đếm lên và đơn vị đứng riêng: trên điện thoại đơn vị là chữ nhỏ. */
+    placedCount: '{placed} / {total}',
+    placedUnit: 'kiện',
     volume: 'Lấp đầy cao nhất',
     usedLength: 'Chiều dài thùng đã dùng',
     usedLengthHint: 'càng ngắn càng gọn',

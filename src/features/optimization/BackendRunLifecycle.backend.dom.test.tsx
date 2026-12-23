@@ -105,14 +105,14 @@ test('đang xem thì lần chạy xong: tự sang So sánh', async () => {
 test('mất kết nối giữa chừng: giữ hình và số cũ, nói đang thử lại; có mạng lại thì tiếp tục', async () => {
   reopenSetup()
   const dialog = await screen.findByRole('dialog')
-  expect(await within(dialog).findByText('140 / 150 kiện')).toBeInTheDocument()
+  expect(await within(dialog).findByText('140 / 150')).toBeInTheDocument()
 
   jobReply = () => { throw new TypeError('Failed to fetch') }
   expect(await within(dialog).findByText('Mất kết nối, đang thử lại. Lần chạy vẫn tiếp tục ở máy chủ.', undefined, { timeout: 4000 })).toBeInTheDocument()
-  expect(within(dialog).getByText('140 / 150 kiện')).toBeInTheDocument()
+  expect(within(dialog).getByText('140 / 150')).toBeInTheDocument()
   expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
 
   jobReply = () => running(150)
-  await waitFor(() => expect(within(dialog).getByText('150 / 150 kiện')).toBeInTheDocument(), { timeout: 6000 })
+  await waitFor(() => expect(within(dialog).getByText('150 / 150')).toBeInTheDocument(), { timeout: 6000 })
   expect(within(dialog).queryByText(/^Mất kết nối/)).not.toBeInTheDocument()
 }, 20_000)

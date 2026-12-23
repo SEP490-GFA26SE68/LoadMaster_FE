@@ -7,7 +7,7 @@ import { DEFAULT_RUN_ALGORITHM } from '@/lib/mock-db'
 import { MockRunProgress, type RunDetail } from './MockRunProgress'
 import type { OptimizationCredit } from './optimization-api'
 import type { SetupValues } from './optimization-request'
-import { RunClock } from './RunClock'
+import { RUN_HEADER, RunClock } from './RunClock'
 import { runProgressView, type RunProgress } from './run-progress'
 import type { FinaleCard } from './run-stage/run-finale'
 import { RunFinale } from './run-stage/RunFinale'
@@ -58,7 +58,7 @@ export function OptimizationRunDialog({ progress, context, onCancel, finale = nu
   return (
     <Dialog open onOpenChange={(open) => { if (!open) handleClose() }}>
       <DialogContent sheet className="w-240 md:max-h-[calc(100dvh-3rem)]">
-        <DialogHeader icon={PackageOpen} tone="info" title={t(finale === null ? 'optimization.running.title' : 'serverPlans.job.finishedTitle')} className="max-md:px-5 max-md:pt-3">
+        <DialogHeader icon={PackageOpen} tone="info" title={t(finale === null ? 'optimization.running.title' : 'serverPlans.job.finishedTitle')} className={RUN_HEADER}>
           {finale === null ? <RunClock running serverElapsedMs={null} limitSec={Number.isFinite(timeLimitSeconds) ? timeLimitSeconds : null} /> : null}
         </DialogHeader>
         <div className="flex min-h-0 flex-col gap-4 px-5 py-4 max-md:flex-none md:overflow-y-auto md:px-7">

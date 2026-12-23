@@ -11,7 +11,7 @@ import { getBackendJobStatusKey } from './backend-job-status'
 import { computationTime } from './computation-time'
 import { DataWarningsBanner } from './DataWarningsBanner'
 import { NoSolutionReasons } from './NoSolutionReasons'
-import { RunClock } from './RunClock'
+import { RUN_HEADER, RunClock } from './RunClock'
 import type { RealLayout } from './run-stage/real-layout'
 import type { FinaleCard } from './run-stage/run-finale'
 import { RunFinale } from './run-stage/RunFinale'
@@ -74,7 +74,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sheet className={cn('md:max-h-[calc(100dvh-3rem)]', running || celebrating ? 'w-240' : 'w-160')}>
-        <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} className="max-md:px-5 max-md:pt-3">
+        <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} className={RUN_HEADER}>
           {running ? <RunClock running={status === 'RUNNING'} serverElapsedMs={job?.elapsedMs ?? null} limitSec={job?.timeLimitSec ?? null} /> : null}
         </DialogHeader>
         <div className="flex min-h-0 flex-col gap-4 px-5 py-4 max-md:flex-none md:overflow-y-auto md:px-7">

@@ -63,12 +63,13 @@ function Figures({ placed, total, volumePercent, strip }: { placed: number | nul
   const format = useFormat()
   if ((placed === null || total === null) && volumePercent === null) return null
   return (
-    <dl data-run-best className={cn('m-0 flex gap-x-6 gap-y-1', strip ? 'px-4' : 'px-4 pt-3 lg:absolute lg:top-2.5 lg:right-4 lg:z-1 lg:p-0 lg:text-right')}>
+    <dl data-run-best className={cn('m-0 flex flex-wrap gap-x-6 gap-y-1 max-sm:gap-x-5', strip ? 'px-4' : 'px-4 pt-3 lg:absolute lg:top-2.5 lg:right-4 lg:z-1 lg:p-0 lg:text-right')}>
       {placed === null || total === null ? null : (
         <Figure
           label={t('serverRun.live.placed')}
           value={placed}
-          format={(value) => t('serverRun.live.placedValue', { placed: format.integer(value), total: format.integer(total) })}
+          unit={t('serverRun.live.placedUnit')}
+          format={(value) => t('serverRun.live.placedCount', { placed: format.integer(value), total: format.integer(total) })}
         />
       )}
       {volumePercent === null ? null : <Figure label={t('serverRun.live.volume')} value={volumePercent} step={0.1} format={(value) => format.percent(value)} />}
@@ -76,12 +77,16 @@ function Figures({ placed, total, volumePercent, strip }: { placed: number | nul
   )
 }
 
-function Figure({ label, value, format, step = 1 }: { label: string; value: number; format: (value: number) => string; step?: number }) {
+/** Trên điện thoại số nhỏ một bậc và đơn vị là chữ phụ, để hai số vừa một hàng; số quá dài thì số thứ hai xuống hàng, không đè nhau. */
+function Figure({ label, value, format, unit, step = 1 }: { label: string; value: number; format: (value: number) => string; unit?: string; step?: number }) {
   const ref = useCountUp(value, format, step)
   return (
     <div className="flex min-w-0 flex-col">
       <dt className="text-small text-glass-dark-muted">{label}</dt>
-      <dd className="m-0 font-display text-[26px] leading-[1.15] font-bold whitespace-nowrap text-glass-dark-text tabular-nums font-stretch-112%"><span ref={ref}>{format(value)}</span></dd>
+      <dd className="m-0 font-display text-[26px] leading-[1.15] font-bold whitespace-nowrap text-glass-dark-text tabular-nums font-stretch-112% max-sm:text-[22px]">
+        <span ref={ref}>{format(value)}</span>
+        {unit === undefined ? null : <span className="max-sm:text-small">{` ${unit}`}</span>}
+      </dd>
     </div>
   )
 }

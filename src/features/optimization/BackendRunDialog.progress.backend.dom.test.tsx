@@ -69,7 +69,7 @@ test('tiến trình đủ: bước, ghi chú, thuật toán, số sống, đầu
       <Shell><FetchedDialog /></Shell>
     </QueryClientProvider>,
   )
-  await screen.findByText('118 / 120 kiện')
+  await screen.findByText('118 / 120')
   expect(steps()).toEqual(['queue:done', 'build:done', 'improve:current', 'select:pending', 'save:pending'])
   expect(screen.getByText(/^Máy đổi chỗ, xoay và xếp lại từng nhóm kiện/)).toBeInTheDocument()
   const status = screen.getAllByRole('status')
@@ -135,10 +135,10 @@ test('giảm chuyển động: số sống đặt thẳng giá trị mới, khô
   media = installMatchMedia({ '(prefers-reduced-motion: reduce)': true })
   const progress = (placed: number) => ({ stage: 'BUILDING', layoutsTried: placed, totalPackages: 120, bestPlacedCount: placed, bestVolumePercent: 40 })
   const { rerender } = render(dialog(optimizationJobOf({ ...JOB, progress: progress(10) })))
-  expect(screen.getByText('10 / 120 kiện')).toBeInTheDocument()
+  expect(screen.getByText('10 / 120')).toBeInTheDocument()
   expect(steps()).toEqual(['queue:done', 'build:current', 'select:pending', 'save:pending'])
   rerender(dialog(optimizationJobOf({ ...JOB, progress: progress(97) })))
-  expect(screen.getByText('97 / 120 kiện')).toBeInTheDocument()
+  expect(screen.getByText('97 / 120')).toBeInTheDocument()
 })
 
 test('đã xong: không còn bước, đồng hồ hay số sống; thời gian tính viết bằng giây', () => {
@@ -186,11 +186,11 @@ test('câu dưới hình nói đúng hình đang vẽ: chưa có số thì khôn
   const { rerender } = render(runningDialog(null))
   expect(document.querySelector('[data-run-figure]')).toHaveAttribute('data-run-figure', 'indeterminate')
   expect(document.querySelector('[data-run-caption]')).toBeNull()
-  expect(document.querySelectorAll('[data-run-box]')).toHaveLength(0)
+  expect(document.querySelectorAll('[data-run-column]')).toHaveLength(0)
   rerender(runningDialog(SEARCHING))
   expect(document.querySelector('[data-run-figure]')).toHaveAttribute('data-run-figure', 'determinate')
   expect(document.querySelector('[data-run-caption]')).toHaveTextContent('Hình minh hoạ theo số kiện đã xếp được')
-  expect(document.querySelectorAll('[data-run-box]').length).toBeGreaterThan(0)
+  expect(document.querySelectorAll('[data-run-column]').length).toBeGreaterThan(0)
   expect(document.querySelector('[data-run-used-length]')).toHaveTextContent('512 cm / 720 cm')
 })
 

@@ -32,6 +32,8 @@ export const serverRun = {
     layouts: 'Layouts tried',
     placed: 'Most packages placed',
     placedValue: '{placed} / {total} packages',
+    placedCount: '{placed} / {total}',
+    placedUnit: 'packages',
     volume: 'Best volume fill',
     usedLength: 'Cargo length used',
     usedLengthHint: 'shorter is more compact',

@@ -35,6 +35,14 @@ const layoutOf = (dialog: Locator) => dialog.evaluate((node) => {
   }
 })
 
+/** Chữ rộng hơn ô của nó hay ra ngoài hộp: hai số đè nhau, câu tràn mép. Bỏ qua chữ chỉ dành cho trình đọc màn hình (ô 1 px). */
+const spillingText = (dialog: Locator) => dialog.evaluate((node) => {
+  const right = node.getBoundingClientRect().right
+  return [...node.querySelectorAll<HTMLElement>('*')]
+    .filter((item) => item.clientWidth > 1 && (item.scrollWidth > item.clientWidth + 1 || item.getBoundingClientRect().right > right + 1))
+    .map((item) => item.textContent?.trim().slice(0, 60))
+})
+
 /** Chữ có dấu tiếng Việt: bản en không còn chữ nào. */
 const VIETNAMESE = /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i
 
@@ -73,12 +81,27 @@ for (const [width, height] of [[768, 1024], [390, 844]] as const) {
       await expect(dialog.locator('[data-run-best]')).toBeInViewport({ ratio: 1 })
       await expect(dialog.locator('[data-run-elapsed]')).toBeInViewport({ ratio: 1 })
       expect((await layoutOf(dialog)).pageOverflow).toBe(0)
+      expect(await spillingText(dialog)).toEqual([])
       const close = dialog.getByRole('button', { name: /^(Đóng — vẫn chạy tiếp|Close — keep running)$/ })
       await close.scrollIntoViewIfNeeded()
       await expect(close).toBeInViewport({ ratio: 1 })
       if (language === 'en') expect(await dialog.innerText()).not.toMatch(VIETNAMESE)
     })
   }
+}
+
+for (const language of ['vi', 'en'] as const) {
+  test(`quá giới hạn thời gian trên điện thoại (${language}): câu đang hoàn tất có hàng riêng, tiêu đề không bị ép`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const { dialog } = await startRun(page, () => ({ ...simulatedJob(24_000), elapsedMs: 97_000 }), language === 'en' ? { query: '?lang=en' } : {})
+    await expect(dialog.locator('[data-run-finishing]')).toBeInViewport({ ratio: 1 })
+    expect(await spillingText(dialog)).toEqual([])
+    const title = (await dialog.getByRole('heading').first().boundingBox())!
+    // Nhiều nhất hai dòng 26 px
+    expect(title.height).toBeLessThanOrEqual(53)
+    const finishing = (await dialog.locator('[data-run-finishing]').boundingBox())!
+    expect(finishing.y).toBeGreaterThanOrEqual(title.y + title.height)
+  })
 }
 
 test('mỗi nhịp đồng hồ không đụng tới hình thùng xe, và vùng status chỉ nói bước', async ({ page }) => {
