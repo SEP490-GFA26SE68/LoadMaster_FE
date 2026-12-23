@@ -115,13 +115,18 @@ describe('drawColumns: khối nào đứng yên, khối nào rơi', () => {
     expect(second.reduce((sum, { count }) => sum + count, 0)).toBe(49)
   })
 
-  it('ít khối mới thì từng khối rơi một; nhiều thì rơi theo hàng để không quá 60 nhóm chuyển động', () => {
+  it('không lượt nào quá 24 nhóm chuyển động: ít khối thì rơi từng khối, nhiều thì từng hàng, nhiều nữa thì từng cột', () => {
     for (const size of [TRUCK, VAN, LONG]) {
-      const whole = drawColumns([], sampleLoad(size, 1, null).columns)
-      const groups = whole.flatMap(({ falls }) => falls)
-      expect(groups.length).toBeLessThanOrEqual(60)
-      expect(groups.reduce((sum, { from, to }) => sum + to - from, 0)).toBe(sampleLoad(size, 1, null).shown)
+      for (const share of [0.2, 0.5, 0.79, 1]) {
+        const load = sampleLoad(size, share, null)
+        const groups = drawColumns([], load.columns).flatMap(({ falls }) => falls)
+        expect(groups.length).toBeLessThanOrEqual(24)
+        expect(groups.reduce((sum, { from, to }) => sum + to - from, 0)).toBe(load.shown)
+      }
     }
+    // 49 khối: từng hàng ngang ba khối. Đủ 99 khối: mỗi cột chín khối một nhóm.
+    expect(draw(0.5, null).map(({ falls }) => falls.length)).toEqual([3, 3, 3, 3, 3, 2])
+    expect(draw(1, null).map(({ falls }) => falls.map(({ from, to }) => to - from))).toEqual(Array.from({ length: 11 }, () => [9]))
     const half = draw(0.5, null)
     const few = newFalls(draw(0.6, null, half), half)
     expect(few).toHaveLength(59 - 49)

@@ -87,8 +87,9 @@ const outline = (points: string) => `M${points.replaceAll(' ', 'L')}Z`
 export const DROP_MS = 380
 export const DROP_TOTAL_MS = 900
 const DROP_STEP_MS = 40
-/** Quá số khối mới này thì cả hàng ngang rơi cùng nhau: số phần tử chuyển động không theo số khối. */
-const SINGLE_FALLS = 24
+/** Một lượt không quá chừng này phần tử cùng rơi: nhiều khối thì rơi từng hàng ngang, nhiều nữa thì từng cột — số lớp trình duyệt phải
+ * ghép không theo số khối. */
+const MAX_FALLS = 24
 
 const dropStep = (count: number) => (count < 2 ? 0 : Math.min(DROP_STEP_MS, (DROP_TOTAL_MS - DROP_MS) / (count - 1)))
 
@@ -100,8 +101,11 @@ export type DrawnColumn = SampleColumn & { readonly settled: number; readonly fa
 /** Các cột của lần vẽ này so với lần trước: khối đã có thì đứng yên, khối mới thì rơi; cột không đổi gì thì trả **chính object cũ**. */
 export function drawColumns(previous: readonly DrawnColumn[], next: readonly SampleColumn[]): readonly DrawnColumn[] {
   const settled = next.map(({ count }, index) => Math.min(count, previous[index]?.count ?? 0))
-  const added = next.reduce((sum, { count }, index) => sum + count - (settled[index] ?? 0), 0)
-  const groups = next.map(({ count, rows }, index) => fallGroups(settled[index] ?? 0, count, added > SINGLE_FALLS ? rows : 1))
+  const split = (size: (column: SampleColumn) => number) => next.map((column, index) => fallGroups(settled[index] ?? 0, column.count, size(column)))
+  const fits = (groups: readonly (readonly unknown[])[]) => groups.reduce((sum, group) => sum + group.length, 0) <= MAX_FALLS
+  const byRow = split(({ rows }) => rows)
+  const single = split(() => 1)
+  const groups = fits(single) ? single : fits(byRow) ? byRow : split(({ count }) => count)
   const step = dropStep(groups.reduce((sum, group) => sum + group.length, 0))
   let order = 0
   return next.map((column, index) => {

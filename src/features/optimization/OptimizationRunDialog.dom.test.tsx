@@ -53,9 +53,10 @@ test('the truck fills with the real share of work done, and says what the boxes 
   const { dialog, figure, boxes, rerender } = renderDialog(finished)
   const full = boxes()
   expect(full).toBeGreaterThan(50)
-  // Khối mới rơi vào chỗ của nó
+  // Khối mới rơi vào chỗ của nó; cả thùng đầy trong một lượt vẫn chỉ là vài phần tử chuyển động
   const falls = [...figure().querySelectorAll('[data-run-fall]')]
-  expect(falls.length).toBeGreaterThan(20)
+  expect(falls.length).toBeGreaterThan(0)
+  expect(falls.length).toBeLessThanOrEqual(24)
   expect(falls.every((fall) => fall.classList.contains('run-drop'))).toBe(true)
 
   rerender(halfway)

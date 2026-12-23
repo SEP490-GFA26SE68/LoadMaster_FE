@@ -1399,7 +1399,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   (0) **chưa có số kiện** (chờ, máy chủ cũ không trả `progress`): thùng rỗng và một dải khối chạy vòng, không dừng ở mức đầy nào;
   (1) **có số kiện**: khối mẫu (`sampleLoad`, thuần) theo `bestPlacedCount / totalPackages`, làm tròn xuống nên không đi trước tiến trình; có
   chiều dài đã dùng thì khối nằm đúng tới vạch đó — luôn kèm câu "Hình minh hoạ theo số kiện đã xếp được", khối không phải kiện thật, tô thang
-  azure ("đang chạy"), không dùng màu điểm giao;
+  azure ("đang chạy"), không dùng màu điểm giao; một lượt không quá 24 phần tử cùng rơi (`drawColumns`: từng khối, nhiều thì từng hàng ngang,
+  nhiều nữa thì từng cột) — số lớp trình duyệt phải ghép không theo số khối;
   (2) **máy chủ gửi cách xếp thật** (`progress.layoutSeq` có số → `GET …/optimization-jobs/{jobId}/best-layout`; máy chủ chưa có, web đọc sẵn):
   từng kiện thật màu điểm giao kèm chú giải có số (`real-layout.ts`, `RunRealCargo`), câu "Cách xếp tốt nhất tới lúc này", hay "… trước đó" khi các
   số trên màn đã thuộc cách mới hơn. Vẽ tối đa `REAL_MAX_BOXES` (260) kiện, quá thì nói "Vẽ n / m kiện". Gói có một hàng sai dạng, hay một kiện
@@ -1984,10 +1985,10 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   đọc ở **màn** rồi truyền qua prop: hộp không tự gọi `useQuery`); dưới 1.024 px một cột, dưới 768 px là tờ trượt từ đáy và các bước gộp thành
   "Bước n / m" bấm mở. Hộp không cuộn ở 1.366 × 768, cao tối đa 680 px
   (`e2e/optimization-run-dialog.spec.ts` đo ở 1.366, 1.440, 768, 390 px). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng ở đầy, quá giới hạn thì "đang hoàn tất"
-  (`run-clock.ts`, `RunClock` — mỗi nhịp chỉ vẽ lại đồng hồ); các bước suy từ trạng thái + `progress.stage` (`server-run-steps.ts`:
+  (`run-clock.ts`, `RunClock` — mỗi nhịp chỉ vẽ lại đồng hồ, thanh nhích thẳng theo giây); các bước suy từ trạng thái + `progress.stage` (`server-run-steps.ts`:
   chờ → xếp thử → tìm cách tốt hơn — chỉ khi máy chủ báo `IMPROVING` — → chọn phương án → kiểm và lưu; `activity` `SMALLER_VEHICLE` thêm bước thử xe
   nhỏ hơn; không có `progress` thì chỉ "chờ" → "tính các phương án"), bước đang chạy có một câu; số sống đếm lên tới đúng số máy chủ trả
-  (`useCountUp` ghi thẳng DOM; giảm chuyển động thì đặt thẳng). Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước,
+  (`useCountUp` ghi thẳng DOM, chỉ ở khung con số đổi; giảm chuyển động thì đặt thẳng). Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước,
   không theo đồng hồ hay số sống. **Nhịp đọc job** (`run-poll.ts`): 1 giây cho 15 lần đầu rồi 2 giây; mất mạng thì nói đang thử lại, năm lần liên tiếp
   thì dừng kèm nút kiểm tra lại. Đóng hộp không dừng lần chạy: màn có dải "Đang chạy" kèm đồng hồ và nút mở lại (`RunBackgroundBar`); mở lại màn khi
   lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" kèm lối sang So sánh, không tự mở hộp hay tự chuyển màn. Trạng thái của lần

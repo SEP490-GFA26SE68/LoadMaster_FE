@@ -7,7 +7,7 @@ const COUNT_MS = 500
 
 /**
  * Số sống đếm tới **đúng** giá trị mới mỗi khi máy chủ báo số khác (`countFrame`: không vượt, không tự tăng khi không có số mới). Số ghi
- * thẳng vào phần tử theo từng khung hình, React chỉ vẽ lại khi có số mới: gắn `ref` vào thẻ có đúng một chuỗi con là `format(value)`.
+ * thẳng vào phần tử, chỉ ở khung hình con số đổi; React chỉ vẽ lại khi có số mới: gắn `ref` vào thẻ có đúng một chuỗi con là `format(value)`.
  * Lần đầu, giảm chuyển động và tab đang ẩn thì đứng ngay ở số mới.
  */
 export function useCountUp(value: number | null, format: (value: number) => string, step = 1): RefObject<HTMLSpanElement | null> {
@@ -37,8 +37,10 @@ export function useCountUp(value: number | null, format: (value: number) => stri
     const tick = (time: number) => {
       start ??= time
       const next = countFrame(from, value, (time - start) / COUNT_MS, step)
-      shown.current = next
-      element.textContent = text.current(next)
+      if (next !== shown.current) {
+        shown.current = next
+        element.textContent = text.current(next)
+      }
       if (next !== value) frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)

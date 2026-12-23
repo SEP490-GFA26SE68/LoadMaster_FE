@@ -10,7 +10,8 @@ export const RUN_HEADER = 'max-md:flex-wrap max-md:gap-y-2 max-md:px-5 max-md:pt
 
 /**
  * Đồng hồ `mm:ss` của lần chạy cạnh giới hạn tính, thanh thời gian dừng ở đầy; quá giới hạn thì một câu "đang hoàn tất". Tự giữ nhịp giây:
- * mỗi giây chỉ thành phần này vẽ lại, không kéo theo hình thùng xe. Chưa chạy (chờ tới lượt, máy chủ chưa báo) thì không vẽ gì.
+ * mỗi giây chỉ thành phần này vẽ lại, không kéo theo hình thùng xe; thanh nhích thẳng theo giây, không chuyển động — mỗi giây chỉ vài px, mà
+ * chuyển động ở đầu hộp cùng lúc với vòng quay ở danh sách bước thì trình duyệt phải ghép lại cả vùng ở giữa. Chưa chạy thì không vẽ gì.
  * Đặt trong `DialogHeader` có `RUN_HEADER`: dưới 768 px câu "đang hoàn tất" xuống hàng riêng, không ép tiêu đề của hộp.
  */
 export const RunClock = memo(function RunClock({ running, serverElapsedMs, limitSec }: ClockProps & { limitSec: number | null }) {
@@ -32,7 +33,7 @@ export const RunClock = memo(function RunClock({ running, serverElapsedMs, limit
           <span aria-hidden className="block h-1.5 w-full min-w-20 overflow-hidden rounded-full bg-n-100">
             <span
               data-run-time-bar
-              className="block h-full origin-left rounded-full bg-azure-500 transition-transform duration-(--dur-md) ease-(--ease-standard) motion-reduce:transition-none"
+              className="block h-full origin-left rounded-full bg-azure-500"
               style={{ transform: `scaleX(${share.fraction.toFixed(3)})` }}
             />
           </span>
