@@ -101,6 +101,6 @@ describe('thanh của Chạy giả định', () => {
     show()
     start()
     goTo('unload')
-    expect(screen.getByRole('status')).toHaveTextContent(model.stops[0].name)
+    expect(screen.getByRole('status')).toHaveTextContent(model.stops[0]!.name)
   })
 })
