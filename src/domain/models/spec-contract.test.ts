@@ -188,25 +188,14 @@ type SpecMetrics = Spec.OptimizationResult['metrics']
 interface FeMetrics extends SpecMetrics {
   frontAxleLoadKg?: number;
   rearAxleLoadKg?: number;
-  /** FE-5b-02: số kiện nằm ngoài vùng của điểm giao mình. */
-  rehandlingCount?: number;
 }
-/** FE-5b-02: vùng theo điểm giao mà kiện đang nằm. FE-BL-02: kiện đã ghim vị trí. */
+/** FE-BL-02: kiện đã ghim vị trí. */
 interface FePackagePlacement extends Spec.PackagePlacement {
-  stopZoneId?: string;
   pinned?: boolean;
-}
-/** FE-5b-02: một vùng theo điểm giao trên trục X của thùng; `stopId` là số điểm giao (`deliveryStop`). */
-interface FeStopZone {
-  id: string;
-  stopId: number;
-  startXCm: number;
-  endXCm: number;
 }
 interface FeOptimizationResult extends Omit<Spec.OptimizationResult, 'placements' | 'unplacedPackages' | 'metrics'> {
   placements: FePackagePlacement[];
   unplacedPackages: FeUnplacedPackage[];
-  stopZones?: FeStopZone[];
   metrics: FeMetrics;
 }
 

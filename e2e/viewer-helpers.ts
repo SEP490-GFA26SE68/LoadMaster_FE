@@ -298,9 +298,13 @@ export async function cameraPreset(page: Page, label: CameraPresetLabel) {
   await pickOption(page, 'Góc nhìn', label)
 }
 
-/** Tập trung một điểm giao bằng ô "Tập trung điểm giao" (dòng "Điểm N · <tên>"). */
+/** Nút của một điểm trong danh sách ở góc trái khung 3D (từ 1.280 px): "Tập trung điểm N — <tên>, <số kiện> kiện". */
+export const stopRow = (page: Page, stop: number) => page.locator('[data-hud-stops]').getByRole('button', { name: new RegExp(`^Tập trung điểm ${stop} — `) })
+
+/** Tập trung một điểm giao ở chỗ chọn của bề rộng đang đo: danh sách ở góc trái khung từ 1.280 px, hẹp hơn là ô "Tập trung điểm giao". */
 export async function focusStop(page: Page, stop: number) {
-  await pickOption(page, 'Tập trung điểm giao', new RegExp(`^Điểm ${stop} · `))
+  if (page.viewportSize()!.width >= 1280) await stopRow(page, stop).click()
+  else await pickOption(page, 'Tập trung điểm giao', new RegExp(`^Điểm ${stop} · `))
 }
 
 const INSPECTOR_TABS = { package: 'Kiện', operations: 'Vận hành', display: 'Hiển thị', packages: 'Danh sách', metrics: 'Chỉ số' } as const

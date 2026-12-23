@@ -1,9 +1,11 @@
-import { animated, easings, useSpring } from '@react-spring/three'
+import { animated, useSpring } from '@react-spring/three'
 import { useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { DoubleSide, FrontSide } from 'three'
+import { DOOR_AJAR, DOOR_SWING_MS, doorSwing, leafDelay } from './door-swing'
 import type { SceneMaterials } from './materials'
 import { useDisposeOnChange } from './useDisposeOnChange'
+import { useVehicleEnv } from './vehicle-env-context'
 import { vanLiftgate, vanSwingLeaf } from './van-doors'
 import { LIFTGATE_OPEN_RAD } from './van-shape'
 import type { DoorOpening } from './vehicle-spec-marks'
@@ -16,11 +18,11 @@ type DoorProps = {
   length: number; door: DoorOpening; materials: SceneMaterials; detail: boolean; reducedMotion: boolean; closed: boolean
 }
 
-/** Góc mở: lò xo 500 ms giảm tốc; giảm chuyển động thì đứng ngay. */
-function useDoorAngle(from: number, to: number, immediate: boolean) {
+/** Góc mở theo `door-swing`; giảm chuyển động thì đứng ngay. */
+function useDoorAngle(from: number, to: number, immediate: boolean, delay = 0) {
   const invalidate = useThree((state) => state.invalidate)
   return useSpring({ from: { angle: from }, angle: to, immediate,
-    config: { duration: 500, easing: easings.easeOutCubic }, onChange: () => invalidate() })
+    config: { duration: DOOR_SWING_MS, easing: (t) => doorSwing(t, delay) }, onChange: () => invalidate() })
 }
 
 /**
@@ -28,13 +30,14 @@ function useDoorAngle(from: number, to: number, immediate: boolean) {
  * sau chỉ còn khung viền, không che hàng; đóng thì vẽ cả hai mặt.
  */
 export function VanLiftgate({ length, door, materials, detail, reducedMotion, closed }: DoorProps) {
-  const spring = useDoorAngle(LIFTGATE_OPEN_RAD * 0.6, closed ? 0 : LIFTGATE_OPEN_RAD, reducedMotion)
+  const spring = useDoorAngle(LIFTGATE_OPEN_RAD * DOOR_AJAR, closed ? 0 : LIFTGATE_OPEN_RAD, reducedMotion)
+  const env = useVehicleEnv()
   const { width, height, jamb } = door
   const geometry = useMemo(() => vanLiftgate({ width, height, jamb }, materials, detail), [width, height, jamb, materials, detail])
   useDisposeOnChange(geometry)
   return <animated.group position={[length, height, 0]} rotation-z={spring.angle}>
     <mesh name="van-liftgate" geometry={geometry} castShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.42} metalness={0.15} side={closed ? DoubleSide : FrontSide} />
+      <meshStandardMaterial vertexColors roughness={0.36} metalness={0.18} {...env(0.55)} side={closed ? DoubleSide : FrontSide} />
     </mesh>
   </animated.group>
 }
@@ -43,13 +46,14 @@ export function VanLiftgate({ length, door, materials, detail, reducedMotion, cl
 export function VanSwingLeaf({ length, boxWidth, door, side, materials, detail, reducedMotion, closed }: DoorProps & {
   boxWidth: number; side: 1 | -1
 }) {
-  const spring = useDoorAngle(side * Math.PI / 2, closed ? 0 : side * LEAF_OPEN_RAD, reducedMotion)
+  const spring = useDoorAngle(side * LEAF_OPEN_RAD * DOOR_AJAR, closed ? 0 : side * LEAF_OPEN_RAD, reducedMotion, leafDelay(side))
+  const env = useVehicleEnv()
   const { width, height, jamb } = door
   const geometry = useMemo(() => vanSwingLeaf({ width, height }, side, materials, detail), [width, height, side, materials, detail])
   useDisposeOnChange(geometry)
   return <animated.group position={[length, 0, side > 0 ? jamb : boxWidth - jamb]} rotation-y={spring.angle}>
     <mesh name="van-door-leaf" geometry={geometry} castShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.42} metalness={0.15} />
+      <meshStandardMaterial vertexColors roughness={0.36} metalness={0.18} {...env(0.55)} />
     </mesh>
   </animated.group>
 }

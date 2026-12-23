@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { StopDot } from '@/components/StopChip'
 import { Button } from '@/components/ui/Button'
-import { PLAN_LABELS, PLAN_OBJECTIVES } from '@/domain/models'
+import { PLAN_OBJECTIVES, planLabelAt } from '@/domain/models'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { PUBLIC_SAMPLE_PLAN, TRIAL_REGISTRATION } from '@/features/auth/landing'
 import { REGISTRATION_CAPABILITIES } from '@/features/registration/useRegistrationQuery'
@@ -24,6 +24,9 @@ import { TryPlanCard, TryPlanPlaceholder, type TryPlanStage } from './TryPlanCar
 import { isAbort, type useTryRun } from './useTryRun'
 
 type TryRun = ReturnType<typeof useTryRun>
+
+/** Số cột theo số phương án của lần chạy: hai phương án thì hai thẻ chia đều cột, không để trống chỗ thẻ thứ ba. */
+const GRID: Record<number, string> = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' }
 
 /** Câu báo kết quả đang hiện không còn khớp form: theo dõi form bằng `useWatch` ở đây để chỉ dòng này vẽ lại theo từng phím. */
 function StaleNote({ control, outcome }: { control: Control<TryFormValues>; outcome: TryOutcome }) {
@@ -90,7 +93,8 @@ function NextStep() {
 }
 
 /**
- * Cột kết quả: ba thẻ A · B · C cạnh nhau (dưới 640 px xếp chồng), một vùng `status` ẩn đọc "đang tính" / "đã tính xong", rồi các câu
+ * Cột kết quả: thẻ của các phương án A · B · C cạnh nhau (dưới 640 px xếp chồng; lần chạy ra ít hơn ba phương án thì một câu nói vì sao),
+ * một vùng `status` ẩn đọc "đang tính" / "đã tính xong", rồi các câu
  * nói số đến từ đâu và hàng nào bị bỏ vì sao. Trước lần chạy đầu và trong lúc tính: thẻ giữ chỗ (vạch `aria-hidden`; đang tính thì vạch có
  * dải sáng chạy ngang ở thẻ đang được xếp) kèm một câu; trong lúc tính, danh sách bước (`StepList` của hộp thoại chạy tối ưu) nói đang đọc
  * kiện, xếp phương án nào hay so sánh. Tính xong, ba thẻ "dựng" lại kết quả lần lượt A → B → C khi chuyển động bật (`try-build.ts`). Không
@@ -108,7 +112,7 @@ export function TryResults({ control, run }: { control: Control<TryFormValues>; 
   }, [outcome])
   const failed = run.isError && !isAbort(run.error)
   const step = useTryStep(run.isPending, run.submittedAt)
-  const rows = [t('landingTry.results.placed'), t('landingTry.results.volume'), t('landingTry.results.balance')]
+  const rows = [t('planMetrics.rows.packed'), t('planMetrics.rows.usedLength'), t('planMetrics.rows.weightHeight')]
   // Bước 1–3 là phương án A, B, C theo thứ tự `PLAN_OBJECTIVES`
   const planStage = (index: number): TryPlanStage | undefined =>
     step === null ? undefined : index + 1 < step ? 'done' : index + 1 === step ? 'current' : 'pending'
@@ -118,14 +122,14 @@ export function TryResults({ control, run }: { control: Control<TryFormValues>; 
     { key: 'read', label: t('landingTry.running.read', { total: format.integer(cartons) }), state: stateOf(0) },
     ...PLAN_OBJECTIVES.map((objective, index): StepItem => ({
       key: objective,
-      label: t('landingTry.running.plan', { label: PLAN_LABELS[objective], objective: t(`runs.objectives.${objective}`) }),
+      label: t('landingTry.running.plan', { label: planLabelAt(index), objective: t(`runs.objectives.${objective}`) }),
       state: stateOf(index + 1),
     })),
     { key: 'compare', label: t('landingTry.running.compare'), state: stateOf(PLAN_OBJECTIVES.length + 1) },
   ]
   const announcement = run.isPending
     ? t('landingTry.announce.running')
-    : outcome ? t('landingTry.announce.done', { total: format.integer(outcome.totalCount) }) : ''
+    : outcome ? t('landingTry.announce.done', { count: outcome.plans.length, total: format.integer(outcome.totalCount) }) : ''
   return (
     <div ref={root} className="flex scroll-mt-20 flex-col gap-4" data-try-state={run.isPending ? 'running' : outcome ? 'done' : failed ? 'failed' : 'idle'}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -140,14 +144,14 @@ export function TryResults({ control, run }: { control: Control<TryFormValues>; 
         </Button>
       </div>
       <p role="status" className="sr-only">{announcement}</p>
-      <div className={cn('grid gap-3 sm:grid-cols-3', !outcome && 'max-sm:flex max-sm:flex-wrap max-sm:gap-x-5 max-sm:gap-y-2')}>
+      <div className={cn('grid gap-3', GRID[outcome?.plans.length ?? 3] ?? GRID[3], !outcome && 'max-sm:flex max-sm:flex-wrap max-sm:gap-x-5 max-sm:gap-y-2')}>
         {outcome
           ? outcome.plans.map((plan, index) => (
-              // Khoá theo lần chạy: mỗi lần tính xong là ba thẻ mới, nhịp dựng chạy lại từ đầu
+              // Khoá theo lần chạy: mỗi lần tính xong là các thẻ mới, nhịp dựng chạy lại từ đầu
               <TryPlanCard key={`${run.submittedAt}-${plan.id}`} outcome={outcome} plan={plan} index={index} />
             ))
           : PLAN_OBJECTIVES.map((objective, index) => (
-              <TryPlanPlaceholder key={objective} objective={objective} rows={rows} stage={planStage(index)} />
+              <TryPlanPlaceholder key={objective} label={planLabelAt(index)} objective={objective} rows={rows} stage={planStage(index)} />
             ))}
       </div>
       {run.isPending ? <StepList items={steps} label={t('landingTry.running.label')} attribute="data-try-step" /> : null}
@@ -163,8 +167,9 @@ export function TryResults({ control, run }: { control: Control<TryFormValues>; 
           {outcome.multiStop ? <StopLegend outcome={outcome} /> : null}
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
             {/* Nguồn của số và giả định của bản thử chung một đoạn: cột kết quả phải vừa một màn hình 1.280 × 768 */}
-            <li className={TRY_NOTE}>{t('landingTry.results.source')} {t('landingTry.results.balanceNote')}</li>
+            <li className={TRY_NOTE}>{t('landingTry.results.source')} {t('landingTry.results.axleNote')}</li>
             {outcome.multiStop ? null : <li className={TRY_NOTE}>{t('landingTry.results.singleStopNote')}</li>}
+            {outcome.plans.length < PLAN_OBJECTIVES.length ? <li className={TRY_NOTE}>{t('landingTry.results.fewer', { count: outcome.plans.length })}</li> : null}
           </ul>
         </>
       ) : null}

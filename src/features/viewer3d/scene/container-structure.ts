@@ -14,6 +14,8 @@ export type Rgb = readonly [number, number, number]
 export type ContainerBox = { readonly length: number; readonly width: number; readonly height: number }
 export type ShellColors = { readonly floor: Rgb; readonly wall: Rgb; readonly trim: Rgb }
 export type ShellGeometry = { readonly positions: Float32Array; readonly normals: Float32Array; readonly colors: Float32Array }
+/** Ô chữ nhật trên một mặt: u dọc mặt, v theo chiều cao. */
+export type Rect = { readonly u0: number; readonly u1: number; readonly v0: number; readonly v1: number }
 export type FrameTone = 'skirt' | 'beam'
 export type FramePiece = { readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number]; readonly tone: FrameTone }
 
@@ -105,7 +107,26 @@ function tilted(face: Face, sign: 1 | -1): Rgb {
   return [n(0), n(1), n(2)]
 }
 
-function writeWall(out: QuadWriter, face: Face, span: number, height: number, colors: ShellColors, rails: boolean) {
+/** Năm mặt trong của lòng thùng: pháp tuyến hướng vào trong, sàn hướng lên, nóc hướng xuống. */
+export function boxFaces(W: number, H: number) {
+  return {
+    floor: { origin: [0, 0, 0], u: [0, 0, 1], v: [1, 0, 0], normal: [0, 1, 0] },
+    front: { origin: [0, 0, 0], u: [0, 0, 1], v: [0, 1, 0], normal: [1, 0, 0] },
+    left: { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] },
+    right: { origin: [0, 0, W], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, -1] },
+    roof: { origin: [0, H, 0], u: [0, 0, 1], v: [1, 0, 0], normal: [0, -1, 0] },
+  } satisfies Record<string, Face>
+}
+
+/** Phần của `cell` nằm ngoài `hole`: tối đa bốn ô rời nhau. */
+export function outside(cell: Rect, hole: Rect | null): Rect[] {
+  if (!hole || hole.u0 >= cell.u1 || hole.u1 <= cell.u0 || hole.v0 >= cell.v1 || hole.v1 <= cell.v0) return [cell]
+  const v0 = Math.max(cell.v0, hole.v0), v1 = Math.min(cell.v1, hole.v1)
+  const around = [{ ...cell, v1: v0 }, { ...cell, v0: v1 }, { ...cell, u1: hole.u0, v0, v1 }, { ...cell, u0: hole.u1, v0, v1 }]
+  return around.filter((r) => r.u1 - r.u0 > 1e-6 && r.v1 - r.v0 > 1e-6)
+}
+
+function writeWall(out: QuadWriter, face: Face, span: number, height: number, colors: ShellColors, rails: boolean, hole: Rect | null = null) {
   const rows = wallRows(height, rails)
   for (const column of wallColumns(span)) {
     for (const row of rows) {
@@ -113,33 +134,37 @@ function writeWall(out: QuadWriter, face: Face, span: number, height: number, co
       const rib = column.kind === 'ribA' || column.kind === 'ribB'
       const color = trim ? (row.kind === 'rail' ? colors.trim : scale(colors.trim, 0.9)) : rib ? scale(colors.wall, 1.07) : colors.wall
       const normal = rib && !trim ? tilted(face, column.kind === 'ribA' ? -1 : 1) : face.normal
-      out.quad(face, column.from, column.to, row.from, row.to, color, normal)
+      const cell = { u0: column.from, u1: column.to, v0: row.from, v1: row.to }
+      for (const part of outside(cell, hole)) out.quad(face, part.u0, part.u1, part.v0, part.v1, color, normal)
     }
   }
+}
+
+/** Bản đủ chi tiết của thùng kín: sàn ván, ba vách có gân; `hole` là ô chừa trống trên vách z = 0 để nơi gọi vẽ thứ khác vào đó. */
+export function writeContainer(out: QuadWriter, { length: L, width: W, height: H }: ContainerBox, colors: ShellColors, hole: Rect | null = null) {
+  const { floor, front, left, right } = boxFaces(W, H)
+  // Ván sàn dọc thùng, xen hai sắc rất gần nhau; ván cuối hẹp hơn để vừa đúng bề rộng
+  for (let z = 0, i = 0; z < W - 1e-6; z += PLANK_WIDTH, i++) {
+    out.quad(floor, z, Math.min(W, z + PLANK_WIDTH), 0, L, i % 2 ? scale(colors.floor, 0.95) : colors.floor)
+  }
+  writeWall(out, front, W, H, colors, false)
+  writeWall(out, left, L, H, colors, true, hole)
+  writeWall(out, right, L, H, colors, true)
 }
 
 /**
  * Sàn + vách trước + hai vách bên. `detail` tắt (tier low): mỗi mặt một ô một màu như bản cũ — vẫn một draw call.
  */
-export function containerShell({ length: L, width: W, height: H }: ContainerBox, colors: ShellColors, detail: boolean): ShellGeometry {
+export function containerShell(box: ContainerBox, colors: ShellColors, detail: boolean): ShellGeometry {
+  const { length: L, width: W, height: H } = box
   const out = new QuadWriter()
-  const floor: Face = { origin: [0, 0, 0], u: [0, 0, 1], v: [1, 0, 0], normal: [0, 1, 0] }
-  const front: Face = { origin: [0, 0, 0], u: [0, 0, 1], v: [0, 1, 0], normal: [1, 0, 0] }
-  const left: Face = { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] }
-  const right: Face = { origin: [0, 0, W], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, -1] }
-  if (!detail) {
+  if (detail) writeContainer(out, box, colors)
+  else {
+    const { floor, front, left, right } = boxFaces(W, H)
     out.quad(floor, 0, W, 0, L, colors.floor)
     out.quad(front, 0, W, 0, H, colors.wall)
     out.quad(left, 0, L, 0, H, colors.wall)
     out.quad(right, 0, L, 0, H, colors.wall)
-  } else {
-    // Ván sàn dọc thùng, xen hai sắc rất gần nhau; ván cuối hẹp hơn để vừa đúng bề rộng
-    for (let z = 0, i = 0; z < W - 1e-6; z += PLANK_WIDTH, i++) {
-      out.quad(floor, z, Math.min(W, z + PLANK_WIDTH), 0, L, i % 2 ? scale(colors.floor, 0.95) : colors.floor)
-    }
-    writeWall(out, front, W, H, colors, false)
-    writeWall(out, left, L, H, colors, true)
-    writeWall(out, right, L, H, colors, true)
   }
   return { positions: new Float32Array(out.positions), normals: new Float32Array(out.normals), colors: new Float32Array(out.colors) }
 }

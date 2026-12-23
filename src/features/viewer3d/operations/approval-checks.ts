@@ -13,7 +13,7 @@ export function operationApprovalChecks(placements: readonly ScenePlacement[], e
   if (blocked) checks.push({ tone: 'warning', text: t('viewer.operations.approval.lifoBlocked', { count: blocked }) })
   if (partial) checks.push({ tone: 'warning', text: t('viewer.operations.approval.lifoPartial', { count: partial }) })
   if (!blocked && !partial) checks.push({ tone: 'warning', text: t('viewer.operations.approval.lifoClear') })
-  // Tải trục (D-78) không kiểm ở đây: vượt giới hạn là issue `AXLE_OVERLOAD` của constraint engine và chặn Duyệt qua `approvalBlockers`.
+  // Tải trục không kiểm ở đây: vượt giới hạn là cảnh báo `AXLE_OVERLOAD` của constraint engine, chỉ để tham khảo, không chặn Duyệt.
   if (edited) checks.push({ tone: 'warning', text: t('viewer.operations.manualEdits') })
   return checks
 }

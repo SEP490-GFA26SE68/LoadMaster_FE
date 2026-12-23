@@ -92,16 +92,26 @@ test('maplibre-gl is imported only inside src/components/map (AGENTS mục 2)', 
     .map(([path]) => path)
   expect(importers.filter((path) => !path.startsWith('/src/components/map/'))).toStrictEqual([])
   // chỉ một file chạy thư viện và đặt URL worker (file còn lại chỉ lấy kiểu); nó chỉ được hai chunk lười dùng: bản đồ của `RouteMap`
-  // và của `CoordinatePicker`
+  // và bản đồ chọn toạ độ của `CoordinatePicker`, `StopsCoordinateMap`
   const runtime = importers.filter((path) => !/^import type [^\n]* from 'maplibre-gl'$/m.test(sources[path] ?? ''))
   expect(runtime).toStrictEqual(['/src/components/map/maplibre-runtime.ts'])
   const lazyChunks = Object.entries(sources)
     .filter(([path, source]) => !path.endsWith('.test.ts') && source.includes(`from './maplibre-runtime'`))
     .map(([path]) => path)
-  expect(lazyChunks).toStrictEqual(['/src/components/map/CoordinatePickerMap.tsx', '/src/components/map/RouteMapCanvas.tsx'])
+  const usersOfChunk: Record<string, string[]> = {
+    '/src/components/map/CoordinatePickerMap.tsx': ['/src/components/map/CoordinatePicker.tsx', '/src/components/map/StopsCoordinateMap.tsx'],
+    '/src/components/map/RouteMapCanvas.tsx': ['/src/components/map/RouteMap.tsx'],
+  }
+  expect(lazyChunks).toStrictEqual(Object.keys(usersOfChunk))
   for (const path of lazyChunks) {
     const name = path.slice(path.lastIndexOf('/') + 1, -'.tsx'.length)
     const users = Object.entries(sources).filter(([other, source]) => other !== path && !other.endsWith('.test.ts') && source.includes(`./${name}'`))
-    expect(users.map(([, source]) => source.includes(`lazy(() => import('./${name}'))`))).toStrictEqual([true])
+    expect(users.map(([other]) => other)).toStrictEqual(usersOfChunk[path])
+    for (const [, source] of users) {
+      expect(source).toContain(`lazy(() => import('./${name}'))`)
+      // ngoài lần tải lười chỉ được lấy kiểu: import tĩnh kéo MapLibre vào chunk của màn
+      const staticImports = source.split(/\r?\n/).filter((line) => line.includes(`from './${name}'`) && !line.startsWith('import type '))
+      expect(staticImports).toStrictEqual([])
+    }
   }
 })

@@ -6,7 +6,7 @@ import { stopColor } from '@/lib/stops'
 import { cn } from '@/lib/utils'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { PLAYBACK_SPEEDS, type PlaybackSpeed } from '@/features/viewer3d/viewer-types'
-import { timelineBins } from './operations/operations-model'
+import { dominantStop, timelineBins, timelineSegments, type TimelineSegment } from './operations/operations-model'
 import { DARK_FIELD, DARK_SCOPE, GLASS_PRESSED, GlassValue, MUTED } from './panels/scene-ui'
 
 export type TimelineProps<S extends number = PlaybackSpeed> = {
@@ -26,12 +26,35 @@ export type TimelineProps<S extends number = PlaybackSpeed> = {
 
 /** Nút điều khiển vuông kính (`.ib`): 56 px cảm ứng, 40 px từ `xl`. */
 const CONTROL = cn('size-14 p-0 xl:size-10 [&_svg]:size-5', GLASS_PRESSED)
+/** Nút Phát: lớn hơn các nút bên cạnh (48 px từ `xl`), icon đặc. */
+const PLAY = cn(CONTROL, 'xl:size-12 [&_svg]:size-6 [&_svg]:fill-current')
+/** Nền của nút Phát: kính cyan rõ hơn nút bên cạnh, không phải gradient của nút chính; màn tài xế là cyan đặc. */
+const PLAY_GLASS = 'border-cyan-300/60 bg-cyan-400/30 hover:bg-cyan-400/45 aria-pressed:bg-cyan-400/45 aria-pressed:ring-cyan-300/70'
+const PLAY_SOLID = 'border-cyan-300 bg-cyan-300 text-cyan-950 hover:bg-cyan-200 aria-pressed:bg-cyan-200 aria-pressed:text-cyan-950 aria-pressed:ring-0'
+
+/**
+ * Nhãn "Điểm n" thẳng dưới các ô của điểm đó: cùng khe 2 px giữa các ô và 3 px giữa hai đoạn như hàng ô, nên nhãn đầu đoạn đứng
+ * đúng dưới ô đầu đoạn. Đoạn hẹp chỉ còn số — `em` của container query theo cỡ chữ của chính hàng, một ngưỡng cho cả hai cỡ chữ.
+ */
+const StopLabels = memo(function StopLabels({ segments }: { segments: readonly TimelineSegment[] }) {
+  const t = useT()
+  return <div aria-hidden className={cn('pointer-events-none flex gap-0.5 text-body-lg leading-5 font-medium xl:text-caption xl:leading-4', MUTED)}>
+    {segments.map(({ stop, from, count }, i) => <span key={from} data-timeline-label className="@container min-w-0"
+      style={{ flex: `${count} 0 ${(count - 1) * 2}px`, marginLeft: i ? 3 : 0 }}>
+      <span className="flex items-center gap-0.5 whitespace-nowrap @min-[5em]:gap-1">
+        <span className="size-1.5 flex-none rounded-full" style={{ background: stopColor(stop) }} />
+        <span className="@min-[5em]:hidden">{stop}</span>
+        <span className="hidden @min-[5em]:inline">{t('common.stop', { number: stop })}</span>
+      </span>
+    </span>)}
+  </div>
+})
 
 /**
  * Thanh phát lại bước xếp/dỡ trên nền tối của khung 3D (V2.3 `.tl`). Ô đều nhau, mật độ theo bề rộng thanh chứ không theo số
- * kiện (8–64 ô); ô hiện tại viền trắng có quầng. Lệch có chủ ý so với bản mẫu: ô giữ cùng chiều cao (mục 7) thay vì ô hiện tại
- * cao gấp đôi; nút Phát là nút kính bật cyan, không phải nút chính tròn — màn chỉ có một nút chính (Duyệt).
- * Bọc `memo` (`Timeline`): chọn kiện, mở hộp thông tin không đổi props nào của thanh nên thanh không vẽ lại theo.
+ * kiện (8–64 ô); ô hiện tại viền trắng có quầng; dưới các ô là nhãn của từng điểm giao. Lệch có chủ ý so với bản mẫu: ô giữ cùng
+ * chiều cao (mục 7) thay vì ô hiện tại cao gấp đôi; nút Phát là nút kính cyan, không phải nút chính tròn — màn chỉ có một nút chính
+ * (Duyệt). Bọc `memo` (`Timeline`): chọn kiện, mở hộp thông tin không đổi props nào của thanh nên thanh không vẽ lại theo.
  */
 function TimelineBar<S extends number = PlaybackSpeed>({ placements, step, totalSteps, playing, speed, onStepChange, onStepForward,
   onStepBackward, onGoToStart, onTogglePlaying, onSpeedChange, kind = 'loading', orderedOverride, suggested = false, solid = false,
@@ -49,27 +72,31 @@ function TimelineBar<S extends number = PlaybackSpeed>({ placements, step, total
   }, [])
   const ordered = useMemo(() => orderedOverride ?? [...placements].sort((a, b) => a.step - b.step), [placements, orderedOverride])
   const bins = useMemo(() => timelineBins(ordered, budget), [ordered, budget])
-  // Phần không đổi theo bước của từng ô (màu điểm giao chiếm nhiều nhất, ranh giới điểm giao, chú thích): tính một lần cho mỗi bộ ô,
-  // không sắp xếp và gọi `t()` cho từng ô mỗi bước phát lại
-  const cells = useMemo(() => bins.map((bin, i) => ({
-    start: bin.start,
-    end: bin.end,
-    color: stopColor([...bin.stops].sort((a, b) => b.ratio - a.ratio)[0]!.stop),
-    boundary: i > 0 && bins[i - 1]!.stops.at(-1)?.stop !== bin.stops[0]?.stop,
-    title: bin.stops.map((s) => t('common.stop', { number: s.stop })).join(' / '),
-    mixed: bin.stops.length > 1,
-  })), [bins, t])
+  const segments = useMemo(() => timelineSegments(bins), [bins])
+  // Phần không đổi theo bước của từng ô (màu điểm giao chiếm nhiều nhất, ô đầu của một đoạn, chú thích): tính một lần cho mỗi bộ ô,
+  // không gọi `t()` cho từng ô mỗi bước phát lại
+  const cells = useMemo(() => {
+    const starts = new Set(segments.slice(1).map((segment) => segment.from))
+    return bins.map((bin, i) => ({
+      start: bin.start,
+      end: bin.end,
+      color: stopColor(dominantStop(bin)),
+      boundary: starts.has(i),
+      title: bin.stops.map((s) => t('common.stop', { number: s.stop })).join(' / '),
+      mixed: bin.stops.length > 1,
+    }))
+  }, [bins, segments, t])
   const progress = kind === 'unloading' ? step : ordered.filter((p) => p.step <= step).length
   const currentIndex = kind === 'unloading' ? progress : progress - 1
   const minimum = kind === 'loading' && totalSteps ? 1 : 0
   const percent = totalSteps ? Math.round(step / totalSteps * 100) : 0
   const label = kind === 'loading' ? t('viewer.timeline.loadingStep') : t(suggested ? 'viewer.operations.suggestedUnloaded' : 'viewer.operations.unloaded')
   const current = ordered[currentIndex], next = ordered[currentIndex + 1]
-  return <div className={cn('flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-t border-glass-dark-border bg-panel-dark px-3 py-2 text-body-lg sm:flex-nowrap xl:px-4 xl:py-3 xl:text-body', DARK_SCOPE)} data-operation-timeline>
+  return <div className={cn('flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-t border-glass-dark-border bg-panel-dark px-3 py-2 text-body-lg sm:flex-nowrap xl:px-4 xl:text-body', DARK_SCOPE)} data-operation-timeline>
     <div className="flex shrink-0 items-center gap-1.5">
       <Button variant={variant} className={CONTROL} aria-label={t('viewer.timeline.start')} onClick={onGoToStart} disabled={!totalSteps}><SkipBack strokeWidth={1.5} /></Button>
       <Button variant={variant} className={CONTROL} aria-label={t('viewer.timeline.back')} onClick={onStepBackward} disabled={step <= minimum}><ChevronLeft strokeWidth={1.5} /></Button>
-      <Button variant={variant} className={cn(CONTROL, 'xl:size-11', solid && 'border-cyan-300 bg-cyan-300 text-cyan-950 hover:bg-cyan-200 aria-pressed:bg-cyan-200 aria-pressed:text-cyan-950 aria-pressed:ring-0')} aria-label={playing ? t('viewer.timeline.pause') : t('viewer.timeline.play')} aria-pressed={playing} onClick={onTogglePlaying} disabled={!totalSteps}>
+      <Button variant={variant} className={cn(PLAY, solid ? PLAY_SOLID : PLAY_GLASS)} aria-label={playing ? t('viewer.timeline.pause') : t('viewer.timeline.play')} aria-pressed={playing} onClick={onTogglePlaying} disabled={!totalSteps}>
         {playing ? <Pause strokeWidth={1.5} /> : <Play strokeWidth={1.5} />}
       </Button>
       <Button variant={variant} className={CONTROL} aria-label={t('viewer.timeline.forward')} onClick={onStepForward} disabled={step >= totalSteps}><ChevronRight strokeWidth={1.5} /></Button>
@@ -79,7 +106,7 @@ function TimelineBar<S extends number = PlaybackSpeed>({ placements, step, total
       <GlassValue className="text-h3 xl:text-h2" value={format.integer(step)} unit={`/ ${format.integer(totalSteps)}`} />
     </div>
     <div className="order-last min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-auto">
-      <div className={cn('mb-1.5 hidden justify-between gap-4 text-caption lg:flex', MUTED)}>
+      <div className={cn('mb-1 hidden justify-between gap-4 text-caption lg:flex', MUTED)}>
         <span>{current ? <>{t('viewer.timeline.current', { stop: current.stop })} · <span className="font-mono text-cyan-200">{current.id}</span></> : t('viewer.timeline.done')}</span>
         <span>{next ? t('viewer.timeline.next', { stop: next.stop }) : ''}</span>
       </div>
@@ -93,7 +120,10 @@ function TimelineBar<S extends number = PlaybackSpeed>({ placements, step, total
           </span>
         })}
       </div>
-      <input type="range" className="lm-range mt-1 min-h-8 xl:min-h-4 xl:h-4" min={minimum} max={totalSteps || minimum} step={1} value={step}
+      <StopLabels segments={segments} />
+      {/* `block`: ô nhập nằm trong dòng chữ chừa thêm 6 px dưới chân. Cỡ cảm ứng: vùng chạm 32 px lấn xuống lề dưới của thanh, không lấn
+          lên hàng nhãn; vòng focus sát vùng chạm cũng vì vậy */}
+      <input type="range" className="lm-range -mb-2 block min-h-8 focus-visible:-outline-offset-2 xl:mt-0.5 xl:mb-0 xl:h-4 xl:min-h-4 xl:focus-visible:outline-offset-0" min={minimum} max={totalSteps || minimum} step={1} value={step}
         disabled={!totalSteps} onChange={(e) => onStepChange(Number(e.target.value))} aria-label={label}
         aria-valuetext={t('viewer.timeline.valueText', { label, step, total: totalSteps })}
         style={{ '--lm-range-fill': `${percent}%`, '--border': 'var(--border-dark)' } as CSSProperties} />

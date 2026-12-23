@@ -1,12 +1,13 @@
-import { Edges, type CameraControls } from '@react-three/drei'
+import { Edges } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useRef, type ComponentRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Plane, Raycaster, Vector2, Vector3, type Group, type MeshStandardMaterial } from 'three'
 import { useT } from '@/lib/i18n'
 import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
 import { roundCm } from '@/domain/geometry'
+import { holdCamera, type SceneControls } from '../scene/camera-motion'
 import { boxCenter, boxSize, fromScene, toScene } from '../scene/units'
 import { snapPosition } from './snapping'
 import { PLANE_AXES, type ManualEditor } from './useManualEditor'
@@ -76,7 +77,7 @@ export function EditorProxy({ placement, state, editor }: {
     const object = group.current
     if (!object) return
     const canvas = gl.domElement
-    const controls = get().controls as ComponentRef<typeof CameraControls> | null
+    const controls = get().controls as SceneControls | null
     const pointerId = event.pointerId
     // Trục cm → hướng cảnh: x dọc thùng, y cm là z cảnh, z cm là y cảnh
     const direction = axis === 'x' ? new Vector3(1, 0, 0) : axis === 'y' ? new Vector3(0, 0, 1) : axis === 'z' ? new Vector3(0, 1, 0) : null
@@ -96,7 +97,11 @@ export function EditorProxy({ placement, state, editor }: {
     let moved = false
     const previousEnabled = controls?.enabled
     const previousEventsEnabled = get().events.enabled
-    if (controls) controls.enabled = false
+    if (controls) {
+      controls.enabled = false
+      // Vị trí của kiện tính từ con trỏ qua camera: camera còn lướt (vừa đổi góc nhìn) thì kiện trôi dù tay đứng yên
+      holdCamera(controls)
+    }
     setEvents({ enabled: false })
     canvas.setPointerCapture(pointerId)
     canvas.style.setProperty('cursor', 'grabbing')

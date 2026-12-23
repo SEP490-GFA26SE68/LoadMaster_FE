@@ -1,5 +1,4 @@
 import { listParams, type CargoListQuery } from './package-list-query'
-import { decimalOrNull } from './package-types-api'
 import { auditEntryOf, type AuditLogDto, type ServerAuditEntry } from '@/features/admin/audit-dto'
 import { apiFetch, apiFetchBlob } from '@/lib/api-client'
 
@@ -56,13 +55,6 @@ export type CargoPackageApi = {
   fragilityLevel: number | null
   stackable: boolean | null
   maxTopLoadKg: number | null
-  /** σ riêng của kiện, kg/m² (BigDecimal: số hoặc chuỗi); máy chủ cũ không trả. */
-  topLoadCapacityKgM2?: number | string | null
-  maxLayers: number | null
-  minSupportRatio: number | null
-  priority: number | null
-  mustLoad: boolean | null
-  packingGroup: string | null
 }
 
 // Model sử dụng cho FE
@@ -100,18 +92,12 @@ export type CargoPackage = {
   fragilityLevel: number | null
   stackable: boolean | null
   maxTopLoadKg: number | null
-  /** σ riêng của kiện, kg/m² (ghi đè σ của loại kiện); `null` là không ghi đè. */
-  topLoadCapacityKgM2: number | null
-  maxLayers: number | null
-  minSupportRatio: number | null
-  priority: number | null
-  mustLoad: boolean | null
-  packingGroup: string | null
 }
 
 
 export type CargoPackageInput = {
-  clearFields?: ('orientation' | 'uprightOnly' | 'fragilityLevel' | 'stackable' | 'maxTopLoadKg' | 'topLoadCapacityKgM2' | 'maxLayers' | 'minSupportRatio' | 'priority' | 'mustLoad' | 'packingGroup')[]
+  /** Giá trị đã lưu cần xoá; `stackable` chỉ để bỏ luật "không cho xếp chồng" của kiện cũ. */
+  clearFields?: ('orientation' | 'uprightOnly' | 'stackable' | 'maxTopLoadKg')[]
   deliveryRequirementId?: string
   orderId?: string
   packageTypeId?: string
@@ -131,16 +117,10 @@ export type CargoPackageInput = {
 
   orientation?: string
   uprightOnly?: boolean | null
+  /** Hàng dễ vỡ: 3 là có, 0 là không; vắng là máy chủ giữ giá trị đã lưu. */
   fragilityLevel?: number | null
-  stackable?: boolean | null
+  /** Tải trên tối đa, kg; 0 là không đặt gì lên trên, vắng là không giới hạn (hoặc giữ giá trị đã lưu khi sửa). */
   maxTopLoadKg?: number | null
-  /** σ riêng của kiện, kg/m²; ghi đè σ của loại kiện. Vắng / `null` là dùng σ của loại kiện. */
-  topLoadCapacityKgM2?: number | null
-  maxLayers?: number | null
-  minSupportRatio?: number | null
-  priority?: number | null
-  mustLoad?: boolean | null
-  packingGroup?: string
 }
 
 
@@ -207,12 +187,6 @@ function mapPackage(item: CargoPackageApi): CargoPackage {
     fragilityLevel: item.fragilityLevel ?? null,
     stackable: item.stackable ?? null,
     maxTopLoadKg: item.maxTopLoadKg ?? null,
-    topLoadCapacityKgM2: decimalOrNull(item.topLoadCapacityKgM2),
-    maxLayers: item.maxLayers ?? null,
-    minSupportRatio: item.minSupportRatio ?? null,
-    priority: item.priority ?? null,
-    mustLoad: item.mustLoad ?? null,
-    packingGroup: item.packingGroup ?? null,
   }
 }
 
@@ -251,14 +225,7 @@ function toRequest(
     orientation: input.orientation?.trim() || null,
     uprightOnly: input.uprightOnly ?? null,
     fragilityLevel: input.fragilityLevel ?? null,
-    stackable: input.stackable ?? null,
     maxTopLoadKg: input.maxTopLoadKg ?? null,
-    topLoadCapacityKgM2: input.topLoadCapacityKgM2 ?? null,
-    maxLayers: input.maxLayers ?? null,
-    minSupportRatio: input.minSupportRatio ?? null,
-    priority: input.priority ?? null,
-    mustLoad: input.mustLoad ?? null,
-    packingGroup: input.packingGroup?.trim() || null,
   }
 }
 

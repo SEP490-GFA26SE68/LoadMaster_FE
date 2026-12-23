@@ -111,7 +111,7 @@ test('the sample trip plays once: app chips on the trip card, Lumo narrates each
 
   play(2500)
   expect(pose()).toBe('tablet')
-  expect(narration()).toContain('Thùng được chia vùng')
+  expect(narration()).toContain('Mỗi điểm giao một màu')
   expect(card().getByText('Đã tính phương án')).toBeInTheDocument()
 
   play(2500)
@@ -140,7 +140,7 @@ test('the sample trip plays once: app chips on the trip card, Lumo narrates each
   expect(narration()).toContain('Xếp xong, chờ xuất phát. Số bên dưới là của chính phương án vừa tính.')
   // Số của chính phương án vừa tính nằm dưới ba nút phương án; trang công khai không mang nhãn MOCK RESULT
   expect(screen.queryByText('MOCK RESULT')).not.toBeInTheDocument()
-  expect(planFigures()).toHaveTextContent(/Chưa xếp\s*0/)
+  expect(planFigures()).toHaveTextContent(/Kiện xếp được\s*366 \/ 366/)
 
   // Xe rời kho: chip Đang vận chuyển của ứng dụng kèm nhãn "Đã rời kho", Lumo chỉ theo xe, số của lần chạy ở lại
   play(2000)
@@ -150,7 +150,7 @@ test('the sample trip plays once: app chips on the trip card, Lumo narrates each
   expect(card().queryByText('Xếp xong — chờ xuất phát')).not.toBeInTheDocument()
   expect(pose()).toBe('point')
   expect(narration()).toContain('Xe lăn bánh; tài xế dỡ hàng theo đúng thứ tự của phương án.')
-  expect(planFigures()).toHaveTextContent(/Chưa xếp\s*0/)
+  expect(planFigures()).toHaveTextContent(/Kiện xếp được\s*366 \/ 366/)
   expect(figure()).toHaveAttribute('data-story-status', 'playing')
 
   // Tới điểm 1: vẫn Đang vận chuyển, nhãn "Tới điểm 1"; rồi dỡ đúng 96 kiện của điểm 1 và đã giao điểm đó
@@ -186,7 +186,7 @@ test('the sample trip plays once: app chips on the trip card, Lumo narrates each
   expect(screen.queryByText('MOCK RESULT')).not.toBeInTheDocument()
 })
 
-test('one run, three plans: C is shown, best values carry a grey "Best" tag, picking A replays the loading with plan A', async () => {
+test('one run, three plans: B is shown, best values carry a grey "Best" tag, picking A replays the loading with plan A', async () => {
   media = installMatchMedia(WIDE)
   fakeStoryClock()
   renderStage()
@@ -199,10 +199,10 @@ test('one run, three plans: C is shown, best values carry a grey "Best" tag, pic
   const group = screen.getByRole('group', { name: 'Một lần chạy, ba phương án' })
   const plans = within(group).getAllByRole('button')
   expect(plans.map((plan) => [plan.getAttribute('aria-label'), plan.getAttribute('aria-pressed')])).toStrictEqual([
-    ['Phương án A — Tối đa thể tích', 'false'], ['Phương án B — Cân bằng tải trục', 'false'], ['Phương án C — Ít dỡ-xếp lại', 'true'],
+    ['Phương án A — Gọn nhất', 'false'], ['Phương án B — Gom theo điểm giao', 'true'], ['Phương án C — Vững nhất', 'false'],
   ])
-  // Cùng thể tích và cùng số kiện chưa xếp ở cả ba: không đánh dấu; C không dỡ-xếp lại kiện nào — số của C có đúng một nhãn "Tốt nhất"
-  expect(planFigures()).toHaveTextContent(/Dỡ-xếp lại\s*0\s*Tốt nhất/)
+  // Cả ba xếp đủ: không đánh dấu; ở B hàng các điểm giao không nằm chung đoạn thùng nào — số của B có đúng một nhãn "Tốt nhất"
+  expect(planFigures()).toHaveTextContent(/Chồng lấn điểm giao\s*0 cm\s*Tốt nhất/)
   expect(within(plansRegion()).getAllByText('Tốt nhất')).toHaveLength(1)
 
   const user = userEvent.setup()
@@ -211,9 +211,10 @@ test('one run, three plans: C is shown, best values carry a grey "Best" tag, pic
   expect(figure()).toHaveAttribute('data-story-phase', 'loading')
   expect(plans[0]).toHaveAttribute('aria-pressed', 'true')
   expect(card().getByText('Đang xếp hàng')).toBeInTheDocument()
-  // Phương án A: 21 kiện phải dỡ-xếp lại, không chỉ số nào tốt nhất
-  expect(planFigures()).toHaveTextContent(/Dỡ-xếp lại\s*21/)
-  expect(within(plansRegion()).queryByText('Tốt nhất')).not.toBeInTheDocument()
+  // Phương án A: ngắn nhất, đổi lại hàng các điểm nằm chung 180 cm thùng
+  expect(planFigures()).toHaveTextContent(/Chiều dài dùng\s*560 cm · 93,3%\s*Tốt nhất/)
+  expect(planFigures()).toHaveTextContent(/Chồng lấn điểm giao\s*180 cm/)
+  expect(within(plansRegion()).getAllByText('Tốt nhất')).toHaveLength(1)
   play(5500)
   expect(figure()).toHaveAttribute('data-story-phase', 'ready')
 })
@@ -257,19 +258,19 @@ test('with reduced motion the trip is loaded at once: the plan figures and the r
   expect(figure()).toHaveAttribute('data-story-phase', 'ready')
   expect(card().getByText('Xếp xong — chờ xuất phát')).toBeInTheDocument()
   expect(card().queryByText('Đang vận chuyển')).not.toBeInTheDocument()
-  expect(planFigures()).toHaveTextContent(/Chưa xếp\s*0/)
+  expect(planFigures()).toHaveTextContent(/Kiện xếp được\s*366 \/ 366/)
   expect(pose()).toBe('done')
   expect(screen.queryByRole('button', { name: /chuyến mẫu|Xếp lại/ })).not.toBeInTheDocument()
   expect(figure().querySelector('figcaption')?.textContent).not.toContain('rời kho')
 
   // Đổi phương án thì đổi ngay sang thùng đã xếp xong của phương án đó
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Phương án B — Cân bằng tải trục' }))
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Phương án C — Vững nhất' }))
   expect(figure()).toHaveAttribute('data-story-status', 'ended')
   expect(figure()).toHaveAttribute('data-story-phase', 'ready')
-  expect(screen.getByRole('button', { name: 'Phương án B — Cân bằng tải trục' })).toHaveAttribute('aria-pressed', 'true')
-  expect(planFigures()).toHaveTextContent(/Chênh tải hai trục\s*[\d,]+ điểm %\s*Tốt nhất/)
+  expect(screen.getByRole('button', { name: 'Phương án C — Vững nhất' })).toHaveAttribute('aria-pressed', 'true')
+  expect(planFigures()).toHaveTextContent(/Chiều cao trọng lượng\s*399\.720 kg·cm\s*Tốt nhất/)
   // Lối vào trang phương án mẫu mở đúng phương án đang chọn
-  expect(screen.getByRole('link', { name: 'Mở phương án mẫu toàn màn hình' })).toHaveAttribute('href', '/phuong-an-mau?phuong-an=b&che-do=xep')
+  expect(screen.getByRole('link', { name: 'Mở phương án mẫu toàn màn hình' })).toHaveAttribute('href', '/phuong-an-mau?phuong-an=c&che-do=xep')
 })
 
 test('once the trip is loaded the 3D frame is not asked to redraw: scrolling the frame away and back or switching tabs changes nothing', async () => {
@@ -295,11 +296,11 @@ test('three views, overview by default from 1,280 px: the chosen view goes to th
   renderStage()
   const views = screen.getByRole('group', { name: 'Góc nhìn' })
   const pressed = () => within(views).getAllByRole('button').map((view) => [view.textContent, view.getAttribute('aria-pressed')])
-  expect(pressed()).toStrictEqual([['Toàn cảnh', 'true'], ['Thùng xe', 'false'], ['Vùng điểm giao', 'false']])
+  expect(pressed()).toStrictEqual([['Toàn cảnh', 'true'], ['Thùng xe', 'false'], ['Nhìn từ trên', 'false']])
 
-  await user.click(within(views).getByRole('button', { name: 'Vùng điểm giao' }))
-  expect(pressed()).toStrictEqual([['Toàn cảnh', 'false'], ['Thùng xe', 'false'], ['Vùng điểm giao', 'true']])
-  expect(await screen.findByTestId('viewer', {}, SLOW)).toHaveAttribute('data-viewer-view', 'zones')
+  await user.click(within(views).getByRole('button', { name: 'Nhìn từ trên' }))
+  expect(pressed()).toStrictEqual([['Toàn cảnh', 'false'], ['Thùng xe', 'false'], ['Nhìn từ trên', 'true']])
+  expect(await screen.findByTestId('viewer', {}, SLOW)).toHaveAttribute('data-viewer-view', 'top')
 })
 
 test('on a phone the frame opens on the truck body, the views sit under it, then the three plans', () => {

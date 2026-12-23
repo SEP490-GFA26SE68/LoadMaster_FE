@@ -37,7 +37,7 @@ const PANEL = 'mt-6 rounded-lg outline-none focus-visible:outline-2 focus-visibl
  * (tới bốn loại kiện): cột kết quả dính dưới đầu trang (khi màn cao từ 768 px), và tính xong thì cột được cuộn vào khung nhìn nếu đang bị
  * cắt (`try-scroll.ts`) — nút chạy nằm cuối form nên cột dính bị đáy form kéo lên. Trong lúc tính, nút giữ nguyên chiều rộng (icon đổi thành vòng quay) và vẫn bấm được.
  * Khi trợ lý AI chạy trên máy chủ (nhóm `assistant`), đầu cột form có ô "Mô tả hàng bằng lời" (`TryDescribe`): máy chủ đọc mô tả ra số và
- * điền form, khách vẫn tự bấm "Tính ba phương án". Ô và lượt điền của nó cũng giữ ở đây (`useTryDescribe`) để còn nguyên khi đổi tab.
+ * điền form, khách vẫn tự bấm "Tính phương án". Ô và lượt điền của nó cũng giữ ở đây (`useTryDescribe`) để còn nguyên khi đổi tab.
  */
 export function LandingTry() {
   const t = useT()
