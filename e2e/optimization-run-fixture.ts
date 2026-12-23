@@ -49,28 +49,62 @@ export function simulatedJob(ms: number): JobBody {
   }
 }
 
-/** Kiện 60 × 47 × 40 cm xếp kín: 12 cột dài × 5 hàng × 6 tầng; `order` đổi chỗ các điểm giao giữa ba phương án. */
-function placementsOf(count: number, order: (index: number) => number) {
-  return Array.from({ length: count }, (_, index) => {
-    const column = Math.floor(index / 15)
+/** Hàng của bốn điểm giao (cm), mỗi điểm một cỡ thùng: 150 kiện, 30,4 m³ — đúng 74,8 % lòng thùng như `trace` ở trên. */
+const CARGO = {
+  4: { length: 60, width: 47, height: 40, rows: 5, tiers: 5, count: 50 },
+  3: { length: 80, width: 58, height: 55, rows: 4, tiers: 4, count: 48 },
+  2: { length: 73, width: 58, height: 60, rows: 4, tiers: 4, count: 32 },
+  1: { length: 73, width: 58, height: 51.5, rows: 4, tiers: 4, count: 20 },
+} as const
+type Stop = keyof typeof CARGO
+const STOPS: readonly Stop[] = [4, 3, 2, 1]
+
+/** Xếp từng điểm giao thành một khối, theo `order` từ vách trước ra cửa. Kiện thứ i luôn là cùng một kiện dù khối đổi chỗ. */
+function pack(order: readonly Stop[], tiers: Partial<Record<Stop, number>> = {}) {
+  const starts = new Map<Stop, number>()
+  let from = 0
+  const perColumn = (stop: Stop) => CARGO[stop].rows * (tiers[stop] ?? CARGO[stop].tiers)
+  for (const stop of order) {
+    starts.set(stop, from)
+    from += Math.ceil(CARGO[stop].count / perColumn(stop)) * CARGO[stop].length
+  }
+  return STOPS.flatMap((stop) => {
+    const { length, width, height, rows, count } = CARGO[stop]
+    return Array.from({ length: count }, (_, index) => {
+      const cell = index % perColumn(stop)
+      return { x: starts.get(stop)! + Math.floor(index / perColumn(stop)) * length, y: (cell % rows) * width, z: Math.floor(cell / rows) * height, length, width, height, stop }
+    })
+  })
+}
+
+/** Ba cách xếp: gọn nhất (652 cm, điểm 3 sát vách), gom theo điểm giao (652 cm), vững nhất (712 cm, điểm 4 thấp hơn một tầng). */
+const LAYOUTS = [pack([3, 4, 2, 1]), pack([4, 3, 2, 1]), pack([4, 3, 2, 1], { 4: 4 })] as const
+
+export function plansOf(count = 3, placed = TOTAL): JobBody[] {
+  const types = ['GON_NHAT', 'GOM_DIEM_GIAO', 'VUNG_NHAT'] as const
+  return types.slice(0, count).map((planType, index) => {
+    const boxes = LAYOUTS[index]!.slice(0, placed)
+    const loading = boxes.map((_, item) => item).sort((a, b) => boxes[a]!.x - boxes[b]!.x || boxes[a]!.z - boxes[b]!.z || boxes[a]!.y - boxes[b]!.y)
     return {
-      id: index + 1, packageId: 500 + index, packageCode: `PK-${500 + index}`, weightKg: '20',
-      posX: String(column * 60), posY: String((index % 5) * 47), posZ: String(Math.floor((index % 15) / 5) * 40),
-      packedLength: '60', packedWidth: '47', packedHeight: '40', rotationType: 0, stepSequence: index + 1, stopId: 1, stopSequence: order(index),
+      id: 21 + index, tripId: 7, vehicleId: 3, jobUuid: 'JOB-1', objective: planType, planType, candidateLabel: 'ABC'[index],
+      algorithmName: 'GA', computationMs: 26_500, volumeUtilization: placed === TOTAL ? '0.748' : '0.710', weightUtilization: '0.41', approved: false,
+      placements: loading.map((item, step) => {
+        const box = boxes[item]!
+        return {
+          id: item + 1, packageId: 500 + item, packageCode: `PK-${500 + item}`, weightKg: '20', posX: String(box.x), posY: String(box.y), posZ: String(box.z),
+          packedLength: String(box.length), packedWidth: String(box.width), packedHeight: String(box.height), rotationType: 0, stepSequence: step + 1, stopId: box.stop, stopSequence: box.stop,
+        }
+      }),
+      unplaced: Array.from({ length: TOTAL - placed }, (_, item) => ({ packageId: 900 + item, packageCode: `PK-${900 + item}`, reason: 'NO_SPACE' })),
     }
   })
 }
 
-export function plansOf(count = 3, placed = TOTAL): JobBody[] {
-  const types = ['GON_NHAT', 'GOM_DIEM_GIAO', 'VUNG_NHAT'] as const
-  const orders = [(index: number) => 1 + (index % 4), (index: number) => 4 - Math.floor(index / 40), (index: number) => 1 + (Math.floor(index / 5) % 4)]
-  return types.slice(0, count).map((planType, index) => ({
-    id: 21 + index, tripId: 7, vehicleId: 3, jobUuid: 'JOB-1', objective: planType, planType, candidateLabel: 'ABC'[index],
-    algorithmName: 'GA', computationMs: 26_500, volumeUtilization: '0.748', weightUtilization: '0.41', approved: false,
-    placements: placementsOf(placed, orders[index]!),
-    unplaced: Array.from({ length: TOTAL - placed }, (_, item) => ({ packageId: 900 + item, packageCode: `PK-${900 + item}`, reason: 'NO_SPACE' })),
-  }))
-}
+/** Gói cách xếp thật theo hợp đồng đề xuất: mỗi kiện bảy số nguyên 0,1 cm — x, y, z, dài, rộng, cao, điểm giao. */
+export const bestLayout = (layoutSeq: number, layout: 0 | 1 | 2 = 0): JobBody => ({
+  layoutSeq,
+  boxes: LAYOUTS[layout].map((box) => [...[box.x, box.y, box.z, box.length, box.width, box.height].map((value) => Math.round(value * 10)), box.stop]),
+})
 
 export async function openRunScreen(page: Page, job: () => JobAnswer, options: { plans?: JobBody[]; query?: string } = {}): Promise<RunServer> {
   const server: RunServer = { job, reads: 0, creates: 0, layout: null, layoutReads: 0 }
