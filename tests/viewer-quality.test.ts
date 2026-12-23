@@ -150,6 +150,33 @@ test('a climb during motion that holds up is confirmed like a rest retry', () =>
   expect(q.failedTrials.high ?? 0).toBe(0)
 })
 
+/** Ba mẫu liên tiếp giống nhau từ 0 giây, bậc high. */
+const three = (sample: { frameTimeMs: number; p95Ms: number | null; longFrames: number }) => {
+  let q = createQualityPolicy('high')
+  for (let i = 0; i < 3; i++) q = observeQuality(q, { ...sample, idle: false }, i * 500)
+  return q
+}
+
+test('a sample is slow by its p95, not by a mean that hides the slow frames', () => {
+  // Trung bình 20 ms nhưng cứ 20 khung lại có hơn một khung trên 28 ms: người xem thấy giật
+  expect(three({ frameTimeMs: 20, p95Ms: 33.3, longFrames: 0 }).tier).toBe('balanced')
+  // Một khung khựng 150 ms giữa một mẫu êm kéo trung bình lên nhưng không làm mẫu thành chậm
+  expect(three({ frameTimeMs: 29, p95Ms: 17, longFrames: 1 }).tier).toBe('high')
+  // Mẫu quá ngắn để có p95 thì vẫn xét trung bình
+  expect(three({ frameTimeMs: 40, p95Ms: null, longFrames: 0 }).tier).toBe('balanced')
+})
+
+test('three frames over 50 ms make a sample slow even when 95% of a 144 Hz sample is smooth', () => {
+  expect(three({ frameTimeMs: 9, p95Ms: 7, longFrames: 3 }).tier).toBe('balanced')
+  expect(three({ frameTimeMs: 9, p95Ms: 7, longFrames: 2 }).tier).toBe('high')
+})
+
+test('a janky sample is never a fast one: it does not count towards climbing', () => {
+  let q = createQualityPolicy('balanced')
+  for (let i = 0; i < 20; i++) q = observeQuality(q, { frameTimeMs: 9, p95Ms: 7, longFrames: i % 4 === 3 ? 3 : 0, idle: false }, i * 500)
+  expect(q).toMatchObject({ tier: 'balanced', fast: 0 })
+})
+
 test('thresholds are absolute frame times: 60, 144 and 165 Hz screens holding their refresh rate keep high', () => {
   for (const hz of [60, 144, 165]) {
     const refresh = simulateMotion('high', { high: 1000 / hz, balanced: 1000 / hz, low: 1000 / hz }, 60_000)

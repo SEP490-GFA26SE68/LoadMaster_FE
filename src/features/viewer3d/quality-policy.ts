@@ -1,7 +1,15 @@
 import type { QualityTier } from './usePerformanceFlags'
 
 /** `settling`: mẫu rơi vào quãng ngay sau khi cảnh đổi (mở, đổi phương án / xe, đổi tier) — dựng lại hình và biên dịch shader, không phải tốc độ thường. */
-export type QualityObservation = { frameTimeMs: number | null; idle: boolean; settling?: boolean }
+export type QualityObservation = {
+  /** Trung bình của mẫu: xét mẫu **nhanh**, và xét mẫu chậm khi mẫu quá ngắn để có `p95Ms`. */
+  frameTimeMs: number | null
+  p95Ms?: number | null
+  /** Số khung giật (trên 50 ms) trong mẫu. */
+  longFrames?: number
+  idle: boolean
+  settling?: boolean
+}
 
 /**
  * State thuần của chính sách chất lượng. `restSince`: lúc mẫu nghỉ đầu tiên của quãng nghỉ đang có (`null` khi cảnh đang chạy).
@@ -28,6 +36,8 @@ export const QUALITY_TRIAL_CONFIRM_SAMPLES = 8
 
 const SLOW_MS = 28
 const FAST_MS = 18
+/** Chừng này khung giật trong một mẫu (500 ms) là mẫu chậm, kể cả khi 95 % số khung vẫn êm. */
+const SLOW_LONG_FRAMES = 3
 const SLOW_RUN = 3
 const FAST_RUN = 8
 const UP: Record<QualityTier, QualityTier | null> = { low: 'balanced', balanced: 'high', high: null }
@@ -57,8 +67,10 @@ export function observeQuality(state: QualityPolicy, sample: QualityObservation,
     return restTrial(state, restSince, now) ?? { ...state, slow: 0, fast: 0, restSince }
   }
   if (sample.settling || sample.frameTimeMs === null) return { ...state, slow: 0, fast: 0, restSince: null }
-  const slow = sample.frameTimeMs > SLOW_MS ? state.slow + 1 : 0
-  const fast = sample.frameTimeMs < FAST_MS ? state.fast + 1 : 0
+  // Theo p95: trung bình giấu các khung chậm nằm lẫn giữa khung nhanh, và một lần khựng dài kéo nó lên dù cả mẫu êm
+  const isSlow = (sample.p95Ms ?? sample.frameTimeMs) > SLOW_MS || (sample.longFrames ?? 0) >= SLOW_LONG_FRAMES
+  const slow = isSlow ? state.slow + 1 : 0
+  const fast = !isSlow && sample.frameTimeMs < FAST_MS ? state.fast + 1 : 0
   const trialFailed = state.trial?.tier === state.tier && slow >= SLOW_RUN
   if (trialFailed || now - state.lastChangeAt >= QUALITY_COOLDOWN_MS) {
     const up = UP[state.tier]
