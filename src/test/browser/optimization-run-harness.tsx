@@ -6,7 +6,8 @@ import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequirePermission } from '@/features/auth/RequirePermission'
 import type { KeycloakSession } from '@/features/auth/keycloak-session'
 import { BackendOptimizationSetupRoute } from '@/features/optimization/BackendOptimizationSetupPage'
-import { I18nProvider } from '@/lib/i18n'
+import { I18nProvider, loadLocale } from '@/lib/i18n'
+import { readInitialLocale } from '@/lib/i18n/locale'
 import '@/index.css'
 
 // Browser integration fixture, never an application entry point: the production setup screen and run dialog against a synthetic
@@ -30,6 +31,9 @@ function ComparisonStub() {
     </main>
   )
 }
+
+// Như `src/main.tsx`: mở bằng `?lang=en` thì có từ điển trước khi vẽ.
+await loadLocale(readInitialLocale())
 
 createRoot(document.getElementById('root')!).render(
   <I18nProvider>

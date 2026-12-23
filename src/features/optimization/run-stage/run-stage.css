@@ -55,7 +55,7 @@
   animation: run-fade 300ms var(--ease-decelerate) both;
 }
 
-/* Cảnh kết: kiện của từng thẻ rơi vào chỗ theo thứ tự xếp; mốc của từng mặt do `ThumbnailFrame build` đặt. */
+/* Cảnh kết: kiện của từng thẻ rơi vào chỗ thành vài lượt; mốc của từng lượt do `FinaleTruck` đặt. */
 .run-finale-drop {
   animation: run-drop 380ms var(--ease-decelerate) var(--drop-at, 0ms) both;
 }

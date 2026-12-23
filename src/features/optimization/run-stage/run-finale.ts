@@ -29,7 +29,7 @@ export function finaleMs(cards: number): number {
   return shown <= 0 ? 0 : (shown - 1) * CARD_STAGGER_MS + CARD_BUILD_MS + CARD_HOLD_MS
 }
 
-/** Mốc rơi của kiện đầu và quãng rải tới kiện cuối ở thẻ thứ `index` (`ThumbnailFrame build`). */
+/** Mốc rơi của kiện đầu và quãng rải tới kiện cuối ở thẻ thứ `index` (`FinaleTruck`). */
 export const cardBuild = (index: number) => ({ startMs: index * CARD_STAGGER_MS, spanMs: CARD_BUILD_MS - DROP_MS })
 
 /** Các thẻ của cảnh kết: tối đa ba. */

@@ -1393,13 +1393,23 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   ghi chú nói số đến từ đâu.
 - Trang tài liệu `/thanh-phan` được dùng số mẫu để trình bày component, nhưng lấy từ dữ liệu seed
   thật (132 kiện của chuyến mẫu), không phải số nghĩ ra.
-- **Hình của hộp thoại chạy tối ưu** (`optimization/RunFigure`): thùng xe đẳng cự có khối hiện dần, và số khối là hàm thuần của phần việc
-  thật `checked / workload` mà service báo (`revealedBoxCount` ở `run-progress.ts`, làm tròn xuống — hình không bao giờ đi trước tiến
-  trình); trên hình không có số nào, khối không phải kiện thật. Hộp chạy của máy chủ dùng `bestPlacedCount / totalPackages` của
-  `progress` mà job trả. Chưa có sự kiện tiến trình nào, hoặc nguồn không báo số kiện (máy chủ cũ không trả `progress`), thì `fraction` là
-  `null`: một dải khối chạy vòng, không dừng ở mức đầy nào; giảm chuyển động thì hình đứng ở mức hiện tại,
-  chế độ không xác định là thùng rỗng. Cạnh hình là đúng các bước `runOptimization` báo qua `onStage` (giữ credit → xếp ba phương án → lưu
-  kết quả); nguồn nào không có bước đó thì không vẽ bước đó. Khối tô thang azure ("đang chạy"), không dùng màu điểm giao.
+- **Hình của hộp thoại chạy tối ưu** (`optimization/run-stage`, `RunStage` → `RunTruck`; SVG, không Three.js): thùng xe đúng tỷ lệ lòng thùng của
+  chuyến trên nền `--canvas-1`, nhìn nghiêng dọc xe (vách trước bên trái, cửa sau bên phải; `run-truck-shape.ts`). Hộp chạy của máy chủ có **ba
+  mức hình**, mức nào có số thì có đúng một câu dưới hình (`serverRun.figure`):
+  (0) **chưa có số kiện** (chờ, máy chủ cũ không trả `progress`): thùng rỗng và một dải khối chạy vòng, không dừng ở mức đầy nào;
+  (1) **có số kiện**: khối mẫu (`sampleLoad`, thuần) theo `bestPlacedCount / totalPackages`, làm tròn xuống nên không đi trước tiến trình; có
+  chiều dài đã dùng thì khối nằm đúng tới vạch đó — luôn kèm câu "Hình minh hoạ theo số kiện đã xếp được", khối không phải kiện thật, tô thang
+  azure ("đang chạy"), không dùng màu điểm giao;
+  (2) **máy chủ gửi cách xếp thật** (`progress.layoutSeq` có số → `GET …/optimization-jobs/{jobId}/best-layout`; máy chủ chưa có, web đọc sẵn):
+  từng kiện thật màu điểm giao kèm chú giải có số (`real-layout.ts`, `RunRealCargo`), câu "Cách xếp tốt nhất tới lúc này", hay "… trước đó" khi các
+  số trên màn đã thuộc cách mới hơn. Vẽ tối đa `REAL_MAX_BOXES` (260) kiện, quá thì nói "Vẽ n / m kiện". Gói có một hàng sai dạng, hay một kiện
+  nằm ngoài lòng thùng, là bỏ **cả gói** và về mức 1 — không vẽ thiếu mà không nói.
+  Số kiện, phần trăm và chiều dài trên màn luôn của **cùng một cách xếp** (`bestSample`: điểm cuối của `trace`, rồi số của vòng tìm; hai trường
+  `best…` rời của máy chủ là hai số lớn nhất độc lập, chỉ dùng khi không có hai nguồn kia). Dưới hình là **đường kết quả** (`RunTrace`): một đại
+  lượng — số kiện, đã xếp đủ thì chiều dài — từ `trace` của máy chủ, không có thì từ các lần đọc của phiên; hình `aria-hidden` kèm một câu.
+  Kho mẫu (`MockRunProgress`) dùng cùng sân khấu nhưng theo phần việc **đã xét** `checked / workload`: không số lớn, không chiều dài, câu riêng
+  (`optimization.running.figure`). Giảm chuyển động thì hình đứng ở mức hiện tại. Cạnh hình là đúng các bước nguồn báo; nguồn nào không có bước
+  đó thì không vẽ bước đó.
 - **Hộp chạy và So sánh của máy chủ** chỉ hiện số máy chủ trả, của chuyến hoặc của đồng hồ: đồng hồ neo theo `elapsedMs` của job (không có
   thì đếm từ lúc hộp thoại thấy job chạy, không đếm lúc còn chờ), không bao giờ lùi; ảnh cách xếp và thanh tải trục chỉ khi có xe và chỗ xếp
   đủ số — thiếu thì không vẽ gì, không khung rỗng. Thời gian tính từ 1.000 ms viết bằng giây một chữ số lẻ ("60,0 giây" · "60.0 s"), dưới đó
@@ -1641,7 +1651,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
 
 Ảnh nhỏ, không xoay được thì vẽ bằng SVG đẳng cự qua `lib/isometric.ts` — nhẹ hơn
 nhiều và không kéo Three.js vào chunk. Đang dùng ở: hình thùng xếp dần của hộp thoại chạy tối ưu
-(`optimization/RunFigure`, mục 6 "Không bịa số"), ảnh thu nhỏ phương án (`components/PlanThumbnail`, màn so sánh phương án), hình minh hoạ hướng đặt kiện ở kho, skeleton lúc
+(`optimization/run-stage`, mục 6 "Không bịa số"), ảnh thu nhỏ phương án (`components/PlanThumbnail`, màn so sánh phương án), hình minh hoạ hướng đặt kiện ở kho, skeleton lúc
 đang tải Three.js, hình minh hoạ màn đăng nhập và sơ đồ tuyến ở chi tiết chuyến (`trips/RouteDiagram.tsx`, LM-097).
 Hình chỉ cần hình học thì lấy toạ độ mặt qua `boxFacePoints` / `shellFacePoints` và tô bằng class token (`fill-azure-500`), không đưa mã hex
 vào component.
@@ -1678,6 +1688,11 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Nhịp sáng khi chọn kiện (viền 3D) | 480ms, một lần | nở rồi về |
 | Pha "đang tính" của bản thử (đọc 450 ms, mỗi phương án 750 ms, so sánh 300 ms) | 3 s | — |
 | Dựng phương án của bản thử (một thẻ: kiện rơi 1 s + 300 ms; ba thẻ so le 350 ms) | ~2,7 s cả lượt | decelerate |
+| Hộp chạy tối ưu: khối mẫu rơi vào thùng (mỗi khối 380 ms) | ≤ 900 ms cả lượt | decelerate |
+| Hộp chạy tối ưu: khối co theo chiều dài mới / kiện thật sang chỗ mới | 500 / 400 ms | standard |
+| Hộp chạy tối ưu: vệt sáng qua thùng mỗi lần số lượt tìm tăng | 900ms, một lần | tốc độ đều |
+| Hộp chạy tối ưu: số đếm lên / đoạn mới của đường kết quả / dấu tích của bước | 500 / 300 / 200 ms | decelerate |
+| Hộp chạy tối ưu: cảnh kết (thẻ phương án so le 250 ms) rồi mở So sánh | ≤ 1,75 s | decelerate |
 | Bảng giá: xếp kiện vào ba thùng lần đầu (kiện rơi 380 ms, một thùng ~0,8 s, so le 300 ms) | ~1,5 s cả lượt | decelerate |
 | Bảng giá: kiện thêm khi kéo thanh | 220ms | decelerate |
 | Bảng giá: viền gradient AI của thẻ hạng AI | 9 s một vòng, liên tục khi trong khung nhìn | tốc độ đều |
@@ -1962,14 +1977,23 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   động của Thiết lập tối ưu, màn So sánh `?lan-chay=`) có `NoSolutionReasons`: issue của kiểm sức chở **hiện tại** là "lý do có thể (theo dữ
   liệu hiện tại của chuyến)", không issue nào thì một câu chung. Xong thì mở So
   sánh `?lan-chay=<jobId>` (`…/plans`). **Hộp chạy** (`BackendRunDialog` → `BackendRunProgress`): job trả thêm `elapsedMs` và `progress`
-  (`stage` `BUILDING | IMPROVING | SELECTING | SAVING`, `algorithm`, `layoutsTried`, `totalPackages`, `bestPlacedCount`, `bestVolumePercent`;
-  đọc ở `job-progress-dto.ts`, giá trị lạ bị bỏ từng trường, máy chủ cũ không trả thì vắng). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng
-  ở đầy, quá giới hạn thì "đang hoàn tất" (`run-clock.ts`, `useRunClock`); các bước suy từ trạng thái + `progress.stage` (`server-run-steps.ts`:
-  chờ → xếp thử → tìm cách tốt hơn — chỉ khi máy chủ báo `IMPROVING` — → chọn phương án → kiểm và lưu; không có `progress` thì chỉ "chờ" →
-  "tính các phương án"), bước đang chạy có một câu; số sống (cách xếp đã thử, xếp được nhiều nhất / tổng, lấp đầy cao nhất, thuật toán đang chạy
-  qua `server-algorithms.ts`) đếm lên tới đúng số máy chủ trả (`useCountUp`, giảm chuyển động thì đặt thẳng); hình `RunFigure` theo
-  `bestPlacedCount / totalPackages`, không có thì chạy vòng; đầu vào của lần chạy (số kiện, số điểm giao, xe) lấy từ Chi tiết chuyến đã đọc ở
-  Thiết lập tối ưu. Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước, không theo đồng hồ hay số sống.
+  (`stage` `BUILDING | IMPROVING | SELECTING | SAVING`, `algorithm`, `layoutsTried`, `totalPackages`, `bestPlacedCount`, `bestVolumePercent`; máy chủ
+  mới thêm `layoutsPlanned`, `bestUsedLengthCm`, `activity`, `search` — số lượt, giây đã tìm, giây được tìm, cách tốt nhất —, `trace`, `layoutSeq`;
+  đọc ở `job-progress-dto.ts`, giá trị lạ bị bỏ từng trường, máy chủ không trả thì **bỏ dòng**, không 0 hay "—"). Trái là sân khấu và đường kết quả
+  (mục 6 "Hình của hộp thoại chạy tối ưu"), phải là các bước, thanh giây tìm và đầu vào của lần chạy (số kiện, số điểm giao, xe, credit — truy vấn
+  đọc ở **màn** rồi truyền qua prop: hộp không tự gọi `useQuery`); dưới 1.024 px một cột, dưới 768 px là tờ trượt từ đáy và các bước gộp thành
+  "Bước n / m" bấm mở. Hộp không cuộn ở 1.366 × 768, cao tối đa 680 px
+  (`e2e/optimization-run-dialog.spec.ts` đo ở 1.366, 1.440, 768, 390 px). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng ở đầy, quá giới hạn thì "đang hoàn tất"
+  (`run-clock.ts`, `RunClock` — mỗi nhịp chỉ vẽ lại đồng hồ); các bước suy từ trạng thái + `progress.stage` (`server-run-steps.ts`:
+  chờ → xếp thử → tìm cách tốt hơn — chỉ khi máy chủ báo `IMPROVING` — → chọn phương án → kiểm và lưu; `activity` `SMALLER_VEHICLE` thêm bước thử xe
+  nhỏ hơn; không có `progress` thì chỉ "chờ" → "tính các phương án"), bước đang chạy có một câu; số sống đếm lên tới đúng số máy chủ trả
+  (`useCountUp` ghi thẳng DOM; giảm chuyển động thì đặt thẳng). Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước,
+  không theo đồng hồ hay số sống. **Nhịp đọc job** (`run-poll.ts`): 1 giây cho 15 lần đầu rồi 2 giây; mất mạng thì nói đang thử lại, năm lần liên tiếp
+  thì dừng kèm nút kiểm tra lại. Đóng hộp không dừng lần chạy: màn có dải "Đang chạy" kèm đồng hồ và nút mở lại (`RunBackgroundBar`); mở lại màn khi
+  lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" kèm lối sang So sánh, không tự mở hộp hay tự chuyển màn. **Cảnh kết**
+  (`RunFinale`, `useRunCompletion`): lần chạy xong trước mắt người xem thì các thẻ phương án nền tối hiện lần lượt, hình dựng từ chỗ xếp thật
+  (`finaleFigure`: bỏ mặt bị kiện khác che kín, tối đa 320 mặt mỗi thẻ, kiện rơi thành 12 lượt — mỗi lượt một phần tử chuyển động chứ không phải
+  mỗi mặt); nút chính "Xem các phương án" có ngay và nhận focus, hết cảnh thì mở So sánh `?lan-chay=`; giảm chuyển động hay tab ẩn thì mở thẳng; đóng hộp lúc đó thì ở lại màn.
   **Chạy lại tối ưu** (`BackendRerunAction`, trên thẻ lần chạy của So sánh `?lan-chay=`): nút **phụ** "Chạy lại tối ưu · n credit" (n =
   `rerunOptimizationCost` của bảng giá; gói không giới hạn chỉ "Chạy lại tối ưu") gửi `POST …/optimize-loading` thân `{ rerun: true }` — hạt
   giống mới ở máy chủ, các phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,
@@ -2567,7 +2591,8 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   và Thiết lập tối ưu có nhóm kiểm tra "Tuyến" (lý do nằm trên nút Tối ưu, kèm lối về Chi tiết chuyến). `addRevision` giữ lối ghi **một** kết
   quả dựng tay (test, dữ liệu mẫu) — một lần chạy một phương án, không kiểm chuyến đã lập kế hoạch. Thuật toán kho ghi là `EP_DBLF`
   (`OPTIMIZATION_ALGORITHMS`), lần chạy hỏng chỉ mang thuật toán và mã lý do. Lớp API `runOptimization` (`optimization-api.ts`) trả `{ run,
-  revisions }`; chạy xong màn mở `/chuyen/:id/so-sanh?lan-chay=<runId>`. Hộp thoại đang chạy có một dòng tiến trình cho mỗi phương án; "Kết quả
+  revisions }`; chạy xong hộp thoại chiếu cảnh kết như bản máy chủ (`useMockFinale`) rồi mở
+  `/chuyen/:id/so-sanh?lan-chay=<runId>`. Hộp thoại đang chạy có một dòng tiến trình cho mỗi phương án; "Kết quả
   một phần" chỉ báo khi **không phương án nào** xếp hết, kèm số kiện chưa xếp của phương án xếp được nhiều nhất. Bảng lần chạy
   (`RunHistoryCard`): mỗi phương án một dòng (mở Planner), liên kết "So sánh", và cột Duyệt nói phương án nào đã duyệt; lần chạy "chờ
   duyệt" là lần chạy chứa revision mới nhất chưa duyệt, không lỗi thời. Thẻ Tiến trình của Chi tiết chuyến tìm người chạy tối ưu theo `runId`

@@ -1,16 +1,15 @@
 import { memo } from 'react'
-import { ThumbnailFrame } from '@/components/PlanThumbnail'
-import { Badge } from '@/components/ui/Badge'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { FinaleTruck } from './FinaleTruck'
 import { CARD_STAGGER_MS, cardBuild, finaleCards, type FinaleCard } from './run-finale'
 import './run-stage.css'
 
 const COLUMNS = ['', '', 'md:grid-cols-2', 'md:grid-cols-3']
 
 /**
- * Cảnh kết của hộp chạy: một tới ba phương án đã lưu dựng lần lượt từ chỗ xếp thật — kiện rơi vào chỗ theo thứ tự xếp —, kèm số kiện và
- * tỷ lệ lấp đầy của chính phương án. Chuyển động là CSS, không vẽ lại React; nơi gọi chỉ dựng cảnh khi chuyển động được phép
+ * Cảnh kết của hộp chạy: một tới ba phương án đã lưu dựng lần lượt từ chỗ xếp thật, kèm số kiện và tỷ lệ lấp đầy của chính phương án.
+ * Thẻ nền tối như sân khấu lúc đang chạy. Chuyển động là CSS, không vẽ lại React; nơi gọi chỉ dựng cảnh khi chuyển động được phép
  * (`useFinaleMotion`). Cùng chiều cao với nội dung lúc đang chạy nên hộp không nhảy.
  */
 export const RunFinale = memo(function RunFinale({ cards }: { cards: readonly FinaleCard[] }) {
@@ -23,28 +22,35 @@ export const RunFinale = memo(function RunFinale({ cards }: { cards: readonly Fi
         const label = card.label ?? `#${card.key}`
         const placed = format.integer(card.placed)
         const total = format.integer(card.total)
+        // Dưới 768 px: hình bên trái, chữ bên phải; từ 768 px: tên, hình, rồi số
+        const text = card.thumbnail === null ? '' : 'col-start-2'
         return (
-          <li key={card.key} className="run-fade flex min-w-0 overflow-hidden rounded-lg border border-border bg-bg md:flex-col" style={{ animationDelay: `${index * CARD_STAGGER_MS}ms` }}>
+          <li
+            key={card.key}
+            className={cn(
+              'run-fade grid min-w-0 content-center overflow-hidden rounded-lg bg-canvas-1 text-glass-dark-text md:flex md:flex-col md:justify-between',
+              card.thumbnail === null ? '' : 'grid-cols-[2fr_3fr]',
+            )}
+            style={{ animationDelay: `${index * CARD_STAGGER_MS}ms` }}
+          >
+            <p className={cn('m-0 flex items-center gap-2 px-4 pt-3 text-body font-semibold pointer-coarse:text-body-lg', text)}>
+              <span className="inline-flex h-6 min-w-6 flex-none items-center justify-center rounded-sm border border-glass-dark-border px-1 text-small">{label}</span>
+              {card.objective === null ? null : <span className="min-w-0">{t(`runs.objectives.${card.objective}`)}</span>}
+            </p>
             {card.thumbnail === null ? null : (
-              <ThumbnailFrame
+              <FinaleTruck
                 thumbnail={card.thumbnail}
                 label={t('serverRun.compare.thumbnail', { label, placed, total })}
-                totalCount={card.total}
-                overlays={false}
-                build={{ ...cardBuild(index), className: 'run-finale-drop' }}
-                className="h-26 w-2/5 md:h-44 md:w-auto lg:min-h-56 lg:flex-1"
+                {...cardBuild(index)}
+                className="col-start-1 row-span-2 row-start-1 h-28 w-full self-center md:h-44 md:self-auto lg:h-auto lg:min-h-0 lg:flex-1"
               />
             )}
-            <div className="flex min-w-0 flex-col justify-center gap-1 px-4 py-3">
-              <p className="flex items-center gap-2 text-body font-semibold text-ink-strong pointer-coarse:text-body-lg">
-                <Badge shape="tag">{label}</Badge>
-                {card.objective === null ? null : <span className="min-w-0">{t(`runs.objectives.${card.objective}`)}</span>}
-              </p>
-              <p className="text-body text-ink-1 tabular-nums pointer-coarse:text-body-lg">{t('serverRun.live.placedValue', { placed, total })}</p>
+            <p className={cn('m-0 px-4 pb-3', text)}>
+              <span className="block font-display text-[22px] leading-7 font-bold tabular-nums font-stretch-112%">{t('serverRun.live.placedValue', { placed, total })}</span>
               {card.volumePercent === null ? null : (
-                <p className="text-small text-ink-2 tabular-nums pointer-coarse:text-body-lg">{t('serverRun.finale.volume', { value: format.percent(card.volumePercent) })}</p>
+                <span className="text-small text-glass-dark-muted pointer-coarse:text-body-lg">{t('serverRun.finale.volume', { value: format.percent(card.volumePercent) })}</span>
               )}
-            </div>
+            </p>
           </li>
         )
       })}

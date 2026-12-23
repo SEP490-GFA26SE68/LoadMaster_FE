@@ -1,5 +1,6 @@
 import { memo, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
+import { VehicleName } from '@/components/VehicleName'
 import { useFormat, useT } from '@/lib/i18n'
 import type { IsoSize } from '@/lib/isometric'
 import { cn } from '@/lib/utils'
@@ -137,7 +138,7 @@ const RunInputsList = memo(function RunInputsList({ inputs }: { inputs: RunInput
   const rows = [
     { key: 'packages', label: t('serverRun.inputs.packages'), value: count(inputs.packageCount), text: false },
     { key: 'stops', label: t('serverRun.inputs.stops'), value: count(inputs.stopCount), text: false },
-    { key: 'vehicle', label: t('serverRun.inputs.vehicle'), value: inputs.vehicleName, text: true },
+    { key: 'vehicle', label: t('serverRun.inputs.vehicle'), value: inputs.vehicleName && <VehicleName name={inputs.vehicleName} />, text: true },
     { key: 'credit', label: t('serverRun.inputs.credit'), value: count(inputs.creditCost), text: false },
   ].filter((row) => row.value !== null)
   if (rows.length === 0) return null

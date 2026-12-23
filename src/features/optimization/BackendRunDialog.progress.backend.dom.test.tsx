@@ -84,7 +84,7 @@ test('tiến trình đủ: bước, ghi chú, thuật toán, số sống, đầu
   expect(document.querySelector<HTMLElement>('[data-run-time-bar]')!.style.transform).toBe('scaleX(0.200)')
   const inputs = document.querySelector<HTMLElement>('[data-run-inputs]')!
   expect(within(inputs).getByText('120')).toBeInTheDocument()
-  expect(within(inputs).getByText('Xe tải 1,5 tấn · 51C-123.45')).toBeInTheDocument()
+  expect(inputs).toHaveTextContent('Xe tải 1,5 tấn · 51C-123.45')
   // Hình theo phần kiện xếp được: không còn dải chạy vòng
   expect(document.querySelector('[data-run-figure]')).toHaveAttribute('data-run-figure', 'determinate')
 })

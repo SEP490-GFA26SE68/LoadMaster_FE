@@ -32,7 +32,8 @@ export const RunClock = memo(function RunClock({ running, serverElapsedMs, limit
           />
         </span>
       )}
-      {share?.over ? <span data-run-finishing className="text-small text-ink-2">{t('serverRun.clock.finishing')}</span> : null}
+      {/* Nằm trong khoảng trống dưới đầu hộp: quá giờ mà hộp không cao thêm (1.366 × 768 vẫn không cuộn). */}
+      {share?.over ? <span data-run-finishing className="text-small text-ink-2 md:-mb-6">{t('serverRun.clock.finishing')}</span> : null}
     </div>
   )
 })

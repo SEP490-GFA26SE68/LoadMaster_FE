@@ -18,6 +18,7 @@ export function serverFinaleCards(plans: readonly LoadPlan[], vehicle: VehicleCo
     placed: plan.placements.length,
     total,
     volumePercent: plan.volumePercent,
-    thumbnail: serverPlanThumbnail(plan, vehicle),
+    // Cả phương án: `finaleFigure` tự bỏ mặt khuất rồi mới tới trần số mặt
+    thumbnail: serverPlanThumbnail(plan, vehicle, Infinity),
   }))
 }
