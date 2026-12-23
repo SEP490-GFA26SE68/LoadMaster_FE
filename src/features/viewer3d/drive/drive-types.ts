@@ -1,7 +1,10 @@
 import type { axleLoadsOf } from '@/domain/metrics'
 import type { PlanRestraint } from '@/domain/plan-metrics'
 import type { cargoCenterOfMass } from '../operations/operations-model'
+import type { SceneSemantics } from '../operations/scene-semantics'
+import type { ScenePlacement } from '../scene-types'
 import type { StoryHold } from '../story/story-clock'
+import type { AxleSag } from './suspension'
 
 /**
  * Kiểu dùng chung của "Chạy giả định": cảnh 3D (`DriveScene`), thanh chạy và bảng số cùng đọc một kịch bản, một đồng hồ. File không có mã
@@ -91,4 +94,16 @@ export type DriveLeg = {
   centerOfMass: ReturnType<typeof cargoCenterOfMass>
   /** `null`: thiếu dữ liệu để kiểm, bảng dùng câu "chưa có" sẵn có. */
   restraint: PlanRestraint | null
+}
+
+/** Một lượt chạy giả định đã mở: mọi thứ khung 3D cần, tính một lần lúc bấm nút và không đổi tới khi thoát. */
+export type DriveRun = {
+  readonly controls: DriveControls
+  /** Chỗ xếp đang có hiệu lực lúc mở, kể cả bản chỉnh tay chưa duyệt. */
+  readonly placements: readonly ScenePlacement[]
+  readonly stops: readonly DriveStop[]
+  /** Độ lún của hai cầu khi rời kho và sau từng điểm. */
+  readonly sags: readonly AxleSag[]
+  /** Tông của từng kiện ở một thời điểm: đã dỡ thì ẩn, dễ đổ hay dễ trượt (`warned`) thì có viền. */
+  readonly semantics: (snapshot: DriveSnapshot, warned: ReadonlySet<string>) => SceneSemantics
 }

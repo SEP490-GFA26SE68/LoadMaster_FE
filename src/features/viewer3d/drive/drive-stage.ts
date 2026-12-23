@@ -14,9 +14,14 @@ import { sagAt, writeBodyPose, type AxleSag, type BodyPivot } from './suspension
  * Chỗ ghi chung của "Chạy giả định": vòng khung hình ghi một lần mỗi khung (`writeDriveFrame`), mặt đường và đèn đọc trong cùng khung đó.
  * Một khung 3D một `DriveStage`: vật liệu giữ tham chiếu tới các ô này nên sống qua nhiều lượt chạy — mở lại chế độ không dịch shader lần nữa.
  */
-export type DriveStage = { readonly road: RoadUniforms; readonly lamps: number[] }
+export type DriveStage = {
+  readonly road: RoadUniforms
+  readonly lamps: number[]
+  /** Chỗ của xe trên đường ở khung đang vẽ: quãng đã đi (mét) và độ cong của đường. */
+  readonly place: { travelM: number; bend: number }
+}
 
-export const createDriveStage = (): DriveStage => ({ road: createRoadUniforms(), lamps: Array.from({ length: LAMP_COUNT }, () => 0) })
+export const createDriveStage = (): DriveStage => ({ road: createRoadUniforms(), lamps: Array.from({ length: LAMP_COUNT }, () => 0), place: { travelM: 0, bend: 0 } })
 
 /** Mặt đường thấp hơn mặt đất của cảnh nghỉ 4 cm: nằm dưới bến xếp dỡ, vạch kẻ của nó và mặt hứng bóng. */
 export const ROAD_DROP = 0.04
@@ -48,6 +53,8 @@ export function writeDriveFrame(rig: SceneRig, stage: DriveStage, { timeline, ms
   rig.shadows.locked = frozenShadows || ROLLING.includes(span.phase)
   writeLampPowers(stage.lamps, { span, ms, brakeLight: motion.brakeLight, seconds, still })
   const { uTravel, uBend, uPivot, uHead, uShow } = stage.road
+  stage.place.travelM = motion.travelM
+  stage.place.bend = motion.bend
   uTravel.value = motion.travelM % ROAD_LENGTH
   uBend.value = motion.bend
   uPivot.value.set(pivot.x, pivot.groundY - ROAD_DROP, pivot.z)
