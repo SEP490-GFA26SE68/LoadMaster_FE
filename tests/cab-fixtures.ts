@@ -32,6 +32,12 @@ export function outwardAt(surface: CabSurface, [x, y, z]: Point) {
   return { way, s, gap: (x - from[0]) * way[0] + (z - from[2]) * way[2] }
 }
 
+/** Điểm rải đều trong một tam giác, lùi khỏi cạnh một chút: đủ dày để thấy cả vệt hở hẹp quanh góc bo. */
+const spread = (points: readonly Point[], n = 8) => Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 - i }, (_, j) => {
+  const u = (i + 0.02) / (n + 0.06), v = (j + 0.02) / (n + 0.06)
+  return [0, 1, 2].map((axis) => points[0]![axis]! * u + points[1]![axis]! * v + points[2]![axis]! * (1 - u - v)) as Point
+})).flat()
+
 /**
  * Những chỗ của `parts` mà nhìn thẳng vào mặt cabin lại thấy `behind` lấn ra trước. Ở góc bo, hai lớp chia cột khác nhau là dây cung của
  * lớp sau lòi qua lớp trước. Mép của tấm (thành quanh đèn) không xét; `seen` là số điểm đã dò.
@@ -48,8 +54,7 @@ export function pokedThrough(parts: readonly BufferGeometry[], behind: readonly 
       const centre = [0, 1, 2].map((axis) => (points[0]![axis]! + points[1]![axis]! + points[2]![axis]!) / 3) as Point
       const { way } = outwardAt(surface, centre)
       if (normal[0] * way[0] + normal[1] * way[1] + normal[2] * way[2] < 0.6) return
-      const middles = points.map((p, i) => p.map((value, axis) => (value + points[(i + 1) % 3]![axis]!) / 2) as Point)
-      for (const near of [centre, ...[...points, ...middles].map((p) => p.map((value, axis) => value * 0.96 + centre[axis]! * 0.04) as Point)]) {
+      for (const near of spread(points)) {
         seen += 1
         const ray = new Ray(new Vector3(...near), new Vector3(...way).normalize()), hit = new Vector3()
         if (covers.some(([a, b, c]) => ray.intersectTriangle(a, b, c, false, hit) !== null && hit.distanceTo(ray.origin) < 0.2)) hidden.push(near.map((value) => value.toFixed(3)).join(' '))

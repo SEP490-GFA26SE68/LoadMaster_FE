@@ -40,11 +40,19 @@ export function gridOf(us: readonly number[], vs: readonly number[], at: (u: num
   return indexed(positions, index)
 }
 
-/** Mặt giữa hai đường cùng số điểm: `outer[i]` nối `inner[i]`. */
+const squareGap = (a: P3, b: P3) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+
+/**
+ * Mặt giữa hai đường cùng số điểm: `outer[i]` nối `inner[i]`. Mỗi ô chia theo đường chéo ngắn hơn: chia một chiều cho mọi ô thì trên mặt
+ * cong, góc này của viền bám mặt còn góc đối xứng võng xuống dưới lớp sau.
+ */
 export function bandOf(outer: readonly P3[], inner: readonly P3[], flip = false): BufferGeometry {
   const index: number[] = []
   const n = outer.length
-  for (let i = 0; i < n - 1; i++) quad(index, i, i + 1, n + i, n + i + 1, flip)
+  for (let i = 0; i < n - 1; i++) {
+    if (squareGap(outer[i]!, inner[i + 1]!) < squareGap(outer[i + 1]!, inner[i]!) - 1e-9) quad(index, i + 1, n + i + 1, i, n + i, flip)
+    else quad(index, i, i + 1, n + i, n + i + 1, flip)
+  }
   return indexed([...outer, ...inner].flat(), index)
 }
 

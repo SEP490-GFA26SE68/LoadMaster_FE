@@ -57,7 +57,7 @@ export function addGlazing({ detail, surface, add, line }: CabPen, m: SceneMater
     const ring = (by: number, round: number) => roundedOutline(insetOutline(corners, by), round, 4)
     const across = corners.map(([s]) => s)
     const columns = columnsOf(surface, Math.min(...across) - FRAME_OUT, Math.max(...across) + FRAME_OUT, true)
-    add(frameOf(...splitAt(columns, ring(-FRAME_OUT, radius * 0.4), ring(FRAME_IN, radius)), 0.6, onCab(surface, 0.006)), m.outline)
+    add(frameOf(...splitAt(columns, ring(-FRAME_OUT, radius * 0.4), ring(FRAME_IN, radius)), 0.6, onCab(surface, 0.008)), m.outline)
   }
   const [, [half, low]] = cabOpenings(surface).screen.corners
   for (const from of [-0.7, 0.06]) line([[from * half, low + 0.012], [(from + 0.52) * half, low + 0.1]], 0.018, 0.014, m.wheel)
