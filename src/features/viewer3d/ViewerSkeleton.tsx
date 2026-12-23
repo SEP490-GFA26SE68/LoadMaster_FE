@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useFormat, useT } from '@/lib/i18n'
 import { createProjector, roofOutline, groundShadow, type IsoSize } from '@/lib/isometric'
@@ -6,6 +6,8 @@ import { createProjector, roofOutline, groundShadow, type IsoSize } from '@/lib/
 const SCALE = 30
 const CONTAINER: IsoSize = { length: 7.2, width: 2.35, height: 2.4 }
 const COLUMN_COUNT = 8
+/** Hiện cả khi vỏ Planner còn giữ giao diện quanh nó (`PlannerShell`): khung xương vẽ nhanh, không làm khung 3D chậm. */
+const SHOWN: CSSProperties = { visibility: 'visible' }
 const ROWS: Array<[y: number, width: number]> = [
   [0.1, 1.0],
   [1.25, 1.0],
@@ -50,7 +52,7 @@ export function ViewerSkeleton({
   }, [])
 
   return (
-    <div role="status" aria-label={t('viewer.skeleton.label')} className="absolute inset-0">
+    <div role="status" aria-label={t('viewer.skeleton.label')} className="pointer-events-none absolute inset-0" style={SHOWN}>
       <div className="absolute top-4 left-4 flex gap-0.5 rounded-md bg-white/6 p-1">
         <Skeleton dark className="h-7 w-13 rounded-sm" />
         <Skeleton dark className="h-7 w-16 rounded-sm" style={{ animationDelay: '.15s' }} />

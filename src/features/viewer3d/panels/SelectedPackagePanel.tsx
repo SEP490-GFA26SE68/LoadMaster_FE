@@ -1,15 +1,16 @@
-import { AlertCircle, CheckCircle2, Focus, Pencil, Pin, PinOff, X } from 'lucide-react'
-import { memo, useId, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { AlertCircle, CheckCircle2, ChevronDown, Focus, Pencil, Pin, PinOff, TriangleAlert, X } from 'lucide-react'
+import { memo, useId, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import type { ConstraintIssue } from '@/domain/constraints'
-import { effectiveOrientations, type OrientationRules } from '@/domain/geometry'
+import type { OrientationRules } from '@/domain/geometry'
+import type { LoosePackage } from '@/domain/plan-metrics'
 import { formatIssue, useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import type { SceneStop, ScenePlacement, SceneZone } from '@/features/viewer3d/scene-input'
-import { findAbove, findBelow, layerOf } from './placement-relations'
+import type { SceneStop, ScenePlacement } from '@/features/viewer3d/scene-input'
 import { PlacementWhySection } from './PlacementWhySection'
-import { DARK_SUBCARD, GlassChip, GlassValue, MUTED, StopMark } from './scene-ui'
+import { GlassChip, MUTED, StopMark } from './scene-ui'
+import { PackageMainFacts, PackageMoreFacts } from './SelectedPackageFacts'
+import { StabilityLines } from './StabilityTags'
 
 /** Ghim / bỏ ghim kiện đang chọn. `disabledReason`: luật đang chặn — nút mờ, câu đứng dưới nút (mục 5). */
 export type PinAction = { readonly pending: boolean; readonly onToggle: (placement: ScenePlacement) => void; readonly disabledReason?: string }
@@ -21,8 +22,8 @@ export type SelectedPackageProps = {
   orientationRules?: OrientationRules
   totalSteps: number
   stops: readonly SceneStop[]
-  /** Vùng theo điểm giao của phương án (FE-5b-07); rỗng hoặc vắng thì thẻ không có ô Vùng. */
-  zones?: readonly SceneZone[]
+  /** Kiện dễ đổ, dễ trượt khi phanh và vào cua, theo mã kiện; vắng thì thẻ không nói gì về ổn định. */
+  loose?: ReadonlyMap<string, LoosePackage>
   tripId: string
   /** Lỗi/cảnh báo ràng buộc của phương án; thẻ lọc theo kiện đang chọn (LM-049) */
   issues?: readonly ConstraintIssue[]
@@ -40,11 +41,14 @@ export type SelectedPackageProps = {
   className?: string
 }
 
+/** Ba nút chân thẻ chia nhau một hàng ở mọi bề rộng; điện thoại hẹp bỏ biểu tượng để chữ không bị cắt. */
+const ACTION = 'h-14 min-w-0 flex-auto gap-1.5 px-2 text-body-lg max-sm:[&>svg]:hidden xl:h-9 xl:text-small'
+
 /**
- * Thẻ kiện đang chọn trên kính tối (V2.3 `.insp`): mã, tên, điểm giao, rồi các ô số — kích thước, khối lượng, kiện gốc, thứ tự
- * xếp/dỡ, hướng xoay, tỷ lệ đỡ đáy (%), vùng điểm giao kiện đang nằm (kèm câu báo khi nằm ngoài vùng của điểm mình, FE-5b-07), vị
- * trí —, "Vì sao đặt ở đây" khi dịch vụ tối ưu của máy chủ ghi lý do đặt (`PlacementWhySection`), và lỗi ràng buộc của riêng
- * kiện. Dùng hai nơi: nổi bên phải khung 3D từ 1.280 px và trong tab Kiện của hộp thông tin.
+ * Thẻ kiện đang chọn trên kính tối (V2.3 `.insp`): mã, tên, điểm giao, rồi thông số chính (`PackageMainFacts`). Lỗi và cảnh báo ràng buộc,
+ * cảnh báo dễ đổ / dễ trượt khi phanh và vào cua, "Vì sao đặt ở đây" (khi dịch vụ tối ưu của máy chủ ghi lý do đặt) luôn thấy khi có; phần
+ * còn lại nằm sau nút "Xem thêm" (`PackageMoreFacts`). Các nút của kiện ở chân thẻ, ngoài vùng cuộn. Dùng hai nơi: nổi bên phải khung 3D từ
+ * 1.280 px và trong tab Kiện của hộp thông tin.
  */
 export const SelectedPackagePanel = memo(function SelectedPackagePanel({ placement, onClose, onPick, className, ...props }: SelectedPackageProps) {
   const t = useT()
@@ -60,17 +64,17 @@ export const SelectedPackagePanel = memo(function SelectedPackagePanel({ placeme
   )
 })
 
-function PackageDetails({ placement, placements, orientationRules, totalSteps, stops, zones = [], tripId, issues = [], onClose, onPick, onEdit, pin, onFocus }:
+function PackageDetails({ placement, placements, orientationRules, totalSteps, stops, loose, tripId, issues = [], onClose, onPick, onEdit, pin, onFocus }:
   Omit<SelectedPackageProps, 'placement' | 'className'> & { placement: ScenePlacement }) {
   const format = useFormat()
   const t = useT()
   const pinReasonId = useId()
-  const cm = format.lengthValue
+  const moreId = useId()
+  // Giữ khi chọn kiện khác: người đang so kiện gốc hay hướng đặt của nhiều kiện không phải mở lại từng lần
+  const [more, setMore] = useState(false)
   const stopName = stops.find((s) => s.number === placement.stop)?.name ?? ''
-  const zone = zones.find(({ id }) => id === placement.zoneId)
-  const layer = layerOf(placement, placements)
-  const below = findBelow(placement, placements)
-  const above = findAbove(placement, placements)
+  const unstable = loose?.get(placement.id)
+  const pinState = t(placement.pinned ? 'viewer.selected.pinned' : 'viewer.selected.notPinned')
   const ownIssues = issues.filter((issue) => issue.packageInstanceId === placement.id || issue.relatedIds?.includes(placement.id))
 
   return (
@@ -96,102 +100,70 @@ function PackageDetails({ placement, placements, orientationRules, totalSteps, s
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <dl className="m-0 grid grid-cols-2 gap-2.5 px-4 py-3">
-          <Cell label={t('viewer.selected.size')} wide>
-            <GlassValue value={`${cm(placement.lengthCm)} × ${cm(placement.widthCm)} × ${cm(placement.heightCm)}`} unit="cm" mono />
-          </Cell>
-          <Cell label={t('viewer.selected.weight')}><GlassValue value={format.decimal(placement.weightKg)} unit="kg" mono /></Cell>
-          <Cell label={t('viewer.selected.sourcePackage')}>
-            <Link to={`/chuyen/${tripId}?kien=${encodeURIComponent(placement.packageId)}`}
-              className="font-mono text-body text-cyan-200 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary">
-              {placement.packageId}
-            </Link>
-          </Cell>
-          <Cell label={t('viewer.operations.loadingOrder')}><GlassValue value={format.integer(placement.step)} unit={`/ ${format.integer(totalSteps)}`} /></Cell>
-          {/* Spec 7.11: thứ tự dỡ riêng; phương án cũ không có `unloadingOrder` thì không hiện số */}
-          <Cell label={t('viewer.operations.unloadingOrder')}>
-            {placement.unloadingOrder > 0
-              ? <GlassValue value={format.integer(placement.unloadingOrder)} unit={`/ ${format.integer(placements.length)}`} />
-              : <GlassValue value="—" />}
-          </Cell>
-          <Cell label={t('viewer.selected.orientation')}>
-            <GlassValue mono value={placement.orientation} unit={orientationRules?.keepUpright ? `· ${t('viewer.orientation.keepUpright')}` : undefined} />
-          </Cell>
-          {/* Máy chủ đo phần đáy được đỡ thì số đó nằm ở "Vì sao đặt ở đây" — không lặp lại số mặc định của nguồn */}
-          {placement.why?.supportRatio === undefined ? (
-            <Cell label={t('viewer.plan.detail.supportRatio')}>
-              <GlassValue value={format.percent(placement.supportRatio * 100)} />
-            </Cell>
-          ) : null}
-          {zone ? (
-            <Cell label={t('viewer.selected.zone')} wide>
-              <span className="flex flex-wrap items-center gap-2 text-body-lg font-semibold text-sky-text xl:text-body">
-                <StopMark stop={zone.stopId} decorative />{t('viewer.zones.zoneOf', { number: zone.stopId })}
-                {placement.outOfZone ? <GlassChip tone="warn" size="tag"><AlertCircle strokeWidth={1.5} aria-hidden />{t('viewer.zones.outOfZone')}</GlassChip> : null}
-              </span>
-              <span className={cn('mt-1 block text-body xl:text-caption', placement.outOfZone ? 'text-amber-200' : MUTED)}>
-                {placement.outOfZone ? t('viewer.zones.outOfZoneOf', { stop: placement.stop }) : zone.name}
-              </span>
-            </Cell>
-          ) : null}
-          <Cell label={t('viewer.selected.position')} wide>
-            <GlassValue value={`${cm(placement.position.x)} · ${cm(placement.position.y)} · ${cm(placement.position.z)}`} unit="cm" mono />
-            <span className={cn('mt-1 block text-body xl:text-caption', MUTED)}>
-              {below ? t('viewer.selected.layerOn', { layer, id: below.id }) : t('viewer.selected.layerOnFloor', { layer })}
-              {above ? ` · ${t('viewer.selected.above', { id: above.id, weight: `${format.decimal(above.weightKg)} kg` })}` : ''}
+      {/* Mép dưới mờ dần: dòng bị vùng cuộn cắt nhìn ra là còn nữa. `pb-5` để dòng cuối cuộn lên hết khỏi phần mờ */}
+      <div data-package-scroll className="min-h-0 flex-1 overflow-y-auto pb-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.25rem),transparent)]">
+        <PackageMainFacts placement={placement} totalSteps={totalSteps} placedCount={placements.length} />
+
+        <section className="flex flex-col gap-1.5 px-4 pb-3" aria-label={t('viewer.plan.detail.issues')}>
+          {ownIssues.length === 0 ? (
+            <span className="flex flex-wrap items-center gap-x-2 text-cyan-100 xl:text-small">
+              <CheckCircle2 className="size-4.5 flex-none text-green-500" strokeWidth={1.5} aria-hidden />{t('viewer.plan.detail.noIssues')}
+              <span className={MUTED}>· {pinState}</span>
             </span>
-          </Cell>
-        </dl>
+          ) : (
+            <>
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {ownIssues.map((issue, index) => (
+                  <li key={`${issue.code}-${index}`} className={cn('flex items-start gap-2 xl:text-small', issue.severity === 'error' ? 'text-red-200' : 'text-amber-200')}>
+                    <AlertCircle className={cn('mt-0.5 size-4 flex-none', issue.severity === 'error' ? 'text-red-500' : 'text-amber-500')} strokeWidth={1.5} aria-hidden />
+                    {formatIssue(issue, t, format)}
+                  </li>
+                ))}
+              </ul>
+              <span className={cn('text-body-lg xl:text-caption', MUTED)}>{pinState}</span>
+            </>
+          )}
+        </section>
+
+        {unstable ? (
+          <section data-stability aria-label={t('planMetrics.restraint.title')} className="flex gap-2 px-4 pb-3 text-amber-200 xl:text-small">
+            <TriangleAlert className="mt-0.5 size-4 flex-none" strokeWidth={1.5} aria-hidden />
+            <ul className="m-0 flex list-none flex-col gap-1 p-0"><StabilityLines loose={unstable} /></ul>
+          </section>
+        ) : null}
 
         <PlacementWhySection why={placement.why} />
 
-        <section className="flex flex-col gap-1.5 px-4 pb-2" aria-label={t('viewer.plan.detail.issues')}>
-          {ownIssues.length === 0 ? (
-            <span className="flex items-center gap-2 text-cyan-100 xl:text-small">
-              <CheckCircle2 className="size-4.5 flex-none text-green-500" strokeWidth={1.5} aria-hidden />{t('viewer.plan.detail.noIssues')}
-            </span>
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-              {ownIssues.map((issue, index) => (
-                <li key={`${issue.code}-${index}`} className={cn('flex items-start gap-2 xl:text-small', issue.severity === 'error' ? 'text-red-200' : 'text-amber-200')}>
-                  <AlertCircle className={cn('mt-0.5 size-4 flex-none', issue.severity === 'error' ? 'text-red-500' : 'text-amber-500')} strokeWidth={1.5} aria-hidden />
-                  {formatIssue(issue, t, format)}
-                </li>
-              ))}
-            </ul>
-          )}
-          <span className={cn('text-body xl:text-caption', MUTED)}>
-            {t(placement.pinned ? 'viewer.selected.pinned' : 'viewer.selected.notPinned')}
-            {orientationRules && onClose ? ` · ${t('viewer.orientation.allowed', { codes: format.list(effectiveOrientations(orientationRules)) })}` : ''}
-          </span>
-        </section>
+        <Button variant="skyGhost" className="mx-1.5 h-14 gap-1.5 px-2.5 text-body-lg xl:h-8 xl:text-small" aria-expanded={more} aria-controls={more ? moreId : undefined}
+          onClick={() => setMore(!more)}>
+          {t('viewer.selected.more')}
+          <ChevronDown className={cn('transition-transform duration-(--dur-fast) ease-standard motion-reduce:transition-none', more && 'rotate-180')} strokeWidth={1.5} aria-hidden />
+        </Button>
+        {more ? <PackageMoreFacts id={moreId} placement={placement} placements={placements} orientationRules={orientationRules} tripId={tripId} /> : null}
       </div>
 
-      <div className="flex flex-none flex-wrap gap-2 px-4 pt-2 pb-4">
-        <Button variant="glass" className="h-14 flex-auto gap-1.5 px-2.5 text-body-lg xl:h-9 xl:text-small" onClick={onFocus}><Focus strokeWidth={1.5} />{t('viewer.hud.focus')}</Button>
-        {onEdit ? <Button variant="glass" className="h-14 flex-auto gap-1.5 px-2.5 text-body-lg xl:h-9 xl:text-small" onClick={onEdit}><Pencil strokeWidth={1.5} />{t('viewer.hud.edit')}</Button> : null}
-        {pin ? (
-          <Button variant="glass" className="h-14 flex-auto gap-1.5 px-2.5 text-body-lg xl:h-9 xl:text-small" loading={pin.pending}
-            disabled={pin.disabledReason !== undefined} aria-describedby={pin.disabledReason !== undefined ? pinReasonId : undefined}
-            onClick={() => pin.onToggle(placement)}>
-            {pin.pending ? null : placement.pinned ? <PinOff strokeWidth={1.5} /> : <Pin strokeWidth={1.5} />}
-            {t(placement.pinned ? 'viewer.editor.unpin' : 'viewer.editor.pin')}
+      <div data-package-actions className="flex flex-none flex-col gap-2 border-t border-glass-dark-border p-3">
+        <div className="flex gap-2 xl:gap-1.5">
+          <Button variant="glass" className={ACTION} aria-label={t('viewer.hud.focus')} title={t('viewer.hud.focus')} onClick={onFocus}>
+            <Focus strokeWidth={1.5} aria-hidden />{t('viewer.hud.focusShort')}
           </Button>
-        ) : null}
+          {onEdit ? (
+            <Button variant="glass" className={ACTION} aria-label={t('viewer.hud.edit')} title={t('viewer.hud.edit')} onClick={onEdit}>
+              <Pencil strokeWidth={1.5} aria-hidden />{t('viewer.hud.editShort')}
+            </Button>
+          ) : null}
+          {pin ? (
+            <Button variant="glass" className={ACTION} loading={pin.pending} disabled={pin.disabledReason !== undefined}
+              aria-describedby={pin.disabledReason !== undefined ? pinReasonId : undefined} onClick={() => pin.onToggle(placement)}>
+              {pin.pending ? null : placement.pinned ? <PinOff strokeWidth={1.5} aria-hidden /> : <Pin strokeWidth={1.5} aria-hidden />}
+              {t(placement.pinned ? 'viewer.editor.unpin' : 'viewer.editor.pin')}
+            </Button>
+          ) : null}
+        </div>
         {pin?.disabledReason !== undefined ? (
-          <p id={pinReasonId} className={cn('m-0 basis-full text-body xl:text-caption', MUTED)}>{pin.disabledReason}</p>
+          <p id={pinReasonId} className={cn('m-0 text-body-lg xl:text-caption', MUTED)}>{pin.disabledReason}</p>
         ) : null}
       </div>
     </>
-  )
-}
-
-function Cell({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
-  return (
-    <div className={cn('flex min-w-0 flex-col gap-1 px-3 py-2.5', DARK_SUBCARD, 'bg-sky-glass/70', wide && 'col-span-2')}>
-      <dt className={cn('text-body xl:text-note', MUTED)}>{label}</dt>
-      <dd className="m-0 text-h3 leading-tight">{children}</dd>
-    </div>
   )
 }

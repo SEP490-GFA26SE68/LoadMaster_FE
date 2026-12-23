@@ -1,15 +1,15 @@
 import { useFormat, useT } from '@/lib/i18n'
 import { stopColor, stopForeground } from '@/lib/stops'
 import { DeviceFrame } from './DeviceFrame'
-import { zonePlaceOf, type RoleCargo } from './roles-model'
+import type { RoleCargo } from './roles-model'
 import { MiniCard, MiniMeter, MiniPrimary, MiniStop, Screen, ScreenBar } from './screen-parts'
 
 /** Thùng xe nhìn từ trên trong hộp 100 × 40: đầu xe bên trái, cửa sau bên phải. */
 const BED = { left: 5, right: 95, top: 6, bottom: 30 } as const
 
 /**
- * Thùng nhìn từ trên với các vùng theo điểm giao (`stopZones` của domain): vùng đã xếp tô đặc màu điểm giao, vùng đang xếp viền màu
- * kèm kiện đang xếp tô `--highlight` (như kiện "Hiện tại" trên khung 3D của kho), vùng chưa xếp chỉ có viền nét đứt.
+ * Thùng nhìn từ trên, hàng của mỗi điểm giao là một đoạn thùng: đoạn đã xếp tô đặc màu điểm giao, đoạn đang xếp viền màu kèm kiện
+ * đang xếp tô `--highlight` (như kiện "Hiện tại" trên khung 3D của kho), đoạn chưa xếp chỉ có viền nét đứt.
  */
 function BedSketch({ cargo, frontLabel, doorLabel }: { cargo: RoleCargo; frontLabel: string; doorLabel: string }) {
   const width = BED.right - BED.left
@@ -17,31 +17,31 @@ function BedSketch({ cargo, frontLabel, doorLabel }: { cargo: RoleCargo; frontLa
   return (
     <svg viewBox="0 0 100 40" className="block h-auto w-full">
       <rect x={BED.left} y={BED.top} width={width} height={BED.bottom - BED.top} rx={1.2} className="fill-canvas-2 stroke-border-dark" strokeWidth={0.5} />
-      {cargo.zones.map((zone) => {
-        const x = BED.left + zone.start * width
-        const w = (zone.end - zone.start) * width
-        const loaded = zone.stop > current
+      {cargo.stretches.map((stretch) => {
+        const x = BED.left + stretch.start * width
+        const w = (stretch.end - stretch.start) * width
+        const loaded = stretch.stop > current
         const mid = x + w / 2
         return (
-          <g key={zone.stop}>
+          <g key={stretch.stop}>
             <rect
               x={x + 0.4}
               y={BED.top + 0.8}
               width={Math.max(w - 0.8, 0)}
               height={BED.bottom - BED.top - 1.6}
               rx={0.8}
-              fill={loaded ? stopColor(zone.stop) : 'none'}
+              fill={loaded ? stopColor(stretch.stop) : 'none'}
               fillOpacity={loaded ? 0.85 : undefined}
-              stroke={stopColor(zone.stop)}
+              stroke={stopColor(stretch.stop)}
               strokeWidth={0.5}
-              strokeDasharray={loaded || zone.stop === current ? undefined : '1.4 1'}
+              strokeDasharray={loaded || stretch.stop === current ? undefined : '1.4 1'}
             />
-            {zone.stop === current ? (
+            {stretch.stop === current ? (
               <rect x={x + 1.2} y={BED.top + 1.6} width={Math.min(7, w - 2.4)} height={7} rx={0.6} className="fill-highlight" />
             ) : null}
-            <circle cx={mid} cy={BED.bottom - 5} r={2.6} fill={stopColor(zone.stop)} className="stroke-canvas-1" strokeWidth={0.5} />
-            <text x={mid} y={BED.bottom - 5} dy="0.36em" textAnchor="middle" fontSize={3} fill={stopForeground(zone.stop)} className="font-display font-bold">
-              {zone.stop}
+            <circle cx={mid} cy={BED.bottom - 5} r={2.6} fill={stopColor(stretch.stop)} className="stroke-canvas-1" strokeWidth={0.5} />
+            <text x={mid} y={BED.bottom - 5} dy="0.36em" textAnchor="middle" fontSize={3} fill={stopForeground(stretch.stop)} className="font-display font-bold">
+              {stretch.stop}
             </text>
           </g>
         )
@@ -62,7 +62,6 @@ export function WarehouseScreen({ cargo }: { cargo: RoleCargo }) {
   const format = useFormat()
   const line = cargo.loadingLine
   const name = t(`landing.sample.stop${line.stop as 1 | 2 | 3 | 4}`)
-  const place = t(`warehouse.card.zonePlace.${zonePlaceOf(line.stop, cargo.stopCount)}`)
   const size = format.dimensions(line.lengthCm, line.widthCm, line.heightCm)
   const progress = `${format.integer(cargo.loadedCount)} / ${format.integer(cargo.packageCount)}`
   return (
@@ -86,7 +85,6 @@ export function WarehouseScreen({ cargo }: { cargo: RoleCargo }) {
                 <MiniStop stop={line.stop} />
                 {t('warehouse.card.stop', { number: line.stop, name })}
               </span>
-              <span className="text-[0.85em] text-ink-2">{t('warehouse.card.zone', { name, place })}</span>
               <MiniPrimary className="mt-auto h-[2.8em]">{t('warehouse.scan.open')}</MiniPrimary>
             </MiniCard>
             <div className="flex min-h-0 flex-col justify-center rounded-[0.8em] bg-canvas-1 p-[0.6em]">
@@ -104,7 +102,6 @@ export function WarehouseScreen({ cargo }: { cargo: RoleCargo }) {
           weight: format.weight(line.weightKg),
           number: line.stop,
           name,
-          place,
           action: t('warehouse.scan.open'),
         })}
       </p>

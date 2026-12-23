@@ -9,16 +9,17 @@ import { SelectField } from '@/components/ui/SelectField'
 import { HANDLING_CLASSES } from '@/domain/models'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { Package } from '@/lib/mock-db'
-import { EMPTY_PACKAGE, isPackageFormError, NO_PACKAGE_TYPE, packageFormSchema, toPackageInput, type PackageFormValues } from './package-form'
+import { PACKAGING_KINDS } from '@/types/packaging-kind'
+import { EMPTY_PACKAGE, isPackageFormError, NO_PACKAGE_TYPE, NO_PACKAGING, packageFormSchema, toPackageInput, type PackageFormValues } from './package-form'
 import { useCreatePackageMutation, usePackageTypesQuery } from './usePackagePoolQuery'
 
 type NumberField = 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg'
 
 /**
  * "Thêm kiện" (FE-3b-03): một kiện với cùng trường của file nhập — mã của bên gửi, D × R × C (cm), khối lượng (kg), loại hàng, điểm
- * đến, loại kiện (không bắt buộc). Kiện thuộc công ty của người thêm (kho lấy từ phiên) nên không có ô chọn công ty. Lưu xong kho đã
- * cấp mã QR: `onDone` nhận kiện vừa tạo để màn mở chi tiết có mã QR. Kho từ chối thì câu lỗi hiện trong hộp thoại. Nối backend thì không
- * có ô loại kiện (backend chưa mở danh mục loại kiện cho điều phối viên).
+ * đến, loại kiện (không bắt buộc) — cộng bao bì (không bắt buộc, file nhập không có cột này). Kiện thuộc công ty của người thêm (kho lấy
+ * từ phiên) nên không có ô chọn công ty. Lưu xong kho đã cấp mã QR: `onDone` nhận kiện vừa tạo để màn mở chi tiết có mã QR. Kho từ chối
+ * thì câu lỗi hiện trong hộp thoại. Nối backend thì không có ô loại kiện (backend chưa mở danh mục loại kiện cho điều phối viên).
  */
 export function PackageFormDialog({ onClose, onDone }: {
   onClose: () => void
@@ -72,6 +73,15 @@ export function PackageFormDialog({ onClose, onDone }: {
               name="handlingClass"
               label={t('sourcing.form.handlingClass')}
               options={HANDLING_CLASSES.map((value) => ({ value, label: t(`common.handlingClasses.${value}`) }))}
+            />
+            <SelectField
+              control={control}
+              name="packagingKind"
+              label={t('packingSuggestion.packaging')}
+              options={[
+                { value: NO_PACKAGING, label: t('sourcing.server.import.packingUnset') },
+                ...PACKAGING_KINDS.map((value) => ({ value, label: t(`packingSuggestion.packagings.${value}`) })),
+              ]}
             />
             <Input
               label={t('sourcing.form.destination')}

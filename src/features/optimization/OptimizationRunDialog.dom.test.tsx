@@ -37,10 +37,10 @@ function renderDialog(progress: RunProgress | null) {
   return { dialog, figure, boxes, rerender }
 }
 
-const halfway: RunProgress = { total: 10, stage: 'pack', plans: { MAX_VOLUME: { placed: 10, total: 10 }, AXLE_BALANCE: { placed: 5, total: 10 } } }
+const halfway: RunProgress = { total: 10, stage: 'pack', plans: { GON_NHAT: { placed: 10, total: 10 }, GOM_DIEM_GIAO: { placed: 5, total: 10 } } }
 const finished: RunProgress = {
   total: 10, stage: 'save',
-  plans: { MAX_VOLUME: { placed: 10, total: 10 }, AXLE_BALANCE: { placed: 10, total: 10 }, MIN_REHANDLING: { placed: 10, total: 10 } },
+  plans: { GON_NHAT: { placed: 10, total: 10 }, GOM_DIEM_GIAO: { placed: 10, total: 10 }, VUNG_NHAT: { placed: 10, total: 10 } },
 }
 
 test('the figure fills with the real share of work done, and carries no number of its own', () => {
@@ -88,7 +88,7 @@ test('with reduced motion nothing animates: the figure stands at the current lev
 test('the steps of the run follow the stage the run reports', () => {
   const { dialog, rerender } = renderDialog({ ...halfway, stage: 'pack' })
   const steps = () => within(dialog).getByRole('list', { name: 'Các bước của lần chạy' }).querySelectorAll('li')
-  expect([...steps()].map((step) => step.textContent)).toStrictEqual(['Giữ credit: đã xong', 'Xếp ba phương án: đang làm', 'Lưu kết quả: chưa tới'])
+  expect([...steps()].map((step) => step.textContent)).toStrictEqual(['Giữ credit: đã xong', 'Xếp các phương án: đang làm', 'Lưu kết quả: chưa tới'])
   expect(steps()[1]).toHaveAttribute('aria-current', 'step')
 
   rerender(finished)

@@ -1,4 +1,5 @@
 import type { HandlingClass } from '@/domain/models'
+import type { PackagingKind } from '@/types/packaging-kind'
 
 /**
  * Kiện của **kho kiện** theo mô hình backend (FE-3b-01, D-68, D-70, D-92): mỗi kiện có kích thước, khối lượng, loại hàng và điểm đến
@@ -40,6 +41,11 @@ export type Package = {
   heightCm: number
   weightKg: number
   handlingClass: HandlingClass
+  /**
+   * Bao bì người nhập đã khai; vắng là chưa khai. Chỉ để khung 3D vẽ đúng bề mặt kiện, ghép vào lúc đọc phương án
+   * (`packagingByInstance`) — không vào dòng kiện của chuyến hay request tối ưu.
+   */
+  packagingKind?: PackagingKind
   /** Điểm đến, chữ tự do. */
   destination: string
   /** Loại kiện cho ràng buộc xếp (hướng đặt, xếp chồng, tải trên); vắng thì mặc định theo loại hàng (`cargoFromPackage`). */
@@ -63,10 +69,14 @@ export type Package = {
 export type PackageInput = Pick<Package, 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg' | 'handlingClass' | 'destination'> & {
   packageCode?: string
   packageTypeId?: string
+  packagingKind?: PackagingKind
 }
 
-/** Trường sửa được của kiện; `packageTypeId: null` là bỏ loại kiện. */
-export type PackageChanges = Partial<Omit<PackageInput, 'packageTypeId'>> & { packageTypeId?: string | null }
+/** Trường sửa được của kiện; `packageTypeId: null` là bỏ loại kiện, `packagingKind: null` là bỏ khai bao bì. */
+export type PackageChanges = Partial<Omit<PackageInput, 'packageTypeId' | 'packagingKind'>> & {
+  packageTypeId?: string | null
+  packagingKind?: PackagingKind | null
+}
 
 /**
  * Bảng chuyển trạng thái (D-70). Về `IMPORTED`: kiện bị bỏ khỏi chuyến, hoặc chuyến huỷ trước khi xe chạy; `IN_TRANSIT` → `RETURNED`:

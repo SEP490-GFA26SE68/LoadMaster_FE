@@ -5,7 +5,7 @@ import type { VehicleConfig } from '@/domain/models'
 import { truckLayout, type TruckLayout } from '../scene/truck-layout'
 import { truckStandInGeometry } from './diorama-geometry'
 import { ExhaustSmoke } from './ExhaustSmoke'
-import type { StorySource } from './story-clock'
+import type { StorySource } from '../story/story-clock'
 import { departPitch, truckOffset } from './story-timeline'
 
 const dummy = new Object3D()

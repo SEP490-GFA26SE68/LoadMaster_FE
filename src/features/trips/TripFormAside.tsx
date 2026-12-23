@@ -8,29 +8,33 @@ import { TripFormChecklist } from './TripFormChecklist'
 import type { TripFormValues } from './trip-form.schema'
 import type { VehicleOption } from './trips-api'
 import { cargoSummary } from './trip-summary'
+import type { SuggestionCargo } from './vehicle-suggestion'
 
 /**
  * Cột phải của form chuyến (V2.3): thẻ kiểm tra đọc trực tiếp form và thẻ "Tóm tắt chuyến". Chỉ số có nguồn: xe từ ô chọn; điểm giao,
  * kiện và khối lượng từ chuyến đã lưu (tạo mới chưa có điểm giao, chưa có kiện — không hiện số bịa).
  */
-export function TripFormAside({ form, schema, selected, existing, locked }: {
+export function TripFormAside({ form, schema, selected, existing, locked, plan }: {
   form: UseFormReturn<TripFormValues>
   schema: z.ZodType
   selected: VehicleOption | undefined
   existing: Trip | undefined
   locked: boolean
+  /** Màn lập chuyến có gợi ý xe: hàng của các yêu cầu giao đã chọn, theo số máy chủ trả (`null` khi chưa có gợi ý). */
+  plan?: { readonly cargo: SuggestionCargo | null }
 }) {
   return (
     <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-0">
-      <TripFormChecklist form={form} schema={schema} selected={selected} existing={existing} locked={locked} />
-      <TripFormSummary selected={selected} existing={existing} />
+      <TripFormChecklist form={form} schema={schema} selected={selected} existing={existing} locked={locked} plan={plan} />
+      <TripFormSummary selected={selected} existing={existing} planCargo={plan?.cargo ?? null} />
     </aside>
   )
 }
 
-function TripFormSummary({ selected, existing }: {
+function TripFormSummary({ selected, existing, planCargo }: {
   selected: VehicleOption | undefined
   existing: Trip | undefined
+  planCargo: SuggestionCargo | null
 }) {
   const t = useT()
   const format = useFormat()
@@ -48,6 +52,9 @@ function TripFormSummary({ selected, existing }: {
     ...(cargo ? [
       { label: t('trips.create.summaryPackages'), value: format.integer(cargo.instances), big: true },
       { label: t('trips.create.summaryWeight'), value: format.weight(cargo.weightKg), big: true },
+    ] : planCargo ? [
+      { label: t('trips.create.summaryPackages'), value: format.integer(planCargo.count), big: true },
+      { label: t('trips.create.summaryWeight'), value: format.weight(planCargo.totalKg), big: true },
     ] : []),
   ]
 

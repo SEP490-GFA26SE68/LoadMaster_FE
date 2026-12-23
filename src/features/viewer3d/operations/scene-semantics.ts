@@ -3,7 +3,8 @@ import { createLifoIndex, type LifoBlockage, type LifoIndex } from './unloading'
 
 export type CargoAppearance = {
   visibility: 'opaque' | 'dim' | 'hidden'
-  tone: 'normal' | 'muted' | 'current' | 'blocker'
+  /** `restraint`: kiện dễ đổ hoặc dễ trượt trong khúc cua, cú phanh của "Chạy giả định" (viền riêng, màu kiện giữ nguyên). */
+  tone: 'normal' | 'muted' | 'current' | 'blocker' | 'restraint'
   state: 'loaded' | 'current' | 'next' | 'future' | 'removed'
 }
 export type SceneSemantics = {

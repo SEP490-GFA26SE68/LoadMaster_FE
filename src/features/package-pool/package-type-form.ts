@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { gt, isUpright, ORIENTATION_CODES } from '@/domain/geometry'
+import { isFragile, stackingOf, topLoadOf } from '@/domain/cargo'
+import { isUpright, ORIENTATION_CODES } from '@/domain/geometry'
 import type { OrientationCode } from '@/domain/models'
 import { packageFieldError } from '@/features/trips/package-form-errors'
 import type { TFunction } from '@/lib/i18n'
@@ -8,7 +9,7 @@ import type { PackageType, PackageTypeInput } from '@/lib/mock-db'
 /**
  * Form loại kiện (LM-104). Message của schema là **mã** của `cargoPackageSchema` (`package.dimension.positive`…) để dùng lại câu của
  * form kiện (`packageFieldError`); kho kiểm lại bằng chính schema kiện Spec khi lưu (`PACKAGE_TYPE_INVALID`). Ô số đọc bằng
- * `valueAsNumber`: ô trống là `NaN` — số tầng trống nghĩa là không giới hạn.
+ * `valueAsNumber`: ô trống là `NaN` — tải trên trống nghĩa là không giới hạn.
  */
 const NAME_REQUIRED = 'packageType.name.required'
 const NUMBER = 'common.number.invalid'
@@ -25,24 +26,12 @@ export const packageTypeFormSchema = z
     weightKg: number().min(0, 'package.weightKg.nonNegative'),
     allowedOrientations: z.array(orientation).min(1, 'package.allowedOrientations.empty'),
     keepUpright: z.boolean(),
-    fragilityLevel: z.enum(['NONE', 'LOW', 'MEDIUM', 'HIGH']),
-    stackable: z.boolean(),
-    maxTopLoadKg: number().min(0, 'package.maxTopLoadKg.nonNegative'),
-    // Ô trống (`NaN`) là không giới hạn; có số thì phải nguyên từ 1
-    maxStackCount: z
+    fragile: z.boolean(),
+    // Ô trống (`NaN`) là không giới hạn; 0 là không đặt gì lên trên
+    maxTopLoadKg: z
       .union([z.number(), z.nan()])
-      .superRefine((value, ctx) => {
-        if (Number.isNaN(value)) return
-        if (!Number.isInteger(value)) ctx.addIssue({ code: 'custom', message: 'package.maxStackCount.integer' })
-        else if (value < 1) ctx.addIssue({ code: 'custom', message: 'package.maxStackCount.min' })
-      })
-      .transform((value) => (Number.isNaN(value) ? undefined : value)),
-  })
-  .superRefine((values, ctx) => {
-    // D-25 như form kiện: không xếp chồng thì không chịu tải phía trên
-    if (!values.stackable && gt(values.maxTopLoadKg, 0)) {
-      ctx.addIssue({ code: 'custom', message: 'package.maxTopLoadKg.notStackable', path: ['maxTopLoadKg'] })
-    }
+      .refine((value) => Number.isNaN(value) || value >= 0, 'package.maxTopLoadKg.nonNegative')
+      .transform((value) => (Number.isNaN(value) ? null : value)),
   })
 
 export type PackageTypeFormInput = z.input<typeof packageTypeFormSchema>
@@ -56,10 +45,8 @@ export const EMPTY_PACKAGE_TYPE: PackageTypeFormInput = {
   weightKg: Number.NaN,
   allowedOrientations: ['LWH', 'WLH'],
   keepUpright: true,
-  fragilityLevel: 'NONE',
-  stackable: true,
-  maxTopLoadKg: 0,
-  maxStackCount: Number.NaN,
+  fragile: false,
+  maxTopLoadKg: Number.NaN,
 }
 
 export function toPackageTypeForm(type: PackageType): PackageTypeFormInput {
@@ -71,15 +58,16 @@ export function toPackageTypeForm(type: PackageType): PackageTypeFormInput {
     weightKg: type.weightKg,
     allowedOrientations: [...type.allowedOrientations],
     keepUpright: type.keepUpright,
-    fragilityLevel: type.fragilityLevel,
-    stackable: type.stackable,
-    maxTopLoadKg: type.maxTopLoadKg,
-    maxStackCount: type.maxStackCount ?? Number.NaN,
+    fragile: isFragile(type),
+    maxTopLoadKg: topLoadOf(type) ?? Number.NaN,
   }
 }
 
-/** Giá trị đã qua schema → đầu vào của kho. Hướng đặt giữ thứ tự chuẩn của Spec để hiển thị ổn định. */
-export function toPackageTypeInput(values: PackageTypeFormValues): PackageTypeInput {
+/**
+ * Giá trị đã qua schema → đầu vào của kho. Hướng đặt giữ thứ tự chuẩn của Spec để hiển thị ổn định. Số tầng tối đa của loại đang sửa
+ * (`type`) không có ô nhập nên được giữ nguyên.
+ */
+export function toPackageTypeInput(values: PackageTypeFormValues, type?: PackageType): PackageTypeInput {
   const allowed = ORIENTATION_CODES.filter((code) => values.allowedOrientations.includes(code))
   return {
     name: values.name,
@@ -89,10 +77,8 @@ export function toPackageTypeInput(values: PackageTypeFormValues): PackageTypeIn
     weightKg: values.weightKg,
     allowedOrientations: allowed,
     keepUpright: values.keepUpright,
-    fragilityLevel: values.fragilityLevel,
-    stackable: values.stackable,
-    maxTopLoadKg: values.stackable ? values.maxTopLoadKg : 0,
-    ...(values.maxStackCount === undefined || !values.stackable ? {} : { maxStackCount: values.maxStackCount }),
+    ...stackingOf({ fragile: values.fragile, topLoadKg: values.maxTopLoadKg }),
+    ...(type?.maxStackCount === undefined ? {} : { maxStackCount: type.maxStackCount }),
   }
 }
 

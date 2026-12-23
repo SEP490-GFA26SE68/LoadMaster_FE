@@ -1,4 +1,4 @@
-import { nextPackageId } from '@/domain/cargo'
+import { nextPackageId, UNLIMITED_TOP_LOAD_KG } from '@/domain/cargo'
 import { DEFAULT_MIN_SUPPORT_RATIO } from '@/domain/constraints'
 import { ORIENTATION_CODES } from '@/domain/geometry'
 import type { CargoPackage } from '@/domain/models'
@@ -20,7 +20,7 @@ export function emptyPackage(packages: readonly CargoPackage[], deliveryStop: nu
     keepUpright: false,
     fragilityLevel: 'NONE',
     stackable: true,
-    maxTopLoadKg: 0,
+    maxTopLoadKg: UNLIMITED_TOP_LOAD_KG,
     minSupportRatio: DEFAULT_MIN_SUPPORT_RATIO,
     deliveryStop,
     priority: 0,

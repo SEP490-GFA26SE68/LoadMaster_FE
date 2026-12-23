@@ -223,6 +223,9 @@
   /* trọng tâm hàng G trên canvas tối của Planner (Spec vật lý 10.3) — cyan rất nhạt (= --cyan-100): không trùng tám màu điểm giao,
      --highlight của kiện hiện tại hay xám của vật cản */
   --cog-marker: #cbf7f9;
+  /* viền kiện dễ đổ, dễ trượt lúc "Chạy giả định" (chỉ trên canvas tối, luôn kèm chữ): nhạt hơn --danger vì --red-500 lẫn vào cam
+     và xanh lá của điểm giao với người mù màu; khoảng cách tới tám màu điểm giao có test canh (viewer-restraint-mark) */
+  --restraint-mark: var(--red-200);
 
   /* màu định danh điểm giao Okabe–Ito, an toàn cho người mù màu; chữ trên mốc luôn tối */
   --stop-1: #e69f00;

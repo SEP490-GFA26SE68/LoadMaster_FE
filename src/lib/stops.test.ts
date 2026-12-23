@@ -1,18 +1,12 @@
 import { expect, test } from 'vitest'
 import { STOP_COLORS, STOP_COUNT, stopColor, stopForeground, stopForegroundToken } from '@/lib/stops'
+import { rootTokens } from '@/test/css-tokens'
 
 // Đọc file CSS thật: Vitest bỏ nội dung CSS khi import (kể cả `?raw`), và tsconfig của app không có kiểu Node.
 const FS = 'node:fs'
 const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (path: URL, encoding: 'utf8') => string }
 const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 
-/** Biến của khối `:root` đầu tiên trong `src/index.css` (giao diện sáng), `var(--x)` đã thay bằng giá trị. */
-function rootTokens(): Map<string, string> {
-  const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')))
-  const raw = new Map([...root.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]))
-  const resolve = (value: string): string => value.replace(/var\((--[\w-]+)\)/g, (_, name: string) => resolve(raw.get(name) ?? ''))
-  return new Map([...raw].map(([name, value]) => [name, resolve(value)]))
-}
 
 /** Tỷ lệ tương phản WCAG 2.x, viết lại độc lập với code của trang /kieu-dang. */
 function contrast(a: string, b: string): number {
@@ -26,7 +20,7 @@ function contrast(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
-const tokens = rootTokens()
+const tokens = rootTokens(css)
 
 test('the stop palette mirrors the --stop-N tokens of index.css', () => {
   expect(STOP_COLORS.map((_, index) => tokens.get(`--stop-${index + 1}`)?.toUpperCase())).toStrictEqual([...STOP_COLORS])

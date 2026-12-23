@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, PLANNER_ROUTE, test } from './fixtures'
-import { drawnFrames, R3F_DEPS, showWholePlan, waitDemandIdle, type R3FModule } from './viewer-helpers'
+import { restDpr } from './viewer-dpr'
+import { drawnFrames, metrics, R3F_DEPS, showWholePlan, waitDemandIdle, type R3FModule } from './viewer-helpers'
 
 /**
  * Tier low vẫn vẽ xe và vẽ lại một khung nét khi cảnh nghỉ, rồi nghỉ thật. Planner giữ xe bản đủ ở mọi tier (`vehicleDetail="full"`):
@@ -29,10 +30,12 @@ test('low tier keeps the truck and renders a sharp frame once the scene rests', 
   expect(rest.cab, 'cabin is drawn at the low tier').toBe(true)
   expect(rest.plate, 'the Planner keeps the full vehicle model (licence plate) at the low tier').toBe(true)
   expect(rest.wheels).toBeGreaterThan(0)
-  // Nghỉ: khung nét ở DPR cao hơn 0,5 (thiết bị 2× → 1,5), không còn frame nào được xin
-  expect(rest.dpr).toBe(1.5)
+  // Nghỉ: khung nét ở DPR cao hơn 0,5 (thiết bị 2× → 1,5, kẹp theo trần điểm ảnh), không còn frame nào được xin
+  const sharp = await restDpr(page, 'low')
+  expect(sharp).toBeGreaterThan(1)
+  expect(rest.dpr).toBeCloseTo(sharp, 3)
   expect(rest.pending).toBe(0)
-  await expect(page.locator('[data-viewer-performance]')).toHaveAttribute('data-dpr', '1.5')
+  await expect.poll(async () => Number((await metrics(page)).dpr)).toBeCloseTo(sharp, 3)
 
   // Kéo xoay: cảnh chạy liên tục về DPR của tier
   const bounds = (await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!
@@ -49,7 +52,7 @@ test('low tier keeps the truck and renders a sharp frame once the scene rests', 
 
   // Dừng: lại khung nét, rồi demand loop dừng hẳn (khung nét không tự kích hoạt lại chính nó)
   await waitDemandIdle(page)
-  expect((await vehicleState(page)).dpr).toBe(1.5)
+  expect((await vehicleState(page)).dpr).toBeCloseTo(sharp, 3)
   const settled = await drawnFrames(page)
   await page.waitForTimeout(1500)
   expect(await drawnFrames(page), 'no frame after the sharp frame').toBe(settled)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLocale, useT } from '@/lib/i18n'
 import type { PackageImportRowApi } from './package-import-api'
 
-const FIELDS = ['quantity', 'orientation', 'uprightOnly', 'priority', 'packingGroup'] as const
+const FIELDS = ['quantity', 'orientation', 'uprightOnly'] as const
 
 /** Only expands local preview data; never fetches packages or applies type defaults. */
 export function PackageImportPackingDetails({ row }: { row: PackageImportRowApi }) {
@@ -14,7 +14,7 @@ export function PackageImportPackingDetails({ row }: { row: PackageImportRowApi 
     const value = row[field]
     if (value === undefined || value === null || value === '') return t('sourcing.server.import.packingUnset')
     if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no')
-    if (field !== 'orientation' && field !== 'packingGroup' && Number.isFinite(Number(value))) return number.format(Number(value))
+    if (field !== 'orientation' && Number.isFinite(Number(value))) return number.format(Number(value))
     return String(value)
   }
   return (

@@ -1,5 +1,6 @@
 import { gt, roundCm, roundKg } from '@/domain/geometry'
 import { HANDLING_CLASSES } from '@/domain/models'
+import { PACKAGING_KINDS } from '@/types/packaging-kind'
 import type { Role } from '@/types/user'
 import { nextId, optionalText, put, type DbContext } from './db-context'
 import type { Review1Db } from './db-api-review1'
@@ -24,6 +25,8 @@ function packageFields(input: PackageInput): Omit<PackageInput, 'packageCode' | 
     if (!Number.isFinite(input[field]) || !gt(input[field], 0)) throw new MockDbError('PACKAGE_INVALID', { field })
   }
   if (!HANDLING_CLASSES.includes(input.handlingClass)) throw new MockDbError('PACKAGE_INVALID', { field: 'handlingClass' })
+  const { packagingKind } = input
+  if (packagingKind !== undefined && !PACKAGING_KINDS.includes(packagingKind)) throw new MockDbError('PACKAGE_INVALID', { field: 'packagingKind' })
   const destination = input.destination.trim()
   if (destination === '') throw new MockDbError('PACKAGE_INVALID', { field: 'destination' })
   return {
@@ -32,6 +35,7 @@ function packageFields(input: PackageInput): Omit<PackageInput, 'packageCode' | 
     heightCm: roundCm(input.heightCm),
     weightKg: roundKg(input.weightKg),
     handlingClass: input.handlingClass,
+    ...(packagingKind === undefined ? {} : { packagingKind }),
     destination,
   }
 }
@@ -139,11 +143,12 @@ export function packageMethods(ctx: DbContext): PackageMethods {
       ctx.respond(() => {
         const current = scope.own(id)
         if (current.status !== 'IMPORTED') throw new MockDbError('PACKAGE_UNAVAILABLE', { packageId: id, status: current.status })
-        const { packageTypeId: currentType, ...rest } = current
-        const { packageTypeId: requestedType, ...fieldChanges } = changes
+        const { packageTypeId: currentType, packagingKind: currentPackaging, ...rest } = current
+        const { packageTypeId: requestedType, packagingKind: requestedPackaging, ...fieldChanges } = changes
         const packageTypeId = requestedType === undefined ? currentType : (requestedType ?? undefined)
+        const packagingKind = requestedPackaging === undefined ? currentPackaging : (requestedPackaging ?? undefined)
         if (packageTypeId !== undefined) ctx.scope.packageTypes.ref(packageTypeId, current.companyId)
-        const fields = packageFields({ ...rest, ...fieldChanges })
+        const fields = packageFields({ ...rest, ...fieldChanges, ...(packagingKind === undefined ? {} : { packagingKind }) })
         const packageCode = changes.packageCode === undefined ? current.packageCode : (optionalText(changes.packageCode) ?? id)
         ctx.log('package.updated', { type: 'package', id }, { packageCode })
         return put(packages, { ...rest, ...fields, packageCode, ...(packageTypeId === undefined ? {} : { packageTypeId }) })

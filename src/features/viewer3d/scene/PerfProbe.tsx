@@ -1,14 +1,15 @@
 import { addAfterEffect, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type { QualityTier } from '../usePerformanceFlags'
+import { frameStats, type FrameStats } from './frame-stats'
 import { isSceneIdle } from './perf-idle'
+import { isRenderHeld } from './render-hold'
 import { shadowPassOf } from './ShadowOnDemand'
 
-export type PerfSample = {
+/** `FrameStats` là khoảng cách giữa các khung của chuỗi vẽ liên tục, không phải GPU timer query; `null` khi scene nghỉ. */
+export type PerfSample = FrameStats & {
   /** Chỉ đo chuỗi frame liên tục; null khi scene nghỉ hoặc chưa đủ mẫu. */
   fps: number | null
-  /** Khoảng cách giữa các frame, không phải GPU timer query. */
-  frameTimeMs: number | null
   /**
    * Chi phí của khung vừa vẽ **kể cả lượt bóng**: tier có bóng chỉ vẽ lại shadow map khi vật đổ bóng đổi (`ShadowOnDemand`), khung dùng
    * lại bản đồ bóng cũ vẫn cộng chi phí của lượt bóng gần nhất — số không nhảy theo khung và vẫn là khung đắt nhất cho trần draw call.
@@ -37,8 +38,8 @@ type Counters = {
   renderedFrames: number
   lastFrameAt: number
   requestedNextFrame: boolean
-  activeIntervals: number
-  activeElapsedMs: number
+  /** Khoảng giữa hai khung liên tiếp kể từ mẫu trước (khung trước đã xin khung kế). */
+  intervals: number[]
   drawCalls: number
   triangles: number
   shadowPasses: number
@@ -79,8 +80,7 @@ export function PerfProbe({
     renderedFrames: 0,
     lastFrameAt: 0,
     requestedNextFrame: false,
-    activeIntervals: 0,
-    activeElapsedMs: 0,
+    intervals: [],
     drawCalls: 0,
     triangles: 0,
     shadowPasses: 0,
@@ -98,8 +98,7 @@ export function PerfProbe({
   useEffect(() => {
     const handleVisibility = () => {
       const current = counters.current
-      current.activeIntervals = 0
-      current.activeElapsedMs = 0
+      current.intervals = []
       current.resumed = true
       if (tabHidden()) return
       settleUntil.current = performance.now() + SETTLE_MS
@@ -110,8 +109,11 @@ export function PerfProbe({
   }, [])
 
   useFrame(() => {
+    if (isRenderHeld(get())) return
     frameStartedAt.current = performance.now()
     pendingCapture.current = true
+    // Quãng ổn định đếm từ khung vẽ đầu tiên, không từ lúc gắn: trước đó `ShaderWarmup` có thể đã chờ hơn một giây
+    if (counters.current.renderedFrames === 0) settleUntil.current = frameStartedAt.current + SETTLE_MS
   })
 
   useEffect(() => {
@@ -126,8 +128,7 @@ export function PerfProbe({
       const hidden = tabHidden()
       // Không tính quãng scene nghỉ giữa hai click là frame chậm, cũng không tính khung vừa đổi DPR (dựng lại bộ đệm) hay quãng tab ẩn.
       if (current.requestedNextFrame && interval > 0 && dpr === current.lastDpr && !hidden && !current.resumed) {
-        current.activeIntervals += 1
-        current.activeElapsedMs += interval
+        current.intervals.push(interval)
       }
       if (timestamp < settleUntil.current) current.settling = true
       current.lastDpr = dpr
@@ -158,13 +159,11 @@ export function PerfProbe({
         if (idle) onRest?.()
         return
       }
-      const frameTimeMs = !idle && current.activeIntervals > 0
-        ? current.activeElapsedMs / current.activeIntervals
-        : null
+      const stats = frameStats(idle ? [] : current.intervals)
 
       onSample({
-        fps: frameTimeMs === null ? null : Math.round(1000 / frameTimeMs),
-        frameTimeMs,
+        ...stats,
+        fps: stats.frameTimeMs === null ? null : Math.round(1000 / stats.frameTimeMs),
         drawCalls: current.drawCalls,
         triangles: current.triangles,
         shadowPasses: current.shadowPasses,
@@ -177,8 +176,7 @@ export function PerfProbe({
       })
       publishedFrames = current.renderedFrames
       publishedIdle = idle
-      current.activeIntervals = 0
-      current.activeElapsedMs = 0
+      current.intervals = []
       current.settling = false
     }, SAMPLE_INTERVAL_MS)
 

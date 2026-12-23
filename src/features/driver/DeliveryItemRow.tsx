@@ -1,4 +1,5 @@
 import { CircleCheck, Package, TriangleAlert, Undo2 } from 'lucide-react'
+import { cargoFacts } from '@/components/cargo-facts'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { PackageVerification } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
@@ -41,6 +42,7 @@ export function DeliveryItemRow({
     ? t('driver.item.where', { area: t(`driver.item.area.${item.area}`), layer: t(`driver.item.layer.${item.layer}`) })
     : undefined
   const rejected = !done && verification?.manual?.status === 'MANUAL_REJECTED' ? verification.manual : undefined
+  const facts = cargoFacts(item, t)
 
   return (
     <li
@@ -65,6 +67,9 @@ export function DeliveryItemRow({
             <Package className="size-4 flex-none" strokeWidth={2} aria-hidden />
             {where}
           </span>
+        )}
+        {facts.length === 0 ? null : (
+          <span className="text-body-lg leading-5.5 text-pretty text-text-3">{facts.map((fact) => `${fact.label}: ${fact.value}`).join(' · ')}</span>
         )}
         {done ? (
           <span className="inline-flex items-center gap-1.5 text-body-lg leading-5.5 font-medium text-badge-success-fg">

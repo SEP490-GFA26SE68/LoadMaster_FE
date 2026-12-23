@@ -9,7 +9,7 @@ import type { UiAction } from './assistant-api'
  * của câu trả lời vừa về cho Planner (`dispatchUiActions`) và cho biết Planner có đang Chỉnh sửa không (`viewerEditing`). Module thuần: không React, không Three.js.
  *
  * Máy chủ đã lọc lệnh theo danh sách cho phép; ở đây kiểm lần nữa: lệnh lạ hay tham số sai bị bỏ im lặng (không toast), mỗi lượt tối đa
- * `MAX_UI_ACTIONS` lệnh, đang Chỉnh sửa hay không có Planner thì bỏ mọi lệnh. Không có lệnh dời, xoay, ghim hay duyệt.
+ * `MAX_UI_ACTIONS` lệnh, đang Chỉnh sửa, đang chạy giả định hay không có Planner thì bỏ mọi lệnh. Không có lệnh dời, xoay, ghim hay duyệt.
  */
 export type ViewerContext = {
   readonly tripCode: string
@@ -21,6 +21,8 @@ export type ViewerContext = {
 
 export type ViewerHandle = ViewerContext & {
   readonly mode: 'view' | 'edit'
+  /** Đang chạy giả định: camera và kiện theo kịch bản của chuyến nên mọi lệnh giao diện bị bỏ. Vắng là không chạy. */
+  readonly driving?: boolean
   /** Còn bản chỉnh chưa Duyệt — kể cả khi đã bấm "Xem": chế độ về Xem nhưng bản chỉnh (chưa lưu) vẫn giữ trong Planner. */
   readonly hasEdits: boolean
   /** Số bước xếp của phương án — `setStep` nhận 0…`totalSteps`. */
@@ -113,7 +115,7 @@ function commandOf(action: UiAction, handle: ViewerHandle): (() => void) | null 
  */
 export function dispatchUiActions(actions: readonly UiAction[], loadPlanId?: number): number {
   const handle = current
-  if (handle === null || handle.mode === 'edit') return 0
+  if (handle === null || handle.mode === 'edit' || handle.driving) return 0
   if (loadPlanId !== undefined && loadPlanId !== handle.loadPlanId) return 0
   let done = 0
   for (const action of actions.slice(0, MAX_UI_ACTIONS)) {

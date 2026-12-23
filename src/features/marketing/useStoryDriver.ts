@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { createStoryClock, type StorySource, type StoryStatus } from '@/features/viewer3d/landing/story-clock'
+import { createStoryClock, type StorySource, type StoryStatus } from '@/features/viewer3d/story/story-clock'
 import { loadedCount, phaseAt, READY_AT, STORY_MS, unloadedCount, type StoryPhase } from '@/features/viewer3d/landing/story-timeline'
 
 /** Trang đã mở chừng này ms thì chuyện mới bắt đầu: chữ của phần mở đầu hiện xong trước. */
