@@ -15,12 +15,22 @@ export const serverRun = {
   },
   steps: {
     label: 'Các bước của lần chạy',
-    queue: { label: 'Chờ tới lượt', note: 'Lần chạy đang chờ dịch vụ tối ưu nhận việc.' },
+    queue: { label: 'Chờ tới lượt', note: 'Lần chạy đang đợi dịch vụ tối ưu nhận.' },
     compute: { label: 'Tính các phương án', note: 'Dịch vụ tối ưu đang xếp hàng của chuyến vào thùng xe.' },
-    build: { label: 'Xếp thử các cách đầu tiên', note: 'Đang thử đặt kiện vào thùng theo nhiều cách khác nhau.' },
-    improve: { label: 'Tìm cách xếp tốt hơn', note: 'Đang tìm cách xếp được nhiều hàng hơn, gọn hơn từ các cách đã có.' },
-    select: { label: 'Chọn phương án', note: 'Đang chọn phương án gọn nhất, gom theo điểm giao và vững nhất trong các cách đã xếp.' },
-    save: { label: 'Kiểm lại và lưu kết quả', note: 'Đang kiểm lại ràng buộc của từng phương án rồi lưu.' },
+    build: {
+      label: 'Xếp thử các cách đầu tiên',
+      note: 'Đang thử đặt kiện vào thùng theo nhiều cách khác nhau.',
+      /** Chỉ khi máy chủ báo `layoutsPlanned` là 6. */
+      noteOrders: 'Máy xếp cả chuyến theo sáu trình tự khác nhau để có điểm xuất phát tốt.',
+    },
+    improve: { label: 'Tìm cách xếp tốt hơn', note: 'Máy đổi chỗ, xoay và xếp lại từng nhóm kiện; cách nào chở được nhiều hơn hoặc gọn hơn thì giữ.' },
+    select: { label: 'Chọn phương án', note: 'Chọn trong các cách đã giữ: gọn nhất, gom theo điểm giao, vững nhất.' },
+    /** Hạng Cơ bản ra một phương án. */
+    selectSingle: { label: 'Chọn phương án', note: 'Chọn phương án gọn nhất trong các cách đã xếp.' },
+    smallerVehicle: { label: 'Thử thêm trên xe nhỏ hơn', note: 'Phương án đã chọn xong. Máy đang kiểm tra xe nhỏ hơn có chở đủ chuyến này không.' },
+    save: { label: 'Kiểm lại và lưu kết quả', note: 'Kiểm lại luật an toàn của từng phương án rồi lưu.' },
+    /** Điện thoại: các bước khác gộp thành một dòng, bấm mở. */
+    position: 'Bước {index} / {count}',
   },
   algorithm: 'Thuật toán đang chạy',
   live: {
@@ -28,7 +38,37 @@ export const serverRun = {
     placed: 'Xếp được nhiều nhất',
     placedValue: '{placed} / {total} kiện',
     volume: 'Lấp đầy cao nhất',
+    usedLength: 'Chiều dài thùng đã dùng',
+    usedLengthHint: 'càng ngắn càng gọn',
+    usedLengthValue: '{used} / {total}',
+    evaluations: 'Lượt tìm kiếm',
+    searchClock: '{elapsed} / {budget} giây tìm kiếm',
+    noBetter: { one: 'Đã thử {count} lượt, chưa cách nào ngắn hơn.', other: 'Đã thử {count} lượt, chưa cách nào ngắn hơn.' },
   },
+  /** Hình thùng xe: câu nói hình đang vẽ gì. */
+  figure: {
+    sample: 'Hình minh hoạ theo số kiện đã xếp được',
+    real: 'Cách xếp tốt nhất tới lúc này',
+    capped: 'Vẽ {drawn} / {placed} kiện',
+    legend: 'Màu theo điểm giao',
+  },
+  /** Đường kết quả theo thời gian; hai câu `*Summary` là nội dung tương đương cho trình đọc màn hình. */
+  trace: {
+    placed: 'Số kiện xếp được theo thời gian',
+    length: 'Chiều dài đã dùng theo thời gian',
+    placedSummary: 'Sau {seconds} giây, số kiện xếp được đi từ {from} tới {to}.',
+    lengthSummary: 'Sau {seconds} giây, chiều dài đã dùng đi từ {from} tới {to}.',
+  },
+  offline: 'Mất kết nối, đang thử lại. Lần chạy vẫn tiếp tục ở máy chủ.',
+  offlineStopped: 'Chưa đọc được trạng thái. Lần chạy vẫn tiếp tục ở máy chủ.',
+  /** Dải nhỏ ở Thiết lập tối ưu khi hộp đã đóng mà lần chạy chưa xong. */
+  background: {
+    running: 'Đang chạy',
+    open: 'Mở lại hộp chạy',
+  },
+  lastRunDone: 'Lần chạy gần nhất đã xong.',
+  done: { one: 'Đã xong: {count} phương án. Đang mở màn So sánh.', other: 'Đã xong: {count} phương án. Đang mở màn So sánh.' },
+  viewPlans: 'Xem các phương án',
   inputs: {
     title: 'Đầu vào của lần chạy',
     packages: 'Số kiện',
