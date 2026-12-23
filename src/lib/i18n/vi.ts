@@ -20,6 +20,7 @@ import { warehouse } from './vi/warehouse'
 import { viewer } from './vi/viewer'
 import { plannerRecovery } from './vi/plannerRecovery'
 import { plannerPhysics } from './vi/plannerPhysics'
+import { plannerDrive } from './vi/plannerDrive'
 import { fields } from './vi/fields'
 import { admin } from './vi/admin'
 import { designSystem } from './vi/designSystem'
@@ -115,6 +116,7 @@ export const vi = {
   viewer,
   plannerRecovery,
   plannerPhysics,
+  plannerDrive,
   fields,
   admin,
   designSystem,

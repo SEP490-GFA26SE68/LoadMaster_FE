@@ -14,6 +14,8 @@ import { useRevealChrome } from './planner-shell-context'
 import { FirstFrame } from './landing/frame-watch'
 import { SceneCanvas } from './scene/SceneCanvas'
 import { createSceneRig } from './scene/scene-rig'
+import { IDLE_DRIVE, type DriveMode } from './drive/useDrive'
+import { useDriveView } from './drive/useDriveView'
 import { EditorCameraSettle } from './editor/EditorCameraSettle'
 import { EditorProxy } from './editor/EditorProxy'
 import { EditorFloorGrid } from './editor/EditorGuides'
@@ -28,13 +30,15 @@ const UNLOAD_MOTION_MS = 700
  * Khung chờ (`ViewerSkeleton`) phủ lên tới khung hình đầu tiên (`FirstFrame`) — lúc dịch shader canvas chưa vẽ gì —, và lượt tự phát
  * cũng chờ khung đó; không vẽ được khung hình nào thì `useFirstFrameLimit` thôi chờ.
  */
-export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample, vehicleBodyStyle, frameInsets }: {
+export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample, vehicleBodyStyle, frameInsets, drive = IDLE_DRIVE }: {
   state: LoadPlanViewerState; flags: PerformanceFlags; editor: ManualEditor; operations: OperationsState
   onPerfSample?: (sample: PerfSample) => void
   /** Kiểu thân của loại đang gắn với xe; vắng thì khung 3D tự chọn dáng theo kích thước. */
   vehicleBodyStyle?: VehicleBodyStyle
   /** Phần khung HUD đang che (`useHudInsets`): camera canh xe vào phần còn trống. */
   frameInsets?: Insets
+  /** "Chạy giả định": đang mở thì cảnh theo lượt chạy, không theo mô phỏng xếp / dỡ. */
+  drive?: DriveMode
 }) {
   const editing = editor.mode === 'edit'
   const [drawn, setDrawn] = useState(false)
@@ -50,21 +54,27 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
   // Chế độ Chỉnh sửa giữ chọn ngay: tay kéo và proxy của kiện mới chọn phải có trước cú kéo kế tiếp
   const { select } = state
   const handleSelect = useCallback((id: string | null) => startTransition(() => select(id)), [select])
-  return <><SceneCanvas experience="planner" model={state.sceneModel} placements={state.placements} flags={flags}
-    preset={state.cameraPreset} focus={editor.focus} selectedId={state.selectedId} onSelect={editing ? select : handleSelect}
-    onUserControl={pauseFollow} onFocus={handleFocus} spinning={state.spinning && !editing} onSpinEnd={state.stopSpin}
+  const { vehicle } = state.sceneModel
+  const view = useDriveView({ mode: drive, flags, rig, vehicle, bodyStyle: vehicleBodyStyle, colorMode: state.colorMode, insets: frameInsets })
+  const driving = view.semantics !== undefined
+  // Đang chạy giả định: cả xe hàng, không chọn được kiện, không phát lại — mọi trạng thái mô phỏng giữ nguyên để thoát ra là thấy lại
+  const whole = editing || driving
+  return <><SceneCanvas experience="planner" model={state.sceneModel} placements={state.placements} flags={view.flags}
+    preset={state.cameraPreset} focus={editor.focus} selectedId={driving ? null : state.selectedId} onSelect={editing ? select : handleSelect}
+    onUserControl={driving ? drive.takeCamera : pauseFollow} onFocus={handleFocus} spinning={state.spinning && !whole} onSpinEnd={state.stopSpin}
     warningSignal={operations.unload.warning}
-    colorMode={state.colorMode} sliceCm={editing ? state.sceneModel.vehicle.innerLengthCm : state.sliceCm}
-    step={editing ? state.totalSteps : state.step} semantics={editing ? undefined : operations.semantics}
-    hiddenId={editing ? state.selectedId : null} obstaclePicking={!editing} animateLoading={!editing && operations.kind === 'loading' && operations.focusStop === null} entryMotion="always"
+    colorMode={state.colorMode} sliceCm={whole ? vehicle.innerLengthCm : state.sliceCm}
+    step={whole ? state.totalSteps : state.step} semantics={editing ? undefined : view.semantics ?? operations.semantics}
+    hiddenId={editing ? state.selectedId : null} obstaclePicking={!whole} animateLoading={!whole && operations.kind === 'loading' && operations.focusStop === null} entryMotion="always"
     entryMs={state.entryMs} vehicleDetail="full"
     centerOfGravity={operations.showMass ? editing ? state.placements : operations.cargo.placements : undefined}
     dock={operations.showDock && !editing && state.cameraPreset !== 'gam-xe'}
     onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} environmentUrl={studioMapUrl} onShadersSent={revealChrome} rig={rig}
-    unloadMotion={!editing && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,
+    world={view.world} driving={driving} unloadMotion={!whole && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,
       placement: operations.unload.ordered[operations.unload.cursor - 1], durationMs: UNLOAD_MOTION_MS } : undefined}>
+    {view.body}
     {editing ? <EditorCameraSettle /> : null}
-    {editing ? <EditorFloorGrid vehicle={state.sceneModel.vehicle} /> : null}
+    {editing ? <EditorFloorGrid vehicle={vehicle} /> : null}
     {editing && state.selected ? <EditorProxy key={`${state.selected.id}:${editor.plane}`} placement={state.selected} state={state} editor={editor} /> : null}
     {drawn ? null : <FirstFrame onFrame={handleFirstFrame} />}
   </SceneCanvas>

@@ -3,6 +3,7 @@ import type { PlanRestraint } from '@/domain/plan-metrics'
 import type { cargoCenterOfMass } from '../operations/operations-model'
 import type { SceneSemantics } from '../operations/scene-semantics'
 import type { ScenePlacement } from '../scene-types'
+import type { DriveCargo } from './drive-facts'
 import type { StoryHold } from '../story/story-clock'
 import type { AxleSag } from './suspension'
 
@@ -99,6 +100,8 @@ export type DriveLeg = {
 /** Một lượt chạy giả định đã mở: mọi thứ khung 3D cần, tính một lần lúc bấm nút và không đổi tới khi thoát. */
 export type DriveRun = {
   readonly controls: DriveControls
+  /** Xe và hàng ở dạng thuần, gửi được sang luồng phụ: đầu vào của `legFacts`. */
+  readonly cargo: DriveCargo
   /** Chỗ xếp đang có hiệu lực lúc mở, kể cả bản chỉnh tay chưa duyệt. */
   readonly placements: readonly ScenePlacement[]
   readonly stops: readonly DriveStop[]
