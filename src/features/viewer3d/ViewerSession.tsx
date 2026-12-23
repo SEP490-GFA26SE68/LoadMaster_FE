@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useCan } from '@/features/auth/useCan'
 import { tripStatus, type TripPhase } from '@/lib/mock-db'
@@ -25,15 +25,13 @@ import { PlannerTimeline } from './PlannerTimeline'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
 import { usePerformanceFlags } from './usePerformanceFlags'
 import { usePlanApprovalQuery } from './usePlanSourceQuery'
-import { loadLoadPlanViewer } from './load-plan-viewer-chunk'
+import { PlannerShell } from './PlannerShell'
+import { PlannerViewer } from './PlannerViewer'
 import { useHudInsets } from './useHudInsets'
 import { usePlannerSessionControls } from './usePlannerSessionControls'
 import type { PlanSource } from './viewer-api'
 import { ViewerHeader } from './ViewerHeader'
 import { debugQualityTier } from './viewer-options'
-import { ViewerSkeleton } from './ViewerSkeleton'
-
-const LoadPlanViewer = lazy(loadLoadPlanViewer)
 
 /**
  * Một phiên Planner trên một snapshot (LM-049, LM-050, LM-094): hàng điều khiển, thông báo khoá/lỗi thời, scene, inspector,
@@ -117,7 +115,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   [tripId, access, approval.blockedReason, approvedBy, compareRunId, approveDialog.open, editing, handleEdit])
   const debugOverlay = useMemo(() => showPerf ? <DebugOverlay store={perfStore} /> : null, [showPerf, perfStore])
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-canvas-1">
+    <PlannerShell>
       <ViewerHeader
         tripId={tripId}
         title={source?.trip.name}
@@ -140,10 +138,8 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
         <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editor.mode === 'edit' ? 'flex-col xl:flex-row' : ''}`}>
         <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
-          <Suspense fallback={<ViewerSkeleton packageCount={plan.placements.length} stopCount={plan.stops.length} />}>
-            <LoadPlanViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets}
-              onPerfSample={showPerf ? perfStore.publish : undefined} />
-          </Suspense>
+          <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets}
+            onPerfSample={showPerf ? perfStore.publish : undefined} />
 
           {editor.mode === 'view' ? <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined} onRerunPinned={handleRerunPinned}
@@ -163,6 +159,6 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
       <ApprovePlanHost opener={approveDialog} plan={plan} approval={approval} placements={state.placements} poseEdits={poseEdits}
         onShowUnloading={handleShowUnloading} />
       {canChangeVehicle ? <ChangeVehicleHost opener={vehicleDialog} tripId={tripId} /> : null}
-    </div>
+    </PlannerShell>
   )
 }

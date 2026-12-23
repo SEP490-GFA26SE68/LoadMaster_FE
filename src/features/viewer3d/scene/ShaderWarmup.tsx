@@ -30,8 +30,9 @@ function RenderHold() {
  * nào** — vẽ là bắt trình duyệt chờ dịch xong —, nên thành phần này giữ quyền vẽ tới khi `compileAsync` báo xong, hỏng hay quá hạn.
  *
  * Dịch ở khung đầu tiên của vòng lặp chứ không ở effect: lúc đó ảnh phản chiếu, màu từng kiện và số đèn đã vào cảnh, đúng khoá shader sẽ vẽ.
+ * `onSent`: mọi shader đã giao cho trình duyệt, chưa dịch xong.
  */
-export function ShaderWarmup({ onReady, timeoutMs = SHADER_WARMUP_TIMEOUT_MS }: { onReady: () => void; timeoutMs?: number }) {
+export function ShaderWarmup({ onReady, onSent, timeoutMs = SHADER_WARMUP_TIMEOUT_MS }: { onReady: () => void; onSent?: () => void; timeoutMs?: number }) {
   const get = useThree((state) => state.get)
   const stage = useRef<'waiting' | 'compiling' | 'over'>('waiting')
 
@@ -56,6 +57,7 @@ export function ShaderWarmup({ onReady, timeoutMs = SHADER_WARMUP_TIMEOUT_MS }: 
     const { gl, scene, camera } = get()
     try {
       gl.compileAsync(scene, camera).then(finish, finish)
+      onSent?.()
     } catch {
       // Mất ngữ cảnh giữa lúc dịch: `ContextLossWatch` lo phần báo, ở đây chỉ thôi giữ
       finish()
@@ -69,14 +71,14 @@ export function ShaderWarmup({ onReady, timeoutMs = SHADER_WARMUP_TIMEOUT_MS }: 
  * Chỗ của camera: chỉ gắn khi shader đã dịch, nên chuyển động mở màn của nó không chạy hết phía sau khung trống. Camera canh khung
  * trong effect của nó, vì vậy quyền vẽ còn giữ thêm đúng một lượt — khung đầu tiên đã đúng góc nhìn.
  */
-export function AfterWarmup({ children }: { children: ReactNode }) {
+export function AfterWarmup({ children, onSent }: { children: ReactNode; onSent?: () => void }) {
   const [phase, setPhase] = useState<'compiling' | 'framing' | 'open'>('compiling')
   const handleReady = useCallback(() => setPhase('framing'), [])
   useEffect(() => {
     if (phase === 'framing') setPhase('open')
   }, [phase])
 
-  if (phase === 'compiling') return <ShaderWarmup onReady={handleReady} />
+  if (phase === 'compiling') return <ShaderWarmup onReady={handleReady} onSent={onSent} />
   return (
     <>
       {children}

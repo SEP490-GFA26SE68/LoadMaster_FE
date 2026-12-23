@@ -55,7 +55,7 @@ test('keeps the placeholder when the map cannot be loaded', async () => {
 })
 
 test('drops a map that arrives after the scene is gone', async () => {
-  let arrive = (_: Uint16Array) => {}
+  let arrive: (map: Uint16Array) => void = () => undefined
   load.mockImplementation(() => new Promise((resolve) => { arrive = resolve }))
   const view = render(scene())
   const signal = load.mock.calls[0]![1]

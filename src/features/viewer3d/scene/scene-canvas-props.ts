@@ -73,6 +73,8 @@ export type SceneCanvasProps = {
    * app điện thoại và các màn khác không mang tệp đó; vắng thì xe không có ảnh phản chiếu.
    */
   environmentUrl?: string
+  /** Mọi shader của cảnh vừa giao cho trình duyệt dịch (`ShaderWarmup`), chưa có khung hình nào. */
+  onShadersSent?: () => void
   /**
    * `false`: khung hình không nhận con trỏ, chạm hay lăn chuột (trang giới thiệu) — cuộn trang đi xuyên qua, camera chỉ đổi theo
    * `preset`. R3F đặt `pointer-events` ngay trên phần tử bọc canvas nên CSS của phần tử cha không ghi đè được: phải đặt ở `style`.

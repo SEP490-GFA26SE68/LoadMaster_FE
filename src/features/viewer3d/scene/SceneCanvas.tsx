@@ -34,7 +34,7 @@ export function SceneCanvas({
   experience, model, vehicleBodyStyle, placements, flags, preset, focus, onUserControl, spinning = false, onSpinEnd, selectedId, onSelect, onFocus, warningSignal = 0,
   colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId, entryMs, vehicleDetail: vehicleDetailOverride,
   animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, dock = false, unloadMotion, onPerfSample, obstaclePicking = true,
-  frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, environmentUrl, interactive = true, frameZoom = 1,
+  frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, environmentUrl, onShadersSent, interactive = true, frameZoom = 1,
   fov = 38, framePoints, vehicleRef, vehicleChildren, doorsClosed = false, children,
 }: SceneCanvasProps) {
   const materials = useMemo(() => sceneMaterials(specView ? SPEC_VIEW_LIFT : 1), [specView])
@@ -113,7 +113,7 @@ export function SceneCanvas({
     <ContextLossWatch onLost={handleContextLost} onRestored={handleReloadCanvas} />
     {experience === 'planner' || experience === 'driver' ? <WarmupMaterials unloading={flags.animationQuality !== 'none'} /> : null}
     {/* Cuối cảnh: dịch shader khi mọi vật đã có mặt, rồi mới gắn camera và cho vẽ khung đầu */}
-    <AfterWarmup>{cameraRig}</AfterWarmup>
+    <AfterWarmup onSent={onShadersSent}>{cameraRig}</AfterWarmup>
   </VehicleEnvironment>
   useLayoutEffect(() => { channel.set(scene) })
   const canvas = useMemo(() => <Canvas key={canvasKey} data-experience={experience} frameloop="demand" dpr={flags.dpr} resize={interactive ? undefined : NO_SCROLL_RESIZE}

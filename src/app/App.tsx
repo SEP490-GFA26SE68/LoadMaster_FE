@@ -1,13 +1,15 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { createElement, lazy, Suspense, useEffect } from 'react'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, type RouteObject } from 'react-router'
 import { Spinner } from '@/components/ui/Spinner'
 import { useT, type TFunction } from '@/lib/i18n'
+import { useChunk } from '@/lib/useChunk'
 import type { Permission } from '@/features/auth/permissions'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { GUEST_REGISTRATION, landingPath, PUBLIC_HOME, PUBLIC_PRIVACY, PUBLIC_SAMPLE_PLAN, PUBLIC_TERMS, REGISTRATION_SUCCESS, TRIAL_REGISTRATION } from '@/features/auth/landing'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequirePermission } from '@/features/auth/RequirePermission'
 import { StoreTripRoute } from '@/features/trips/StoreTripRoute'
+import { viewerPageChunk } from '@/features/viewer3d/viewer-page-chunk'
 import { NotFoundPage } from './NotFoundPage'
 import { Providers } from './providers'
 import { useRouteTitle, type RouteHandle, type TitleSource } from './route-title'
@@ -28,7 +30,6 @@ const TripDetailPage = lazy(() => import('@/features/trips/TripDetailPage').then
 const TripClaimsPage = lazy(() => import('@/features/trips/TripClaimsPage').then((m) => ({ default: m.TripClaimsPage })))
 const OptimizationSetupPage = lazy(() => import('@/features/optimization/OptimizationSetupPage').then((m) => ({ default: m.OptimizationSetupPage })))
 const PlanComparisonPage = lazy(() => import('@/features/trips/PlanComparisonPage').then((m) => ({ default: m.PlanComparisonPage })))
-const ViewerPage = lazy(() => import('@/features/viewer3d/ViewerPage').then((m) => ({ default: m.ViewerPage })))
 const VehicleTransferPage = lazy(() => import('@/features/vehicle-transfers/VehicleTransferPage').then(m => ({ default: m.VehicleTransferPage })))
 const WarehouseVehiclesPage = lazy(() => import('@/features/warehouse/WarehouseVehiclesPage').then((m) => ({ default: m.WarehouseVehiclesPage })))
 const WarehousePage = lazy(() => import('@/features/warehouse/WarehousePage').then((m) => ({ default: m.WarehousePage })))
@@ -97,19 +98,28 @@ function RootLandingPage() {
 
 /** Layout của mỗi nhóm route: chờ chunk của màn và đặt tiêu đề tab theo `handle` của route (LM-100). */
 function RouteOutlet() {
-  const t = useT()
   useRouteTitle()
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-1 items-center justify-center p-8" role="status" aria-label={t('common.loadingScreen')}>
-          <Spinner />
-        </div>
-      }
-    >
+    <Suspense fallback={<ScreenFallback />}>
       <Outlet />
     </Suspense>
   )
+}
+
+/** Chờ chunk của một màn. */
+function ScreenFallback() {
+  const t = useT()
+  return (
+    <div className="flex flex-1 items-center justify-center p-8" role="status" aria-label={t('common.loadingScreen')}>
+      <Spinner />
+    </div>
+  )
+}
+
+/** Planner nạp bằng state (`useChunk`), không `lazy`: màn nặng nhất của app không đứng thêm nhịp 300 ms của `Suspense`. */
+function PlannerScreen() {
+  const ViewerPage = useChunk(viewerPageChunk)
+  return ViewerPage ? createElement(ViewerPage) : <ScreenFallback />
 }
 
 /** Màn đăng nhập tải sẵn khung ứng dụng trong lúc người dùng gõ: đăng nhập xong không phải chờ thêm chunk đó. */
@@ -310,7 +320,7 @@ export const routes: RouteObject[] = [
             element: <RouteOutlet />,
             children: [
               guarded('plans.view', [
-                { path: '/chuyen/:tripId/phuong-an', element: <StoreTripRoute><ViewerPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.plan', idParam(s, 'tripId'))) },
+                { path: '/chuyen/:tripId/phuong-an', element: <StoreTripRoute><PlannerScreen /></StoreTripRoute>, handle: titled((t, s) => t('titles.plan', idParam(s, 'tripId'))) },
               ]),
               // `/tai-xe` là "Chuyến của tôi"; `/tai-xe/diem-giao?chuyen=<mã>` là một chuyến; đường dẫn lạ về danh sách (LM-087).
               guarded('driver.operate', [

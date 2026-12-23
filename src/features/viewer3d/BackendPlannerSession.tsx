@@ -1,5 +1,5 @@
 import { SlidersHorizontal, TriangleAlert } from 'lucide-react'
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/EmptyState'
@@ -35,13 +35,12 @@ import { useLoadPlanViewer } from './useLoadPlanViewer'
 import { usePerformanceFlags } from './usePerformanceFlags'
 import { useHudInsets } from './useHudInsets'
 import { usePlannerSessionControls } from './usePlannerSessionControls'
-import { loadLoadPlanViewer } from './load-plan-viewer-chunk'
+import { PlannerShell } from './PlannerShell'
+import { PlannerViewer } from './PlannerViewer'
 import type { BackendPlanSource } from './viewer-backend-api'
 import { ViewerHeader } from './ViewerHeader'
 import { debugQualityTier } from './viewer-options'
 import { ViewerSkeleton } from './ViewerSkeleton'
-
-const LoadPlanViewer = lazy(loadLoadPlanViewer)
 
 /** Trạng thái chuyến của máy chủ → lý do khoá của Planner. Nháp và Đã lập kế hoạch còn lập kế hoạch: không khoá theo pha. */
 const STATUS_LOCK: Readonly<Record<TripStatus, PlannerLock | null>> = {
@@ -213,7 +212,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
     </div>
   ), [lock, stale, staleDetail, rerunTo, approve, approved, incompleteReason, unfitDetail, t])
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-canvas-1">
+    <PlannerShell>
       <ViewerHeader tripId={tripCode} title={source.tripName} revisionId={model.revision?.id ?? null} stale={stale} metrics={model.metrics}
         placedCount={model.placements.length} totalCount={model.placements.length + model.unplaced.length} isMockResult={false}
         manuallyEdited={!poseEdits && plan.manuallyEdited} candidateLabel={plan.manuallyEdited ? undefined : plan.label ?? undefined}
@@ -224,10 +223,8 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
       {editing ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> : <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editing ? 'flex-col xl:flex-row' : ''}`}>
         <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
-          <Suspense fallback={<ViewerSkeleton packageCount={model.placements.length} stopCount={model.stops.length} />}>
-            <LoadPlanViewer state={state} flags={flags} editor={editor} operations={operations} onPerfSample={showPerf ? perfStore.publish : undefined}
-              vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} />
-          </Suspense>
+          <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} onPerfSample={showPerf ? perfStore.publish : undefined}
+            vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} />
           {editing ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined}
             onRerunPinned={handleRerunPinned} rerunBlockedReason={pinBlocked}
@@ -243,6 +240,6 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
       </div>
       {editing ? null : <PlannerTimeline state={state} operations={operations} />}
       {canChangeVehicle ? <ChangeVehicleHost opener={vehicleDialog} tripId={tripCode} /> : null}
-    </div>
+    </PlannerShell>
   )
 }

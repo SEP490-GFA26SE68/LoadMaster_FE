@@ -66,6 +66,18 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
+test('reports "sent" as soon as the shaders are handed to the browser, without waiting for the compile', () => {
+  r3f.state.gl.compileAsync.mockReturnValue(deferred().promise)
+  const handleSent = vi.fn()
+  render(<AfterWarmup onSent={handleSent}><Camera /></AfterWarmup>)
+  expect(handleSent).not.toHaveBeenCalled()
+  frame()
+  expect(handleSent).toHaveBeenCalledTimes(1)
+  frame()
+  expect(handleSent).toHaveBeenCalledTimes(1)
+  expect(r3f.held()).toBe(true)
+})
+
 test('no frame is drawn until every shader is compiled, and the camera is framed before the first one', async () => {
   const compile = deferred()
   r3f.state.gl.compileAsync.mockReturnValue(compile.promise)
