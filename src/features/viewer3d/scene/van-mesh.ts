@@ -18,13 +18,15 @@ const indexed = (positions: number[], index: number[]) => {
 const quad = (index: number[], a: number, b: number, c: number, d: number, flip: boolean) =>
   flip ? index.push(a, c, b, b, c, d) : index.push(a, b, c, b, d, c)
 
-/** Lưới trên hai dãy tham số; hàng kề nhau theo `vs`, cột theo `us`. */
-export function gridOf(us: readonly number[], vs: readonly number[], at: (u: number, v: number) => P3, flip = false): BufferGeometry {
+/** Lưới trên hai dãy tham số; hàng kề nhau theo `vs`, cột theo `us`. `skip` để trống ô (cột, hàng) — ô cửa kính. */
+export function gridOf(us: readonly number[], vs: readonly number[], at: (u: number, v: number) => P3, flip = false,
+  skip?: (column: number, row: number) => boolean): BufferGeometry {
   const positions: number[] = []
   const index: number[] = []
   vs.forEach((v) => us.forEach((u) => positions.push(...at(u, v))))
   for (let r = 0; r < vs.length - 1; r++) {
     for (let c = 0; c < us.length - 1; c++) {
+      if (skip?.(c, r)) continue
       const a = r * us.length + c
       quad(index, a, a + 1, a + us.length, a + us.length + 1, flip)
     }
@@ -38,6 +40,22 @@ export function bandOf(outer: readonly P3[], inner: readonly P3[], flip = false)
   const n = outer.length
   for (let i = 0; i < n - 1; i++) quad(index, i, i + 1, n + i, n + i + 1, flip)
   return indexed([...outer, ...inner].flat(), index)
+}
+
+/** Khung kín giữa hai viền cùng số đỉnh (ngược chiều kim đồng hồ); cạnh dài chia theo viền ngoài để bám mặt cong. */
+export function frameOf(outer: readonly P2[], inner: readonly P2[], step: number, at: (p: P2) => P3, flip = false): BufferGeometry {
+  const rings: [P3[], P3[]] = [[], []]
+  outer.forEach((p, i) => {
+    const next = (i + 1) % outer.length
+    const parts = Math.max(1, Math.ceil(Math.hypot(outer[next]![0] - p[0], outer[next]![1] - p[1]) / step))
+    for (let k = 0; k < parts; k++) {
+      const between = ([x0, y0]: P2, [x1, y1]: P2) => at([x0 + ((x1 - x0) * k) / parts, y0 + ((y1 - y0) * k) / parts])
+      rings[0].push(between(p, outer[next]!))
+      rings[1].push(between(inner[i]!, inner[next]!))
+    }
+  })
+  rings.forEach((ring) => ring.push(ring[0]!))
+  return bandOf(rings[0], rings[1], flip)
 }
 
 /** Miếng có viền lồi bất kỳ: các vòng thu dần về tâm, mịn chừng `step` để bám mặt cong. */
@@ -109,6 +127,20 @@ export function roundedOutline(corners: readonly P2[], radius: number, steps = 5
       const s = 1 - t
       return [s * s * from[0] + 2 * s * t * at[0] + t * t * to[0], s * s * from[1] + 2 * s * t * at[1] + t * t * to[1]]
     })
+  })
+}
+
+/** Đa giác lồi (ngược chiều kim đồng hồ) thu vào `by` từ mọi cạnh; `by` âm thì nở ra. */
+export function insetOutline(corners: readonly P2[], by: number): P2[] {
+  const unit = ([x0, y0]: P2, [x1, y1]: P2): P2 => {
+    const length = Math.hypot(x1 - x0, y1 - y0)
+    return [(x1 - x0) / length, (y1 - y0) / length]
+  }
+  return corners.map((at, i) => {
+    const [ax, ay] = unit(corners[(i + corners.length - 1) % corners.length]!, at)
+    const [bx, by2] = unit(at, corners[(i + 1) % corners.length]!)
+    const k = by / (1 + ax * bx + ay * by2)
+    return [at[0] - (ay + by2) * k, at[1] + (ax + bx) * k]
   })
 }
 

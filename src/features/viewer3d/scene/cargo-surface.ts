@@ -1,7 +1,7 @@
 import { CanvasTexture, SRGBColorSpace, type MeshStandardMaterial } from 'three'
 
 /**
- * Atlas bề mặt kiện, một dải 6 ô 128 px: ba ô nền trung tính (băng keo carton, nan pallet, nẹp thùng gỗ — hình hộp vẫn là bao của
+ * Atlas bề mặt kiện, một dải 6 ô 128 px: ba ô nền trung tính (carton trơn, nan pallet, nẹp thùng gỗ — hình hộp vẫn là bao của
  * domain, không phải mô hình vật lý của hàng bên trong) và ba ô **dấu theo dữ liệu thật** của kiện, vẽ bằng hình không chữ: ly vỡ kiểu
  * ISO 780 cho kiện dễ vỡ (`fragile`), hai mũi tên hướng lên cho kiện giữ chiều đứng, và một ô có cả hai. Ô của từng kiện là thuộc tính
  * instance `packageSurface` (`cargo-marks.ts`); không thêm vật liệu hay draw call.
@@ -14,7 +14,7 @@ import { CanvasTexture, SRGBColorSpace, type MeshStandardMaterial } from 'three'
  */
 const TILE = 128
 const TILES = 6
-export const CARGO_SURFACE_KEY = 'cargo-surface-atlas-v2'
+export const CARGO_SURFACE_KEY = 'cargo-surface-atlas-v3'
 const MARK_MAX_M = 0.16
 const MARK_MIN_M = 0.04
 const MARK_FILL = 0.55
@@ -61,11 +61,8 @@ export function createCargoSurface() {
     context.save(); context.translate(tile * TILE, 0)
     context.strokeStyle = 'rgba(0,0,0,0.16)'; context.lineWidth = 2
     context.strokeRect(2, 2, 124, 124)
-    if (tile === 0) {
-      context.fillStyle = 'rgba(255,255,255,0.3)'; context.fillRect(55, 0, 18, 128)
-      context.lineWidth = 1
-      for (const x of [55, 73]) { context.beginPath(); context.moveTo(x, 0); context.lineTo(x, 128); context.stroke() }
-    } else {
+    // Ô carton chỉ là nền trơn: thớ bìa và băng keo do shader vẽ theo mét
+    if (tile > 0) {
       context.lineWidth = tile === 1 ? 5 : 2
       for (let y = 20; y < 128; y += tile === 1 ? 24 : 18) { context.beginPath(); context.moveTo(2, y); context.lineTo(126, y); context.stroke() }
       if (tile === 2) { context.lineWidth = 9; context.strokeRect(10, 10, 108, 108); context.beginPath(); context.moveTo(10, 10); context.lineTo(118, 118); context.stroke() }
@@ -85,9 +82,52 @@ export function createCargoSurface() {
 
 const glsl = (value: number) => value.toFixed(4)
 
+/**
+ * Chi tiết tính theo mét trên từng mặt (không kéo giãn theo cỡ kiện như ô atlas): cạnh vát giả chỉ nghiêng pháp tuyến, không thêm tam
+ * giác; bìa carton có thớ sóng (chỉ thấy khi nhìn gần) và băng keo dọc cạnh dài của nóc, gập xuống hai đầu. `fwidth` giữ nét ≥ 1 px và tắt
+ * dần chi tiết nhỏ hơn 1 px nên không nhấp nháy khi camera chạy.
+ */
+const BEVEL_M = 0.014, TAPE_M = 0.05, TAPE_LAP_M = 0.07, FLUTE_M = 0.012
+
+const FACE_VERTEX = `
+  vec3 cargoSize = vec3(1.0);
+  #ifdef USE_INSTANCING
+  cargoSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+  #endif
+  vec3 cargoPoint = position * cargoSize;
+  bool faceX = abs(normal.x) > 0.5, faceY = abs(normal.y) > 0.5, tapeAlongX = cargoSize.x >= cargoSize.z;
+  vFace = faceX ? cargoPoint.zy : faceY ? cargoPoint.xz : cargoPoint.xy;
+  vFaceSize = faceX ? cargoSize.zy : faceY ? cargoSize.xz : cargoSize.xy;
+  vFaceU = normalMatrix * (faceX ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0));
+  vFaceV = normalMatrix * (faceY ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0));
+  vCarton = surfaceBase < 0.5 ? 1.0 : 0.0;
+  vFlute = faceY ? 0.0 : 1.0;
+  vTape = vec2(tapeAlongX ? cargoPoint.z : cargoPoint.x, faceY ? 0.0 : faceX == tapeAlongX ? cargoSize.y * 0.5 - cargoPoint.y : 1.0);
+  if (min(cargoSize.x, cargoSize.z) < ${glsl(TAPE_M * 3)}) vTape.y = 1.0;`
+
+const FACE_VARYINGS = `varying vec2 vFace; varying vec2 vFaceSize; varying vec3 vFaceU; varying vec3 vFaceV; varying vec2 vTape; varying float vCarton; varying float vFlute;
+`
+
+const CARTON_FRAGMENT = `
+  vec2 facePixel = max(fwidth(vFace), vec2(1e-5));
+  float flutePixel = facePixel.x / ${glsl(FLUTE_M)};
+  float carton = 0.94 + 0.022 * vFlute * sin(vFace.x * ${glsl((Math.PI * 2) / FLUTE_M)}) * (1.0 - smoothstep(0.18, 0.42, flutePixel));
+  vec2 tapePixel = max(fwidth(vTape), vec2(1e-5));
+  float tapeEdge = ${glsl(TAPE_M / 2)} - abs(vTape.x);
+  float tape = smoothstep(-tapePixel.x, tapePixel.x, tapeEdge) * (1.0 - smoothstep(-tapePixel.y, tapePixel.y, vTape.y - ${glsl(TAPE_LAP_M)}));
+  carton = mix(carton, 1.05, tape) - 0.10 * tape * (1.0 - smoothstep(0.0, max(0.002, tapePixel.x), tapeEdge));
+  sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, vec3(carton), vCarton);`
+
+const BEVEL_FRAGMENT = `#include <normal_fragment_maps>
+#ifdef USE_MAP
+  vec2 bevelWidth = min(max(vec2(${glsl(BEVEL_M)}), fwidth(vFace) * 1.6), vFaceSize * 0.2);
+  vec2 bevel = 1.0 - smoothstep(vec2(0.0), bevelWidth, vFaceSize * 0.5 - abs(vFace));
+  normal = normalize(normal + 0.75 * (normalize(vFaceU) * sign(vFace.x) * bevel.x + normalize(vFaceV) * sign(vFace.y) * bevel.y));
+#endif`
+
 // Existing Three r186 uv_vertex / map_fragment hooks; one per-instance scalar, no extra materials/draws.
 export const applyCargoSurface: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
-  shader.vertexShader = 'attribute float packageSurface;\nvarying vec2 vMarkUv;\nvarying float vMark;\n' + shader.vertexShader
+  shader.vertexShader = FACE_VARYINGS + 'attribute float packageSurface;\nvarying vec2 vMarkUv;\nvarying float vMark;\n' + shader.vertexShader
   shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
 #ifdef USE_MAP
   float surfaceMark = floor((packageSurface + 0.5) / 3.0);
@@ -104,15 +144,16 @@ export const applyCargoSurface: MeshStandardMaterial['onBeforeCompile'] = (shade
     vMark = surfaceMark;
     vMarkUv = vec2((alongZ ? position.z : position.x) * faceWidth, position.y * boxSize.y) / markSize + 0.5;
   }
-  #endif
+  #endif${FACE_VERTEX}
 #endif`)
-  shader.fragmentShader = 'varying vec2 vMarkUv;\nvarying float vMark;\n' + shader.fragmentShader
+  shader.fragmentShader = FACE_VARYINGS + 'varying vec2 vMarkUv;\nvarying float vMark;\n' + shader.fragmentShader
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
-  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+  vec4 sampledDiffuseColor = texture2D( map, vMapUv );${CARTON_FRAGMENT}
   vec2 markUv = clamp(vMarkUv, 0.01, 0.99);
   vec4 markColor = texture2D( map, vec2((markUv.x + 2.0 + vMark) / ${glsl(TILES)}, markUv.y) );
   float markInside = step(0.0, vMarkUv.x) * step(vMarkUv.x, 1.0) * step(0.0, vMarkUv.y) * step(vMarkUv.y, 1.0) * step(0.5, vMark);
   sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, markColor.rgb, markColor.a * markInside * ${glsl(MARK_STRENGTH)});
   diffuseColor *= sampledDiffuseColor;
 #endif`)
+  shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', BEVEL_FRAGMENT)
 }

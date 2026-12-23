@@ -2,7 +2,7 @@ import { PLAN_OBJECTIVES, type PlanObjective } from '@/domain/models'
 import type { OptimizationProgress } from '@/services/optimization'
 
 /**
- * Các bước thật của một lần chạy, theo đúng thứ tự `runOptimization` làm: giữ credit ở kho → service xếp ba phương án → kho lưu lần
+ * Các bước thật của một lần chạy, theo đúng thứ tự `runOptimization` làm: giữ credit ở kho → service xếp các phương án → kho lưu lần
  * chạy cùng ba revision. Không có bước nào ngoài ba bước đó.
  */
 export const RUN_STAGES = ['reserve', 'pack', 'save'] as const
@@ -17,11 +17,11 @@ export type RunProgress = {
 
 export type RunProgressView = {
   readonly total: number
-  /** Ba phương án theo thứ tự A · B · C; `placed` vắng khi service chưa báo gì về phương án đó. */
+  /** Các loại phương án theo thứ tự service xếp; `placed` vắng khi service chưa báo gì về phương án đó. */
   readonly plans: readonly { readonly objective: PlanObjective; readonly placed: number | undefined }[]
   /** Số phương án đã xét hết kiện. */
   readonly done: number
-  /** Kiện đã xét cộng cả ba phương án, và tổng việc của job (`total` × số phương án). */
+  /** Kiện đã xét cộng mọi loại phương án, và tổng việc của job (`total` × số phương án). */
   readonly checked: number
   readonly workload: number
   /**

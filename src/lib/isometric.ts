@@ -33,7 +33,10 @@ export type IsoBounds = Omit<IsoBox, 'color'>
 /** Ba mặt nhìn thấy của một hộp sau phép chiếu: `left` là mặt y + width, `right` là mặt x + length, `top` là nóc. */
 export type IsoBoxFacePoints = { left: string; right: string; top: string }
 
-/** Các mặt của vỏ thùng sau phép chiếu: sàn, vách trước (x = 0), vách trái (y = 0) và gờ thấp bên phải (y = W). */
+/**
+ * Các mặt của vỏ thùng sau phép chiếu: sàn, vách trước (x = 0), vách xa (y = 0) và gờ thấp ở phía người nhìn (y = W). Trục y của
+ * hình đẳng cự trùng trục z của khung 3D: hình dựng từ chỗ xếp thật thì y = 0 là vách **phải** của xe, y = W là vách trái.
+ */
 export type IsoShellFacePoints = { floor: string; farWall: string; sideWall: string; skirt: string }
 
 export type Projector = (x: number, y: number, z: number) => string
@@ -155,7 +158,7 @@ export function shellFacePoints(size: IsoSize, project: Projector, skirtHeight =
 }
 
 /**
- * Sàn, vách trước (x=0), vách trái (y=0) và gờ thấp bên phải (y=W)
+ * Sàn, vách trước (x=0), vách xa (y=0) và gờ thấp ở phía người nhìn (y=W)
  * để thùng có hình khối mà hàng bên trong vẫn nhìn thấy.
  */
 export function containerShell(

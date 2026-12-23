@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test'
 import { expect, PLANNER_ROUTE, test } from './fixtures'
-import { R3F_DEPS, type R3FModule } from './viewer-helpers'
+import { R3F_DEPS, showWholePlan, waitDemandIdle, type CameraControlsImpl, type R3FModule } from './viewer-helpers'
 
 /**
  * Chỉnh tay trong Planner (LM-108; FE-0-07): điều phối viên kéo / nhích kiện, trọng lực làm kiện đang tựa lên kiện bị kéo đi rơi xuống,
  * và "Duyệt bản chỉnh" duyệt luôn bản đã chỉnh thành revision đã duyệt mới — không còn bước "Lưu bản chỉnh" chờ quản lý công ty.
- * Chồng kiện của chuyến mẫu, trong vùng điểm giao 1 sát cửa (FE-5b-02): `PKG-001-01` nằm sàn (dài 60 cm, cao 50 cm), `PKG-001-15` tựa lên
+ * Chồng kiện của chuyến mẫu, hàng của điểm giao 1 gần cửa: `PKG-001-01` nằm sàn (dài 60 cm, cao 50 cm), `PKG-001-15` tựa lên
  * nó ở z = 50, trên nữa là hai kiện; phía cửa còn trống 117,6 cm.
  */
 const BOTTOM = 'PKG-001-01'
@@ -80,7 +80,7 @@ function handlePoint(page: Page, axis: 'x' | 'y' | 'z', deltaCm: [number, number
     const position = handle.getWorldPosition(handle.position.clone())
     position.x += delta[0] / 100
     position.y += delta[2] / 100
-    position.z += delta[1] / 100
+    position.z -= delta[1] / 100
     position.project(s.camera)
     const r = canvas.getBoundingClientRect()
     return { x: r.x + (position.x + 1) * r.width / 2, y: r.y + (1 - position.y) * r.height / 2 }
@@ -114,5 +114,53 @@ test('grabbing the Z arrow lifts the package straight up only, and dragging it b
   // Hạ xuống gần chỗ cũ (còn cao hơn vài cm): hút đúng vị trí gốc
   const back = await dragArrow(home[2]! - lifted[2]! + 4)
   expect(back).toStrictEqual(home)
+  expect(browserErrors).toStrictEqual([])
+})
+
+/**
+ * Cho camera lướt rất chậm sang bên 1 m, như vừa đổi góc nhìn mà chưa tới: chục giây mới xong, nên máy nhanh hay chậm thì bước kế của
+ * test vẫn rơi vào lúc camera còn lướt; giây đầu mới nhích một hai phân nên con trỏ vẫn trúng mũi tên.
+ */
+function startSlowCameraMove(page: Page) {
+  return page.evaluate(async (url) => {
+    const { _roots } = (await import(url)) as R3FModule
+    const s = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState(), controls = s.controls as CameraControlsImpl
+    const eye = controls.getPosition(s.camera.position.clone(), true), target = controls.getTarget(s.camera.position.clone(), true)
+    controls.smoothTime = 10
+    void controls.setLookAt(eye.x + 1, eye.y, eye.z, target.x, target.y, target.z, true)
+  }, R3F_DEPS)
+}
+
+/** Chỗ camera đang đứng và quãng còn phải lướt tới đích (mét). */
+function cameraPose(page: Page) {
+  return page.evaluate(async (url) => {
+    const { _roots } = (await import(url)) as R3FModule
+    const s = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState(), controls = s.controls as CameraControlsImpl
+    const eye = controls.getPosition(s.camera.position.clone(), false), goal = controls.getPosition(s.camera.position.clone(), true)
+    return { eye: eye.toArray(), remaining: eye.distanceTo(goal) }
+  }, R3F_DEPS)
+}
+
+test('the camera never moves under the hand: entering edit mode ends a running camera move, grabbing an arrow freezes one', async ({ page, login, browserErrors }) => {
+  test.setTimeout(3 * 60_000)
+  await login(PLANNER_ROUTE, 'dispatcher')
+  await showWholePlan(page)
+  await waitDemandIdle(page)
+  await startSlowCameraMove(page)
+  await button(page, 'Chỉnh sửa').click()
+  await expect.poll(async () => (await cameraPose(page)).remaining, { message: 'the camera stands where the move was heading' }).toBeLessThan(1e-6)
+
+  await select(page, 'PKG-004-13')
+  await startSlowCameraMove(page)
+  const grip = await handlePoint(page, 'z'), above = await handlePoint(page, 'z', [0, 0, 25])
+  await page.mouse.move(grip.x, grip.y)
+  await page.mouse.down()
+  await expect(status(page)).toHaveAttribute('data-dragging', 'true')
+  const grabbed = await cameraPose(page)
+  expect(grabbed.remaining, 'the move is dropped, not finished').toBeLessThan(1e-6)
+  await page.mouse.move(above.x, above.y, { steps: 16 })
+  expect((await cameraPose(page)).eye).toStrictEqual(grabbed.eye)
+  await page.mouse.up()
+  await expect(status(page)).toHaveAttribute('data-dragging', 'false')
   expect(browserErrors).toStrictEqual([])
 })

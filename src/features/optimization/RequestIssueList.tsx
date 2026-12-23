@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Info, Package, Repeat2, Route, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Package, Repeat2, Route, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -9,13 +9,10 @@ import type { IssueLink } from './optimization-request'
 import { SETUP_LINK, VEHICLE_SELECT_ID } from './SetupContextPanels'
 import type { CheckItem, CheckState, SetupChecklist } from './setup-checklist'
 
-type RowState = CheckState | 'info'
-
-const ROW: Record<RowState, { icon: LucideIcon; tone: string }> = {
+const ROW: Record<CheckState, { icon: LucideIcon; tone: string }> = {
   pass: { icon: CheckCircle2, tone: 'text-green-700' },
   fail: { icon: AlertCircle, tone: 'text-red-700' },
   warn: { icon: TriangleAlert, tone: 'text-amber-700' },
-  info: { icon: Info, tone: 'text-cyan-700' },
 }
 
 /**
@@ -34,7 +31,7 @@ export function RequestIssueList({ tripId, setup, checklist, canRun, locked = fa
   const t = useT()
   const format = useFormat()
   const { vehicle } = setup
-  const { optional, door } = checklist
+  const { door } = checklist
   const warned = [checklist.vehicle, checklist.dimensions, checklist.door, checklist.payload].some((item) => item.state === 'warn')
 
   return (
@@ -76,21 +73,10 @@ export function RequestIssueList({ tripId, setup, checklist, canRun, locked = fa
           detail={t('optimization.check.dimensionsDetail', { lines: format.integer(checklist.dimensions.lines), count: format.integer(checklist.dimensions.instances) })} />
         <Row item={door} title={t('optimization.check.door')}
           detail={door.largest ? t('optimization.check.doorDetail', { name: door.largest.name, size: format.dimensions(door.largest.lengthCm, door.largest.widthCm, door.largest.heightCm) }) : null} />
-        {optional ? (
-          <Line state="info" title={t('optimization.check.optional', { count: optional.instances })}>
-            <Detail>
-              {optional.lines[0]?.name} · <span className="font-mono text-caption">{optional.lines[0]?.id}</span>
-              {optional.lines.length > 1 ? ` ${t('optimization.check.optionalMore', { count: format.integer(optional.lines.length - 1) })}` : null}
-            </Detail>
-            <Link to={`/chuyen/${tripId}?kien=${optional.lines[0]?.id ?? ''}`} className={cn(SETUP_LINK, 'mt-1.5 text-small')}>{t('optimization.check.viewPackage')}</Link>
-          </Line>
-        ) : null}
       </Group>
       <Group label={t('optimization.groups.payload')}>
         <Row item={checklist.payload} title={t('optimization.check.payload')} plain
-          detail={t('optimization.check.payloadDetail', {
-            total: format.weight(checklist.payload.totalKg), max: format.weight(checklist.payload.maxPayloadKg), mustLoad: format.weight(checklist.payload.mustLoadKg),
-          })}>
+          detail={t('optimization.check.payloadDetail', { total: format.weight(checklist.payload.totalKg), max: format.weight(checklist.payload.maxPayloadKg) })}>
           {checklist.payload.state !== 'pass' ? (
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
               {!locked ? (
@@ -139,7 +125,7 @@ function Row({ item, title, detail, plain = false, children }: { item: CheckItem
   )
 }
 
-function Line({ state, title, children }: { state: RowState; title: string; children: ReactNode }) {
+function Line({ state, title, children }: { state: CheckState; title: string; children: ReactNode }) {
   const { icon: Icon, tone } = ROW[state]
   return (
     <li className="grid grid-cols-[20px_minmax(0,1fr)] gap-2.75 border-t border-line-soft py-2.5 first:border-t-0">

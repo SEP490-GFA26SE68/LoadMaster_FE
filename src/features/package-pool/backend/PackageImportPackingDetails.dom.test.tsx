@@ -19,8 +19,7 @@ vi.mock('@/features/requirements/backend/useRequirementsQuery', () => ({ useRequ
 vi.mock('@/features/requirements/backend/requirement-writes-api', () => ({ downloadRequirementExcel: state.downloadExcel }))
 const legacy: PackageImportRowApi = { rowIndex: 2, packageCode: 'SYNTHETIC', lengthCm: 10, widthCm: 20, heightCm: 30,
   weightKg: 4.5, handlingClass: 'STANDARD', destination: 'Test' }
-const full: PackageImportRowApi = { ...legacy, quantity: 2, orientation: '0,2', uprightOnly: false,
-  priority: 5, packingGroup: '0001' }
+const full: PackageImportRowApi = { ...legacy, quantity: 2, orientation: '0,2', uprightOnly: false }
 beforeEach(() => {
   vi.clearAllMocks()
   state.preview.data = undefined
@@ -30,26 +29,23 @@ beforeEach(() => {
 const renderDetails = (row: PackageImportRowApi) => render(<I18nProvider><PackageImportPackingDetails row={row} /></I18nProvider>)
 const value = (label: string) => screen.getByText(label).nextElementSibling?.textContent
 
-test('preview expands remaining packing fields after committee drop', async () => {
+test('preview shows only the packing fields a file still carries', async () => {
   renderDetails(full)
   await userEvent.setup().click(screen.getByText('Thông số xếp hàng'))
   expect(value('Hướng đặt (orientation)')).toBe('0,2')
   expect(value('Giữ thẳng đứng (uprightOnly)')).toBe('Không')
-  expect(value('Độ ưu tiên (priority)')).toBe('5')
-  expect(value('Nhóm kiện (packingGroup)')).toBe('0001')
   expect(value('Số lượng (quantity)')).toBe('2')
-  expect(screen.queryByText('Cho xếp chồng (stackable)')).not.toBeInTheDocument()
-  expect(screen.queryByText('Mức dễ vỡ (fragilityLevel)')).not.toBeInTheDocument()
-  expect(screen.queryByText('Sức chịu nén mặt trên (kg/m²)')).not.toBeInTheDocument()
-  expect(screen.queryByText('Bắt buộc xếp (mustLoad)')).not.toBeInTheDocument()
+  expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+    'Số lượng (quantity)', 'Hướng đặt (orientation)', 'Giữ thẳng đứng (uprightOnly)',
+  ])
   expect(state.preview.mutate).not.toHaveBeenCalled()
 })
 test('legacy responses and explicit null stay unconfigured, never false or zero', async () => {
-  renderDetails({ ...legacy, uprightOnly: null, priority: null })
+  renderDetails({ ...legacy, uprightOnly: null })
   const user=userEvent.setup(); await user.click(screen.getByText('Thông số xếp hàng'))
   await screen.findAllByText('Chưa cấu hình')
   expect(value('Giữ thẳng đứng (uprightOnly)')).toBe('Chưa cấu hình')
-  expect(value('Độ ưu tiên (priority)')).toBe('Chưa cấu hình')
+  expect(value('Hướng đặt (orientation)')).toBe('Chưa cấu hình')
   await user.click(screen.getByText('Thông số xếp hàng'))
   await vi.waitFor(() => expect(screen.queryByText('Giữ thẳng đứng (uprightOnly)')).not.toBeInTheDocument())
 })
@@ -58,7 +54,6 @@ test('actual server preview table includes compact packing details', async () =>
   render(<I18nProvider><PackageImportDialog onClose={vi.fn()} onDone={vi.fn()} /></I18nProvider>)
   const row=screen.getByText('SYNTHETIC').closest('tr')!
   await userEvent.setup().click(within(row).getByText('Thông số xếp hàng'))
-  expect(within(row).getByText('0001')).toBeInTheDocument()
   expect(within(row).getByText('0,2')).toBeInTheDocument()
   expect(screen.getByText('Kiện').nextElementSibling).toHaveTextContent('2')
   expect(screen.getByText(/sẽ nhập 2 kiện/)).toBeInTheDocument()

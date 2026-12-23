@@ -1,4 +1,5 @@
-import { gt, isUpright, ORIENTATION_CODES } from '@/domain/geometry'
+import { isFragile, stackingOf, topLoadOf, UNLIMITED_TOP_LOAD_KG } from '@/domain/cargo'
+import { isUpright, ORIENTATION_CODES } from '@/domain/geometry'
 import type { OrientationCode } from '@/domain/models'
 import type { PackageTypeInput, PackageTypeLimits } from './source-types'
 
@@ -18,26 +19,25 @@ export function orientationsFor(rotationAllowed: boolean, keepUpright: boolean):
 }
 
 /**
- * Backend → Spec: `maxStackWeightKg` thành `maxTopLoadKg` (0 kg là không xếp chồng), `rotationAllowed` thành `allowedOrientations`,
- * `fragile` thành `fragilityLevel` (`HIGH` — mức mà `handlingClassOfType` coi là hàng dễ vỡ — hoặc `NONE`).
+ * Backend → Spec: `maxStackWeightKg` thành `maxTopLoadKg` (0 kg là không đặt gì lên trên), `rotationAllowed` thành
+ * `allowedOrientations`, `fragile` thành `fragilityLevel` (`HIGH` — mức mà `handlingClassOfType` coi là hàng dễ vỡ, không đặt gì lên
+ * trên — hoặc `NONE`).
  */
 export function specFieldsOf(limits: PackageTypeLimits, { keepUpright }: { keepUpright: boolean }): PackageTypeStacking {
   return {
-    maxTopLoadKg: limits.maxStackWeightKg,
-    stackable: gt(limits.maxStackWeightKg, 0),
+    ...stackingOf({ fragile: limits.fragile, topLoadKg: limits.maxStackWeightKg }),
     allowedOrientations: orientationsFor(limits.rotationAllowed, keepUpright),
-    fragilityLevel: limits.fragile ? 'HIGH' : 'NONE',
   }
 }
 
 /**
- * Spec → backend, phép chiếu thô: tải trên của loại không xếp chồng là 0; "cho xoay" khi có hơn một hướng đặt; "dễ vỡ" khi mức dễ vỡ
- * là `HIGH`. Đi một vòng `backendLimitsOf(specFieldsOf(x))` trả lại đúng `x`.
+ * Spec → backend, phép chiếu thô: tải trên của loại dễ vỡ hoặc không xếp chồng là 0; "cho xoay" khi có hơn một hướng đặt; "dễ vỡ" khi
+ * mức dễ vỡ là `HIGH`. Đi một vòng `backendLimitsOf(specFieldsOf(x))` trả lại đúng `x`, trừ tải trên của loại dễ vỡ luôn về 0.
  */
 export function backendLimitsOf(type: PackageTypeStacking): PackageTypeLimits {
   return {
-    maxStackWeightKg: type.stackable ? type.maxTopLoadKg : 0,
+    maxStackWeightKg: topLoadOf(type) ?? UNLIMITED_TOP_LOAD_KG,
     rotationAllowed: type.allowedOrientations.length > 1,
-    fragile: type.fragilityLevel === 'HIGH',
+    fragile: isFragile(type),
   }
 }

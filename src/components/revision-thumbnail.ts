@@ -18,8 +18,9 @@ export type RevisionThumbnail = {
 
 /**
  * Ảnh thu nhỏ dựng từ placement thật của revision (LM-051): toạ độ và kích thước đã áp hướng đặt, cm → m, tô màu theo
- * điểm giao của kiện gốc. Vượt `maxBoxes` thì giữ các khối có góc xa gốc nhất (gần người nhìn của phép chiếu đẳng cự,
- * nhìn từ phía cửa sau, bên phải, trên cao) vì chúng che các khối còn lại. Placement không khớp kiện nào trong request
+ * điểm giao của kiện gốc. Trục ngang của hình trùng trục z của khung 3D (`viewer3d/scene/units.ts`): đếm từ vách phải, nên
+ * khối bắt đầu tại W − y − rộng. Vượt `maxBoxes` thì giữ các khối có góc xa gốc nhất (gần người nhìn của phép chiếu đẳng cự,
+ * nhìn từ phía cửa sau, bên trái, trên cao) vì chúng che các khối còn lại. Placement không khớp kiện nào trong request
  * thì không vẽ.
  */
 export function revisionThumbnail(
@@ -36,7 +37,7 @@ export function revisionThumbnail(
     return [
       {
         x: placement.xCm / CM_PER_M,
-        y: placement.yCm / CM_PER_M,
+        y: (request.vehicle.innerWidthCm - placement.yCm - placement.placedWidthCm) / CM_PER_M,
         z: placement.zCm / CM_PER_M,
         length: placement.placedLengthCm / CM_PER_M,
         width: placement.placedWidthCm / CM_PER_M,
@@ -73,7 +74,7 @@ export function thumbnailOf(
 
 /**
  * Thứ tự xếp của từng khối trong `boxes` (0 = khối vào thùng đầu tiên), cho hình "dựng dần": từ vách trước ra cửa sau (x), rồi từ sàn lên
- * (z), rồi từ vách trái sang phải (y) — đúng hướng xe được xếp, và đúng thứ tự vẽ xa trước gần sau của phép chiếu. So theo cm để sai số
+ * (z), rồi từ vách phải sang trái (y của hình) — đúng hướng xe được xếp, và đúng thứ tự vẽ xa trước gần sau của phép chiếu. So theo cm để sai số
  * phẩy động không đảo hai khối cùng hàng. Thuần.
  */
 export function loadingRanks(boxes: readonly IsoBox[]): number[] {
