@@ -155,7 +155,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
         {editor.mode === 'edit' ? <EditorPanel state={state} editor={editor} /> :
           <SceneInspector state={state} operations={operations} tripId={tripId} colorContext={colorContext} issues={planIssues}
             onEdit={handleEdit} onFocus={editor.focusSelected} onSelect={handleSelect}
-            tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} vehicleBodyStyle={vehicleBodyStyle} />}
+            tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} vehicleBodyStyle={vehicleBodyStyle} marksDrawn={flags.decoration} />}
       </div>
 
       {editor.mode === 'view' ? <PlannerTimeline state={state} operations={operations} /> : null}

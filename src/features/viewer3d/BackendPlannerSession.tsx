@@ -238,7 +238,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
         {editing ? <EditorPanel state={state} editor={editor} /> : (
           <SceneInspector state={state} operations={operations} tripId={tripCode} colorContext={colorContext} issues={editApproval?.errors ?? NO_ISSUES} pin={pin}
             onEdit={handleEdit} onFocus={editor.focusSelected} onSelect={handleSelect}
-            tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} listSection={state.leftTab} vehicleBodyStyle={vehicleBodyStyle} />
+            tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} listSection={state.leftTab} vehicleBodyStyle={vehicleBodyStyle} marksDrawn={flags.decoration} />
         )}
       </div>
       {editing ? null : <PlannerTimeline state={state} operations={operations} />}

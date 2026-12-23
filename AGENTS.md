@@ -1536,11 +1536,14 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   (`UPRIGHT_ORIENTATIONS`); tối đa ba dấu, mực tối trên tấm trắng, chỉ ở góc trên của mặt bên, không bao giờ ở mặt trên, không chữ hay số.
   **Màu điểm giao luôn chiếm từ 80 % mặt bên** (`whiteCoverage`, có test). Cách vẽ: một bảng 4 × 4 ô, 512 × 512
   điểm (`cargo-atlas.ts`) là **mặt nạ** — kênh đỏ là hạt / mực, kênh lục là tấm trắng; màu lấy từ token trong shader (`cargo-surface-glsl.ts`,
-  `cargo-surface.ts`) —, còn nét theo **mét** trên mặt kiện nên thùng to hay nhỏ cùng cỡ nét, tự tắt khi nhỏ hơn điểm ảnh (`fwidth`). Mỗi
+  `cargo-packaging-glsl.ts`, `cargo-surface.ts`; chú thích đứng ngoài chuỗi GLSL) —, còn nét theo **mét** trên mặt kiện nên thùng to hay nhỏ cùng cỡ nét, tự tắt khi nhỏ hơn điểm ảnh (`fwidth`). Mỗi
   kiện một thuộc tính instance `packageSurface` bốn số (mặt, hai số chứa ba dấu, độ sáng của phần không lấy màu kiện): không thêm tam giác, draw
   call hay vật liệu; đổi shader thì đổi `CARGO_SURFACE_KEY`. Ở màu theo điểm giao, mỗi kiện lệch độ sáng tối đa 4 % theo mã (`cargoTint`) để
   hàng cùng điểm không thành một khối phẳng; không áp cho kiện hiện tại, kiện chắn, kiện mờ và các chế độ màu khác. Chỉ tier high, balanced
-  (Standard, **cùng một vật liệu**); low (Lambert) giữ mặt phẳng màu, không dấu.
+  (Standard, **cùng một vật liệu**); low (Lambert) giữ mặt phẳng màu, không dấu. **Bằng chữ**: hai dòng "Loại hàng" và "Bao bì" (`cargoFacts`,
+  `components/cargo-facts.ts`; dữ liệu không có thì không có dòng) ở thẻ kiện đang chọn, hai thẻ kiện của kho và dòng kiện của tài xế; danh sách
+  kiện chỉ ghi loại hàng khác "Thường". Hộp Hiển thị có chú giải `CargoMarkLegend`: chỉ những dấu phương án đang xem dùng tới; tier không vẽ dấu
+  (`flags.decoration` tắt) thì còn một câu nói dấu đang ẩn.
 - **Dáng xe van liền khối** (đợt 5; `scene/van-shape.ts`, thuần, có test `tests/viewer-van-shape.test.ts`). Bốn dáng tham số theo xe
   tham chiếu, số nguồn ghi ở chú thích: `VAN_MINI_FLAT` (mũi phẳng, Suzuki Blind Van), `VAN_MINI_HOOD` (mũi ngắn, Towner / Kenbo), `VAN_MID`
   (HiAce LWB), `VAN_LARGE` (Transit). Kiểu thân khai ở loại xe (`VehicleBodyStyle`, `src/types/vehicle-body-style.ts`; `SceneCanvas`

@@ -53,6 +53,17 @@ test('a package that may tip or slide is marked in its row and can be filtered f
   expect(tags()).toStrictEqual([['Dễ đổ', 'Dễ trượt'], ['Dễ trượt']])
 })
 
+test('a row names the handling class only when it is not ordinary cargo', async () => {
+  const scene = await seedScene()
+  const placements = [
+    sceneBox('A-01', 0, 0, 0, { step: 1 }),
+    sceneBox('B-01', 100, 0, 0, { step: 2, handlingClass: 'STANDARD' }),
+    sceneBox('C-01', 200, 0, 0, { step: 3, handlingClass: 'HAZARDOUS' }),
+  ]
+  render(<I18nProvider><PlacedPackageList placements={placements} stops={scene.stops} issues={[]} selectedId={null} onSelect={() => undefined} /></I18nProvider>)
+  expect(rows().map((row) => ['Thường', 'Nguy hiểm'].filter((name) => row.textContent?.includes(name)))).toStrictEqual([[], [], ['Nguy hiểm']])
+})
+
 test('only-warnings keeps the packages an issue names, and a click selects', async () => {
   const scene = await seedScene()
   const [first, second] = scene.placements

@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { cargoFacts } from '@/components/cargo-facts'
 import { Badge } from '@/components/ui/Badge'
 import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { useFormat, useT } from '@/lib/i18n'
@@ -8,7 +9,7 @@ import type { ServerPlacement } from './warehouse-server-api'
 
 /**
  * Thẻ kiện cần xếp của phiên bản máy chủ: tên, mã vạch, mã kho kiện, điểm giao, kích thước khi đặt (cm), khối lượng (kg, khi máy chủ trả —
- * như thẻ kiện của kho mẫu) và vị trí đặt bằng số — khung 3D
+ * như thẻ kiện của kho mẫu), loại hàng và bao bì khi máy chủ trả, và vị trí đặt bằng số — khung 3D
  * (khi máy chủ trả lòng thùng) nằm dưới thẻ. Nút của bước truyền làm `children`.
  */
 export function ServerPlacementCard({ placement, step, total, children }: {
@@ -39,6 +40,7 @@ export function ServerPlacementCard({ placement, step, total, children }: {
           {t('serverWarehouse.session.sizeValue', { length: cm(placement.lengthCm), width: cm(placement.widthCm), height: cm(placement.heightCm) })}
         </Fact>
         {placement.weightKg === null ? null : <Fact label={t('serverWarehouse.session.weight')} mono>{format.weight(placement.weightKg)}</Fact>}
+        {cargoFacts(placement, t).map((fact) => <Fact key={fact.key} label={fact.label}>{fact.value}</Fact>)}
         <div className="flex min-w-0 flex-col gap-0.5 sm:col-span-2">
           <dt className="text-ink-3">{t('serverWarehouse.session.position')}</dt>
           <dd className="m-0 font-mono text-[18px] leading-7 font-semibold text-ink-strong tabular-nums">
