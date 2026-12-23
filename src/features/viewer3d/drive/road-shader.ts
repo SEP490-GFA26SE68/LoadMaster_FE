@@ -52,6 +52,10 @@ void main() {
 }
 `
 
+/**
+ * Mặt đường. `stripe`: vạch mảnh hơn một điểm ảnh thì nhạt dần theo phần nó che, không nhấp nháy. `outside`: bóng tiếp xúc của xe, hình chữ nhật
+ * bo góc, mép tan dần. `beam`: vệt đèn pha trên mặt đường, trước mũi xe.
+ */
 const ROAD_FRAGMENT = `
 uniform float uTravel;
 uniform float uHead;
@@ -65,7 +69,6 @@ uniform float uContact;
 varying vec2 vRoad;
 varying vec2 vGround;
 float roadFade(float s) { return 1.0 - smoothstep(${number(FADE.from)}, ${number(FADE.to)}, abs(s)); }
-// Vạch mảnh hơn một điểm ảnh thì nhạt dần theo phần nó che, không nhấp nháy
 float stripe(float d, float halfWidth, float blur) {
   return (1.0 - smoothstep(halfWidth - blur, halfWidth + blur, abs(d))) * min(1.0, 2.0 * halfWidth / blur);
 }
@@ -83,11 +86,9 @@ void main() {
   float paint = max(stripe(lateral - ${number(LANE_HALF)}, 0.07, blur) * dash,
     max(stripe(lateral + ${number(LANE_HALF)}, 0.06, blur), stripe(lateral - ${number(LANE_HALF * 3)}, 0.06, blur)));
   color = mix(color, uPaint, paint * 0.8);
-  // Bóng tiếp xúc của xe: hình chữ nhật bo góc, mép tan dần
   vec2 q = abs(vGround - uFoot.xy) - uFoot.zw + 0.35;
   float outside = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.35;
   color *= 1.0 - uContact * (1.0 - smoothstep(-0.6, 0.9, outside));
-  // Vệt đèn pha trên mặt đường, trước mũi xe
   vec2 beam = vec2((uFoot.x - uFoot.z - vGround.x - 5.5) / 4.6, (vGround.y - uFoot.y) / 1.8);
   color += uLamp * uHead * exp(-1.7 * dot(beam, beam));
   gl_FragColor = vec4(color, alpha * uShow * roadFade(vRoad.x));
@@ -95,6 +96,7 @@ void main() {
 }
 `
 
+/** Hai bên đường. Cả khối của một vật cùng độ rõ: vật đã tan hẳn thì gom về một điểm, không tốn điểm ảnh nào. */
 const SIDE_VERTEX = `${ROAD_AT}
 uniform float uTravel;
 uniform float uShow;
@@ -110,7 +112,6 @@ void main() {
   float between = smoothstep(uView.y - 5.0, uView.y, s) * (1.0 - smoothstep(uView.z, uView.z + 5.0, s));
   float hidden = between * clamp(sign(position.z) * uView.x, 0.0, 1.0);
   vTint = vec4(tint, uShow * roadFade(s) * (1.0 - hidden));
-  // Cả khối của một vật cùng độ rõ: vật đã tan hẳn thì gom về một điểm, không tốn điểm ảnh nào
   gl_Position = vTint.a < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * modelViewMatrix * vec4(place, 1.0);
 }
 `
