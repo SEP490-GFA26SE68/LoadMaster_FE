@@ -1,8 +1,9 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef } from 'react'
 import { boxFacePoints, type IsoSize } from '@/lib/isometric'
 import { slideFrom } from './run-motion'
-import { dropDelays, type SampleLoad } from './run-truck-boxes'
+import type { SampleLoad } from './run-truck-boxes'
 import { crossSection, runView, type RunView } from './run-truck-shape'
+import { RunSampleCargo } from './RunSampleCargo'
 import './run-stage.css'
 
 /** Số lát của dải khối chạy vòng khi chưa có số nào. */
@@ -29,7 +30,7 @@ export const RunTruck = memo(function RunTruck({ size, load, usedLength, sweep, 
   return (
     <svg viewBox={view.viewBox} preserveAspectRatio="xMidYMid meet" aria-hidden className="block h-full w-full" data-run-truck>
       <TruckBack view={view} />
-      {children ? children(view) : load === null ? (still ? null : <Wave size={size} view={view} />) : <SampleCargo load={load} view={view} still={still} />}
+      {children ? children(view) : load === null ? (still ? null : <Wave size={size} view={view} />) : <RunSampleCargo load={load} view={view} still={still} />}
       {sweep === null || still ? null : <Sweep key={sweep} size={size} view={view} />}
       <TruckFront view={view} />
       {usedLength === null ? null : <LengthMark size={size} used={usedLength} view={view} still={still} />}
@@ -69,45 +70,6 @@ const TruckFront = memo(function TruckFront({ view }: { view: RunView }) {
     </>
   )
 })
-
-/** Khối mẫu theo cột: vẽ xa trước gần sau (vách trước → cửa, vách xa → vách gần, sàn → nóc). */
-function SampleCargo({ load, view, still }: { load: SampleLoad; view: RunView; still: boolean }) {
-  const keys = useMemo(() => load.columns.flatMap((column, index) => column.boxes.map((_, slot) => `${index}-${slot}`)), [load])
-  const [drawn, setDrawn] = useState<{ keys: readonly string[]; delays: ReadonlyMap<string, number> }>({ keys: [], delays: new Map() })
-  if (drawn.keys !== keys) setDrawn({ keys, delays: dropDelays(drawn.keys, keys) })
-  return load.columns.map((column, index) => (
-    <CargoColumn key={index} x={column.x} view={view} still={still}>
-      {column.boxes.map((box, slot) => ({ box, slot })).sort((a, b) => a.box.y - b.box.y || a.box.z - b.box.z).map(({ box, slot }) => {
-        const faces = boxFacePoints({ ...box, x: column.x, length: column.length }, view.project)
-        return (
-          <Dropped key={slot} delay={drawn.delays.get(`${index}-${slot}`) ?? 0} still={still}>
-            <polygon points={faces.left} className="fill-azure-500" />
-            <polygon points={faces.right} className="fill-azure-700" />
-            <polygon points={faces.top} className="fill-azure-200" />
-          </Dropped>
-        )
-      })}
-    </CargoColumn>
-  ))
-}
-
-/** Một cột khối: `x` đổi thì trượt từ chỗ đang đứng sang chỗ mới. */
-function CargoColumn({ x, view, still, children }: { x: number; view: RunView; still: boolean; children: React.ReactNode }) {
-  const ref = useRef<SVGGElement>(null)
-  const last = useRef(x)
-  useLayoutEffect(() => {
-    const from = last.current
-    last.current = x
-    if (from !== x && !still) slideFrom(ref.current, view.along(from - x))
-  }, [x, view, still])
-  return <g ref={ref} data-run-column strokeWidth={0.75} strokeLinejoin="round" className="stroke-canvas-1">{children}</g>
-}
-
-/** Một khối: độ trễ chốt lúc dựng, nên lần vẽ sau không làm khối cũ rơi lại. */
-function Dropped({ delay, still, children }: { delay: number; still: boolean; children: React.ReactNode }) {
-  const [start] = useState(delay)
-  return <g data-run-box className={still ? undefined : 'run-drop'} style={still ? undefined : { animationDelay: `${start}ms` }}>{children}</g>
-}
 
 /** Chưa có số: một dải khối thấp chạy từ vách trước ra cửa rồi lặp lại — không dừng ở mức đầy nào. */
 function Wave({ size, view }: { size: IsoSize; view: RunView }) {
