@@ -15,7 +15,7 @@ function rimShader([center, edge]: RimRange) {
       shader.uniforms.uRim = range
       shader.fragmentShader = `uniform vec2 uRim;\n${shader.fragmentShader.replace('#include <opaque_fragment>', `
         float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
-        diffuseColor.a = mix(uRim.x, uRim.y, rim);
+        diffuseColor.a *= mix(uRim.x, uRim.y, rim);
         #include <opaque_fragment>`)}`
     },
     customProgramCacheKey: () => 'vehicle-rim',
@@ -24,7 +24,7 @@ function rimShader([center, edge]: RimRange) {
 
 /**
  * Vật liệu mặt trong suốt của xe: vỏ mờ quanh lòng thùng và kính. Hai mức đậm là uniform nên mọi mặt như vậy dùng **chung một chương
- * trình đổ bóng**. Không ghi độ sâu (hàng, ghế luôn thấy qua nó), mặt đơn, không đổ bóng.
+ * trình đổ bóng**; màu đỉnh có kênh thứ tư thì nhân thêm vào độ đậm. Không ghi độ sâu (hàng, ghế luôn thấy qua nó), mặt đơn, không đổ bóng.
  */
 export function RimMaterial({ range, roughness, metalness, reflect }: {
   range: RimRange; roughness: number; metalness: number

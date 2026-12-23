@@ -1,4 +1,4 @@
-import type { VanBodyStyle } from '@/types/vehicle-body-style'
+import type { TruckBodyStyle, VanBodyStyle } from '@/types/vehicle-body-style'
 import type { CabKind } from './cab-shape'
 import { derive, type SceneMaterials, type TokenTone } from './materials'
 import type { TruckLayout } from './truck-layout'
@@ -39,4 +39,21 @@ export function paintedMaterials(m: SceneMaterials, layout: Pick<TruckLayout, 'v
   const paint = vehiclePaint(layout)
   const body = derive(...paint.body)
   return { ...m, cab: body, vanPaint: body, trim: derive(...paint.trim) }
+}
+
+/**
+ * Màu riêng của từng thân xe tải: khung và cửa bạc với thanh khoá sẫm của thùng kín, thành thép cyan của mui bạt (sẫm) và lửng (sáng hơn),
+ * đông lạnh trắng. Sàn và vách phía trong giữ nguyên tối để màu điểm giao nổi lên.
+ */
+const BODY_PAINT: Record<TruckBodyStyle, Partial<Record<'skirt' | 'metal', TokenTone>>> = {
+  TRUCK_BOX: { skirt: ['--n-400', '#9badb3', 0.7], metal: ['--n-600', '#52676f', 0.9] },
+  TRUCK_CANVAS: { skirt: ['--cyan-800', '#005464', 1.1] },
+  TRUCK_FLATBED: { skirt: ['--cyan-700', '#006f81', 1] },
+  TRUCK_REEFER: {},
+}
+
+/** Bộ màu của thân xe tải đang vẽ: chỉ thay khung, thành và thanh kim loại, mọi màu khác giữ nguyên. */
+export function bodyMaterials(m: SceneMaterials, body: TruckBodyStyle): SceneMaterials {
+  const { skirt, metal } = BODY_PAINT[body]
+  return { ...m, ...(skirt ? { skirt: derive(...skirt) } : null), ...(metal ? { metal: derive(...metal) } : null) }
 }

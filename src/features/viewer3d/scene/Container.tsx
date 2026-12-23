@@ -5,7 +5,7 @@ import type { SceneMaterials } from './materials'
 import { containerSize } from './units'
 import { tailgateHeight } from './body-pieces'
 import { ContainerDoor } from './ContainerDetails'
-import { paintedMaterials } from './vehicle-paint'
+import { bodyMaterials, paintedMaterials } from './vehicle-paint'
 import { truckLayout } from './truck-layout'
 import { TruckBody } from './TruckBody'
 import { TruckTailgate } from './TruckTailgate'
@@ -57,16 +57,16 @@ export function Container({
   const layout = useMemo(() => truckLayout({ innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles }, bodyStyle),
     [innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles, bodyStyle])
   const { van, body, tailgate } = layout
-  // Thân van sơn cùng màu cabin của đúng kiểu xe; thùng xe tải giữ màu thân của nó
-  const painted = useMemo(() => (layout.van ? paintedMaterials(materials, layout) : materials), [materials, layout])
-  const frameColor = van ? painted.vanPaint : body === 'TRUCK_REEFER' ? materials.insulated : materials.skirt
+  // Thân van sơn cùng màu cabin của đúng kiểu xe; thùng xe tải có màu riêng theo kiểu thân
+  const painted = useMemo(() => (layout.van ? paintedMaterials(materials, layout) : bodyMaterials(materials, layout.body ?? 'TRUCK_BOX')), [materials, layout])
+  const frameColor = van ? painted.vanPaint : body === 'TRUCK_REEFER' ? painted.insulated : painted.skirt
   const still = reducedMotion || !detail
 
   return (
     <group>
       {van ? <VanBody box={{ length: L, width: W, height: H }} shape={van} materials={painted} detail={detail} reducedMotion={reducedMotion}
         door={door} doorsClosed={doorsClosed} edgeOpacity={edgeOpacity} preview={doorOpening} />
-        : <TruckBody box={{ length: L, width: W, height: H }} body={body ?? 'TRUCK_BOX'} materials={materials} detail={detail} edgeOpacity={edgeOpacity} />}
+        : <TruckBody box={{ length: L, width: W, height: H }} body={body ?? 'TRUCK_BOX'} materials={painted} detail={detail} edgeOpacity={edgeOpacity} preview={doorOpening} />}
       {/* Vách sau quanh ô cửa: hộp đặc nhìn được từ cả hai phía, vì góc nhìn mặc định nhìn vào mặt này từ bên ngoài */}
       {door.jamb > MIN_FRAME ? [door.jamb / 2, W - door.jamb / 2].map((z) => (
         <mesh key={z} name="door-jamb" position={[L + DOOR_THICKNESS / 2, H / 2, z]} raycast={NO_RAYCAST}>
@@ -81,9 +81,9 @@ export function Container({
         </mesh>
       ) : null}
       {van ? null : tailgate !== null
-        ? <TruckTailgate length={L} height={tailgateHeight(H, door.height)} width={door.width} jamb={door.jamb} materials={materials} detail={detail} reducedMotion={still} closed={doorsClosed} />
+        ? <TruckTailgate length={L} height={tailgateHeight(H, door.height)} width={door.width} jamb={door.jamb} materials={painted} detail={detail} reducedMotion={still} closed={doorsClosed} />
         : ([1, -1] as const).map((side) => <ContainerDoor key={side} length={L} height={door.height} width={door.width} hingeZ={side > 0 ? door.jamb : W - door.jamb} side={side}
-          materials={materials} detail={detail} reducedMotion={still} closed={doorsClosed} variant={body === 'TRUCK_REEFER' ? 'reefer' : 'box'} />)}
+          materials={painted} detail={detail} reducedMotion={still} closed={doorsClosed} variant={body === 'TRUCK_REEFER' ? 'reefer' : 'box'} />)}
     </group>
   )
 }

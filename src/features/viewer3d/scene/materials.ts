@@ -30,6 +30,8 @@ export type SceneMaterials = {
   tarp: string
   /** Vách cách nhiệt trắng của thân đông lạnh */
   insulated: string
+  /** Tôn vách ngoài và cánh cửa của thùng kín */
+  panel: string
 }
 
 /** Một màu pha từ token: token, màu dự phòng khi chưa có CSS, hệ số sáng (nhân trong không gian tuyến tính). */
@@ -67,5 +69,6 @@ export function sceneMaterials(lift = 1): SceneMaterials {
     trim: derive('--panel-dark', '#1e2228', 1.4),
     tarp: derive('--info', '#006f81', 0.72 * lift),
     insulated: derive('--bg', '#ffffff', 0.8),
+    panel: derive('--n-300', '#c6d4d8', 0.62),
   }
 }

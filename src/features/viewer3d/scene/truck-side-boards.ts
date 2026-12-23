@@ -35,6 +35,10 @@ export const sidePosts = (length: number): number[] => sidePanels(length).slice(
 
 const along = ({ from, to }: Panel, k: number) => from + (to - from) * k
 
+/** Phần tấm thấy được giữa hai trụ, tấm cuối dừng trước trụ góc sau. */
+export const boardSpans = (length: number): Panel[] => sidePanels(length).map(({ from, to }, i, all) => (
+  { from: i ? from + POST_HALF : from, to: i < all.length - 1 ? to - POST_HALF : to - REAR_POST }))
+
 /** Hai bản lề mỗi tấm. */
 export const hingePositions = (length: number): number[] => sidePanels(length).flatMap((panel) => [along(panel, 1 / 3), along(panel, 2 / 3)])
 
