@@ -31,7 +31,10 @@ test('autoPlay mở phiên ở bước 1 và đang phát; kiện của bước d
     expect(result.current.playing).toBe(true)
     expect(result.current.entryMs).toBeUndefined()
     const seconds = result.current.timing.loading().secondsByStep
-    act(() => { vi.advanceTimersByTime(playbackDelayMs(seconds.get(2), result.current.timeScale)) })
+    const wait = playbackDelayMs(seconds.get(2), result.current.timeScale)
+    act(() => { vi.advanceTimersByTime(wait - 1) })
+    expect(result.current.step).toBe(1)
+    act(() => { vi.advanceTimersByTime(1) })
     expect(result.current.step).toBe(2)
     expect(result.current.entryMs).toBe(playbackEntryMs(playbackDelayMs(seconds.get(3), result.current.timeScale)))
     // Bước người dùng tự đặt giữ hình một bước 600 ms

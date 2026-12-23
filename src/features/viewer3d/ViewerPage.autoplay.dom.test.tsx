@@ -20,6 +20,15 @@ vi.mock('./scene/SceneCanvas', () => ({
   ),
 }))
 
+/**
+ * Giữ lượt phát đứng ở bước đầu: bộ hẹn giờ phát chạy từ lúc phiên dựng (khoảng 1,4 giây là sang bước 2) còn khung 3D là chunk tải sau,
+ * nên máy chậm nhìn thấy khung lần đầu đã ở bước 2, 3. Nhịp phát thật có test riêng ở `useLoadPlanViewer.dom.test.tsx`.
+ */
+vi.mock('./operations/handling-schedule', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./operations/handling-schedule')>()),
+  playbackDelayMs: () => 600_000,
+}))
+
 const TRIP = 'TRIP-2026-0914'
 const LOAD = { timeout: 8000 }
 const REDUCED = '(prefers-reduced-motion: reduce)'
