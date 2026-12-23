@@ -160,6 +160,8 @@ for (const viewport of VIEWPORTS) {
     await check(page, testInfo, `${viewport.name}-inspector-operations`, allowed)
     await dialog.getByRole('button', { name: 'Package', exact: true }).click()
     await dialog.getByRole('combobox', { name: 'Select package', exact: true }).selectOption({ index: 1 })
+    // Kiện gốc, hướng đặt, tỷ lệ đỡ đáy, lớp nằm sau nút "Xem thêm": mở ra để chữ của phần đó cũng được soi
+    await dialog.getByRole('button', { name: 'More details', exact: true }).click()
     await expect(dialog.getByText('Source package', { exact: true })).toBeVisible()
     await check(page, testInfo, `${viewport.name}-inspector-package`, allowed)
     await dialog.getByRole('button', { name: 'Display', exact: true }).click()
