@@ -74,8 +74,11 @@ export const serverRun = {
   /** Thẻ phương án của cảnh kết. */
   finale: { volume: 'Lấp đầy {value}' },
   lastRunDone: 'Lần chạy gần nhất đã xong.',
+  lastRunPartial: 'Lần chạy gần nhất đã xong, còn kiện chưa xếp được.',
   done: { one: 'Đã xong: {count} phương án. Đang mở màn So sánh.', other: 'Đã xong: {count} phương án. Đang mở màn So sánh.' },
   viewPlans: 'Xem các phương án',
+  /** Lần chạy không ra phương án và máy chủ báo đã hoàn credit. */
+  refunded: 'Lần chạy này không trừ credit.',
   inputs: {
     title: 'Đầu vào của lần chạy',
     packages: 'Số kiện',

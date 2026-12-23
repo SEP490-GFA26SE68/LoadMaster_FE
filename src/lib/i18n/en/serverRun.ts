@@ -64,8 +64,10 @@ export const serverRun = {
   /** Thẻ phương án của cảnh kết. */
   finale: { volume: 'Filled {value}' },
   lastRunDone: 'The last run has finished.',
+  lastRunPartial: 'The last run has finished; some packages could not be placed.',
   done: { one: 'Done: {count} plan. Opening the comparison.', other: 'Done: {count} plans. Opening the comparison.' },
   viewPlans: 'View the plans',
+  refunded: 'This run did not use any credits.',
   inputs: {
     title: 'Inputs of this run',
     packages: 'Packages',

@@ -142,6 +142,27 @@ test('chạy lại xong: cảnh kết trong hộp chạy, rồi So sánh của l
   media.restore()
 })
 
+test('chạy lại mà không có lời giải: hộp ở lại nói lý do và chuyện credit, màn vẫn là So sánh của lần đang xem', async () => {
+  const media = installMatchMedia({})
+  stubBackend(routes({
+    'GET /api/trips/optimization-jobs/job-2': { body: envelope({ jobId: 'job-2', status: 'NO_SOLUTION', rerun: true, packedPlanCount: 0, creditStatus: 'REFUNDED' }) },
+    // Máy chủ vẫn lưu một phương án rỗng cho lần chạy không có lời giải
+    'GET /api/trips/optimization-jobs/job-2/plans': { body: envelope([plan(7, 'A', 'job-2', { candidateLabel: null, placements: [], unplaced: [{ packageId: 107, packageCode: 'PK-7', reason: 'NO_SPACE' }] })]) },
+  }))
+  const user = userEvent.setup()
+  renderComparison()
+  await user.click(await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).getByRole('button', { name: 'Chạy lại' }))
+
+  const dialog = await screen.findByRole('dialog', { name: 'Lần chạy không ra phương án' })
+  await waitFor(() => expect(dialog.querySelector('[data-no-solution-reasons]')).not.toBeNull())
+  expect(within(dialog).getByText('Lần chạy này không trừ credit.')).toBeInTheDocument()
+  await new Promise((resolve) => setTimeout(resolve, 2500))
+  expect(screen.getByTestId('location')).toHaveTextContent('/chuyen/42/so-sanh?lan-chay=job-1')
+  expect(dialog).toBeInTheDocument()
+  media.restore()
+})
+
 test('máy chủ chưa có giá chạy lại: không có nút', async () => {
   stubBackend(routes({ 'GET /api/credits/pricing': pricing({}) }))
   renderComparison()

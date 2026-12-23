@@ -6,6 +6,7 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { getBackendJobStatusKey } from './backend-job-status'
 import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejection'
 import type { OptimizationActionScope } from './initial-optimization-action'
+import { runSummary } from './run-summary'
 import { useBackendOptimizationAction, type RunSnapshot } from './useBackendOptimizationAction'
 import { solverConstraintMessage } from './solver-constraints'
 import { NoSolutionReasons } from './NoSolutionReasons'
@@ -16,6 +17,8 @@ type Props = {
   /** Phần tử nói lý do nút chạy bị mờ (`aria-describedby`). */
   describedBy?: string
   keepPinsFromPlanId?: string
+  /** Màn có dải tóm tắt lần chạy ngay dưới (`RunBackgroundBar`): thẻ không in lại trạng thái và tên phương án mà dải đã nói. */
+  summarized?: boolean
   /** Lần chạy của hành động hiện tại đổi: trạng thái, phương án, kết nối. */
   onRunChange?: (run: RunSnapshot) => void
 }
@@ -29,10 +32,11 @@ export function BackendInitialActionPanel(props: Props) {
   return <ActionPanel key={JSON.stringify(scope)} {...props} scope={scope} />
 }
 
-function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, onRunChange }: Props & { scope: OptimizationActionScope }) {
+function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, summarized = false, onRunChange }: Props & { scope: OptimizationActionScope }) {
   const t = useT()
   const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes, run } = useBackendOptimizationAction(scope, Boolean(disabledReason))
   const connection = run?.connection ?? null
+  const told = summarized && runSummary(run) !== null
 
   useEffect(() => {
     if (run !== null) onRunChange?.(run)
@@ -59,8 +63,8 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, o
     {initial.notice === 'rejected' || job.data?.failureCode === 'PACKING_PROFILE_ORIENTATION_INVALID' ? <OrientationJobBanner /> : null}
     {job.isError && connection === null ? <p role="alert">{dataErrorMessage(job.error, t)}</p> : null}
     {connection === null ? null : <p role="status">{t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')}</p>}
-    {jobId && !terminal && !job.isError && connection === null ? <p role="status">{t('optimization.backend.running')}</p> : null}
-    {job.data ? <p>{t(getBackendJobStatusKey(job.data.status))}</p> : null}
+    {jobId && !terminal && !told && !job.isError && connection === null ? <p role="status">{t('optimization.backend.running')}</p> : null}
+    {job.data && !told ? <p>{t(getBackendJobStatusKey(job.data.status))}</p> : null}
     {job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasons tripId={scope.tripId} /> : null}
     {constraintCodes.length > 0 ? (
       <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-body text-danger" role="alert">
@@ -70,7 +74,7 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, o
     {job.data?.creditStatus === 'REFUND_PENDING' ? <p role="status">{t('optimization.backend.action.refundPending')}</p> : null}
     {job.data?.creditStatus === 'REFUNDED' ? <p role="status">{t('optimization.backend.action.refunded')}</p> : null}
     {plans.isError ? <p role="alert">{t('optimization.backend.plansFailed')}</p> : null}
-    {plans.data?.map(plan => <div key={plan.id}>
+    {told ? null : plans.data?.map(plan => <div key={plan.id}>
       <span>{plan.plan_name ?? plan.planName ?? plan.candidateLabel ?? String(plan.id)}</span>
       {typeof plan.packed_items_count === 'number' ? <span> · {plan.packed_items_count}</span> : null}
     </div>)}

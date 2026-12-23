@@ -75,6 +75,17 @@ test('mở lại màn khi lần chạy đã xong: ở lại màn, có một dòn
   expect(screen.getByRole('link', { name: 'Xem các phương án' })).toHaveAttribute('href', '/chuyen/TRIP-0042/so-sanh?lan-chay=job-9')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.queryByText('Màn So sánh')).not.toBeInTheDocument()
+  // Dải đã nói: thẻ hành động không in lại trạng thái và nhãn từng phương án
+  expect(screen.queryByText('Hoàn thành')).not.toBeInTheDocument()
+  expect(screen.queryByText('A')).not.toBeInTheDocument()
+})
+
+test('mở lại màn khi lần chạy trước còn kiện chưa xếp được: dải nói ra điều đó', async () => {
+  jobReply = () => ({ body: envelope({ jobId: 'job-9', status: 'PARTIAL', planCount: 1 }) })
+  reopenSetup()
+  expect(await screen.findByText('Lần chạy gần nhất đã xong, còn kiện chưa xếp được.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Xem các phương án' })).toBeInTheDocument()
+  expect(screen.queryByText('Xếp được một phần')).not.toBeInTheDocument()
 })
 
 test('mở lại màn khi đang chạy: hộp mở ngay; đóng hộp thì còn dải đang chạy và nút mở lại', async () => {
@@ -83,8 +94,23 @@ test('mở lại màn khi đang chạy: hộp mở ngay; đóng hộp thì còn 
   await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByText(/^00:(19|2\d)$/)).toBeInTheDocument()
+  // Trên màn chỉ còn dải; đồng hồ đứng ngoài vùng `status` nên trình đọc màn hình không đọc lại mỗi giây
+  expect(screen.queryByText('Đang tính toán')).not.toBeInTheDocument()
+  expect(screen.queryByText('Đang xử lý tối ưu xếp hàng...')).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent(/^Đang chạy$/)
   await userEvent.click(screen.getByRole('button', { name: 'Mở lại hộp chạy' }))
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
+})
+
+test('đóng hộp rồi lần chạy mới xong: ở lại màn, câu của dải đổi ngay trong vùng đang đọc', async () => {
+  reopenSetup()
+  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
+  const status = screen.getByRole('status')
+  jobReply = () => COMPLETED
+  await waitFor(() => expect(status).toHaveTextContent(/^Lần chạy gần nhất đã xong\.$/), { timeout: 6000 })
+  expect(status).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Xem các phương án' })).toBeInTheDocument()
+  expect(screen.queryByText('Màn So sánh')).not.toBeInTheDocument()
 })
 
 test('mở lại Thiết lập khi lần chạy trước không có lời giải: không mở hộp, thẻ hành động nói lý do', async () => {

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { fetchBackendLoadPlans, fetchBackendOptimizationJob, type BackendLoadPlan } from './backend-optimization-api'
-import { canFetchOptimizationPlans } from './backend-job-status'
+import { canFetchOptimizationPlans, runRefund, type RunRefund } from './backend-job-status'
 import { isOptimizationTerminal, type OptimizationActionScope } from './initial-optimization-action'
 import { optimizationJobOf, type OptimizationJob } from './load-plan-dto'
 import { jobPollInterval, refetchJobOnFocus, runConnection, type RunConnection } from './run-poll'
@@ -19,6 +19,8 @@ export type RunSnapshot = {
   readonly error: unknown
   readonly connection: RunConnection
   readonly constraintCodes: readonly string[]
+  /** Credit của lần chạy đã được hoàn hay đang được hoàn, theo máy chủ. */
+  readonly refund: RunRefund
   /** Đã xong nhưng phương án còn đang đọc: hộp chạy giữ nguyên bố cục đang chạy cho tới khi biết kết quả. */
   readonly settling: boolean
   /** Lần chạy có sẵn từ trước khi màn này mở. */
@@ -73,8 +75,9 @@ export function useBackendOptimizationAction(scope: OptimizationActionScope, blo
   const error = (connection === null ? job.error : null) ?? plans.error
   const restored = jobId !== null && jobId === initial.restoredJobId
   const settling = terminal && plans.isLoading
+  const refund = runRefund(jobData?.creditStatus)
   const run = useMemo<RunSnapshot | null>(() => (jobId === null ? null : {
-    jobId, job: jobData ?? null, plans: planData ?? null, error, connection, constraintCodes, settling, restored, recheck: () => void refetch(),
-  }), [jobId, jobData, planData, error, connection, constraintCodes, settling, restored, refetch])
+    jobId, job: jobData ?? null, plans: planData ?? null, error, connection, constraintCodes, refund, settling, restored, recheck: () => void refetch(),
+  }), [jobId, jobData, planData, error, connection, constraintCodes, refund, settling, restored, refetch])
   return { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes, run }
 }

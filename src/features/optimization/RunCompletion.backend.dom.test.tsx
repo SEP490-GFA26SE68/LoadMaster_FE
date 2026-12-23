@@ -34,7 +34,14 @@ const PLANS = (['GON_NHAT', 'GOM_DIEM_GIAO', 'VUNG_NHAT'] as const).map((planTyp
 
 const DETAIL: FakeReply = { body: envelope({ trip: { id: 42, tripCode: 'TRIP-0042', status: 'PLANNED', vehicleId: 3 }, stops: [{ id: 91, stopSequence: 1 }] }) }
 
+/** Lần chạy không có lời giải: máy chủ vẫn lưu đúng một phương án rỗng — không kiện nào lên xe, mọi kiện ở danh sách chưa xếp. */
+const EMPTY_PLAN = {
+  ...PLANS[0], id: 31, planType: null, candidateLabel: null, volumeUtilization: '0', placements: [],
+  unplaced: [{ packageId: 1, packageCode: 'PK-1', reason: 'CONSTRAINT_VIOLATED', violatedConstraints: ['AXLE_CONFIG_MISSING'] }],
+}
+
 let jobReply: FakeReply
+let plansReply: FakeReply
 let detailReply: FakeReply
 let media: MatchMediaControl | null
 const visited: string[] = []
@@ -44,13 +51,14 @@ beforeEach(() => {
   visited.length = 0
   media = null
   jobReply = RUNNING
+  plansReply = { body: envelope(PLANS) }
   detailReply = DETAIL
   connectApiAuth(() => Promise.resolve('token-1'))
   stubBackend({
     'GET /api/trips/42/detail': () => detailReply,
     'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [] }) },
     'GET /api/trips/optimization-jobs/job-9': () => jobReply,
-    'GET /api/trips/optimization-jobs/job-9/plans': { body: envelope(PLANS) },
+    'GET /api/trips/optimization-jobs/job-9/plans': () => plansReply,
     'GET /api/vehicles/3/config': { body: envelope({ vehicleId: 3, vehicleName: 'Isuzu NQR75', licensePlate: '51D-123.45', innerLength: 620, innerWidth: 220, innerHeight: 215, maxPayloadKg: '5500', obstacles: [] }) },
   })
   saveOptimizationAction({ userId: 'test-user', companyId: 'test-company', tripId: '42' }, {
@@ -140,6 +148,31 @@ test('đọc lại chuyến lỗi đúng lúc vừa chạy xong: cảnh kết c�
   await new Promise((resolve) => setTimeout(resolve, 400))
   expect(screen.getByRole('dialog')).toBeInTheDocument()
   expect(await screen.findByText('Màn So sánh', undefined, { timeout: 4000 })).toBeInTheDocument()
+})
+
+test.each<[string, string | undefined, string | null]>([
+  ['máy chủ đã hoàn credit', 'REFUNDED', 'Lần chạy này không trừ credit.'],
+  ['máy chủ đang hoàn credit', 'REFUND_PENDING', 'Đang xử lý hoàn Credit.'],
+  ['máy chủ không nói gì về credit', undefined, null],
+])('không có lời giải, %s: hộp ở lại nói lý do, không cảnh kết, không tự sang So sánh', async (_name, creditStatus, creditLine) => {
+  media = installMatchMedia({})
+  openSetup()
+  const dialog = await screen.findByRole('dialog')
+  plansReply = { body: envelope([EMPTY_PLAN]) }
+  jobReply = { body: envelope({
+    jobId: 'job-9', status: 'NO_SOLUTION', planCount: 1, packedPlanCount: 0, creditStatus,
+    progress: { stage: 'SAVING', totalPackages: 3, bestPlacedCount: 2, bestVolumePercent: '30' },
+  }) }
+  expect(await within(dialog).findByRole('alert', undefined, { timeout: 4000 })).toHaveTextContent('Không có phương án hợp lệ')
+  expect(await within(dialog).findByText(/^Loại xe chưa đủ thông số trục/)).toBeInTheDocument()
+  await waitFor(() => expect(dialog.querySelector('[data-no-solution-reasons]')).not.toBeNull())
+  await new Promise((resolve) => setTimeout(resolve, 2500))
+  expect(visited).toEqual(['/chuyen/42/toi-uu'])
+  expect(screen.getByRole('dialog')).toBe(dialog)
+  expect(within(dialog).queryByRole('link')).not.toBeInTheDocument()
+  expect(dialog.querySelector('[data-run-figure]')).toBeNull()
+  if (creditLine !== null) expect(within(dialog).getByText(creditLine)).toBeInTheDocument()
+  else expect(within(dialog).queryByText(/credit/i)).not.toBeInTheDocument()
 })
 
 test('giảm chuyển động: không có cảnh kết, mở thẳng So sánh', async () => {

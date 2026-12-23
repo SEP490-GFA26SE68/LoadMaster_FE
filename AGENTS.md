@@ -1964,7 +1964,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   vận chuyển: hộp huỷ đọc `GET /api/trips/{id}/exceptions`, không còn sự cố `OPEN` / `ESCALATED` thì nút huỷ mờ kèm lý do (máy chủ 409
   `TRIP_CANCEL_NEEDS_OPEN_EXCEPTION`), huỷ xong toast nói số kiện thành Hoàn trả —, gỡ yêu cầu giao (`DELETE …/delivery-requirements/{rid}`). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
   `POST …/optimize-loading` (một lần chạy, trừ credit một lần theo giá máy chủ, một tới ba phương án khác cách xếp, nhãn A · B · C theo thứ tự trong lần chạy) rồi đọc lại `GET /api/trips/optimization-jobs/{jobId}` bằng
-  `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói rõ không trừ credit; nút "Kiểm tra lại trạng thái" chỉ có khi job chưa kết thúc. Máy
+  `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói không trừ credit khi máy chủ báo đã hoàn; nút "Kiểm tra lại trạng thái" chỉ có khi job chưa kết thúc. Máy
   chủ từ chối trước khi chạy vì kiện sai Hướng đặt (400 `PACKAGE_ORIENTATION_INVALID`, `errors`: `packageCodes` ≤ 50, `invalidCount`; không job, không
   credit) là lời từ chối dứt khoát như 402 (`isDefinitiveRejection`: bỏ khoá, lần bấm sau là khoá mới); màn nói số kiện, tối đa năm mã — mỗi mã là liên
   kết `/kien-hang?q=<mã>` khi có `packages.view` — rồi "và n kiện khác" (`OptimizationRejection`, tham số sai dạng thì câu chung); job kết thúc với
@@ -1991,11 +1991,16 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`useCountUp` ghi thẳng DOM, chỉ ở khung con số đổi; giảm chuyển động thì đặt thẳng). Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước,
   không theo đồng hồ hay số sống. **Nhịp đọc job** (`run-poll.ts`): 1 giây cho 15 lần đầu rồi 2 giây; mất mạng thì nói đang thử lại, năm lần liên tiếp
   thì dừng kèm nút kiểm tra lại. Đóng hộp không dừng lần chạy: màn có dải "Đang chạy" kèm đồng hồ và nút mở lại (`RunBackgroundBar`); mở lại màn khi
-  lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" kèm lối sang So sánh, không tự mở hộp hay tự chuyển màn. Trạng thái của lần
+  lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" (nói thêm khi còn kiện chưa xếp được) kèm lối sang So sánh, không tự mở hộp
+  hay tự chuyển màn. Dải có gì để nói (`runSummary`) thì thẻ hành động phía trên không in lại trạng thái hay tên phương án (`summarized`); câu của
+  dải là vùng `role="status"`, đồng hồ đứng ngoài vùng đó. Trạng thái của lần
   chạy ở `BackendSetupRun`, không ở màn: một lần đọc job không vẽ lại các thẻ đứng sau hộp, và đọc lại chuyến lỗi không gỡ hộp hay cảnh kết đang mở. **Cảnh kết**
   (`RunFinale`, `useRunCompletion`): lần chạy xong trước mắt người xem thì các thẻ phương án nền tối hiện lần lượt, hình dựng từ chỗ xếp thật
   (`finaleWaves`: bỏ mặt bị kiện khác che kín, tối đa 320 mặt mỗi thẻ, kiện rơi thành 12 lượt — mỗi lượt một phần tử chuyển động chứ không phải
   mỗi mặt; thùng, tên và số có ngay, kiện của từng thẻ chỉ dựng khi tới lượt thẻ đó để không khung nào phải dựng cả ba thẻ); nút chính "Xem các phương án" có ngay và nhận focus, hết cảnh thì mở So sánh `?lan-chay=`; giảm chuyển động hay tab ẩn thì mở thẳng; đóng hộp lúc đó thì ở lại màn.
+  **Không ra phương án** (`runFailed`: `NO_SOLUTION`, `FAILED`, `TIMEOUT`, `CANCELLED`): hộp ở lại nói lý do, không cảnh kết, không tự sang So sánh —
+  dù máy chủ có lưu một phương án rỗng cho `NO_SOLUTION`. Hình thu còn một dải 96 px với số cuối cùng đọc được, riêng `NO_SOLUTION` nhường chỗ cho
+  lý do. Dòng "Lần chạy này không trừ credit." chỉ khi `creditStatus` là `REFUNDED`; `REFUND_PENDING` thì nói đang hoàn (`runRefund`).
   **Chạy lại tối ưu** (`BackendRerunAction`, trên thẻ lần chạy của So sánh `?lan-chay=`): nút **phụ** "Chạy lại tối ưu · n credit" (n =
   `rerunOptimizationCost` của bảng giá; gói không giới hạn chỉ "Chạy lại tối ưu") gửi `POST …/optimize-loading` thân `{ rerun: true }` — hạt
   giống mới ở máy chủ, các phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,

@@ -166,6 +166,8 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
           settling={run.settling}
           finale={finale}
           constraintCodes={run.constraintCodes}
+          refund={run.refund}
+          tripId={scope.tripId}
           inputs={inputs}
           layout={layout}
           compareTo={`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`}

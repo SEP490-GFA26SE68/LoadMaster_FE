@@ -54,7 +54,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
   const compareTo = run === null ? '' : `/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`
   return (
     <>
-      <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={describedBy} keepPinsFromPlanId={keepPinsFromPlanId} onRunChange={handleRunChange} />
+      <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={describedBy} keepPinsFromPlanId={keepPinsFromPlanId} summarized onRunChange={handleRunChange} />
       {run !== null && !dialogOpen ? <RunBackgroundBar run={run} compareTo={compareTo} onOpen={() => setDialogOpen(true)} /> : null}
       {run !== null ? (
         <BackendRunDialog
@@ -69,6 +69,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
           settling={run.settling}
           finale={finale}
           constraintCodes={run.constraintCodes}
+          refund={run.refund}
           tripId={tripId}
           inputs={inputs}
           layout={layout}
