@@ -1,6 +1,7 @@
 import { listParams, type CargoListQuery } from './package-list-query'
 import { auditEntryOf, type AuditLogDto, type ServerAuditEntry } from '@/features/admin/audit-dto'
 import { apiFetch, apiFetchBlob } from '@/lib/api-client'
+import { parsePackagingKind, type PackagingKind } from '@/types/packaging-kind'
 
 export type PackageStatus =
   | 'PENDING'
@@ -55,6 +56,8 @@ export type CargoPackageApi = {
   fragilityLevel: number | null
   stackable: boolean | null
   maxTopLoadKg: number | null
+  /** Bao bì đã khai; máy chủ cũ không trả trường này. */
+  packagingKind?: string | null
 }
 
 // Model sử dụng cho FE
@@ -92,12 +95,14 @@ export type CargoPackage = {
   fragilityLevel: number | null
   stackable: boolean | null
   maxTopLoadKg: number | null
+  /** Vắng: chưa khai bao bì. */
+  packagingKind?: PackagingKind
 }
 
 
 export type CargoPackageInput = {
   /** Giá trị đã lưu cần xoá; `stackable` chỉ để bỏ luật "không cho xếp chồng" của kiện cũ. */
-  clearFields?: ('orientation' | 'uprightOnly' | 'stackable' | 'maxTopLoadKg')[]
+  clearFields?: ('orientation' | 'uprightOnly' | 'stackable' | 'maxTopLoadKg' | 'packagingKind')[]
   deliveryRequirementId?: string
   orderId?: string
   packageTypeId?: string
@@ -112,6 +117,8 @@ export type CargoPackageInput = {
   weightKg: number
 
   handlingClass: HandlingClass
+  /** Bao bì; vắng là máy chủ giữ giá trị đã lưu, muốn xoá thì qua `clearFields`. */
+  packagingKind?: PackagingKind
   destination: string
   note?: string
 
@@ -142,6 +149,7 @@ export type PageResponse<T> = {
 }
 
 function mapPackage(item: CargoPackageApi): CargoPackage {
+  const packagingKind = parsePackagingKind(item.packagingKind)
   return {
     id: String(item.id),
     packageTypeName: item.packageTypeName,
@@ -187,6 +195,7 @@ function mapPackage(item: CargoPackageApi): CargoPackage {
     fragilityLevel: item.fragilityLevel ?? null,
     stackable: item.stackable ?? null,
     maxTopLoadKg: item.maxTopLoadKg ?? null,
+    ...(packagingKind ? { packagingKind } : {}),
   }
 }
 
@@ -218,6 +227,7 @@ function toRequest(
     actualWeightKg: input.weightKg,
 
     handlingClass: input.handlingClass,
+    ...(input.packagingKind ? { packagingKind: input.packagingKind } : {}),
     destination: input.destination.trim(),
     note: input.note ?? null,
 

@@ -68,3 +68,21 @@ test('symbolic whitespace/case and duplicates are normalized only for presentati
   expect(orientationValuesOf(' lwh, wlh, LWH ')).toEqual([0,2])
   expect(schema.parse({ ...values(), orientation: ' lwh, wlh ' }).orientation).toBe(' lwh, wlh ')
 })
+
+/* Máy chủ cũ không trả bao bì và từ chối tên ô lạ trong `clearFields`: chưa có giá trị đã lưu thì không gửi gì về bao bì. */
+test('packaging not declared (or an older server) sends nothing about packaging', () => {
+  expect(input(values())).not.toHaveProperty('packagingKind')
+  const body = input(values(saved), saved, { packagingKind: true })
+  expect(body).not.toHaveProperty('packagingKind')
+  expect(body.clearFields).toEqual([])
+})
+
+test('packaging is loaded from the saved package, sent when declared, and cleared by name when emptied', () => {
+  const current: CargoPackage = { ...saved, packagingKind: 'WOOD_CRATE' }
+  expect(packageFormDefaults(current).packagingKind).toBe('WOOD_CRATE')
+  expect(input({ ...values(), packagingKind: 'FOAM_BOX' })).toMatchObject({ packagingKind: 'FOAM_BOX' })
+  expect(input({ ...values(current), packagingKind: 'PALLET' }, current, { packagingKind: true })).toMatchObject({ packagingKind: 'PALLET', clearFields: [] })
+  const emptied = input({ ...values(current), packagingKind: null }, current, { packagingKind: true })
+  expect(emptied.clearFields).toEqual(['packagingKind'])
+  expect(emptied).not.toHaveProperty('packagingKind')
+})

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { createTranslator } from '@/lib/i18n'
+import { PACKAGING_KINDS } from '@/types/packaging-kind'
 import { createPackageSchema, packageFormDefaults } from './package-form-schema'
 const schema = createPackageSchema(createTranslator('vi'))
 const valid = { ...packageFormDefaults(undefined), packageCode: 'BOX-1', deliveryRequirementId: '7',
@@ -47,6 +48,18 @@ test.each([['lengthCm', 1500.01], ['weightKg', 20000.01], ['maxTopLoadKg', 50000
 
 test('the form only holds rules it shows: nothing hidden can block saving', () => {
   const rules = Object.keys(packageFormDefaults(undefined)).filter((key) => !['deliveryRequirementId', 'packageCode', 'packageName', 'quantity',
-    'packageTypeId', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'handlingClass', 'destination', 'note'].includes(key))
+    'packageTypeId', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'handlingClass', 'packagingKind', 'destination', 'note'].includes(key))
   expect(rules).toEqual(['orientation', 'uprightOnly', 'fragile', 'maxTopLoadKg'])
+})
+
+test('packaging starts as not declared, takes the six kinds the server knows and nothing else', () => {
+  expect(packageFormDefaults(undefined).packagingKind).toBeNull()
+  for (const packagingKind of [null, ...PACKAGING_KINDS]) {
+    expect(schema.safeParse({ ...valid, packagingKind }).success).toBe(true)
+  }
+  for (const packagingKind of ['BARREL', '', 'pallet']) {
+    const parsed = schema.safeParse({ ...valid, packagingKind })
+    expect(parsed.success).toBe(false)
+    if (!parsed.success) expect(parsed.error.issues.map((issue) => issue.path[0])).toEqual(['packagingKind'])
+  }
 })

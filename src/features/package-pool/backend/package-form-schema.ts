@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { HANDLING_CLASSES } from '@/domain/models'
 import { createFormatter, type Formatter } from '@/lib/format'
 import type { TFunction } from '@/lib/i18n'
+import { PACKAGING_KINDS } from '@/types/packaging-kind'
 import { FRAGILE_LEVEL_MIN, PACKAGE_LIMITS } from '../package-limits'
 import type { CargoPackage, CargoPackageInput } from './packages-api'
 import { isValidOrientation } from './packing-rules-check'
@@ -51,6 +52,8 @@ export function createPackageSchema(t: TFunction, isEditing = false, format: For
       weightKg: z.number({ error: weight }).positive(weight).max(limits.weightKg.max, weight).refine(hasAtMostTwoDecimals, t('sourcing.server.form.decimalScale')),
 
       handlingClass: z.enum(HANDLING_CLASSES),
+      /** `null`: chưa khai bao bì. */
+      packagingKind: z.enum(PACKAGING_KINDS).nullable(),
       destination: z.string().trim().min(1, t('sourcing.form.destinationRequired')).max(255, t('sourcing.form.destinationMaxLength')),
       note: z.string(),
 
@@ -98,6 +101,7 @@ const DEFAULT_VALUES: PackageFormValues = {
   heightCm: undefined,
   weightKg: 1,
   handlingClass: 'STANDARD',
+  packagingKind: null,
   destination: '',
   note: '',
   orientation: '',
@@ -123,6 +127,7 @@ export function packageFormDefaults(editPackage: CargoPackage | undefined): Defa
     heightCm: editPackage.heightCm,
     weightKg: editPackage.weightKg,
     handlingClass: editPackage.handlingClass,
+    packagingKind: editPackage.packagingKind ?? null,
     destination: editPackage.destination ?? '',
     note: editPackage.note ?? '',
     orientation: editPackage.orientation ?? '',
@@ -156,6 +161,7 @@ export function packageInputOf(
     heightCm: hasPackageType ? undefined : values.heightCm,
     weightKg: values.weightKg,
     handlingClass: values.handlingClass,
+    ...(values.packagingKind ? { packagingKind: values.packagingKind } : {}),
     destination: values.destination.trim(),
     note: values.note,
     orientation: values.orientation.trim() || undefined,
@@ -175,7 +181,7 @@ export function orientationValuesOf(value: string): number[] {
   }).filter((item) => item >= 0))]
 }
 
-const CLEARABLE = ['orientation', 'uprightOnly', 'maxTopLoadKg'] as const
+const CLEARABLE = ['orientation', 'uprightOnly', 'maxTopLoadKg', 'packagingKind'] as const
 
 /** Ô đã lưu nay bị xoá trắng thì xin máy chủ xoá; đổi tải trên của kiện cũ "không cho xếp chồng" thì bỏ luôn luật cũ đó. */
 export function packingClearFields(values: PackageFormValues, saved: CargoPackage,

@@ -1,6 +1,8 @@
 import { expandPackages } from '@/domain/cargo'
 import { orientDimensions, type OrientationCode, type PackageDimensions } from '@/domain/geometry'
 import { currentNumbersOfPlan, hasInsertedStops, isStale, type DeliveryStop, type Revision, type RouteStopEta } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
+import { packagingSurface } from './scene-packaging'
 import type { ScenePlacement, SceneStop, SceneUnplaced, ViewerSceneModel } from './scene-types'
 
 /** Kiểu của scene (cm) nằm ở `scene-types.ts`; nơi dùng vẫn import từ đây. */
@@ -35,9 +37,11 @@ export type ResultSceneSource = {
     readonly routePlan?: { readonly stops: readonly RouteStopEta[] }
   }
   readonly revision: Pick<Revision, 'request' | 'result' | 'ordersRecomputed'> & Partial<Pick<Revision, 'id' | 'jobId' | 'inputVersion' | 'approvedAt' | 'manuallyEdited'>>
+  /** Bao bì đã khai của từng kiện theo `packageInstanceId`, ghép lúc đọc phương án: kết quả của Spec không có trường này. */
+  readonly packaging?: Readonly<Record<string, PackagingKind>> | undefined
 }
 
-export function adaptResult({ trip, revision }: ResultSceneSource): ViewerSceneModel {
+export function adaptResult({ trip, revision, packaging }: ResultSceneSource): ViewerSceneModel {
   const { request, result } = revision
   const { instances, packageIdByInstanceId } = expandPackages(request.packages)
   const instanceById = new Map(instances.map((instance) => [instance.packageInstanceId, instance]))
@@ -67,7 +71,7 @@ export function adaptResult({ trip, revision }: ResultSceneSource): ViewerSceneM
       step: placement.loadingOrder,
       unloadingOrder: placement.unloadingOrder,
       orientation: placement.orientation,
-      packaging: 'carton',
+      packaging: packagingSurface(packaging?.[placement.packageInstanceId]),
       fragilityLevel: instance.fragilityLevel,
       fragile: instance.fragilityLevel === 'HIGH',
       ...(instance.keepUpright ? { keepUpright: true } : {}),

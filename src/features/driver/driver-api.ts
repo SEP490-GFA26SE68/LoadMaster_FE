@@ -20,6 +20,7 @@ import { usesBackend } from '@/lib/backend-config'
 import {
   getMockDb,
   MockDbError,
+  packagingByInstance,
   type DeliveryIssueInput,
   type DriverLocationInput,
   type LabelVerifyMethod,
@@ -31,6 +32,7 @@ import {
   type TripLabel,
   type TripMonitoring,
 } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
 import type { User } from '@/types/user'
 import { createDriverBackend, type DriverBackend, type DriverStopScreen } from './driver-backend-api'
 import type { DriverLoadedPlan } from './driver-server-scene'
@@ -109,16 +111,21 @@ export async function fetchMyTrips(): Promise<MyTrips> {
 }
 
 /** Chuyến và phương án tài xế làm theo (bản kho đã xếp, chưa xếp thì bản duyệt mới nhất); `plan` là `null` khi chưa có bản duyệt. */
-export type DriverTrip = { readonly trip: Trip; readonly plan: Revision | null }
+export type DriverTrip = {
+  readonly trip: Trip
+  readonly plan: Revision | null
+  /** Bao bì đã khai của từng kiện (mã instance) — chỉ đổi hình kiện ở khung 3D. */
+  readonly packaging: Readonly<Record<string, PackagingKind>>
+}
 
 // chưa có ở BE
 export async function fetchDriverTrip(tripId: string): Promise<DriverTrip> {
   if (ON_BACKEND) return unsupported()
   const db = getMockDb()
   const viewer = sessionUser(db)
-  const [trip, revisions] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId)])
+  const [trip, revisions, labels] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId), db.listTripLabels(tripId)])
   if (!isVisibleTo(trip, viewer)) throw new MockDbError('NOT_FOUND', { collection: 'trips', id: tripId })
-  return { trip, plan: driverPlan(trip, revisions) ?? null }
+  return { trip, plan: driverPlan(trip, revisions) ?? null, packaging: packagingByInstance(labels) }
 }
 
 /**

@@ -4,6 +4,7 @@ import type { UnplacedPackage, VehicleConfig } from '@/domain/models'
 import type { LoadPlan, LoadPlacement } from '@/features/optimization/load-plans-backend-api'
 import { allowedOrientationsOf, baseDimensionsOf, engineInputOf, orientationOf } from './backend-plan-engine'
 import { resultMetricsOf, savedMetricsOf, unloadingOrderOf } from './backend-plan-metrics'
+import { packagingSurface } from './scene-packaging'
 import type { ScenePlacement, SceneStop, SceneUnplaced, ViewerSceneModel } from './scene-types'
 
 /**
@@ -134,7 +135,7 @@ export function backendPlanScene({ tripCode, plan, vehicle, stops }: {
       step: item.step,
       unloadingOrder: unloadingOrder.get(sceneIds[index] ?? item.id) ?? 0,
       orientation,
-      packaging: 'carton',
+      packaging: packagingSurface(item.packagingKind),
       fragilityLevel: 'NONE',
       fragile: false,
       stackable: true,
