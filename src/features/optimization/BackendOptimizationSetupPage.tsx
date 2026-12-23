@@ -1,5 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/features/auth/AuthProvider'
 import { Banner } from '@/components/Banner'
@@ -11,18 +10,10 @@ import { useBackendTripIdQuery } from '@/features/trips/useBackendTripQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendPinsCard } from './BackendPinsCard'
-import { BackendRunDialog } from './BackendRunDialog'
-import { runCreditCost } from './run-inputs'
-import { useBestLayout } from './useBestLayoutQuery'
-import { useOptimizationCreditQuery } from './useOptimizationSetup'
-import { useRunCompletion } from './useRunCompletion'
-import { useRunInputs } from './useRunInputs'
+import { BackendSetupRun } from './BackendSetupRun'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
-import { BackendInitialActionPanel } from './BackendInitialActionPanel'
 import { CapacityCard } from './CapacityCard'
 import { useCapacityCheckQuery } from './useCapacityCheckQuery'
-import { RunBackgroundBar } from './RunBackgroundBar'
-import type { RunSnapshot } from './useBackendOptimizationAction'
 export { BackendInitialActionPanel as BackendOptimizationSetupPage } from './BackendInitialActionPanel'
 
 /** Mã trên URL có thể là mã chuyến (liên kết từ Giám sát, nhật ký): đổi sang mã số của máy chủ trước. */
@@ -58,7 +49,6 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
  */
 function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const t = useT()
-  const client = useQueryClient()
   const reasonId = useId()
   const detail = useBackendTripDetailQuery(tripId)
   const capacity = useCapacityCheckQuery(tripId)
@@ -70,42 +60,16 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const [keepPins, setKeepPins] = useState(true)
   const pinSource = keepFrom === null ? undefined : plans.data?.plans.find((plan) => plan.id === keepFrom)
   const pinnedCount = pinSource?.placements.filter((placement) => placement.pinned).length ?? 0
-  const [run, setRun] = useState<RunSnapshot | null>(null)
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const openedFor = useRef<string | null>(null)
-  const handleRunChange = useCallback((next: RunSnapshot) => {
-    setRun(next)
-    // Lần chạy có sẵn từ trước khi mở màn: chờ lần đọc đầu; còn chạy thì mở hộp, đã xong thì chỉ có dòng "Lần chạy gần nhất đã xong"
-    if (openedFor.current === next.jobId || (next.restored && next.job === null)) return
-    openedFor.current = next.jobId
-    if (!(next.restored && next.job?.finished)) setDialogOpen(true)
-  }, [])
-  const jobId = run?.jobId ?? null
-  const job = run?.job ?? null
-  const hasPlans = (run?.plans?.length ?? 0) > 0
-  const tripCode = detail.data?.trip.tripCode ?? tripId
-  const finished = job?.finished === true
-  const watching = jobId !== null && dialogOpen
-  const credit = useOptimizationCreditQuery(watching)
-  const { inputs, vehicle } = useRunInputs(detail.data, runCreditCost(credit.data), watching)
-  const finale = useRunCompletion({ run, open: dialogOpen, tripCode, vehicle })
-  const layout = useBestLayout(jobId, job?.progress?.layoutSeq ?? null, watching && !finished)
 
-  // Job xong: phương án mới nằm dưới khoá của chuyến, credit đã trừ hay đã hoàn
-  useEffect(() => {
-    if (!finished || jobId === null) return
-    void client.invalidateQueries({ queryKey: ['trips', tripId] })
-    void client.invalidateQueries({ queryKey: ['billing'] })
-  }, [finished, jobId, tripId, client])
-
-  if (detail.isPending) return <div className="grid flex-1 place-items-center"><Spinner /></div>
-  if (detail.isError) return <SetupError tripParam={tripParam} error={detail.error} />
+  // Đã đọc được chuyến thì lần đọc lại lỗi không gỡ màn: hộp chạy và cảnh kết đang mở phải còn đó
+  if (detail.data === undefined) {
+    return detail.isError ? <SetupError tripParam={tripParam} error={detail.error} /> : <div className="grid flex-1 place-items-center"><Spinner /></div>
+  }
 
   const { trip, stops } = detail.data
   const editable = trip.status === 'DRAFT' || trip.status === 'PLANNED'
   const blocked = !editable ? t('serverPlans.setup.locked') : stops.length === 0 ? t('serverPlans.setup.noStops') : null
   const tripPath = `/chuyen/${encodeURIComponent(trip.tripCode)}`
-  const compareTo = (id: string) => `${tripPath}/so-sanh?lan-chay=${encodeURIComponent(id)}`
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -113,12 +77,16 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
         title={t('serverPlans.setup.title')}
         crumbs={[{ label: t('nav.trips'), to: '/chuyen' }, { label: trip.tripCode, to: tripPath, mono: true }]}
         description={t('serverPlans.setup.description')}
-
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
         <div className="flex flex-col gap-4">
-          <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={blocked ? reasonId : undefined} keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined} onRunChange={handleRunChange} />
-          {run !== null && !dialogOpen ? <RunBackgroundBar run={run} compareTo={compareTo(run.jobId)} onOpen={() => setDialogOpen(true)} /> : null}
+          <BackendSetupRun
+            tripId={tripId}
+            detail={detail.data}
+            blocked={blocked}
+            describedBy={blocked ? reasonId : undefined}
+            keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined}
+          />
           {blocked ? (
             <Banner tone="warning" action={<Button variant="secondary" size="sm" asChild><Link to={tripPath}>{t('serverPlans.setup.backToTrip')}</Link></Button>}>
               <span id={reasonId}>{blocked}</span>
@@ -129,25 +97,6 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
           <BackendLoadPlansCard tripId={tripId} tripCode={trip.tripCode} showAlgorithms />
         </div>
       </div>
-      {run !== null ? (
-        <BackendRunDialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          jobId={run.jobId}
-          job={run.job}
-          error={run.error}
-          connection={run.connection}
-          onCheck={run.recheck}
-          hasPlans={hasPlans}
-          settling={run.settling}
-          finale={finale}
-          constraintCodes={run.constraintCodes}
-          tripId={tripId}
-          inputs={inputs}
-          layout={layout}
-          compareTo={compareTo(run.jobId)}
-        />
-      ) : null}
     </div>
   )
 }

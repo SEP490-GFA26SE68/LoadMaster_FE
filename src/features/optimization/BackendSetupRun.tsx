@@ -1,0 +1,80 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { BackendTripDetail } from '@/features/trips/trips-api'
+import { BackendInitialActionPanel } from './BackendInitialActionPanel'
+import { BackendRunDialog } from './BackendRunDialog'
+import { runCreditCost } from './run-inputs'
+import { RunBackgroundBar } from './RunBackgroundBar'
+import type { RunSnapshot } from './useBackendOptimizationAction'
+import { useBestLayout } from './useBestLayoutQuery'
+import { useOptimizationCreditQuery } from './useOptimizationSetup'
+import { useRunCompletion } from './useRunCompletion'
+import { useRunInputs } from './useRunInputs'
+
+/**
+ * Lần chạy của Thiết lập tối ưu: nút chạy, dải "Đang chạy" và hộp chạy. Trạng thái của lần chạy nằm ở đây chứ không ở màn, nên mỗi lần đọc
+ * máy chủ (một, hai giây một lần) chỉ vẽ lại phần này — dải tiêu đề và các thẻ đứng sau hộp không vẽ lại.
+ */
+export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPinsFromPlanId }: {
+  tripId: string
+  detail: BackendTripDetail
+  /** Lý do chưa chạy được (nút tắt); `null` là chạy được. */
+  blocked: string | null
+  describedBy: string | undefined
+  keepPinsFromPlanId: string | undefined
+}) {
+  const client = useQueryClient()
+  const { tripCode } = detail.trip
+  const [run, setRun] = useState<RunSnapshot | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const openedFor = useRef<string | null>(null)
+  const handleRunChange = useCallback((next: RunSnapshot) => {
+    setRun(next)
+    // Lần chạy có sẵn từ trước khi mở màn: chờ lần đọc đầu; còn chạy thì mở hộp, đã xong thì chỉ có dòng "Lần chạy gần nhất đã xong"
+    if (openedFor.current === next.jobId || (next.restored && next.job === null)) return
+    openedFor.current = next.jobId
+    if (!(next.restored && next.job?.finished)) setDialogOpen(true)
+  }, [])
+  const jobId = run?.jobId ?? null
+  const job = run?.job ?? null
+  const finished = job?.finished === true
+  const watching = jobId !== null && dialogOpen
+  const credit = useOptimizationCreditQuery(watching)
+  const { inputs, vehicle } = useRunInputs(detail, runCreditCost(credit.data), watching)
+  const finale = useRunCompletion({ run, open: dialogOpen, tripCode, vehicle })
+  const layout = useBestLayout(jobId, job?.progress?.layoutSeq ?? null, watching && !finished)
+
+  // Job xong: phương án mới nằm dưới khoá của chuyến, credit đã trừ hay đã hoàn
+  useEffect(() => {
+    if (!finished || jobId === null) return
+    void client.invalidateQueries({ queryKey: ['trips', tripId] })
+    void client.invalidateQueries({ queryKey: ['billing'] })
+  }, [finished, jobId, tripId, client])
+
+  const compareTo = run === null ? '' : `/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`
+  return (
+    <>
+      <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={describedBy} keepPinsFromPlanId={keepPinsFromPlanId} onRunChange={handleRunChange} />
+      {run !== null && !dialogOpen ? <RunBackgroundBar run={run} compareTo={compareTo} onOpen={() => setDialogOpen(true)} /> : null}
+      {run !== null ? (
+        <BackendRunDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          jobId={run.jobId}
+          job={run.job}
+          error={run.error}
+          connection={run.connection}
+          onCheck={run.recheck}
+          hasPlans={(run.plans?.length ?? 0) > 0}
+          settling={run.settling}
+          finale={finale}
+          constraintCodes={run.constraintCodes}
+          tripId={tripId}
+          inputs={inputs}
+          layout={layout}
+          compareTo={compareTo}
+        />
+      ) : null}
+    </>
+  )
+}

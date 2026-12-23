@@ -1,0 +1,74 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { connectApiAuth } from '@/lib/api-client'
+import { I18nProvider } from '@/lib/i18n'
+import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
+import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { saveOptimizationAction } from './initial-optimization-action'
+
+/** Hộp chạy đọc máy chủ một, hai giây một lần: chỉ hộp đổi, các thẻ của màn đứng sau hộp không vẽ lại theo. */
+const drawn = vi.hoisted(() => ({ card: 0 }))
+vi.mock('./BackendLoadPlansCard', () => ({
+  BackendLoadPlansCard: () => {
+    drawn.card += 1
+    return <p>Các lần chạy trước</p>
+  },
+}))
+vi.mock('@/lib/backend-config', () => ({
+  backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
+  usesBackend: (feature: string) => feature === 'trips',
+}))
+vi.mock('@/features/auth/AuthProvider', async original => ({ ...await original<typeof import('@/features/auth/AuthProvider')>(), useCurrentUser: () => ({ id: 'test-user', companyId: 'test-company' }) }))
+
+const running = (placed: number): FakeReply => ({
+  body: envelope({
+    jobId: 'job-9', status: 'RUNNING', elapsedMs: 1000 * placed, timeLimitSec: 300,
+    progress: { stage: 'BUILDING', algorithm: 'GA', layoutsTried: 40, totalPackages: 150, bestPlacedCount: placed, bestVolumePercent: '70' },
+  }),
+})
+
+let placed: number
+
+beforeEach(() => {
+  sessionStorage.clear()
+  placed = 120
+  connectApiAuth(() => Promise.resolve('token-1'))
+  stubBackend({
+    'GET /api/trips/42/detail': { body: envelope({ trip: { id: 42, tripCode: 'TRIP-0042', status: 'PLANNED' }, stops: [{ id: 91, stopSequence: 1 }] }) },
+    'GET /api/trips/optimization-jobs/job-9': () => running(placed),
+  })
+  saveOptimizationAction({ userId: 'test-user', companyId: 'test-company', tripId: '42' }, {
+    key: crypto.randomUUID(), request: { tripId: '42' }, jobId: 'job-9', dispatchStatus: 'ACCEPTED',
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+test('mỗi lần đọc trạng thái: số trong hộp đổi, các thẻ sau hộp không vẽ lại', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <I18nProvider>
+        <MemoryRouter initialEntries={['/chuyen/42/toi-uu']}>
+          <Routes>
+            <Route path="/chuyen/:tripId/toi-uu" element={<BackendOptimizationSetupRoute />} />
+          </Routes>
+        </MemoryRouter>
+      </I18nProvider>
+    </QueryClientProvider>,
+  )
+  const dialog = await screen.findByRole('dialog')
+  expect(await within(dialog).findByText('120 / 150')).toBeInTheDocument()
+  // Các truy vấn phụ của lần mở (xe, sức chở…) đã xong trước khi đếm
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  const before = drawn.card
+  expect(before).toBeGreaterThan(0)
+  for (const next of [131, 142]) {
+    placed = next
+    expect(await within(dialog).findByText(`${next} / 150`, undefined, { timeout: 4000 })).toBeInTheDocument()
+  }
+  expect(drawn.card).toBe(before)
+})

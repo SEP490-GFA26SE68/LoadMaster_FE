@@ -1990,7 +1990,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`useCountUp` ghi thẳng DOM; giảm chuyển động thì đặt thẳng). Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước,
   không theo đồng hồ hay số sống. **Nhịp đọc job** (`run-poll.ts`): 1 giây cho 15 lần đầu rồi 2 giây; mất mạng thì nói đang thử lại, năm lần liên tiếp
   thì dừng kèm nút kiểm tra lại. Đóng hộp không dừng lần chạy: màn có dải "Đang chạy" kèm đồng hồ và nút mở lại (`RunBackgroundBar`); mở lại màn khi
-  lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" kèm lối sang So sánh, không tự mở hộp hay tự chuyển màn. **Cảnh kết**
+  lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" kèm lối sang So sánh, không tự mở hộp hay tự chuyển màn. Trạng thái của lần
+  chạy ở `BackendSetupRun`, không ở màn: một lần đọc job không vẽ lại các thẻ đứng sau hộp, và đọc lại chuyến lỗi không gỡ hộp hay cảnh kết đang mở. **Cảnh kết**
   (`RunFinale`, `useRunCompletion`): lần chạy xong trước mắt người xem thì các thẻ phương án nền tối hiện lần lượt, hình dựng từ chỗ xếp thật
   (`finaleFigure`: bỏ mặt bị kiện khác che kín, tối đa 320 mặt mỗi thẻ, kiện rơi thành 12 lượt — mỗi lượt một phần tử chuyển động chứ không phải
   mỗi mặt); nút chính "Xem các phương án" có ngay và nhận focus, hết cảnh thì mở So sánh `?lan-chay=`; giảm chuyển động hay tab ẩn thì mở thẳng; đóng hộp lúc đó thì ở lại màn.

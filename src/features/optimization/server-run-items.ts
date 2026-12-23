@@ -28,3 +28,11 @@ export function serverRunItems(job: OptimizationJob | null, sawImproving: boolea
       : step === 'build' && progress?.layoutsPlanned === ORDERS_IN_NOTE ? t('serverRun.steps.build.noteOrders') : t(`serverRun.steps.${step}.note`),
   }))
 }
+
+/** Hai lần đọc cho cùng danh sách bước (mã, chữ, trạng thái, câu dưới bước): không phải vẽ lại. */
+export function sameSteps(previous: readonly StepItem[], next: readonly StepItem[]): boolean {
+  return previous.length === next.length && previous.every((step, index) => {
+    const other = next[index]!
+    return step.key === other.key && step.state === other.state && step.label === other.label && step.note === other.note
+  })
+}

@@ -11,6 +11,7 @@ import { RunStage } from './run-stage/RunStage'
 import { RunTrace } from './run-stage/RunTrace'
 import { bestSample } from './run-stage/run-best'
 import { planAlgorithmLabel } from './server-algorithms'
+import { sameSteps } from './server-run-items'
 import type { RunWatch } from './useRunTrace'
 
 /** Đầu vào thật của lần chạy, đọc sẵn ở Thiết lập tối ưu (Chi tiết chuyến của máy chủ). Số nào không có thì `null` — không vẽ dòng đó. */
@@ -58,8 +59,8 @@ export function BackendRunProgress({ job, steps, watch, size, layout, inputs }: 
   )
 }
 
-/** Các bước. Màn hẹp chỉ hiện bước đang chạy; nút "Bước 3 / 5" mở đủ danh sách. */
-function RunSteps({ items }: { items: readonly StepItem[] }) {
+/** Các bước, chỉ vẽ lại khi bước đổi. Màn hẹp chỉ hiện bước đang chạy; nút "Bước 3 / 5" mở đủ danh sách. */
+const RunSteps = memo(function RunSteps({ items }: { items: readonly StepItem[] }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   if (items.length === 0) return null
@@ -79,7 +80,7 @@ function RunSteps({ items }: { items: readonly StepItem[] }) {
       )}
     </div>
   )
-}
+}, (previous, next) => sameSteps(previous.items, next.items))
 
 /** Thuật toán đang chạy, đứng dưới đường kết quả: tên dài nên cần cả bề ngang của cột trái. */
 function RunningAlgorithm({ algorithm }: { algorithm: NonNullable<JobProgress['algorithm']> }) {

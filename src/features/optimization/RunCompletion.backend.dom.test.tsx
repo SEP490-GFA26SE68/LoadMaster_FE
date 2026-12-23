@@ -32,7 +32,10 @@ const PLANS = (['GON_NHAT', 'GOM_DIEM_GIAO', 'VUNG_NHAT'] as const).map((planTyp
   })),
 }))
 
+const DETAIL: FakeReply = { body: envelope({ trip: { id: 42, tripCode: 'TRIP-0042', status: 'PLANNED', vehicleId: 3 }, stops: [{ id: 91, stopSequence: 1 }] }) }
+
 let jobReply: FakeReply
+let detailReply: FakeReply
 let media: MatchMediaControl | null
 const visited: string[] = []
 
@@ -41,9 +44,10 @@ beforeEach(() => {
   visited.length = 0
   media = null
   jobReply = RUNNING
+  detailReply = DETAIL
   connectApiAuth(() => Promise.resolve('token-1'))
   stubBackend({
-    'GET /api/trips/42/detail': { body: envelope({ trip: { id: 42, tripCode: 'TRIP-0042', status: 'PLANNED', vehicleId: 3 }, stops: [{ id: 91, stopSequence: 1 }] }) },
+    'GET /api/trips/42/detail': () => detailReply,
     'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [] }) },
     'GET /api/trips/optimization-jobs/job-9': () => jobReply,
     'GET /api/trips/optimization-jobs/job-9/plans': { body: envelope(PLANS) },
@@ -124,6 +128,18 @@ test('đóng hộp giữa cảnh kết: ở lại Thiết lập, có dòng "Lầ
   expect(screen.getByText('Lần chạy gần nhất đã xong.')).toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 2000))
   expect(visited).toEqual(['/chuyen/42/toi-uu'])
+})
+
+test('đọc lại chuyến lỗi đúng lúc vừa chạy xong: cảnh kết còn nguyên và So sánh vẫn mở', async () => {
+  media = installMatchMedia({})
+  openSetup()
+  const dialog = await screen.findByRole('dialog')
+  detailReply = { status: 503, body: { success: false, message: 'Service Unavailable' } }
+  jobReply = COMPLETED
+  expect(await within(dialog).findByRole('link', { name: 'Xem các phương án' }, { timeout: 4000 })).toBeInTheDocument()
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  expect(await screen.findByText('Màn So sánh', undefined, { timeout: 4000 })).toBeInTheDocument()
 })
 
 test('giảm chuyển động: không có cảnh kết, mở thẳng So sánh', async () => {
