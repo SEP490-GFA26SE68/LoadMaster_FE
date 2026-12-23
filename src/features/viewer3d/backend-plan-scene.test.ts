@@ -56,7 +56,7 @@ describe('backendPlanScene', () => {
     expect(scene.placements.map((item) => item.id)).toEqual(['PK-301'])
   })
 
-  test('bao bì máy chủ trả ở chỗ xếp thành bề mặt của kiện; chưa khai, giá trị lạ hay máy chủ cũ không trả thì như trước', () => {
+  test('bao bì máy chủ trả ở chỗ xếp đi tới kiện của khung 3D; chưa khai, giá trị lạ hay máy chủ cũ không trả thì vắng, không đoán', () => {
     const base = { packageId: 301, stopId: 91, posX: 0, posY: 0, posZ: 0, packedLength: 100, packedWidth: 50, packedHeight: 40 }
     const read = loadPlanOf({
       id: 501, tripId: 42,
@@ -68,7 +68,30 @@ describe('backendPlanScene', () => {
     expect(read.placements.map((item) => item.packagingKind)).toEqual(['WOOD_CRATE', 'PALLET', undefined, undefined, undefined])
     expect(read.placements.map((item) => 'packagingKind' in item)).toEqual([true, true, false, false, false])
     const scene = backendPlanScene({ tripCode: 'TRIP-1', plan: read, vehicle: VEHICLE, stops: STOPS })
-    expect(scene.placements.map((item) => item.packaging)).toEqual(['crate', 'pallet', 'carton', 'carton', 'carton'])
+    expect(scene.placements.map((item) => item.packaging)).toEqual(['WOOD_CRATE', 'PALLET', undefined, undefined, undefined])
+    expect(scene.placements.map((item) => 'packaging' in item)).toEqual([true, true, false, false, false])
+  })
+
+  test('loại hàng, dễ vỡ, giữ thẳng đứng là của máy chủ; máy chủ cũ hay mã lạ thì vắng, và không đổi luật chỉnh tay', () => {
+    const base = { packageId: 301, stopId: 91, posX: 0, posY: 0, posZ: 0, packedLength: 100, packedWidth: 50, packedHeight: 40 }
+    const read = loadPlanOf({
+      id: 501, tripId: 42,
+      placements: [
+        { ...base, id: 11, packageCode: 'PK-1', handlingClass: 'FRAGILE', fragile: true, keepUpright: true },
+        { ...base, id: 12, packageCode: 'PK-2', handlingClass: 'HAZARDOUS', fragile: false, keepUpright: null },
+        { ...base, id: 13, packageCode: 'PK-3', handlingClass: 'LIVE_ANIMALS' }, { ...base, id: 14, packageCode: 'PK-4' },
+      ],
+    })
+    const scene = backendPlanScene({ tripCode: 'TRIP-1', plan: read, vehicle: VEHICLE, stops: STOPS })
+    expect(scene.placements.map(({ handlingClass, fragile, keepUpright }) => ({ handlingClass, fragile, keepUpright }))).toEqual([
+      { handlingClass: 'FRAGILE', fragile: true, keepUpright: true },
+      { handlingClass: 'HAZARDOUS', fragile: false, keepUpright: undefined },
+      { handlingClass: undefined, fragile: false, keepUpright: undefined },
+      { handlingClass: undefined, fragile: false, keepUpright: undefined },
+    ])
+    expect(scene.placements.map((item) => 'handlingClass' in item)).toEqual([true, true, false, false])
+    const bare = backendPlanScene({ tripCode: 'TRIP-1', plan: loadPlanOf({ id: 501, tripId: 42, placements: [{ ...base, id: 11, packageCode: 'PK-1' }] }), vehicle: VEHICLE, stops: STOPS })
+    expect(scene.orientationRulesById.get('PK-1')).toEqual(bare.orientationRulesById.get('PK-1'))
   })
 
   test('số máy chủ không trả thì vắng, không vẽ 0', () => {

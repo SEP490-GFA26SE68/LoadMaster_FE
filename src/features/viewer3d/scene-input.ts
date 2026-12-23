@@ -1,8 +1,9 @@
 import { expandPackages } from '@/domain/cargo'
 import { orientDimensions, type OrientationCode, type PackageDimensions } from '@/domain/geometry'
 import { currentNumbersOfPlan, hasInsertedStops, isStale, type DeliveryStop, type Revision, type RouteStopEta } from '@/lib/mock-db'
+import { cargoTraitsOf } from '@/types/cargo-traits'
 import type { PackagingKind } from '@/types/packaging-kind'
-import { packagingSurface } from './scene-packaging'
+import { sceneTraitsOf } from './scene-traits'
 import type { ScenePlacement, SceneStop, SceneUnplaced, ViewerSceneModel } from './scene-types'
 
 /** Kiểu của scene (cm) nằm ở `scene-types.ts`; nơi dùng vẫn import từ đây. */
@@ -71,10 +72,13 @@ export function adaptResult({ trip, revision, packaging }: ResultSceneSource): V
       step: placement.loadingOrder,
       unloadingOrder: placement.unloadingOrder,
       orientation: placement.orientation,
-      packaging: packagingSurface(packaging?.[placement.packageInstanceId]),
+      ...sceneTraitsOf(cargoTraitsOf({
+        handlingClass: instance.handlingClass,
+        fragile: instance.fragilityLevel === 'HIGH',
+        keepUpright: instance.keepUpright,
+        packagingKind: packaging?.[placement.packageInstanceId],
+      })),
       fragilityLevel: instance.fragilityLevel,
-      fragile: instance.fragilityLevel === 'HIGH',
-      ...(instance.keepUpright ? { keepUpright: true } : {}),
       stackable: instance.stackable,
       // Ghim lưu cùng phương án (FE-BL-02): mở lại phương án đã duyệt vẫn thấy kiện đã ghim
       pinned: placement.pinned === true,

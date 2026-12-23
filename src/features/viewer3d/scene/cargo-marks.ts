@@ -1,5 +1,6 @@
 import { UPRIGHT_ORIENTATIONS, type OrientationCode } from '@/domain/geometry'
-import type { Packaging } from '../viewer-types'
+import type { PackagingKind } from '@/types/packaging-kind'
+import { packagingSurface, type Packaging } from '../scene-packaging'
 
 /**
  * Ô của atlas bề mặt kiện (`cargo-surface.ts`) cho một kiện, đọc thẳng từ dữ liệu của kiện. Giá trị = ô nền (0 carton, 1 pallet,
@@ -8,7 +9,7 @@ import type { Packaging } from '../viewer-types'
  */
 export const SURFACE_BASE: Readonly<Record<Packaging, number>> = { carton: 0, pallet: 1, crate: 2 }
 
-export type MarkedCargo = { readonly packaging: Packaging; readonly fragile: boolean; readonly keepUpright?: boolean; readonly orientation: OrientationCode }
+export type MarkedCargo = { readonly packaging?: PackagingKind; readonly fragile: boolean; readonly keepUpright?: boolean; readonly orientation: OrientationCode }
 
 export function standsUpright(orientation: OrientationCode): boolean {
   return UPRIGHT_ORIENTATIONS.includes(orientation)
@@ -16,5 +17,5 @@ export function standsUpright(orientation: OrientationCode): boolean {
 
 export function cargoSurfaceIndex({ packaging, fragile, keepUpright = false, orientation }: MarkedCargo): number {
   const mark = (fragile ? 1 : 0) + (keepUpright && standsUpright(orientation) ? 2 : 0)
-  return SURFACE_BASE[packaging] + 3 * mark
+  return SURFACE_BASE[packagingSurface(packaging)] + 3 * mark
 }

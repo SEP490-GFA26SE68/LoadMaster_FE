@@ -1,5 +1,7 @@
 import type { PackagingKind } from '@/types/packaging-kind'
-import type { Packaging } from './viewer-types'
+
+/** Kiểu bề mặt khung 3D vẽ cho kiện. */
+export type Packaging = 'carton' | 'pallet' | 'crate'
 
 /** Bề mặt khung 3D vẽ cho từng loại bao bì. Thùng xốp và bao mềm chưa có mặt riêng nên dùng mặt mặc định. */
 const SURFACE: Readonly<Record<PackagingKind, Packaging>> = {

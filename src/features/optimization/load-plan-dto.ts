@@ -10,7 +10,7 @@ export type { JobProgress, JobStage } from './job-progress-dto'
 import { finiteOf as numberOf, type Decimal } from './decimal-dto'
 import { placementWhyOf, type PlacementWhy, type PlacementWhyDto } from './placement-why-dto'
 import { planUnfitOf, serverPlanMetricsOf, type PlanMetricsDto, type PlanUnfitDto } from './plan-metrics-dto'
-import { parsePackagingKind, type PackagingKind } from '@/types/packaging-kind'
+import { cargoTraitsOf, type CargoTraits, type CargoTraitsDto } from '@/types/cargo-traits'
 import type { PlanUnfit } from '@/types/plan-unfit'
 
 /**
@@ -83,8 +83,8 @@ function smallerVehicleOf(dto: SmallerVehicleDto | null | undefined): SmallerVeh
   return { vehicleId: String(dto.vehicleId), name, placed: placed!, total: total! }
 }
 
-/** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu trả. */
-export type PlacementDto = PlacementWhyDto & {
+/** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu trả, và loại hàng, bao bì của kiện (`CargoTraitsDto`). */
+export type PlacementDto = PlacementWhyDto & CargoTraitsDto & {
   readonly id: number
   readonly packageId: number
   readonly packageCode?: string | null
@@ -104,8 +104,6 @@ export type PlacementDto = PlacementWhyDto & {
   readonly stopSequence?: number | null
   /** Mã hướng (0..5) kiện được nhận khi chỉnh tay theo loại kiện; máy chủ cũ không trả. */
   readonly allowedRotations?: readonly number[] | null
-  /** Bao bì đã khai của kiện; vắng khi kiện chưa khai hoặc máy chủ cũ không trả. */
-  readonly packagingKind?: string | null | undefined
 }
 
 export type UnplacedDto = {
@@ -205,7 +203,7 @@ export type OptimizationJob = {
   readonly smallerVehicle?: SmallerVehicle | null
 }
 
-export type LoadPlacement = {
+export type LoadPlacement = CargoTraits & {
   readonly id: string
   readonly packageId: string
   /** Mã của kiện (mã của bên gửi, không có thì mã vạch, không có nữa thì mã số). */
@@ -230,8 +228,6 @@ export type LoadPlacement = {
   readonly allowedRotations?: readonly number[]
   /** Lý do đặt và số đo của máy chủ; vắng khi máy chủ không trả gì. */
   readonly why?: PlacementWhy
-  /** Bao bì đã khai của kiện; vắng là chưa khai. */
-  readonly packagingKind?: PackagingKind
 }
 
 export type LoadUnplaced = {
@@ -323,7 +319,6 @@ const codeOf = (dto: { packageId: number; packageCode?: string | null; trackingB
 
 function placementOf(dto: PlacementDto): LoadPlacement {
   const why = placementWhyOf(dto)
-  const packagingKind = parsePackagingKind(dto.packagingKind)
   return {
     id: String(dto.id),
     packageId: String(dto.packageId),
@@ -344,7 +339,7 @@ function placementOf(dto: PlacementDto): LoadPlacement {
       ? { allowedRotations: dto.allowedRotations.filter((code) => Number.isInteger(code) && code >= 0 && code <= 5) }
       : {}),
     ...(why ? { why } : {}),
-    ...(packagingKind ? { packagingKind } : {}),
+    ...cargoTraitsOf(dto),
   }
 }
 

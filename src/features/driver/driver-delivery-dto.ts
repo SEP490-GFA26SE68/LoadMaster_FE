@@ -1,7 +1,7 @@
 import type { DeadlineStatus } from '@/domain/routing'
 import { isoFromBackend } from '@/lib/backend-time'
 import { LOCATION_SOURCES } from '@/lib/mock-db'
-import { parsePackagingKind } from '@/types/packaging-kind'
+import { cargoTraitsOf, type CargoTraitsDto } from '@/types/cargo-traits'
 import { parseVehicleBodyStyle } from '@/types/vehicle-body-style'
 import type { DriverLoadedPlan, LoadedPlacement } from './driver-server-scene'
 import type { ServerTripStop, ServerTripStops } from './server-stop-timing'
@@ -26,7 +26,8 @@ export type DriverLoadPlanDto = {
   /** Kiểu thân xe của loại đang gắn (tên enum); `null` hay vắng (máy chủ cũ) là tự chọn theo kích thước. */
   readonly bodyStyle?: string | null
   readonly stops: readonly { readonly stopId: number | null; readonly stopSequence: number | null; readonly stopName: string | null }[] | null
-  readonly placements: readonly {
+  /** Kèm loại hàng, dễ vỡ, giữ thẳng đứng, bao bì của kiện (`CargoTraitsDto`); máy chủ cũ không trả. */
+  readonly placements: readonly (CargoTraitsDto & {
     readonly placementId: number | null
     readonly packageId: number | null
     readonly packageCode: string | null
@@ -43,9 +44,7 @@ export type DriverLoadPlanDto = {
     readonly unloadOrder: number | null
     readonly stopSequence: number | null
     readonly unloaded: boolean | null
-    /** Bao bì đã khai của kiện; vắng khi kiện chưa khai hoặc máy chủ cũ không trả. */
-    readonly packagingKind?: string | null | undefined
-  }[] | null
+  })[] | null
 }
 
 type PlacementDto = NonNullable<DriverLoadPlanDto['placements']>[number]
@@ -53,7 +52,6 @@ type PlacementDto = NonNullable<DriverLoadPlanDto['placements']>[number]
 function placementOf(dto: PlacementDto, index: number): LoadedPlacement[] {
   const { placementId, packageId, packedLength, packedWidth, packedHeight } = dto
   if (placementId === null || packageId === null || packedLength === null || packedWidth === null || packedHeight === null) return []
-  const packagingKind = parsePackagingKind(dto.packagingKind)
   return [{
     id: String(placementId),
     packageId: String(packageId),
@@ -66,7 +64,7 @@ function placementOf(dto: PlacementDto, index: number): LoadedPlacement[] {
     unloadOrder: dto.unloadOrder ?? index + 1,
     stopSequence: dto.stopSequence,
     unloaded: dto.unloaded === true,
-    ...(packagingKind ? { packagingKind } : {}),
+    ...cargoTraitsOf(dto),
   }]
 }
 

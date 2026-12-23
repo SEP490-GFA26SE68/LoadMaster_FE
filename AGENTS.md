@@ -1440,7 +1440,9 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   revision đã duyệt mới nhất, hoặc `?revision=<jobId>`. `ScenePlacement` ghép `PackagePlacement` với kiện gốc (`packageId`, tên, điểm giao,
   `fragilityLevel`); `step = loadingOrder`. Kết hợp `ViewerDraft` theo ID để sinh effective placements; chỉ commit `{ position?, orientation?,
   pinned? }`, vị trí draft là cm. Header hiện **MOCK RESULT** khi `isMockResult`. Chế độ màu thứ hai là **theo kiện gốc** (`packageId`) vì contract
-  không có đơn hàng; `packaging` của kết quả là một kiểu trung tính.
+  không có đơn hàng. **Loại hàng, dễ vỡ, giữ thẳng đứng, bao bì** của kiện (`handlingClass`, `fragile`, `keepUpright`, `packaging`) vào cảnh qua
+  một chỗ duy nhất `sceneTraitsOf` (`scene-traits.ts`) ở cả ba bộ nối — kho mẫu, phương án máy chủ (Planner, kho, tài xế), kiện lẻ —: nguồn không
+  nói thì trường vắng, không ghi cứng, không đoán. Chỉ để vẽ và để đọc, không vào ràng buộc nào.
 - **Kho** (`/kho`, LM-086, FE-6-01 → FE-6-05): danh sách chuyến chia **nhóm theo trạng thái và dòng phụ** (`WAREHOUSE_STAGES`): Đang xếp hàng (tiến
   độ) · Chờ soạn (Đã lập kế hoạch, bản duyệt còn hiệu lực) · Xếp xong — chờ xuất phát (kho không ghi số seal: bỏ theo quyết định của chủ sản phẩm 19/11/2026) · Chờ điều
   phối tối ưu lại (bản duyệt lỗi thời, không có nút); nút chính của màn là chuyến đang xếp dở, không thì chuyến chờ soạn sớm nhất.
@@ -1872,6 +1874,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   **Bao bì** (`packagingKind`, danh sách `PACKAGING_KINDS` ở `types/packaging-kind.ts`: thùng carton 3 / 5 lớp, thùng gỗ, pallet, thùng xốp, bao mềm)
   là trường tuỳ chọn của kiện: ô `PackagingKindField` ngay sau Loại hàng, "Chưa cấu hình" là chưa khai. Nó chỉ đổi bề mặt kiện ở khung 3D; bộ tối ưu,
   file nhập và nhãn không dùng. Máy chủ chưa có trường này, hay trả giá trị lạ, thì ô là chưa khai, không báo lỗi (`parsePackagingKind`).
+  Mỗi kiện của phương án (Planner), của phiên kho và của phương án tài xế máy chủ trả kèm `handlingClass`, `fragile`, `keepUpright` (hai trường
+  này chỉ có khi đúng) và `packagingKind`; cả ba nơi đọc bằng `cargoTraitsOf` (`types/cargo-traits.ts`) — máy chủ cũ, `null` hay mã lạ thì vắng.
   **Gợi ý quy tắc xếp hàng** (form kiện, chỉ khi kiện không gắn loại kiện — gắn loại thì quy tắc theo loại): đọc ô "Bao bì" của form, chọn "Hàng bên
   trong" (hàng thường, dễ vỡ, chất lỏng, hàng nặng) rồi nút phụ "Điền gợi ý" điền đúng bốn ô trên bằng `setValue` — không bao giờ lưu. Luật cố định,
   **không AI**, hàm thuần `packing-suggestion.ts`; mọi hằng số ở **một bảng** `PACKING_ESTIMATES`, là ước tính chờ số đo thật; carton tính sức chịu
