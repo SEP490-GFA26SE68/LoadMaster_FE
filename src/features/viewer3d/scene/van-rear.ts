@@ -2,6 +2,7 @@ import type { BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
 import { tintGeometry } from './tint-geometry'
 import { PILLAR_OUT } from './van-ghost'
+import { TAIL_BANDS, tailLampArea } from './van-lamps'
 import { gridOf, smoothUnion, steps } from './van-mesh'
 import type { P3, Side, VanSurface } from './van-surface'
 
@@ -36,7 +37,7 @@ export function addRearBumper(parts: BufferGeometry[], surface: VanSurface, leng
   const rows = detail ? [bottom, bottom + ROUND * 0.4, bottom + ROUND, bottom + LIP, top - ROUND, top - ROUND * 0.4, top] : [bottom, bottom + LIP, top]
   const skin = (from: number, to: number) => gridOf(across, rows.filter((y) => y >= from - 1e-9 && y <= to + 1e-9), (sigma, y) => rim(sigma, y, inward(y, bottom, top)), true)
   const split = bottom + LIP
-  parts.push(tintGeometry(smoothUnion([skin(split, top)]), m.vanPaint))
+  parts.push(tintGeometry(smoothUnion([skin(split, top)]), m.trim))
   parts.push(tintGeometry(smoothUnion([skin(bottom, split)]), m.chassis))
   // Nắp trên và đáy: từ mép cản về mặt đuôi
   const cap = (y: number, flip: boolean) => gridOf(across, [0, 1], (sigma, v) => {
@@ -46,16 +47,12 @@ export function addRearBumper(parts: BufferGeometry[], surface: VanSurface, leng
   parts.push(tintGeometry(cap(top, true), m.chassis), tintGeometry(cap(bottom, false), m.chassis))
 }
 
-/** Đèn hậu đứng trên trụ D, ôm từ hông ra mặt sau: lùi (trắng) · xi-nhan (hổ phách) · phanh (đỏ). */
+/** Đèn hậu trên trụ D, ôm từ hông ra mặt sau; cao thấp theo kiểu xe (`tailLampArea`), màu từ dưới lên theo `TAIL_BANDS`. */
 export function addTailLamps(parts: BufferGeometry[], surface: VanSurface, length: number, m: SceneMaterials, detail: boolean) {
-  const { shape, width, height, shoulderY } = surface
+  const { width } = surface
   const back = length + PILLAR_OUT
-  const bottom = Math.max(0.05, shape.rearBumper[1] + 0.05)
-  const tall = Math.min(0.62, Math.max(0.3, height * 0.36))
-  const top = Math.min(bottom + tall, shoulderY - 0.02)
-  if (top - bottom < 0.1) return
+  const [bottom, top] = tailLampArea(surface)
   const at = (t: number) => bottom + (top - bottom) * t
-  const bands: readonly (readonly [number, number, string])[] = [[0, 0.16, m.light], [0.17, 0.36, m.marker], [0.37, 1, m.tailLight]]
   const inner = (side: Side) => (side < 0 ? -0.004 : width + 0.004)
   for (const side of [-1, 1] as const) {
     const lamp = (from: number, to: number, lift: number, grow: number) => gridOf([0, 1, 2, 3], steps(at(from) - grow, at(to) + grow, detail ? 4 : 1), (i, y) => {
@@ -67,6 +64,6 @@ export function addTailLamps(parts: BufferGeometry[], surface: VanSurface, lengt
       return [back + lift, y, inner(side)]
     }, side < 0)
     if (detail) parts.push(tintGeometry(lamp(0, 1, LAMP_LIFT * 0.5, 0.01), m.outline))
-    for (const [from, to, color] of bands) parts.push(tintGeometry(lamp(from, to, LAMP_LIFT, 0), color))
+    for (const [color, from, to] of TAIL_BANDS) parts.push(tintGeometry(lamp(from, to, LAMP_LIFT, 0), m[color]))
   }
 }

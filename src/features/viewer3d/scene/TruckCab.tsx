@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
-import { ExtrudeGeometry, InstancedMesh, Object3D, Shape } from 'three'
+import { useMemo } from 'react'
+import { ExtrudeGeometry, Shape } from 'three'
 import type { VehicleConfig } from '@/domain/models'
 import { splitVehicleName } from '@/lib/vehicle-name'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
@@ -7,13 +7,14 @@ import type { SceneMaterials } from './materials'
 import { containerSize } from './units'
 import type { VehicleDetail } from '../usePerformanceFlags'
 import { LicensePlate } from './LicensePlate'
-import { truckDetails, truckSimpleDetails, truckWheel, truckWheelSimple } from './truck-geometry'
+import { truckDetails, truckSimpleDetails } from './truck-geometry'
 import { truckLayout, type TruckLayout } from './truck-layout'
 import { useDisposeOnChange } from './useDisposeOnChange'
 import { vanDetails, vanSimpleDetails } from './van-details'
-import { vanWheel } from './van-wheel'
 import { VanCab } from './VanCab'
 import { useVehicleEnv } from './vehicle-env-context'
+import { paintedMaterials } from './vehicle-paint'
+import { VehicleWheels } from './VehicleWheels'
 
 /** Thân cabin xe tải: đùn mặt cắt cạnh của hạng theo bề rộng cabin, vát mép nhẹ. */
 function cabBody({ cab }: TruckLayout) {
@@ -67,43 +68,26 @@ export function TruckCab({ vehicle, materials, shadows, detail: level = 'full', 
   vehicle: VehicleConfig; materials: SceneMaterials; shadows: boolean; detail?: VehicleDetail; bodyStyle?: VehicleBodyStyle
 }) {
   const { length: L, width: W, height: H } = containerSize(vehicle)
-  const wheels = useRef<InstancedMesh>(null)
   const { innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles } = vehicle
   const layout = useMemo(() => truckLayout({ innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles }, bodyStyle),
     [innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, axles, obstacles, bodyStyle])
+  const painted = useMemo(() => paintedMaterials(materials, layout), [materials, layout])
   const simple = level === 'simple'
   const detail = useMemo(() => {
-    if (layout.van) return simple ? vanSimpleDetails(L, W, layout, materials) : vanDetails(L, W, H, layout, materials)
-    return (simple ? truckSimpleDetails : truckDetails)(L, W, layout, materials)
-  }, [simple, L, W, H, layout, materials])
-  const wheel = useMemo(() => (layout.van ? vanWheel(layout, materials, !simple) : (simple ? truckWheelSimple : truckWheel)(layout, materials)),
-    [simple, layout, materials])
+    if (layout.van) return simple ? vanSimpleDetails(L, W, layout, painted) : vanDetails(L, W, H, layout, painted)
+    return (simple ? truckSimpleDetails : truckDetails)(L, W, layout, painted)
+  }, [simple, L, W, H, layout, painted])
   const plate = simple ? null : splitVehicleName(vehicle.name).plate
-  useLayoutEffect(() => {
-    if (!wheels.current) return
-    const dummy = new Object3D()
-    layout.wheels.forEach(({ x, z }, i) => {
-      dummy.position.set(x, layout.wheelY, z); dummy.rotation.set(Math.PI / 2, 0, 0); dummy.updateMatrix()
-      wheels.current!.setMatrixAt(i, dummy.matrix)
-    })
-    wheels.current.instanceMatrix.needsUpdate = true
-    wheels.current.computeBoundingSphere()
-  }, [layout, wheel])
-  // Mỗi geometry tự giải phóng khi chính nó đổi: đổi xe làm `detail` dựng lại mà `wheel` vẫn đang vẽ
   useDisposeOnChange(detail)
-  useDisposeOnChange(wheel)
   const env = useVehicleEnv()
   return <group name="vehicle-decoration">
     {layout.van
-      ? <VanCab layout={layout} length={L} width={W} height={H} materials={materials} shadows={shadows} simple={simple} />
-      : <CabBody layout={layout} materials={materials} shadows={shadows} />}
+      ? <VanCab layout={layout} length={L} width={W} height={H} materials={painted} shadows={shadows} simple={simple} />
+      : <CabBody layout={layout} materials={painted} shadows={shadows} />}
     <mesh name="vehicle-details" geometry={detail} castShadow={shadows}>
       <meshStandardMaterial vertexColors roughness={0.5} metalness={0.35} {...env(0.6)} />
     </mesh>
-    {/* Số bánh đổi theo cấu hình trục: đổi key để dựng lại InstancedMesh đúng sức chứa. */}
-    <instancedMesh key={`${layout.wheels.length}:${level}`} name="vehicle-wheels" ref={wheels} args={[wheel, undefined, layout.wheels.length]} castShadow={shadows}>
-      <meshStandardMaterial vertexColors roughness={0.78} metalness={0.12} {...env(0.35)} />
-    </instancedMesh>
+    <VehicleWheels layout={layout} materials={painted} shadows={shadows} detail={level} />
     {plate ? <LicensePlate plate={plate} layout={layout} length={L} width={W} materials={materials} /> : null}
     {shadows ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[L / 2, layout.groundY - 0.01, W / 2]} receiveShadow>
       <planeGeometry args={[60, 60]} /><shadowMaterial transparent opacity={0.2} />

@@ -2,12 +2,12 @@ import type { BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
 import { tintGeometry } from './tint-geometry'
 import { mergedFlat, patchOf, roundedOutline } from './van-mesh'
-import type { P2, VanShape } from './van-shape'
+import type { P2 } from './van-shape'
 import type { Side, VanSurface } from './van-surface'
 
 /**
- * Kính và đèn pha của van — một draw bóng hơn nước sơn: kính gió cong theo mũi có viền đen, kính cửa trước (mép trước song song trụ A),
- * cửa sổ thứ hai khi cabin dài (HiAce), đèn pha ôm góc. Mỗi miếng nhô khỏi thân vài mi-li-mét nên không cần cắt vỏ.
+ * Kính của van — một draw bóng hơn nước sơn: kính gió cong theo mũi có viền đen, kính cửa trước (mép trước song song trụ A),
+ * cửa sổ thứ hai khi cabin dài (HiAce). Đèn pha nằm trong lưới chi tiết (`van-lamps.ts`). Mỗi miếng nhô khỏi thân vài mi-li-mét nên không cần cắt vỏ.
  */
 
 export interface SideWindow {
@@ -41,42 +41,6 @@ export function sideWindows(surface: VanSurface): readonly SideWindow[] {
   return [{ corners: [front[0]!, [back, bottom], [back, top], front[1]!] }]
 }
 
-/** Đèn pha theo (σ·W/2, y): góc ngoài vuốt lên, ngược chiều kim đồng hồ (bên z lớn). */
-export function headlamp(surface: VanSurface): readonly P2[] {
-  const { profile, shape, width } = surface
-  const top = profile.hoodEdge - 0.015
-  const tall = Math.min(0.2, Math.max(0.1, (profile.hoodEdge - profile.bumperTop) * 0.62))
-  const [inner, outer] = LAMP_SPAN[shape.style]
-  const half = width / 2
-  return [[inner * half, top - tall * 0.8], [outer * half, top - tall], [outer * half, top + 0.02], [inner * half, top - 0.02]]
-}
-
-const LAMP_SPAN: Record<VanShape['style'], readonly [number, number]> = {
-  VAN_MINI_FLAT: [0.58, 0.93],
-  VAN_MINI_HOOD: [0.56, 0.94],
-  VAN_MID: [0.54, 0.95],
-  VAN_LARGE: [0.52, 0.95],
-}
-
-/** Góc mũi cong nhanh ở đèn nên miếng đèn chia mịn hơn kính. */
-const LAMP_STEP = 0.02
-
-/** Trong chụp đèn: hai chóa tròn và dải sáng ban ngày dọc mép dưới (mép dưới là cạnh đầu của `headlamp`). */
-function lampParts(lamp: readonly P2[], m: SceneMaterials): [P2[], string][] {
-  const [a, b, c, d] = lamp as [P2, P2, P2, P2]
-  const at = (u: number, v: number): P2 => {
-    const low: P2 = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
-    const high: P2 = [d[0] + (c[0] - d[0]) * u, d[1] + (c[1] - d[1]) * u]
-    return [low[0] + (high[0] - low[0]) * v, low[1] + (high[1] - low[1]) * v]
-  }
-  const radius = Math.min((at(0.5, 1)[1] - at(0.5, 0)[1]) * 0.3, (b[0] - a[0]) * 0.2)
-  const bowl = (u: number): P2[] => {
-    const [x, y] = at(u, 0.58)
-    return Array.from({ length: 18 }, (_, i): P2 => [x + radius * Math.cos((i * Math.PI) / 9), y + radius * Math.sin((i * Math.PI) / 9)])
-  }
-  return [[bowl(0.3), m.light], [bowl(0.7), m.light], [[at(0.06, 0.09), at(0.94, 0.09), at(0.94, 0.18), at(0.06, 0.18)], m.light]]
-}
-
 const grown = (corners: readonly P2[], by: number): P2[] => {
   const cx = corners.reduce((s, [x]) => s + x, 0) / corners.length
   const cy = corners.reduce((s, [, y]) => s + y, 0) / corners.length
@@ -105,15 +69,6 @@ export function vanGlass(surface: VanSurface, m: SceneMaterials, detail: boolean
       if (detail) add(patchOf(roundedOutline(grown(corners, 0.018), 0.07), step, onSide(side, 0.004), side < 0), m.outline)
       add(patchOf(roundedOutline(corners, 0.06, detail ? 5 : 2), step, onSide(side, 0.008), side < 0), m.windshield)
     }
-  }
-
-  const lamp = headlamp(surface)
-  for (const side of [-1, 1] as const) {
-    const place = (by: number) => ([q, y]: P2) => surface.frontPoint(y, (side * q) / half, by * lift)
-    if (!detail) { add(patchOf(roundedOutline(lamp, 0.045, 2), 0.2, place(0.008), side < 0), m.light); continue }
-    add(patchOf(roundedOutline(grown(lamp, 0.012), 0.05), LAMP_STEP, place(0.008), side < 0), m.outline)
-    add(patchOf(roundedOutline(lamp, 0.045), LAMP_STEP, place(0.013), side < 0), m.windshield)
-    for (const [outline, color] of lampParts(lamp, m)) add(patchOf(outline, LAMP_STEP, place(0.018), side < 0), color)
   }
   return mergedFlat(parts)
 }

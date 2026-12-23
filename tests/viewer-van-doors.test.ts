@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three'
 import { sceneMaterials } from '@/features/viewer3d/scene/materials'
 import { truckLayout } from '@/features/viewer3d/scene/truck-layout'
 import { vanLiftgate, vanSwingLeaf } from '@/features/viewer3d/scene/van-doors'
-import { vanWheel } from '@/features/viewer3d/scene/van-wheel'
+import { vehicleWheel } from '@/features/viewer3d/scene/vehicle-wheel'
 import { VAN_BODY_STYLES } from '@/types/vehicle-body-style'
 
 const materials = sceneMaterials()
@@ -86,7 +86,7 @@ describe.each(VAN_BODY_STYLES)('wheel of %s', (style) => {
   const layout = truckLayout({ innerLengthCm, innerWidthCm, innerHeightCm, maxPayloadKg, obstacles: [] }, style)
 
   it('is exactly the tyre of the layout, axle along y, with a rim on both faces', () => {
-    const geometry = vanWheel(layout, materials, true)
+    const geometry = vehicleWheel(layout, materials, 'full')
     shaded(geometry)
     const { min, max } = bounds(geometry)
     expect(max.x).toBeCloseTo(layout.wheelRadius, 2)
@@ -97,7 +97,7 @@ describe.each(VAN_BODY_STYLES)('wheel of %s', (style) => {
   })
 
   it('points its tread outwards', () => {
-    const geometry = vanWheel(layout, materials, true)
+    const geometry = vehicleWheel(layout, materials, 'full')
     const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal')
     for (let i = 0; i < position.count; i++) {
       const r = Math.hypot(position.getX(i), position.getZ(i))
@@ -107,6 +107,6 @@ describe.each(VAN_BODY_STYLES)('wheel of %s', (style) => {
   })
 
   it('draws the low tier with less than a third of the triangles', () => {
-    expect(triangles(vanWheel(layout, materials, false))).toBeLessThan(triangles(vanWheel(layout, materials, true)) / 3)
+    expect(triangles(vehicleWheel(layout, materials, 'simple'))).toBeLessThan(triangles(vehicleWheel(layout, materials, 'full')) / 3)
   })
 })
