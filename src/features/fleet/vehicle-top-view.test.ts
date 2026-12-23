@@ -13,7 +13,16 @@ test('the top view is the cargo space to scale, obstacles at their declared corn
   })
   expect(view.width).toBe(100.8)
   expect(view.height).toBe(32.9)
-  expect(view.obstacles[0]).toEqual({ x: 58.8, y: 0, width: 15.4, height: 3.5 })
-  expect(view.obstacles[1]).toEqual({ x: 58.8, y: 29.4, width: 15.4, height: 3.5 })
+  // Cửa sau ở mép phải, đầu xe quay sang trái: vách trái (y = 0) là mép dưới, 32,9 − 3,5 = 29,4
+  expect(view.obstacles[0]).toEqual({ x: 58.8, y: 29.4, width: 15.4, height: 3.5 })
+  expect(view.obstacles[1]).toEqual({ x: 58.8, y: 0, width: 15.4, height: 3.5 })
   expect(view.door).toEqual({ x: 98.8, y: 0, width: 2, height: 32.9 })
+})
+
+test('a one-sided obstacle sits on its own wall: left wall at the bottom edge, right wall at the top edge, thin ones stay inside', () => {
+  const thin = (yCm: number) => ({ id: `OBS-${yCm}`, type: 'PARTITION' as const, xCm: 100, yCm, zCm: 0, lengthCm: 100, widthCm: 5, heightCm: 50, loadBearing: false })
+  const y = (yCm: number) => topViewOf({ innerLengthCm: 720, innerWidthCm: 235, obstacles: [thin(yCm)] }).obstacles[0]!.y
+  // Tấm dày 5 cm vẽ tối thiểu 1,5 px: 32,9 − 1,5 = 31,4 ở vách trái, 0 ở vách phải
+  expect(y(0)).toBe(31.4)
+  expect(y(230)).toBe(0)
 })

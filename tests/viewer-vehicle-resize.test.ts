@@ -37,11 +37,22 @@ describe('resizePose', () => {
     expect(pose.scale).toEqual(start)
     expect(pose.offset[0]).toBeCloseTo(-3)
     expect(pose.offset[1]).toBeCloseTo(-1.2)
-    expect(pose.offset[2]).toBeCloseTo(-1)
+    // Thùng cũ rộng 2 m neo ở vách trái (z = 2,35) nên tâm của nó ở z = 1,35
+    expect(pose.offset[2]).toBeCloseTo(-1.35)
   })
 
   test('t = 1 is exactly the new box: scale 1, offset minus the centre of the new box', () => {
-    expect(resizePose(start, to, 1)).toEqual({ scale: [1, 1, 1], offset: [-4.5, -1.2, -1.175] })
+    expect(resizePose(start, to, 1)).toEqual({ scale: [1, 1, 1], box: [0, 0, 0], offset: [-4.5, -1.2, -1.175] })
+  })
+
+  test('the left wall (y = 0, z = new width) stays with the cargo while the box grows or shrinks', () => {
+    for (const from of [start, [1.4, 1.1, 1.5] as [number, number, number]]) for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const pose = resizePose(from, to, t)
+      const shown = visualBox(to, pose.scale)
+      expect([pose.box[0], pose.box[1]]).toEqual([0, 0])
+      expect(pose.box[2] + shown.width).toBeCloseTo(to.width, 9)
+      expect(pose.offset[2] + pose.box[2] + shown.width / 2).toBeCloseTo(0, 9)
+    }
   })
 
   test('in between, the visible box grows linearly in t and stays centred', () => {

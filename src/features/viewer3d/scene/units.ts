@@ -6,9 +6,13 @@ import type { PositionCm } from '@/features/viewer3d/scene-types'
  * Đổi hệ toạ độ nghiệp vụ Spec (cm; x dài, y ngang, z cao) sang Three.js
  * (m; Y hướng lên). Đây là chỗ duy nhất biết về phép đổi này (Spec mục 10, LM-031).
  *
- *   three.x = xCm × 0,01      chiều dài, vách trước tại 0, cửa sau tại L
- *   three.y = zCm × 0,01      chiều cao
- *   three.z = yCm × 0,01      chiều ngang, vách trái tại 0
+ *   three.x = xCm × 0,01          chiều dài, vách trước tại 0, cửa sau tại L
+ *   three.y = zCm × 0,01          chiều cao, sàn tại 0
+ *   three.z = (W − yCm) × 0,01    chiều ngang, vách trái (y = 0) tại W, vách phải (y = W) tại 0
+ *
+ * W là bề rộng lòng thùng của xe **đang vẽ**, nên mọi hàm đổi y đều bắt buộc nhận nó. Gán thẳng three.z = y là một phép
+ * soi gương: đứng ở cửa sau nhìn vào sẽ thấy vách trái nằm bên phải. Không tệp nào khác tự đổi trục, và hình nào có trái
+ * phải thì kèm test chiếu (`tests/viewer-axis-handedness.test.ts`).
  */
 export const SCENE_SCALE = 0.01
 
@@ -23,11 +27,11 @@ export const fromScene = (sceneUnits: number) => sceneUnits / SCENE_SCALE
 export type BoxCm = Pick<ScenePlacement, 'position' | 'lengthCm' | 'widthCm' | 'heightCm'>
 
 /** Toạ độ ngang y (cm, đo từ vách trái) → trục z của scene. */
-export const sceneZ = (yCm: number, innerWidthCm: number) => toScene(innerWidthCm - innerWidthCm + yCm)
+export const sceneZ = (yCm: number, innerWidthCm: number) => toScene(innerWidthCm - yCm)
 /** Quãng kéo theo trục z của scene → quãng y nghiệp vụ (cm). */
-export const widthDeltaCm = (sceneDz: number) => fromScene(sceneDz)
+export const widthDeltaCm = (sceneDz: number) => -fromScene(sceneDz)
 /** Hướng tăng của ba trục nghiệp vụ trong scene. */
-export const AXIS_DIRECTION: Readonly<Record<keyof PositionCm, Vec3>> = { x: [1, 0, 0], y: [0, 0, 1], z: [0, 1, 0] }
+export const AXIS_DIRECTION: Readonly<Record<keyof PositionCm, Vec3>> = { x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }
 
 /** Một điểm cm nghiệp vụ → scene. */
 export function scenePoint(p: PositionCm, innerWidthCm: number): Vec3 {
