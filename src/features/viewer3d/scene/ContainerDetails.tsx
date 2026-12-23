@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { DOOR_LEAF, doorHardware, type DoorVariant } from './door-hardware'
 import { DOOR_AJAR, DOOR_SWING_MS, doorSwing, leafDelay } from './door-swing'
 import type { SceneMaterials } from './materials'
+import { TintedBox } from './TintedBox'
 import { useDisposeOnChange } from './useDisposeOnChange'
 
 const DOOR_OPEN_RAD = (110 * Math.PI) / 180
@@ -43,10 +44,8 @@ export function ContainerDoor({ length, height, width, hingeZ, side, materials, 
   const thickness = DOOR_LEAF[variant]
   return <animated.group position={[length, 0, hingeZ]} rotation-y={spring.angle}>
     {/* Không đổ bóng: cánh mở đứng chéo ngoài cửa, bóng của nó vắt ngang hàng như một dấu hiệu nghiệp vụ */}
-    <mesh position={[thickness / 2, height / 2, side * width / 4]}>
-      <boxGeometry args={[thickness, height, width / 2]} />
-      <meshStandardMaterial color={variant === 'reefer' ? materials.insulated : materials.panel} roughness={0.82} />
-    </mesh>
+    <TintedBox position={[thickness / 2, height / 2, side * width / 4]} size={[thickness, height, width / 2]}
+      color={variant === 'reefer' ? materials.insulated : materials.panel} roughness={0.82} />
     {hardware ? <mesh geometry={hardware}>
       <meshStandardMaterial vertexColors roughness={0.5} metalness={0.4} />
     </mesh> : null}
