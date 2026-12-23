@@ -58,6 +58,8 @@ export const serverRun = {
     running: 'Running',
     open: 'Reopen the run window',
   },
+  /** Thẻ phương án của cảnh kết. */
+  finale: { volume: 'Filled {value}' },
   lastRunDone: 'The last run has finished.',
   done: { one: 'Done: {count} plan. Opening the comparison.', other: 'Done: {count} plans. Opening the comparison.' },
   viewPlans: 'View the plans',

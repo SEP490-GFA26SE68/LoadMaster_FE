@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/features/auth/AuthProvider'
 import { Banner } from '@/components/Banner'
 import { PageHero } from '@/components/PageHero'
@@ -14,6 +14,7 @@ import { BackendPinsCard } from './BackendPinsCard'
 import { BackendRunDialog } from './BackendRunDialog'
 import { runCreditCost } from './run-inputs'
 import { useOptimizationCreditQuery } from './useOptimizationSetup'
+import { useRunCompletion } from './useRunCompletion'
 import { useRunInputs } from './useRunInputs'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
 import { BackendInitialActionPanel } from './BackendInitialActionPanel'
@@ -56,7 +57,6 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
  */
 function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const t = useT()
-  const navigate = useNavigate()
   const client = useQueryClient()
   const reasonId = useId()
   const detail = useBackendTripDetailQuery(tripId)
@@ -86,15 +86,15 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const finished = job?.finished === true
   const watching = jobId !== null && dialogOpen
   const credit = useOptimizationCreditQuery(watching)
-  const { inputs } = useRunInputs(detail.data, runCreditCost(credit.data), watching)
+  const { inputs, vehicle } = useRunInputs(detail.data, runCreditCost(credit.data), watching)
+  const finale = useRunCompletion({ run, open: dialogOpen, tripCode, vehicle })
 
-  // Job xong: phương án mới nằm dưới khoá của chuyến. Có phương án và hộp thoại còn mở thì mở ngay các phương án của lần chạy để so sánh
+  // Job xong: phương án mới nằm dưới khoá của chuyến, credit đã trừ hay đã hoàn
   useEffect(() => {
     if (!finished || jobId === null) return
     void client.invalidateQueries({ queryKey: ['trips', tripId] })
     void client.invalidateQueries({ queryKey: ['billing'] })
-    if (hasPlans && dialogOpen) void navigate(`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`)
-  }, [finished, hasPlans, jobId, tripId, tripCode, dialogOpen, client, navigate])
+  }, [finished, jobId, tripId, client])
 
   if (detail.isPending) return <div className="grid flex-1 place-items-center"><Spinner /></div>
   if (detail.isError) return <SetupError tripParam={tripParam} error={detail.error} />
@@ -137,6 +137,8 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
           connection={run.connection}
           onCheck={run.recheck}
           hasPlans={hasPlans}
+          settling={run.settling}
+          finale={finale}
           constraintCodes={run.constraintCodes}
           tripId={tripId}
           inputs={inputs}

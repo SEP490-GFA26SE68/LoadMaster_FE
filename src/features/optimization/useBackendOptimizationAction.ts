@@ -19,6 +19,8 @@ export type RunSnapshot = {
   readonly error: unknown
   readonly connection: RunConnection
   readonly constraintCodes: readonly string[]
+  /** Đã xong nhưng phương án còn đang đọc: hộp chạy giữ nguyên bố cục đang chạy cho tới khi biết kết quả. */
+  readonly settling: boolean
   /** Lần chạy có sẵn từ trước khi màn này mở. */
   readonly restored: boolean
   /** Đọc lại trạng thái ngay (nút "Kiểm tra lại trạng thái"). */
@@ -70,8 +72,9 @@ export function useBackendOptimizationAction(scope: OptimizationActionScope, blo
   const planData = plans.data
   const error = (connection === null ? job.error : null) ?? plans.error
   const restored = jobId !== null && jobId === initial.restoredJobId
+  const settling = terminal && plans.isLoading
   const run = useMemo<RunSnapshot | null>(() => (jobId === null ? null : {
-    jobId, job: jobData ?? null, plans: planData ?? null, error, connection, constraintCodes, restored, recheck: () => void refetch(),
-  }), [jobId, jobData, planData, error, connection, constraintCodes, restored, refetch])
+    jobId, job: jobData ?? null, plans: planData ?? null, error, connection, constraintCodes, settling, restored, recheck: () => void refetch(),
+  }), [jobId, jobData, planData, error, connection, constraintCodes, settling, restored, refetch])
   return { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes, run }
 }

@@ -55,6 +55,11 @@
   animation: run-fade 300ms var(--ease-decelerate) both;
 }
 
+/* Cảnh kết: kiện của từng thẻ rơi vào chỗ theo thứ tự xếp; mốc của từng mặt do `ThumbnailFrame build` đặt. */
+.run-finale-drop {
+  animation: run-drop 380ms var(--ease-decelerate) var(--drop-at, 0ms) both;
+}
+
 /* Cao của sân khấu theo khung nhìn: hộp không cuộn ở 1.366 × 768, và trên điện thoại vẫn thấy bước đang chạy. */
 .run-stage-view {
   height: 200px;

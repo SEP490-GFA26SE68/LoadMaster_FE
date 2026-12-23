@@ -1,5 +1,5 @@
 import { CircleAlert, PackageOpen } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
@@ -12,6 +12,8 @@ import { computationTime } from './computation-time'
 import { DataWarningsBanner } from './DataWarningsBanner'
 import { NoSolutionReasons } from './NoSolutionReasons'
 import { RunClock } from './RunClock'
+import type { FinaleCard } from './run-stage/run-finale'
+import { RunFinale } from './run-stage/RunFinale'
 import { RunStage } from './run-stage/RunStage'
 import { bestSample } from './run-stage/run-best'
 import type { RunConnection } from './run-poll'
@@ -23,11 +25,11 @@ import { useRunTrace } from './useRunTrace'
 /**
  * Hộp thoại một lần chạy tối ưu của máy chủ. Đang chạy: `BackendRunProgress` (hình, đồng hồ so giới hạn, số sống, các bước, đầu vào của
  * lần chạy — chỉ phần máy chủ hay chuyến có số). Vùng `role="status"` là câu trạng thái của job, thêm tên bước khi máy chủ báo bước, nên
- * chỉ đổi theo bước. Khi xong: trạng thái, mã lần chạy, thời gian tính (giây từ 1 giây trở lên), số phương án đã lưu, và — nếu lần chạy
+ * chỉ đổi theo bước. Xong mà có phương án: cảnh kết (`finale`) dựng từng phương án rồi màn mở So sánh. Không có cảnh kết: trạng thái, mã lần chạy, thời gian tính (giây từ 1 giây trở lên), số phương án đã lưu, và — nếu lần chạy
  * không ra chỗ đặt — các mã ràng buộc cứng đã chặn (`violatedConstraints`). Cảnh báo dữ liệu của job (`dataWarnings`) hiện ngay khi máy
  * chủ trả, chỉ có số kiện (hộp thoại chưa có phương án để đổi mã số sang mã kiện).
  */
-export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], inputs, tripId, connection = null, onCheck }: {
+export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], inputs, tripId, connection = null, onCheck, settling = false, finale = [] }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   jobId: string
@@ -46,11 +48,16 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   connection?: RunConnection
   /** Đọc lại trạng thái ngay, khi app đã thôi tự đọc. */
   onCheck?: () => void
+  /** Lần chạy đã xong, phương án còn đang đọc: giữ bố cục đang chạy để hộp không co lại rồi nở ra. */
+  settling?: boolean
+  /** Thẻ của cảnh kết (`useRunCompletion`); rỗng là không có cảnh kết. */
+  finale?: readonly FinaleCard[]
 }) {
   const t = useT()
   const status = job?.status ?? 'PENDING'
   const failed = status === 'NO_SOLUTION' || status === 'FAILED' || status === 'TIMEOUT' || status === 'CANCELLED'
-  const finished = job?.finished === true
+  const finished = job?.finished === true && (failed || !settling)
+  const celebrating = finished && !failed && !error && finale.length > 0
   const title = error ? t('serverPlans.job.loadError') : failed ? t('serverPlans.job.failedTitle') : finished ? t('serverPlans.job.finishedTitle') : t('serverPlans.job.title')
   const running = !finished && !error
   const watch = useRunTrace(jobId, job)
@@ -58,11 +65,11 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   const currentStep = status === 'RUNNING' && job?.progress?.stage ? steps.find((step) => step.state === 'current') : undefined
   const size = inputs?.vehicleSize ?? null
   const last = failed ? bestSample(job?.progress) : null
-  const statusText = error ? dataErrorMessage(error, t) : t(getBackendJobStatusKey(status))
+  const statusText = error ? dataErrorMessage(error, t) : celebrating ? t('serverRun.done', { count: finale.length }) : t(getBackendJobStatusKey(status))
   const offline = connection === null ? null : t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sheet className={cn('md:max-h-[calc(100dvh-3rem)]', running ? 'w-240' : 'w-160')}>
+      <DialogContent sheet className={cn('md:max-h-[calc(100dvh-3rem)]', running || celebrating ? 'w-240' : 'w-160')}>
         <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} className="max-md:px-5 max-md:pt-3">
           {running ? <RunClock running={status === 'RUNNING'} serverElapsedMs={job?.elapsedMs ?? null} limitSec={job?.timeLimitSec ?? null} /> : null}
         </DialogHeader>
@@ -74,6 +81,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
             <Button type="button" variant="secondary" className="self-start" onClick={onCheck}>{t('optimization.backend.action.checkStatus')}</Button>
           ) : null}
           {running ? <BackendRunProgress key={jobId} job={job} steps={steps} watch={watch} size={size} inputs={inputs} /> : null}
+          {celebrating ? <RunFinale cards={finale} /> : null}
           {last === null || last.placed === null ? null : (
             <RunStage strip size={size} placed={last.placed} total={job?.progress?.totalPackages ?? null} volumePercent={last.volumePercent} usedLengthCm={last.usedLengthCm} evaluations={null} />
           )}
@@ -92,7 +100,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
           {job?.pinnedCount != null && job.pinnedCount > 0 ? (
             <p className="text-small text-ink-2">{t('serverPlans.job.pinned', { count: job.pinnedCount })}</p>
           ) : null}
-          {finished && job?.packedPlanCount != null && job.packedPlanCount > 0 ? (
+          {finished && !celebrating && job?.packedPlanCount != null && job.packedPlanCount > 0 ? (
             <p className="text-small text-ink-2">{t('serverPlans.job.plans', { count: job.packedPlanCount })}</p>
           ) : null}
         </div>
@@ -101,11 +109,19 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             {finished || error ? t('serverPlans.job.close') : t('serverPlans.job.keepWaiting')}
           </Button>
-          {finished && !failed && hasPlans ? <Button asChild><Link to={compareTo}>{t('serverPlans.job.compare')}</Link></Button> : null}
+          {celebrating ? <ViewPlans to={compareTo} /> : finished && !failed && hasPlans ? <Button asChild><Link to={compareTo}>{t('serverPlans.job.compare')}</Link></Button> : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
+}
+
+/** Nút chính của cảnh kết, nhận con trỏ ngay khi cảnh bắt đầu: bấm Enter là xem, không phải chờ hết cảnh. */
+function ViewPlans({ to }: { to: string }) {
+  const t = useT()
+  const link = useRef<HTMLAnchorElement>(null)
+  useEffect(() => link.current?.focus(), [])
+  return <Button asChild><Link ref={link} to={to}>{t('serverRun.viewPlans')}</Link></Button>
 }
 
 /** Ghi chú chân hộp: hạng thuật toán của gói, thời gian tính khi đã xong, và mã lần chạy. */

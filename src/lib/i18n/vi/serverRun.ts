@@ -66,6 +66,8 @@ export const serverRun = {
     running: 'Đang chạy',
     open: 'Mở lại hộp chạy',
   },
+  /** Thẻ phương án của cảnh kết. */
+  finale: { volume: 'Lấp đầy {value}' },
   lastRunDone: 'Lần chạy gần nhất đã xong.',
   done: { one: 'Đã xong: {count} phương án. Đang mở màn So sánh.', other: 'Đã xong: {count} phương án. Đang mở màn So sánh.' },
   viewPlans: 'Xem các phương án',
