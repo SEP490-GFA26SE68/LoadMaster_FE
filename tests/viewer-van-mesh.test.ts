@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BufferGeometry } from 'three'
-import { gridOf, patchOf, ribbonOf, roundedOutline, steps } from '@/features/viewer3d/scene/van-mesh'
+import { gridOf, patchOf, ribbonOf, roundedOutline, smoothUnion, steps } from '@/features/viewer3d/scene/van-mesh'
 
 /** Dấu diện tích của từng tam giác trên mặt phẳng (x, y). */
 function windings(geometry: BufferGeometry) {
@@ -26,5 +26,14 @@ describe('van mesh pieces turn one way over their whole surface', () => {
 
   it('grid', () => {
     for (const area of windings(gridOf(steps(0, 1, 3), steps(0, 1, 3), (u, v) => [u, v, 0]))) expect(area).toBeGreaterThan(0)
+  })
+})
+
+describe('smoothUnion', () => {
+  it('drops the collapsed triangles of a grid that closes to a point', () => {
+    // Hàng cuối (v = 1) co về một điểm: mỗi ô của hàng đó còn đúng một tam giác thật
+    const cone = smoothUnion([gridOf(steps(0, 1, 4), steps(0, 1, 2), (u, v) => [0.5 + (u - 0.5) * (1 - v), v, 0])])
+    expect(cone.index!.count / 3).toBe(4 * 2 + 4)
+    for (const area of windings(cone)) expect(area).toBeGreaterThan(0)
   })
 })

@@ -146,12 +146,21 @@ export function insetOutline(corners: readonly P2[], by: number): P2[] {
 
 export const steps = (from: number, to: number, count: number) => Array.from({ length: count + 1 }, (_, i) => from + ((to - from) * i) / count)
 
-/** Nhiều miếng thành một mặt trơn: gộp đỉnh trùng rồi mới tính pháp tuyến, nên chỗ nối không thấy gờ. */
+/**
+ * Nhiều miếng thành một mặt trơn: gộp đỉnh trùng rồi mới tính pháp tuyến, nên chỗ nối không thấy gờ. Ô của lưới khép về một điểm
+ * (sống nóc, đỉnh vòm) để lại tam giác dẹt có hai đỉnh trùng nhau — bỏ chúng.
+ */
 export function smoothUnion(parts: readonly BufferGeometry[]): BufferGeometry {
   const joined = mergeGeometries([...parts])
   parts.forEach((part) => part.dispose())
   const welded = mergeVertices(joined, 1e-4)
   joined.dispose()
+  const index = welded.index!.array, kept: number[] = []
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!]
+    if (a !== b && b !== c && c !== a) kept.push(a, b, c)
+  }
+  if (kept.length < index.length) welded.setIndex(kept)
   welded.computeVertexNormals()
   return welded
 }
