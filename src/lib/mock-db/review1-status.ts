@@ -1,4 +1,5 @@
 import { expandPackages } from '@/domain/cargo'
+import type { PackagingKind } from '@/types/packaging-kind'
 import type { Package } from './package-model'
 import { normalizeQrToken } from './qr-token'
 import type { TripLabel } from './source-types'
@@ -35,7 +36,10 @@ export function lineInstances(lines: readonly TripPackageLink[], trip: Pick<Trip
  * Nhãn QR của mọi instance trong chuyến (FE-3b-07): mã QR là mã của kiện kho kiện — `links` là mọi liên kết của chuyến (kiện của yêu
  * cầu giao, kiện thêm ngay trong chuyến, kiện đưa thẳng từ kho kiện). Instance chưa có kiện kho kiện (dữ liệu hỏng) không có nhãn.
  */
-export function tripLabels(trip: Pick<Trip, 'packages'>, links: readonly TripPackageLink[], pool: ReadonlyMap<string, Pick<Package, 'qrToken' | 'packageCode'>>): TripLabel[] {
+export function tripLabels(
+  trip: Pick<Trip, 'packages'>, links: readonly TripPackageLink[],
+  pool: ReadonlyMap<string, Pick<Package, 'qrToken' | 'packageCode' | 'packagingKind'>>,
+): TripLabel[] {
   const poolIdOf = new Map([...lineInstances(links, trip)].map(([packageId, instanceId]) => [instanceId, packageId]))
   const lineById = new Map(trip.packages.map((pkg) => [pkg.id, pkg]))
   const { instances, packageIdByInstanceId } = expandPackages(trip.packages)
@@ -44,9 +48,23 @@ export function tripLabels(trip: Pick<Trip, 'packages'>, links: readonly TripPac
     const poolPackage = poolPackageId === undefined ? undefined : pool.get(poolPackageId)
     if (poolPackageId === undefined || poolPackage === undefined) return []
     const packageId = packageIdByInstanceId.get(packageInstanceId) ?? ''
-    const { qrToken, packageCode } = poolPackage
-    return [{ packageInstanceId, packageId, name: lineById.get(packageId)?.name ?? packageId, deliveryStop, qrToken, poolPackageId, packageCode }]
+    const { qrToken, packageCode, packagingKind } = poolPackage
+    return [{
+      packageInstanceId, packageId, name: lineById.get(packageId)?.name ?? packageId, deliveryStop, qrToken, poolPackageId, packageCode,
+      ...(packagingKind === undefined ? {} : { packagingKind }),
+    }]
   })
+}
+
+/**
+ * Bao bì đã khai của từng instance trong chuyến, để khung 3D vẽ đúng bề mặt kiện; instance chưa khai không có mặt. Là object thường chứ
+ * không phải `Map`: Query giữ nguyên tham chiếu của object có cùng nội dung, nên đọc lại chuyến không dựng lại khung 3D.
+ */
+export function packagingByInstance(
+  labels: readonly Pick<TripLabel, 'packageInstanceId' | 'packagingKind'>[],
+): Readonly<Record<string, PackagingKind>> {
+  return Object.fromEntries(labels.flatMap(({ packageInstanceId, packagingKind }) =>
+    packagingKind === undefined ? [] : [[packageInstanceId, packagingKind] as const]))
 }
 
 /** Nhãn khớp mã quét (so sau khi chuẩn hoá). */

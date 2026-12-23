@@ -2,10 +2,14 @@ import type { VehicleConfig } from '@/domain/models'
 import type { LoadPlan } from '@/features/optimization/load-plans-backend-api'
 import { backendPlacementIds, backendPlanScene, type BackendSceneStop } from '@/features/viewer3d/backend-plan-scene'
 import type { ScenePlacement, ViewerSceneModel } from '@/features/viewer3d/scene-types'
+import { cargoTraitsOf, type CargoTraits } from '@/types/cargo-traits'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 
-/** Một kiện kho đã xếp lên xe theo máy chủ (cm, đã áp hướng đặt; vị trí là chỗ thật nếu kho ghi sai lệch). */
-export type LoadedPlacement = {
+/**
+ * Một kiện kho đã xếp lên xe theo máy chủ (cm, đã áp hướng đặt; vị trí là chỗ thật nếu kho ghi sai lệch); kèm loại hàng, bao bì khi máy
+ * chủ nói (`CargoTraits`).
+ */
+export type LoadedPlacement = CargoTraits & {
   readonly id: string
   readonly packageId: string
   readonly code: string
@@ -68,9 +72,9 @@ export function driverServerScene(plan: DriverLoadedPlan): DriverServerScene | n
     if (!stops.has(sequence)) stops.set(sequence, { id: `stop-${sequence}`, sequence, name: '', deadline: null })
   }
   const loadPlan: LoadPlan = {
-    id: plan.planId, tripId: plan.tripId, jobId: null, objective: null, label: null, algorithmName: null, runAlgorithm: null, computationMs: null, name: null,
+    id: plan.planId, tripId: plan.tripId, jobId: null, label: null, algorithmName: null, runAlgorithm: null, computationMs: null, name: null,
     volumePercent: null, payloadPercent: null, approved: true, approvedByName: null, centerOfGravityCm: null, frontAxleLoadKg: null,
-    rearAxleLoadKg: null, rehandlingCount: null, unplaced: [], manuallyEdited: false, stale: false, stopZones: null,
+    rearAxleLoadKg: null, unplaced: [], manuallyEdited: false, stale: false, planType: null, complete: null, metrics: null, unfit: null,
     placements: plan.placements.map((item) => ({
       id: item.id,
       packageId: item.packageId,
@@ -83,6 +87,7 @@ export function driverServerScene(plan: DriverLoadedPlan): DriverServerScene | n
       pinned: false,
       stopId: null,
       stopSequence: item.stopSequence,
+      ...cargoTraitsOf(item),
     })),
   }
   const vehicle: VehicleConfig = {

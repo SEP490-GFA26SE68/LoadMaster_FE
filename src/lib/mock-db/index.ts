@@ -67,6 +67,7 @@ export {
   latestApproved,
   leftOutIds,
   loadingRemaining,
+  openingRevision,
   plannedStops,
   stagingRemaining,
   stopItemIds,
@@ -113,7 +114,7 @@ export { currentNumbersOfPlan, hasInsertedStops, planNumberOf } from './plan-sto
 export { cargoFromPackage, handlingClassOfType } from './package-type-cargo'
 export { backendLimitsOf, orientationsFor, specFieldsOf, type PackageTypeStacking } from './package-type-limits'
 export { axleLimitsFromAxles, limitsOfType, sameLimits, withoutLimits, withTypeLimits, type VehicleLimits } from './vehicle-limits'
-export { labelByToken, lineInstances, tripLabels, type TripPackageLink } from './review1-status'
+export { labelByToken, lineInstances, packagingByInstance, tripLabels, type TripPackageLink } from './review1-status'
 export {
   isRequirementClosed,
   isValidCoordinate,

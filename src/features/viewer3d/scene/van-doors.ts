@@ -85,7 +85,7 @@ export function vanSwingLeaf({ width, height }: { width: number; height: number 
   for (const k of [0.12, 0.48, 0.86]) {
     parts.push(tintGeometry(new CylinderGeometry(HINGE, HINGE, 0.11, 10).translate(THICK + HINGE, height * k, side * 0.025), m.chassis))
   }
-  // Tay nắm ở cánh bên phải, sát mép giữa hai cánh
+  // Tay nắm ở cánh bên trái của xe (+z), sát mép giữa hai cánh
   if (side > 0) {
     const grip = half - 0.09
     parts.push(tintGeometry(new BoxGeometry(0.035, 0.18, 0.045).translate(at(grip, height * 0.42)[0] + 0.015, height * 0.42, grip), m.chassis))

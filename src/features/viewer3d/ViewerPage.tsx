@@ -12,12 +12,16 @@ import {
 } from './benchmark.mock'
 import { benchmarkObstacleCountFromSearch, withBenchmarkObstacles, type BenchmarkObstacleCount } from './benchmark-obstacles.mock'
 import { BackendResultSession } from './BackendPlannerSession'
+import { preloadLoadPlanViewer } from './load-plan-viewer-chunk'
 import { PlannerErrorBoundary } from './PlannerErrorBoundary'
 import { adaptResult } from './scene-input'
 import { usePlanSourceQuery } from './usePlanSourceQuery'
 import type { PlanSource } from './viewer-api'
 import { ViewerSession } from './ViewerSession'
 import { ViewerSkeleton } from './ViewerSkeleton'
+
+/** Three.js tải song song với phương án, không chờ đọc xong phương án mới tải. */
+preloadLoadPlanViewer()
 
 /**
  * Xem phương án 3D — toàn màn, không có nav rail (theo bản design). Trang này chỉ chọn nguồn dữ liệu:
@@ -48,7 +52,7 @@ function BenchmarkSession({ count, obstacles, stops, body }: {
 }) {
   const model = useMemo(() => {
     const input = withBenchmarkObstacles(createBenchmarkInput(count, stops), obstacles)
-    return adaptResult({ trip: input.trip, revision: input })
+    return adaptResult({ trip: input.trip, revision: input, packaging: input.packaging })
   }, [count, obstacles, stops])
   return <ViewerSession key={`${model.tripId}:${obstacles}`} model={model} vehicleBodyStyle={body} autoPlay={false} />
 }
@@ -78,7 +82,7 @@ function ResultSession() {
     )
   }
   // Snapshot mới là một phiên mới: draft, lựa chọn, lát cắt và phát lại không mang sang.
-  return <LoadedResult key={revision.id} source={{ trip: query.data.trip, revision }} />
+  return <LoadedResult key={revision.id} source={{ trip: query.data.trip, revision, packaging: query.data.packaging }} />
 }
 
 /** Pha chuyến đọc lại mỗi lần kho trả chuyến (kho bắt đầu xếp là khoá ngay), không thuộc snapshot của revision. */

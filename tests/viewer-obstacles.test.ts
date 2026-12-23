@@ -8,25 +8,28 @@ import { OBSTACLE_EDGE_VERTICES, obstacleColorToken, obstacleEdgePositions, obst
 import { obstacleCenter, obstacleSize } from '@/features/viewer3d/scene/units'
 
 const [WHEEL_ARCH] = SPEC_TRUCK_6M.obstacles as [VehicleObstacle]
+/** Lòng thùng xe mẫu của Spec rộng 240 cm. */
+const WIDTH_CM = 240
 
 test('the Spec wheel arch at corner (0,0,0), 120 × 30 × 45 cm maps to scene centre and size on the Three.js axes', () => {
-  // Scene = cm × 0,01; Three.js [x, y, z] = nghiệp vụ [x, z, y]. Số đã chạy thử bằng node: 60×0.01 = 0.6, 22.5×0.01 = 0.225 …
-  expect(obstacleCenter(WHEEL_ARCH)).toStrictEqual([0.6, 0.225, 0.15])
+  // Scene = cm × 0,01; Three.js [x, y, z] = nghiệp vụ [x, z, W − y]: hốc bánh sát vách trái (y 0–30) nằm ở z 2,1–2,4 m.
+  // Số đã chạy thử bằng node: 60×0.01 = 0.6, 22.5×0.01 = 0.225, (240−15)×0.01 = 2.25
+  expect(obstacleCenter(WHEEL_ARCH, WIDTH_CM)).toStrictEqual([0.6, 0.225, 2.25])
   expect(obstacleSize(WHEEL_ARCH)).toStrictEqual([1.2, 0.45, 0.3])
 })
 
 test('edges of every obstacle share one buffer: 12 axis-aligned segments per obstacle spanning its corner box', () => {
-  const positions = obstacleEdgePositions([WHEEL_ARCH])
+  const positions = obstacleEdgePositions([WHEEL_ARCH], WIDTH_CM)
   expect(positions.length).toBe(OBSTACLE_EDGE_VERTICES * 3)
   const xs = positions.filter((_, i) => i % 3 === 0), ys = positions.filter((_, i) => i % 3 === 1), zs = positions.filter((_, i) => i % 3 === 2)
-  expect([Math.min(...xs), Math.min(...ys), Math.min(...zs)]).toStrictEqual([0, 0, 0])
-  expect([Math.max(...xs), Math.max(...ys), Math.max(...zs)].map((v) => Number(v.toFixed(6)))).toStrictEqual([1.2, 0.45, 0.3])
+  expect([Math.min(...xs), Math.min(...ys), Math.min(...zs)].map((v) => Number(v.toFixed(6)))).toStrictEqual([0, 0, 2.1])
+  expect([Math.max(...xs), Math.max(...ys), Math.max(...zs)].map((v) => Number(v.toFixed(6)))).toStrictEqual([1.2, 0.45, 2.4])
   for (let segment = 0; segment < 12; segment++) {
     const a = positions.slice(segment * 6, segment * 6 + 3), b = positions.slice(segment * 6 + 3, segment * 6 + 6)
     expect([0, 1, 2].filter((axis) => a[axis] !== b[axis])).toHaveLength(1)
   }
-  expect(obstacleEdgePositions(Array.from({ length: 20 }, () => WHEEL_ARCH)).length).toBe(20 * OBSTACLE_EDGE_VERTICES * 3)
-  expect(obstacleEdgePositions([]).length).toBe(0)
+  expect(obstacleEdgePositions(Array.from({ length: 20 }, () => WHEEL_ARCH), WIDTH_CM).length).toBe(20 * OBSTACLE_EDGE_VERTICES * 3)
+  expect(obstacleEdgePositions([], WIDTH_CM).length).toBe(0)
 })
 
 test('only reserved zones are hatched and the colour token follows loadBearing', () => {

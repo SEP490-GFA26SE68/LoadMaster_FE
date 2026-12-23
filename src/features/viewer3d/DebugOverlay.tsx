@@ -33,6 +33,8 @@ export function DebugOverlay({ store, className }: { store: PerfStore; className
       data-viewer-performance
       data-fps={sample.fps ?? ''}
       data-frame-time-ms={sample.frameTimeMs ?? ''}
+      data-p95-ms={sample.p95Ms ?? ''}
+      data-long-frames={sample.longFrames}
       data-draw-calls={sample.drawCalls}
       data-triangles={sample.triangles}
       data-shadow-passes={sample.shadowPasses}

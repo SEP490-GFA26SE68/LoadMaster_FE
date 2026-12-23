@@ -83,10 +83,10 @@ describe('limits', () => {
 describe('AXLE_OVERLOAD', () => {
   const loaded = { totalKg: 1160, centerXCm: 170 } // trước 2.580 kg, sau 2.380 kg
 
-  test('a group over its limit is an error with the load, the limit and the excess', () => {
+  test('a group over its limit is a warning with the load, the limit and the excess', () => {
     expect(checkAxleLoads(axleLoadsOf({ ...TRUCK, frontAxleLimitKg: 2500, rearAxleLimitKg: 2300 }, loaded))).toStrictEqual([
-      { code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'front', loadKg: 2580, limitKg: 2500, overKg: 80 } },
-      { code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'rear', loadKg: 2380, limitKg: 2300, overKg: 80 } },
+      { code: 'AXLE_OVERLOAD', severity: 'warning', params: { group: 'front', loadKg: 2580, limitKg: 2500, overKg: 80 } },
+      { code: 'AXLE_OVERLOAD', severity: 'warning', params: { group: 'rear', loadKg: 2380, limitKg: 2300, overKg: 80 } },
     ])
   })
 

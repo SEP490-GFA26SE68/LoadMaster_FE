@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useCan } from '@/features/auth/useCan'
 import { tripStatus, type TripPhase } from '@/lib/mock-db'
@@ -25,14 +25,13 @@ import { PlannerTimeline } from './PlannerTimeline'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
 import { usePerformanceFlags } from './usePerformanceFlags'
 import { usePlanApprovalQuery } from './usePlanSourceQuery'
+import { PlannerShell } from './PlannerShell'
+import { PlannerViewer } from './PlannerViewer'
+import { useHudInsets } from './useHudInsets'
 import { usePlannerSessionControls } from './usePlannerSessionControls'
 import type { PlanSource } from './viewer-api'
 import { ViewerHeader } from './ViewerHeader'
 import { debugQualityTier } from './viewer-options'
-import { ViewerSkeleton } from './ViewerSkeleton'
-
-/** Three.js là chunk nặng nhất — chỉ tải khi mở màn này, các màn khác không gánh. */
-const LoadPlanViewer = lazy(() => import('./LoadPlanViewer').then((module) => ({ default: module.LoadPlanViewer })))
 
 /**
  * Một phiên Planner trên một snapshot (LM-049, LM-050, LM-094): hàng điều khiển, thông báo khoá/lỗi thời, scene, inspector,
@@ -65,6 +64,9 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const editor = useManualEditor(state)
   const operations = useOperations(state)
   const approval = useViewerApproval(plan, state)
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
+  const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
+  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view', inspectorTab !== null)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
     usePlannerSessionControls(state, operations, editor, { stops: plan.stops, reducedMotion: flags.reducedMotion })
   // Dời, xoay hoặc ghim kiện là chỉnh sửa cần Duyệt để lưu (ghim lưu cùng phương án, FE-BL-02); chỉ dời / xoay mới là "chỉnh tay"
@@ -81,7 +83,8 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const approvedAt = plan.revision?.approvedAt ?? null
   const access = useMemo(() => plannerAccess({ phase, canApprove, approvedAt, hasEdits }), [phase, canApprove, approvedAt, hasEdits])
   const editable = access.lock === null
-  const handleEdit = useMemo(() => editable ? () => handleModeChange('edit') : undefined, [editable, handleModeChange])
+  // Hộp thông tin không modal nên "Chỉnh sửa" bấm được lúc nó đang mở: đóng hộp để về chế độ Xem nó không tự hiện lại
+  const handleEdit = useMemo(() => editable ? () => { setInspectorTab(null); handleModeChange('edit') } : undefined, [editable, handleModeChange])
   const colorContext = useMemo(() => createColorContext(plan), [plan])
   const perfStore = useMemo(() => createPerfStore(), [])
   // State mở của hộp Duyệt và hộp Đổi xe nằm ở chính hộp thoại: mở / đóng không vẽ lại phiên và khung 3D
@@ -96,8 +99,6 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const revisionId = plan.revision?.id ?? ''
   const handleRerunPinned = useMemo(() => canRerunPinned ? () => void navigate(`/chuyen/${tripId}/toi-uu?giu-ghim=${encodeURIComponent(revisionId)}`) : undefined,
     [canRerunPinned, navigate, tripId, revisionId])
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
-  const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
 
   const totalPackages = plan.placements.length + plan.unplaced.length
   const planIssues = useMemo(() => approval.approval ? [...approval.approval.blockers.issues, ...approval.approval.warnings] : [], [approval.approval])
@@ -114,7 +115,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   [tripId, access, approval.blockedReason, approvedBy, compareRunId, approveDialog.open, editing, handleEdit])
   const debugOverlay = useMemo(() => showPerf ? <DebugOverlay store={perfStore} /> : null, [showPerf, perfStore])
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-canvas-1">
+    <PlannerShell>
       <ViewerHeader
         tripId={tripId}
         title={source?.trip.name}
@@ -136,13 +137,11 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
       {editor.mode === 'edit' ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> :
         <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editor.mode === 'edit' ? 'flex-col xl:flex-row' : ''}`}>
-        <div className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
-          <Suspense fallback={<ViewerSkeleton packageCount={plan.placements.length} stopCount={plan.stops.length} />}>
-            <LoadPlanViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle}
-              onPerfSample={showPerf ? perfStore.publish : undefined} />
-          </Suspense>
+        <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
+          <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets}
+            onPerfSample={showPerf ? perfStore.publish : undefined} />
 
-          {editor.mode === 'view' ? <SceneHud state={state} operations={operations} onInspect={setInspectorTab}
+          {editor.mode === 'view' ? <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined} onRerunPinned={handleRerunPinned}
             onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} vehicleBodyStyle={vehicleBodyStyle} /> : null}
           {debugOverlay}
@@ -152,7 +151,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
         {editor.mode === 'edit' ? <EditorPanel state={state} editor={editor} /> :
           <SceneInspector state={state} operations={operations} tripId={tripId} colorContext={colorContext} issues={planIssues}
             onEdit={handleEdit} onFocus={editor.focusSelected} onSelect={handleSelect}
-            tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} vehicleBodyStyle={vehicleBodyStyle} />}
+            tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} vehicleBodyStyle={vehicleBodyStyle} marksDrawn={flags.decoration} />}
       </div>
 
       {editor.mode === 'view' ? <PlannerTimeline state={state} operations={operations} /> : null}
@@ -160,6 +159,6 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
       <ApprovePlanHost opener={approveDialog} plan={plan} approval={approval} placements={state.placements} poseEdits={poseEdits}
         onShowUnloading={handleShowUnloading} />
       {canChangeVehicle ? <ChangeVehicleHost opener={vehicleDialog} tripId={tripId} /> : null}
-    </div>
+    </PlannerShell>
   )
 }

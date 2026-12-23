@@ -98,8 +98,20 @@ test('only a continuous frame sequence leaves the sharp resting state', () => {
   expect(nextDprPhase('resting', { kind: 'frame', requestsNext: false })).toBe('resting')
   expect(nextDprPhase('resting', { kind: 'frame', requestsNext: true })).toBe('moving')
   expect(nextDprPhase('moving', { kind: 'frame', requestsNext: false })).toBe('moving')
-  expect(targetDprOf('resting', [0.5, 0.5], 2)).toBe(1.5)
-  expect(targetDprOf('moving', [0.5, 0.5], 2)).toBe(0.5)
+})
+
+test('the pixel cap holds in motion and at rest, and a rest frame may use up to 2.5 million pixels', () => {
+  const small = { width: 1366, height: 768 }
+  expect(targetDprOf('resting', [0.5, 0.5], 2, { ...small, maxPixels: 600_000 })).toBe(1.5)
+  expect(targetDprOf('moving', [0.5, 0.5], 2, { ...small, maxPixels: 600_000 })).toBe(0.5)
+  // Màn 4K vẽ bằng bộ xử lý: khung nét lúc nghỉ dừng ở 2,5 triệu điểm, không phải 8,3 triệu
+  const uhd = { width: 3840, height: 2160 }
+  expect(targetDprOf('resting', [0.5, 0.5], 1, { ...uhd, maxPixels: 600_000 })).toBeCloseTo(0.549, 3)
+  // Balanced / high: nghỉ và chuyển động cùng một mức, bộ đệm không bị dựng lại mỗi lần cảnh dừng
+  for (const [range, maxPixels] of [[[1, 1.5], 2_500_000], [[1, 2], 4_000_000]] as const) {
+    expect(targetDprOf('moving', range, 2, { ...uhd, maxPixels })).toBeLessThan(1)
+    expect(targetDprOf('resting', range, 2, { ...uhd, maxPixels })).toBe(targetDprOf('moving', range, 2, { ...uhd, maxPixels }))
+  }
 })
 
 /**
@@ -136,6 +148,33 @@ test('a climb during motion that holds up is confirmed like a rest retry', () =>
   expect(q).toMatchObject({ tier: 'high', trial: null })
   expect(switches).toBe(1)
   expect(q.failedTrials.high ?? 0).toBe(0)
+})
+
+/** Ba mẫu liên tiếp giống nhau từ 0 giây, bậc high. */
+const three = (sample: { frameTimeMs: number; p95Ms: number | null; longFrames: number }) => {
+  let q = createQualityPolicy('high')
+  for (let i = 0; i < 3; i++) q = observeQuality(q, { ...sample, idle: false }, i * 500)
+  return q
+}
+
+test('a sample is slow by its p95, not by a mean that hides the slow frames', () => {
+  // Trung bình 20 ms nhưng cứ 20 khung lại có hơn một khung trên 28 ms: người xem thấy giật
+  expect(three({ frameTimeMs: 20, p95Ms: 33.3, longFrames: 0 }).tier).toBe('balanced')
+  // Một khung khựng 150 ms giữa một mẫu êm kéo trung bình lên nhưng không làm mẫu thành chậm
+  expect(three({ frameTimeMs: 29, p95Ms: 17, longFrames: 1 }).tier).toBe('high')
+  // Mẫu quá ngắn để có p95 thì vẫn xét trung bình
+  expect(three({ frameTimeMs: 40, p95Ms: null, longFrames: 0 }).tier).toBe('balanced')
+})
+
+test('three frames over 50 ms make a sample slow even when 95% of a 144 Hz sample is smooth', () => {
+  expect(three({ frameTimeMs: 9, p95Ms: 7, longFrames: 3 }).tier).toBe('balanced')
+  expect(three({ frameTimeMs: 9, p95Ms: 7, longFrames: 2 }).tier).toBe('high')
+})
+
+test('a janky sample is never a fast one: it does not count towards climbing', () => {
+  let q = createQualityPolicy('balanced')
+  for (let i = 0; i < 20; i++) q = observeQuality(q, { frameTimeMs: 9, p95Ms: 7, longFrames: i % 4 === 3 ? 3 : 0, idle: false }, i * 500)
+  expect(q).toMatchObject({ tier: 'balanced', fast: 0 })
 })
 
 test('thresholds are absolute frame times: 60, 144 and 165 Hz screens holding their refresh rate keep high', () => {

@@ -4,7 +4,7 @@ import { containerSize, toScene } from './units'
 
 /**
  * Dáng xe van liền khối của **hình minh hoạ** (AGENTS mục 7): bốn dáng tham số, thuần, không Three.js. Đơn vị scene (m), hệ trục của
- * nhóm xe: x dọc thùng (vách trước = 0, cửa sau = L, âm là phía mũi), y cao (sàn lòng thùng = 0), z ngang (vách trái = 0). Lòng thùng
+ * nhóm xe: x dọc thùng (vách trước = 0, cửa sau = L, âm là phía mũi), y cao (sàn lòng thùng = 0), z ngang (vách phải = 0, vách trái = W). Lòng thùng
  * luôn đúng số đang khai; dáng chỉ đổi phần quanh nó (mũi, vách, nóc, bánh). Không vào phép tính nào.
  *
  * Số tham chiếu: `ghi-chu/xe-tham-chieu-2026-11-27.md` mục A (bảng số đo) và C (tỷ lệ). Chỗ ghi "ước" là số nguồn không có (KTT).

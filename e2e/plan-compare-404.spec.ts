@@ -19,7 +19,7 @@ test('compare plans: every revision column is MOCK RESULT and the chosen one ope
     .toHaveAttribute('href', `/chuyen/${TRIP_ID}`)
   await expect(page.getByRole('link', { name: `Quay lại ${TRIP_ID}`, exact: true })).toHaveAttribute('href', `/chuyen/${TRIP_ID}`)
 
-  // Seed: ba phương án ứng viên của một lần chạy (REV-001-A, REV-001-B, REV-001) và bản đã duyệt REV-002 tạo từ REV-001 — mỗi bản
+  // Seed: ba phương án ứng viên của một lần chạy (REV-001-A, REV-001, REV-001-C) và bản đã duyệt REV-002 tạo từ REV-001 — mỗi bản
   // một cột, đầu cột có radio chọn bản
   const radios = page.getByRole('radio')
   await expect(radios).toHaveCount(4)
@@ -55,32 +55,36 @@ test('compare the three candidate plans of a run: deadlines once, cards A, B, C 
   await expect(deadlines.getByRole('listitem')).toHaveCount(4)
   await expect(deadlines.getByRole('listitem').first()).toContainText(/Dự kiến đến \d{2}:\d{2}/)
 
-  // Ba thẻ cạnh nhau, mỗi thẻ mang MOCK RESULT, ảnh thu nhỏ SVG và đủ các chỉ số
+  // Ba thẻ cạnh nhau, mỗi thẻ mang MOCK RESULT và ảnh thu nhỏ SVG
   const cards = page.locator('[data-candidate]')
   await expect(cards).toHaveCount(3)
   const tops = await cards.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)))
   expect(new Set(tops).size, 'the three cards sit side by side').toBe(1)
-  for (const [label, objective] of [['A', 'Tối đa thể tích'], ['B', 'Cân bằng tải trục'], ['C', 'Ít dỡ-xếp lại']] as const) {
+  for (const [label, objective] of [['A', 'Gọn nhất'], ['B', 'Gom theo điểm giao'], ['C', 'Vững nhất']] as const) {
     const card = page.getByRole('region', { name: `Phương án ${label} — ${objective}`, exact: true })
     await expect(card.getByText('MOCK RESULT', { exact: true })).toBeVisible()
     await expect(card.getByRole('img', { name: /^Sơ đồ xếp hàng của REV-001.*: 132 \/ 132 kiện đã xếp$/ })).toBeVisible()
-    for (const metric of ['volume', 'payload', 'frontAxle', 'rearAxle', 'axleGap', 'centerOfGravity', 'rehandling', 'unplaced', 'runtime']) {
-      await expect(card.locator(`[data-metric="${metric}"]`), `${label}: ${metric}`).toBeVisible()
-    }
     await expect(card.getByRole('link', { name: `Mở phương án ${label} trong Planner`, exact: true })).toBeVisible()
   }
 
-  // Tốt nhất: B cân tải hai trục nhất, C không kiện nào dỡ-xếp lại. Dấu là nhãn xám — không xanh lá, không đỏ
-  await expect(page.locator('[data-best]')).toHaveCount(2)
-  await expect(page.locator('[data-candidate="B"] [data-metric="axleGap"][data-best]')).toContainText('Tốt nhất')
-  await expect(page.locator('[data-candidate="C"] [data-metric="rehandling"][data-best]')).toContainText('0 kiện')
+  // Chỉ số của ba phương án nằm chung một bảng, mỗi chỉ số một dòng
+  for (const metric of ['usedLength', 'volumeFill', 'weightFill', 'packed', 'stopOverlap', 'minSupport', 'weightHeight', 'tip', 'slide', 'frontAxle', 'rearAxle', 'centerOfGravity']) {
+    await expect(page.locator(`[data-metric="${metric}"] td`), metric).toHaveCount(3)
+  }
+
+  // Tốt nhất: A và C ngắn nhất, B không chồng lấn điểm giao, C có hàng nặng nằm thấp nhất và ít kiện dễ trượt nhất. Dấu là nhãn
+  // xám — không xanh lá, không đỏ
+  const best = await page.locator('[data-best]').evaluateAll((cells) =>
+    cells.map((cell) => `${cell.closest('tr')?.dataset.metric} ${(cell as HTMLElement).dataset.plan}`))
+  expect(best).toStrictEqual(['usedLength A', 'usedLength C', 'stopOverlap B', 'weightHeight C', 'slide C'])
+  await expect(page.locator('[data-metric="stopOverlap"] [data-plan="B"]')).toContainText(/^0\s*cm/)
   const markColours = await page.locator('[data-best]').getByText('Tốt nhất', { exact: true }).evaluateAll((marks) =>
     marks.map((mark) => { const { color, backgroundColor } = getComputedStyle(mark); return [color, backgroundColor] }))
   // token của nhãn trung tính: chữ --n-700 trên nền --n-100
-  expect(markColours).toStrictEqual([['rgb(57, 77, 84)', 'rgb(231, 239, 241)'], ['rgb(57, 77, 84)', 'rgb(231, 239, 241)']])
+  expect(markColours).toStrictEqual(Array.from({ length: 5 }, () => ['rgb(57, 77, 84)', 'rgb(231, 239, 241)']))
 
   // Thẻ đã duyệt có nhãn và lối tới bản đã duyệt; màn không có nút primary
-  const approvedCard = page.locator('[data-candidate="C"]')
+  const approvedCard = page.locator('[data-candidate="B"]')
   await expect(approvedCard.getByText('Đã duyệt', { exact: true })).toBeVisible()
   await expect(approvedCard.getByRole('link', { name: 'Mở bản đã duyệt REV-002', exact: true })).toHaveAttribute('href', `/chuyen/${TRIP_ID}/phuong-an?revision=REV-002`)
   await expect(page.locator('[data-candidate="A"]').getByText('Đã duyệt', { exact: true })).toHaveCount(0)

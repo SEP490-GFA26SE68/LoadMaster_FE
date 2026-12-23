@@ -21,8 +21,8 @@ export const pricing = {
     overlay: 'Unlimited',
   },
   creditNote: {
-    one: 'One 3D load optimization run uses {count} credit and gives three plans to compare. Route optimization uses no credits.',
-    other: 'One 3D load optimization run uses {count} credits and gives three plans to compare. Route optimization uses no credits.',
+    one: 'One 3D load optimization run uses {count} credit and gives up to three plans to compare. Route optimization uses no credits.',
+    other: 'One 3D load optimization run uses {count} credits and gives up to three plans to compare. Route optimization uses no credits.',
   },
   figuresNote: {
     one: 'Optimizations and price per run are worked out from each plan’s price and monthly credits, at {count} credit per run.',
@@ -50,7 +50,7 @@ export const pricing = {
   essentials: {
     title: 'Every plan includes',
     items: {
-      candidates: 'Three plans A · B · C per 3D optimization run, compared side by side',
+      candidates: 'Up to three plans per 3D optimization run, with a table of figures to compare',
       route: 'Delivery route optimization, no credits used',
       planner: '3D Planner: step through the load, adjust by hand and approve',
       pins: 'Pin packages in the 3D Planner and rerun with pinned packages kept in place',

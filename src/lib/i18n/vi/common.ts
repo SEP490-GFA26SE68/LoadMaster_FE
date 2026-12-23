@@ -81,7 +81,7 @@ export const common = {
     to: 'Đến ngày',
     clear: 'Xoá lọc',
   },
-  /** Nút "Tính thế nào?" (`components/HowComputed`): số của trang công khai, điểm J của màn So sánh theo lần chạy. */
+  /** Nút "Tính thế nào?" (`components/HowComputed`): số của trang công khai. */
   howComputed: {
     toggle: 'Tính thế nào?',
     toggleFor: 'Tính thế nào? — {subject}',

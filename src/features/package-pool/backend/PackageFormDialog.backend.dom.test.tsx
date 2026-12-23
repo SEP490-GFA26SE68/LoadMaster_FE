@@ -6,7 +6,7 @@ import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { PackageFormDialog } from './PackageFormDialog'
-import type { CargoPackage } from './packages-api'
+import type { CargoPackage, PackageSourceGroupUpdate } from './packages-api'
 
 /**
  * Sửa kiện khi `packages` nối backend: `PUT /api/packages/{id}` không cần yêu cầu giao (ô đó chỉ có ở form thêm kiện), giữ nguyên đơn của
@@ -21,8 +21,7 @@ const PACKAGE_DTO = {
   id: 5, orderId: 42, packageTypeId: null, deliveryRequirementId: 7, customerName: null, receivedPackageCount: null, expectedPackageCount: null,
   packageCode: 'LB-0005', customerPackageCode: 'LB-0005', trackingBarcode: null, qrToken: 'qr-5', actualLength: 60, actualWidth: 40, actualHeight: 30, actualWeightKg: 12.5,
   handlingClass: 'STANDARD', destination: '12 Lê Lợi, Quận 1', status: 'PENDING', flag: null, isPinned: false, packageName: 'Tủ lạnh', note: null,
-  orientation: null, uprightOnly: null, fragilityLevel: null, stackable: null, maxTopLoadKg: null, maxLayers: null, minSupportRatio: null,
-  priority: null, mustLoad: null, packingGroup: null,
+  orientation: null, uprightOnly: null, fragilityLevel: null, stackable: null, maxTopLoadKg: null,
 }
 
 const EDIT_PACKAGE: CargoPackage = {
@@ -30,7 +29,6 @@ const EDIT_PACKAGE: CargoPackage = {
   expectedPackageCount: null, packageCode: 'LB-0005', customerPackageCode: 'LB-0005', trackingBarcode: null, qrToken: 'qr-5', lengthCm: 60, widthCm: 40, heightCm: 30,
   weightKg: 12.5, handlingClass: 'STANDARD', destination: '12 Lê Lợi, Quận 1', status: 'PENDING', flag: null, isPinned: false,
   packageName: 'Tủ lạnh', note: null, orientation: null, uprightOnly: null, fragilityLevel: null, stackable: null, maxTopLoadKg: null,
-  maxLayers: null, minSupportRatio: null, priority: null, mustLoad: null, packingGroup: null, topLoadCapacityKgM2: null,
 }
 
 const NO_TYPES = { success: true, data: [], page: 0, size: 100, totalElements: 0, totalPages: 0, last: true }
@@ -46,7 +44,7 @@ afterEach(() => {
 function renderEdit(
   onUpdated = vi.fn(),
   editPackage: CargoPackage = EDIT_PACKAGE,
-  extras: { editBatch?: boolean; onBatchUpdated?: ReturnType<typeof vi.fn> } = {},
+  extras: { editBatch?: boolean; onBatchUpdated?: (result: PackageSourceGroupUpdate) => void } = {},
 ) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -84,8 +82,11 @@ test('sửa kiện: gửi PUT không kèm yêu cầu giao, giữ đơn của ki�
   expect(onUpdated.mock.calls[0]?.[0]).toMatchObject({ id: '5', packageName: 'Tủ lạnh lớn' })
   const put = backend.calls.find((call) => call.method === 'PUT')
   expect(put?.path).toBe('/api/packages/5')
-  expect(put?.body).toMatchObject({ orderId: 42, packageName: 'Tủ lạnh lớn', quantity: 1, actualWeightKg: 12.5, uprightOnly: null, stackable: null, mustLoad: null })
+  expect(put?.body).toMatchObject({ orderId: 42, packageName: 'Tủ lạnh lớn', quantity: 1, actualWeightKg: 12.5, uprightOnly: null, fragilityLevel: null })
   expect(put?.body).not.toHaveProperty('deliveryRequirementId')
+  for (const field of ['stackable', 'maxLayers', 'minSupportRatio', 'priority', 'mustLoad', 'packingGroup', 'topLoadCapacityKgM2']) {
+    expect(put?.body).not.toHaveProperty(field)
+  }
   expect(put?.body).not.toHaveProperty('clearFields')
 })
 
@@ -138,7 +139,7 @@ test('invalid local fields focus inside modal and never send a mutation', async 
   await vi.waitFor(() => expect(input).toHaveFocus())
   expect(input).toHaveAttribute('aria-invalid', 'true')
   expect(backend.calls.some((call) => call.method === 'PUT')).toBe(false)
-  expect(screen.getByRole('combobox', { name: 'Mức dễ vỡ' })).toBeInTheDocument()
+  expect(screen.getByRole('switch', { name: 'Hàng dễ vỡ' })).toBeInTheDocument()
 })
 
 const REQUIREMENT = { id: 7, companyId: 1, customerId: 1, customerName: 'Test sender', destination: 'Test warehouse',

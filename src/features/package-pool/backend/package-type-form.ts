@@ -5,13 +5,12 @@ import type { MessageKey } from '@/lib/i18n'
 import type { PackageType, PackageTypeInput } from './package-types-api'
 
 /**
- * Schema và giá trị của form loại kiện (máy chủ, `PackageTypeFormDialog`). Ô số đọc bằng `valueAsNumber`: ô σ trống là `NaN` — chưa
- * khai, gửi `null`, không bao giờ tự điền giá trị mặc định. Lỗi của ô σ là key từ điển; các ô cũ giữ câu của zod như trước.
+ * Schema và giá trị của form loại kiện (máy chủ, `PackageTypeFormDialog`). Ô số đọc bằng `valueAsNumber`: ô "Tải trên tối đa" trống
+ * là `NaN` — không giới hạn, gửi `null`; 0 là không đặt gì lên trên. Lỗi của ô đó là key từ điển; các ô khác giữ câu của zod.
  */
 
 export const NON_NEGATIVE = 'physicalData.errors.nonNegative' satisfies MessageKey
 export const DECIMAL_SCALE = 'physicalData.errors.decimalScale' satisfies MessageKey
-export const CANNOT_CLEAR = 'physicalData.errors.cannotClear' satisfies MessageKey
 
 /** Tối đa hai chữ số lẻ, như cột `NUMERIC(…, 2)` của máy chủ. */
 export function hasAtMostTwoDecimals(value: number): boolean {
@@ -19,16 +18,8 @@ export function hasAtMostTwoDecimals(value: number): boolean {
   return Math.abs(scaled - Math.round(scaled)) < 1e-6
 }
 
-/**
- * Máy chủ bỏ qua `null` khi sửa, nên một giá trị đã lưu không xoá được: để trống ô đó rồi lưu thì giá trị cũ vẫn còn. Form chặn việc
- * này kèm lý do thay vì báo đã lưu.
- */
-export function clearsSavedValue(saved: number | null | undefined, next: number | null | undefined): boolean {
-  return saved !== null && saved !== undefined && (next === null || next === undefined)
-}
-
-/** Ô σ, kg/m²: trống (`NaN`) là chưa khai (`null`); có số thì từ 0, tối đa hai chữ số lẻ. */
-export const optionalTopLoadCapacity = z
+/** Ô "Tải trên tối đa", kg: trống (`NaN`) là không giới hạn (`null`); có số thì từ 0, tối đa hai chữ số lẻ. */
+const optionalTopLoad = z
   .union([z.number(), z.nan()])
   .superRefine((value, ctx) => {
     if (Number.isNaN(value)) return
@@ -46,8 +37,7 @@ export const packageTypeFormSchema = z.object({
   heightCm: z.number().int().positive(),
 
   weightKg: z.number().positive(),
-  maxStackWeightKg: z.number().min(0),
-  topLoadCapacityKgM2: optionalTopLoadCapacity,
+  maxStackWeightKg: optionalTopLoad,
 
   isFragile: z.boolean(),
   rotationAllowed: z.boolean(),
@@ -66,8 +56,7 @@ const DEFAULT_VALUES: PackageTypeFormInput = {
   widthCm: 1,
   heightCm: 1,
   weightKg: 1,
-  maxStackWeightKg: 0,
-  topLoadCapacityKgM2: Number.NaN,
+  maxStackWeightKg: Number.NaN,
   isFragile: false,
   rotationAllowed: true,
   allowRotateX: true,
@@ -84,8 +73,7 @@ export function toPackageTypeForm(type?: PackageType): PackageTypeFormInput {
     widthCm: type.widthCm,
     heightCm: type.heightCm,
     weightKg: type.weightKg,
-    maxStackWeightKg: type.maxStackWeightKg,
-    topLoadCapacityKgM2: type.topLoadCapacityKgM2 ?? Number.NaN,
+    maxStackWeightKg: type.maxStackWeightKg ?? Number.NaN,
     isFragile: type.isFragile,
     rotationAllowed: type.rotationAllowed,
     allowRotateX: type.allowRotateX,
@@ -94,9 +82,12 @@ export function toPackageTypeForm(type?: PackageType): PackageTypeFormInput {
   }
 }
 
-export function toPackageTypeInput(values: PackageTypeFormValues): PackageTypeInput {
+/** `saved` là loại kiện đang sửa: để trống ô tải trên đã có số thì xin máy chủ xoá số đó. */
+export function toPackageTypeInput(values: PackageTypeFormValues, saved?: PackageType): PackageTypeInput {
+  const clearsTopLoad = saved?.maxStackWeightKg != null && values.maxStackWeightKg === null
   return {
     ...values,
+    ...(clearsTopLoad ? { clearFields: ['maxStackingWeightKg' as const] } : {}),
     typeCode: values.typeCode.trim() || null,
     name: values.name.trim(),
   }
