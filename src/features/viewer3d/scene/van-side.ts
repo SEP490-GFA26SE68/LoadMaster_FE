@@ -1,21 +1,20 @@
 import type { BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
-import { adder, rect, type Add } from './van-face'
+import { adder, rect } from './van-face'
 import { cabDoorPane } from './van-openings'
 import { VAN_LOOKS } from './van-looks'
 import { patchOf, ribbonOf, roundedOutline, steps } from './van-mesh'
 import { addMirror } from './van-mirror'
 import type { P2 } from './van-shape'
 import { archSweep } from './van-skin'
-import type { Side, VanSurface } from './van-surface'
+import { slidingDoorOf } from './van-ribs'
+import type { VanSurface } from './van-surface'
 
 /**
  * Chi tiết dán hai hông van: viền vòm bánh, nẹp sàn, khe cửa cabin, cửa lùa kèm ray, tay nắm, gương, đèn cờ hông. Mọi miếng lấy điểm từ
  * `VanSurface` nên bám mặt cong và nằm ngoài lòng thùng.
  */
 
-/** Cửa lùa: ray sau cửa ở tỷ lệ này của chiều cao lòng thùng. */
-const SLIDING_RAIL_RATIO = 0.58
 const SEAM = 0.009
 const ARCH_LIP = 0.03
 /** Nẹp sàn bắt đầu ở đây tính từ mép vòm: chồng lên viền vòm nên không hở sơn. */
@@ -44,7 +43,7 @@ export function addSills(parts: BufferGeometry[], surface: VanSurface, length: n
   }
 }
 
-/** Khe cửa trước vòng quanh kính và tránh vòm bánh; cửa lùa, ray, tay nắm, gương. */
+/** Khe cửa trước vòng quanh kính và tránh vòm bánh; phần dưới của cửa lùa, tay nắm, gương. */
 export function addSides(parts: BufferGeometry[], surface: VanSurface, length: number, m: SceneMaterials) {
   const add = adder(parts)
   const { shape, shoulderY } = surface
@@ -81,18 +80,8 @@ export function addSides(parts: BufferGeometry[], surface: VanSurface, length: n
         add(patchOf(roundedOutline(rect(x - 0.05, floorLine + 0.05, x + 0.05, floorLine + 0.085), 0.012, 1), 0.2, on(0.01), flip), m.marker)
       }
     }
-    if (side < 0 || look.sliding.both) addSlidingDoor(add, surface, length, side, m, { seam, handle, bottomEdge })
+    // Cửa lùa: chỉ khe của phần dưới sàn; khung, tay nắm và ray trong khoang hàng ở `van-ribs.ts`
+    const sliding = side < 0 || look.sliding.both ? slidingDoorOf(surface, length) : null
+    if (sliding) seam([[sliding.from, 0], ...bottomEdge(sliding.from, sliding.to), [sliding.to, 0]], false)
   }
-}
-
-function addSlidingDoor(add: Add, surface: VanSurface, length: number, side: Side, m: SceneMaterials, draw: {
-  seam: (path: readonly P2[], closed: boolean) => void; handle: (x: number, y: number) => void; bottomEdge: (from: number, to: number) => P2[]
-}) {
-  const { height, shoulderY } = surface
-  const from = 0.05, to = Math.max(0.45, length * 0.42), top = Math.min(shoulderY - 0.01, height * 0.96)
-  if (to > length - 0.2) return
-  draw.seam([...draw.bottomEdge(from, to), [to, top], [from, top]], true)
-  draw.handle(from + 0.16, height * 0.42)
-  const rail = height * SLIDING_RAIL_RATIO
-  add(ribbonOf([[to + 0.01, rail], [length - 0.14, rail]], 0.022, 0.2, ([x, y]) => surface.sidePoint(x, y, side, 0.004), side < 0), m.outline)
 }
