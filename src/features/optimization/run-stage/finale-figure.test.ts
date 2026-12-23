@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import type { RevisionThumbnail } from '@/components/revision-thumbnail'
 import type { IsoBox } from '@/lib/isometric'
-import { FINALE_MAX_FACES, finaleFigure } from './finale-figure'
+import { FINALE_MAX_FACES, finaleShell, finaleWaves } from './finale-figure'
 
 const cube = (x: number, y: number, z: number, color = '#E69F00', size = 1): IsoBox => ({ x, y, z, length: size, width: size, height: size, color })
-const figureOf = (boxes: IsoBox[], container = { length: 7.2, width: 3, height: 3 }) =>
-  finaleFigure({ container, boxes, placedCount: boxes.length } satisfies RevisionThumbnail)
+const figureOf = (boxes: IsoBox[], container = { length: 7.2, width: 3, height: 3 }) => ({
+  waves: finaleWaves({ container, boxes, placedCount: boxes.length } satisfies RevisionThumbnail),
+  shell: finaleShell(container).behind,
+})
 
 describe('hình của thẻ cảnh kết', () => {
   test('khối 3 × 3 × 3 sát nhau: chỉ vẽ 27 mặt còn thấy được thay vì 81', () => {

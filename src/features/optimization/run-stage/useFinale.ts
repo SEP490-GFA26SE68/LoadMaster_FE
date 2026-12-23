@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { finaleMs } from './run-finale'
 
@@ -6,6 +6,19 @@ import { finaleMs } from './run-finale'
 export function useFinaleMotion(): boolean {
   const reduced = usePrefersReducedMotion()
   return !reduced && typeof window.matchMedia === 'function'
+}
+
+/**
+ * Đã tới lượt của thẻ chưa. Dựng hàng trăm kiện của cả ba thẻ trong một khung hình là cảnh khựng trên máy yếu, nên mỗi thẻ chờ mốc của mình
+ * rồi để React dựng ngầm từng lát.
+ */
+export function useTurn(startMs: number): boolean {
+  const [come, setCome] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => startTransition(() => setCome(true)), startMs)
+    return () => window.clearTimeout(timer)
+  }, [startMs])
+  return come
 }
 
 /**

@@ -15,7 +15,7 @@ export function mockFinaleCards(revisions: readonly Pick<Revision, 'id' | 'reque
     placed: result.placements.length,
     total: result.placements.length + result.unplacedPackages.length,
     volumePercent: result.metrics.volumeUtilizationPercent,
-    // Cả phương án: `finaleFigure` tự bỏ mặt khuất rồi mới tới trần số mặt
+    // Cả phương án: `finaleWaves` tự bỏ mặt khuất rồi mới tới trần số mặt
     thumbnail: revisionThumbnail(request, result.placements, Infinity),
   }))
 }

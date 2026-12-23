@@ -74,6 +74,10 @@ export function drawnCargo(layout: RealLayout, size: IsoSize, max = REAL_MAX_BOX
   }
 }
 
+/** Kiện đứng nguyên chỗ, nguyên hướng giữa hai cách xếp (mỗi gói dựng lại mọi kiện nên không so được bằng tham chiếu). Thuần. */
+export const samePlace = (a: IsoBounds, b: IsoBounds) =>
+  a.x === b.x && a.y === b.y && a.z === b.z && a.length === b.length && a.width === b.width && a.height === b.height
+
 /** Câu dưới hình: khối mẫu, đúng cách xếp của các số đang hiện, hay cách xếp thật trước đó (số đã đi tiếp). Thuần. */
 export function cargoCaption(cargo: DrawnCargo | null, best: Pick<BestSample, 'placed' | 'usedLengthCm'>): 'sample' | 'real' | 'earlier' {
   if (cargo === null) return 'sample'

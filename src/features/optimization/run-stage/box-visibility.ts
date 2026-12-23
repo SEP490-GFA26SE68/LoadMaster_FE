@@ -17,7 +17,7 @@ const ACROSS: Record<Axis, readonly [Axis, Axis]> = { x: ['y', 'z'], y: ['x', 'z
  */
 export function openFaces(boxes: readonly IsoBounds[]): OpenFaces[] {
   const starts = { x: startsAlong(boxes, 'x'), y: startsAlong(boxes, 'y'), z: startsAlong(boxes, 'z') }
-  const open = (box: IsoBounds, axis: Axis) => coveredShare(box, axis, starts[axis]) < COVERED
+  const open = (box: IsoBounds, axis: Axis) => !isCovered(box, axis, starts[axis])
   return boxes.map((box) => ({ side: open(box, 'y'), rear: open(box, 'x'), top: open(box, 'z') }))
 }
 
@@ -33,17 +33,22 @@ function startsAlong(boxes: readonly IsoBounds[], axis: Axis): Map<number, IsoBo
   return cells
 }
 
-function coveredShare(box: IsoBounds, axis: Axis, starts: ReadonlyMap<number, readonly IsoBounds[]>): number {
+/** Mặt của `box` theo `axis` bị các khối áp sát che gần kín; đủ che là dừng, không cộng tiếp. */
+function isCovered(box: IsoBounds, axis: Axis, starts: ReadonlyMap<number, readonly IsoBounds[]>): boolean {
   const face = box[axis] + box[SIZE_OF[axis]]
   const [across, along] = ACROSS[axis]
+  const enough = COVERED * box[SIZE_OF[across]] * box[SIZE_OF[along]]
   let area = 0
   for (let cell = cellOf(face - FLUSH); cell <= cellOf(face + TOUCH_GAP + FLUSH); cell += 1) {
     for (const other of starts.get(cell) ?? []) {
       const gap = other[axis] - face
-      if (gap >= -FLUSH && gap <= TOUCH_GAP + FLUSH / 2) area += overlap(box, other, across) * overlap(box, other, along)
+      if (gap < -FLUSH || gap > TOUCH_GAP + FLUSH / 2) continue
+      const wide = overlap(box, other, across)
+      if (wide > 0) area += wide * overlap(box, other, along)
+      if (area >= enough) return true
     }
   }
-  return area / (box[SIZE_OF[across]] * box[SIZE_OF[along]])
+  return false
 }
 
 const overlap = (a: IsoBounds, b: IsoBounds, axis: Axis) =>

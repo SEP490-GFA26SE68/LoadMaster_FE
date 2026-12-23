@@ -1993,8 +1993,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" kèm lối sang So sánh, không tự mở hộp hay tự chuyển màn. Trạng thái của lần
   chạy ở `BackendSetupRun`, không ở màn: một lần đọc job không vẽ lại các thẻ đứng sau hộp, và đọc lại chuyến lỗi không gỡ hộp hay cảnh kết đang mở. **Cảnh kết**
   (`RunFinale`, `useRunCompletion`): lần chạy xong trước mắt người xem thì các thẻ phương án nền tối hiện lần lượt, hình dựng từ chỗ xếp thật
-  (`finaleFigure`: bỏ mặt bị kiện khác che kín, tối đa 320 mặt mỗi thẻ, kiện rơi thành 12 lượt — mỗi lượt một phần tử chuyển động chứ không phải
-  mỗi mặt); nút chính "Xem các phương án" có ngay và nhận focus, hết cảnh thì mở So sánh `?lan-chay=`; giảm chuyển động hay tab ẩn thì mở thẳng; đóng hộp lúc đó thì ở lại màn.
+  (`finaleWaves`: bỏ mặt bị kiện khác che kín, tối đa 320 mặt mỗi thẻ, kiện rơi thành 12 lượt — mỗi lượt một phần tử chuyển động chứ không phải
+  mỗi mặt; thùng, tên và số có ngay, kiện của từng thẻ chỉ dựng khi tới lượt thẻ đó để không khung nào phải dựng cả ba thẻ); nút chính "Xem các phương án" có ngay và nhận focus, hết cảnh thì mở So sánh `?lan-chay=`; giảm chuyển động hay tab ẩn thì mở thẳng; đóng hộp lúc đó thì ở lại màn.
   **Chạy lại tối ưu** (`BackendRerunAction`, trên thẻ lần chạy của So sánh `?lan-chay=`): nút **phụ** "Chạy lại tối ưu · n credit" (n =
   `rerunOptimizationCost` của bảng giá; gói không giới hạn chỉ "Chạy lại tối ưu") gửi `POST …/optimize-loading` thân `{ rerun: true }` — hạt
   giống mới ở máy chủ, các phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,

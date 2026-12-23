@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { cargoCaption, drawnCargo, realLayoutOf, REAL_MAX_BOXES, type RealLayout } from './real-layout'
+import { cargoCaption, drawnCargo, realLayoutOf, REAL_MAX_BOXES, samePlace, type RealLayout } from './real-layout'
 
 /** Lòng thùng 7,2 × 2,35 × 2,4 m của xe mẫu. */
 const SIZE = { length: 7.2, width: 2.35, height: 2.4 }
@@ -101,5 +101,17 @@ describe('cargoCaption', () => {
   test('số đã đi tiếp mà hình còn là cách xếp cũ: nói đó là cách trước', () => {
     expect(cargoCaption(real, { ...best, placed: 3 })).toBe('earlier')
     expect(cargoCaption(real, { ...best, usedLengthCm: 110 })).toBe('earlier')
+  })
+})
+
+describe('samePlace', () => {
+  const box = { x: 1.2, y: 0.4, z: 0, length: 0.6, width: 0.4, height: 0.3 }
+
+  test('cách xếp sau dựng lại mọi kiện từ gói mới: kiện đứng nguyên chỗ thì không phải vẽ lại', () => {
+    expect(samePlace(box, { ...box })).toBe(true)
+  })
+
+  test('đổi chỗ hay xoay trên bất kỳ trục nào đều phải vẽ lại', () => {
+    for (const axis of ['x', 'y', 'z', 'length', 'width', 'height'] as const) expect(samePlace(box, { ...box, [axis]: box[axis] + 0.01 })).toBe(false)
   })
 })

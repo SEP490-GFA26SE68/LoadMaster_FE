@@ -1,16 +1,14 @@
 import type { RevisionThumbnail } from '@/components/revision-thumbnail'
-import { boxFaces, containerShell, createProjector, fitViewBox, roofOutline, shellColors, type IsoBox, type IsoFace } from '@/lib/isometric'
+import { boxFaces, containerShell, createProjector, fitViewBox, roofOutline, shellColors, type IsoBox, type IsoFace, type IsoSize } from '@/lib/isometric'
 import { openFaces, paintOrder } from './box-visibility'
 
-export type FinaleFigure = {
+export type FinaleShell = {
   readonly viewBox: string
   /** Sàn, vách trước, vách xa: vẽ trước hàng. */
-  readonly shell: readonly IsoFace[]
+  readonly behind: readonly IsoFace[]
   /** Gờ thấp phía người nhìn: vẽ sau hàng. */
   readonly front: IsoFace | undefined
   readonly roof: string
-  /** Các lượt rơi, xa trước gần sau; mỗi lượt là những mặt còn thấy được của một nhóm kiện liền nhau. */
-  readonly waves: readonly (readonly IsoFace[])[]
 }
 
 /** Trần số mặt mỗi thẻ: ba thẻ cùng phần còn lại của hộp dưới 1.100 phần tử SVG. */
@@ -22,16 +20,26 @@ const PAD = 12
 /** Phép chiếu đẳng cự của `createProjector` nhìn ba trục như nhau. */
 const ISO_VIEW = [1, 1, 1] as const
 
+const frameOf = (container: IsoSize) => {
+  const { viewBox, offsetX, offsetY } = fitViewBox(container, SCALE, PAD)
+  return { viewBox, project: createProjector(SCALE, offsetX, offsetY) }
+}
+
+/** Thùng xe trống của một thẻ, có mặt trước hàng nên chỗ của thẻ không đổi khi hàng tới. Màu vỏ thùng đọc từ token. */
+export function finaleShell(container: IsoSize): FinaleShell {
+  const { viewBox, project } = frameOf(container)
+  const shell = containerShell(container, project, shellColors())
+  return { viewBox, behind: shell.slice(0, 3), front: shell[3], roof: roofOutline(container, project) }
+}
+
 /**
- * Hình của một thẻ ở cảnh kết: đúng chỗ xếp của phương án, bỏ những mặt bị kiện khác áp sát che kín (có vẽ cũng không ai thấy), chia
- * thành vài lượt rơi. Quá nhiều mặt thì bỏ kiện xa người nhìn nhất. Thuần, trừ màu vỏ thùng đọc từ token.
+ * Hàng của một thẻ, chia thành các lượt rơi xa trước gần sau: đúng chỗ xếp của phương án, bỏ những mặt bị kiện khác áp sát che kín (có vẽ
+ * cũng không ai thấy); mỗi lượt là các mặt còn thấy được của một nhóm kiện liền nhau. Quá nhiều mặt thì bỏ kiện xa người nhìn nhất. Thuần.
  */
-export function finaleFigure(thumbnail: RevisionThumbnail): FinaleFigure {
-  const frame = fitViewBox(thumbnail.container, SCALE, PAD)
-  const project = createProjector(SCALE, frame.offsetX, frame.offsetY)
-  const shell = containerShell(thumbnail.container, project, shellColors())
-  const open = openFaces(thumbnail.boxes)
-  const seen = thumbnail.boxes.flatMap((box, index) => {
+export function finaleWaves({ container, boxes }: RevisionThumbnail): readonly (readonly IsoFace[])[] {
+  const { project } = frameOf(container)
+  const open = openFaces(boxes)
+  const seen = boxes.flatMap((box, index) => {
     const faces = open[index]
     return faces && (faces.side || faces.rear || faces.top) ? [{ box, faces }] : []
   })
@@ -43,7 +51,7 @@ export function finaleFigure(thumbnail: RevisionThumbnail): FinaleFigure {
   const count = Math.min(WAVES, kept.length)
   const waves = Array.from({ length: count }, (): IsoFace[] => [])
   kept.forEach((faces, index) => waves[Math.floor((index * count) / kept.length)]?.push(...faces))
-  return { viewBox: frame.viewBox, shell: shell.slice(0, 3), front: shell[3], roof: roofOutline(thumbnail.container, project), waves }
+  return waves
 }
 
 /** Các kiện gần người nhìn nhất mà tổng số mặt còn trong trần; giữ thứ tự vẽ. */
