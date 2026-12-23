@@ -1,7 +1,10 @@
 import type { OrientationCode } from '@/domain/geometry'
 import type { CargoPackage } from '@/features/package-pool/backend/packages-api'
+import { FRAGILE_LEVEL_MIN } from '@/features/package-pool/package-limits'
 import type { BackendPackagePlacement } from '@/features/optimization/backend-optimization-api'
 import type { TripStopApiResponse } from '@/features/trips/trips-api'
+import { cargoTraitsOf } from '@/types/cargo-traits'
+import { sceneTraitsOf } from './scene-traits'
 import type { ScenePlacement } from './scene-types'
 import type { VehicleConfig } from '@/domain/models'
 import type { TripVehicleConfigResponse } from '@/features/trips/trips-api'
@@ -195,9 +198,12 @@ export function adaptBackendScenePlacement(
     // Backend chưa có quy ước đầy đủ cho các trường sau.
     // Chỉ dùng cho render read-only, không dùng để kiểm định.
     unloadingOrder: 0,
-    packaging: 'carton',
-    fragilityLevel: 'NONE',
-    fragile: false,
+    ...sceneTraitsOf(cargoTraitsOf({
+      handlingClass: cargoPackage.handlingClass,
+      fragile: (cargoPackage.fragilityLevel ?? 0) >= FRAGILE_LEVEL_MIN,
+      keepUpright: cargoPackage.uprightOnly,
+      packagingKind: cargoPackage.packagingKind,
+    })),
     stackable: cargoPackage.stackable === true,
     pinned: cargoPackage.isPinned,
     supportRatio: 1,

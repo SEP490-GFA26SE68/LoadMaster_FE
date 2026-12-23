@@ -2,10 +2,14 @@ import type { VehicleConfig } from '@/domain/models'
 import type { LoadPlan } from '@/features/optimization/load-plans-backend-api'
 import { backendPlacementIds, backendPlanScene, type BackendSceneStop } from '@/features/viewer3d/backend-plan-scene'
 import type { ScenePlacement, ViewerSceneModel } from '@/features/viewer3d/scene-types'
+import { cargoTraitsOf, type CargoTraits } from '@/types/cargo-traits'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 
-/** Một kiện kho đã xếp lên xe theo máy chủ (cm, đã áp hướng đặt; vị trí là chỗ thật nếu kho ghi sai lệch). */
-export type LoadedPlacement = {
+/**
+ * Một kiện kho đã xếp lên xe theo máy chủ (cm, đã áp hướng đặt; vị trí là chỗ thật nếu kho ghi sai lệch); kèm loại hàng, bao bì khi máy
+ * chủ nói (`CargoTraits`).
+ */
+export type LoadedPlacement = CargoTraits & {
   readonly id: string
   readonly packageId: string
   readonly code: string
@@ -83,6 +87,7 @@ export function driverServerScene(plan: DriverLoadedPlan): DriverServerScene | n
       pinned: false,
       stopId: null,
       stopSequence: item.stopSequence,
+      ...cargoTraitsOf(item),
     })),
   }
   const vehicle: VehicleConfig = {

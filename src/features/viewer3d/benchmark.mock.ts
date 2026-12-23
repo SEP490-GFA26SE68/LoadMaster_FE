@@ -1,7 +1,10 @@
 import { orientDimensions, type OrientationCode } from '@/domain/geometry'
 import { computeMetrics } from '@/domain/metrics'
-import type { CargoPackage, OptimizationRequest, OptimizationResult, PackagePlacement, VehicleConfig } from '@/domain/models'
+import {
+  HANDLING_CLASSES, type CargoPackage, type OptimizationRequest, type OptimizationResult, type PackagePlacement, type VehicleConfig,
+} from '@/domain/models'
 import type { DeliveryStop } from '@/lib/mock-db'
+import { PACKAGING_KINDS, type PackagingKind } from '@/types/packaging-kind'
 import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
 
 export const BENCHMARK_COUNTS = [132, 300, 500, 1000] as const
@@ -55,8 +58,12 @@ export type BenchmarkInput = {
   readonly request: OptimizationRequest
   readonly result: OptimizationResult
   readonly ordersRecomputed: boolean
+  /** Bao bì từng kiện, như lớp đọc phương án của app ghép vào: request của Spec không có trường này. */
+  readonly packaging: Readonly<Record<string, PackagingKind>>
 }
 
+/** Sáu loại bao bì rồi một kiện chưa khai: khung đo phải vẽ đủ mọi mặt kiện, vì mỗi loại đi một nhánh riêng của shader. */
+const BENCHMARK_PACKAGING: readonly (PackagingKind | undefined)[] = [...PACKAGING_KINDS, undefined]
 const BENCHMARK_ORIENTATIONS: readonly OrientationCode[] = ['LWH', 'WLH', 'HWL']
 const WALL_GAP_CM = 2
 
@@ -88,6 +95,7 @@ export function createBenchmarkInput(count: BenchmarkCount, splitStops?: Benchma
   const cellHeight = Math.floor(vehicle.innerHeightCm / layers)
   const packages: CargoPackage[] = []
   const placements: PackagePlacement[] = []
+  const packaging: Record<string, PackagingKind> = {}
   // Cột sát vách trước giao cuối (điểm 4), cột sát cửa giao đầu (điểm 1).
   const columnStop = (column: number) => stopCount - Math.min(stopCount - 1, Math.floor((column * stopCount) / along))
   // LM-036: đúng một ca LIFO che kín cho browser suite. Kiện tầng trên cùng ở cột cuối của điểm 3 đổi thành điểm 2, kiện cùng ô
@@ -120,7 +128,9 @@ export function createBenchmarkInput(count: BenchmarkCount, splitStops?: Benchma
       weightKg: 2 + (index % 9) * 0.5,
       quantity: 1,
       allowedOrientations: ['LWH', 'LHW', 'WLH', 'WHL', 'HLW', 'HWL'],
-      keepUpright: false,
+      // Sáu kiện có một kiện giữ thẳng đứng, luôn rơi vào hướng WLH (chiều cao vẫn đứng).
+      keepUpright: index % 6 === 1,
+      handlingClass: HANDLING_CLASSES[index % HANDLING_CLASSES.length] ?? 'STANDARD',
       fragilityLevel: index % 11 === 0 ? 'HIGH' : 'NONE',
       stackable: true,
       maxTopLoadKg: 500,
@@ -130,6 +140,8 @@ export function createBenchmarkInput(count: BenchmarkCount, splitStops?: Benchma
       priority: 0,
       mustLoad: false,
     })
+    const packagingKind = BENCHMARK_PACKAGING[index % BENCHMARK_PACKAGING.length]
+    if (packagingKind) packaging[`${id}-01`] = packagingKind
     placements.push({
       packageInstanceId: `${id}-01`,
       orientation,
@@ -171,5 +183,6 @@ export function createBenchmarkInput(count: BenchmarkCount, splitStops?: Benchma
       metrics: computeMetrics({ vehicle, placements, weightByInstanceId, unplacedCount: 0, runtimeMs: 0 }),
     },
     ordersRecomputed: false,
+    packaging,
   }
 }

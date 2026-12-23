@@ -2,6 +2,7 @@ import { Check, LoaderCircle, Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/Dialog'
+import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { useFormat, useT } from '@/lib/i18n'
 import { DEFAULT_RUN_ALGORITHM } from '@/lib/mock-db'
 import type { OptimizationCredit } from './optimization-api'
@@ -38,6 +39,7 @@ export function OptimizationRunDialog({ progress, context, onCancel }: {
   const t = useT()
   const format = useFormat()
   const usageText = useCreditUsageText()
+  usePreloadPlanner()
   const [startedAt] = useState(() => Date.now())
   const [now, setNow] = useState(startedAt)
 

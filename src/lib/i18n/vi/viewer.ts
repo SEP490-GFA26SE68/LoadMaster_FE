@@ -204,6 +204,12 @@ export const viewer = {
     legendReserved: 'Vùng dành riêng: có vạch, nhìn xuyên được',
     legendHint: 'Bấm vào vật cản để xem kích thước và khả năng chịu tải.',
   },
+  /** Chú giải dấu trên kiện ở hộp Hiển thị; tên bốn dấu loại hàng lấy từ `common.handlingClasses`. */
+  marks: {
+    title: 'Dấu trên kiện',
+    upright: 'Giữ thẳng đứng',
+    hiddenLow: 'Hình nhẹ không vẽ dấu trên kiện; xem loại hàng ở thẻ kiện.',
+  },
   /** Xếp/dỡ theo thứ tự của kết quả và kiểm LIFO của domain (LM-036). "gợi ý" chỉ khi thứ tự dỡ do FE suy ra cho phương án cũ. */
   operations: {
     loadingOrder: 'Thứ tự xếp',
@@ -357,6 +363,9 @@ export const viewer = {
     sourcePackage: 'Kiện gốc',
     orientation: 'Hướng xoay',
     position: 'Vị trí (từ vách trước · vách trái · sàn)',
+    /** Loại hàng và bao bì của kiện (`cargoFacts`): thẻ kiện của Planner, của kho và dòng kiện của tài xế */
+    handlingClass: 'Loại hàng',
+    packaging: 'Bao bì',
     layerOnFloor: 'Lớp {layer} · nằm trên sàn',
     layerOn: 'Lớp {layer} · đặt trên {id}',
     above: 'phía trên: {id} ({weight})',

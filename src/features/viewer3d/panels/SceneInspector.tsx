@@ -15,6 +15,7 @@ import { PackageListPanel } from './PackageListPanel'
 import { PlanMetricsPanel } from './PlanMetricsPanel'
 import { SlicePanel } from '../overlays/SlicePanel'
 import { StopLegend } from '../overlays/StopLegend'
+import { CargoMarkLegend } from '../overlays/CargoMarkLegend'
 import { ObstacleLegend } from '../overlays/ObstacleLegend'
 import { VehicleSection } from '../vehicle/VehicleSection'
 import { COLOR_MODES } from '../viewer-options'
@@ -35,6 +36,8 @@ type InspectorProps = {
   listSection?: LeftTab
   /** Kiểu thân xe của loại đang gắn với xe: dòng "Kiểu thân xe" của mục xe dưới 768 px; vắng là dáng tự chọn. */
   vehicleBodyStyle?: VehicleBodyStyle
+  /** Khung 3D có vẽ dấu lên kiện không (`decoration` của bậc hình): bậc nhẹ không vẽ nên chú giải chỉ nói xem ở đâu. */
+  marksDrawn: boolean
 }
 
 /**
@@ -69,7 +72,7 @@ function FloatingColumn({ state, operations, tripId, issues, onEdit, pin, onFocu
 }
 
 function InspectorDialog({ state, operations, tripId, colorContext, issues, onEdit, pin, onFocus, onSelect, tab, onTab, onClose, listSection,
-  vehicleBodyStyle }: InspectorProps) {
+  vehicleBodyStyle, marksDrawn }: InspectorProps) {
   const t = useT()
   const metrics = state.sceneModel.metrics
   const tabs: { value: InspectorTab; label: string }[] = [
@@ -105,6 +108,7 @@ function InspectorDialog({ state, operations, tripId, colorContext, issues, onEd
           value={state.colorMode} onChange={state.setColorMode} className="flex-col" itemClassName="xl:min-h-9" />
         <StopLegend stops={[...state.sceneModel.stops]} colorMode={state.colorMode} colorContext={colorContext} />
         <ObstacleLegend obstacles={state.sceneModel.vehicle.obstacles} />
+        <CargoMarkLegend placements={state.placements} drawn={marksDrawn} />
         {/* Dưới 768 px hàng góc dưới phải không có thẻ xe (không đủ chỗ cạnh thanh kiện): xe của phương án đọc ở đây */}
         <VehicleSection vehicle={state.sceneModel.vehicle} bodyStyle={vehicleBodyStyle} className="md:hidden" />
         <SlicePanel sliceCm={state.sliceCm} maxCm={state.sceneModel.vehicle.innerLengthCm} onChange={state.setSliceCm} />

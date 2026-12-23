@@ -183,6 +183,11 @@ export const viewer = {
     legendReserved: 'Reserved zone: hatched, see-through',
     legendHint: 'Click an obstacle to see its size and load bearing.',
   },
+  marks: {
+    title: 'Package marks',
+    upright: 'Keep upright',
+    hiddenLow: 'The light scene has no package marks; see the handling class on the package card.',
+  },
   operations: {
     loadingOrder: 'Loading order',
     unloadingOrder: 'Unloading order',
@@ -331,6 +336,8 @@ export const viewer = {
     sourcePackage: 'Source package',
     orientation: 'Orientation',
     position: 'Position (from front wall · left wall · floor)',
+    handlingClass: 'Handling class',
+    packaging: 'Packaging',
     layerOnFloor: 'Layer {layer} · on the floor',
     layerOn: 'Layer {layer} · on top of {id}',
     above: 'above: {id} ({weight})',

@@ -34,7 +34,7 @@ test('loading, unloading advisories, blockers and approval wording on 1,000 pack
   expect(await page.locator('[data-experience="planner"]').count()).toBe(1)
   expect(Number(await page.locator('[data-timeline-bins]').getAttribute('data-timeline-bins'))).toBeLessThanOrEqual(80)
   await button(page, 'Về đầu').click(); await settle(page)
-  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 1, 'cargo-dim': 1 })
+  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 1, 'cargo-dim': 1, 'cargo-hull': 0 })
   await button(page, 'Tiến một bước').click(); await settle(page)
   expect((await visibleCargo(page))['cargo-opaque']).toBe(2)
   const loadingSlider = page.getByRole('slider', { name: 'Bước xếp', exact: true })
@@ -110,7 +110,8 @@ test('camera orbit keeps draw calls and cargo instances bounded; balanced/high a
     await settle(page)
     const resting = await metrics(page), scene = await sceneSnapshot(page)
     expect(Number(resting.drawCalls)).toBeLessThan(100)
-    expect(scene.instances.filter((mesh) => mesh.name.startsWith('cargo-')).every((mesh) => mesh.count === count)).toBeTruthy()
+    expect(scene.instances.filter((mesh) => mesh.name.startsWith('cargo-')).length).toBe(3)
+    expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': count, 'cargo-dim': 0, 'cargo-hull': 0 })
     benchmarks.push({ count, active, resting, meshes: scene.meshes })
   }
   const tiers: Record<string, ViewerMetrics> = {}
@@ -136,10 +137,10 @@ test('warehouse isolates the current package and advances after verification', a
   await stageInStore(page, 'TRIP-2026-0914')
   await navigateInApp(page, SESSION); await page.locator('canvas:not(.maplibregl-canvas)').waitFor(); await settle(page)
   expect(await page.locator('[data-experience="warehouse"]').count()).toBe(1)
-  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 1, 'cargo-dim': 1 })
+  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 1, 'cargo-dim': 1, 'cargo-hull': 0 })
   await page.getByRole('combobox', { name: 'Góc nhìn thùng xe', exact: true }).selectOption('cua-sau')
   await button(page, 'Chỉ kiện này').click(); await settle(page)
-  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 1, 'cargo-dim': 0 })
+  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 1, 'cargo-dim': 0, 'cargo-hull': 0 })
   await button(page, 'Hiện xung quanh').click()
   const [first, second] = await page.evaluate(async (url) => {
     const { seedScene } = (await import(url)) as typeof import('@/test/scene')
@@ -151,7 +152,7 @@ test('warehouse isolates the current package and advances after verification', a
   await typeVerifyCode(page.getByRole('dialog', { name: 'Đối chiếu kiện bước 1' }), first ?? '')
   await expect(page.getByRole('heading', { level: 1, name: second, exact: true })).toBeVisible()
   await settle(page)
-  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 2, 'cargo-dim': 1 })
+  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 2, 'cargo-dim': 1, 'cargo-hull': 0 })
 
   // FE-6-05: kiện hỏng bị bỏ lại kho không lên xe. Bước 9 (PKG-006-12) là kiện đầu tiên của phương án seed không có kiện nào tựa lên:
   // kho xếp tới trước nó (ghi thẳng vào kho của trang), báo hỏng, sang bước 10 — khung 3D có 8 kiện đã xếp và kiện hiện tại, không vẽ
@@ -166,7 +167,7 @@ test('warehouse isolates the current package and advances after verification', a
   await damaged.getByRole('button', { name: 'Ghi kiện hỏng', exact: true }).click()
   await expect(page.getByText('Bước 10 / 132', { exact: true })).toBeVisible()
   await settle(page)
-  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 9, 'cargo-dim': 1 })
+  expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': 9, 'cargo-dim': 1, 'cargo-hull': 0 })
   await attachJson(testInfo, 'report', { scene: await sceneSnapshot(page), metrics: await metrics(page) })
   await attachScreenshot(page, testInfo, 'warehouse')
   expect(browserErrors).toStrictEqual([])

@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
+import { isRenderHeld } from '../scene/render-hold'
 
 /**
  * Hai bộ canh khung 3D, đặt trong `SceneCanvas`: trang công khai (khung mở đầu `LandingStageViewer`, trang phương án mẫu
@@ -8,8 +9,8 @@ import { useEffect, useRef } from 'react'
  */
 export function FirstFrame({ onFrame }: { onFrame: () => void }) {
   const done = useRef(false)
-  useFrame(() => {
-    if (done.current) return
+  useFrame((state) => {
+    if (done.current || isRenderHeld(state)) return
     done.current = true
     onFrame()
   })

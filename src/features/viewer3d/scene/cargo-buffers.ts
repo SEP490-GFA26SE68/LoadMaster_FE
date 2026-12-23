@@ -29,6 +29,20 @@ export function writeCargoMatrix(
 }
 
 /**
+ * Chỉ vẽ, và chỉ dò con trỏ, tới chỗ cuối còn hiện (`shownCount`); không còn chỗ nào thì lưới ra khỏi lượt vẽ. Lưới không vẽ thì không tải gì
+ * lên GPU: gộp phần đổi thành cả dãy để danh sách không dài mãi và lần vẽ sau không sót chỗ nào.
+ */
+export function drawInstances(mesh: InstancedMesh, count: number) {
+  mesh.count = count
+  mesh.visible = count > 0
+  if (count > 0) return
+  for (const attribute of [mesh.instanceMatrix, mesh.instanceColor]) {
+    attribute?.clearUpdateRanges()
+    attribute?.addUpdateRange(0, attribute.array.length)
+  }
+}
+
+/**
  * Frustum culling is disabled, but raycast still checks the mesh sphere.
  * Cover all effective boxes AND their drop path, including future cargo.
  * `interior` có (kiện vào thùng từ cửa sau, `cargo-entry.ts`) thì bao thêm hộp lúc bắt đầu — ngoài cửa sau, đã nhấc: đường đi chỉ

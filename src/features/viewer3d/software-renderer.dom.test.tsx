@@ -42,11 +42,20 @@ test('máy vẽ bằng bộ xử lý vẫn là vẽ được', async () => {
   expect(canCreateWebGL()).toBe(true)
 })
 
+test('card tích hợp nhận ra bằng đúng loại ngữ cảnh mà khung 3D sẽ xin (máy hai card thì tên theo card đó)', async () => {
+  const getContext = browserWith('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)')
+  const { usesIntegratedGpu, usesSoftwareRenderer } = await import('./software-renderer')
+  expect(usesIntegratedGpu()).toBe(true)
+  expect(usesSoftwareRenderer()).toBe(false)
+  expect(getContext).toHaveBeenCalledExactlyOnceWith('webgl2', { powerPreference: 'high-performance' })
+})
+
 test('không có `webgl2` (trình duyệt chặn, máy cũ chỉ có WebGL 1) hay không có WebGL (jsdom): không vẽ được', async () => {
   browserWith(null)
   const blocked = await import('./software-renderer')
   expect(blocked.canCreateWebGL()).toBe(false)
   expect(blocked.usesSoftwareRenderer()).toBe(false)
+  expect(blocked.usesIntegratedGpu()).toBe(false)
   vi.unstubAllGlobals()
   vi.resetModules()
   const none = await import('./software-renderer')

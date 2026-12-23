@@ -52,7 +52,7 @@ function BenchmarkSession({ count, obstacles, stops, body }: {
 }) {
   const model = useMemo(() => {
     const input = withBenchmarkObstacles(createBenchmarkInput(count, stops), obstacles)
-    return adaptResult({ trip: input.trip, revision: input })
+    return adaptResult({ trip: input.trip, revision: input, packaging: input.packaging })
   }, [count, obstacles, stops])
   return <ViewerSession key={`${model.tripId}:${obstacles}`} model={model} vehicleBodyStyle={body} autoPlay={false} />
 }
@@ -82,7 +82,7 @@ function ResultSession() {
     )
   }
   // Snapshot mới là một phiên mới: draft, lựa chọn, lát cắt và phát lại không mang sang.
-  return <LoadedResult key={revision.id} source={{ trip: query.data.trip, revision }} />
+  return <LoadedResult key={revision.id} source={{ trip: query.data.trip, revision, packaging: query.data.packaging }} />
 }
 
 /** Pha chuyến đọc lại mỗi lần kho trả chuyến (kho bắt đầu xếp là khoá ngay), không thuộc snapshot của revision. */

@@ -24,7 +24,8 @@ export function RearDoorCue({ vehicle }: { vehicle: VehicleConfig }) {
   return <group>
     <lineSegments raycast={() => null}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[points, 3]} /></bufferGeometry>
-      <lineBasicMaterial color={readToken('--bg')} />
+      {/* `transparent` dù không mờ: chung shader với cạnh lòng thùng */}
+      <lineBasicMaterial color={readToken('--bg')} transparent />
     </lineSegments>
     <Html
       position={cue.anchor}

@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUp, Package, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { cargoFacts } from '@/components/cargo-facts'
 import { Card } from '@/components/ui/Card'
 import type { VehicleConfig } from '@/domain/models'
 import type { ScenePlacement, SceneStop } from '@/features/viewer3d/scene-input'
@@ -32,6 +33,7 @@ export function PackageInstructionCard({
   const note = stepNote(placement, placements)
   const measured = measureStep(placement, placements, vehicle)
   const obstacle = nearestObstacle(placement, vehicle.obstacles)
+  const facts = cargoFacts({ handlingClass: placement.handlingClass, packagingKind: placement.packaging }, t)
   const distances = [
     [t('warehouse.distances.front'), measured.frontCm],
     [t('warehouse.distances.left'), measured.leftCm],
@@ -50,6 +52,17 @@ export function PackageInstructionCard({
         </div>
         <StopChip stop={placement.stop} label={t('warehouse.card.stop', { number: placement.stop, name: stopName })} className="max-w-full" />
       </div>
+
+      {facts.length === 0 ? null : (
+        <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-body-lg">
+          {facts.map((fact) => (
+            <div key={fact.key} className="flex gap-2">
+              <dt className="text-ink-3">{fact.label}</dt>
+              <dd className="m-0 font-semibold text-ink-strong">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3">
         <Tile label={t('warehouse.tiles.position')}>
