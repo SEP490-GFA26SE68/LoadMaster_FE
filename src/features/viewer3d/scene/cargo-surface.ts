@@ -10,13 +10,12 @@ import {
  * thuộc tính instance `packageSurface` (`cargo-marks.ts`), nên vẫn một vật liệu và một lệnh vẽ cho mọi kiện. Bậc hình nhẹ dùng Lambert,
  * không qua đây: không có dấu, thẻ kiện nói loại hàng bằng chữ.
  */
-export const CARGO_SURFACE_KEY = 'cargo-surface-atlas-v4'
+export const CARGO_SURFACE_KEY = 'cargo-surface-atlas-v5'
 
 export function createCargoSurface() {
   const texture = new CanvasTexture(drawCargoAtlas())
   // Ảnh là số đo chứ không phải màu, không đổi không gian màu
   texture.colorSpace = NoColorSpace
-  texture.anisotropy = 4
   return texture
 }
 

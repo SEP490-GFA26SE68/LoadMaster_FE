@@ -5,12 +5,15 @@ import { CARGO_PACKAGING, glslFloat, TAPE_M } from './cargo-packaging-glsl'
 
 /**
  * Phần GLSL của kiện chèn vào vật liệu của three: đỉnh, đầu shader mảnh (bao bì ở `cargo-packaging-glsl.ts`, tấm dấu ở đây) và bốn chỗ
- * thay. Mỗi điểm ảnh đọc ảnh hai lần: một lần hạt vật liệu, một lần dấu; đạo hàm truyền thẳng (`textureGrad`) nên đọc trong nhánh vẫn
- * đúng. Chú thích đứng ngoài chuỗi: chữ trong chuỗi đi theo gói tải.
+ * thay. Mỗi điểm ảnh đọc ảnh **một lần**: điểm nằm trên tấm dấu đọc dấu, điểm khác đọc hạt vật liệu — đọc ảnh là phần đắt nhất của kiện
+ * khi vẽ bằng CPU. Toạ độ nhảy ở mép tấm nên mức thu nhỏ tính từ cỡ điểm ảnh trên mặt kiện (`textureLod`), không để máy tự đoán từ toạ
+ * độ. Chú thích đứng ngoài chuỗi: chữ trong chuỗi đi theo gói tải.
  */
 
 const f = glslFloat
 const HAZARDOUS_MARK = '3.0', HIGH_VALUE_MARK = '4.0'
+/** Mức thu nhỏ sâu nhất được đọc: một điểm ảnh của mức đó vẫn nằm gọn trong lề của ô, sâu hơn thì ô bên cạnh lem vào. */
+const DEEPEST_LEVEL = Math.log2((MARK_BOX - GRAIN_PERIOD) / 2)
 
 export const CARGO_VARYINGS = `varying vec4 vFace; varying vec3 vFaceU; varying vec3 vFaceV; varying vec4 vLid; varying vec4 vSurface;
 `
@@ -27,8 +30,8 @@ export const CARGO_VERTEX = `
   bool faceX = abs(normal.x) > 0.5, faceY = abs(normal.y) > 0.5, longX = cargoSize.x >= cargoSize.z;
   vFace.zw = faceX ? cargoSize.zy : faceY ? cargoSize.xz : cargoSize.xy;
   vFace.xy = (uv - 0.5) * vFace.zw;
-  vFaceU = normalMatrix * (faceX ? vec3(0.0, 0.0, -sign(normal.x)) : faceY ? vec3(1.0, 0.0, 0.0) : vec3(sign(normal.z), 0.0, 0.0));
-  vFaceV = normalMatrix * (faceY ? vec3(0.0, 0.0, -sign(normal.y)) : vec3(0.0, 1.0, 0.0));
+  vFaceU = normalize(normalMatrix * (faceX ? vec3(0.0, 0.0, -sign(normal.x)) : faceY ? vec3(1.0, 0.0, 0.0) : vec3(sign(normal.z), 0.0, 0.0)));
+  vFaceV = normalize(normalMatrix * (faceY ? vec3(0.0, 0.0, -sign(normal.y)) : vec3(0.0, 1.0, 0.0)));
   float halfLong = 0.5 * max(cargoSize.x, cargoSize.z);
   vLid = faceY ? vec4(longX ? vFace.y : vFace.x, longX ? vFace.x : vFace.y, halfLong, 2.0)
     : faceX == longX ? vec4(vFace.x, halfLong + vFace.w * 0.5 - vFace.y, halfLong, 1.0)
@@ -70,29 +73,21 @@ ${CARGO_PACKAGING}
 ${PLATE}
 `
 
-/**
- * Thay `#include <map_fragment>`: chọn bề mặt, đọc hạt và dấu (không thu nhỏ quá ba mức: sâu hơn thì ô bên cạnh lem vào). Chưa
- * đụng màu, vì màu điểm giao chỉ có sau `color_fragment`.
- */
+/** Thay `#include <map_fragment>`: chọn bề mặt rồi đọc hạt hoặc dấu. Chưa đụng màu, vì màu điểm giao chỉ có sau `color_fragment`. */
 export const CARGO_MAP_FRAGMENT = `#ifdef USE_MAP
   vec4 cargoData = floor(vSurface + 0.5);
-  vec2 cargoDx = dFdx(vFace.xy), cargoDy = dFdy(vFace.xy);
-  CargoLook look = cargoLook(cargoData.x, max(abs(cargoDx) + abs(cargoDy), vec2(1e-5)));
-  {
-    mat2 turn = mat2(look.grainAxis.x, -look.grainAxis.y, look.grainAxis.y, look.grainAxis.x);
-    vec2 at = fract(turn * vFace.xy / look.grainTile + look.grainShift) * ${f(GRAIN_PERIOD / MARK_BOX)} + ${f((1 - GRAIN_PERIOD / MARK_BOX) / 2)};
-    float zoom = ${f(GRAIN_PERIOD / MARK_BOX / ATLAS_CELLS)} / look.grainTile;
-    float grain = textureGrad(map, cargoCell(look.grainCell, at), turn * cargoDx * zoom, turn * cargoDy * zoom).r;
-    look.shade *= 1.0 + look.grainGain * (grain * 2.0 - 1.0);
-  }
+  vec2 cargoPx = max(fwidth(vFace.xy), vec2(1e-5));
+  CargoLook look = cargoLook(cargoData.x, cargoPx);
   vec2 cargoPlateSize;
   vec4 cargoMark = cargoPlate(cargoData, cargoPlateSize);
-  vec2 cargoMarkInk = vec2(0.0);
-  if (cargoMark.z > 0.5 && all(greaterThan(cargoMark.xy, vec2(0.0))) && all(lessThan(cargoMark.xy, vec2(1.0)))) {
-    vec2 dx = vec2(cargoDx.x, -cargoDx.y) / cargoPlateSize, dy = vec2(cargoDy.x, -cargoDy.y) / cargoPlateSize;
-    float zoom = ${f(1 / ATLAS_CELLS)} * min(1.0, ${f(8 / MARK_BOX)} / max(max(length(dx), length(dy)), 1e-6));
-    cargoMarkInk = textureGrad(map, cargoCell(cargoMark.z, vec2(cargoMark.x, 1.0 - cargoMark.y)), vec2(dx.x, -dx.y) * zoom, vec2(dy.x, -dy.y) * zoom).rg;
-  }
+  bool onPlate = cargoMark.z > 0.5 && all(greaterThan(cargoMark.xy, vec2(0.0))) && all(lessThan(cargoMark.xy, vec2(1.0)));
+  vec2 cargoGrain = vec2(dot(look.grainAxis, vFace.xy), look.grainAxis.x * vFace.y - look.grainAxis.y * vFace.x) * look.grainRate + look.grainShift;
+  vec2 cargoAt = onPlate ? vec2(cargoMark.x, 1.0 - cargoMark.y) : fract(cargoGrain) * ${f(GRAIN_PERIOD / MARK_BOX)} + ${f((1 - GRAIN_PERIOD / MARK_BOX) / 2)};
+  vec2 cargoStep = cargoPx * (onPlate ? ${f(MARK_BOX)} / cargoPlateSize : vec2(${f(GRAIN_PERIOD)} * look.grainRate));
+  float cargoLod = clamp(log2(max(cargoStep.x, cargoStep.y)), 0.0, ${f(DEEPEST_LEVEL)});
+  vec2 cargoTexel = textureLod(map, cargoCell(onPlate ? cargoMark.z : look.grainCell, cargoAt), cargoLod).rg;
+  vec2 cargoMarkInk = onPlate ? cargoTexel : vec2(0.0);
+  look.shade *= onPlate ? 1.0 : 1.0 + look.grainGain * (cargoTexel.r * 2.0 - 1.0);
 #endif`
 
 /** Sau `color_fragment`: màu điểm giao nhân với bề mặt, rồi tấm dấu đè lên. Tấm đặt trước chỗ này sẽ bị nhuộm màu điểm giao. */
@@ -110,8 +105,8 @@ export const CARGO_ROUGHNESS_FRAGMENT = `#include <roughnessmap_fragment>
 /** Cạnh vát giả và độ phồng của bao mềm: chỉ nghiêng pháp tuyến. */
 export const CARGO_NORMAL_FRAGMENT = `#include <normal_fragment_maps>
 #ifdef USE_MAP
-  vec2 bevelWidth = min(max(vec2(CARGO_BEVEL[int(cargoData.x)]), fwidth(vFace.xy) * 1.6), vFace.zw * 0.2);
-  vec2 bevel = 1.0 - smoothstep(vec2(0.0), bevelWidth, vFace.zw * 0.5 - abs(vFace.xy));
+  vec2 bevelWidth = min(max(vec2(CARGO_BEVEL[int(cargoData.x)]), cargoPx * 1.6), vFace.zw * 0.2);
+  vec2 bevel = clamp(1.0 - (vFace.zw * 0.5 - abs(vFace.xy)) / bevelWidth, 0.0, 1.0);
   vec2 lean = 0.75 * sign(vFace.xy) * bevel + look.bend;
-  normal = normalize(normal + normalize(vFaceU) * lean.x + normalize(vFaceV) * lean.y);
+  normal = normalize(normal + vFaceU * lean.x + vFaceV * lean.y);
 #endif`

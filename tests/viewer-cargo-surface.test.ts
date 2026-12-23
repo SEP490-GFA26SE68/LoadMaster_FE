@@ -1,6 +1,8 @@
 import { ShaderLib, type MeshStandardMaterial } from 'three'
 import { expect, test } from 'vitest'
 import { laneBoxGeometry } from '@/features/viewer3d/landing/diorama-geometry'
+import { GRAIN_PERIOD } from '@/features/viewer3d/scene/cargo-atlas'
+import { MARK_BOX } from '@/features/viewer3d/scene/cargo-mark-shapes'
 import { PLAIN_SURFACE } from '@/features/viewer3d/scene/cargo-marks'
 import { applyCargoSurface, CARGO_SURFACE_KEY } from '@/features/viewer3d/scene/cargo-surface'
 import { PACKAGING_KINDS } from '@/types/packaging-kind'
@@ -57,8 +59,24 @@ test('a package without a declared packaging gets no tape, no grain and no addre
   expect(body(fragmentShader, 'cargoPlate')).toContain(`if (surface.x > ${(PLAIN_SURFACE - 0.5).toFixed(4)}`)
 })
 
+test('a pixel reads the atlas once: either the plate it is on or the grain of the packaging', () => {
+  const { fragmentShader } = patched()
+  expect(fragmentShader.match(/textureLod\(\s*map/g)).toHaveLength(1)
+  // Truyền đạo hàm và đọc dị hướng là cách đọc đắt nhất khi vẽ bằng CPU; mức thu nhỏ tính sẵn từ cỡ điểm ảnh trên mặt kiện
+  expect(fragmentShader).not.toMatch(/textureGrad\(|texture2D\(\s*map/)
+  const read = fragmentShader.indexOf('textureLod(')
+  expect(read).toBeGreaterThan(fragmentShader.indexOf('bool onPlate = '))
+  expect(fragmentShader.slice(read)).toMatch(/look\.shade \*= onPlate \? 1\.0 :/)
+})
+
+test('the deepest level the shader reads still fits in the margin around each cell of the atlas', () => {
+  const deepest = Number(patched().fragmentShader.match(/float cargoLod = clamp\(log2\(.+\), 0\.0, (\d\.\d+)\);/)?.[1])
+  expect(deepest).toBeGreaterThan(0)
+  expect(2 ** deepest).toBeLessThanOrEqual((MARK_BOX - GRAIN_PERIOD) / 2)
+})
+
 test('the program key moves with the shader and the waiting lanes share its attribute', () => {
-  expect(CARGO_SURFACE_KEY).toBe('cargo-surface-atlas-v4')
+  expect(CARGO_SURFACE_KEY).toBe('cargo-surface-atlas-v5')
   const attribute = laneBoxGeometry(3).getAttribute('packageSurface')
   expect([attribute.itemSize, attribute.count]).toEqual([4, 3])
   expect([attribute.getX(2), attribute.getY(2), attribute.getZ(2), attribute.getW(2)]).toEqual([PLAIN_SURFACE, 0, 0, 1])
