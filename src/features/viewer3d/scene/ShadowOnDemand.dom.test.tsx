@@ -1,10 +1,14 @@
 import { render } from '@testing-library/react'
 import { BoxGeometry, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, type WebGLRenderer } from 'three'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-const r3f = vi.hoisted(() => ({ state: {} as Record<string, unknown> }))
+// `get` của R3F giữ nguyên danh tính giữa các lần vẽ
+const r3f = vi.hoisted(() => {
+  const box = { state: {} as Record<string, unknown>, get: () => box.state }
+  return box
+})
 vi.mock('@react-three/fiber', () => ({
-  useThree: <T,>(selector: (state: { get: () => typeof r3f.state }) => T) => selector({ get: () => r3f.state }),
+  useThree: <T,>(selector: (state: { get: typeof r3f.get }) => T) => selector({ get: r3f.get }),
 }))
 
 const { ShadowOnDemand } = await import('./ShadowOnDemand')
@@ -27,6 +31,7 @@ function draw() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers()
   passes = 0
   invalidate.mockReset()
   scene = new Scene()
@@ -49,6 +54,27 @@ beforeEach(() => {
   r3f.state = { gl, scene, invalidate }
 })
 
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+/** Hai khung mở cảnh: khung không bóng rồi khung vẽ bóng đầu tiên. */
+function open() {
+  draw()
+  draw()
+  invalidate.mockReset()
+}
+
+/** Kiện chạy liên tục `ms` mili giây trên màn 100 Hz: khung nào cũng đổi chỗ. */
+function slide(ms: number) {
+  for (let t = 0; t < ms; t += 10) {
+    vi.advanceTimersByTime(10)
+    box.position.x += 0.01
+    draw()
+  }
+}
+
 test('the first drawn frame has no shadow pass; the very next one, asked for right away, draws it', () => {
   render(<ShadowOnDemand />)
   // Chưa có bản đồ bóng nào: cường độ 0 để khung đầu không lấy nhầm bản đồ rỗng làm vùng tối
@@ -66,4 +92,68 @@ test('unmounting hands the renderer back to three, even before the first shadow 
   expect(light.shadow.intensity).toBe(1)
   expect(gl.shadowMap.autoUpdate).toBe(true)
   expect(draw().passes).toBe(1)
+})
+
+test('cargo that moves on every frame redraws the shadow map at most 12 times a second', () => {
+  render(<ShadowOnDemand />)
+  open()
+  slide(1000)
+  expect(passes - 1).toBeGreaterThan(8)
+  expect(passes - 1).toBeLessThanOrEqual(12)
+})
+
+test('when the cargo stops, one closing frame is asked for and draws the shadow of the final place', () => {
+  render(<ShadowOnDemand />)
+  open()
+  slide(50)
+  expect(passes, 'still inside the gap after the first shadow').toBe(1)
+  expect(vi.getTimerCount(), 'one timer, however many frames changed').toBe(1)
+  vi.advanceTimersByTime(200)
+  expect(invalidate).toHaveBeenCalledOnce()
+  expect(draw().passes).toBe(2)
+  expect(draw().passes).toBe(2)
+  expect(vi.getTimerCount(), 'nothing left to pay: the demand loop can rest').toBe(0)
+})
+
+test('a frame drawn for another reason once the gap is over pays the debt and cancels the timer', () => {
+  render(<ShadowOnDemand />)
+  open()
+  slide(50)
+  // Luồng chính bận nên hẹn giờ chưa kịp chạy, nhưng một khung khác (xoay camera) đã tới
+  const late = performance.now() + 500
+  vi.spyOn(performance, 'now').mockReturnValue(late)
+  expect(draw().passes).toBe(2)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+test('locked keeps the current shadow map without waking the loop; unlocking pays what is owed', () => {
+  const view = render(<ShadowOnDemand />)
+  open()
+  slide(50)
+  view.rerender(<ShadowOnDemand locked />)
+  expect(vi.getTimerCount()).toBe(0)
+  slide(500)
+  expect(passes).toBe(1)
+  expect(invalidate).not.toHaveBeenCalled()
+  view.rerender(<ShadowOnDemand />)
+  expect(invalidate).toHaveBeenCalledOnce()
+  expect(draw().passes).toBe(2)
+})
+
+test('unlocking with nothing owed asks for no frame', () => {
+  const view = render(<ShadowOnDemand locked />)
+  open()
+  expect(passes, 'the first shadow map is drawn even while locked').toBe(1)
+  view.rerender(<ShadowOnDemand />)
+  expect(invalidate).not.toHaveBeenCalled()
+})
+
+test('unmounting with a debt cancels the timer', () => {
+  const view = render(<ShadowOnDemand />)
+  open()
+  slide(50)
+  view.unmount()
+  expect(vi.getTimerCount()).toBe(0)
+  vi.advanceTimersByTime(500)
+  expect(invalidate).not.toHaveBeenCalled()
 })
