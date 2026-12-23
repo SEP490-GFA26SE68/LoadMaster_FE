@@ -7,7 +7,7 @@ import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { cargoCenterOfMass } from './operations-model'
 import { GRAVITY_MARK_FLOATS, writeGravityMark } from './gravity-mark'
-import { toScene } from '../scene/units'
+import { scenePoint } from '../scene/units'
 import { SceneCallout } from '../scene/SceneCallout'
 import { SceneTag } from '../scene/SceneTag'
 
@@ -37,7 +37,7 @@ export function CargoMassMarker({ placements, vehicle }: MarkerProps) {
       const position = geometry.getAttribute('position') as BufferAttribute
       writeGravityMark(position.array as Float32Array, mass.position, vehicle)
       position.needsUpdate = true
-      const at = [toScene(mass.position.x), toScene(mass.position.z), toScene(mass.position.y)] as const
+      const at = scenePoint(mass.position, vehicle.innerWidthCm)
       sphere.current?.position.set(...at)
       anchor.current?.position.set(...at)
     }

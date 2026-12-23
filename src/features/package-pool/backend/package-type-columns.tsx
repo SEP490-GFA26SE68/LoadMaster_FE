@@ -18,6 +18,8 @@ import {
   type TFunction,
 } from '@/lib/i18n'
 
+import { topLoadText } from '@/lib/top-load-text'
+
 import type { PackageType } from './package-types-api'
 
 /**
@@ -124,14 +126,8 @@ function StackCell({ row }: { row: PackageTypeRow }) {
   const format = useFormat()
 
   return (
-    <span className="flex min-w-0 flex-col whitespace-normal text-ink-1">
-      <span>
-        {row.maxStackWeightKg === 0
-          ? t('sourcing.packageTypes.stackNone')
-          : t('sourcing.packageTypes.topLoad', {
-              weight: format.weight(row.maxStackWeightKg),
-            })}
-      </span>
+    <span className="whitespace-normal text-ink-1">
+      {topLoadText(row.isFragile ? 0 : row.maxStackWeightKg, t, format)}
     </span>
   )
 }

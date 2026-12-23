@@ -10,16 +10,14 @@ import { readToken } from '@/lib/tokens'
 import type { CargoAppearance, SceneSemantics } from '../operations/scene-semantics'
 
 const color = new Color()
-type ColorSlot = Pick<ScenePlacement, 'id' | 'stop' | 'packageId' | 'weightKg'> & { tone?: CargoAppearance['tone']; marked: boolean }
+type ColorSlot = Pick<ScenePlacement, 'id' | 'stop' | 'packageId' | 'weightKg'> & { tone?: CargoAppearance['tone'] }
 
 /**
- * Màu từng instance; chỉ ghi lại slot đã đổi. Vỏ viền: kiện chắn lối dỡ `--warning`, kiện nằm ngoài vùng điểm giao (`markZones`,
- * FE-5b-07) trắng `--bg` — màu duy nhất tách khỏi cả tám màu điểm giao (hổ phách lẫn vào cam của điểm 1 và vàng của điểm 4) —, còn
- * lại màu viền chung.
+ * Màu từng instance; chỉ ghi lại slot đã đổi. Vỏ viền: kiện chắn lối dỡ `--warning`, còn lại màu viền chung.
  */
 export function useCargoColors(
   meshes: CargoMeshes, layout: InstanceLayout, mode: ColorMode, context: ColorContext, outlineColor: string, showHull: boolean,
-  semantics?: SceneSemantics, markZones = false,
+  semantics?: SceneSemantics,
 ) {
   const invalidate = useThree((state) => state.invalidate)
   const cache = useRef<{ slots: ColorSlot[]; mode?: ColorMode; context?: ColorContext; mesh?: InstancedMesh; hull?: InstancedMesh | null }>({ slots: [] })
@@ -35,20 +33,19 @@ export function useCargoColors(
       const p = layout.placementById.get(id)!
       const old = previous.slots[index]
       const tone = semantics?.appearanceById.get(id)?.tone
-      const marked = markZones && p.outOfZone
       // Slot không đổi giữ nguyên object cũ: bước phát lại chỉ đổi vài slot, không cấp phát lại cả nghìn slot
-      if (!reset && old?.id === id && old.stop === p.stop && old.packageId === p.packageId && old.weightKg === p.weightKg && old.tone === tone && old.marked === marked) return old
+      if (!reset && old?.id === id && old.stop === p.stop && old.packageId === p.packageId && old.weightKg === p.weightKg && old.tone === tone) return old
       const hex = placementColor(p, mode, context)
       color.set(tone === 'current' ? readToken('--highlight') : hex)
       if (tone === 'muted') color.multiplyScalar(0.68)
       opaque.setColorAt(index, color)
       dim.setColorAt(index, color.set(dimColor(hex)))
-      hull?.setColorAt(index, color.set(tone === 'blocker' ? readToken('--warning') : marked ? readToken('--bg') : outlineColor))
+      hull?.setColorAt(index, color.set(tone === 'blocker' ? readToken('--warning') : outlineColor))
       opaque.instanceColor?.addUpdateRange(index * 3, 3)
       dim.instanceColor?.addUpdateRange(index * 3, 3)
       hull?.instanceColor?.addUpdateRange(index * 3, 3)
       changed = true
-      return { id, stop: p.stop, packageId: p.packageId, weightKg: p.weightKg, tone, marked }
+      return { id, stop: p.stop, packageId: p.packageId, weightKg: p.weightKg, tone }
     })
     if (changed) {
       for (const mesh of [opaque, dim, hull]) {
@@ -61,5 +58,5 @@ export function useCargoColors(
       invalidate()
     }
     cache.current = { slots, mode, context, mesh: opaque, hull }
-  }, [meshes, layout, mode, context, outlineColor, showHull, semantics, markZones, invalidate])
+  }, [meshes, layout, mode, context, outlineColor, showHull, semantics, invalidate])
 }

@@ -1,25 +1,17 @@
 import { isApiError, type ApiError } from '@/lib/api-client'
 
 /**
- * Kiểm sức chở của chuyến trước khi chạy tối ưu (máy chủ): tổng hàng, phần "Bắt buộc xếp" và sàn của kiện không chồng được so với xe của
- * chuyến. Đọc ở `GET /api/trips/{tripId}/capacity-check`; cùng dạng là `errors` của lời từ chối 400 `MUST_LOAD_EXCEEDS_VEHICLE` của
- * `POST …/optimize-loading` (không tạo job, không trừ credit). Hàm thuần: đọc phòng thủ, số sai dạng là `null`, mã issue lạ bị bỏ.
+ * Kiểm sức chở của chuyến trước khi chạy tối ưu (máy chủ): tổng hàng và sàn của kiện không chồng được so với xe của chuyến. Đọc ở
+ * `GET /api/trips/{tripId}/capacity-check`. Không issue nào chặn chạy: xe không chứa hết hàng thì vẫn có phương án, chỉ không duyệt được.
+ * Hàm thuần: đọc phòng thủ, số sai dạng là `null`, mã issue lạ bị bỏ.
  */
 
+/** Máy chủ còn chạy luật cũ từ chối trước khi tạo job (400, không trừ credit); `errors` cùng dạng kiểm sức chở. */
 export const CAPACITY_REJECTION_CODE = 'MUST_LOAD_EXCEEDS_VEHICLE'
 
-/** Mã issue app biết, theo mức của hợp đồng: chặn chạy, hay cảnh báo phương án một phần. */
-export const CAPACITY_ISSUE_SEVERITY = {
-  MUST_LOAD_VOLUME_EXCEEDS: 'BLOCKING',
-  MUST_LOAD_WEIGHT_EXCEEDS: 'BLOCKING',
-  MUST_LOAD_FLOOR_EXCEEDS: 'WARNING',
-  CARGO_VOLUME_EXCEEDS: 'WARNING',
-  CARGO_WEIGHT_EXCEEDS: 'WARNING',
-  NON_STACKABLE_FLOOR_EXCEEDS: 'WARNING',
-} as const
-
-export type CapacityIssueCode = keyof typeof CAPACITY_ISSUE_SEVERITY
-export type CapacitySeverity = (typeof CAPACITY_ISSUE_SEVERITY)[CapacityIssueCode]
+/** Mã issue app biết; phần "bắt buộc xếp" máy chủ còn gửi kèm bị bỏ vì tổng hàng đã gồm nó. */
+export const CAPACITY_ISSUE_CODES = ['CARGO_VOLUME_EXCEEDS', 'CARGO_WEIGHT_EXCEEDS', 'NON_STACKABLE_FLOOR_EXCEEDS'] as const
+export type CapacityIssueCode = (typeof CAPACITY_ISSUE_CODES)[number]
 
 export type CapacityCheck = {
   readonly vehicleName: string | null
@@ -29,12 +21,8 @@ export type CapacityCheck = {
   readonly cargoCount: number | null
   readonly cargoVolumeM3: number | null
   readonly cargoWeightKg: number | null
-  readonly mustLoadCount: number | null
-  readonly mustLoadVolumeM3: number | null
-  readonly mustLoadWeightKg: number | null
   readonly nonStackableCount: number | null
   readonly nonStackableFootprintM2: number | null
-  readonly mustLoadNonStackableFootprintM2: number | null
   /** Theo thứ tự máy chủ gửi, không trùng mã. */
   readonly issues: readonly CapacityIssueCode[]
 }
@@ -45,7 +33,7 @@ function amount(value: unknown): number | null {
   return Number.isFinite(number) && number >= 0 ? number : null
 }
 
-const isIssueCode = (code: unknown): code is CapacityIssueCode => typeof code === 'string' && Object.hasOwn(CAPACITY_ISSUE_SEVERITY, code)
+const isIssueCode = (code: unknown): code is CapacityIssueCode => CAPACITY_ISSUE_CODES.some((item) => item === code)
 
 /** `null` khi thân không phải object. */
 export function capacityCheckOf(body: unknown): CapacityCheck | null {
@@ -63,18 +51,11 @@ export function capacityCheckOf(body: unknown): CapacityCheck | null {
     cargoCount: amount(dto.cargoCount),
     cargoVolumeM3: amount(dto.cargoVolumeM3),
     cargoWeightKg: amount(dto.cargoWeightKg),
-    mustLoadCount: amount(dto.mustLoadCount),
-    mustLoadVolumeM3: amount(dto.mustLoadVolumeM3),
-    mustLoadWeightKg: amount(dto.mustLoadWeightKg),
     nonStackableCount: amount(dto.nonStackableCount),
     nonStackableFootprintM2: amount(dto.nonStackableFootprintM2),
-    mustLoadNonStackableFootprintM2: amount(dto.mustLoadNonStackableFootprintM2),
     issues: [...new Set(codes)],
   }
 }
-
-export const issuesOf = (check: CapacityCheck, severity: CapacitySeverity) =>
-  check.issues.filter((code) => CAPACITY_ISSUE_SEVERITY[code] === severity)
 
 export function isCapacityRejection(error: unknown): error is ApiError {
   return isApiError(error) && error.status === 400 && error.code === CAPACITY_REJECTION_CODE
@@ -84,5 +65,5 @@ export function isCapacityRejection(error: unknown): error is ApiError {
 export function capacityRejectionOf(error: unknown): CapacityCheck | null {
   if (!isCapacityRejection(error)) return null
   const check = capacityCheckOf(error.params)
-  return check !== null && issuesOf(check, 'BLOCKING').length > 0 ? check : null
+  return check !== null && check.issues.length > 0 ? check : null
 }

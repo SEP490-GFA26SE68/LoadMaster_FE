@@ -12,9 +12,8 @@ export type PackageTypeApi = {
   width: number
   height: number
   weightKg: number
-  maxStackingWeightKg: number
-  /** σ, kg/m² (BigDecimal: số hoặc chuỗi); `null` / vắng là chưa khai. */
-  topLoadCapacityKgM2?: number | string | null
+  /** BigDecimal: số hoặc chuỗi; `null` / vắng là không giới hạn. */
+  maxStackingWeightKg?: number | string | null
 
   isFragile: boolean
   rotationAllowed: boolean
@@ -33,9 +32,8 @@ export type PackageType = {
   widthCm: number
   heightCm: number
   weightKg: number
-  maxStackWeightKg: number
-  /** Sức chịu nén mặt trên σ, kg/m²; `null` là chưa khai — không có giá trị mặc định. */
-  topLoadCapacityKgM2: number | null
+  /** Tải trên tối đa, kg; `null` là không giới hạn, 0 là không đặt gì lên trên. */
+  maxStackWeightKg: number | null
 
   isFragile: boolean
   rotationAllowed: boolean
@@ -44,10 +42,10 @@ export type PackageType = {
   allowRotateZ: boolean
 }
 
-export type PackageTypeInput = Omit<
-  PackageType,
-  'id' | 'companyId'
->
+export type PackageTypeInput = Omit<PackageType, 'id' | 'companyId'> & {
+  /** Máy chủ bỏ qua `null` khi sửa: xoá giá trị đã lưu phải nói rõ ở đây. */
+  clearFields?: 'maxStackingWeightKg'[]
+}
 
 type ApiResponse<T> = {
   success: boolean
@@ -86,8 +84,7 @@ function mapPackageType(
     widthCm: item.width,
     heightCm: item.height,
     weightKg: item.weightKg,
-    maxStackWeightKg: item.maxStackingWeightKg,
-    topLoadCapacityKgM2: decimalOrNull(item.topLoadCapacityKgM2),
+    maxStackWeightKg: decimalOrNull(item.maxStackingWeightKg),
 
     isFragile: item.isFragile,
     rotationAllowed: item.rotationAllowed,
@@ -106,8 +103,7 @@ function toRequest(input: PackageTypeInput) {
     height: input.heightCm,
     weightKg: input.weightKg,
     maxStackingWeightKg: input.maxStackWeightKg,
-    // Máy chủ bỏ qua `null` khi sửa: gửi `null` không xoá giá trị đã lưu (form chặn việc xoá trước khi gửi).
-    topLoadCapacityKgM2: input.topLoadCapacityKgM2,
+    ...(input.clearFields?.length ? { clearFields: input.clearFields } : {}),
     isFragile: input.isFragile,
     rotationAllowed: input.rotationAllowed,
     allowRotateX: input.allowRotateX,

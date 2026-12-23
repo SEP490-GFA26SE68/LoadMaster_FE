@@ -127,8 +127,8 @@ export const assistant = {
     planLine: '{name}: {price} a month, {credits}',
     unlimited: 'unlimited credits',
     objectives: {
-      one: 'Each optimization run produces {count} plan to compare:',
-      other: 'Each optimization run produces {count} plans to compare:',
+      one: 'Each optimization run produces up to {count} plan to compare:',
+      other: 'Each optimization run produces up to {count} plans to compare:',
     },
     restRule: 'Estimated arrivals include a mandatory {rest}-minute break after every {drive} hours of continuous driving.',
     roleLine: '{role}: {device}',
@@ -273,7 +273,6 @@ export const assistant = {
       VOLUME_PERCENT: 'Volume used',
       PLACED: 'Packages placed',
       UNPLACED: 'Packages not placed',
-      REHANDLING: 'Re-handled packages',
       DRIVER: 'Driver',
       DEPARTURE: 'Departure',
     },

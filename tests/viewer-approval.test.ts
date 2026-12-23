@@ -47,14 +47,15 @@ function model({ mustLoad = false, tripVersion = 1 } = {}) {
 test('the approved seed plan can be approved again with no blockers and no patches', async () => {
   const seed = await seedScene()
   const approval = planApproval(seed, seed.placements, createViewerDraft())!
-  expect([approval.blockers.canApprove, approval.blockers.issues, approval.patches]).toStrictEqual([true, [], []])
+  expect([approval.blockers, approval.patches]).toStrictEqual([{ canApprove: true, issues: [], unplacedCount: 0, stale: false }, []])
 })
 
-test('a must-load package left unplaced blocks approval (D-24)', () => {
-  const plan = model({ mustLoad: true })
-  const approval = planApproval(plan, plan.placements, createViewerDraft())!
-  expect(approval.blockers.canApprove).toBe(false)
-  expect(approval.blockers.issues.map(({ code }) => code)).toStrictEqual(['MUST_LOAD_UNPLACED'])
+test('a plan that leaves a package out cannot be approved, whether or not the package is a must-load one', () => {
+  for (const mustLoad of [true, false]) {
+    const plan = model({ mustLoad })
+    const { blockers } = planApproval(plan, plan.placements, createViewerDraft())!
+    expect([blockers.canApprove, blockers.unplacedCount, blockers.issues]).toStrictEqual([false, 1, []])
+  }
 })
 
 test('a revision made before the trip changed is stale and cannot be approved (D-31)', () => {
@@ -74,7 +75,7 @@ test('draft moves become repository patches and are checked: moving B onto A blo
   expect(approval.blockers.issues.map(({ code }) => code)).toContain('OVERLAP')
 })
 
-test('a manual move that overloads an axle group blocks approval with AXLE_OVERLOAD (D-78)', () => {
+test('a manual move that overloads an axle group is a warning for reference, not a reason to block approval', () => {
   // Trục trước ở x −120 (rỗng 2.000 kg), trục sau ở 460 (rỗng 1.800 kg), cách nhau 580 cm; loại xe giới hạn trục sau 1.808 kg.
   // A và B (10 kg mỗi kiện) ở x 0..100 và 100..200: trọng tâm 100 → trục sau 1.800 + 20 × 220 / 580 = 1.807,59 kg, còn trong giới hạn.
   const plan = model()
@@ -88,8 +89,8 @@ test('a manual move that overloads an axle group blocks approval with AXLE_OVERL
   // Dời B ra x 600..700: trọng tâm (50 + 650) / 2 = 350 → trục sau 1.800 + 20 × 470 / 580 = 1.816,21 kg.
   const draft = patchPlacement(limited, createViewerDraft(), 'B-01', { position: { x: 600, y: 0, z: 0 } })
   const approval = planApproval(limited, resolveEffectiveScene(limited, draft).placements, draft)!
-  expect([approval.blockers.canApprove, approval.blockers.issues]).toStrictEqual([
-    false,
-    [{ code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'rear', loadKg: 1816.21, limitKg: 1808, overKg: 8.21 } }],
+  expect([approval.blockers.issues, approval.warnings.filter(({ code }) => code === 'AXLE_OVERLOAD')]).toStrictEqual([
+    [],
+    [{ code: 'AXLE_OVERLOAD', severity: 'warning', params: { group: 'rear', loadKg: 1816.21, limitKg: 1808, overKg: 8.21 } }],
   ])
 })
