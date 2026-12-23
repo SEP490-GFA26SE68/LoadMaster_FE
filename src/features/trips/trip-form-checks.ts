@@ -32,11 +32,11 @@ export function formIssues(schema: z.ZodType, values: unknown): FormIssue[] {
   return result.error.issues.map((issue) => ({ path: issue.path.map(String).join('.'), message: issue.message }))
 }
 
-/** Nhóm của một trường: tên, ngày và giờ xuất phát chung một dòng, xe một dòng, kho xuất phát một dòng, mọi ô của điểm giao một dòng. */
+/** Nhóm của một trường: tên, ngày và giờ xuất phát chung một dòng, xe một dòng, kho xuất phát một dòng, mọi ô của điểm giao — hay danh sách yêu cầu giao của màn lập chuyến có gợi ý xe — một dòng. */
 export function groupOf(path: string): CheckGroup {
   if (path === 'vehicleId' || path === 'driverId') return 'vehicle'
   if (path === 'destinationWarehouseId' || path === 'depot' || path.startsWith('depot.')) return 'depot'
-  if (path === 'stops' || path.startsWith('stops.')) return 'stops'
+  if (path === 'stops' || path.startsWith('stops.') || path === 'requirementIds' || path.startsWith('requirementIds.')) return 'stops'
   return 'name'
 }
 

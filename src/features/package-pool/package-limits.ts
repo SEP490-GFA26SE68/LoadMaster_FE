@@ -7,19 +7,9 @@ export const PACKAGE_LIMITS = {
   dimensionCm: { max: 1500 },
   /** Khối lượng (kg): > 0 và ≤ max. */
   weightKg: { max: 20_000 },
-  /** Số nguyên. */
-  fragilityLevel: { min: 0, max: 5 },
-  /** Số nguyên. */
-  priority: { min: 0, max: 5 },
-  /** Số nguyên. */
-  maxLayers: { min: 1, max: 20 },
-  /** Tải đặt phía trên tối đa (kg). */
+  /** Tải trên tối đa (kg); để trống là không giới hạn, 0 là không đặt gì lên trên. */
   maxTopLoadKg: { min: 0, max: 50_000 },
-  /** Sức chịu nén mặt trên σ (kg/m²). */
-  topLoadCapacityKgM2: { min: 0, max: 50_000 },
-  /** Tỷ lệ đỡ đáy tối thiểu. */
-  minSupportRatio: { min: 0, max: 1 },
 } as const
 
-/** Mức gợi ý cho hàng dễ vỡ; không phải ngưỡng ràng buộc xếp chồng của solver. */
+/** Kiện là hàng dễ vỡ khi mức dễ vỡ máy chủ giữ từ mức này; form ghi đúng mức này khi bật "Hàng dễ vỡ", 0 khi tắt. */
 export const FRAGILE_LEVEL_MIN = 3

@@ -1,15 +1,16 @@
+import { stackingOf } from '@/domain/cargo'
 import { DEFAULT_MIN_SUPPORT_RATIO } from '@/domain/constraints'
 import { ORIENTATION_CODES, roundCm, roundKg, UPRIGHT_ORIENTATIONS, type OrientationCode } from '@/domain/geometry'
-import type { FragilityLevel, HandlingClass } from '@/domain/models'
+import type { HandlingClass } from '@/domain/models'
 import type { ImportField } from './package-import-columns'
 
 /** Giá trị đã đọc của một ô, theo kiểu của cột. */
-export type ImportValue = string | number | boolean | OrientationCode[] | FragilityLevel | HandlingClass
+export type ImportValue = string | number | boolean | OrientationCode[] | HandlingClass
 export type ImportValues = Partial<Record<ImportField, ImportValue>>
 
 /**
  * Cột tuỳ chọn vắng hoặc ô trống: như kiện mới của form (LM-045) — sáu hướng (chỉ hai hướng đứng khi giữ thẳng đứng), không dễ vỡ,
- * cho xếp chồng, tải trên 0 kg, đỡ đáy 0,7 (D-79), ưu tiên 0, loại hàng `STANDARD` (FE-3b-07, D-68). Kích thước về bội 0,1 cm, khối lượng
+ * tải trên không giới hạn, đỡ đáy 0,7 (D-79), loại hàng `STANDARD` (FE-3b-07, D-68). Kích thước về bội 0,1 cm, khối lượng
  * 0,01 kg tại biên nhập liệu (D-03).
  */
 export function withImportDefaults(values: ImportValues): Record<string, unknown> {
@@ -31,8 +32,7 @@ export function withImportDefaults(values: ImportValues): Record<string, unknown
   }
   const keepUpright = flag('keepUpright', false)
   const weightKg = number('weightKg')
-  const maxStackCount = number('maxStackCount')
-  const groupId = text('groupId')
+  const maxTopLoadKg = number('maxTopLoadKg')
   const notes = text('notes')
   return {
     id: text('id'),
@@ -46,15 +46,14 @@ export function withImportDefaults(values: ImportValues): Record<string, unknown
       ? values.allowedOrientations
       : [...(keepUpright ? UPRIGHT_ORIENTATIONS : ORIENTATION_CODES)],
     keepUpright,
-    fragilityLevel: values.fragilityLevel ?? 'NONE',
-    stackable: flag('stackable', true),
-    maxTopLoadKg: roundKg(number('maxTopLoadKg') ?? 0),
-    ...(maxStackCount === undefined ? {} : { maxStackCount }),
+    ...stackingOf({
+      fragile: flag('fragile', false),
+      topLoadKg: flag('stackable', true) ? (maxTopLoadKg === undefined ? null : roundKg(maxTopLoadKg)) : 0,
+    }),
     minSupportRatio: number('minSupportRatio') ?? DEFAULT_MIN_SUPPORT_RATIO,
     deliveryStop: number('deliveryStop'),
-    priority: number('priority') ?? 0,
-    mustLoad: flag('mustLoad', false),
-    ...(groupId ? { groupId } : {}),
+    priority: 0,
+    mustLoad: false,
     ...(notes ? { notes } : {}),
     handlingClass: values.handlingClass ?? 'STANDARD',
   }

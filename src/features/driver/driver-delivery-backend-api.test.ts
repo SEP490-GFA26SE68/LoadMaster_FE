@@ -137,6 +137,18 @@ test('phương án kho đã xếp: khung 3D theo thứ tự dỡ của máy ch�
   expect(driverServerScene({ ...plan, placements: [] })).toBeNull()
 })
 
+test('bao bì của kiện đi trong phương án kho đã xếp và tới khung 3D; giá trị lạ hay máy chủ cũ không trả thì vẽ như trước', async () => {
+  const surfacesOf = async (kinds: readonly (string | null)[] | undefined) => {
+    const placements = LOAD_PLAN.placements.map((item, index) => (kinds === undefined ? item : { ...item, packagingKind: kinds[index] }))
+    backendWith({ 'GET /api/driver/trips/1/load-plan': { body: envelope({ ...LOAD_PLAN, placements }) } })
+    const plan = await createDriverBackend().fetchLoadPlan('1')
+    return driverServerScene(plan)?.model.placements.map((item) => item.packaging)
+  }
+  expect(await surfacesOf(['WOOD_CRATE', 'PALLET'])).toStrictEqual(['crate', 'pallet'])
+  expect(await surfacesOf(['BARREL', null])).toStrictEqual(['carton', 'carton'])
+  expect(await surfacesOf(undefined)).toStrictEqual(['carton', 'carton'])
+})
+
 test('kiểu thân xe đi trong phương án kho đã xếp và tới khung 3D; giá trị lạ hay máy chủ cũ không trả là tự chọn', async () => {
   const planWith = (bodyStyle: unknown) => {
     backendWith({ 'GET /api/driver/trips/1/load-plan': { body: envelope({ ...LOAD_PLAN, bodyStyle }) } })

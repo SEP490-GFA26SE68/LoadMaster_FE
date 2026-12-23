@@ -213,7 +213,7 @@ export type Revision = {
   ordersRecomputed: boolean
   /** Mục tiêu và thuật toán của lần chạy tạo revision (LM-104); revision đã duyệt giữ của revision nguồn. */
   run?: RunSettings
-  /** Lần chạy đã tạo revision (`RUN-NNN`, FE-5b-05): ba phương án ứng viên của một lần chạy cùng mã này; revision đã duyệt giữ của revision nguồn. */
+  /** Lần chạy đã tạo revision (`RUN-NNN`, FE-5b-05): các phương án (một tới ba) của một lần chạy cùng mã này; revision đã duyệt giữ của revision nguồn. */
   runId?: string
   /** Chỉ ở revision đã duyệt: người bấm Duyệt (`null` khi không có phiên — test logic kho). */
   approvedBy?: string | null
@@ -223,10 +223,10 @@ export type Revision = {
  * Kết quả tối ưu cần lưu: `request` đã gửi service và `result` nhận về. `jobId` lấy từ `result`. `run` vắng thì kho ghi mục tiêu và
  * thuật toán mặc định (`DEFAULT_RUN_SETTINGS`).
  */
-export type NewRevision = Pick<Revision, 'tripId' | 'request' | 'result'> & { run?: RunSettings }
+export type NewRevision = Pick<Revision, 'tripId' | 'request' | 'result'> & { run?: Omit<RunSettings, 'label'> }
 
 /**
- * Ba phương án ứng viên của một job tối ưu cần lưu (FE-5b-05, D-77): cùng `request`, mỗi phương án một mục tiêu và một kết quả.
+ * Các phương án (một tới ba) của một job tối ưu cần lưu (FE-5b-05, D-77): cùng `request`, theo thứ tự nhãn A · B · C.
  * `jobId` là mã job của service; `algorithm` vắng thì kho ghi `DEFAULT_RUN_ALGORITHM`.
  */
 export type NewOptimizationRun = {

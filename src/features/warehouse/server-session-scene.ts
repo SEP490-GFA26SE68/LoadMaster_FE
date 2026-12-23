@@ -31,9 +31,9 @@ export function serverSessionScene(session: ServerLoadingSession): ServerSession
     if (!stops.has(sequence)) stops.set(sequence, { id: `stop-${sequence}`, sequence, name: item.stopName ?? '', deadline: null })
   }
   const plan: LoadPlan = {
-    id: session.loadPlanId, tripId: session.tripId, jobId: null, objective: null, label: null, algorithmName: null, runAlgorithm: null, computationMs: null, name: null,
+    id: session.loadPlanId, tripId: session.tripId, jobId: null, label: null, algorithmName: null, runAlgorithm: null, computationMs: null, name: null,
     volumePercent: null, payloadPercent: null, approved: session.approved ?? true, approvedByName: null, centerOfGravityCm: null, frontAxleLoadKg: null,
-    rearAxleLoadKg: null, rehandlingCount: null, manuallyEdited: false, stale: false, stopZones: null, unplaced: [],
+    rearAxleLoadKg: null, manuallyEdited: false, stale: false, planType: null, complete: null, metrics: null, unfit: null, unplaced: [],
     placements: session.placements.map((item) => ({
       id: item.id,
       packageId: item.packageId ?? item.id,
@@ -46,6 +46,7 @@ export function serverSessionScene(session: ServerLoadingSession): ServerSession
       pinned: false,
       stopId: null,
       stopSequence: item.stopSequence,
+      ...(item.packagingKind ? { packagingKind: item.packagingKind } : {}),
     })),
   }
   const vehicle: VehicleConfig = {

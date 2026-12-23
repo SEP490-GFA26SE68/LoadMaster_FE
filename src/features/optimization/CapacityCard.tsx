@@ -5,21 +5,18 @@ import { Banner } from '@/components/Banner'
 import { Card } from '@/components/ui/Card'
 import { useFormat, useT } from '@/lib/i18n'
 
-import { issuesOf, type CapacityCheck, type CapacityIssueCode } from './capacity-check'
+import type { CapacityCheck } from './capacity-check'
 import { capacityAmount, capacityIssueText } from './capacity-text'
 
 type Unit = 'm3' | 'kg' | 'm2'
 const VALUE_KEY = { m3: 'capacityCheck.volumeValue', kg: 'capacityCheck.weightValue', m2: 'capacityCheck.floorValue' } as const
 
 /**
- * Thẻ "Sức chở" của Thiết lập tối ưu (máy chủ): tổng hàng, phần "Bắt buộc xếp" và sàn của kiện không chồng được so với xe của chuyến, đúng
- * số máy chủ trả (không MOCK RESULT; số nào vắng thì bỏ dòng đó). Issue chặn: lý do (`reasonId`, nút chạy trỏ tới bằng `aria-describedby`)
- * kèm cách sửa. Issue cảnh báo: banner nói vẫn chạy được, ra phương án một phần.
+ * Thẻ "Sức chở" của Thiết lập tối ưu (máy chủ): tổng hàng và sàn của kiện không chồng được so với xe của chuyến, đúng số máy chủ trả (không
+ * MOCK RESULT; số nào vắng thì bỏ dòng đó). Hàng vượt xe thì banner cảnh báo: vẫn chạy được, phương án sẽ thiếu kiện và chưa duyệt được.
  */
-export function CapacityCard({ check, reasonId }: { check: CapacityCheck; reasonId: string }) {
+export function CapacityCard({ check }: { check: CapacityCheck }) {
   const t = useT()
-  const blocking = issuesOf(check, 'BLOCKING')
-  const warnings = issuesOf(check, 'WARNING')
   return (
     <Card data-capacity-card className="flex flex-col gap-3 px-7 py-4.5 max-sm:px-4">
       <div className="flex flex-col gap-1">
@@ -31,20 +28,12 @@ export function CapacityCard({ check, reasonId }: { check: CapacityCheck; reason
         </p>
       </div>
       <CapacityRows check={check} />
-      {blocking.length > 0 ? (
-        <Banner tone="danger">
-          <div className="flex flex-col gap-2">
-            <p id={reasonId} className="font-medium">{t('capacityCheck.blocked')}</p>
-            <CapacityIssueList check={check} codes={blocking} />
-            <CapacityFixes />
-          </div>
-        </Banner>
-      ) : null}
-      {blocking.length === 0 && warnings.length > 0 ? (
+      {check.issues.length > 0 ? (
         <Banner tone="warning">
           <div className="flex flex-col gap-2">
             <p className="font-medium">{t('capacityCheck.warning')}</p>
-            <CapacityIssueList check={check} codes={warnings} />
+            <CapacityIssueList check={check} />
+            <CapacityFixes />
           </div>
         </Banner>
       ) : null}
@@ -60,15 +49,10 @@ function CapacityRows({ check }: { check: CapacityCheck }) {
     label: t('capacityCheck.rows.cargo', { count: check.cargoCount }),
     values: [measure('volume', check.cargoVolumeM3, check.vehicleVolumeM3, 'm3'), measure('weight', check.cargoWeightKg, check.vehiclePayloadKg, 'kg')],
   })
-  if (check.mustLoadCount !== null && check.mustLoadCount > 0) rows.push({
-    key: 'mustLoad',
-    label: t('capacityCheck.rows.mustLoad', { count: check.mustLoadCount }),
-    values: [measure('volume', check.mustLoadVolumeM3, check.vehicleVolumeM3, 'm3'), measure('weight', check.mustLoadWeightKg, check.vehiclePayloadKg, 'kg')],
-  })
   if (check.nonStackableCount !== null && check.nonStackableCount > 0) rows.push({
     key: 'nonStackable',
     label: t('capacityCheck.rows.nonStackable', { count: check.nonStackableCount }),
-    values: [measure('floor', check.nonStackableFootprintM2, check.floorAreaM2, 'm2', check.mustLoadNonStackableFootprintM2)],
+    values: [measure('floor', check.nonStackableFootprintM2, check.floorAreaM2, 'm2')],
   })
   if (rows.length === 0) return null
   return (
@@ -84,17 +68,16 @@ function CapacityRows({ check }: { check: CapacityCheck }) {
 }
 
 /** Một dòng "75,7 / 25,7 m³" kèm chữ "Vượt" khi hàng lớn hơn xe; thiếu một trong hai số thì không có dòng. */
-function measure(kind: 'volume' | 'weight' | 'floor', cargo: number | null, vehicle: number | null, unit: Unit, mustLoadArea: number | null = null) {
+function measure(kind: 'volume' | 'weight' | 'floor', cargo: number | null, vehicle: number | null, unit: Unit) {
   if (cargo === null || vehicle === null) return null
-  return <Measure key={kind} kind={kind} cargo={cargo} vehicle={vehicle} unit={unit} mustLoadArea={mustLoadArea} />
+  return <Measure key={kind} kind={kind} cargo={cargo} vehicle={vehicle} unit={unit} />
 }
 
-function Measure({ kind, cargo, vehicle, unit, mustLoadArea }: {
+function Measure({ kind, cargo, vehicle, unit }: {
   kind: 'volume' | 'weight' | 'floor'
   cargo: number
   vehicle: number
   unit: Unit
-  mustLoadArea: number | null
 }) {
   const t = useT()
   const format = useFormat()
@@ -107,19 +90,16 @@ function Measure({ kind, cargo, vehicle, unit, mustLoadArea }: {
         </span>
         {cargo > vehicle ? <span className="ml-2 font-medium text-warning">{t('capacityCheck.over')}</span> : null}
       </span>
-      {mustLoadArea !== null && mustLoadArea > 0 ? (
-        <span className="text-small text-ink-2">{t('capacityCheck.mustLoadFloor', { area: format.decimal(mustLoadArea) })}</span>
-      ) : null}
     </dd>
   )
 }
 
-export function CapacityIssueList({ check, codes }: { check: CapacityCheck; codes: readonly CapacityIssueCode[] }) {
+export function CapacityIssueList({ check }: { check: CapacityCheck }) {
   const t = useT()
   const format = useFormat()
   return (
     <ul data-capacity-issues className="m-0 flex list-disc flex-col gap-1 pl-5">
-      {codes.map((code) => <li key={code} data-capacity-issue={code}>{capacityIssueText(code, check, t, format)}</li>)}
+      {check.issues.map((code) => <li key={code} data-capacity-issue={code}>{capacityIssueText(code, check, t, format)}</li>)}
     </ul>
   )
 }
@@ -131,7 +111,6 @@ export function CapacityFixes() {
       <p className="text-small font-medium">{t('capacityCheck.fixHeading')}</p>
       <ul data-capacity-fixes className="m-0 flex list-disc flex-col gap-1 pl-5">
         <li>{t('capacityCheck.fixes.split')}</li>
-        <li>{t('capacityCheck.fixes.mustLoad')}</li>
         <li>{t('capacityCheck.fixes.stack')}</li>
       </ul>
     </div>

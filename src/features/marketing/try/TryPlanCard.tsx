@@ -3,19 +3,20 @@ import type { CSSProperties, ReactNode } from 'react'
 import { PlanThumbnail, type ThumbnailBuild } from '@/components/PlanThumbnail'
 import { Badge } from '@/components/ui/Badge'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { PLAN_LABELS, type PlanObjective } from '@/domain/models'
+import type { PlanLabel, PlanObjective } from '@/domain/models'
 import { useFormat, useT } from '@/lib/i18n'
+import { planMetricText } from '@/lib/plan-metric-rows'
 import { cn } from '@/lib/utils'
-import type { HowMetric } from '../how/how-entries'
 import { PlanHow } from '../how/PlanHow'
 import { Odometer, useRevealMotion } from '../reveal'
 import { TRY_BUILD, tryBuildTimeline } from './try-build'
-import type { TryMetric, TryOutcome, TryPlan } from './try-outcome'
+import { TRY_METRICS, type TryOutcome, type TryPlan } from './try-outcome'
 import './try.css'
 
-const ROW = 'flex items-baseline justify-between gap-3 border-t border-line-soft py-2'
+/** Nhãn và số cùng hàng khi vừa, không thì số xuống dòng dưới, vẫn dồn phải: thẻ hẹp nhất rộng khoảng 200 px. */
+const ROW = 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-line-soft py-2'
 const LABEL = 'm-0 text-small text-ink-2 pointer-coarse:text-body-lg'
-const VALUE = 'm-0 flex flex-col items-end gap-1 text-right'
+const VALUE = 'm-0 ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-right'
 const FIGURE = 'font-mono text-body whitespace-nowrap text-ink-strong tabular-nums pointer-coarse:text-body-lg'
 /** Vạch giữ chỗ cho số chưa có (trước lần chạy đầu, trong lúc tính): `aria-hidden`, câu ở cột kết quả nói vì sao chưa có. */
 const BAR = 'block h-5 w-14 rounded-sm bg-n-100'
@@ -27,14 +28,9 @@ const PIECE = 'reveal-piece'
 function at(name: `--${string}`, ms: number): CSSProperties {
   return { [name]: `${Math.round(ms)}ms` } as CSSProperties
 }
-/** Số của thẻ mà "Tính thế nào?" giải thích, theo đúng thứ tự các hàng. */
-const HOW_SINGLE = ['placed', 'volume', 'balance'] as const satisfies readonly HowMetric[]
-const HOW_MULTI = [...HOW_SINGLE, 'rehandling'] as const satisfies readonly HowMetric[]
-
-/** Đầu thẻ: chữ cái lớn và mục tiêu của phương án (`runs.objectives`) — `<h4>` để trình đọc màn hình nhảy giữa ba thẻ. */
-function PlanHeading({ objective, extra }: { objective: PlanObjective; extra?: ReactNode }) {
+/** Đầu thẻ: chữ cái lớn và mục tiêu của phương án (`runs.objectives`) — `<h4>` để trình đọc màn hình nhảy giữa các thẻ. */
+function PlanHeading({ label, objective, extra }: { label: PlanLabel; objective: PlanObjective; extra?: ReactNode }) {
   const t = useT()
-  const label = PLAN_LABELS[objective]
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <h4 className="m-0 flex items-baseline gap-2">
@@ -56,7 +52,12 @@ export type TryPlanStage = 'pending' | 'current' | 'done'
  * cột kết quả nói bằng chữ). Dưới 640 px chỉ còn đầu thẻ, không khung — cột kết quả xếp chúng thành hàng chữ: ba khối vạch chồng nhau dài
  * hơn hai màn hình điện thoại mà không nói thêm gì.
  */
-export function TryPlanPlaceholder({ objective, rows, stage }: { objective: PlanObjective; rows: readonly string[]; stage?: TryPlanStage }) {
+export function TryPlanPlaceholder({ label, objective, rows, stage }: {
+  label: PlanLabel
+  objective: PlanObjective
+  rows: readonly string[]
+  stage?: TryPlanStage
+}) {
   const current = stage === 'current'
   return (
     <div
@@ -67,6 +68,7 @@ export function TryPlanPlaceholder({ objective, rows, stage }: { objective: Plan
       data-stage={stage}
     >
       <PlanHeading
+        label={label}
         objective={objective}
         extra={stage === 'done' ? <Check aria-hidden strokeWidth={2} className="size-4 text-azure-700" /> : null}
       />
@@ -115,8 +117,8 @@ function Row({ label, value, best, motion }: { label: string; value: string; bes
 
 /**
  * Một phương án của lần thử: chữ cái + mục tiêu, hình đẳng cự SVG dựng từ chỗ xếp thật (màu theo điểm giao), rồi các số của chính kết quả
- * — xếp được / tổng, lấp đầy thể tích, trọng tâm lệch giữa thùng, số kiện dỡ-xếp lại (chỉ khi hàng có từ hai điểm giao), kiện chưa xếp theo
- * loại kèm lý do; "Tính thế nào?" mở công thức của từng số. Hai mục tiêu chọn trùng một cách xếp thì thẻ nói "Giống hệt phương án …".
+ * — kiện xếp được, chiều dài dùng, chồng lấn điểm giao (chỉ khi hàng có từ hai điểm giao), chiều cao trọng lượng, kiện chưa xếp theo loại
+ * kèm lý do; "Tính thế nào?" mở công thức của từng số.
  *
  * Khi chuyển động bật (`useRevealMotion`), thẻ thứ `index` "dựng" lại kết quả theo nhịp của `try-build.ts`: kiện rơi vào chỗ theo thứ tự
  * xếp, vạch mảnh dưới hình chạy theo, số lăn tới số thật, nhãn bật lên sau cùng. Tắt (jsdom, giảm chuyển động) thì thẻ là hình cuối ngay.
@@ -125,23 +127,12 @@ export function TryPlanCard({ outcome, plan, index = 0 }: { outcome: TryOutcome;
   const t = useT()
   const format = useFormat()
   const timeline = useRevealMotion() ? tryBuildTimeline(index, outcome.plans.length) : null
-  const best = (metric: TryMetric) => outcome.best[metric]?.has(plan.id) ?? false
+  const metrics = TRY_METRICS.filter((metric) => outcome.multiStop || metric !== 'stopOverlap')
   const motion = (row: number): RowMotion | undefined => (timeline ? { figureAt: timeline.figureAt(row), bestAt: timeline.bestAt } : undefined)
   const build: ThumbnailBuild | undefined = timeline ? { startMs: timeline.startMs, spanMs: TRY_BUILD.fillMs, className: cn('try-drop', PIECE) } : undefined
   return (
     <div role="group" aria-label={t('landingTry.results.plan', { label: plan.id })} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-bg p-4">
-      <PlanHeading
-        objective={plan.objective}
-        extra={plan.sameAs ? (
-          <Badge
-            shape="tag"
-            className={cn('pointer-coarse:text-body-lg', timeline && cn('try-pop', PIECE))}
-            style={timeline ? at('--pop-at', timeline.builtMs) : undefined}
-          >
-            {t('landingTry.results.sameAs', { label: plan.sameAs })}
-          </Badge>
-        ) : null}
-      />
+      <PlanHeading label={plan.id} objective={plan.objective} />
       <div className="relative overflow-hidden rounded-md">
         <PlanThumbnail
           revisionId={t('landingTry.results.plan', { label: plan.id })}
@@ -162,32 +153,21 @@ export function TryPlanCard({ outcome, plan, index = 0 }: { outcome: TryOutcome;
         ) : null}
       </div>
       <dl className="m-0">
-        <Row
-          label={t('landingTry.results.placed')}
-          value={t('landingTry.results.placedValue', { placed: format.integer(plan.placedCount), total: format.integer(outcome.totalCount) })}
-          best={best('placed')}
-          motion={motion(0)}
-        />
-        <Row label={t('landingTry.results.volume')} value={format.percent(plan.volumePercent)} best={best('volume')} motion={motion(1)} />
-        <Row
-          label={t('landingTry.results.balance')}
-          value={plan.balanceCm === null ? '—' : format.length(plan.balanceCm)}
-          best={best('balance')}
-          motion={motion(2)}
-        />
-        {outcome.multiStop ? (
+        {metrics.map((metric, row) => (
           <Row
-            label={t('landingTry.results.rehandling')}
-            value={plan.rehandlingCount === null ? '—' : format.integer(plan.rehandlingCount)}
-            best={best('rehandling')}
-            motion={motion(3)}
+            key={metric}
+            label={t(`planMetrics.rows.${metric}`)}
+            value={(plan.metrics && planMetricText(plan.metrics, metric, t, format)) ?? '—'}
+            best={outcome.best[metric]?.has(plan.id) ?? false}
+            motion={motion(row)}
           />
-        ) : null}
+        ))}
       </dl>
       <PlanHow
         request={outcome.request}
         result={plan.result}
-        metrics={outcome.multiStop ? HOW_MULTI : HOW_SINGLE}
+        plan={plan.metrics}
+        metrics={metrics}
         subject={t('landingTry.results.plan', { label: plan.id })}
         className="-my-2"
       />

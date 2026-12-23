@@ -156,11 +156,11 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   tả dưới tiêu đề phần 16 px (`SectionHeading`), thẻ gói lề 16 px, hai nút mở đầu cách nhau 8 px để cùng một hàng.
 - **"Một chuyến hàng trên LoadMaster"** (`marketing/journey/`, `LandingJourney`): năm chặng theo thứ tự (`CHAPTERS` ở `journey-model.ts`) —
   Lập chuyến và chọn phương án (điều phối viên) · Soạn và xếp ở kho (nhân viên kho) · Trên đường (điều phối viên) · Tại điểm giao (tài xế) ·
-  Giao xong, báo cáo và tính lương (quản lý công ty) —, mỗi chặng một `RoleBadge`, một đoạn chữ và một hình dựng từ chính ứng dụng: bảng so ba
-  phương án của lần chạy mẫu (`JourneyPlans`, "Tốt nhất" trung tính như màn So sánh) kèm hai số cố định của một lần chạy, ba cách đối chiếu,
+  Giao xong, báo cáo và tính lương (quản lý công ty) —, mỗi chặng một `RoleBadge`, một đoạn chữ và một hình dựng từ chính ứng dụng: bảng so các
+  phương án của lần chạy mẫu (`JourneyPlans`, bốn chỉ số của bộ chọn phương án, "Tốt nhất" trung tính như màn So sánh) kèm hai số cố định của một lần chạy, ba cách đối chiếu,
   sơ đồ tuyến kèm mức hạn, số của điểm 1 (`JourneyStop`), phiếu lương chỉ có tên dòng (`payroll.statement.*`, không số). Cạnh danh sách là
-  thùng xe SVG dính theo cuộn (`JourneyTruck`, `aria-hidden`; từ 1.024 px là cột phải, hẹp hơn là dải dính dưới đầu trang): 35 kiện trong vùng
-  của bốn điểm giao, lên xe ở chặng kho (điểm cuối trước, từ sàn lên), xuống xe ở chặng điểm giao (điểm 1 trước, từ trên xuống) — hình học
+  thùng xe SVG dính theo cuộn (`JourneyTruck`, `aria-hidden`; từ 1.024 px là cột phải, hẹp hơn là dải dính dưới đầu trang): 35 kiện của
+  bốn điểm giao, lên xe ở chặng kho (điểm cuối trước, từ sàn lên), xuống xe ở chặng điểm giao (điểm 1 trước, từ trên xuống) — hình học
   thuần `truckBoxes`, có test. Từ 1.024 px mỗi chặng cao ít nhất 40 % khung nhìn (chặng cuối không) để thùng xe có quãng cuộn mà không để
   khoảng trống lớn giữa các chặng; dưới 640 px chặng cao theo nội dung, không vạch nối và ô icon (còn `RoleBadge`, chữ 16 px trên máy cảm
   ứng), sơ đồ tuyến chỉ còn chip mức hạn, bảng so tràn hết bề ngang, chặng cuối không có phiếu lương — cả phần không quá 2.200 px ở 390 px. `useJourneyProgress` (IntersectionObserver, một khung hình mỗi lần cuộn, mốc 55 % chiều cao khung nhìn) ghi
@@ -183,8 +183,8 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   (dưới) và "Tải trục" (`TryAxleTab`: xe mẫu 3,5 tấn có hai trục, hai thanh kéo khối lượng hàng và trọng tâm, số là `axleLoadsOf` của ứng
   dụng, vượt có chữ "Vượt"). Tab xếp thử: khách nhập lòng thùng (cm) và tải
   trọng (kg), một tới bốn loại kiện (cm, kg, số kiện, điểm giao 1–4; tổng tối đa 1.000 kiện — cổng hiệu năng của bộ tối ưu mô phỏng), form
-  react-hook-form + zod, lỗi là mã (`try-form.ts`); mở ra với xe 3,5 tấn 520 × 200 × 200 cm và hai loại thùng cho hai điểm giao (80 thùng 60 × 40 × 40 cm,
-  20 thùng 80 × 60 × 50 cm — 100 kiện, 1.800 kg) để chạy được ngay và lần chạy đầu đã có màu hai điểm giao, số kiện dỡ-xếp lại. Giả định của
+  react-hook-form + zod, lỗi là mã (`try-form.ts`); mở ra với xe 3,5 tấn 520 × 200 × 200 cm và hai loại thùng cho hai điểm giao (84 thùng 60 × 40 × 40 cm,
+  20 thùng 80 × 60 × 50 cm — 104 kiện, 1.860 kg) để chạy được ngay và lần chạy đầu đã có màu hai điểm giao, ba phương án khác nhau. Giả định của
   bản thử (cửa bằng lòng thùng, không vật cản, không trục; luật kiện mặc định) nằm trong "Tính thế nào?" cuối form, không thành đoạn văn. Nhóm nghìn của ô số
   không bắt đầu bằng 0 ("0,500" là lỗi, không phải 500); đổi một ô số kiện thì các ô số kiện khác được kiểm lại (`deps`), để lỗi quá trần
   tổng tự hết. Form cao hơn một màn hình nên từ 1.280 px (màn cao từ 768 px) cột kết quả dính dưới đầu trang, và tính xong thì cột được cuộn
@@ -195,26 +195,26 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   cùng mã khách với trợ lý) → `useTryExtract` (mutation; ô và lượt điền giữ ở `LandingTry` qua `useTryDescribe`, đổi tab vẫn còn). Kết quả
   thành chữ của form (`try-extract-values.ts`: không nhóm nghìn, dấu thập phân theo ngôn ngữ, `null` là ô trống; xe `null` giữ thùng xe đang
   có; một tới bốn loại kiện thay loại cũ; điểm giao không đọc được tạm để điểm 1) rồi `form.reset` và chỉ kiểm các ô còn thiếu — `missing` của
-  máy chủ cộng ô trống, quá bốn loại, quá 1.000 kiện mà FE tự thấy. **Bộ tối ưu không chạy**: khách kiểm lại rồi tự bấm "Tính ba phương án";
+  máy chủ cộng ô trống, quá bốn loại, quá 1.000 kiện mà FE tự thấy. **Bộ tối ưu không chạy**: khách kiểm lại rồi tự bấm "Tính phương án";
   đã có kết quả thì câu báo kết quả cũ hiện như khi sửa tay. Dưới ô: vùng `status` nói đã điền gì (không toast), "Lumo đã giả định" (chữ của
   máy chủ, giữ nguyên) và "Cần bạn nhập thêm" (nhãn ô của form, `try-extract-text.ts`). Không nhận ra kiện nào, hay máy chủ lỗi (`ASSISTANT_*`,
   `INVALID_INPUT`, lỗi mạng): form giữ nguyên, một dòng nói chưa điền được. Chính sách bảo mật nói mô tả đi qua máy chủ tới nhà cung cấp mô hình AI của trợ lý (không nêu tên); dòng
   riêng tư cuối form khi có ô này là `form.privacyWithDescribe` (số trong form ở lại trình duyệt, chỉ mô tả được gửi khi bấm "Điền giúp tôi").
-  Chỉ chạy khi bấm "Tính ba phương án" — **nút phụ**, nút chính của trang ở phần mở đầu —: `try-api.ts` → `useTryRun` (mutation; bấm lại
-  thì huỷ lần cũ) gọi `optimizeCandidates` của chính bộ tối ưu mô phỏng (Web Worker khi có, luồng gọi khi không), một lần chạy ra ba phương
-  án A · B · C; không tài khoản, kho mẫu, credit hay máy chủ. Xe của bản thử: cửa sau bằng lòng thùng, không vật cản, **không trục**; kiện theo
-  mặc định của kiện thêm lẻ (`cargoFromPackage`), không bắt buộc xếp. Mỗi thẻ phương án: chữ cái + mục tiêu, hình SVG `PlanThumbnail` (không
-  Three.js), xếp được / tổng, lấp đầy thể tích, trọng tâm lệch giữa thùng (thay chênh tải trục: xe không trục thì không có số tải trục — câu
-  dưới kết quả nói vậy), số kiện dỡ-xếp lại **chỉ khi** hàng có từ hai điểm giao (một điểm thì luôn 0 — bỏ hàng, kèm câu), kiện chưa xếp theo
-  loại kèm lý do (`viewer.unplacedReasons`; riêng `DOOR_TOO_SMALL` là "Cao hoặc rộng hơn lòng thùng" — cửa của bản thử bằng lòng thùng,
-  nên không nói "lọt cửa"); hai mục tiêu chọn trùng một cách xếp thì thẻ ghi "Giống hệt phương án …" (`try-outcome.ts`).
+  Chỉ chạy khi bấm "Tính phương án" — **nút phụ**, nút chính của trang ở phần mở đầu —: `try-api.ts` → `useTryRun` (mutation; bấm lại
+  thì huỷ lần cũ) gọi `optimizeCandidates` của chính bộ tối ưu mô phỏng (Web Worker khi có, luồng gọi khi không), một lần chạy ra một
+  tới ba phương án; không tài khoản, kho mẫu, credit hay máy chủ. Xe của bản thử: cửa sau bằng lòng thùng, không vật cản, **không trục**; kiện theo
+  mặc định của kiện thêm lẻ (`cargoFromPackage`). Mỗi thẻ phương án: chữ cái + mục tiêu, hình SVG `PlanThumbnail` (không
+  Three.js), bốn chỉ số `TRY_METRICS` — xếp được / tổng, chiều dài dùng, chồng lấn điểm giao (**chỉ khi** hàng có từ hai điểm giao; một điểm thì
+  bỏ hàng, kèm câu), chiều cao trọng lượng —, kiện chưa xếp theo loại kèm lý do (`viewer.unplacedReasons`; riêng `DOOR_TOO_SMALL` là "Cao hoặc rộng hơn lòng thùng" — cửa của bản thử bằng lòng thùng,
+  nên không nói "lọt cửa"). Bản thử không hỏi trục nên một câu dưới kết quả nói không kiểm tải trục; mục tiêu nào chọn trùng cách xếp thì lần
+  chạy ra ít phương án hơn và một câu nói vậy (`landingTry.results.fewer`; `try-outcome.ts`).
   "Tốt nhất" trung tính như màn So sánh. **Pha "đang tính" và nhịp dựng** (`try/try-build.ts`, `try/try.css`; chỉ khi chuyển động của
   trang bật, `useRevealMotion` — giảm chuyển động, jsdom: kết quả về ngay, thẻ là hình cuối ngay). **Pha "đang tính"** (chủ dự án yêu cầu
   29/11/2026: bộ tối ưu mô phỏng xong trong vài trăm mili giây, hiện tức thì trông như giả): `useTryRun({ minMs })` giữ kết quả ít nhất
   `TRY_THINK_MS` (3 giây; lỗi vẫn báo ngay, bấm lại thì huỷ và bắt đầu lại); cột kết quả có danh sách bước `StepList` "Các bước của lần
-  tính" — đọc thùng xe và n kiện, xếp phương án A, B, C (kèm mục tiêu), so sánh ba phương án — đổi theo hẹn giờ (`TRY_STEP_STARTS`); thẻ giữ
+  tính" — đọc thùng xe và n kiện, xếp phương án A, B, C (kèm mục tiêu), so sánh các phương án — đổi theo hẹn giờ (`TRY_STEP_STARTS`); thẻ giữ
   chỗ đang được xếp có viền azure và dải sáng (`Skeleton`), thẻ đã xếp có dấu kiểm. **Nhịp dựng**: tính xong, số có đủ ngay (vùng `status`
-  đọc "đã tính xong" không chờ) và ba thẻ **phát lại chỗ xếp thật** lần lượt A → B → C, so le 350 ms — kiện rơi vào chỗ theo thứ tự xếp
+  đọc "đã tính xong" không chờ) và các thẻ **phát lại chỗ xếp thật** lần lượt A → B → C, so le 350 ms — kiện rơi vào chỗ theo thứ tự xếp
   (vách trước → cửa sau, sàn → nóc: `loadingRanks`, qua `build` của `PlanThumbnail`) trong 1 giây, vạch mảnh dưới hình chạy theo, số lăn tới
   số thật (`Odometer`: trình đọc màn hình chỉ nhận số cuối), nhãn "Tốt nhất" bật lên cùng lúc khi số của thẻ cuối lăn xong (~2,7 giây; mỗi
   phần dưới 5 giây của WCAG 2.2.2). Không nhãn MOCK RESULT: câu nguồn nói số do bộ tối ưu mô phỏng chạy trên trình duyệt tính. Form đổi
@@ -222,17 +222,16 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   đề kết quả là liên kết "Xem phương án mẫu ở dạng 3D" (`/phuong-an-mau`). Từ 1.280 px
   form trái, kết quả phải (ba thẻ cạnh nhau từ 640 px); `e2e/landing-try.spec.ts` đo cột kết quả gọn trong một màn hình ở 1.440 × 900 và
   1.280 × 768, cả phần không quá 1.335 px (1.440) / 1.900 px (390, trước lần chạy).
-- **"Tính thế nào?"** (`components/HowComputed` — nút `aria-expanded` mở danh sách nhãn + câu, chữ nút ở `common.howComputed`, dùng cả ở điểm
-  J của màn So sánh máy chủ; `marketing/how/`: `PlanHow` + `how-entries.ts` dựng câu từ số của **chính lần chạy**, nhánh từ điển `landingHow`): dưới số của khung 3D mở đầu, thẻ phương án và tab Tải trục của bản thử, và trang
-  `/phuong-an-mau`. Câu nói công thức bằng lời thường kèm số đã tính; số nào phương án không có (xe không trục, không chia vùng) thì bỏ dòng.
+- **"Tính thế nào?"** (`components/HowComputed` — nút `aria-expanded` mở danh sách nhãn + câu, chữ nút ở `common.howComputed`; `marketing/how/`: `PlanHow` + `how-entries.ts` dựng câu từ số của **chính lần chạy**, nhánh từ điển `landingHow`): dưới số của khung 3D mở đầu, thẻ phương án và tab Tải trục của bản thử, và trang
+  `/phuong-an-mau`. Câu nói công thức bằng lời thường kèm số đã tính; số nào phương án không có (xe không trục, một điểm giao) thì bỏ dòng.
   Không tên thuật toán. Giả định của bản thử cũng nằm ở đây thay cho đoạn văn.
 - **Phương án mẫu** `/phuong-an-mau` (`marketing/sample-plan/`, `SamplePlanPage`; phần 3D `viewer3d/SamplePlanViewer` tải lười): chuyến mẫu
   366 kiện, bốn điểm giao, **cùng truy vấn** lần chạy mẫu với khung 3D mở đầu (`useLandingSample`) trong khung 3D xoay được, bấm vào kiện
-  được (cùng `SceneCanvas`, InstancedMesh). Chọn phương án A · B · C (`StagePlans`), "Xếp hàng" theo `loadingOrder` hoặc "Dỡ hàng" ở điểm 1–4
+  được (cùng `SceneCanvas`, InstancedMesh). Chọn phương án (`StagePlans`), "Xếp hàng" theo `loadingOrder` hoặc "Dỡ hàng" ở điểm 1–4
   theo `unloadingOrder` (`viewer3d/sample/useSamplePlayback`, `useUnloadPlayback`: kiện điểm sau chắn lối có viền cảnh báo, che kín thì dừng
   kèm nút bỏ qua); `Timeline` phát / dừng / từng bước, phím Space · ← · → · Home trên cả trang; bốn góc nhìn; số của chuyến và của điểm kèm
   "Tính thế nào?". Trạng thái trên URL, slug không dấu (`sample-plan-url.ts`): `phuong-an=a|b|c`, `che-do=xep|do`, `diem=1–4`, `goc=…`
-  (mặc định C · xếp · góc chéo không ghi), giữ tham số khác (`lang`, `debug`). "Sao chép liên kết" (`ShareLink`): có `navigator.share` thì
+  (không ghi thì là B · xếp · góc chéo; liên kết app dựng luôn ghi `phuong-an` và `che-do`), giữ tham số khác (`lang`, `debug`). "Sao chép liên kết" (`ShareLink`): có `navigator.share` thì
   "Chia sẻ liên kết", không thì bộ nhớ tạm, phản hồi ở `role="status"`; không có cả hai thì không có nút. Không MOCK RESULT: một câu nguồn.
   Lối ra là logo kèm mũi tên về `/gioi-thieu`; một nút chính như khối mở đầu (`SampleCta`). Không WebGL / tiết kiệm dữ liệu / lỗi: `CargoArtwork`
   kèm câu, số vẫn đủ. Giảm chuyển động: không tự phát, thùng đầy. Từ 1.024 px khung 3D trái, cột số phải tự cuộn (trang cao đúng khung nhìn);
@@ -248,27 +247,27 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   — không viết email hay số điện thoại chưa xác nhận vào code.
 - **Khung 3D chuyến mẫu** (`LandingStage`; Three.js chỉ ở `viewer3d/LandingStageViewer` và `viewer3d/landing/`, tải lười): bộ tối ưu mô phỏng tính
   chuyến mẫu 366 kiện, bốn điểm giao ngay trên trình duyệt (Web Worker khi có), không backend, không credit: **một lần chạy ba phương án**
-  (`optimizeCandidates`, `landing-plans.ts`; xe mẫu khai hai trục theo số của xe seed để có tải trục). **Hai trang công khai không hiện nhãn MOCK RESULT** (quyết định của chủ sản phẩm 19/11/2026): câu mô
+  (`optimizeCandidates`, `landing-plans.ts`). **Hai trang công khai không hiện nhãn MOCK RESULT** (quyết định của chủ sản phẩm 19/11/2026): câu mô
   tả khung và câu nguồn dưới bảng ba phương án nói số do bộ tối ưu mô phỏng tính. Dưới khung là bộ chọn **"Một lần chạy, ba phương án"**
-  (`StagePlans`): ba nút 56 px (`aria-pressed`, tên "Phương án A — Tối đa thể tích"), dưới nút là số của phương án đang chọn (lấp đầy, chênh tải
-  hai trục, dỡ-xếp lại, chưa xếp — `usePlanFigures`); chưa tính xong thì cùng bố cục, chỉ nhãn và vạch giữ chỗ. Bảng so cả ba phương án nằm ở
+  (`StagePlans`): ba nút 56 px (`aria-pressed`, tên "Phương án A — Gọn nhất"), dưới nút là số của phương án đang chọn (`FIGURE_ORDER`: chiều dài
+  dùng, chồng lấn điểm giao, chiều cao trọng lượng, xếp được — `usePlanFigures`); chưa tính xong thì cùng bố cục, chỉ nhãn và vạch giữ chỗ. Bảng so các phương án nằm ở
   chặng đầu của "Một chuyến hàng". Giá trị tốt nhất đánh dấu trung tính như màn So sánh
-  (`bestCandidates` ở `lib/candidate-metrics.ts`: in đậm + nhãn xám "Tốt nhất"; số bằng nhau hay thiếu ở một phương án thì không đánh dấu).
-  Mặc định là C; chọn phương án khác thì xe xếp lại theo nó từ pha xếp (`replayFrom(LOADING_AT)`), giảm chuyển động thì đổi ngay sang thùng đầy.
+  (`lib/plan-metric-rows.ts`: in đậm + nhãn xám "Tốt nhất"; số bằng nhau hay thiếu ở một phương án thì không đánh dấu).
+  Mặc định là B, Gom theo điểm giao (`DEFAULT_PLAN`); chọn phương án khác thì xe xếp lại theo nó từ pha xếp (`replayFrom(LOADING_AT)`), giảm chuyển động thì đổi ngay sang thùng đầy.
   Mọi số trên bộ chọn là của lần chạy. Cảnh là một sân kho thu nhỏ — xe, sàn
   dock, bốn làn chờ theo màu điểm giao, nhà kho — chỉ để minh hoạ, không chữ, không số. Mỗi kiện của lần chạy là **đúng một hộp**: chờ ở làn của điểm
   giao mình tới bước xếp của nó thì rời làn và hiện trong thùng (`laneSlots`); kiện chưa xếp được ở lại làn. Chuyện chạy **một lần**, khoảng 24 giây
   (`STORY_MS`, kịch bản thuần ở `viewer3d/landing/story-timeline.ts`), theo đồng hồ `story-clock` (mỗi nhịp tiến tối đa 250 ms): nhập kiện 0–2 s →
-  tối ưu 2–4 s (dải vùng điểm giao hiện ra) → xếp 4–9 s (`fillStep`, `LANDING_FILL_MS`) → xếp xong, chờ xuất phát → xuất phát 11–15 s: cửa thùng
+  tối ưu 2–4 s → xếp 4–9 s (`fillStep`, `LANDING_FILL_MS`) → xếp xong, chờ xuất phát → xuất phát 11–15 s: cửa thùng
   đóng, khói ở ống xả, xe lăn bánh 1,3 m (`DEPART_M`) về phía đầu xe, nhún một nhịp → tới điểm 1 15–19 s: khung tối dần, thẻ "Tới điểm 1 ·
   <tên>" giữa khung (`StageArrival`, DOM, `aria-hidden` — thẻ chuyến đã nói điều đó), sáng lại, xe lùi vào chỗ dỡ, cửa mở → dỡ 19–23 s: chỉ kiện
   của điểm 1 rời thùng theo `unloadingOrder` của phương án, thành chồng ở làn của điểm 1; khung 3D dùng `deriveSceneSemantics` kiểu `unloading`
   (kiện đã dỡ ẩn, điểm khác mờ — không thêm draw call) → đã giao điểm 1 (23–24 s). Số của điểm 1 (số kiện của điểm, số kiện phải dời để lấy ra
-  theo `checkStopReorder`, số kiện nằm sai vùng theo `locateInZones` — `firstStopFacts`, trên phương án C) nằm ở chặng "Tại điểm giao". "Xếp lại" đưa xe về chỗ cũ và chạy lại từ đầu.
+  theo `checkStopReorder`, đoạn thùng hàng của điểm đó chiếm — `firstStopFacts`, trên phương án B) nằm ở chặng "Tại điểm giao". "Xếp lại" đưa xe về chỗ cũ và chạy lại từ đầu.
   Bắt đầu khi khung đã vẽ, phương án đã tính, khung lộ ít nhất 40 % và trang đã mở 1,2 giây; giữ lại khi
   khung lộ dưới 20 %, khi tab ẩn, hoặc khi người xem bấm. Giữ lại chỉ dừng khung 3D: câu Lumo đang gõ vẫn gõ xong; chỉ nút tạm dừng làm chữ đứng
   lại. Một nút ba trạng thái "Tạm dừng" / "Tiếp tục" / "Xếp lại" (một phần tử, focus giữ nguyên, bề
-  rộng giữ chỗ cho cả ba chữ). Ba góc nhìn: Toàn cảnh, Thùng xe (mặc định dưới 768 px), Vùng điểm giao (có nhãn vùng); camera không tự đổi khi chuyện
+  rộng giữ chỗ cho cả ba chữ). Ba góc nhìn: Toàn cảnh, Thùng xe (mặc định dưới 768 px), Nhìn từ trên; camera không tự đổi khi chuyện
   chạy. Thẻ chuyến: hai chip đầu chỉ có ở trang giới thiệu, xám trung tính: "Đang tính phương án mẫu…" (chấm quay), rồi "Đã tính phương án"
   (vòng rỗng: chờ kho; không trùng chip trạng thái nào của ứng dụng). Sau đó là đúng chip của ứng dụng: `StatusBadge` Đang xếp hàng kèm
   `TripSubStatusTag` "Đang xếp n / 366" và "Xếp xong — chờ xuất phát"; xe rời kho thì `StatusBadge` Đang vận chuyển kèm nhãn "Đã rời kho" →
@@ -365,7 +364,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   của nó; mất mạng thì thử lại một lần sau 1,5 giây — **chỉ khi người đăng nhập vẫn là người đã bấm**: `useConfirmProposal` nhớ `assistantSession.signedIn()` lúc bấm và đưa `reportOutcome` một câu hỏi `stillSender` (đối số thứ tư, hỏi trước **mỗi** lần gửi, kể cả lần thử lại — `api()` lấy token lúc gửi, nên đăng xuất hay đổi người trong lúc chờ mà không hỏi thì lời báo đi không token hay mang token người khác; `assistant-api.ts` không import phiên); không bao giờ ném (kể cả mã có nửa cặp thay thế lẻ làm `encodeURIComponent` ném); hàm trả `Promise<boolean>` (`true`: máy chủ nhận) cho nơi cần chờ; chỗ chung của cả hai loại thẻ là `cardReporter` (`cards/card-report.ts`).
   **Thẻ một việc** (cùng `proposal` của câu trả lời; `type` là `OPTIMIZE_ROUTE` · `APPROVE_ROUTE` · `RUN_OPTIMIZATION` · `APPROVE_PLAN` · `APPROVE_CLAIM` — đủ năm loại): một nhóm có nhãn cùng khung với thẻ đưa yêu cầu vào chuyến
   (`cards/CardFrame.tsx`: `CardFrame`, `CardButtons`, `CardStatus`, `CardTripLink` — `AssistantProposalCard` cũng dùng, DOM không đổi) — tiêu đề theo loại (`assistant.card.title.*`), dòng tên chuyến và "Soạn lúc", các dòng chi tiết `details`
-  (`cards/CardDetails.tsx`: `OPTION`, `OBJECTIVE`, `DISTANCE_KM`, `DURATION_MIN`, `LATE_STOPS`, `STOPS`, `PACKAGES`, `VEHICLE`, `VOLUME_PERCENT`, `PLACED`, `UNPLACED`, `REHANDLING`, `DRIVER`, `DEPARTURE`; số qua `useFormat`, mục tiêu tuyến qua `assistant.card.objectives` — mã lạ, giá trị sai dạng hay
+  (`cards/CardDetails.tsx`: `OPTION`, `OBJECTIVE`, `DISTANCE_KM`, `DURATION_MIN`, `LATE_STOPS`, `STOPS`, `PACKAGES`, `VEHICLE`, `VOLUME_PERCENT`, `PLACED`, `UNPLACED`, `DRIVER`, `DEPARTURE`; số qua `useFormat`, mục tiêu tuyến qua `assistant.card.objectives` — mã lạ, giá trị sai dạng hay
   mục tiêu lạ thì cả dòng bị bỏ, màn không bao giờ in giá trị thô), một câu cảnh báo theo `warning` (`STALES_PLANS` · `BACK_TO_DRAFT` · `NO_UNDO` · `USES_CREDIT`, biểu tượng cảnh báo vàng), dòng credit khi có `creditCost` (kèm số dư khi `creditBalance` khác `null`), và "Bước tiếp: …" khi có `nextSteps` (tối đa 4, chỉ tên loại thẻ app biết).
   **`actionCardOf`** (`assistant-proposal.ts`) đọc chặt: loại lạ, mã chuyến sai dạng, hay thiếu **mã số mà loại đó cần** (`REQUIRED_TARGET`: duyệt tuyến `target.routePlanId`, duyệt phương án `target.loadPlanId`, duyệt tài xế `target.claimId`) thì không có thẻ và câu trả lời chỉ là chữ; phần còn lại đọc lỏng.
   **Loại nào có thẻ do bảng việc `CARD_EXECUTORS` (`cards/card-executors.ts`) quyết — nguồn duy nhất** (`hasCard`, lọc ở `cardOf` của `assistant-api.ts`): thêm một loại thẻ là thêm một mục ở đó cộng chữ ở từ điển. Bốn loại trừ `RUN_OPTIMIZATION` mỗi việc là **đúng một lần gọi API** bằng token của người bấm, và thẻ **không đọc thân trả về** (chỉ cần biết thành công hay không — thân sai dạng sau khi máy chủ đã làm xong không thành "lỗi"): tối ưu tuyến `optimizeTripRoute`
@@ -683,6 +682,7 @@ src/
   components/           component dùng chung: StatusBadge, DataTable, FilterBar, EmptyState, TripLockBanner, ConfirmDialog,
                         StopChip / StopDot (số điểm giao trên màu định danh), VehicleName (tên xe không bẻ biển số), PageHero (thanh tiêu đề màn),
                         TouchTopBar (thanh dải trời điều khiển đặc của màn cảm ứng, kho và tài xế), KpiTile (ô số liệu),
+                        plan-metrics/ (bảng chỉ số của các phương án `PlanMetricsTable`, thông báo thiếu kiện `PlanUnfitNotice`, ổn định khi phanh `RestraintNote`),
                         QrCode / QrScanDialog (vẽ và quét mã QR), PackageVerify (đối chiếu kiện ba mức), CargoArtwork (thùng xe đẳng cự
                         xếp dần của màn đăng nhập, hình dự phòng của khung 3D trang giới thiệu), HowComputed ("Tính thế nào?"),
                         NativeSelectField (ô chọn gốc tô theo ô nhập V2.3), touch-control.ts (điều khiển 40 px máy bàn, 56 px cảm ứng)...
@@ -728,7 +728,7 @@ src/
                         hình học + tiến độ thuần `journey-model.ts`, `useJourneyProgress`, `useJourneySample`); "Vì sao xếp tay không
                         xuể" `why/` (`LandingWhy`, phép đếm `why-count.ts`); "Một chuyến, bốn màn" `roles/` (`LandingRoles`, khung
                         `DeviceFrame`, bốn màn thu nhỏ, số mẫu `roles-model.ts`); "Thử với hàng của bạn"
-                        `try/` (`LandingTry`, luật form `try-form.ts`, request `try-request.ts`, số của ba phương án `try-outcome.ts`,
+                        `try/` (`LandingTry`, luật form `try-form.ts`, request `try-request.ts`, số của các phương án `try-outcome.ts`,
                         `try-api.ts` → `useTryRun`; ô mô tả bằng lời `TryDescribe`, `try-extract-api.ts` → `useTryExtract`, giá trị
                         điền form `try-extract-values.ts`);
                         chữ và khối hiện một lần `reveal/` (`RevealProvider` — một IntersectionObserver —, `Reveal`, `RevealWords`,
@@ -748,6 +748,7 @@ src/
                         kho giữa các tab cùng trình duyệt; `app-db.ts` nối nó vào kho của app), `trip-stops.ts` (điểm giao tự sinh, thuần),
                         `trip-route.ts` (tuyến của chuyến), `trip-report.ts` (báo cáo chuyến, thuần), `verify-model.ts` (đối chiếu kiện ba
                         mức), `source-types.ts` + `db-api-review1.ts` (kiểu và hàm của loại kiện, loại xe, lần chạy, nhãn QR)
+    plan-metric-rows.ts chỉ số của bảng so phương án: thứ tự, cách viết, chiều tốt hơn, "Tốt nhất" (thuần)
   types/                type dùng từ hai feature trở lên
   domain/               logic nghiệp vụ THUẦN theo Spec — không React, không Three.js
     geometry/           số (roundCm, EPSILON), hộp, chồng lấn, biên thùng, 6 hướng đặt, lưới không gian
@@ -756,16 +757,17 @@ src/
                         chuyến không `vehicle-fit.ts`; kiện còn trên xe có dỡ được theo thứ tự điểm mới không `stop-reorder.ts` (`checkStopReorder`)
     metrics/            tỷ lệ sử dụng, trọng tâm; tải trục trước / sau theo mô hình đòn bẩy `axle-load.ts`; độ lệch tải giữa hai nhóm trục
                         `axle-balance.ts`
+    plan-metrics/       chỉ số của một phương án `planMetricsOf` (chiều dài dùng, chồng lấn điểm giao, chiều cao trọng lượng, tỷ lệ đỡ nhỏ
+                        nhất), từng điểm giao `stopMetricsOf`, kiện dễ đổ / trượt khi phanh và vào cua `restraint.ts`
     fixtures/           dữ liệu mẫu Spec mục 12
-    cargo/              mở rộng quantity thành instance, trùng ID, mã kiện mới
+    cargo/              mở rộng quantity thành instance, trùng ID, mã kiện mới, luật "Hàng dễ vỡ" / tải trên của một kiện `stacking-rule.ts`
     routing/            mock tối ưu tuyến: haversine, thứ tự điểm, ETA, mức hạn; hằng số ở `ROUTING_CONSTANTS`; xe mô phỏng dọc tuyến
                         `simulate.ts` (`simulateVehicle`, nhịp 30 giây ở `SIMULATION_CONSTANTS`) và ETA từ vị trí xe `liveEta`; mock tuyến thay
                         thế `reroute.ts` (`REROUTE_CONSTANTS`); luật thứ tự khi đổi điểm lúc xe đang chạy `reorder.ts` (`checkProposedOrder`)
-    zones/              vùng theo điểm giao: `stopZones`, vùng của một kiện và số lần dỡ-xếp lại (`locateInZones`, `zonePlacements`)
     handling/           thời gian bốc tay ước tính: rơi tự do, hình thang vận tốc, lượt xếp / dỡ kèm kiện phải dời (`MANUAL_HANDLING`)
   services/
-    optimization/       interface OptimizationService, MockOptimizationService, worker; mock xếp kệ theo vùng điểm giao (`shelf-packer.ts`,
-                        `shelf-walls.ts`); ba phương án ứng viên một job (`mock-candidates.ts`, `candidate-layouts.ts`, `mock-plan.ts`)
+    optimization/       interface OptimizationService, MockOptimizationService, worker; mock xếp kệ (`shelf-packer.ts`,
+                        `shelf-walls.ts`); một tới ba phương án mỗi job (`mock-candidates.ts`, `candidate-layouts.ts`, `mock-plan.ts`)
   embed/                bản nhúng cho app mobile (WebView), dựng riêng: `pnpm build:embed` (`vite.embed.config.ts` → `dist-embed/`, đúng hai file
                         tên cố định, không mạng, không biến `VITE_*`). `position/`: khung 3D kho (`PositionViewer showVehicle`) — app gửi lệnh qua
                         `window.__lmEmbed` (DTO thô, `embed-command.ts`), bản nhúng báo `ready` / `shown` / `select` / `unavailable` qua
@@ -1078,12 +1080,15 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
 
 ### Thanh tiêu đề màn
 
-**Planner** (LM-094, LM-107): từ 1.366 px thanh trên 56 px là hàng điều khiển duy nhất (mã chuyến, MOCK RESULT, chỉ số, Xếp/Dỡ, điểm giao, góc
-nhìn, trạng thái duyệt, Chỉnh sửa, So sánh, Duyệt); hẹp hơn thì điều khiển mô phỏng và Chỉnh sửa xuống thanh công cụ riêng (tablet hai hàng 56
-px). Thêm gì vào hàng này phải đo lại ở 1.366 px (`e2e/planner-compact.spec.ts`). Thanh công cụ Planner dùng `PlannerSelect` (Select Radix); ô
+**Planner** (LM-094, LM-107): từ 1.366 px thanh trên 56 px là hàng điều khiển duy nhất (mã chuyến, MOCK RESULT, chỉ số, Xếp/Dỡ, góc nhìn,
+trạng thái duyệt, Chỉnh sửa, So sánh, Duyệt); hẹp hơn thì điều khiển mô phỏng và Chỉnh sửa xuống thanh công cụ riêng (tablet hai hàng 56
+px). Thêm gì vào hàng này phải đo lại ở 1.366 px (`e2e/planner-compact.spec.ts`). Ô góc nhìn đủ rộng cho nhãn dài nhất của cả hai ngôn ngữ (160
+px từ 1.280 px). **Mỗi bề rộng đúng một chỗ chọn điểm giao đang tập trung**: từ 1.280 px là các dòng của danh sách điểm ở góc trái khung 3D (nút
+`aria-pressed`; lượt xếp bấm lại dòng đang chọn là về mọi điểm), 768–1.279 px là ô chọn ở thanh công cụ, hẹp hơn là ô chọn ở hộp Chi tiết; chế độ
+Chỉnh sửa vẽ trọn phương án nên không có. Thanh công cụ Planner dùng `PlannerSelect` (Select Radix); ô
 chọn kiện (tới 1.000 dòng) giữ `<select>` gốc. Trang Planner nền tối `--canvas-1`; thanh trên là kính tối (`.glass-dark`) nổi cách mép 14 px từ
-1.280 px, vẫn cao 56 px. Tiêu đề là tên tuyến **chỉ từ 1.680 px**; hẹp hơn là mã chuyến và dòng dưới chỉ còn mã revision — không cắt chữ bằng dấu
-ba chấm (`layout-1366`). Nhãn "Duyệt bởi <tên> lúc" mang họ tên người duyệt (FE-0-07): rộng tới 208 px (điện thoại 160 px; tên dài hơn cắt bằng
+1.280 px, vẫn cao 56 px. Tiêu đề là tên tuyến **chỉ từ 1.680 px**; hẹp hơn là mã chuyến; dòng dưới chỉ ghi mã mà tiêu đề chưa nói (`headerLines`),
+không còn mã nào thì không có dòng đó — không cắt chữ bằng dấu ba chấm (`layout-1366`). Nhãn "Duyệt bởi <tên> lúc" mang họ tên người duyệt (FE-0-07): rộng tới 208 px (điện thoại 160 px; tên dài hơn cắt bằng
 dấu ba chấm, tên đầy đủ ở `title`), và từ 1.536 tới dưới 1.760 px — nơi nút So sánh phương án có chữ (chỉ icon dưới 1.536 px) — nhãn chỉ hiện
 "Đã duyệt lúc", tên người duyệt ở `title`; không làm vậy thì nhãn "Đã chỉnh tay" (1.536 px) và tên tuyến (1.680 px) đè lên chỉ số. `planner-compact` đo
 thêm bản đã duyệt ở 1.680 px và bản đã duyệt có chỉnh tay ở 1.536 px. Revision là phương án ứng viên (hoặc bản duyệt dựng từ nó) của một lần
@@ -1338,23 +1343,27 @@ Tên trường dữ liệu trong code vẫn giữ đúng hợp đồng với bac
 giao diện làm lớp dịch. Ngoại lệ: màn **So sánh phương án** được dùng từ vựng thuật
 toán (tên phương pháp, random seed, LIFO) vì ở đó người đọc đang so sánh thuật toán (LM-051). Màn này
 chỉ hiện thiết lập và metrics có trong revision đã lưu; không đặt nhãn thuật toán nào chưa thật sự chạy.
-Người dùng **không chọn mục tiêu hay thuật toán** (FE-5b-05, FE-5b-06, D-77): một lần chạy ra ba phương án
-ứng viên A · B · C theo ba mục tiêu (tối đa thể tích, cân bằng tải trục, ít dỡ-xếp lại — tên ở `runs.objectives`, là ngôn ngữ của điều
-phối viên, dùng được ở màn vận hành). **Tên thuật toán đã chạy** chỉ hiện ở ba chỗ: dòng chỉ đọc trong "Thiết lập nâng cao" và bảng lần
+Người dùng **không chọn mục tiêu hay thuật toán** (FE-5b-05, FE-5b-06, D-77): một lần chạy ra **một tới ba phương án khác nhau** — "Gọn
+nhất" (`GON_NHAT`), "Gom theo điểm giao" (`GOM_DIEM_GIAO`), "Vững nhất" (`VUNG_NHAT`); tên và câu nói nó ưu tiên gì ở `runs.objectives`,
+là ngôn ngữ của điều phối viên, dùng được ở màn vận hành. **Nhãn A · B · C là thứ tự trong lần chạy**, không gắn cố định với tên phương án;
+gói Basic của máy chủ chỉ ra một phương án. **Tên thuật toán đã chạy** chỉ hiện ở ba chỗ: dòng chỉ đọc trong "Thiết lập nâng cao" và bảng lần
 chạy của Thiết lập tối ưu, và thẻ lần chạy của màn So sánh. Mock chạy dưới tên "EP + DBLF" của hạng Basic cho mọi công ty nên nhãn luôn
-kèm chữ **"(mock)"** — `runs.algorithms.EP_DBLF` là "EP + DBLF (mock)"; **hạng thuật toán của gói** (FE-8-05) hiện ở thẻ "Credit" của Thiết lập tối ưu (`optimization.credit.tiers`: "EP-DBLF + Heuristic-4", "… + SA theo 3 hồ sơ",
+kèm chữ **"(mock)"** — `runs.algorithms.EP_DBLF` là "EP + DBLF (mock)"; **hạng thuật toán của gói** (FE-8-05) hiện ở thẻ "Credit" của Thiết lập tối ưu (`optimization.credit.tiers`: "EP-DBLF + Heuristic-4", "… + SA",
 "… + AI Lumo Ultimate" — theo `plan_algorithms_for` của dịch vụ tối ưu) — đó là hạng gói được dùng, **không phải** thuật toán đã chạy. **Hệ thống tự chọn thuật toán** trong hạng của
 gói, người dùng không chọn (D-77, như dịch vụ tối ưu của backend); có backend thì phương án ghi tên thuật toán backend trả về. Mock vẫn chạy "EP + DBLF (mock)" cho mọi hạng,
 thẻ nói rõ và phương án ghi đúng tên đã chạy; không bao giờ có chữ "AI optimized". Màn So sánh theo lần chạy
 (`/chuyen/:tripId/so-sanh?lan-chay=<mã lần chạy>`): thẻ đầu nói lần chạy (người chạy, thuật toán, seed, LIFO, trọng tâm thấp, giới hạn thời
-gian) và **mức hạn các điểm giao một lần** — ba phương án cùng một tuyến; dưới đó ba thẻ cạnh nhau, mỗi thẻ: mục tiêu, MOCK RESULT, mã
-revision, ảnh thu nhỏ SVG, thể tích, tải trọng, tải trục trước / sau so giới hạn, chênh mức tải hai trục (điểm phần trăm), trọng tâm hàng,
-số kiện dỡ-xếp lại, kiện chưa xếp, thời gian chạy. **Giá trị tốt nhất đánh dấu trung tính**: in đậm kèm nhãn xám "Tốt nhất" (`Badge`
-`shape="tag"` tông mặc định) — không tô xanh lá / đỏ cho tốt / xấu; chỉ số mà các phương án bằng nhau, hoặc có phương án không có số (xe
-chưa khai trục), thì không đánh dấu; hoà thì đánh dấu mọi phương án hoà (`bestCandidates` ở `trips/candidate-comparison.ts`; thời gian chạy
-và trọng tâm không có "tốt nhất"). Màn **không có nút primary**: mỗi thẻ một nút phụ "Mở trong Planner", duyệt ở Planner; thẻ của phương án
+gian) và **mức hạn các điểm giao một lần** — các phương án cùng một tuyến; dưới đó mỗi phương án một thẻ (nhãn, tên phương án, MOCK RESULT,
+mã revision, ảnh thu nhỏ SVG, nhãn thiếu kiện, thời gian chạy), rồi **một bảng chỉ số** đặt các phương án cạnh nhau (`PlanMetricsTable` ở
+`components/plan-metrics`, luật dòng thuần ở `lib/plan-metric-rows.ts`, dùng chung với bản máy chủ): chiều dài dùng, lấp đầy thể tích, lấp đầy
+tải trọng, kiện xếp được, chồng lấn điểm giao, tỷ lệ đỡ nhỏ nhất, chiều cao trọng lượng, kiện dễ đổ, kiện dễ trượt (kèm giả định
+`RestraintNote`); nhóm "Tham khảo" là tải trục trước / sau và trọng tâm hàng — không dùng để chọn hay chặn phương án; xe chưa khai trục thì bảng
+nói "chưa kiểm tải trục", không vẽ số. Không có điểm tổng của phương án. **Giá trị tốt nhất đánh dấu trung tính**: in đậm kèm nhãn xám "Tốt
+nhất" (`Badge` `shape="tag"` tông mặc định, `bestPlanMetrics`) — không tô xanh lá / đỏ cho tốt / xấu; chỉ số mà các phương án bằng nhau, hoặc
+có phương án không có số, thì không đánh dấu; hoà thì đánh dấu mọi phương án hoà (thời gian chạy và nhóm Tham khảo không có "tốt nhất"). Phương
+án thiếu kiện nói vì sao kèm mã kiện (`PlanUnfitNotice`) và không duyệt được. Màn **không có nút primary**: mỗi thẻ một nút phụ "Mở trong Planner", duyệt ở Planner; thẻ của phương án
 đã duyệt mang nhãn cyan "Đã duyệt" và liên kết tới bản đã duyệt. Không có `lan-chay` thì vẫn là ma trận revision của D-37 (một nút primary
-mở bản đang chọn), cột của bản do lần chạy ba phương án tạo ra mang thêm nhãn "Phương án A / B / C". Ma trận này còn dùng dấu tích xanh lá
+mở bản đang chọn), cột của bản do lần chạy tối ưu tạo ra mang thêm nhãn "Phương án A / B / C". Ma trận này còn dùng dấu tích xanh lá
 cho "tốt nhất".
 
 ### Nút chưa hoạt động (D-20)
@@ -1398,7 +1407,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   `axleLoadsOf` (`domain/metrics/axle-load.ts`) trên dữ liệu trục **người dùng khai ở trang xe** (`axles[]`: vị trí, tải rỗng, tải tối
   đa) và trọng tâm hàng — mọi số truy được về đó, và luôn mang **MOCK RESULT** vì là ước lượng của mock. Xe không đủ dữ liệu trục
   (chưa khai, chỉ một trục, các trục trùng vị trí) thì **không có số nào**: ô Tải trục nói vì sao chưa tính, metrics của kết quả không
-  có `frontAxleLoadKg` / `rearAxleLoadKg`, và không có kiểm `AXLE_OVERLOAD`. Trục minh hoạ mà khung gầm 3D vẽ khi xe không khai trục
+  có `frontAxleLoadKg` / `rearAxleLoadKg`, và không có kiểm `AXLE_OVERLOAD` (cảnh báo, không chặn Duyệt). Trục minh hoạ mà khung gầm 3D vẽ khi xe không khai trục
   **không** được đưa vào phép tính. Xe mẫu của seed khai hai trục bằng **số theo cỡ xe đã được nhóm xác nhận** (mục 9, `twoAxles` ở `seed-vehicles.ts`); số tải trục trên màn vẫn truy được về các trục đó và vẫn mang MOCK RESULT.
 
 ## 7. Quy tắc riêng cho 3D
@@ -1406,19 +1415,23 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
 ### Three.js
 
 - Toàn bộ code Three.js nằm trong `src/features/viewer3d`. Không import `three` ở nơi khác. Màn khác cần 3D thì import component từ `viewer3d` (ví dụ `PositionViewer` cho màn kho).
-- Kiện hàng render bằng **InstancedMesh** với `setColorAt`, không tạo mesh riêng từng kiện. Tối đa 3 InstancedMesh cargo: solid, ghost và vỏ viền. Tier low tắt viền chung nhưng giữ viền cảnh báo khi có blocker. Vỏ viền dùng chung cho ba việc (FE-5b-07): viền tối chung (tắt ở tier low), viền `--warning` của kiện chắn lối dỡ, và viền **trắng dày** (`ZONE_MARK_PADDING`) của kiện nằm ngoài vùng điểm giao — hai loại sau giữ ở mọi tier; không thêm mesh nào cho dấu ngoài vùng. Mapping `instanceId ↔ placementId` nằm trong `scene/instance-layout.ts`, không lấy index của danh sách UI để picking. Editor và animation dỡ mỗi loại dùng tối đa một proxy tạm; bánh xe dùng instancing riêng, không nhân theo cargo count.
+- Kiện hàng render bằng **InstancedMesh** với `setColorAt`, không tạo mesh riêng từng kiện. Tối đa 3 InstancedMesh cargo: solid, ghost và vỏ viền. Tier low tắt viền chung nhưng giữ viền cảnh báo khi có blocker. Vỏ viền dùng chung cho hai việc: viền tối chung (tắt ở tier low) và viền `--warning` của kiện chắn lối dỡ (giữ ở mọi tier). Mapping `instanceId ↔ placementId` nằm trong `scene/instance-layout.ts`, không lấy index của danh sách UI để picking. Editor và animation dỡ mỗi loại dùng tối đa một proxy tạm; bánh xe dùng instancing riêng, không nhân theo cargo count.
 - Vật cản `vehicle.obstacles` (LM-033) vẽ trong `scene/ObstacleInstances.tsx`: đúng 2 draw call dù 1 hay 20 vật cản (một InstancedMesh thân màu `--obstacle`/`--obstacle-bearing` theo `loadBearing` + một `LineSegments` gộp cạnh), 0 vật cản không vẽ gì, không đổ bóng. `RESERVED_ZONE` có vạch nhìn xuyên bằng thuộc tính instance + `discard` trong shader, không thêm vật liệu trong suốt. Bấm vật cản ở chế độ Xem mở `ObstacleCallout`; chế độ Chỉnh sửa tắt raycast vật cản. `SceneCanvas` kèm danh sách `sr-only` mô tả vật cản; chú giải vật cản nằm dưới chú giải điểm giao. Đo bằng `?debug&packages=N&obstacles=0|1|20` (`benchmark-obstacles.mock.ts`).
 - Nền Canvas luôn tối, kể cả khi phần còn lại của app sáng.
 - Target chức năng/performance là 1.000 placements với draw calls dưới 100, số mesh/nhãn không tăng tuyến tính theo cargo. Mục tiêu thiết bị thật: desktop hướng tới 60 FPS, tablet 45–60 FPS, phone khoảng ≥30 FPS bằng quality adaptation. Số đo SwiftShader không phải cam kết FPS trên thiết bị thật. Thêm `?debug` để đo trước khi thêm hiệu ứng.
 - Mọi hiệu ứng nâng cao (post-processing, shadow, AO) phải có cờ tắt được trong `usePerformanceFlags`. Ba tier `high / balanced / low` điều khiển DPR, bóng, viền chung, trang trí, bề mặt cargo và animation; viền kiện đang chọn luôn được giữ. Ngoại lệ của Planner: xe luôn bản đủ và kiện vào thùng từ cửa sau ở mọi tier (mục "Operations"). Runtime bỏ qua idle và mẫu rơi vào 2 giây đầu sau khi cảnh đổi — mở khung, đổi phương án / xe, đổi tier (`SETTLE_MS` của `PerfProbe`: dựng lại hình và biên dịch shader không phải tốc độ thường) —, hạ tier sau 3 mẫu chậm (>28 ms), nâng thử sau 8 mẫu nhanh (<18 ms), cooldown 12 giây. Ngưỡng là thời gian khung tuyệt đối nên màn 60, 144 hay 165 Hz giữ được tần số quét đều là nhanh (tần số quét không đổi ngưỡng; bậc DPR giữ nguyên — đo 27/11/2026 trên RTX 3060 144 Hz, mọi thao tác chạy đúng tần số quét). Tab ẩn thì `PerfProbe` không gửi mẫu nào, bỏ mẫu đang tích và không tính khoảng hở tới khung trước; tab hiện lại là một quãng `SETTLE_MS` mới. Mẫu nhanh chỉ có khi cảnh chuyển động nên tier dễ kẹt ở low: cảnh **nghỉ liên tục** `QUALITY_REST_RETRY_MS` (4 giây; `PerfProbe` gửi nhịp nghỉ `onRest` mỗi 500 ms khi không có gì mới) và đã qua cooldown thì `quality-policy` **nâng thử** một bậc. Lên bậc lúc chuyển động (8 mẫu nhanh) cũng là một lần thử như vậy — không thì máy nhanh ở bậc dưới mà chậm ở bậc trên (vsync 60 Hz: 16,7 ↔ 33,3 ms) đứng chậm cả cooldown ở bậc trên rồi lại lên, lặp mãi suốt một lần phát lại dài (mô phỏng 180 giây: 87 giây ở 30 FPS). Lần thử nào gặp 3 mẫu chậm thì hạ lại ngay (không chờ cooldown) và tính một lần thử hỏng, mỗi bậc tối đa `QUALITY_MAX_FAILED_TRIALS` (2) lần hỏng mỗi phiên rồi thôi lên bậc đó, theo lối nào cũng vậy; qua 8 mẫu không chậm thì lần thử coi như đứng được, và chỉ khi đó quãng nghỉ dài kế tiếp mới thử bậc trên nữa (nghỉ lâu không leo liền hai bậc). Đổi tier không canh lại camera. Debug quality override khóa tier để đo lặp lại, không thử nâng.
 - **Bóng đổ theo yêu cầu** (tier high, `scene/ShadowOnDemand` trong `SceneLighting`): `gl.shadowMap.autoUpdate = false`, shadow map chỉ vẽ lại ở khung có vật đổ bóng đổi — chữ ký thuần `scene/shadow-signature.ts` (có test) của mọi vật `castShadow` đang hiện: danh tính, `layers`, `matrixWorld`, hình học (danh tính, `drawRange`, phiên bản attribute), vật liệu, `count` và phiên bản `instanceMatrix` của InstancedMesh, cộng đèn đổ bóng và khung camera bóng. Hỏi chữ ký trong `scene.onBeforeRender` — sau `updateMatrixWorld`, trước lượt bóng của cùng lần vẽ — nên không có khung nào bóng lệch vật; xoay camera, rê chuột, đổi DPR không vẽ lại bóng (đèn đứng yên). Màu instance không vào chữ ký. Vật mới đổ bóng (`castShadow`) phải là mesh / line / points hay đèn có `shadow` thì chữ ký tự thấy; thứ khác đổi bóng mà không đổi những gì kể trên thì đặt `gl.shadowMap.needsUpdate = true`. Gỡ (tier không bóng) thì trả `autoUpdate = true`. `e2e/viewer-shadow-demand.spec.ts`.
-- Animation trong Canvas dùng `@react-spring/three`. Animation ngoài Canvas dùng CSS (transition, keyframes theo token `--dur-*`,
+- **Tải khung 3D sớm** (`load-plan-viewer-chunk.ts`): chunk Three.js (~316 kB gzip) dùng chung cho hai loại phiên Planner; `ViewerPage` gọi tải ngay lúc module của nó chạy (song song với phương án, không chờ đọc xong), Chi tiết chuyến và hai màn So sánh tải sẵn lúc rảnh (`usePreloadPlanner`: 1,5 giây sau khi màn mở rồi `requestIdleCallback`). Bật tiết kiệm dữ liệu (`lib/saves-data.ts`) thì hai màn đó không tải trước; không có WebGL thì không tải.
+- **Máy vẽ bằng phần mềm** (`software-renderer.ts`: SwiftShader, llvmpipe, Microsoft Basic Render…) bắt đầu ở tier low thay vì đợi ba mẫu chậm mới hạ; CI cũng rơi vào ca này nên spec cần tier khác phải ghi `quality=`.
+- Animation trong Canvas dùng `@react-spring/three`. Đường đi của chuyển động là hàm thuần có test (`scene/easing.ts`, `door-swing.ts`, `opening-shot.ts`, `cargo-entry.ts`, `operations/unload-path.ts`): tăng tốc rồi hãm như vật có khối lượng, không nảy. Animation ngoài Canvas dùng CSS (transition, keyframes theo token `--dur-*`,
   `--ease-*`); chỉ thêm thư viện animation 2D khi CSS không làm được.
-- Panel điều khiển nổi trên Canvas là React thường đặt đè bằng CSS, không dùng `<Html>` của drei trừ khi cần neo theo vật thể 3D. Lớp phủ phải `pointer-events-none`, chỉ bật lại trên đúng nhóm nút, nếu không nó nuốt thao tác kéo xoay. Nội dung `<Html>` của drei chạy ở **một React root riêng, không có context của app**: gọi `useT` / `useFormat` (hay component dùng chúng, như `StopMark`) bên trong là lỗi "useT phải nằm trong `<I18nProvider>`" lúc chạy — test DOM không thấy vì jsdom không dựng Canvas. Tính chữ và số ở component ngoài rồi truyền vào (`RearDoorCue`, `ZoneStrips`; FE-5b-07). Vật liệu trong suốt `DoubleSide` của three vẽ **hai lượt** (hai draw call): mặt phẳng phủ sàn đặt `forceSinglePass`.
+- Panel điều khiển nổi trên Canvas là React thường đặt đè bằng CSS, không dùng `<Html>` của drei trừ khi cần neo theo vật thể 3D. Lớp phủ phải `pointer-events-none`, chỉ bật lại trên đúng nhóm nút, nếu không nó nuốt thao tác kéo xoay. Nội dung `<Html>` của drei chạy ở **một React root riêng, không có context của app**: gọi `useT` / `useFormat` (hay component dùng chúng, như `StopMark`) bên trong là lỗi "useT phải nằm trong `<I18nProvider>`" lúc chạy — test DOM không thấy vì jsdom không dựng Canvas. Tính chữ và số ở component ngoài rồi truyền vào (`RearDoorCue`). Vật liệu trong suốt `DoubleSide` của three vẽ **hai lượt** (hai draw call): mặt phẳng phủ sàn đặt `forceSinglePass`.
 - Canvas phải có `touch-action: none` (đã đặt toàn cục trong `index.css`). Thiếu nó thì trên máy tính bảng kéo ngón tay sẽ cuộn trang thay vì xoay mô hình — lỗi chỉ lộ khi chạm tay, dùng chuột không thấy.
 - Ba lưu ý về camera: `fitToBox` của camera-controls **xoay camera** về nhìn thẳng mặt gần nhất nên làm mất góc chéo — dùng phép chiếu các góc bao theo preset và tỉ lệ khung; bounding sphere theo chiều dài làm góc cửa sau trên phone quá nhỏ. Resize panel giữ góc người dùng đang xoay. Vách thùng dùng mặt đơn pháp tuyến hướng vào trong để vách gần camera tự biến mất. Thùng là ba lớp, mỗi lớp một draw call ở mọi tier và mọi kiểu thân (`scene/TruckBody`; hình học thuần `container-structure.ts`, `truck-body-shells.ts`, `truck-body-exterior.ts`): vỏ trong (sàn + ba vách mặt đơn, gân, trụ góc, ray chằng hàng và ván sàn tô bằng màu đỉnh — biến mất cùng vách gần; tier low là mỗi mặt một ô), mảnh đặc ngoài lòng thùng (gờ, ngưỡng cửa; `decoration` thêm trụ góc trước, xà và đà nóc mảnh — không nóc đặc, không mặt trong suốt lớn) và 12 cạnh lòng thùng (`LineSegments`); không chi tiết nào nhô vào lòng thùng. `PCFSoftShadowMap` đã bị gỡ khỏi three r186, dùng `shadows="percentage"`.
+- **Khung nhìn của Planner** (`scene/planner-frame.ts`, `operations/hud-insets.ts` — thuần, có test; `useHudInsets.ts` đo): camera canh theo các điểm hình thật sự chạm tới (thùng, cabin, cửa đang mở) và nằm giữa phần khung **còn trống** — trừ thẻ điểm giao bên trái (`data-hud-stops`), cột nổi bên phải (`data-scene-inspector`, hoặc hộp Chi tiết đang mở `data-inspector-box`) và hàng nút góc dưới (`data-hud-corner`). Mảng nào chiếm quá `MAX_INSET_SHARE` (40 %) bề ngang thì bỏ qua (điện thoại), khung ẩn (`display: none`) không tính. Khung nổi đổi cỡ hay mở ra **không** tự dời camera; camera chỉ canh lại khi đổi góc nhìn, xe, kiểu thân hay bấm "Xem toàn xe". Đặt thêm khung nổi che cảnh thì gắn một trong các dấu trên cho nó.
+- **Môi trường phản chiếu của xe** (`scene/VehicleEnvironment`, hình học thuần `vehicle-environment.ts`): bản đồ phản chiếu nhỏ dựng một lần bằng code (PMREM, không tải ảnh), chỉ ở Planner và khi cờ `environment` bật (chỉ tier high: ở balanced nó làm khung hình đắt thêm hơn 40 % khi vẽ bằng phần mềm), và **chỉ gắn vào vật liệu của xe** qua `vehicle-env-context` — không đặt `scene.environment`, không gắn vào kiện: màu điểm giao trên kiện phải giữ đúng token. Cùng lý do, Canvas giữ `flat`, không tone mapping. Không thêm draw call.
 - **Đổi cỡ lòng thùng** (Planner, kho, tài xế, form xe — không phải khung 3D trang giới thiệu): `scene/VehicleFrame` bọc cảnh; kích thước lòng thùng đổi khi màn đã vẽ (đổi xe, gõ số ở form xe) thì riêng thùng (`Container`) co giãn từ cỡ cũ sang cỡ mới trong 500 ms (decelerate) bằng scale + dời tâm, ghi thẳng vào ma trận qua spring rồi `invalidate` — không dựng lại hình học mỗi khung, không thêm draw call, kết thúc đúng scale 1. Cabin, bánh, sàn, kiện, vật cản, dải vùng, đường kích thước và nhãn DOM nhảy ngay sang hình mới (kể cả khi đổi sang xe khác hạng) và đi theo phần dời tâm. Lần vẽ đầu, giảm chuyển động, tier không có animation, hoặc cỡ đổi quá 5 lần thì nhảy thẳng (hàm thuần `scene/vehicle-resize.ts`).
-- **"Xoay một vòng"** (chỉ Planner): nút kính ở hàng góc dưới phải khung 3D (`spin` của `SceneHud`, trước "Chi tiết / Hiển thị"; dưới 1.280 px chỉ icon, 56 px), `aria-pressed`, tên "Xoay một vòng" / "Dừng xoay". Camera quay đúng 360° quanh tâm nhìn hiện tại trong 9 giây (`scene/orbit-spin.ts`, `useOrbitSpin`: `controls.rotate` mỗi khung, bước thời gian kẹp 0,25 s, chỉ `invalidate` khi đang quay) rồi dừng đúng tư thế ban đầu; không lặp. Dừng khi người dùng tự điều khiển camera, bấm lại, Esc, đổi góc nhìn hoặc vào Chỉnh sửa. Quay không tính là người dùng điều khiển (không tạm dừng Theo bước) và không thoát tập trung kiện. Giảm chuyển động và chế độ Chỉnh sửa: không có nút.
+- **"Xoay một vòng"** (chỉ Planner): nút kính ở hàng góc dưới phải khung 3D (`spin` của `SceneHud`, trước "Chi tiết / Hiển thị"; dưới 1.280 px chỉ icon 56 px, từ 1.280 px có chữ khi hàng đủ chỗ), `aria-pressed`, tên "Xoay một vòng" / "Dừng xoay". Camera quay đúng 360° quanh tâm nhìn hiện tại trong 9 giây (`scene/orbit-spin.ts`, `useOrbitSpin`: `controls.rotate` mỗi khung, bước thời gian kẹp 0,25 s, chỉ `invalidate` khi đang quay) rồi dừng đúng tư thế ban đầu; không lặp. Dừng khi người dùng tự điều khiển camera, bấm lại, Esc, đổi góc nhìn hoặc vào Chỉnh sửa. Quay không tính là người dùng điều khiển (không tạm dừng Theo bước) và không thoát tập trung kiện. Giảm chuyển động và chế độ Chỉnh sửa: không có nút.
 
 ### Foundation engine
 
@@ -1453,7 +1466,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   Phần tử `<Canvas>` của `SceneCanvas` giữ nguyên (`useMemo` theo thiết lập khung: `canvasKey`, chất lượng, DPR, bóng, camera); cây cảnh
   đi vào root R3F qua `scene/SceneChannel.tsx` (`createSceneChannel` + `SceneChannelContent`, state thường — không
   `useSyncExternalStore` — để cập nhật theo độ ưu tiên sự kiện của R3F), vì R3F v9 cấu hình lại root và gọi `setSize` mỗi lần `<Canvas>`
-  vẽ lại: store đổi, mọi `useThree` vẽ lại và cảnh vẽ thêm một khung. Phần tĩnh của cảnh (thùng, nền, cabin, vật cản, dấu cửa, dải vùng,
+  vẽ lại: store đổi, mọi `useThree` vẽ lại và cảnh vẽ thêm một khung. Phần tĩnh của cảnh (thùng, nền, cabin, vật cản, dấu cửa,
   camera) dựng một lần bằng `useMemo`. Chrome của Planner (`ViewerHeader`, `PlannerNotices`, `WorkspaceToolbar`, `PlannerActions`,
   `VehicleCard`, `SelectedPackagePanel`, `Timeline`…) bọc `memo` và nhận props hẹp, callback ổn định (`usePlannerSessionControls`,
   phần tử dựng sẵn bằng `useMemo`); `CargoFeedback` giữ khoá theo vai trò, spring chạy lại theo `placement.id`. Repo không có React
@@ -1463,7 +1476,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   `e2e/viewer-editor-renders.spec.ts` canh: một bước phát lại không vẽ lại chrome hay `CanvasImpl`, cỡ khung trong store R3F giữ nguyên.
 - `frustumCulled={false}` không loại bỏ nhu cầu bounds của **raycast**. Cargo dùng sphere bao toàn bộ effective geometry và quãng animation, cập nhật khi geometry đổi. Không tính lại `computeBoundingSphere()` trong animation/step/slice path; cập nhật màu không ghi lại ma trận.
 - **Dò vật dưới con trỏ khi rê** (`scene/pointer-events.ts`, lớp `events` của `SceneCanvas`: đúng lớp mặc định của R3F, chỉ `pointermove` đi qua cổng): R3F dò mọi vật có handler rê (hai InstancedMesh 1.000 kiện) trước khi handler kịp bỏ qua, nên `pointermove` khi đang giữ nút (kéo xoay camera, kéo bằng ngón tay) **không dò**, và dò tối đa một lần mỗi khung — lần đầu trong khung dò ngay, các lần sau chỉ giữ lần mới nhất cho khung kế; nhấn nút, con trỏ rời khung hay huỷ thì bỏ lần đang chờ. Bấm chọn, nhấn đúp, chạm và kéo kiện của editor (sự kiện gốc) không đi qua cổng.
-- Dữ liệu đo riêng trong `features/viewer3d/benchmark.mock.ts` (`createBenchmarkInput`: request + result đúng contract Spec, cm; tài xế dùng `createBenchmarkInput`): `?debug&packages=132|300|500|1000`, có thể thêm `&quality=high|balanced|low`. Thêm `&stops=1|4|8` (FE-5b-07) thì fixture có chừng đó điểm giao **và có vùng theo điểm giao** (`stopZones`, `stopZoneId`, `rehandlingCount`) để đo dải vùng; không có `stops` thì fixture như cũ — 4 điểm, không vùng — nên các phép đo có từ trước vẫn đo đúng thứ chúng đo. Không đổi mock nghiệp vụ và không kích hoạt benchmark khi thiếu `debug`. Đây là fixture renderer có khe hở, không phải phương án đã xác nhận ổn định chất xếp.
+- Dữ liệu đo riêng trong `features/viewer3d/benchmark.mock.ts` (`createBenchmarkInput`: request + result đúng contract Spec, cm; tài xế dùng `createBenchmarkInput`): `?debug&packages=132|300|500|1000`, có thể thêm `&quality=high|balanced|low`. Thêm `&stops=1|4|8` thì fixture có chừng đó điểm giao, để đo rằng draw call không tăng theo số điểm giao (`e2e/viewer-stops.spec.ts`); không có `stops` thì 4 điểm. Không đổi mock nghiệp vụ và không kích hoạt benchmark khi thiếu `debug`. Đây là fixture renderer có khe hở, không phải phương án đã xác nhận ổn định chất xếp.
 - Debug chỉ quan sát: FPS khi scene chuyển động, draw calls, tam giác, số kiện, DPR và tier. Draw call và tam giác là chi phí của khung **kể cả lượt bóng**: khung dùng lại shadow map cũ vẫn cộng lượt bóng gần nhất (`shadowPassOf` của `ShadowOnDemand`), nên số không nhảy giữa khung có và không có lượt bóng và vẫn là khung đắt nhất cho trần 100; số lần vẽ lại bóng thật ở `data-shadow-passes`. Khi nghỉ hiển thị trạng thái nghỉ; không tự invalidate để đo FPS. "Nghỉ" (LM-101) là **demand loop đã dừng** — frame cuối không xin frame tiếp — rồi lặng 250 ms (`scene/perf-idle.ts`), không phải "lâu rồi chưa vẽ": máy yếu vẽ 2–3 FPS thì frame nào cũng cách nhau hơn 250 ms, lấy khoảng lặng làm chuẩn sẽ báo nghỉ giữa lúc scene đang chạy, giấu mất FPS và làm `quality-policy` (bỏ qua mẫu nghỉ) không bao giờ hạ tier trên đúng máy cần hạ. Chưa nâng mục tiêu FPS trên thiết bị thật chỉ dựa vào số đo Chromium phần mềm.
 - **Xe có ở mọi tier** (`vehicleDetail` của `PerformanceFlags`): `decoration` chỉ còn lo chi tiết phụ (thước sàn, bản lề cửa, bề mặt kiện, cảnh trang trí trang giới thiệu); `SceneCanvas decoration` (mặc định có; kho, tài xế tắt) quyết có xe hay không và camera luôn canh theo đúng giá trị đó, không theo tier. Low vẽ xe bản gọn (`TruckCab detail="simple"`: thân cabin, kính, bánh trơn instanced, gầm thùng + khung sườn + cản gộp một draw — `truckSimpleDetails`, `truckWheelSimple`), cùng 4 draw call như bản đủ nhưng vài trăm tam giác; bản gọn cũng theo hạng xe (cỡ cabin, cỡ bánh, chiều cao sàn). Trang giới thiệu truyền `decoration={flags.decoration}` để giữ khối xe giản lược riêng của nó (`TruckStandIn`) ở low. **Planner luôn vẽ xe bản đủ**: `LoadPlanViewer` truyền `vehicleDetail="full"` (prop ghi đè `flags.vehicleDetail` của `SceneCanvas`), nên cabin và khung gầm không nhảy sang bản gọn giữa lúc phát khi `quality-policy` hạ tier; tier vẫn đổi DPR, bóng, viền, `decoration` và vật liệu như cũ. Form xe, kho, tài xế, trang giới thiệu không truyền prop đó — theo tier.
 - **DPR theo trạng thái cảnh** (`scene/rest-dpr.ts` thuần, `scene/RestDpr.tsx`): chuyển động vẽ ở DPR của tier; demand loop dừng 250 ms (cùng nghĩa "nghỉ" của `perf-idle`) thì `setDpr` vẽ lại **một** khung nét ở `restDprOf` = max(DPR tier, min(DPR thiết bị, `REST_DPR_MAX` 1,5)) — chỉ low (0,5) thật sự đổi. Chỉ chuỗi khung liên tục (khung xin khung kế) đưa về DPR của tier; khung lẻ (bấm chọn, chính khung nét) không, nên khung nét không tự kích hoạt lại. Canvas `configure` đặt lại DPR của tier mỗi lần nơi gọi vẽ lại: lúc nghỉ `RestDpr` đặt lại mức nghỉ trong cùng lượt. `PerfProbe` không tính khoảng khung qua lần đổi DPR vào FPS (dựng lại bộ đệm). Kích thước CSS không đổi nên picking và nhãn DOM giữ chỗ. Overlay debug hiện DPR đang dùng; `?debug&quality=low` vẫn đổi DPR như vậy. `e2e/viewer-low-quality.spec.ts`.
@@ -1473,9 +1486,9 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
 
 - Planner có chế độ Xem/Chỉnh sửa. Chỉ kiện đang chọn dùng một proxy mesh; instance tương ứng được ẩn theo ID. Lưới sàn và chỉ dẫn trục có số draw call cố định.
 - Kéo dùng pointer capture, ref và cập nhật Three imperative; chỉ commit một lệnh khi thả hợp lệ. Mỗi khung hình chỉ lần di chuyển mới nhất
-  được hút, kiểm và vẽ (`requestAnimationFrame` trong `EditorProxy`); thả tay xử lý ngay lần còn chờ rồi mới commit. Trong gesture tạm ngưng camera và raycast instances, khôi phục khi thả/hủy/unmount. Không đưa pointer position qua React mỗi frame.
+  được hút, kiểm và vẽ (`requestAnimationFrame` trong `EditorProxy`); thả tay xử lý ngay lần còn chờ rồi mới commit. Trong gesture tạm ngưng camera và raycast instances, khôi phục khi thả/hủy/unmount; camera còn đang lướt (vừa đổi góc nhìn) thì đứng lại ngay tại chỗ lúc nắm (`holdCamera`) — `controls.enabled = false` chỉ chặn tay người dùng, không dừng quãng lướt. Vào Chỉnh sửa thì quãng lướt đang chạy (canh khung lúc mở màn, đổi góc nhìn) tới đích ngay (`EditorCameraSettle`), để kiện và ba mũi tên không trôi dưới con trỏ. Không đưa pointer position qua React mỗi frame.
 - Snapping dùng cm trong `viewer3d/editor`: lưới 5 cm, ngưỡng hút 2 cm, hút cả mặt vật cản chịu tải (không hút vật cản không chịu tải), so qua `eq/lt/gt`, vị trí commit qua `roundCm`. Nút nudge đi đúng 1/5/10 cm (mặc định 1); snapping dùng khi kéo hoặc bấm Căn vị trí. Xoay chỉ vòng qua `effectiveOrientations` của kiện (6 mã Spec `LWH … HWL`, tôn trọng `keepUpright`), không xoay quaternion tự do.
-- Tính hợp lệ (LM-035) khi kéo/thả/xoay/nudge/căn/khôi phục do constraint engine của domain quyết định (`editor/editor-engine.ts`, dựng một lần mỗi snapshot, `sync` theo placement hiệu lực trước mỗi lần kiểm nên undo/redo/reset không lệch): issue `error` dính tới kiện (chủ thể hoặc `relatedIds`) chặn commit, `warning` vẫn commit; câu qua `formatIssue`. Issue toàn phương án (trọng tâm, và tải trục `AXLE_OVERLOAD` — FE-5b-03) không chặn thao tác; `AXLE_OVERLOAD` chặn ở bước Duyệt.
+- Tính hợp lệ (LM-035) khi kéo/thả/xoay/nudge/căn/khôi phục do constraint engine của domain quyết định (`editor/editor-engine.ts`, dựng một lần mỗi snapshot, `sync` theo placement hiệu lực trước mỗi lần kiểm nên undo/redo/reset không lệch): issue `error` dính tới kiện (chủ thể hoặc `relatedIds`) chặn commit, `warning` vẫn commit; câu qua `formatIssue`. Issue toàn phương án (trọng tâm, tải trục `AXLE_OVERLOAD`) là cảnh báo: không chặn thao tác, cũng không chặn Duyệt.
 - **Phím tắt** ở chế độ Chỉnh sửa (`editor/shortcuts.ts`, thuần, `editorShortcut`; cùng một bộ cho Planner kho mẫu và Planner máy chủ): mũi
   tên dời X/Y, Page Up/Down dời Z theo bước đang chọn, giữ Shift là bước lớn `LARGE_NUDGE_CM` (10 cm); R xoay sang hướng được phép kế tiếp,
   Shift + R hướng trước (`previousOrientation`); P ghim / bỏ ghim; Ctrl/Cmd + Z hoàn tác, Ctrl/Cmd + Y hoặc Ctrl/Cmd + Shift + Z làm lại; Esc
@@ -1501,10 +1514,15 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
 - Loading (LM-036) lấy `placement.step` (= `loadingOrder`); unloading lấy `unloadingOrder` của kết quả qua `unloadSequence` (`operations/unloading.ts`), nhãn "Thứ tự dỡ" không kèm "gợi ý"; revision `ordersRecomputed` hiện thêm câu "tính lại ở FE". Màn tài xế (LM-061) dùng `unloadingOrder` của revision đã duyệt cho cả danh sách kiện của điểm giao lẫn mô phỏng, không có chữ "gợi ý". Thứ tự suy ra (stop tăng, cao trước, gần cửa trước, nhãn "gợi ý") chỉ là dự phòng khi kết quả thiếu `unloadingOrder`. Stop-order consistency không chứng minh unload accessibility.
 - **Kiện vào thùng từ cửa sau** (phát lại xếp hàng, `useCargoMatrices`): khi nơi gọi bật `entryMotion` của `SceneCanvas` — **Planner** (kho mẫu và máy chủ) truyền `entryMotion="always"`: đường vào chạy ở **mọi tier** (high, balanced, low), chỉ giảm chuyển động mới tắt, vì nó chỉ ghi một ma trận instance mỗi khung và tier thấp không được còn kiện hiện tức thì rồi đứng im; `/phuong-an-mau` truyền `entryMotion` (`true`) nên chỉ bay vào ở `animationQuality` `full` như cũ (luật thuần `cargoStepQuality` ở `scene/cargo-step-motion.ts`, có test) —, kiện của bước mới xuất hiện ngay ngoài cửa sau, được nhấc cao hơn chỗ đặt (tới 35 cm, kẹp theo khoảng trống tới nóc — nhô quá nóc tối đa 6 cm), chạy chậm dần theo X về đúng chỗ rồi mới hạ xuống, 600 ms — riêng **bước do Planner đang phát đưa tới** thì bay trong ~0,9 khoảng chờ tới bước sau (`playbackEntryMs` ở `operations/handling-schedule.ts`, thuần, có test: `playbackDelayMs` của bước kế × 0,9, bước cuối lấy khoảng chờ của chính nó, kẹp 400–4.000 ms; `useLoadPlanViewer` → `entryMs` → `SceneCanvas` → `CargoInstances` → `useCargoMatrices` đọc qua ref lúc bước đổi), để kiện còn chuyển động gần suốt khoảng chờ thay vì bay xong rồi đứng im; bấm bước, kéo thanh, ←/→ giữ 600 ms; hình học là hàm thuần `scene/cargo-entry.ts` (`cargoEntryOffset`, có test), chỉ là minh hoạ — không va chạm, không né từng kiện. Ngoài Planner, `reduced` vẫn rơi ngắn tại chỗ, `none` hiện ngay chỗ; giảm chuyển động hiện ngay chỗ ở mọi màn; khung 3D trang giới thiệu, kho, tài xế không bật `entryMotion` nên theo tier như cũ. Khi bật (ở mọi tier), `cargoBounds` bao thêm hộp lúc bắt đầu (ngoài cửa, đã nhấc) để raycast trúng cả quãng đường.
 - Blocker là `lifoIssues` của domain qua `createLifoIndex`: chỉ kiện giao **muộn hơn** nằm hẳn sau mặt sau; kiện đã dỡ/đang ẩn gỡ khỏi lưới (`grid.remove`), tua lùi thì thêm lại; kiện chắn sắp theo x trước khi callout. `LIFO_BLOCKED` (che kín 100% mặt sau là vi phạm) dừng mô phỏng và giữ target; `LIFO_PARTIAL` (che một phần, cảnh báo) chỉ đánh dấu (D-26). Duyệt đếm hai mã này, không khẳng định dỡ được thực tế. Không tính người, xe nâng, clearance hay xoay lúc dỡ. Riêng hình ảnh dỡ (`UnloadMotion`) dùng `corridor` — mọi kiện còn lại trên hành lang thẳng, bất kể điểm giao — để không trượt xuyên kiện. Fixture benchmark có đúng một cặp kiện đổi điểm giao tạo ca `LIFO_BLOCKED` cho browser suite; seed đã duyệt không có ca LIFO.
-- **Thời gian thật ước tính và phát theo thời gian thật** (Spec vật lý 10.1, 10.3; `@/domain/handling`, thuần, có test). Bốc tay một kiện: t_h (thao tác) + thời gian bê quãng dᵢ theo hình thang vận tốc — d ≥ v²/a thì t = d/v + v/a, không thì t = 2√(d/a). **dᵢ** là quãng theo X từ tâm kiện tới mặt phẳng cửa sau (`carryDistanceCm`: L − (x + l/2), không âm). Một lượt T_s = Σ(t_h + t(dᵢ)) + Σ kiện phải dời 2·(t_h + t(d)) — **kiện phải dời** là kiện giao sau nằm trên hành lang thẳng ra cửa của kiện đang dỡ (`relatedIds` của `lifoIssues`, cả `LIFO_BLOCKED` lẫn `LIFO_PARTIAL`): bê ra và đặt lại, tính **một lần mỗi điểm giao**, vào bước dỡ đầu tiên nó chắn; lượt xếp không có kiện phải dời. Giả định `MANUAL_HANDLING` (v 0,8 m/s, a 0,6 m/s², t_h 4 s, g 9,81 m/s²) **chưa được xác nhận**: mọi số là "ước tính" và giả định luôn đi kèm (`HandlingAssumptions`). Planner (kho mẫu lẫn máy chủ) tính lịch qua `operations/handling-schedule.ts` (`createPlannerTiming`, lười như `createLifoIndex`, theo bản đang xem kể cả đang chỉnh tay; lượt dỡ đi đúng `unloadSequence`). Phát theo **thời gian thật × hệ số** ×1 · ×2 · ×5 · ×10, mặc định ×10 (`TIME_SCALES`, ô "Tốc độ phát so với thời gian thật" của `PlannerTimeline`): khoảng chờ trước mỗi bước = giây thật của bước đó ÷ hệ số (`playbackDelayMs`, bộ hẹn giờ từng bước, không `setInterval`); kiện vào thùng từ cửa sau (mọi tier, trừ giảm chuyển động) kéo dài theo khoảng chờ đó (`playbackEntryMs`, mục trên), hình rời thùng vẫn 400–700 ms (mục 8). **Mở Planner là tự phát** lượt xếp từ bước 1 (`useLoadPlanViewer({ autoPlay })`, một lần mỗi phiên — phiên mới khi đổi phương án); người xem chọn giảm chuyển động, phương án một bước hay fixture benchmark (`?debug&packages=N`, để đo lặp lại được) thì mở ở trọn phương án và không phát. E2E cần trọn phương án và cảnh nghỉ gọi `showWholePlan` (`e2e/viewer-helpers.ts`: Tạm dừng rồi End trên thanh bước) ngay sau khi mở. Tổng thời gian thật của lượt đang xem ("Xếp ≈ …" / "Dỡ ≈ …") nằm cạnh ô tốc độ ở thanh phát dưới khung từ 1.024 px, giả định trong tooltip của nó — không thêm gì lên thanh trên (đo ở 1.366 px). Màn tài xế và phương án mẫu giữ nhịp cố định 1× · 2× · 4× (`PLAYBACK_SPEEDS`); màn tài xế chưa có thời gian dỡ ước tính.
+- **Thời gian thật ước tính và phát theo thời gian thật** (Spec vật lý 10.1, 10.3; `@/domain/handling`, thuần, có test). Bốc tay một kiện: t_h (thao tác) + thời gian bê quãng dᵢ theo hình thang vận tốc — d ≥ v²/a thì t = d/v + v/a, không thì t = 2√(d/a). **dᵢ** là quãng theo X từ tâm kiện tới mặt phẳng cửa sau (`carryDistanceCm`: L − (x + l/2), không âm). Một lượt T_s = Σ(t_h + t(dᵢ)) + Σ kiện phải dời 2·(t_h + t(d)) — **kiện phải dời** là kiện giao sau nằm trên hành lang thẳng ra cửa của kiện đang dỡ (`relatedIds` của `lifoIssues`, cả `LIFO_BLOCKED` lẫn `LIFO_PARTIAL`): bê ra và đặt lại, tính **một lần mỗi điểm giao**, vào bước dỡ đầu tiên nó chắn; lượt xếp không có kiện phải dời. Giả định `MANUAL_HANDLING` (v 0,8 m/s, a 0,6 m/s², t_h 4 s, g 9,81 m/s²) **chưa được xác nhận**: mọi số là "ước tính" và giả định luôn đi kèm (`HandlingAssumptions`). Planner (kho mẫu lẫn máy chủ) tính lịch qua `operations/handling-schedule.ts` (`createPlannerTiming`, lười như `createLifoIndex`, theo bản đang xem kể cả đang chỉnh tay; lượt dỡ đi đúng `unloadSequence`). Phát theo **thời gian thật × hệ số** ×1 · ×2 · ×5 · ×10, mặc định ×10 (`TIME_SCALES`, ô "Tốc độ phát so với thời gian thật" của `PlannerTimeline`): khoảng chờ trước mỗi bước = giây thật của bước đó ÷ hệ số (`playbackDelayMs`, bộ hẹn giờ từng bước, không `setInterval`); kiện vào thùng từ cửa sau (mọi tier, trừ giảm chuyển động) kéo dài theo khoảng chờ đó (`playbackEntryMs`, mục trên), hình rời thùng vẫn 400–700 ms (mục 8). **Mở Planner là tự phát** lượt xếp từ bước 1 (`useLoadPlanViewer({ autoPlay })`, một lần mỗi phiên — phiên mới khi đổi phương án); người xem chọn giảm chuyển động, phương án một bước hay fixture benchmark (`?debug&packages=N`, để đo lặp lại được) thì mở ở trọn phương án và không phát. **Đồng hồ phát chờ khung 3D vẽ xong khung hình đầu tiên** (`awaitingScene`; `FirstFrame` → `markSceneReady`, không phải lúc chunk tải xong), nên mạng chậm vẫn thấy bước 1 trước. Người xem bấm Phát / Tạm dừng, kéo thanh hay dùng phím trước lúc đó thì theo họ: Phát chạy ngay, bước vừa chọn đứng yên tới khi có khung hình. Không tạo được WebGL thì thôi chờ ngay; tab đang hiện 15 giây mà chưa có khung hình nào cũng thôi chờ (`useFirstFrameLimit`). Canvas dựng lại không phát lại. E2E cần trọn phương án và cảnh nghỉ gọi `showWholePlan` (`e2e/viewer-helpers.ts`: Tạm dừng rồi End trên thanh bước) ngay sau khi mở. Tổng thời gian thật của lượt đang xem ("Xếp ≈ …" / "Dỡ ≈ …") nằm cạnh ô tốc độ ở thanh phát dưới khung từ 1.024 px, giả định trong tooltip của nó — không thêm gì lên thanh trên (đo ở 1.366 px). Màn tài xế và phương án mẫu giữ nhịp cố định 1× · 2× · 4× (`PLAYBACK_SPEEDS`); màn tài xế chưa có thời gian dỡ ước tính.
 - **Trọng tâm hàng G** (Spec vật lý 10.3): `operations/CargoMassMarker.tsx` vẽ một quả cầu và **một** `LineSegments` (hình chiếu đứng xuống sàn, dấu chân, đường tới tâm sàn thùng, dấu tâm thùng — hình học thuần `gravity-mark.ts`): **đúng 2 draw call**, ghi buffer và vị trí ngoài React rồi `invalidate`. Màu token `--cog-marker` (cyan rất nhạt — không phải màu điểm giao, `--highlight` hay xám vật cản). Nhãn neo là `SceneTag tone="gravity"` (chữ tính ngoài `<Html>`), kèm câu `sr-only` nêu ba số. Tập hàng (`cargoAtStep`): đang dừng giữa lượt xếp / dỡ thì hàng ở trên xe tại bước đó, không thì cả phương án kể cả bản đang chỉnh tay. Bật / tắt ở hộp Hiển thị ("Hiện / Ẩn trọng tâm hàng (G)"); chỉ Planner truyền `centerOfGravity` cho `SceneCanvas`.
-- CoM là **tâm khối lượng hàng** đã xếp/còn lại, không phải toàn xe. **Tải trục** (FE-5b-03, D-78): `AxleLoadPanel` (DOM trong tab Vận hành, không thêm draw call) hiện tải nhóm trục trước / sau của **toàn bộ kiện đang xếp, kể cả bản đang chỉnh tay** — hoặc, khi Planner dừng giữa lượt xếp / dỡ, của hàng ở bước đó kèm dòng "Tại bước n / N" (cùng tập với G) —, so với giới hạn, kèm MOCK RESULT (phương án máy chủ: chỉ khi đang ở một bước, nhãn "Ước tính"); vượt giới hạn có chữ "Vượt … kg", không chỉ màu; xe không đủ dữ liệu trục thì chỉ có một câu lý do. Mô hình (`axleLoadsOf`): nhóm trước là trục có `positionXCm` nhỏ nhất, nhóm sau là các trục còn lại đặt tại trung bình vị trí; hàng nặng W có trọng tâm x dồn W × (x − x_trước) / (x_sau − x_trước) lên nhóm sau, phần còn lại lên nhóm trước, cộng tải rỗng. Giới hạn lấy `frontAxleLimitKg` / `rearAxleLimitKg` của xe (kho điền từ loại xe, mục 9), vắng thì tổng `axles[].maxLoadKg` của nhóm — tải tối đa 0 kg là chưa khai. Vượt giới hạn là issue `AXLE_OVERLOAD` mức `error` của constraint engine: chặn Duyệt qua `approvalBlockers` (lý do ở tooltip + `aria-describedby` như mọi lỗi), không chặn thao tác kéo thả. `positionXCm` cùng hệ toạ độ với thùng: `truckLayout` đặt `toScene(positionXCm)` thẳng lên trục x của placement (vách trước = 0, âm là dưới cabin), không độ dời. Cabin, bánh và khung gầm vẫn là mô hình minh hoạ: trục vẽ mặc định khi xe không khai `axles` không tham gia phép tính. Xe mẫu của seed khai hai trục (số đã xác nhận, mục 9): trục trước ở −100 cm và trục sau giữa hốc bánh của thùng; trục khai luôn vẽ đúng `positionXCm` (cầu dẫn hướng mặc định — xe không khai trục — đặt theo đầu xe của hạng, `defaultSteerX`), nên khung gầm 3D vẽ đúng các trục đang được tính; phương án đã duyệt của seed không vượt trục nào (`seed.test.ts` kiểm mọi revision seed).
-- Chi tiết xe gộp geometry theo vật liệu; mọi bánh (bánh đôi cầu sau) dùng một InstancedMesh, một draw. Khung gầm chi tiết (`scene/truck-chassis.ts`) và chi tiết cabin, đuôi xe (`truck-cab-details.ts`, `truck-geometry.ts`: ga-lăng, cản, đèn, gương, khe cửa, bậc, chắn bùn, bình dầu) gộp vào cùng hình học màu theo đỉnh của `vehicle-details` — không thêm draw call. **Bốn thân xe tải** (đợt 6; `truckLayout(…).body`: kiểu thân khai ở loại xe, vắng thì đông lạnh khi xe khai `COOLING_UNIT`, không thì thùng kín; `TruckBody`): thùng kín sàn ván, vách sóng tôn; mui bạt thành ván thấp, bạt ở hai vách, vách trước và nóc (mặt đơn hướng vào, có vệt khung mui), khung mui cong, bạt sau cuộn trên mép nóc; lửng thành ván 0,4–0,6 m (`boardHeight`, không bao giờ cao hơn lòng thùng), tấm chắn đầu, trụ góc sau thấp, không nóc; đông lạnh vách trắng phẳng có nẹp chân, nẹp trên, vạch nối tấm, sàn nhôm, trụ góc và xà nóc nhôm tròn, khung cửa dày. Mảnh ngoài là thuần (`body-pieces.ts`, `truck-body-exterior.ts`) gộp một lưới. Thùng kín và đông lạnh giữ hai cánh `ContainerDoor` (`door-hardware.ts`: hai thanh khoá mỗi cánh, bản lề; đông lạnh cánh cách nhiệt 6 cm, gioăng, bốn bản lề); mui bạt và lửng có **một** bửng sau (`TruckTailgate`, một mesh, spring như cánh cửa: mặc định thõng xuống, `doorsClosed` dựng lên, giảm chuyển động đặt thẳng) — hai thân này ít hơn thùng kín 3 draw call (high, balanced) và 1 (low). Không mảnh nào của thân, bửng (suốt quãng quay), cabin, khung gầm hay đuôi xe lọt vào lòng thùng (`tests/viewer-truck-bodies.test.ts`); `doorOpening` vẫn vẽ trụ cửa và vách trên cửa đúng số ở cả bốn thân. **Khung gầm theo số xe thật** (`truck-chassis-numbers.ts`, thuần): đường kính lốp, chiều cao sàn và nóc cabin nội suy theo tải trọng trong hạng (Ø lốp QKR230 0,73 m · XZU720 0,80 · NQR75 0,845 · FC 0,97 · FVR 1,035 · ba trục 1,075); trục mặc định theo đầu xe (`FRONT_OVERHANG`) và tỉ lệ đuôi xe (`REAR_OVERHANG_RATIO`) của hạng; đuôi xe có chắn bùn cao su, cụm đèn hậu kèm mắt phản quang, cản chống luồn có dải phản quang; bình dầu và thanh chắn hông theo cỡ bánh và chiều cao sàn — tất cả trong cùng hình học màu theo đỉnh. Đo bằng `?debug&packages=N&body=<kiểu thân>` (bốn kiểu `TRUCK_*`, bốn kiểu `VAN_*`; `e2e/viewer-truck-bodies.spec.ts`). **Xe theo hạng** (`scene/vehicle-class.ts`, thuần, có test): `vehicleClassOf` suy van · tải nhẹ · tải trung · tải nặng từ tải trọng, dài lòng thùng và số trục (ngưỡng đặt tên ở một chỗ; thùng ngắn chở quá `VAN_SHORT_MAX_PAYLOAD_KG` 2.000 kg là xe tải thùng ngắn, không phải van), `VEHICLE_PROFILES` cho mỗi hạng cỡ cabin, cỡ bánh, chiều cao sàn, số trục mặc định; hạng chỉ đổi hình, không bao giờ hiện chữ trên giao diện. `truckLayout(vehicle)` là nguồn duy nhất của mọi thứ dưới sàn: `groundY` (mặt đất), `footprint` (hình chiếu trên đất), bánh, khung, cabin; trục khai báo vẽ đúng `positionXCm`, cabin dài ra để phủ cầu trước. Camera canh theo hạng (`vehicleFrameKey`, `vehicleFitCorners(vehicle, …)`, `specFramePoints`). Chi tiết theo dữ liệu thật: dàn lạnh chỉ khi xe khai vật cản `COOLING_UNIT`; biển số (`LicensePlate`, một draw, chỉ bản đủ, CanvasTexture) chỉ khi tên xe theo dạng "Tên · biển số" (`splitVehicleName` ở `lib/vehicle-name.ts`). Camera xoay được xuống dưới gầm (`maxPolarAngle` gần π) và có góc nhìn "Gầm xe" (`gam-xe`, tâm nhìn hạ xuống khung sườn); đèn yếu từ dưới giữ khung gầm không đen. Màn kho không có góc gầm xe. Cargo dùng atlas chung qua thuộc tính instance `packageSurface` (`cargo-marks.ts`): ô nền trung tính cho carton/pallet/crate, cộng dấu theo dữ liệu thật của kiện — ly vỡ (ISO 780) khi `fragile`, hai mũi tên hướng lên khi `keepUpright` **và** hướng đặt giữ chiều cao đứng (`UPRIGHT_ORIENTATIONS`), ô ghép cả hai; dấu chỉ trên mặt bên, có trần kích thước, màu tối trộn nhẹ để màu điểm giao vẫn đọc được; tier low (Lambert) không có dấu. **Mặt đất + bóng tiếp xúc** (`GroundPlane`, một mặt phẳng, một texture canvas, một draw call; mặt đơn hướng lên nên không che góc Gầm xe) chỉ vẽ khi `decoration` và không ở trang giới thiệu; tier có bóng thật thì bóng tiếp xúc nhạt hơn; cao độ và phạm vi lấy từ `truckLayout` (`groundY`, `footprint`) qua một hàm `groundFootprintOf` (`scene/ground-footprint.ts`), nên mặt đất theo chiều cao sàn của hạng xe. Low tắt chi tiết phụ và vẽ xe bản gọn, không bỏ xe; không tắt cues nghiệp vụ. Khi gặp `LIFO_BLOCKED`, playback dỡ tạm dừng và giữ target. Kiện còn vật trên hành lang thẳng (người dùng bỏ qua bước, hoặc bị che một phần) mờ tại chỗ; không dịch chuyển xuyên kiện khác. Reduced motion không dịch chuyển lớn; hoàn tất phải trở lại idle.
+- CoM là **tâm khối lượng hàng** đã xếp/còn lại, không phải toàn xe. **Tải trục** (FE-5b-03, D-78): `AxleLoadPanel` (DOM trong tab Vận hành, không thêm draw call) hiện tải nhóm trục trước / sau của **toàn bộ kiện đang xếp, kể cả bản đang chỉnh tay** — hoặc, khi Planner dừng giữa lượt xếp / dỡ, của hàng ở bước đó kèm dòng "Tại bước n / N" (cùng tập với G) —, so với giới hạn, kèm MOCK RESULT (phương án máy chủ: chỉ khi đang ở một bước, nhãn "Ước tính"); vượt giới hạn có chữ "Vượt … kg", không chỉ màu; xe không đủ dữ liệu trục thì chỉ có một câu lý do. Mô hình (`axleLoadsOf`): nhóm trước là trục có `positionXCm` nhỏ nhất, nhóm sau là các trục còn lại đặt tại trung bình vị trí; hàng nặng W có trọng tâm x dồn W × (x − x_trước) / (x_sau − x_trước) lên nhóm sau, phần còn lại lên nhóm trước, cộng tải rỗng. Giới hạn lấy `frontAxleLimitKg` / `rearAxleLimitKg` của xe (kho điền từ loại xe, mục 9), vắng thì tổng `axles[].maxLoadKg` của nhóm — tải tối đa 0 kg là chưa khai. Vượt giới hạn là issue `AXLE_OVERLOAD` mức `warning` của constraint engine: không chặn Duyệt hay thao tác kéo thả — tải trục chỉ để tham khảo. `positionXCm` cùng hệ toạ độ với thùng: `truckLayout` đặt `toScene(positionXCm)` thẳng lên trục x của placement (vách trước = 0, âm là dưới cabin), không độ dời. Cabin, bánh và khung gầm vẫn là mô hình minh hoạ: trục vẽ mặc định khi xe không khai `axles` không tham gia phép tính. Xe mẫu của seed khai hai trục (số đã xác nhận, mục 9): trục trước ở −100 cm và trục sau giữa hốc bánh của thùng; trục khai luôn vẽ đúng `positionXCm` (cầu dẫn hướng mặc định — xe không khai trục — đặt theo đầu xe của hạng, `defaultSteerX`), nên khung gầm 3D vẽ đúng các trục đang được tính; phương án đã duyệt của seed không vượt trục nào (`seed.test.ts` kiểm mọi revision seed).
+- **Bến xếp hàng** (`scene/DockYard`, hình học thuần `scene/dock-geometry.ts`, có test): nền bê tông, vạch đỗ, bệ dock kèm tấm nối và hai đệm sau
+  cửa thùng — **một** lệnh vẽ, dưới 200 tam giác, tô màu theo đỉnh, chỉ nhận bóng, không bắt chuột. Chỉ Planner bật (`dock` của `SceneCanvas`), mặc
+  định hiện, tắt ở hộp Hiển thị ("Ẩn / Hiện bến xếp hàng"); tự ẩn ở chế độ Chỉnh sửa và góc "Gầm xe" vì bệ che chỗ đang làm. Xe sàn thấp dưới
+  `DOCK_MIN_FLOOR` (van) chỉ còn nền và vạch. Là cảnh minh hoạ: không chữ, không số, không mảnh nào lọt vào lòng thùng. Khối phẳng của bến và của
+  sân kho trang giới thiệu dựng bằng chung `scene/flat-geometry.ts`.
+- Chi tiết xe gộp geometry theo vật liệu; mọi bánh (bánh đôi cầu sau) dùng một InstancedMesh, một draw. Khung gầm chi tiết (`scene/truck-chassis.ts`) và chi tiết cabin, đuôi xe (`truck-cab-details.ts`, `truck-geometry.ts`: ga-lăng, cản, đèn, gương, khe cửa, bậc, chắn bùn, bình dầu) gộp vào cùng hình học màu theo đỉnh của `vehicle-details` — không thêm draw call. **Bốn thân xe tải** (đợt 6; `truckLayout(…).body`: kiểu thân khai ở loại xe, vắng thì đông lạnh khi xe khai `COOLING_UNIT`, không thì thùng kín; `TruckBody`): thùng kín sàn ván, vách sóng tôn; mui bạt thành ván thấp, bạt ở hai vách, vách trước và nóc (mặt đơn hướng vào, có vệt khung mui), khung mui cong, bạt sau cuộn trên mép nóc; lửng thành ván 0,4–0,6 m (`boardHeight`, không bao giờ cao hơn lòng thùng), tấm chắn đầu, trụ góc sau thấp, không nóc; đông lạnh vách trắng phẳng có nẹp chân, nẹp trên, vạch nối tấm, sàn nhôm, trụ góc và xà nóc nhôm tròn, khung cửa dày. Mảnh ngoài là thuần (`body-pieces.ts`, `truck-body-exterior.ts`) gộp một lưới. **Chi tiết của bốn thân** (chỉ bản đủ, không thêm lệnh vẽ): thùng kín có một cửa hông hẹp đóng kín gần đầu thùng, ở vách z = 0 — bên phải xe, phía lề đường (`truck-side-door.ts`; thùng quá ngắn hoặc quá thấp thì không có). Cửa hông **chỉ là hình**: không nhãn, không số, hệ thống không biết xe có cửa hông và bộ tối ưu chỉ dùng cửa sau. Mui bạt và lửng có bửng hông chia tấm đều khoảng 1,2–2 m, trụ giữa hai tấm, bản lề dưới, chốt trên (`truck-side-boards.ts`); mui bạt thêm dây chằng cách đều từ mép dưới của bạt xuống mép sàn. Cả bốn có đèn kích thước ở góc trên, hai hổ phách phía trước, hai đỏ phía sau (`truck-clearance-lights.ts`; xe lửng đặt cả bốn trên tấm chắn đầu). Cửa hông, tấm bửng và dây trên vách là màu đỉnh của chính mặt trong (`face-paint.ts`) nên biến mất cùng vách gần camera; mảnh đặc hai bên chỉ là trụ, nẹp, chốt, đèn và những gì thấp hơn sàn. Mảnh ngoài tựa vào vách lùi ra `WALL_GAP` (`offWall`) để hai mặt không trùng nhau. Thùng kín và đông lạnh giữ hai cánh `ContainerDoor` (`door-hardware.ts`: hai thanh khoá mỗi cánh, bản lề; đông lạnh cánh cách nhiệt 6 cm, gioăng, bốn bản lề); mui bạt và lửng có **một** bửng sau (`TruckTailgate`, một mesh, spring như cánh cửa: mặc định thõng xuống, `doorsClosed` dựng lên, giảm chuyển động đặt thẳng) — hai thân này ít hơn thùng kín 3 draw call (high, balanced) và 1 (low). Không mảnh nào của thân, bửng (suốt quãng quay), cabin, khung gầm hay đuôi xe lọt vào lòng thùng (`tests/viewer-truck-bodies.test.ts`); `doorOpening` vẫn vẽ trụ cửa và vách trên cửa đúng số ở cả bốn thân. **Khung gầm theo số xe thật** (`truck-chassis-numbers.ts`, thuần): đường kính lốp, chiều cao sàn và nóc cabin nội suy theo tải trọng trong hạng (Ø lốp QKR230 0,73 m · XZU720 0,80 · NQR75 0,845 · FC 0,97 · FVR 1,035 · ba trục 1,075); trục mặc định theo đầu xe (`FRONT_OVERHANG`) và tỉ lệ đuôi xe (`REAR_OVERHANG_RATIO`) của hạng; đuôi xe có chắn bùn cao su, cụm đèn hậu kèm mắt phản quang, cản chống luồn có dải phản quang; bình dầu và thanh chắn hông theo cỡ bánh và chiều cao sàn — tất cả trong cùng hình học màu theo đỉnh. Đo bằng `?debug&packages=N&body=<kiểu thân>` (bốn kiểu `TRUCK_*`, bốn kiểu `VAN_*`; `e2e/viewer-truck-bodies.spec.ts`). **Xe theo hạng** (`scene/vehicle-class.ts`, thuần, có test): `vehicleClassOf` suy van · tải nhẹ · tải trung · tải nặng từ tải trọng, dài lòng thùng và số trục (ngưỡng đặt tên ở một chỗ; thùng ngắn chở quá `VAN_SHORT_MAX_PAYLOAD_KG` 2.000 kg là xe tải thùng ngắn, không phải van), `VEHICLE_PROFILES` cho mỗi hạng cỡ cabin, cỡ bánh, chiều cao sàn, số trục mặc định; hạng chỉ đổi hình, không bao giờ hiện chữ trên giao diện. `truckLayout(vehicle)` là nguồn duy nhất của mọi thứ dưới sàn: `groundY` (mặt đất), `footprint` (hình chiếu trên đất), bánh, khung, cabin; trục khai báo vẽ đúng `positionXCm`, cabin dài ra để phủ cầu trước. Camera canh theo hạng (`vehicleFrameKey`, `vehicleFitCorners(vehicle, …)`, `specFramePoints`). Chi tiết theo dữ liệu thật: dàn lạnh chỉ khi xe khai vật cản `COOLING_UNIT`; biển số (`LicensePlate`, một draw, chỉ bản đủ, CanvasTexture) chỉ khi tên xe theo dạng "Tên · biển số" (`splitVehicleName` ở `lib/vehicle-name.ts`). Camera xoay được xuống dưới gầm (`maxPolarAngle` gần π) và có góc nhìn "Gầm xe" (`gam-xe`, tâm nhìn hạ xuống khung sườn); đèn yếu từ dưới giữ khung gầm không đen. Màn kho không có góc gầm xe. Cargo dùng atlas chung qua thuộc tính instance `packageSurface` (`cargo-marks.ts`): ô nền trung tính cho carton/pallet/crate, cộng dấu theo dữ liệu thật của kiện — ly vỡ (ISO 780) khi `fragile`, hai mũi tên hướng lên khi `keepUpright` **và** hướng đặt giữ chiều cao đứng (`UPRIGHT_ORIENTATIONS`), ô ghép cả hai; dấu chỉ trên mặt bên, có trần kích thước, màu tối trộn nhẹ để màu điểm giao vẫn đọc được; tier low (Lambert) không có dấu. **Nét của thùng carton vẽ trong shader** (`cargo-surface.ts`), theo **mét** trên mặt kiện chứ không theo ô atlas nên thùng to hay nhỏ đều cùng cỡ nét: băng keo 5 cm chạy dọc nóc và gập xuống hai đầu 7 cm, sóng giấy 1,2 cm rất nhạt (tự tắt khi nét nhỏ hơn điểm ảnh — `fwidth`), và mép vát 1,4 cm giả bằng pháp tuyến — không thêm tam giác, draw call hay thuộc tính instance; đổi shader thì đổi `CARGO_SURFACE_KEY`. Chỉ tier high, balanced (Standard); low giữ mặt phẳng màu. **Mặt đất + bóng tiếp xúc** (`GroundPlane`, một mặt phẳng, một texture canvas, một draw call; mặt đơn hướng lên nên không che góc Gầm xe) chỉ vẽ khi `decoration` và không ở trang giới thiệu; tier có bóng thật thì bóng tiếp xúc nhạt hơn; cao độ và phạm vi lấy từ `truckLayout` (`groundY`, `footprint`) qua một hàm `groundFootprintOf` (`scene/ground-footprint.ts`), nên mặt đất theo chiều cao sàn của hạng xe. Low tắt chi tiết phụ và vẽ xe bản gọn, không bỏ xe; không tắt cues nghiệp vụ. Khi gặp `LIFO_BLOCKED`, playback dỡ tạm dừng và giữ target. Kiện còn vật trên hành lang thẳng (người dùng bỏ qua bước, hoặc bị che một phần) mờ tại chỗ; không dịch chuyển xuyên kiện khác. Reduced motion không dịch chuyển lớn; hoàn tất phải trở lại idle.
 - **Dáng xe van liền khối** (đợt 5; `scene/van-shape.ts`, thuần, có test `tests/viewer-van-shape.test.ts`). Bốn dáng tham số theo xe
   tham chiếu, số nguồn ghi ở chú thích: `VAN_MINI_FLAT` (mũi phẳng, Suzuki Blind Van), `VAN_MINI_HOOD` (mũi ngắn, Towner / Kenbo), `VAN_MID`
   (HiAce LWB), `VAN_LARGE` (Transit). Kiểu thân khai ở loại xe (`VehicleBodyStyle`, `src/types/vehicle-body-style.ts`; `SceneCanvas`
@@ -1528,22 +1546,47 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   nâng 12 · 11 · 10, van hai cánh 13 · 12 · 11, xe tải 15 · 14 · 11 ở high · balanced · low); tier low vẽ lưới thưa hơn và bỏ chi tiết dán
   (`simple` của `VanCab`, `vanSimpleDetails`) nhưng giữ dáng; mọi chi tiết gộp màu theo đỉnh, bánh một InstancedMesh, không
   `computeBoundingSphere` trong animation.
-- Timeline dùng ô cao bằng nhau, 8–64 bins theo chiều rộng, slider giữ toàn bộ bước.
-- **Dải vùng điểm giao** (FE-5b-07, D-79). Planner vẽ các vùng của phương án (`result.stopZones` → `ViewerSceneModel.zones`, theo thứ tự giao, vùng đầu sát cửa) thành dải trên sàn thùng theo màu điểm giao: `operations/ZoneStrips.tsx`, hình học thuần ở `operations/stop-map.ts` (`zoneStrips`: mỗi vùng một hình chữ nhật từ `startXCm` tới `endXCm`, lùi 2 cm khỏi hai vách, cao 0,4 cm trên sàn; khoảng đệm để trống; nằm hoàn toàn trong mép sàn, depth test bình thường, không đặt dải trên thân, gầm hay bên ngoài xe). Mọi vùng nằm trong **một** mesh tô màu theo đỉnh: **đúng một draw call dù phương án có 1 hay 8 điểm giao** (`e2e/viewer-zones.spec.ts` đo bằng `?debug&packages=1000&stops=1|4|8`: số draw call không đổi theo số điểm giao; tắt dải vùng bớt đúng một). Mỗi vùng có một nhãn DOM neo ở mép sàn: số điểm kèm màu, tên điểm, tỷ lệ thể tích hàng của điểm đó (%) — màu luôn đi kèm số và tên. Nhãn không đè nhau và không đè nhãn "Cửa sau": mỗi khung hình được vẽ, `ZoneStrips` chiếu điểm neo ra màn rồi đẩy nhãn bị chạm xuống dưới nhãn đã đặt, ghi thẳng vào DOM và chỉ ghi khi đổi; số nhãn bằng số điểm giao, không theo số kiện. Dải vùng **bật sẵn** khi mở Planner (cue nghiệp vụ: tier `low` vẫn vẽ), tắt / bật ở hộp Hiển thị ("Ẩn / Hiện dải vùng điểm giao", `operations.showZones`); phương án không chia vùng thì không có nút đó. Kho và tài xế không truyền `zones` cho `SceneCanvas` nên không có dải.
-- **Vùng của kiện và kiện nằm ngoài vùng** (FE-5b-07). `ScenePlacement` mang `zoneId` (vùng chứa tâm kiện theo X) và `outOfZone` (vùng đó không phải vùng của điểm giao mình), tính bằng `locateInZones` của domain ở `adaptResult` và tính lại cho kiện đang dời / xoay ở `resolveEffectiveScene` — nên dấu ngoài vùng và số lần dỡ-xếp lại đi theo bản đang chỉnh tay; vùng thì giữ nguyên của lần tối ưu. Kiện nằm ngoài vùng có ba dấu: viền trắng dày trong 3D (vỏ viền của cargo — xem "Three.js"; tắt cùng dải vùng, và nhường viền cho kiện chắn khi đang xem kiện chắn lối dỡ), nhãn "Ngoài vùng" ở dòng của kiện trong tab Danh sách (kèm ô lọc "Chỉ kiện nằm ngoài vùng" khi phương án có kiện như vậy), và ở thẻ kiện đang chọn: ô "Vùng điểm giao" ghi vùng kiện đang nằm, nhãn "Ngoài vùng" và câu "Nằm ngoài vùng của điểm N — tính một lần dỡ-xếp lại". Trắng chứ không hổ phách: hổ phách lẫn vào cam của điểm 1 và vàng của điểm 4.
-- **Hộp Chi tiết** (FE-5b-07) (tab Vận hành của hộp thông tin) hiện năm chỉ số của phương án đang xem, đều là DOM, không thêm draw call: `AxleLoadPanel` (tải trục trước / sau so giới hạn), `GravityPanel` (G: cách vách trước, lệch ngang so với giữa thùng, cao trên sàn — cùng tập hàng với dấu G, `operations/GravityCards.tsx`), `UnloadTimePanel` (thời gian dỡ ước tính từng điểm giao kèm số kiện phải dời, tổng và giả định, nhãn "Ước tính", `overlays/UnloadTimePanel.tsx`; nhánh từ điển `plannerPhysics`), `RehandlingPanel` (số kiện `outOfZone` của bản đang xem kể cả đang chỉnh tay, MOCK RESULT khi vùng là của mock — phương án máy chủ chỉ có panel này khi máy chủ trả vùng; phương án không chia vùng thì chỉ một câu lý do, không có số) và `DeadlinePanel` (từng điểm giao: giờ đến dự kiến và mức hạn theo `Trip.routePlan` của chuyến — `adaptResult` đưa vào `SceneStop.eta` / `deadlineStatus`; điểm không có hạn ghi "Không có hạn"; chuyến chưa tối ưu tuyến thì chỉ một câu) — hai panel sau ở `overlays/PlanIndicators.tsx`. Tab Chỉ số thêm dòng "Số lần dỡ-xếp lại" lấy từ `metrics.rehandlingCount` của kết quả. Thanh trên của Planner không thêm gì (vẫn đo ở 1.366 px).
+- Timeline (`Timeline.tsx`; Planner, màn tài xế và phương án mẫu dùng chung) dùng ô cao bằng nhau, 8–64 bins theo chiều rộng, slider giữ toàn bộ
+  bước. Dưới các ô là nhãn của từng điểm giao (`aria-hidden`): `timelineSegments` gộp các ô liền nhau có cùng điểm giao chiếm nhiều nhất
+  (`dominantStop` — một luật cho màu ô, khe hở giữa hai đoạn và nhãn), nhãn đứng thẳng dưới ô đầu của đoạn, đoạn hẹp chỉ còn chấm màu và số, không
+  dấu ba chấm; chữ 16 px, 12 px từ 1.280 px. Nút Phát là nút kính cyan lớn hơn các nút cạnh nó (48 px từ 1.280 px), không gradient. Khung 3D nhường
+  chỗ cho thanh nên thanh giữ chiều cao: 95 px từ 1.280 px, 145 px trên điện thoại — thêm gì vào thanh thì đo lại.
+- **Không có vùng điểm giao.** Phương án không chia thùng thành vùng: khung 3D không vẽ dải trên sàn, kiện không mang vùng, không có số lần
+  dỡ-xếp lại. Hàng của mỗi điểm giao nằm ở đâu là **chỉ số theo điểm giao** đo từ chỗ xếp thật (`@/domain/plan-metrics`, dưới).
+- **Hộp Chi tiết** (tab Vận hành của hộp thông tin) hiện các chỉ số của phương án đang xem, đều là DOM, không thêm draw call. Đứng đầu là
+  `StopTimesPanel` ("Giờ đến và thời gian dỡ", `overlays/StopTimesPanel.tsx`): **một bảng, mỗi điểm giao một dòng** — số kèm màu, tên, mức hạn bằng
+  chữ dưới tên ("Không có hạn" chỉ khi điểm thật sự không có hạn), giờ đến theo tuyến của chuyến (`adaptResult` đưa vào `SceneStop.eta` /
+  `deadlineStatus`), thời gian dỡ làm tròn tới phút —, bấm cả dòng (bàn phím: nút ở tên điểm, `aria-expanded`) mới mở ngày giờ, hạn giao, số giây và
+  số kiện phải dời; MOCK RESULT chỉ cho giờ đến của tuyến mock, "Ước tính" kèm tổng và giả định cho thời gian dỡ; nguồn không có số thì bỏ cả cột và
+  nói vì sao. Rồi tới `StopMetricsPanel` ("Theo điểm giao": mỗi điểm số kiện · kg, đoạn thùng tính từ vách trước, kiện xa cửa nhất, thứ tự dỡ; điểm nào chồng lấn đoạn thùng với điểm
+  khác thì nói bao nhiêu cm), `RestraintPanel` ("Ổn định khi phanh và vào cua": kiện dễ đổ, dễ trượt kèm giả định; cảnh báo để chèn buộc, không
+  chặn duyệt) — hai panel ở `overlays/PlanIndicators.tsx` —, `AxleLoadPanel` (tải trục trước / sau so giới hạn) và `GravityPanel` (G: cách vách trước, lệch ngang so với giữa thùng, cao
+  trên sàn — cùng tập hàng với dấu G, `operations/GravityCards.tsx`). Tab Chỉ số (`panels/PlanMetricsPanel.tsx`) là `metrics` của
+  kết quả, bảng chỉ số của phương án, rồi trọng tâm và tải trục ở nhóm Tham khảo. Nguồn số là `planMetricsView` (`plan-metrics-view.ts`): phương án của kho mẫu tính lại bằng
+  `planMetricsOf` theo cả bản đang chỉnh tay; phương án máy chủ là `planMetrics` đã lưu, đang có kiện dời / xoay thì màn nói số chưa gồm phần
+  chỉnh tay; phương án cũ hay đã chỉnh tay trên máy chủ (`planMetrics: null`) thì nói vì sao không có bảng. Kiện dễ đổ / dễ trượt mang nhãn ở
+  dòng của nó trong tab Danh sách (kèm ô lọc "Chỉ kiện dễ đổ hoặc dễ trượt") và một dòng nói khi nào ở thẻ kiện đang chọn. Thanh trên của
+  Planner không thêm gì (vẫn đo ở 1.366 px).
+- **Thẻ kiện đang chọn** (`panels/SelectedPackagePanel`, số ở `SelectedPackageFacts`): kích thước, khối lượng, thứ tự xếp, thứ tự dỡ, vị trí
+  đứng đầu; lỗi ràng buộc, cảnh báo dễ đổ / dễ trượt và "Vì sao đặt ở đây" luôn thấy khi có; kiện gốc, tỷ lệ đỡ đáy, hướng xoay, xếp chồng
+  nằm sau nút "Xem thêm" (`aria-expanded`, giữ mở khi chọn kiện khác). Tập trung · Chỉnh sửa · Ghim là **một hàng** đứng ngoài vùng cuộn, chữ
+  ngắn kèm tên truy cập đầy đủ; thêm nút vào hàng này phải đo lại ở thẻ 332 px.
 - Bản đã duyệt chưa có dời/xoay/ghim (LM-094): không có nút Duyệt, hiện "Đã duyệt lúc HH:mm dd/MM"; có thì "Duyệt bản chỉnh".
   Lý do chặn Duyệt ở tooltip + `aria-describedby` của nút, không in ở thanh. Pha chuyến khác `planning` hoặc thiếu `plans.approve`: không
-  Chỉnh sửa, không Duyệt, một dòng lý do (`viewer.lock`). Hộp thông tin chỉ mở từ nút "Chi tiết / Hiển thị" ở góc khung 3D và thẻ kiện.
+  Chỉnh sửa, không Duyệt, một dòng lý do (`viewer.lock`). Hộp thông tin chỉ mở từ nút "Chi tiết / Hiển thị" ở góc khung 3D và thẻ kiện
+  (`panels/InspectorShell`): từ 1.280 px là hộp **không modal** ở mép phải vùng khung 3D — thanh trên, khung 3D, thanh bước và hàng góc bấm
+  được ngay từ lần đầu, bấm ra ngoài không đóng; đóng bằng "Đóng", Esc hoặc bấm lại nút, con trỏ về nút đã mở; vào Chỉnh sửa là đóng. Hẹp hơn
+  là tờ modal từ đáy. Hộp mở thì hàng góc dưới phải lùi sang trái hết bề rộng hộp (`--dur-md`, giảm chuyển động thì nhảy thẳng); chữ trên hàng
+  theo bề rộng của chính hàng (container `corner`): hết chỗ thì ẩn chữ của nút phụ trước, rồi chữ của nhóm kiện ghim, rồi tên xe.
   Chỉ **điều phối viên** có `plans.approve` (FE-0-07, D-80): chỉnh tay và Duyệt trong Planner
   (`plannerAccess({ canApprove })`). Đã dời / xoay kiện thì nút chính là "Duyệt bản chỉnh": `approveRevision` của kho áp patch của draft và tạo
   revision **đã duyệt** mới — không có bước lưu bản chưa duyệt. Thiếu quyền (quản lý công ty) là khoá `readOnly`, kể cả ở bản chưa duyệt. Kho ghi
   người bấm Duyệt vào revision (`approvedBy`, seed là điều phối viên) nên nhãn là "Duyệt bởi <tên> lúc …". Liên kết "Tới Thiết lập tối ưu" của
   banner lỗi thời theo `optimization.run` và pha `planning`. E2E của Planner (chỉnh sửa, Duyệt) đăng nhập `dispatcher` — mặc định của `login`.
   Dòng phụ `awaitingApproval` của **chuyến** ("Chờ duyệt", mục 9) là thứ khác với khoá của Planner.
-- **Luật duyệt** (FE-5b-08, D-80). Chặn Duyệt: phương án lỗi thời, dòng kiện bắt buộc chưa xếp đủ
-  (`MUST_LOAD_UNPLACED`), vượt tải trục (`AXLE_OVERLOAD`), lỗi ràng buộc khác. Tooltip + `aria-describedby` của nút nói **đúng loại lý
-  do** — "Chưa duyệt được: 1 dòng kiện bắt buộc chưa xếp đủ và tải trục vượt giới hạn." — ghép từ `blockerSummary` của domain bằng
+- **Luật duyệt** (FE-5b-08, D-80). Chặn Duyệt: phương án lỗi thời, **còn kiện chưa xếp** (phương án
+  vẫn mở xem được, `PlanUnfitNotice` nói vì sao thiếu), lỗi ràng buộc. Tải trục, trọng tâm, kiện dễ đổ / dễ trượt là cảnh báo, không chặn. Tooltip + `aria-describedby` của nút nói **đúng loại lý
+  do** — "Chưa duyệt được: còn 2 kiện chưa xếp và 1 lỗi ràng buộc." — ghép từ `blockerSummary` của domain bằng
   `format.list` (`useViewerApproval`); hộp thoại liệt kê từng lý do. **Mức hạn** lấy từ tuyến đã tối ưu của chuyến (`SceneStop.eta`,
   `deadline`, `deadlineStatus` → `deadlineReview`): điểm **sát hạn** chỉ hiện trong hộp duyệt kèm giờ đến dự kiến và hạn, không hỏi thêm;
   có điểm **trễ hạn dự kiến** thì bấm Duyệt mở **bước xác nhận** ngay trong hộp thoại (`LateStopsConfirm`: "Duyệt dù có điểm trễ hạn?",
@@ -1553,7 +1596,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
 - **Thẻ xe và Đổi xe ở Planner** (FE-5b-08, D-80). Xe của phương án đang xem (`sceneModel.vehicle`; Planner máy chủ: `planVehicle ??
   source.vehicle`) là **thẻ xe** ở **góc dưới phải khung 3D**, giữa "Chạy lại giữ ghim" và "Chi tiết / Hiển thị" (`viewer3d/vehicle/VehicleCard`,
   trong `SceneHud` — chỉ ở chế độ Xem), cho **mọi người xem được Planner**, cả quản lý công ty chỉ đọc và chuyến ở mọi pha; **không** nằm trên
-  thanh trên: ở 1.536–1.760 px hàng điều khiển không còn chỗ. Từ 1.280 px thẻ là nút kính tối: icon xe + tên xe (`VehicleName`, cắt bằng
+  thanh trên: ở 1.536–1.760 px hàng điều khiển không còn chỗ. Từ 1.280 px thẻ là nút kính tối (hàng hết chỗ thì chỉ icon): icon xe + tên xe (`VehicleName`, cắt bằng
   bề rộng tối đa, tên đủ ở `title`) + dòng mono "dài × rộng × cao cm · tải trọng kg"; 768 → 1.279 px chỉ icon, `aria-label` "Xe của chuyến:
   <tên>"; dưới 768 px không có thẻ — cùng bảng số là mục "Xe của chuyến" của hộp Hiển thị (`VehicleSection`). Bấm thẻ mở **bảng thông số xe**:
   Dialog Radix không modal neo phía trên thẻ, nền tối đặc (`--panel-dark`, viền `--border-dark`, không kính), Esc / bấm ra ngoài đóng, con
@@ -1563,17 +1606,17 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   chuyến Đã lập kế hoạch và người xem có `trips.edit` (người khác không thấy nút, không câu lý do): bảng đóng, hộp `trips/ChangeVehicleDialog`
   — cùng hộp với Chi tiết chuyến (mục 9) — mở, đóng hộp đó con trỏ về thẻ (`ChangeVehicleHost` nhớ chỗ con trỏ lúc mở). Đổi xong phương án
   đang xem thành lỗi thời ngay và thanh lỗi thời ghi "đã sửa Xe (giờ · ngày · người)". Đổi xe không bao giờ là nút chính.
-  `e2e/planner-vehicle-card.spec.ts` đo hàng góc ở 768 → 1.536 px, vi / en, có và không có kiện ghim.
+  `e2e/planner-vehicle-card.spec.ts` đo hàng góc ở 768 → 1.536 px, vi / en, có và không có kiện ghim, và 1.280 → 1.920 px khi hộp thông tin mở.
 - **Trợ lý AI ở Planner** (chỉ Planner bản máy chủ, nhóm `assistant` nối máy chủ — mục 1 "Trợ lý"). Nút kính "Trợ lý AI" ở cùng hàng góc
-  dưới phải khung 3D, ngay trước "Chi tiết / Hiển thị" (slot `assistant` của `SceneHud`; từ 768 px, dưới 1.280 px chỉ ảnh Lumo), không trên
-  thanh trên 56 px; chế độ Chỉnh sửa ẩn hàng đó nên không có nút. Khung chat đứng trên hàng nút, từ 1.280 px bên trái cột nổi (thẻ kiện
+  dưới phải khung 3D, ngay trước "Chi tiết / Hiển thị" (slot `assistant` của `SceneHud`; từ 768 px, dưới 1.280 px và khi hàng hết chỗ chỉ ảnh Lumo), không trên
+  thanh trên 56 px; chế độ Chỉnh sửa ẩn hàng đó nên không có nút. Khung chat đứng trên hàng nút, từ 1.280 px bên trái cột nổi hoặc hộp thông tin đang mở (thẻ kiện
   đang chọn không bị che). `usePlannerAssistant` đăng ký Planner sau mỗi lần vẽ: chọn kiện theo mã in trên nhãn (tên của placement, chỉ khi
   phương án có đúng một kiện mang mã đó), góc nhìn, bước xếp (đưa mô phỏng về Xếp hàng), chế độ màu; `openTab` mở tab Danh sách của hộp
   thông tin và cuộn tới khối chưa xếp / đã ghim / đã xếp (`leftTab` → `section` của `PackageListPanel`). Planner còn bản chỉnh chưa Duyệt (`editApproval.hasEdits` → `ViewerHandle.hasEdits`, kể cả sau khi bấm "Xem": chế độ về Xem nhưng bản chỉnh vẫn giữ) thì Lumo không tự rời màn để mở màn khác (`viewerEditing` ở mục 1 "Trợ lý"); lệnh giao diện vẫn chỉ phụ thuộc chế độ nên chạy bình thường ở chế độ Xem.
 - **Kiện ghim ở Planner** (FE-BL-02). Phương án có kiện ghim thì hàng dưới phải khung 3D có `PinnedRerun` — nhãn "N kiện đã ghim" (biểu tượng
-  ghim + chữ) và nút phụ "Chạy lại giữ ghim", bên trái thẻ xe / "Chi tiết" (từ 768 px, dưới 1.280 px chỉ biểu tượng; chọn chỗ này vì thanh trên không còn chỗ và
+  ghim + chữ) và nút phụ "Chạy lại giữ ghim", bên trái thẻ xe / "Chi tiết" (từ 768 px, dưới 1.280 px và khi hàng hết chỗ chỉ biểu tượng; chọn chỗ này vì thanh trên không còn chỗ và
   cột nổi bên phải che mọi thứ đặt chồng lên trên nó). Cần quyền `optimization.run` và chuyến Đã lập kế hoạch.
-  Ghim mới chưa Duyệt thì nút mờ kèm câu "Duyệt bản chỉnh để lưu ghim trước khi chạy lại" ngay cạnh: lần chạy lại đọc ghim từ phương án đã lưu. Bấm nút mở
+  Ghim mới chưa Duyệt thì nút mờ kèm câu "Duyệt bản chỉnh để lưu ghim trước khi chạy lại" trong khung nhỏ ngay trên nhóm: lần chạy lại đọc ghim từ phương án đã lưu. Bấm nút mở
   `/chuyen/:id/toi-uu?giu-ghim=<mã revision>`. Kiện ghim nhận biết bằng biểu tượng ghim **và** chữ "Đã ghim": chip ở dòng của danh sách kiện đã xếp, dòng thứ
   ba của nhãn neo kiện đang chọn, mục "Kiện đã ghim" của danh sách. **Thiết lập tối ưu** có thẻ "Giữ kiện đã ghim" (`SetupPinsCard`, trên ba mục đánh số) khi có gì để giữ —
   kiện ghim của phương án `?giu-ghim=` hoặc `Trip.replan.keep` sau kiện hỏng (phương án thắng): công tắc bật sẵn kèm câu nói nó làm gì (vẫn ba phương án, vẫn một lần chạy);
@@ -1581,8 +1624,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   câu nói những kiện nào và lần chạy là bình thường. `runOptimization` từ chối bộ ghim hỏng (`PINNED_SET_INVALID`) trước khi giữ credit. Lần chạy giữ ghim ghi "Giữ N kiện đã
   ghim" ở bảng lần chạy và thẻ lần chạy của màn So sánh (`OptimizationRun.pinnedCount`). Endpoint BE: ghim `POST /api/load-plans/{id}/pin`, `DELETE …/pin/{placementId}`, chạy lại `POST …/rerun`.
 - Planner mặc định ưu tiên scene với HUD gọn; thông tin kiện, tải trục, màu/slice và lớp phân tích nằm trong inspector mở theo nhu cầu. Double-click focus giữ góc nhìn; Esc hoặc “Xem toàn xe” thoát focus. Theo bước là tùy chọn, tạm dừng khi người dùng tự điều khiển camera. Chọn blocker không đổi target dỡ; có đường quay lại target.
-- Viền/nhãn selected/current/next/hover là tập nhỏ cố định; kiện vừa được chọn có một nhịp sáng một lần (viền nở 3 cm mỗi phía rồi về, 480 ms, `scene/select-pulse.ts`; đổi kiện mới chạy lại, giảm chuyển động thì không có; cùng các `Line` đó, không thêm draw call); `SceneCallout` giữ nhãn trong khung và đường chỉ dẫn neo đúng vị trí 3D. Editor có ba hướng đo, mặt phẳng kéo, tối đa ba mặt snap và bốn vùng overlap bằng hai InstancedMesh phụ cố định. Geometry/nhãn của preview cập nhật imperative, không đưa pointer frames qua React. Phone giữ trạng thái/snap/invalid, lược nhãn đo phụ để dành chỗ cho kiện.
-- Xem trước 3D ở form xe (LM-042): `fleet/VehiclePreview.tsx` lo `useWatch` + debounce 250 ms + `previewVehicle` (chỉ phần hình học hợp lệ, không thì giữ hình cũ), rồi lazy-load `viewer3d/VehiclePreviewViewer`: `SceneCanvas` không kiện với `specView` — tier `balanced` cố định ở DPR màn hình (tối đa 2×; `?debug&quality=` khoá tier khác), có cabin, bánh, khung gầm, thùng sáng hơn (`sceneMaterials(lift)`) và không có nhãn "Cửa sau · Hướng dỡ". **Mọi số có hình đều vẽ đúng số đang nhập**: vách sau có ô cửa đúng rộng × cao (`doorOpening`: trụ cửa và phần vách trên cửa, cánh cửa bản lề ở mép ô), đường kích thước dài · rộng · cao, viền ô cửa và vị trí từng trục đã khai đo từ vách trước (`VehicleSpecMarks` — mọi đoạn thẳng trong **một** `Line`, một draw call; hình học thuần ở `scene/vehicle-spec-marks.ts`), bánh xe vẽ tại `positionXCm` của trục đã khai (`previewVehicle` đưa trục vào hình; chưa khai trục thì bánh là minh hoạ và bảng số nói rõ). Nhãn là DOM neo vào đường; góc nhìn cố định ẩn nhãn nằm dọc tia nhìn (`HIDDEN_SPEC_LABELS`), tự xoay thì hiện lại; đang làm nổi một vật cản thì chỉ còn nhãn của vật cản (`ObstacleCallout`). Dưới hình là bảng số DOM `fleet/VehiclePreviewReadout` (lòng thùng + m³, cửa + kiện lọt tối đa theo khoảng hở, tải trọng, số vật cản, trục) — tải trọng và khoảng hở không có hình nên chỉ có ở đây (`previewFacts`). Bốn góc nhìn (Góc chéo · Bên hông · Cửa sau · Trên) là thanh kính tối (`GlassSegmented`) nổi ở mép trên **trong** khung hình (lớp phủ `pointer-events-none`, chỉ nhóm nút nhận bấm; khung hẹp là lưới hai cột; 44 px, 56 px trên máy cảm ứng), nên khung của nơi gọi phải `relative`; bấm lại góc đang chọn canh lại khung (`fitRequest`). Camera chừa đúng phần thanh chiếm (`useTopBarInsets` đo → `frameInsets` của `SceneCanvas`), nên xe và nhãn kích thước nằm dưới thanh. Camera canh theo các điểm hình thật sự chạm tới và dời tâm nhìn cho hình nằm giữa phần khung còn trống (`specFramePoints` + `fitInsetFrame` ở `scene/frame-fit.ts`, thuần) — chỉ phụ thuộc kích thước lòng thùng, nên camera chỉ canh lại qua `frameVehicle` khi kích thước đó đổi; Planner, kho, tài xế vẫn canh theo hộp bao quanh tâm thùng. Làm nổi vật cản từ ngoài canvas đi qua `highlightedObstacleId`/`onObstacleSelect` của `SceneCanvas`: `setColorAt` màu `--highlight`, không thêm draw call. Không có `WebGLRenderingContext` (jsdom) thì chỉ vẽ phác thảo SVG, không tải chunk 3D.
+- Viền/nhãn selected/current/next/hover là tập nhỏ cố định; kiện vừa được chọn có một nhịp sáng một lần (viền nở 3 cm mỗi phía rồi về, 480 ms, `scene/select-pulse.ts`; đổi kiện mới chạy lại, giảm chuyển động thì không có; cùng các `Line` đó, không thêm draw call); `SceneCallout` giữ nhãn trong khung và đường chỉ dẫn neo đúng vị trí 3D; các nhãn của một khung **tránh nhau và tránh chính kiện chúng chỉ tới** (`scene/callout-registry.ts` ghi chỗ từng nhãn mỗi khung hình được vẽ, hàm thuần `placeCallout` ở `scene/callout-layout.ts` chọn chỗ, có test): chỗ đang đứng còn dùng được thì nhãn đứng yên, không nhảy qua lại khi xoay camera; không chỗ nào trống thì lấy chỗ đè ít nhất. Nhãn trỏ vào một kiện truyền `subject` (kích thước kiện). Editor có ba hướng đo, mặt phẳng kéo, tối đa ba mặt snap và bốn vùng overlap bằng hai InstancedMesh phụ cố định. Geometry/nhãn của preview cập nhật imperative, không đưa pointer frames qua React. Phone giữ trạng thái/snap/invalid, lược nhãn đo phụ để dành chỗ cho kiện.
+- Xem trước 3D ở form xe (LM-042): `fleet/VehiclePreview.tsx` lo `useWatch` + debounce 250 ms + `previewVehicle` (chỉ phần hình học hợp lệ, không thì giữ hình cũ), rồi lazy-load `viewer3d/VehiclePreviewViewer`: `SceneCanvas` không kiện với `specView` — tier `balanced` cố định ở DPR màn hình (tối đa 2×; `?debug&quality=` khoá tier khác), có cabin, bánh, khung gầm, thùng sáng hơn (`sceneMaterials(lift)`) và không có nhãn "Cửa sau · Hướng dỡ". **Mọi số có hình đều vẽ đúng số đang nhập**: vách sau có ô cửa đúng rộng × cao (`doorOpening`: trụ cửa và phần vách trên cửa, cánh cửa bản lề ở mép ô), đường kích thước dài · rộng · cao, viền ô cửa và vị trí từng trục đã khai đo từ vách trước (`VehicleSpecMarks` — mọi đoạn thẳng trong **một** `Line`, một draw call; hình học thuần ở `scene/vehicle-spec-marks.ts`), bánh xe vẽ tại `positionXCm` của trục đã khai (`previewVehicle` đưa trục vào hình; chưa khai trục thì bánh là minh hoạ và bảng số nói rõ). Nhãn là DOM neo vào đường; góc nhìn cố định ẩn nhãn nằm dọc tia nhìn (`HIDDEN_SPEC_LABELS`), tự xoay thì hiện lại; đang làm nổi một vật cản thì chỉ còn nhãn của vật cản (`ObstacleCallout`). Dưới hình là bảng số DOM `fleet/VehiclePreviewReadout` (lòng thùng + m³, cửa + kiện lọt tối đa theo khoảng hở, tải trọng, số vật cản, trục) — tải trọng và khoảng hở không có hình nên chỉ có ở đây (`previewFacts`). Bốn góc nhìn (Góc chéo · Bên hông · Cửa sau · Trên) là thanh kính tối (`GlassSegmented`) nổi ở mép trên **trong** khung hình (lớp phủ `pointer-events-none`, chỉ nhóm nút nhận bấm; khung hẹp là lưới hai cột; 44 px, 56 px trên máy cảm ứng), nên khung của nơi gọi phải `relative`; bấm lại góc đang chọn canh lại khung (`fitRequest`). Camera chừa đúng phần thanh chiếm (`useTopBarInsets` đo → `frameInsets` của `SceneCanvas`), nên xe và nhãn kích thước nằm dưới thanh. Camera canh theo các điểm hình thật sự chạm tới và dời tâm nhìn cho hình nằm giữa phần khung còn trống (`specFramePoints` + `fitInsetFrame` ở `scene/frame-fit.ts`, thuần) — chỉ phụ thuộc kích thước lòng thùng, nên camera chỉ canh lại qua `frameVehicle` khi kích thước đó đổi; kho, tài xế vẫn canh theo hộp bao quanh tâm thùng (Planner: mục "Khung nhìn của Planner"). Làm nổi vật cản từ ngoài canvas đi qua `highlightedObstacleId`/`onObstacleSelect` của `SceneCanvas`: `setColorAt` màu `--highlight`, không thêm draw call. Không có `WebGLRenderingContext` (jsdom) thì chỉ vẽ phác thảo SVG, không tải chunk 3D.
 - Three của kho và driver được lazy-load từ `viewer3d`. Driver chỉ tải khi mở “Xem vị trí hàng”; mô phỏng không đánh dấu giao hàng và không có editor. Phone dùng panel dưới/drawer, nút thao tác 56px, không phụ thuộc hover/gizmo nhỏ.
 - Khung 3D trang giới thiệu (`LandingStageViewer`, chế độ `landing` của `usePerformanceFlags`) dùng cùng `SceneCanvas` với hai tuỳ chọn chỉ nó
   bật: `interactive={false}` (phần tử bọc canvas `pointer-events: none`, `touch-action: pan-y` — cuộn trang đi xuyên qua, camera chỉ đổi theo
@@ -1621,6 +1664,9 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Kéo thả sắp xếp | 200ms | standard |
 | Chuyển góc camera 3D | 500ms | decelerate |
 | Thùng đổi cỡ khi đổi xe | 500ms | decelerate |
+| Mở Planner: camera lia từ xa vào góc nhìn (chỉ tier high) | ~1,1 s, một lần | tắt dần |
+| Cửa sau mở (hai cánh so le 18 %, bửng, cửa nâng) | 800ms | nhanh rồi hãm, quá đà ≤ 3 % |
+| Kiện rời thùng khi dỡ | 700ms | nhấc, tăng tốc, hãm, mờ dần ở cuối |
 | Xoay camera một vòng (Planner) | 9 s, tốc độ đều | — |
 | Một bước phát lại xếp hàng | 400–700ms | decelerate |
 | Kiện vào thùng khi Planner đang phát | ~0,9 khoảng chờ tới bước sau, 400–4.000 ms | giảm tốc theo đường cong |
@@ -1633,7 +1679,7 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 
 Ở Planner, **khoảng chờ giữa hai bước** đi theo thời gian thật ước tính ÷ hệ số (mục 7 "Operations"), không theo bảng này. Khi đang phát,
 kiện vào thùng từ cửa sau (mọi tier) kéo dài ~0,9 khoảng chờ đó (kẹp 400–4.000 ms) để cảnh không đứng im giữa hai bước; hình rơi ngắn (500 ms) của màn khác, kiện
-rời thùng (520 ms) và bước người dùng tự bấm (600 ms) vẫn trong 400–700 ms và không đổi theo hệ số.
+rời thùng (700 ms; màn tài xế và phương án mẫu 520 ms) và bước người dùng tự bấm (600 ms) vẫn trong 400–700 ms và không đổi theo hệ số.
 
 Bắt buộc hỗ trợ `prefers-reduced-motion`: mọi thời lượng trên 200ms rút về 100ms, tắt chuyển động lớn.
 
@@ -1737,7 +1783,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   không đi ra khỏi `-api.ts` (hoặc file `*-dto.ts` chỉ `-api.ts` import). Đọc controller và DTO thật ở repo backend trước, không đoán. Mỗi
   hàm nối có test với `fetch` giả: `vi.mock('@/lib/backend-config', …)` bật đúng nhóm, `fetch` giả qua `src/test/fake-backend.ts`
   (`stubBackend`, `envelope`, `page`); test màn ở chế độ backend đặt tên `*.backend.dom.test.tsx`.
-- **Công cụ chung:** `api()` có `get` / `post` / `put` / `patch` / `delete` (mở phong bì, trả `data`), `getRaw` (cả thân), `postForm`
+- **Công cụ chung:** `api()` có `get` / `post` / `put` / `patch` / `delete` (mở phong bì, trả `data`; tuỳ chọn `signal` — nơi gọi huỷ thì lời hứa
+  bị từ chối bằng lý do huỷ, không phải `ApiError`, như `signal` của TanStack Query), `getRaw` (cả thân), `postForm`
   (multipart), `download` (Blob); `fetchAllPages` (`lib/api-page.ts`) chỉ trả T[] khi xác nhận đủ trang; chạm cap (mặc định50, size200) hoặc metadata sai/mất/mâu thuẫn thì throw, không trả partial như complete. Endpoint unpaged đã xác minh phải opt-in `allowUnpaged:true`. Preview cố ý chỉ đọc trang đầu dùng `fetchFirstPage` và cờ `complete`; không dùng preview thiếu trang để kết luận một mã không tồn tại. Không thay tenant/auth hoặc tự tăng cap.
   (multipart), `download` (Blob); `fetchAllPages` (`lib/api-page.ts`) đọc đủ mọi trang rồi màn lọc, sắp, phân trang ở client như với kho mẫu —
   quá `maxPages` mà máy chủ chưa báo trang cuối là lỗi `LIST_TOO_LONG`, không cắt im lặng; chỉ đọc phần đầu thì gọi kèm `truncate`.
@@ -1814,31 +1861,28 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   viên (`trips.edit`, ở cả hai nguồn) và nhân viên kho báo tìm thấy kiện
   `NOT_FOUND` bằng `POST /api/packages/{id}/found` (theo mã của kho). Chi tiết kiện có Lịch sử (`PackageHistorySection`): nhật ký của máy chủ
   về kiện `GET /api/packages/{id}/history` (đối tượng là kiện hoặc sự kiện mang mã kiện, mới nhất trước, 100 dòng), câu dịch như Nhật ký máy
-  chủ (`serverAuditRow`); máy chủ không ghi lúc tạo kiện. **Sức chịu nén mặt trên σ** (`topLoadCapacityKgM2`, kg/m², tuỳ chọn): ô của
-  form loại kiện (`TopLoadCapacityField`) và ô ghi đè của form kiện; để trống là chưa có số liệu — app không tự điền, máy chủ cảnh báo lúc chạy
-  tối ưu (dưới). Form loại kiện có phần mở rộng "Ước tính cho thùng carton" (công thức McKee, (`McKeeEstimator`, hàm thuần `top-load-capacity.ts`: ECT,
-  độ dày tấm, hệ số an toàn k → σ, kèm công thức và giới hạn của nó); "Dùng giá trị này" (nút phụ) mới chép kết quả vào ô. Máy chủ bỏ qua `null`
-  khi sửa, nên xoá giá trị đã lưu bị chặn ngay ở form kèm lý do (`physicalData.errors.cannotClear`).
-  **Gợi ý quy tắc xếp hàng** (form kiện, chỉ khi kiện không gắn loại kiện — gắn loại thì quy tắc theo loại): chọn "Bao bì" và "Hàng bên trong"
-  rồi nút phụ "Điền gợi ý" điền Hướng đặt, Giữ thẳng đứng, Mức dễ vỡ, Cho phép xếp chồng, σ, Tải đặt phía trên, Số tầng, Tỷ lệ đỡ đáy bằng `setValue`
-  (không bao giờ lưu; không đụng ưu tiên, bắt buộc xếp, nhóm kiện). Luật cố định, **không AI**, hàm thuần `packing-suggestion.ts`; mọi hằng số
-  (ECT, độ dày tấm, hệ số an toàn, σ thùng gỗ / pallet / thùng xốp, mức dễ vỡ) ở **một bảng** `PACKING_ESTIMATES`, là ước tính chờ số đo thật;
-  carton tính σ bằng cùng hàm McKee. Thiếu dài, rộng, cao, khối lượng thì nút mờ kèm lý do. Dưới mỗi ô vừa điền một dòng lý do, chỉ còn khi ô giữ
-  đúng giá trị đã gợi ý. Cảnh báo không chặn khi các ô tự mâu thuẫn (`ruleWarnings`). Ô Hướng đặt kiểm cùng luật với máy chủ (`isValidOrientation`:
-  trống, hoặc mọi mục là 0–5, hoặc mọi mục là tên LWH… không phân biệt hoa thường; tối đa 100 ký tự). Gợi ý theo cùng thang với bộ tối ưu, vốn
-  đọc đủ hồ sơ của kiện: mức dễ vỡ từ `FRAGILE_LEVEL_MIN` (3) là hàng dễ vỡ, không xếp gì đè lên (chất lỏng mức 2 thì không); σ, tải đặt phía trên
-  và số tầng bị kẹp trong giới hạn của form; bao bì chịu được tải không bao giờ nhận σ hay tải đè bằng 0 (ít nhất 0,01). Đầu phần "Quy tắc xếp
-  hàng" có một dòng nói điều đó, và nói giá trị nhập ở kiện được ưu tiên hơn giá trị của loại kiện. σ = 0 hay tải đè = 0 mà vẫn cho xếp chồng
-  là cảnh báo `ZERO_TOP_LOAD` ("không chịu được hàng đè lên; để trống nếu chưa biết", `bearsNoLoad`; trống là chưa biết, không phải 0) ở form kiện
-  và form loại kiện (loại không dễ vỡ, chỉ xét σ — tải xếp chồng là ô bắt buộc mặc định 0). Bộ giải tôn trọng `stackable=false` (không cho gì
-  đè lên, tính vào sàn của kiện không chồng được) nên "Cho phép xếp chồng" của kiện mới **mặc định bật** (`true` là trung tính: tải đè theo ô tải
-  đè / loại kiện) và luôn được gửi; kiện đang sửa giữ giá trị đã lưu, máy chủ chưa có giá trị (`null`) cũng đọc là bật. Ô đang tắt có một dòng
-  "kiện sẽ không cho hàng nào đè lên" (`NotStackableNote`). Nhập file kiện của web không có cột này (máy chủ đọc file).
+  chủ (`serverAuditRow`); máy chủ không ghi lúc tạo kiện. **Quy tắc xếp hàng của kiện**
+  (`backend/PackageRuleSections.tsx`) chỉ có bốn ô: Hướng đặt, Giữ thẳng đứng, công tắc "Hàng dễ vỡ" (không đặt gì lên trên; loại kiện đã khai dễ
+  vỡ thì tắt ở kiện không gỡ được và màn nói vậy) và "Tải trên tối đa" (kg; để trống là không giới hạn — kiện có loại kiện thì để trống là theo
+  loại —, 0 là không đặt gì lên trên). App không có ô và không gửi sức chịu nén mặt trên, số tầng, nhóm kiện, độ ưu tiên, bắt buộc xếp hay mức dễ
+  vỡ 0–5: công tắc dễ vỡ ghi đúng mức `FRAGILE_LEVEL_MIN` (3) khi bật, 0 khi tắt. Kiện máy chủ trả `stackable: false` đọc thành tải trên 0. Máy
+  chủ bỏ qua `null` khi sửa, nên xoá giá trị đã lưu đi qua `clearFields` (kiện: `orientation`, `uprightOnly`, `stackable`, `maxTopLoadKg`,
+  `packagingKind`; loại kiện: `maxStackingWeightKg`). Form loại kiện: mã, tên, kích thước, khối lượng, tải trên tối đa, cờ dễ vỡ và các trục được xoay.
+  **Bao bì** (`packagingKind`, danh sách `PACKAGING_KINDS` ở `types/packaging-kind.ts`: thùng carton 3 / 5 lớp, thùng gỗ, pallet, thùng xốp, bao mềm)
+  là trường tuỳ chọn của kiện: ô `PackagingKindField` ngay sau Loại hàng, "Chưa cấu hình" là chưa khai. Nó chỉ đổi bề mặt kiện ở khung 3D; bộ tối ưu,
+  file nhập và nhãn không dùng. Máy chủ chưa có trường này, hay trả giá trị lạ, thì ô là chưa khai, không báo lỗi (`parsePackagingKind`).
+  **Gợi ý quy tắc xếp hàng** (form kiện, chỉ khi kiện không gắn loại kiện — gắn loại thì quy tắc theo loại): đọc ô "Bao bì" của form, chọn "Hàng bên
+  trong" (hàng thường, dễ vỡ, chất lỏng, hàng nặng) rồi nút phụ "Điền gợi ý" điền đúng bốn ô trên bằng `setValue` — không bao giờ lưu. Luật cố định,
+  **không AI**, hàm thuần `packing-suggestion.ts`; mọi hằng số ở **một bảng** `PACKING_ESTIMATES`, là ước tính chờ số đo thật; carton tính sức chịu
+  nén bằng công thức McKee (`estimateTopLoadCapacity` ở `top-load-capacity.ts`) nhân diện tích mặt trên ra tải trên theo kg. Chưa chọn bao bì, thiếu
+  dài, rộng, cao hay khối lượng thì nút mờ kèm lý do. Dưới mỗi ô vừa điền một dòng lý do, chỉ còn khi ô giữ đúng giá trị đã gợi ý
+  (`SuggestionReasonLine`). Cảnh báo không chặn khi các ô tự mâu thuẫn (`ruleWarnings`): giữ thẳng đứng mà Hướng đặt còn hướng
+  nằm, hàng dễ vỡ mà tải trên lớn hơn 0. Ô Hướng đặt kiểm cùng luật với máy chủ (`isValidOrientation`: trống, hoặc mọi mục là 0–5, hoặc mọi mục là
+  tên LWH… không phân biệt hoa thường; tối đa 100 ký tự).
   **Giới hạn ô số của kiện** (như máy chủ) ở **một hằng** `PACKAGE_LIMITS` (`package-pool/package-limits.ts`), dùng cho schema form kiện, gợi ý
-  và bộ đọc file nhập của kho mẫu: dài, rộng, cao > 0 và tối đa 1.500 cm; khối lượng > 0 và tối đa 20.000 kg; mức dễ vỡ nguyên 0–5; độ ưu tiên
-  nguyên 1–4; số tầng nguyên 1–20; σ và tải đặt phía trên 0–50.000; tỷ lệ đỡ đáy 0–1. Mỗi lỗi nói đúng khoảng (`sourcing.form.limits.*`, số
-  qua `useFormat`); lỗi dòng nhập file `INVALID_DIMENSION` / `INVALID_WEIGHT` kèm số tối đa. Máy chủ từ chối khi lưu thì màn nói câu của app
-  (`dataErrorMessage`, ví dụ `VALIDATION_ERROR`), không chữ thô. Nhập file của máy chủ do máy chủ kiểm.
+  và bộ đọc file nhập của kho mẫu: dài, rộng, cao > 0 và tối đa 1.500 cm; khối lượng > 0 và tối đa 20.000 kg; tải trên 0–50.000 kg. Mỗi lỗi nói
+  đúng khoảng (`sourcing.form.limits.*`, số qua `useFormat`); lỗi dòng nhập file `INVALID_DIMENSION` / `INVALID_WEIGHT` kèm số tối đa. Máy chủ từ
+  chối khi lưu thì màn nói câu của app (`dataErrorMessage`, ví dụ `VALIDATION_ERROR`), không chữ thô. Nhập file của máy chủ do máy chủ kiểm.
   **Cảnh báo theo đội xe** (`FleetFitWarning`, hàm thuần `fleet-fit.ts`; không chặn lưu): kiện nặng hơn tải trọng của mọi xe, hoặc không hướng
   đặt được phép nào (ô Hướng đặt, Giữ thẳng đứng) nằm gọn trong lòng thùng của xe nào — kèm xe chở nặng nhất / lòng thùng lớn nhất để so. Đội
   xe là các loại xe đang có xe (`vehicleCount > 0`) của `useVehicleTypeCatalogQuery`, không endpoint mới; chỉ đọc khi người xem có `fleet.view`
@@ -1901,18 +1945,17 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   huỷ kèm lý do (`POST …/cancel`; Chi tiết chuyến máy chủ hiện lý do huỷ và số kiện thành Hoàn trả `cancelReturnedCount`) — cả chuyến Đang
   vận chuyển: hộp huỷ đọc `GET /api/trips/{id}/exceptions`, không còn sự cố `OPEN` / `ESCALATED` thì nút huỷ mờ kèm lý do (máy chủ 409
   `TRIP_CANCEL_NEEDS_OPEN_EXCEPTION`), huỷ xong toast nói số kiện thành Hoàn trả —, gỡ yêu cầu giao (`DELETE …/delivery-requirements/{rid}`). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
-  `POST …/optimize-loading` (một lần chạy, trừ credit một lần theo giá máy chủ, ba phương án A · B · C) rồi đọc lại `GET /api/trips/optimization-jobs/{jobId}` bằng
+  `POST …/optimize-loading` (một lần chạy, trừ credit một lần theo giá máy chủ, một tới ba phương án khác cách xếp, nhãn A · B · C theo thứ tự trong lần chạy) rồi đọc lại `GET /api/trips/optimization-jobs/{jobId}` bằng
   `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói rõ không trừ credit; nút "Kiểm tra lại trạng thái" chỉ có khi job chưa kết thúc. Máy
   chủ từ chối trước khi chạy vì kiện sai Hướng đặt (400 `PACKAGE_ORIENTATION_INVALID`, `errors`: `packageCodes` ≤ 50, `invalidCount`; không job, không
   credit) là lời từ chối dứt khoát như 402 (`isDefinitiveRejection`: bỏ khoá, lần bấm sau là khoá mới); màn nói số kiện, tối đa năm mã — mỗi mã là liên
   kết `/kien-hang?q=<mã>` khi có `packages.view` — rồi "và n kiện khác" (`OptimizationRejection`, tham số sai dạng thì câu chung); job kết thúc với
   `PACKING_PROFILE_ORIENTATION_INVALID` thì banner bảo kiểm ô "Hướng đặt" ở Kho kiện —. **Sức chở** (`capacity-check.ts` thuần, `capacity-check-api.ts`
   → `useCapacityCheckQuery`, khoá `['trips', tripId, 'capacity-check']`): thẻ "Sức chở" của Thiết lập tối ưu đọc `GET /api/trips/{tripId}/capacity-check`
-  (máy chủ cũ 404: không thẻ) — tổng hàng, phần "Bắt buộc xếp" (thể tích, khối lượng "75,7 / 25,7 m³" kèm chữ "Vượt") và sàn của kiện không chồng
-  được so với xe, đúng số máy chủ trả, không MOCK RESULT; mã issue lạ bị bỏ, mức theo bảng `CAPACITY_ISSUE_SEVERITY`. Issue chặn
-  (`MUST_LOAD_VOLUME_EXCEEDS`, `MUST_LOAD_WEIGHT_EXCEEDS`, `MUST_LOAD_FLOOR_EXCEEDS`) làm nút chạy mờ, `aria-describedby` tới lý do trong thẻ, kèm
-  cách sửa (chia chuyến / xe lớn hơn, bỏ "Bắt buộc xếp", cho xếp chồng hay nhập σ thật); chỉ issue cảnh báo thì banner nói vẫn chạy được, ra
-  phương án một phần. Lời từ chối 400 `MUST_LOAD_EXCEEDS_VEHICLE` (`errors` cùng dạng kiểm sức chở; không job, không credit) là lời từ chối dứt
+  (máy chủ cũ 404: không thẻ) — tổng hàng (thể tích, khối lượng "75,7 / 25,7 m³" kèm chữ "Vượt") và sàn của kiện không chồng được so với xe, đúng số
+  máy chủ trả, không MOCK RESULT; app chỉ biết `CARGO_VOLUME_EXCEEDS`, `CARGO_WEIGHT_EXCEEDS`, `NON_STACKABLE_FLOOR_EXCEEDS` (`CAPACITY_ISSUE_CODES`), mã
+  khác bị bỏ. **Không issue nào chặn chạy**, dù máy chủ gửi mức nào: banner nói vẫn chạy được nhưng phương án sẽ thiếu kiện và chưa duyệt được, kèm
+  cách sửa (chia chuyến, xe lớn hơn). Lời từ chối 400 `MUST_LOAD_EXCEEDS_VEHICLE` (`errors` cùng dạng kiểm sức chở; không job, không credit) là lời từ chối dứt
   khoát như hướng đặt, cả ở thẻ của Lumo; màn nói các số của `errors`, đọc không được thì câu `apiErrors`. Job `NO_SOLUTION` (hộp chạy, bảng hành
   động của Thiết lập tối ưu, màn So sánh `?lan-chay=`) có `NoSolutionReasons`: issue của kiểm sức chở **hiện tại** là "lý do có thể (theo dữ
   liệu hiện tại của chuyến)", không issue nào thì một câu chung. Xong thì mở So
@@ -1920,14 +1963,14 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`stage` `BUILDING | IMPROVING | SELECTING | SAVING`, `algorithm`, `layoutsTried`, `totalPackages`, `bestPlacedCount`, `bestVolumePercent`;
   đọc ở `job-progress-dto.ts`, giá trị lạ bị bỏ từng trường, máy chủ cũ không trả thì vắng). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng
   ở đầy, quá giới hạn thì "đang hoàn tất" (`run-clock.ts`, `useRunClock`); các bước suy từ trạng thái + `progress.stage` (`server-run-steps.ts`:
-  chờ → xếp thử → tìm cách tốt hơn — chỉ khi máy chủ báo `IMPROVING` — → chọn và chấm điểm → kiểm và lưu; không có `progress` thì chỉ "chờ" →
-  "tính ba phương án"), bước đang chạy có một câu; số sống (cách xếp đã thử, xếp được nhiều nhất / tổng, lấp đầy cao nhất, thuật toán đang chạy
+  chờ → xếp thử → tìm cách tốt hơn — chỉ khi máy chủ báo `IMPROVING` — → chọn phương án → kiểm và lưu; không có `progress` thì chỉ "chờ" →
+  "tính các phương án"), bước đang chạy có một câu; số sống (cách xếp đã thử, xếp được nhiều nhất / tổng, lấp đầy cao nhất, thuật toán đang chạy
   qua `server-algorithms.ts`) đếm lên tới đúng số máy chủ trả (`useCountUp`, giảm chuyển động thì đặt thẳng); hình `RunFigure` theo
   `bestPlacedCount / totalPackages`, không có thì chạy vòng; đầu vào của lần chạy (số kiện, số điểm giao, xe) lấy từ Chi tiết chuyến đã đọc ở
   Thiết lập tối ưu. Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước, không theo đồng hồ hay số sống.
   **Chạy lại tối ưu** (`BackendRerunAction`, trên thẻ lần chạy của So sánh `?lan-chay=`): nút **phụ** "Chạy lại tối ưu · n credit" (n =
   `rerunOptimizationCost` của bảng giá; gói không giới hạn chỉ "Chạy lại tối ưu") gửi `POST …/optimize-loading` thân `{ rerun: true }` — hạt
-  giống mới ở máy chủ, ba phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,
+  giống mới ở máy chủ, các phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,
   phương án của lần chạy đang xem không `stale` và bảng giá có `rerunOptimizationCost`; hết credit / chưa có gói thì nút mờ kèm lý do của thẻ
   Credit; job khác của chuyến chưa xong thì mờ kèm `serverRun.rerun.busy`. Bấm mở hộp xác nhận (tốn n credit · số dư, kết quả có thể giống lần
   trước), rồi hộp chạy `BackendRunDialog` (đầu vào từ `runInputsOf`), xong mở So sánh của job mới. Hành động là cùng hành động của chuyến với
@@ -1936,14 +1979,14 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   công còn hiệu lực / không còn Đã lập kế hoạch) có câu ở `apiErrors`; 402 là `PAYMENT_REQUIRED`. Job trả `rerun: true` thì thẻ lần chạy có
   dòng "Chạy lại với hạt giống mới"; bảng lần chạy của Thiết lập tối ưu không đọc job nên không có dòng đó. Kho mẫu không có nút.
   **So sánh theo lần chạy** (`BackendRunComparisonPage` → `BackendRunPlanCard`): thẻ lần chạy (hạng của gói, thời gian tính của job, kiện xếp
-  được "n / tổng" hay "min–max / tổng"); mỗi thẻ sáu hàng trên lưới con từ `lg` (đầu thẻ · hồ sơ · ảnh · chỉ số · điểm · nút Planner) để ba
-  thẻ thẳng hàng, dưới `lg` một cột. Hồ sơ (`planProfile`: hồ sơ máy chủ chấm, không có thì theo nhãn) là icon Lucide + một câu
-  (`serverRun.compare.profile`). Ảnh `ThumbnailFrame` dựng từ chỗ xếp thật trong lòng thùng của xe phương án được tính cho
+  được "n / tổng" hay "min–max / tổng"); dưới đó một tới ba thẻ theo thứ tự trong lần chạy, mỗi thẻ bốn hàng trên lưới con từ `lg` để các thẻ thẳng
+  hàng, dưới `lg` một cột: đầu thẻ (chữ cái, tên phương án theo `planType`, một câu nó ưu tiên gì, nhãn "Đã duyệt" hoặc số kiện còn thiếu) · ảnh
+  cách xếp · thời gian tính, thuật toán và "Phương án thiếu kiện" (`PlanUnfitNotice` từ `unfit`: xe chắc chắn không chứa hết, hay chưa tìm ra cách xếp
+  hết trong thời gian tính, kèm lý do; phương án cũ không có `unfit` thì tóm tắt mã ràng buộc) · nút "Mở trong Planner". Ảnh `ThumbnailFrame` dựng từ chỗ xếp thật trong lòng thùng của xe phương án được tính cho
   (`server-plan-thumbnail.ts`; xe đọc ở `run-vehicles-api.ts` — `/api/vehicles/{id}/config`, phương án không ghi xe thì xe của chuyến; đọc lỗi
-  chỉ mất ảnh và thanh tải trục). Biểu đồ điểm (`score-bars.ts`, `ScoreBars`): khoản cộng `--primary`, khoản trừ xám trung tính, luôn kèm dấu
-  và số, hình `aria-hidden`, một dòng đọc được nói khoản trừ lớn nhất; thanh mọc một lần (`lm-bar-grow`, `motion-safe`). Thanh tải trục
-  (`axle-usage.ts`) so tải máy chủ trả với giới hạn của xe, vượt có chữ "Vượt … kg". Phương án trùng (`duplicateOf`, `run-plan-cards.ts` — trỏ
-  về phương án gốc của chuỗi) giữ hồ sơ, điểm, biểu đồ, "Tính thế nào?" và nút Planner, bỏ ảnh và chỉ số. Mỗi phương án mang `algorithmName` — thuật toán đã tạo ra nó (`EP_DBLF`, `GA`, `SA`,
+  chỉ mất ảnh). Dưới các thẻ là bảng chỉ số `PlanMetricsTable`, cùng thành phần với màn So sánh kho mẫu (mục 6), đúng số `planMetrics` máy chủ trả,
+  không MOCK RESULT; phương án không có bảng (chỉnh tay, chưa xếp được kiện nào, phương án cũ — `missingMetricsReason`) có một câu nói vì sao, không
+  số 0. Mỗi phương án mang `algorithmName` — thuật toán đã tạo ra nó (`EP_DBLF`, `GA`, `SA`,
   `EP_LUMO_R1_1`, `LUMO_R1`, `LUMO_R1_1`, `LUMO_R2`; phương án cũ là mã của job) — và `runAlgorithm`, hạng của gói ghi ở job (job cũng trả
   `runAlgorithm`); tên đọc được ở `server-algorithms.ts` (nhánh `serverPlans.algorithms`, mã lạ hiện nguyên mã, không "(mock)") và chỉ hiện
   ở thẻ lần chạy + từng thẻ của So sánh, bảng lần chạy (`showAlgorithms`) và hộp chạy của Thiết lập tối ưu. Planner dựng scene từ `GET /api/trips/{id}/load-plans` (`backend-plan-scene.ts`, không MOCK RESULT,
@@ -1957,52 +2000,39 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`planShownOn`). **Chỉnh tay** (`plans.approve`, chuyến Đã lập
   kế hoạch, chưa lỗi thời): constraint engine dựng từ chính các chỗ xếp (`engineInputOf`: mỗi chỗ xếp một instance; hướng xoay được là
   `allowedRotations` máy chủ trả cho từng chỗ xếp theo cờ xoay của loại kiện và `upright_only` của kiện, luôn gồm hướng đang dùng — không có
-  loại kiện thì không xoay). **Vùng điểm giao**: máy chủ trả `stopZones` (cm, kèm `stopSequence`) và `stopZoneId` của từng chỗ xếp khi đọc
-  phương án — dựng bằng cùng một chỗ với bản chỉnh tay (`StopZoneResolver`), và **chỉ khi** vùng đó cho ra đúng `rehandlingCount` đã lưu
-  (phương án lỗi thời, chưa có số hay đếm theo luật cũ thì `null`). Có vùng thì dải vùng, nhãn "Ngoài vùng" và `RehandlingPanel` chạy như
-  phương án mock (`zoneId` / `outOfZone` tính bằng `locateInZones`, theo cả bản đang chỉnh tay), không MOCK RESULT; không có thì ẩn như cũ.
-  Một luật đếm dỡ-xếp lại cho cả lần tối ưu (dịch vụ tối ưu đếm trên cách xếp cuối), bản chỉnh tay và màn: kiện có tâm theo X nằm trong vùng
-  khác vùng của điểm giao mình;
-  "Duyệt bản chỉnh" chỉ chặn lỗi ràng buộc **mới** do bản chỉnh gây ra (`backend-edit-approval.ts`)
+  loại kiện thì không xoay). Phương án **còn kiện chưa xếp** (`complete: false` hoặc còn `unplaced`,
+  `isIncompletePlan`) vẫn hiện và chỉnh tay được nhưng không duyệt được, kể cả bản chỉnh: nút Duyệt mờ kèm số kiện thiếu, máy chủ từ chối 409
+  `PLAN_INCOMPLETE`. "Duyệt bản chỉnh" chỉ chặn lỗi ràng buộc **mới** do bản chỉnh gây ra (`backend-edit-approval.ts`)
   rồi gửi `POST /api/load-plans/{id}/approve-edits` (`placements[{placementId, posX, posY, posZ, rotationType}]`, `pinnedPlacementIds` chỉ khi
   đổi ghim): máy chủ kiểm lại (hướng xoay — `MANUAL_EDIT_ROTATION_NOT_ALLOWED`, kích thước xếp tính lại từ kích thước thật của kiện —, lòng thùng,
-  chồng lấn, chỗ đỡ ≥ 70 %, tải trục — `MANUAL_EDIT_*`), tính lại trọng tâm, tải trục và số dỡ-xếp lại (tâm kiện theo X nằm ngoài vùng điểm
-  giao của mình; vùng dựng lại như dịch vụ tối ưu, thiếu dữ liệu thì để trống) và lưu một bản duyệt mới `manuallyEdited`,
-  màn mở bản đó (`?revision=`). **Đổi xe** ở góc khung 3D (`trips.edit`, chuyến Đã lập kế hoạch) dùng `ChangeVehicleDialog` với
-  `GET /api/trips/{id}/vehicle-choices` (xe kèm lý do cùng mã với `vehicleFit`) và `PATCH /api/trips/{id}` (`trip-vehicle-backend-api.ts`).
+  chồng lấn, chỗ đỡ ≥ 70 %, tải trục — `MANUAL_EDIT_*`), tính lại trọng tâm, tải trục và lưu một bản duyệt mới `manuallyEdited` — giữ `planType` của
+  phương án nguồn, không có `planMetrics` —, màn mở bản đó (`?revision=`). **Đổi xe** ở góc khung 3D (`trips.edit`, chuyến Đã lập kế hoạch) dùng `ChangeVehicleDialog` với
+  `GET /api/trips/{id}/vehicle-choices` (xe kèm lý do cùng mã với `vehicleFit`) và `PATCH /api/trips/{id}` (`trip-vehicle-backend-api.ts`) — máy chủ có gợi ý xe thì
+  hộp đọc gợi ý xe thay `vehicle-choices` (mục "Gợi ý xe" dưới).
   Ghim, bỏ ghim, chạy lại cũng chỉ khi chuyến Đã lập kế hoạch
   (máy chủ từ chối 409 `TRIP_LOCKED`, câu ở `apiErrors`): chuyến còn Nháp thì nút "Ghim" và "Chạy lại giữ ghim" mờ kèm lý do
   (`serverPlans.planner.pinDraftReason`), pha vận hành khoá cả Planner. Thẻ kiện đang chọn có nút "Ghim" / "Bỏ
   ghim" (`POST /api/load-plans/{id}/pin` với mã số chỗ xếp của máy chủ — `backendPlacementIds` —, `DELETE …/pin/{placementId}`): máy chủ lưu
-  ngay, không qua "Duyệt bản chỉnh". "Chạy lại giữ ghim" (`PinnedRerun`, thêm `optimization.run`) là **lần chạy ba phương án**, như kho mẫu: mở
+  ngay, không qua "Duyệt bản chỉnh". "Chạy lại giữ ghim" (`PinnedRerun`, thêm `optimization.run`) là **một lần chạy tối ưu đầy đủ**, như kho mẫu: mở
   `/chuyen/:mã chuyến/toi-uu?giu-ghim=<mã phương án>`; Thiết lập tối ưu có thẻ "Giữ kiện đã ghim" (`BackendPinsCard`, công tắc bật sẵn, số kiện
-  ghim đọc từ phương án đó) và gửi `POST …/optimize-loading` với `{ keepPinsFromPlanId }` — một lần chạy, trừ credit một lần, ba phương án A · B · C
+  ghim đọc từ phương án đó) và gửi `POST …/optimize-loading` với `{ keepPinsFromPlanId }` — một lần chạy, trừ credit một lần, mọi phương án
   giữ đúng chỗ các kiện ghim; máy chủ trả `pinnedCount` (hộp chạy ghi "Giữ N kiện đã ghim"), bộ ghim không đứng vững là 400
   `PINNED_SET_INVALID` trước khi chạy, không trừ credit. Không dùng `POST /api/load-plans/{id}/rerun` (một phương án, chạy đồng bộ).
-  **Cảnh báo dữ liệu** của lần chạy: job trả `dataWarnings` (`{ code, packageIds }` — `TOP_LOAD_CAPACITY_MISSING` kiện chưa có σ,
-  `PACKAGE_TYPE_MISSING` kiện chưa gắn loại kiện nên không xoay); `data-warnings.ts` chỉ giữ hai mã có câu, mã lạ bị bỏ, không hiện mã
+  **Cảnh báo dữ liệu** của lần chạy: job trả `dataWarnings` (`{ code, packageIds }` — `PACKAGE_TYPE_MISSING`
+  kiện chưa gắn loại kiện nên không xoay); `data-warnings.ts` chỉ giữ mã có câu (`DATA_WARNING_CODES`), mã lạ bị bỏ, không hiện mã
   thô. `DataWarningsBanner` (cảnh báo, không chặn) ở hộp chạy của Thiết lập tối ưu (chỉ số kiện) và đầu So sánh `?lan-chay=` (đọc job;
-  mã số kiện đổi sang mã in trên nhãn từ chỗ xếp và kiện chưa xếp của ba phương án — `packageCodeIndex` —, tối đa năm mã rồi "và n kiện
+  mã số kiện đổi sang mã in trên nhãn từ chỗ xếp và kiện chưa xếp của các phương án — `packageCodeIndex` —, tối đa năm mã rồi "và n kiện
   khác"; job đọc lỗi thì không có banner); lối sửa theo quyền người xem: Kho kiện (`packages.view`), Loại kiện (`packages.manage`). Mã ràng
   buộc của dịch vụ tối ưu (`unplaced.violatedConstraints`) dịch qua `solverConstraintMessage` (`SOLVER_CONSTRAINT_CODES`, nhánh
-  `serverPlans.constraints`), gồm mã của luật vật lý mới (`STACK_PRESSURE_EXCEEDED`, `FLOOR_LOAD_EXCEEDED`, `LIFO_BLOCKED`,
-  `MUST_LOAD_UNPLACED`…) và mã cũ còn trong phương án đã lưu; `backend-plan-scene.ts` đưa mã xếp chồng / thứ tự dỡ về lý do chưa xếp tương ứng.
-  **Điểm phương án J và lý do đặt** (dịch vụ tối ưu tính sau cờ `PLAN_SCORE_J` của máy chủ; DTO ở `plan-score-dto.ts`): phương án mang
-  `planScore` (J, hồ sơ ưu tiên, U_vol · U_n kèm trọng số, khoản trừ S1–S8 — `computed: false` là "Không tính"), `candidateProfile`,
-  `duplicateOf`; chỗ xếp mang `reasonCodes` và số đo (áp lực đè, sức chịu σ — `null` là không nhận tải trên mặt —, tỷ lệ đỡ, cách cửa). Màn
-  dịch **theo mã** (nhánh `serverPlans.score`, `serverPlans.why`), không dùng tên máy chủ gửi; mã khoản / mã lý do lạ bị bỏ, mã hồ sơ lạ hiện
-  nguyên mã. So sánh `?lan-chay=`: mỗi thẻ dòng "Điểm phương án" (J một chữ số lẻ, "theo hồ sơ …") và "Tính thế nào?" mở phân rã (trọng số tạm
-  thì thêm một câu); **không** "Tốt nhất" trên J — mỗi phương án chấm theo hồ sơ của chính nó, một câu trên các thẻ nói vậy; thẻ trùng cách xếp
-  mang nhãn "Giống hệt phương án …". **Ba thẻ là ba cách xếp khác nhau khi lần chạy có đủ cách xếp** (máy chủ, 04/12/2026): hồ sơ nào có
-  cách xếp tốt nhất đã thuộc phương án đứng trước thì máy chủ lấy cách tốt nhất kế tiếp theo chính hồ sơ đó (cách đủ kiện trước; không còn
-  cách đủ kiện nào thì cách thiếu tối đa `PLAN_ALTERNATIVE_MAX_FEWER` — 2 — kiện, không bỏ kiện bắt buộc, chủ sản phẩm chốt 07/12/2026;
-  thẻ đó có nhãn hổ phách "Ít hơn phương án A n kiện" — `fewerThanFullest` ở `run-plan-cards.ts`, so với phương án xếp nhiều kiện nhất) và
-  `planScore` mang `bestLabel` + `bestJ` — phương án đang giữ cách tốt nhất và điểm của cách đó theo hồ sơ này (`PlanScore.alternativeTo`;
-  nhãn lạ, tự trỏ về mình hay thiếu điểm thì bỏ). Thẻ như vậy mang nhãn "Cách xếp kế tiếp" và một câu dưới dòng điểm nói phương án nào hơn
-  nó, được bao nhiêu điểm (`serverPlans.score.alternative`); điểm của thẻ vẫn là J của chính nó. Chỉ khi không còn cách xếp nào khác thì thẻ
-  mới "Giống hệt". Planner: thẻ kiện đang chọn có "Vì sao đặt ở đây" (`PlacementWhySection`), bỏ khi kiện đã dời / xoay trong
-  bản chỉnh tay (`resolveEffectiveScene`); máy chủ đo tỷ lệ đỡ thì ô "Tỷ lệ đỡ đáy" nhường chỗ. Cờ tắt hay máy chủ cũ: không trường nào, không
-  vẽ gì — không 0, không "—". Số của máy chủ, không MOCK RESULT.
+  `serverPlans.constraints`), gồm mã của luật vật lý (`FLOOR_LOAD_EXCEEDED`, `LIFO_BLOCKED`…) và mã chỉ còn trong phương án đã lưu từ trước
+  (`MUST_LOAD_UNPLACED`, `STACK_PRESSURE_EXCEEDED`…); `backend-plan-scene.ts` đưa mã xếp chồng / thứ tự dỡ về lý do chưa xếp tương ứng.
+  **Bảng chỉ số và lý do đặt**: phương án mang `planType` (`GON_NHAT | GOM_DIEM_GIAO | VUNG_NHAT`; `null` là phương án cũ, chỉ có chữ cái),
+  `complete`, `planMetrics` (DTO `plan-metrics-dto.ts`, đổi sang `PlanMetrics` của `@/domain/plan-metrics`) và `unfit`. Bảng ở màn So sánh; Planner
+  hiện `StopMetricsPanel` và `RestraintPanel` từ cùng số (mục 7), không có `planMetrics` thì nói vì sao thay cho số. Chỗ xếp mang `reasonCodes`
+  và số đo (DTO `placement-why-dto.ts`: tỷ lệ đỡ, cách cửa):
+  thẻ kiện đang chọn có "Vì sao đặt ở đây" (`PlacementWhySection`, nhánh `serverPlans.why`), dịch **theo mã**, mã lạ bị bỏ, bỏ khi kiện đã dời /
+  xoay trong bản chỉnh tay (`resolveEffectiveScene`); máy chủ đo tỷ lệ đỡ thì ô "Tỷ lệ đỡ đáy" nhường chỗ. Máy chủ không trả trường nào thì không vẽ
+  phần đó — không 0, không "—". Số của máy chủ, không MOCK RESULT.
   `TRIPS_CAPABILITIES` vẫn bỏ phương án trên danh sách, kiện, tên tuyến; lệnh ghi khác từ chối `NOT_SUPPORTED`. **Báo cáo chuyến**
   (`ServerTripReportPage`, `server-trip-report-api.ts`): `GET /api/trips/{id}/report` (điều phối viên, quản lý công ty) cho chuyến đã giao hoặc
   huỷ lúc đang vận chuyển (`cancelledFromStatus` của Chi tiết chuyến; khác là `TRIP_REPORT_NOT_AVAILABLE`), cùng bố cục với bản kho mẫu,
@@ -2010,6 +2040,29 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   có ô), cột Hoàn tất ghi `completedAt` của từng điểm (máy chủ cũ: đã xong hay chưa), bảng đối chiếu tách Quét QR / Gõ mã theo
   `verificationMethods` (máy chủ cũ: một cột "Bằng nhãn"), chuyến huỷ lúc đang chạy nói số kiện hoàn trả (`cancellation.returned`); nút "Báo cáo chuyến" ở Chi tiết chuyến máy chủ cho mọi người xem được chuyến. Vị trí xe ở Chi tiết chuyến (`liveMonitoring`) và nút mở chuyến của Giám sát chỉ có khi
   `trips` và `monitoring` cùng nguồn.
+- **Gợi ý xe** (theo nhóm `trips`, Review 3 giai đoạn 5; kiểu và luật thuần `trips/vehicle-suggestion.ts`, DTO `vehicle-suggestion-dto.ts`, lớp mạng
+  `vehicle-suggestions-api.ts` → `useVehicleSuggestionsQuery.ts`, phần vẽ chung `VehicleSuggestionParts.tsx`; nhánh từ điển `vehicleSuggest`). Máy chủ chạy
+  ba lớp: lớp 1 lọc nhanh (xe rảnh ở kho xuất phát; tải trọng, thể tích, kiện không lọt), lớp 2 xếp thử theo thể tích thùng tăng dần, lớp 3 trong job
+  tối ưu gói Toàn diện AI. App vẽ đúng điều máy chủ trả: thứ tự xe như máy chủ, kết luận `verdict` một dòng (`RECOMMENDED` · `NOT_FOUND` "chưa tìm ra" ·
+  `CANNOT_FIT` "chắc chắn không vừa" · `NO_VEHICLE` · `UNCHECKED` "chưa xếp thử" — hai câu giữa là hai chuyện khác nhau; máy chủ xếp thử lâu nên app chờ tới 40 giây, `SUGGEST_TIMEOUT_MS`), nhãn kết quả từng xe
+  ("Nhỏ nhất xếp đủ", "Xếp đủ", "Chưa xếp thử", "Xếp thử n / m kiện"), xe bị loại mờ kèm lý do bằng chữ (thể tích, khối lượng, tải trục dùng câu của hộp Đổi xe; kiện không lọt là câu riêng đếm theo **kiện** — máy chủ đếm theo kiện, hộp Đổi xe của kho mẫu theo dòng kiện; `PACKING_CANNOT_FIT` không tham số là "chắc chắn không chở được hết hàng", khác `PACKING_SHORT` "xếp thử không đủ"); mã lý do lạ hay tham số sai dạng thành một câu chung,
+  xe bị loại không bao giờ chọn được dù máy chủ gửi gì, không mã thô nào lên màn. Lời từ chối `VEHICLE_CANNOT_CARRY_CARGO` (tạo chuyến, gán yêu cầu
+  giao, đổi xe) đọc `errors.issues` thành cùng các câu đó (`cargoRefusalOf`, `CargoRefusal`). Kho mẫu không có gợi ý xe (D-20).
+  **`/chuyen/moi` bản máy chủ** (`BackendTripCreateGate`): hỏi máy chủ có endpoint chưa một lần mỗi phiên (`probeVehicleSuggestions`: `POST
+  /api/trips/vehicle-suggestions` danh sách rỗng — 404 không mã / 405 là máy chủ cũ → form cũ `BackendTripFormPage` chọn xe từ `departure-choices`;
+  lời từ chối có mã là máy chủ mới; lỗi tạm thời → màn mới). Màn mới (`BackendTripCreatePage`): (1) tên, ngày giờ, tài xế (không ô xe) · (2) kho
+  xuất phát và kho về · (3) `TripRequirementPicker`: yêu cầu đang chờ, chưa vào chuyến, cùng vùng với kho xuất phát (yêu cầu chưa đủ kiện mờ kèm lý
+  do), thứ tự giao sắp bằng nút lên / xuống — là thứ tự điểm giao · (4) `NewTripVehicleSection`: gợi ý xe hỏi lại khi kho, danh sách hay thứ tự đã
+  đứng yên 600 ms (`useSettledKey`; khoá đổi thì lượt cũ bị huỷ qua `signal`). Xe chọn sẵn (`nextVehiclePick`): `RECOMMENDED` → xe nhỏ nhất xếp đủ,
+  `UNCHECKED` → xe chọn được đầu danh sách, kết luận khác không chọn sẵn; người dùng đã tự chọn thì giữ, xe đó không còn chọn được thì bỏ chọn kèm
+  một câu và không chọn xe khác thay. Chỉ cho tạo khi xe đã chọn nằm trong danh sách mới nhất; `POST /api/trips` gửi `requirementIds` theo thứ tự
+  (một giao dịch ở máy chủ). **Chi tiết chuyến** (Nháp / Đã lập kế hoạch có điểm giao, `trips.edit`): thẻ `TripVehicleSuggestionCard` đọc `GET
+  /api/trips/{id}/vehicle-suggestions` (khoá `['trips', tripId, 'vehicle-suggestions']`, nên gán / gỡ yêu cầu, đổi xe làm mới nó): xe đang dùng là xe
+  nhỏ nhất xếp đủ thì một dòng; không thì nêu xe gợi ý, tình trạng xe đang dùng và nút phụ "Đổi xe". Thân dạng cũ (`current` / `smaller` /
+  `larger`) hay không có đường dẫn: không thẻ, hộp Đổi xe về `vehicle-choices`. **So sánh `?lan-chay=`** (`RunVehicleOffers`, phương án còn hiệu
+  lực, chuyến Nháp / Đã lập kế hoạch): job có `smallerVehicle` → khối "Xe nhỏ hơn cũng xếp đủ" (tên, n / n kiện); phương án đầy nhất thiếu kiện →
+  khối xe lớn hơn kế tiếp chọn được (`nextLargerVehicle`, G11: lớn hơn xe đang dùng, nhỏ nhất theo thể tích, tải trọng, tên); nút phụ "Đổi sang xe
+  này" (`trips.edit`) hỏi lại trước, nói phương án hiện tại sẽ lỗi thời, đổi xong toast có lối tới Thiết lập tối ưu.
 - **Yêu cầu giao** (theo nhóm `trips`; `requirements/backend/requirements-api.ts`): đọc `GET /api/delivery-requirements`; "Đưa vào chuyến" chỉ
   chọn chuyến Nháp (`GET /api/trips?status=DRAFT`) rồi `POST /api/trips/{tripId}/delivery-requirements/{requirementId}` bằng mã số của máy chủ —
   máy chủ tự sinh / gộp điểm giao, hộp thoại không nói trước điểm nào; thêm toạ độ còn thiếu `PATCH …/coordinates`. CREATE dùng capability
@@ -2174,7 +2227,7 @@ ngắn đó — repo công khai, không chép luật nghiệp vụ hay nội dun
 `['requirements', …]`, `['vehicle-types', …]` — không đặt dưới `['vehicles', id]` để khỏi va mã xe). Danh sách yêu cầu giao chỉ có một
 khoá `['requirements', 'list']` (`REQUIREMENTS_LIST_KEY` của bản máy chủ): màn Yêu cầu giao, hộp đưa yêu cầu vào chuyến, form kiện và nhập
 file kiện đọc qua cùng hook, không tự đặt khoá khác. Dữ liệu gắn một chuyến (sẵn sàng tối
-ưu, yêu cầu giao đã vào chuyến `['trips', tripId, 'requirements']`, báo cáo, lần chạy, so sánh ba phương án của một lần chạy
+ưu, yêu cầu giao đã vào chuyến `['trips', tripId, 'requirements']`, báo cáo, lần chạy, so sánh các phương án của một lần chạy
 `['trips', tripId, 'run-comparison', runId]`) nằm dưới `['trips', tripId, …]` để mọi ghi của chuyến làm mới chúng; phần thêm cho chuyến ở file
 riêng (`trips/trip-extras-api.ts` + `useTripExtrasQuery.ts`) để không đụng `trips-api.ts`. Khoá **không cần mang người dùng hay công ty**:
 `AuthProvider` xoá cả cache Query lúc đăng xuất và lúc đăng nhập (`AuthProvider.dom.test.tsx`); chỉ thêm người xem vào khoá khi kết quả tính
@@ -2209,8 +2262,8 @@ Thêm hàm công khai vào kho thì khai nó ở bảng `PROBES` của `tenancy.
 **Kho kiện, yêu cầu giao, loại hàng**
 
 **Kho kiện theo mô hình backend** (FE-3b-01). Kiện là `Package` (`PK-NNNN`, Phương Nam `PK-PN-NNNN`): `companyId`, `packageCode` (mã của bên
-gửi; nơi tạo không đưa thì bằng mã của kho), `qrToken`, kích thước và khối lượng **của chính kiện**, `handlingClass`, `destination`,
-`packageTypeId?`, `status`, `flags`, `source` (`IMPORT | MANUAL | TRIP`), `requirementId?` (yêu cầu giao đang giữ kiện), `tripId?`,
+gửi; nơi tạo không đưa thì bằng mã của kho), `qrToken`, kích thước và khối lượng **của chính kiện**, `handlingClass`, `packagingKind?`,
+`destination`, `packageTypeId?`, `status`, `flags`, `source` (`IMPORT | MANUAL | TRIP`), `requirementId?` (yêu cầu giao đang giữ kiện), `tripId?`,
 `stopId?`, người và thời điểm tạo. Trạng thái **ghi thật**, không suy lúc đọc — chỉ `movePackage` (`db-packages.ts`) đổi `status`, theo bảng
 `PACKAGE_TRANSITIONS`: `IMPORTED → ASSIGNED → STAGED → LOADED → IN_TRANSIT → DELIVERED | RETURNED`; `ASSIGNED`, `STAGED`, `LOADED` được về
 `IMPORTED` (rời chuyến); sai bảng là `INVALID_PACKAGE_STATUS_TRANSITION`. Kiện của chuyến đổi trạng thái ở **mốc chốt** của chuyến
@@ -2333,19 +2386,28 @@ không truyền. Thẻ xe của Planner có dòng "Kiểu thân xe" chỉ khi lo
 Loại kiện (`PackageType`) có `maxStackWeightKg`, `rotationAllowed`, `fragile` — hình chiếu của `maxTopLoadKg` / `stackable`, `allowedOrientations`, `fragilityLevel`, kho ghi lại mỗi lần lưu (`backendLimitsOf`); chiều backend → Spec là `specFieldsOf`
 (`package-type-limits.ts`). Form loại kiện có công tắc "Cho phép xoay kiện": bật khi còn hơn một hướng đặt, tắt đưa hướng đặt về riêng `LWH`.
 
+**Quy tắc xếp chồng nhập vào** (kho mẫu và máy chủ như nhau): form kiện của chuyến, form loại kiện và file nhập chỉ có công tắc **Hàng dễ vỡ** (không đặt gì
+lên trên) và ô **Tải trên tối đa** (kg; để trống là không giới hạn, 0 là không đặt gì lên trên) — không ô mức dễ vỡ, xếp chồng, nhóm kiện, độ ưu tiên
+hay bắt buộc xếp. Ba trường của Spec (`fragilityLevel`, `stackable`, `maxTopLoadKg`) đổi qua lại ở **một chỗ** `domain/cargo/stacking-rule.ts`
+(`isFragile`, `stackingOf`, `topLoadOf`; không giới hạn ghi thành `UNLIMITED_TOP_LOAD_KG`). `priority` và `mustLoad` vẫn là trường của Spec: chỉ yêu cầu
+giao ghi (`REQUIREMENT_CARGO_PRIORITY`), bộ xếp mẫu dùng để chọn kiện trước, không chặn chạy hay duyệt.
+
 **Ngưỡng ràng buộc** (FE-5b-04, D-79). Trọng tâm hàng (`checkCenterOfGravity`): lệch ngang `COG_LATERAL` và lệch dọc `COG_LONGITUDINAL` (kèm
 phía bị dồn về) khi vượt `maxCogOffsetRatio` × chiều rộng / chiều dài lòng thùng; `COG_HIGH` giữ ngưỡng nửa chiều cao (`COG_HEIGHT_RATIO`);
 cả ba là cảnh báo, không chặn Duyệt. Diện tích tựa tối thiểu mặc định **0,7** ở một chỗ (`DEFAULT_MIN_SUPPORT_RATIO` của
 `domain/constraints`): dòng kiện dựng từ loại kiện / kiện kho kiện, kiện mới của form và file nhập thiếu cột; kiện seed giữ số đã khai. Lý do
 chưa xếp thêm `CONSTRAINT_VIOLATED` kèm `violatedConstraints` (issue đủ mã + tham số, dịch bằng `formatIssue` ở danh sách "Kiện chưa xếp");
-mock dùng nó khi đặt kiện vào chỗ tìm được sẽ làm một nhóm trục vượt giới hạn (`AXLE_OVERLOAD`) — xe không khai trục không có kiểm này. Thêm mã
+mock không dùng lý do này: tải trục chỉ là cảnh báo, không loại kiện nào. Thêm mã
 ràng buộc: `CONSTRAINT_CODES`, `issues` vi / en, một mẫu trong `issue-message.test.ts`.
 
 **Màn Kho kiện** (`features/package-pool`, FE-3b-03, FE-3b-02): tạo kiện, nhập file, gỡ cờ làm mới `['package-pool']`, `['package-types']`, `['requirements']`.
 Bảng (`PackagesPage` + `PackagesTable`, hàm thuần `packages-list.ts`): mới nhất trước; tab trạng thái `trang-thai` và ba bộ lọc `loai-hang`,
 `co`, `gan` (đã / chưa vào yêu cầu giao hay chuyến) là slug trên URL; bấm dòng mở `PackageDetailPanel` (mã QR, cờ, lịch sử), panel mở thì bảng bỏ
 bốn cột đã có trong panel. **Lịch sử kiện** là `Package.history` do kho ghi ở đúng chỗ đổi kiện (tạo, `movePackage`, gắn / gỡ cờ) — màn không
-suy từ nhật ký; `fetchPackageDetail` ghép tên người làm. "Thêm kiện" là form một kiện (`package-form.ts`, lỗi là mã). **Nhập file**
+suy từ nhật ký; `fetchPackageDetail` ghép tên người làm. "Thêm kiện" là form một kiện (`package-form.ts`, lỗi là mã), có ô "Bao bì"
+tuỳ chọn. **Bao bì ghép lúc đọc phương án** (`packagingByInstance` từ nhãn của chuyến, ở `fetchPlanSource`, `fetchWarehouseTrip`,
+`fetchDriverTrip`): không nằm trong dòng kiện, request tối ưu hay revision, nên khai bao bì không đổi mã job và không làm phương án lỗi thời.
+**Nhập file**
 (`package-pool-import.ts`, hàm thuần trả mã): cột `package_code, length, width, height, weight, handling_class, destination` + tuỳ chọn
 `package_type`, tìm theo tiêu đề vi / en, đơn vị cm / kg; lỗi file là mã `dataErrors` (`UNSUPPORTED_FILE_TYPE`, `EMPTY_FILE`, `FILE_TOO_LARGE`
 10 MB, `BATCH_TOO_LARGE` 1.000 dòng, `IMPORT_COLUMNS_MISSING`); lỗi dòng kèm số dòng của file (tiêu đề là dòng 1): `PACKAGE_CODE_REQUIRED`,
@@ -2404,7 +2466,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   (`reportDamagedPackage`, kiện của bước hiện tại): trong **phương án** không kiện nào tựa lên nó (`restingOnIds` của domain) thì kiện bị
   bỏ lại kho — bước ghi `outcome: 'damaged'`, kho xếp tiếp, tài xế không phải dỡ (`leftOutIds`) —; có kiện tựa lên thì chuyến quay về Đã
   lập kế hoạch. Xong xếp khi mọi kiện đã soạn, đã có kết quả và không còn xác nhận tay chờ (`LOADING_INCOMPLETE`, `MANUAL_CONFIRM_PENDING`).
-  Thẻ hướng dẫn nói vùng của kiện ("Vùng <điểm giao> — sát cửa", `zonePlace`).
+  Thẻ hướng dẫn nói điểm giao của kiện bằng số, màu và tên.
 - **Chuyển ngược `LOADING → PLANNED`** (`db-replan.ts`): kiện bị bỏ rời hẳn chuyến (dòng kiện bớt một, `inputVersion` tăng → phương án
   lỗi thời), về `IMPORTED` kèm cờ, vẫn do yêu cầu giao của nó giữ (yêu cầu đọc ra giao thiếu); chuyến bỏ tiến độ và các lần đối chiếu của
   phiên, mang `Trip.replan` (lý do, có phải dỡ ra không) để kho thấy "Chờ điều phối tối ưu lại". Kiện đã soạn giữ `STAGED`: bắt đầu lại
@@ -2465,71 +2527,63 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   gọi. `message` của kiện chưa xếp là `reasonCode`, UI dịch mã. Trạng thái demo lỗi service bật bằng `?mo-phong=loi`, đọc ở `-api.ts`, không
   đưa công tắc kỹ thuật lên UI vận hành; `-api.ts` lấy service qua `createOptimizationService({ simulateFailure })` — Web Worker trong trình
   duyệt, luồng gọi khi không có Worker (jsdom), mọi đường kết thúc đều `terminate`.
-- **Vùng theo điểm giao và số lần dỡ-xếp lại** (FE-5b-02, D-79). Hàm thuần `stopZones(vehicle, stops)` (`@/domain/zones`): chiều dài vùng i =
-  (L − (n − 1) × 10 cm) × tỷ lệ thể tích hàng của điểm i, giữa hai vùng liền nhau có đệm 10 cm; `stops` theo thứ tự giao — điểm đầu sát cửa
-  (X lớn), điểm cuối sâu nhất (X = 0). Mốc tính cộng dồn từ vách trong, làm tròn 0,1 cm, mốc cuối đặt đúng L: tổng vùng + đệm luôn bằng L.
-  `stopId` của vùng là **số điểm giao** (`CargoPackage.deliveryStop`) vì request của Spec không mang mã điểm nào khác; `id` là `ZONE-<số điểm>`.
-  **Vùng của một kiện là vùng chứa tâm kiện theo X** (`locateInZones`; tâm rơi vào đệm thuộc vùng gần hơn, đúng giữa thì vùng sâu hơn); kiện có
-  vùng khác vùng của điểm giao mình là **một lần dỡ-xếp lại** (định nghĩa của backend; LIFO vẫn đếm riêng). Kết quả tối ưu có ba trường ngoài
-  type Spec, khai ở `spec-contract.test.ts`: `result.stopZones`, `placement.stopZoneId`, `metrics.rehandlingCount` — vắng ở kết quả `FAILED`
-  và kết quả dựng tay không chia vùng. Mock chia vùng theo thể tích các kiện **còn xếp được**. Khi `enforceLifo`, mock xếp theo vùng, điểm
-  cuối trước (`packShelves`): kiện không vừa vùng của mình xếp nhờ vào đuôi còn trống của vùng sâu hơn liền kề, hoặc tràn sang đầu vùng kế phía
-  cửa — hai chỗ duy nhất không đặt kiện sau lưng hàng giao muộn hơn, nên **kết quả `enforceLifo` không bao giờ có `LIFO_BLOCKED`** (test thuộc
-  tính kiểm). Điểm cần nhiều sàn hơn vùng chia theo thể tích thì mock xếp lại với các dải lùi về phía vách trong, rồi một dải liền; lấy lượt
-  xếp được nhiều kiện nhất, hoà thì lượt bám vùng hơn — **mock không bao giờ xếp ít kiện hơn khi chưa có vùng**. Không bật `enforceLifo` thì xếp
-  theo thứ tự chọn, vùng chỉ dùng để đo. Duyệt (`approvedResult`) ghi lại `stopZoneId` và đếm lại `rehandlingCount` theo các vùng của lần tối ưu,
-  không chia lại vùng.
+- **Chỉ số của phương án** (`@/domain/plan-metrics`, thuần, có test). `planMetricsOf({ vehicle, placements, instances })` đo từ chỗ xếp thật: chiều dài dùng,
+  lấp đầy thể tích và tải trọng, kiện xếp được, chồng lấn giữa hai điểm giao liền nhau (`stopOverlapCm`), tỷ lệ đỡ nhỏ nhất, chiều cao trọng lượng
+  (tổng khối lượng × độ cao đáy, kg·cm), từng điểm giao (`stopMetricsOf`: khoảng chiều dài hàng chiếm, mép xa cửa nhất, thứ tự dỡ), kiện dễ đổ / dễ
+  trượt khi phanh và vào cua (`restraintOf`; phanh 0,8 g, vào cua 0,5 g, ma sát giả định 0,3 — `RESTRAINT_ASSUMPTIONS`, theo EN 12195-1) và số tham khảo
+  (trọng tâm, tải trục). Cùng kiểu `PlanMetrics` với bảng máy chủ trả. Kho không lưu bảng này: màn tính lại từ revision, nên đi theo cả bản đang chỉnh
+  tay. Không chia thùng thành vùng theo điểm giao. Khi `enforceLifo`, kết quả của mock **không bao giờ có `LIFO_BLOCKED`** (test thuộc tính kiểm).
 - Kết quả là **revision bất biến** theo `jobId`. Duyệt tạo revision approved mới; sửa xe/kiện sau khi tối ưu làm revision lỗi thời và chặn Duyệt.
   Kho và tài xế chỉ đọc revision đã duyệt.
-- **Ba phương án ứng viên mỗi lần chạy** (FE-5b-05, D-77). `OptimizationService.optimizeCandidates(request)` (ngoài Spec; `optimize(request)` của
-  Spec giữ nguyên, một kết quả) chạy **một job** ra ba kết quả theo `PLAN_OBJECTIVES` của domain — `MAX_VOLUME` (A), `AXLE_BALANCE` (B),
-  `MIN_REHANDLING` (C); nhãn suy từ mục tiêu (`PLAN_LABELS`), không lưu riêng. Mock thuần `runMockCandidates` (tất định theo request + seed;
-  `jobId` của từng kết quả là mã job kèm nhãn, `MOCK-…-A`) dựng vài **cách xếp** trên cùng request (`candidate-layouts.ts`): *dồn sát*, *lùi về
-  phía cửa* (`balancedCenterXCm`), *theo vùng điểm giao* (`packShelves`); mỗi mục tiêu lấy cách tốt nhất **theo chỉ số của chính nó** — A nhiều
-  thể tích nhất; B, trong các cách xếp được nhiều kiện nhất, lệch mức dùng giữa hai nhóm trục ít nhất (`axleImbalance`); C, trong các cách xếp
-  được nhiều kiện nhất, ít kiện nằm ngoài vùng điểm giao nhất. **Không mục tiêu nào đổi kiện lấy chỉ số**, và **mock không sửa số cho khác
-  đi**: hai mục tiêu chọn trùng một cách xếp thì hai phương án giống hệt nhau và màn so sánh hiện đúng như vậy. Cả ba không có `LIFO_BLOCKED`
-  khi `enforceLifo`. `runtimeMs` của từng phương án là thời gian kiểm request + lượt xếp của mục tiêu đó + phần domain tính cho nó. Ba phương
-  án chạy trong **một worker** (`start-candidates`): tiến trình báo theo từng mục tiêu (`CandidateProgress`), huỷ hay hết giờ là bỏ cả ba, kho
-  không lưu gì; cổng bench 1.000 instance ≤ 1 s áp cho cả job.
+- **Một tới ba phương án mỗi lần chạy** (D-77). `OptimizationService.optimizeCandidates(request)` (ngoài Spec; `optimize(request)` của Spec giữ nguyên,
+  một kết quả) chạy **một job** theo ba mục tiêu `PLAN_OBJECTIVES` của domain, đúng tên `planType` của máy chủ: `GON_NHAT` (chiều dài dùng ngắn nhất, rồi
+  hàng của điểm giao trước gần cửa hơn), `GOM_DIEM_GIAO` (chồng lấn giữa các điểm giao ít nhất), `VUNG_NHAT` (chiều cao trọng lượng nhỏ nhất); hoà thì so
+  độ gọn. Nhãn A · B · C là **thứ tự trong lần chạy** (`planLabelAt`), không gắn với mục tiêu. Mock thuần `runMockCandidates` (tất định theo request +
+  seed; `jobId` của từng kết quả là mã job kèm nhãn, `MOCK-…-A`) dựng vài **cách xếp** trên cùng request (`candidate-layouts.ts`): một dải liền
+  (`packWholeLane`), mỗi điểm giao một dải (`packByStop`), xếp thấp dưới một trần chiều cao; mỗi mục tiêu lấy cách tốt nhất theo chỉ số của chính nó
+  trong mọi cách **xếp đủ kiện**. Mục tiêu chọn trúng cách xếp đã thuộc phương án trước thì không có phương án riêng — **mock không sửa số cho khác đi**.
+  Không cách nào đủ kiện thì chỉ còn một phương án `GON_NHAT`: cách xếp được nhiều kiện nhất, còn lại nằm ở `unplacedPackages`. `runtimeMs` của từng
+  phương án là thời gian kiểm request, dựng các cách xếp và phần domain tính cho nó. Cả lần chạy ở **một worker** (`start-candidates`): tiến trình báo
+  theo từng mục tiêu (`CandidateProgress`), huỷ hay hết giờ là bỏ tất cả, kho không lưu gì; cổng bench 1.000 instance ≤ 1 s áp cho cả job.
 - **Kiện ghim và chạy lại giữ ghim** (FE-BL-02). `PackagePlacement.pinned?: true` (ngoài type Spec, khai ở `spec-contract.test.ts`) là ghim
   **lưu cùng phương án**: sống qua Duyệt và mở lại. `OptimizationRequest.pinnedPlacements?` (ngoài type Spec) mang các placement phải giữ nguyên
   vị trí và hướng; **vắng — không phải mảng rỗng — khi không giữ kiện nào** (`mockJobId` coi rỗng như vắng, nên request cũ giữ nguyên mã job và
   kết quả). Bộ ghim phải đứng vững một mình (`pinnedIssues` ở `@/domain/constraints`): kiện không thuộc chuyến (`PINNED_INSTANCE_UNKNOWN`), trùng
   mã, ra ngoài thùng (`EXCEEDS_BOUNDARY`), chồng lấn (`OVERLAP`), đè vật cản, lơ lửng (`SUPPORT_BELOW_MIN`, cảnh báo ở phương án nhưng là lỗi ở
-  đây vì chỗ đỡ không được xếp lại), vượt tải trục hay tải trọng (`PAYLOAD_EXCEEDED`) — trả issue mã + tham số, không sửa ngầm; `preflight`
+  đây vì chỗ đỡ không được xếp lại), vượt tải trọng (`PAYLOAD_EXCEEDED`) — trả issue mã + tham số, không sửa ngầm; `preflight`
   thấy lỗi thì kết quả `FAILED`. Mock coi kiện ghim là **hộp cố định** (`FixedCargo` của `shelf-walls.ts`): vật cản cho việc tìm chỗ, nhưng
-  khối lượng, trọng tâm, tải trục, vùng điểm giao, LIFO và số dỡ-xếp lại tính như mọi kiện; placement của chúng đứng đầu kết quả với `pinned:
+  khối lượng, LIFO và mọi chỉ số tính như mọi kiện; placement của chúng đứng đầu kết quả với `pinned:
   true`; kiện không vừa quanh chúng ở lại với lý do như thường. **Kho**: ghim lưu qua Duyệt — `approveRevision(id, patches, { force, pinned })`,
   `pinned` là mã các kiện ghim của bản duyệt, **thay hẳn** tập ghim của revision nguồn (vắng thì giữ; mã lạ là `PATCH_UNKNOWN_INSTANCE`); ghim
   không phải chỉnh tay (`manuallyEdited`) và không đổi vị trí kiện nào. `saveOptimizationRun` tự kiểm bộ ghim của request (`PINNED_SET_INVALID`,
-  trước khi giữ credit, không lưu gì) và ghi `OptimizationRun.pinnedCount`; lần chạy giữ ghim vẫn là một lần chạy ba phương án, credit của một lần, một
+  trước khi giữ credit, không lưu gì) và ghi `OptimizationRun.pinnedCount`; lần chạy giữ ghim vẫn là một lần chạy đầy đủ, credit của một lần, một
   sự kiện `optimization.saved`. **Kiện hỏng lúc xếp** làm chuyến về Đã lập kế hoạch (`db-replan.ts`) thì `Trip.replan.keep` giữ chỗ của các kiện
   kho đã xếp lên xe (`keptLoaded`, mã theo dòng kiện hiện tại: dòng của kiện hỏng bớt một nên mã đánh số lại, kiện cùng dòng giống hệt nhau nên
   kiện đã xếp thứ i nhận mã thứ i); có kiện đã xếp tựa lên kiện hỏng thì không giữ được — `replan.blocked` là các kiện đó, `keep` vắng. Kho
   chưa dùng `keep` để bỏ bước quét lại của kho: phiên xếp mới vẫn quét từng kiện.
 - **Lần chạy và revision của nó** (FE-5b-05). `saveOptimizationRun({ tripId, request, jobId, plans })` lưu mỗi phương án một revision bất biến
-  mang `runId` và `run: { objective, algorithm }` (bản duyệt giữ của bản nguồn), theo thứ tự A · B · C — bản mới nhất chưa duyệt của chuyến là
-  phương án C — cùng **một** lần chạy `OptimizationRun { algorithm, jobId, plans[] }` và **một** sự kiện `optimization.saved { runId, revisionId }`.
+  mang `runId` và `run: { objective, label, algorithm }` (bản duyệt giữ của bản nguồn), theo thứ tự A · B · C. Phương án mở sẵn khi không nêu mã (Planner,
+  So sánh) là `openingRevision`: bản đã duyệt mới nhất, chưa duyệt bản nào thì phương án đầu tiên — A — của lần chạy mới nhất. Kho lưu các bản đó cùng **một** lần chạy `OptimizationRun { algorithm, jobId, plans[] }` và **một** sự kiện `optimization.saved { runId, revisionId }`.
   Chỉ khi chuyến **Đã lập kế hoạch**: còn Nháp là `ROUTE_NOT_PLANNED`, đã sang pha vận hành là `TRIP_LOCKED`; `trip-readiness` có `ROUTE_PLANNED`,
   và Thiết lập tối ưu có nhóm kiểm tra "Tuyến" (lý do nằm trên nút Tối ưu, kèm lối về Chi tiết chuyến). `addRevision` giữ lối ghi **một** kết
   quả dựng tay (test, dữ liệu mẫu) — một lần chạy một phương án, không kiểm chuyến đã lập kế hoạch. Thuật toán kho ghi là `EP_DBLF`
   (`OPTIMIZATION_ALGORITHMS`), lần chạy hỏng chỉ mang thuật toán và mã lý do. Lớp API `runOptimization` (`optimization-api.ts`) trả `{ run,
   revisions }`; chạy xong màn mở `/chuyen/:id/so-sanh?lan-chay=<runId>`. Hộp thoại đang chạy có một dòng tiến trình cho mỗi phương án; "Kết quả
   một phần" chỉ báo khi **không phương án nào** xếp hết, kèm số kiện chưa xếp của phương án xếp được nhiều nhất. Bảng lần chạy
-  (`RunHistoryCard`): mỗi lần chạy ba dòng phương án (mở Planner), liên kết "So sánh", và cột Duyệt nói phương án nào đã duyệt; lần chạy "chờ
+  (`RunHistoryCard`): mỗi phương án một dòng (mở Planner), liên kết "So sánh", và cột Duyệt nói phương án nào đã duyệt; lần chạy "chờ
   duyệt" là lần chạy chứa revision mới nhất chưa duyệt, không lỗi thời. Thẻ Tiến trình của Chi tiết chuyến tìm người chạy tối ưu theo `runId`
   của sự kiện.
 - **Kho tự kiểm luật duyệt** — không tin giao diện (FE-5b-08, D-80). `approveRevision(revisionId, patches, { force })` áp draft (`approvedResult`)
-  rồi chạy constraint engine trên **chính bản sẽ duyệt** (`approvalIssues` ở `revisions.ts` → `approvalBlockers` của domain): còn lỗi ràng buộc,
-  `AXLE_OVERLOAD` hoặc `MUST_LOAD_UNPLACED` là `APPROVAL_BLOCKED { revisionId, count, codes }`; lỗi thời là `REVISION_STALE`. Qua được các lý do
+  rồi từ chối theo thứ tự: lỗi thời `REVISION_STALE`; kết quả không chạy xong `REVISION_NOT_COMPLETED`; còn kiện chưa xếp `PLAN_INCOMPLETE { revisionId,
+  count }` (cùng mã với máy chủ, dù kiện có bắt buộc xếp hay không); còn lỗi ràng buộc trên **chính bản sẽ duyệt** (`approvalIssues` ở `revisions.ts` →
+  `approvalBlockers` của domain) `APPROVAL_BLOCKED { revisionId, count, codes }`. Tải trục, trọng tâm, kiện dễ đổ / dễ trượt không chặn. Qua được các lý do
   chặn, tuyến của chuyến (`Trip.routePlan`) có điểm `MISSED` mà không có `force` là `LATE_STOPS_UNCONFIRMED { tripId, stopIds, stopNumbers }`.
   **`force` chỉ là lời xác nhận cho điểm trễ hạn**: không gỡ được lý do chặn nào; có `force` thì sự kiện `revision.approved` ghi thêm `lateStops`.
   Điểm `AT_RISK` không đòi gì. Không lưu gì khi từ chối. Lớp API: `approveLoadPlan(revisionId, patches, { force })` ở `viewer3d/viewer-api.ts`.
 - **Đổi xe của chuyến Đã lập kế hoạch** (FE-5b-08, D-80). Hàm thuần `vehicleFit(xe, dòng kiện)` (`domain/constraints/vehicle-fit.ts`) trả mã + tham
   số, chỉ kiểm **điều kiện cần** trên tổng hàng (không xếp thử): `CARGO_TOO_LARGE` (dòng kiện không có hướng đặt nào vừa lọt cửa kèm clearance
-  vừa nằm trong lòng thùng), `CARGO_VOLUME_EXCEEDED`, `CARGO_WEIGHT_EXCEEDED`, `AXLE_CAPACITY_EXCEEDED` (tổng hàng nặng hơn phần hai nhóm trục
-  còn nhận được: giới hạn − tải rỗng; xe chưa khai trục hoặc một nhóm chưa có giới hạn thì không kiểm) là **lỗi**; loại hàng là **cảnh báo** của
+  vừa nằm trong lòng thùng), `CARGO_VOLUME_EXCEEDED`, `CARGO_WEIGHT_EXCEEDED` là **lỗi** (tải trục là số tham khảo, không loại xe;
+  `AXLE_CAPACITY_EXCEEDED` chỉ còn khi máy chủ chạy luật cũ gửi về); loại hàng là **cảnh báo** của
   luật phân tách hàng (`REFRIGERATION_MISSING`, `HAZARDOUS_VEHICLE_REQUIRED` — hiện ở dòng xe, không khoá xe). Kho: `changeTripVehicle(tripId,
   vehicleId)` (`db-trip-vehicle.ts`) từ chối theo thứ tự — chuyến đã sang pha vận hành `TRIP_LOCKED`, còn Nháp `TRIP_NOT_PLANNED`, xe của công ty
   khác `FORBIDDEN_COMPANY`, trùng xe đang dùng `VEHICLE_UNCHANGED`, đang bảo dưỡng `VEHICLE_IN_MAINTENANCE`, đang chạy chuyến khác `VEHICLE_BUSY
@@ -2585,9 +2639,9 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   `…-PN-…`: thứ tự, mã và mã kế tiếp (`TRIP-015`, `VEHICLE-009`, `REV-028`, `RUN-016`, `PK-0089`) của Long Bình không đổi; test đọc kho không
   phiên thấy cả hai công ty. Kiện của chuyến seed dựng bằng cách chạy lại các mốc của chuyến qua chính hàm của kho (`seed-trip-pool.ts`), mã
   `PK-T…` / `PK-PN-T…` (`nextId` không tính), đứng **trước** kiện có từ trước nên bảng kho kiện vẫn mở đầu bằng `PK-0088`. Mỗi chuyến seed đã
-  tối ưu có **một lần chạy ba phương án** (`seed-plan.ts` chạy `runMockCandidates`): phương án ít dỡ-xếp lại (C) — bản điều phối viên seed duyệt —
-  giữ **mã số** (`REV-001`), hai phương án kia mang mã kèm nhãn (`REV-001-A`, `REV-001-B`; Phương Nam `REV-PN-001-A`…), dạng mà `nextId` không
-  tính; thứ tự ghi A, B, C rồi bản duyệt (`listRevisions` của chuyến chính: `REV-001-A`, `REV-001-B`, `REV-001`, `REV-002`). Mọi chuyến đã có
+  tối ưu có **một lần chạy** (`seed-plan.ts` chạy `runMockCandidates`): phương án Gom theo điểm giao (`SEED_APPROVED_OBJECTIVE`) — bản điều phối viên seed
+  duyệt — giữ **mã số** (`REV-001`), phương án khác mang mã kèm nhãn (`REV-001-A`, `REV-001-C`; Phương Nam `REV-PN-001-A`…), dạng mà `nextId` không tính;
+  thứ tự ghi theo nhãn rồi bản duyệt (`listRevisions` của chuyến chính: `REV-001-A`, `REV-001`, `REV-001-C` khi có, `REV-002`). Mọi chuyến đã có
   phương án (và chuyến huỷ có đủ toạ độ) có `routePlan` theo đúng thứ tự điểm của seed, không ghi sự kiện; hai chuyến nháp và chuyến huỷ
   `TRIP-004` (điểm Tân An chưa có toạ độ) thì không. **Trục của xe mẫu là số theo cỡ xe, đã được nhóm xác nhận**
   (`twoAxles` ở `seed-vehicles.ts`; "Truck 6m" của Spec không khai): trục trước ở −100 cm, trục sau giữa hốc bánh; xe chở đủ tải dàn đều
@@ -2704,7 +2758,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   nhiều), Phương Nam gói Basic (3.000 credit, đã dùng gần hết: còn 2 — đúng một lần chạy); sổ cái dựng từ các lần chạy của seed sau khi dời giờ và kỳ hiện tại bao giờ của kho (nên số dư của
   seed không đổi theo ngày chạy test). Nhật ký: nhóm `subscription` (`subscribed`, `renewed`, `cancelled`, `expired` — hệ thống ghi) và `credit`
   (`purchased`, `lowBalance` — hệ thống ghi), đối tượng `company` (liên kết tới `/goi-cuoc` cho người có `billing.manage`).
-  **Một lần chạy tối ưu 3D = 2 credit** (ba phương án vẫn một lần; một hằng `BILLING_CONSTANTS.optimizationCost` cho giữ, trừ, hoàn, chặn, như
+  **Một lần chạy tối ưu 3D = 2 credit** (ra mấy phương án vẫn một lần; một hằng `BILLING_CONSTANTS.optimizationCost` cho giữ, trừ, hoàn, chặn, như
   `INITIAL_OPTIMIZATION_CREDIT_COST` của backend; nối `billing` thì số đọc từ `GET /api/credits/pricing`): `reserveOptimizationCredit(tripId)` giữ
   credit lúc bắt đầu (chưa từng có gói: `SUBSCRIPTION_EXPIRED`, xét trước số dư; số dư ít hơn một lần chạy: `INSUFFICIENT_CREDITS`; gói
   không giới hạn còn hiệu lực ghi `0`; gói đã hết hạn không chặn — trừ như thường, hạng Cơ bản), `saveOptimizationRun({
@@ -2883,7 +2937,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   - Root R3F lấy theo canvas **đang có mặt** và chờ nó xuất hiện (`_roots.get(canvas)`), vì canvas có thể vừa được dựng lại.
   - Chờ scene nghỉ bằng `waitDemandIdle` (đọc thẳng R3F lúc luồng chính rảnh: không còn frame được xin, renderer không vẽ thêm), không
     theo `data-idle` của overlay — overlay lấy mẫu 500 ms một lần nên còn giữ mẫu cũ. Lấy mẫu animation tới khi nó **chạy xong**, không
-    theo cửa sổ thời gian: react-spring tiến tối đa 64 ms mỗi frame, hình dỡ 520 ms của Planner cần 9 frame. CDP không hãm tiến trình GPU: dựng lại
+    theo cửa sổ thời gian: react-spring tiến tối đa 64 ms mỗi frame, hình dỡ 700 ms của Planner cần 11 frame. CDP không hãm tiến trình GPU: dựng lại
     2–4 FPS bằng `E2E_FRAME_INTERVAL_MS`, hãm CPU bằng `E2E_CPU_THROTTLE` (`emulateSlowMachine` ở `e2e/viewer-helpers.ts`).
 - Playwright **cuộn được cả vùng `overflow-hidden` bằng code** (`scrollIntoView` trước mỗi thao tác), nên màn
   người dùng không lăn được vẫn xanh. Kiểm cuộn bằng `page.mouse.wheel` (`layout-1366.spec.ts`, test "mouse wheel"); thêm màn cuộn
@@ -2996,6 +3050,8 @@ bộ 124 commit** để dọn — làm đúng từ đầu thì không phải là
 
 - Gốc repo chỉ giữ: file cấu hình công cụ bắt buộc, `README.md`, `AGENTS.md`. **Tài liệu mới đặt trong `docs/`**,
   không thêm `.md` ở gốc. Cấu hình cá nhân của công cụ soạn thảo không commit (đã nằm trong `.gitignore`).
+- File thôi dùng không xoá mà `git mv` vào **`_to_delete/`** ở gốc repo, giữ đường dẫn con (`_to_delete/src/…`): TypeScript, Vitest, Oxlint, Vite và Tailwind
+  không quét thư mục đó, code trong `src/` không import từ đó.
 - **`docs/` nằm trong `.gitignore`**: PRD, issue, nhật ký, bàn giao, ảnh chụp, số đo chỉ lưu trên máy, không
   commit, không đưa lên GitHub; chia sẻ với nhóm bằng kênh khác. Test và script chỉ được **ghi** vào `docs/` (ảnh, số đo), không được
   **đọc** từ đó — CI không có thư mục này. Liên kết tới `docs/` trong `AGENTS.md`, `README.md` chỉ mở được ở bản checkout có thư mục đó.

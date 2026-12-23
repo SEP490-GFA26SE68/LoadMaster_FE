@@ -1,17 +1,12 @@
 import { expandPackages } from '@/domain/cargo'
 import { orientDimensions, type OrientationCode, type PackageDimensions } from '@/domain/geometry'
-import { locateInZones, zoneSharePercent, type StopZone } from '@/domain/zones'
 import { currentNumbersOfPlan, hasInsertedStops, isStale, type DeliveryStop, type Revision, type RouteStopEta } from '@/lib/mock-db'
-import type { ScenePlacement, SceneStop, SceneUnplaced, SceneZone, ViewerSceneModel } from './scene-types'
+import type { PackagingKind } from '@/types/packaging-kind'
+import { packagingSurface } from './scene-packaging'
+import type { ScenePlacement, SceneStop, SceneUnplaced, ViewerSceneModel } from './scene-types'
 
 /** Kiểu của scene (cm) nằm ở `scene-types.ts`; nơi dùng vẫn import từ đây. */
-export type { PositionCm, ScenePlacement, SceneStop, SceneUnplaced, SceneZone, ViewerSceneModel } from './scene-types'
-
-/** Vùng nào, và có nằm ngoài vùng của điểm mình không, cho một kiện ở vị trí hiện tại (kể cả vị trí đang chỉnh tay). */
-export function zoneFields(zones: readonly StopZone[], placement: Pick<ScenePlacement, 'position' | 'lengthCm' | 'stop'>): Pick<ScenePlacement, 'zoneId' | 'outOfZone'> {
-  const { zoneId, rehandled } = locateInZones(zones, { xCm: placement.position.x, lengthCm: placement.lengthCm }, placement.stop)
-  return { ...(zoneId === undefined ? {} : { zoneId }), outOfZone: rehandled }
-}
+export type { PositionCm, ScenePlacement, SceneStop, SceneUnplaced, ViewerSceneModel } from './scene-types'
 
 /** Kích thước đã xoay của kiện theo tên trường scene; luôn áp lên kích thước danh nghĩa. */
 export function orientedSize(base: PackageDimensions, orientation: OrientationCode): PackageDimensions {
@@ -42,9 +37,11 @@ export type ResultSceneSource = {
     readonly routePlan?: { readonly stops: readonly RouteStopEta[] }
   }
   readonly revision: Pick<Revision, 'request' | 'result' | 'ordersRecomputed'> & Partial<Pick<Revision, 'id' | 'jobId' | 'inputVersion' | 'approvedAt' | 'manuallyEdited'>>
+  /** Bao bì đã khai của từng kiện theo `packageInstanceId`, ghép lúc đọc phương án: kết quả của Spec không có trường này. */
+  readonly packaging?: Readonly<Record<string, PackagingKind>> | undefined
 }
 
-export function adaptResult({ trip, revision }: ResultSceneSource): ViewerSceneModel {
+export function adaptResult({ trip, revision, packaging }: ResultSceneSource): ViewerSceneModel {
   const { request, result } = revision
   const { instances, packageIdByInstanceId } = expandPackages(request.packages)
   const instanceById = new Map(instances.map((instance) => [instance.packageInstanceId, instance]))
@@ -54,15 +51,8 @@ export function adaptResult({ trip, revision }: ResultSceneSource): ViewerSceneM
     if (instance === undefined) throw new Error(`Placement ${id} không thuộc kiện nào của request`)
     return instance
   }
-  const stopZones = result.stopZones ?? []
   const currentNumbers = hasInsertedStops(trip.stops) ? currentNumbersOfPlan(trip.stops) : null
   const current = (planStop: number) => currentNumbers?.get(planStop) ?? planStop
-  const zones = stopZones.map((zone): SceneZone => Object.freeze({
-    ...zone,
-    stopId: current(zone.stopId),
-    name: trip.stops[current(zone.stopId) - 1]?.name ?? '',
-    sharePercent: zoneSharePercent(stopZones, zone),
-  }))
   const etaByStopId = new Map(trip.routePlan?.stops.map((stop) => [stop.stopId, stop]))
   const placements = result.placements.map((placement): ScenePlacement => {
     const instance = instanceOf(placement.packageInstanceId)
@@ -81,7 +71,7 @@ export function adaptResult({ trip, revision }: ResultSceneSource): ViewerSceneM
       step: placement.loadingOrder,
       unloadingOrder: placement.unloadingOrder,
       orientation: placement.orientation,
-      packaging: 'carton',
+      packaging: packagingSurface(packaging?.[placement.packageInstanceId]),
       fragilityLevel: instance.fragilityLevel,
       fragile: instance.fragilityLevel === 'HIGH',
       ...(instance.keepUpright ? { keepUpright: true } : {}),
@@ -90,8 +80,6 @@ export function adaptResult({ trip, revision }: ResultSceneSource): ViewerSceneM
       pinned: placement.pinned === true,
       supportRatio: placement.supportRatio,
       constraintWarnings: Object.freeze([...placement.constraintWarnings]),
-      // Vùng của phương án đánh số theo lúc duyệt: so với số điểm trong phương án, không phải số điểm hiện tại
-      ...zoneFields(stopZones, { position, lengthCm: placement.placedLengthCm, stop: instance.deliveryStop }),
     })
   })
   const unplaced = result.unplacedPackages.map((item): SceneUnplaced => {
@@ -126,7 +114,6 @@ export function adaptResult({ trip, revision }: ResultSceneSource): ViewerSceneM
         ...(eta?.deadlineStatus === undefined ? {} : { deadlineStatus: eta.deadlineStatus }),
       })
     })),
-    zones: Object.freeze(zones),
     placements: Object.freeze(placements),
     unplaced: Object.freeze(unplaced),
     placementById: indexById(placements),

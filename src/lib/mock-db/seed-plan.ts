@@ -1,4 +1,4 @@
-import { PLAN_LABELS, type OptimizationRequest, type VehicleConfig } from '@/domain/models'
+import { planLabelAt, type OptimizationRequest, type PlanObjective, type VehicleConfig } from '@/domain/models'
 import { runMockCandidates } from '@/services/optimization'
 import { approvedResult } from './revisions'
 import { routePlanOf, stopsWithoutCoordinates } from './trip-route'
@@ -33,16 +33,15 @@ export type SeedPlanBook = {
   events: SeedEvent[]
 }
 
-/** Mục tiêu của phương án mà điều phối viên seed duyệt: ít dỡ-xếp lại (C) — kho và tài xế dỡ theo vùng điểm giao. */
-const SEED_APPROVED_OBJECTIVE = 'MIN_REHANDLING'
+/** Phương án mà điều phối viên seed duyệt: gom theo điểm giao; lần chạy không có nó (trùng cách xếp gọn nhất) thì phương án đầu, gọn nhất. */
+const SEED_APPROVED_OBJECTIVE: PlanObjective = 'GOM_DIEM_GIAO'
 
 /**
  * Lập phương án cho chuyến seed của một công ty: chạy mock optimization với seed ngẫu nhiên cố định (`runtimeMs` = 0 vì không đo lần
  * chạy lúc nạp kho), ghi revision, lần chạy và sự kiện như `saveOptimizationRun` / `approveRevision`.
  *
- * Một lần chạy ra ba phương án ứng viên (FE-5b-05). Phương án ít dỡ-xếp lại (C) — bản được duyệt — giữ **mã số** của seed trước đó
- * (`REV-001`); hai phương án còn lại mang mã của nó kèm nhãn (`REV-001-A`, `REV-001-B`), dạng mà `nextId` không tính: mã số, thứ tự và mã
- * kế tiếp của kho giữ nguyên. Thứ tự ghi là A, B, C nên bản mới nhất chưa duyệt của chuyến vẫn là bản mang mã số.
+ * Một lần chạy ra một tới ba phương án. Phương án được duyệt (`SEED_APPROVED_OBJECTIVE`) giữ **mã số** (`REV-001`); các phương án còn
+ * lại mang mã của nó kèm nhãn (`REV-001-A`, `REV-001-C`), dạng mà `nextId` không tính. Thứ tự ghi là A, B, C.
  */
 export function seedPlanner({ vehicles, actorId, revisionId, runId, revisions, runs, events }: SeedPlanBook): SeedPlanner {
   const vehicleById = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]))
@@ -59,24 +58,25 @@ export function seedPlanner({ vehicles, actorId, revisionId, runId, revisions, r
     const job = runMockCandidates(request, { clock: () => 0 })
     const run = runId(runs.length + 1)
     const baseId = revisionId((numbered += 1))
-    const candidates = job.plans.map(({ objective, result }): Revision => ({
-      id: objective === SEED_APPROVED_OBJECTIVE ? baseId : `${baseId}-${PLAN_LABELS[objective]}`,
+    const chosen = Math.max(0, job.plans.findIndex(({ objective }) => objective === SEED_APPROVED_OBJECTIVE))
+    const candidates = job.plans.map(({ objective, result }, index) => ({
+      id: index === chosen ? baseId : `${baseId}-${planLabelAt(index)}`,
       jobId: result.jobId, tripId: trip.id, request, result, inputVersion: trip.inputVersion, createdAt: times.optimized,
-      manuallyEdited: false, ordersRecomputed: false, run: { objective, algorithm: DEFAULT_RUN_ALGORITHM }, runId: run,
-    }))
+      manuallyEdited: false, ordersRecomputed: false, run: { objective, label: planLabelAt(index), algorithm: DEFAULT_RUN_ALGORITHM }, runId: run,
+    }) satisfies Revision)
     revisions.push(...candidates)
     runs.push({
       id: run, tripId: trip.id, algorithm: DEFAULT_RUN_ALGORITHM, status: 'COMPLETED', at: times.optimized, by: actorId, jobId: job.jobId,
       plans: candidates.map(({ id, jobId, result, run: settings }) => ({
-        objective: settings?.objective ?? SEED_APPROVED_OBJECTIVE, revisionId: id, jobId, placedCount: result.metrics.placedCount,
+        objective: settings.objective, label: settings.label, revisionId: id, jobId, placedCount: result.metrics.placedCount,
         unplacedCount: result.metrics.unplacedCount, volumeUtilizationPercent: result.metrics.volumeUtilizationPercent,
       })),
     })
     const target = { type: 'trip' as const, id: trip.id }
     events.push({ at: times.optimized, actorId, action: 'optimization.saved', target, params: { runId: run, revisionId: candidates.map(({ id }) => id).join(', ') } })
     if (times.approved === undefined) return undefined
-    const source = candidates.find(({ id }) => id === baseId)
-    if (source === undefined) throw new Error(`Seed thiếu phương án ${SEED_APPROVED_OBJECTIVE} của chuyến ${trip.id}`)
+    const source = candidates[chosen]
+    if (source === undefined) throw new Error(`Lần chạy seed của chuyến ${trip.id} không có phương án nào`)
     const approved: Revision = {
       ...source, id: revisionId((numbered += 1)), result: approvedResult(request, source.result, []), createdAt: times.approved,
       draftPatches: [], approvedAt: times.approved, approvedBy: actorId, sourceRevisionId: source.id, ordersRecomputed: true,

@@ -1,22 +1,22 @@
 import { expect, test } from 'vitest'
-import { CARGO, CHAPTERS, journeyState, TRUCK_ZONES, truckBoxes } from './journey-model'
+import { CARGO, CHAPTERS, journeyState, TRUCK_SECTIONS, truckBoxes } from './journey-model'
 
 /**
- * Hình thùng xe của "Một chuyến hàng": kiện nằm trong lòng thùng và trong vùng của điểm giao mình, không chồng nhau; xếp theo thứ tự
+ * Hình thùng xe của "Một chuyến hàng": kiện nằm trong lòng thùng và trong đoạn của điểm giao mình, không chồng nhau; xếp theo thứ tự
  * giao ngược (điểm cuối vào trước, từ sàn lên) và dỡ theo thứ tự giao (điểm 1 ra trước, từ trên xuống), mỗi việc trong đúng khoảng tiến
  * độ của chặng của nó; tiến độ cuộn của năm chặng.
  */
 const boxes = truckBoxes()
 
-test('35 boxes, each inside the cargo body and inside the zone of its own stop, none overlapping', () => {
+test('35 boxes, each inside the cargo body and inside the section of its own stop, none overlapping', () => {
   expect(boxes).toHaveLength(35)
   expect(new Set(boxes.map((box) => box.id)).size).toBe(35)
-  expect(TRUCK_ZONES.map((zone) => zone.stop)).toStrictEqual([4, 3, 2, 1])
+  expect(TRUCK_SECTIONS.map((section) => section.stop)).toStrictEqual([4, 3, 2, 1])
   for (const box of boxes) {
-    const zone = TRUCK_ZONES.find((candidate) => candidate.stop === box.stop)
-    if (!zone) throw new Error(`Kiện ${box.id} không có vùng`)
-    expect(box.x).toBeGreaterThanOrEqual(zone.x)
-    expect(box.x + box.width).toBeLessThanOrEqual(zone.x + zone.width)
+    const section = TRUCK_SECTIONS.find((candidate) => candidate.stop === box.stop)
+    if (!section) throw new Error(`Kiện ${box.id} không có đoạn`)
+    expect(box.x).toBeGreaterThanOrEqual(section.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(section.x + section.width)
     expect(box.y).toBeGreaterThanOrEqual(CARGO.y)
     expect(box.y + box.height).toBeLessThanOrEqual(CARGO.y + CARGO.height)
   }

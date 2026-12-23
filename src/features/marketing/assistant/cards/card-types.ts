@@ -19,7 +19,7 @@ export const NEXT_STEPS_MAX = 4
 
 /** Dòng chi tiết của thẻ: mã và giá trị dạng chuỗi (định dạng từng mã ở `CardDetails.tsx`). Mã lạ, giá trị sai dạng thì bỏ cả dòng. */
 export const DETAIL_CODES = [
-  'OPTION', 'OBJECTIVE', 'DISTANCE_KM', 'DURATION_MIN', 'LATE_STOPS', 'STOPS', 'PACKAGES', 'VEHICLE', 'VOLUME_PERCENT', 'PLACED', 'UNPLACED', 'REHANDLING', 'DRIVER', 'DEPARTURE',
+  'OPTION', 'OBJECTIVE', 'DISTANCE_KM', 'DURATION_MIN', 'LATE_STOPS', 'STOPS', 'PACKAGES', 'VEHICLE', 'VOLUME_PERCENT', 'PLACED', 'UNPLACED', 'DRIVER', 'DEPARTURE',
 ] as const
 export type DetailCode = (typeof DETAIL_CODES)[number]
 export type CardDetail = { readonly code: DetailCode; readonly value: string }

@@ -109,8 +109,8 @@ type CoreMockDb = {
    * Duyệt (D-31, D-32): tạo revision approved **mới** — áp draft `patches` (bản chỉnh tay của Planner, FE-0-07), tính lại thứ tự
    * xếp/dỡ và metrics — revision nguồn giữ nguyên. Duyệt lại một revision đã duyệt được. Từ chối: `TRIP_LOCKED`, `REVISION_STALE`
    * (chuyến đổi xe/kiện sau khi tối ưu), `REVISION_NOT_COMPLETED`, `PATCH_UNKNOWN_INSTANCE` (patch cho kiện không có placement);
-   * không lưu gì khi từ chối. Luật duyệt (FE-5b-08, D-80), kho tự kiểm trên bản sẽ duyệt: còn lỗi ràng buộc, vượt tải trục hoặc kiện
-   * bắt buộc chưa xếp là `APPROVAL_BLOCKED`; tuyến của chuyến có điểm trễ hạn dự kiến mà không có `force` là `LATE_STOPS_UNCONFIRMED`.
+   * không lưu gì khi từ chối. Luật duyệt (FE-5b-08, D-80), kho tự kiểm trên bản sẽ duyệt: còn kiện chưa xếp là
+   * `PLAN_INCOMPLETE`, còn lỗi ràng buộc là `APPROVAL_BLOCKED`; tuyến của chuyến có điểm trễ hạn dự kiến mà không có `force` là `LATE_STOPS_UNCONFIRMED`.
    * `force` chỉ là lời xác nhận cho điểm trễ hạn — không gỡ được lý do chặn nào.
    */
   approveRevision(revisionId: string, patches: readonly PlacementPatch[], options?: ApproveOptions): Promise<Revision>
