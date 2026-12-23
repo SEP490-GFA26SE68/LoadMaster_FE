@@ -14,6 +14,8 @@ vi.mock('@react-three/fiber', () => ({
 const { ShadowOnDemand } = await import('./ShadowOnDemand')
 
 let passes: number
+let pushedAt: number
+let fresh: boolean
 let scene: Scene
 let light: DirectionalLight
 let box: Mesh
@@ -21,11 +23,24 @@ let gl: WebGLRenderer
 const invalidate = vi.fn()
 const camera = new PerspectiveCamera()
 
-/** Một lần `gl.render` của three, thu gọn còn phần đụng tới bóng: cập nhật ma trận, gọi `onBeforeRender`, rồi lượt bóng. */
+/** `WebGLObjects.update` của three: dữ liệu instance của một vật lên card một lần cho mỗi số khung, gặp lại đúng số đó thì bỏ qua. */
+function push() {
+  const { frame } = gl.info.render
+  if (pushedAt !== frame) fresh = true
+  pushedAt = frame
+}
+
+/**
+ * Một lần `gl.render` của three, thu gọn còn phần đụng tới bóng, đúng thứ tự của nó: cập nhật ma trận, gọi `onBeforeRender`, dựng danh
+ * sách vẽ (đẩy dữ liệu), tăng số khung, rồi lượt bóng (đẩy lần nữa). `fresh`: khung vừa vẽ có dữ liệu instance mới nhất.
+ */
 function draw() {
+  fresh = false
   scene.updateMatrixWorld()
   scene.onBeforeRender(gl, scene, camera, null as never, null as never, null as never)
   const intensity = light.shadow.intensity
+  push()
+  gl.info.render.frame += 1
   gl.shadowMap.render([light], scene, camera)
   return { passes, intensity }
 }
@@ -33,6 +48,7 @@ function draw() {
 beforeEach(() => {
   vi.useFakeTimers()
   passes = 0
+  pushedAt = -1
   invalidate.mockReset()
   scene = new Scene()
   light = new DirectionalLight()
@@ -47,6 +63,7 @@ beforeEach(() => {
     render: () => {
       if (!shadowMap.autoUpdate && !shadowMap.needsUpdate) return
       passes += 1
+      push()
       shadowMap.needsUpdate = false
     },
   }
@@ -124,6 +141,17 @@ test('a frame drawn for another reason once the gap is over pays the debt and ca
   vi.spyOn(performance, 'now').mockReturnValue(late)
   expect(draw().passes).toBe(2)
   expect(vi.getTimerCount()).toBe(0)
+})
+
+test('the frame after a shadow pass still sends the new cargo to the card, and frames are still counted one by one', () => {
+  render(<ShadowOnDemand />)
+  open()
+  expect(passes).toBe(1)
+  box.position.x += 1
+  draw()
+  expect(passes, 'inside the gap: this frame has no shadow pass to send the data a second time').toBe(1)
+  expect(fresh).toBe(true)
+  expect(gl.info.render.frame).toBe(3)
 })
 
 test('locked keeps the current shadow map without waking the loop; unlocking pays what is owed', () => {

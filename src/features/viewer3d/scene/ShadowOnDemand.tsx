@@ -48,6 +48,9 @@ function createWake() {
  * chờ được ghi nợ, **một** hẹn giờ xin khung kế khi hết quãng. Bóng có thể chậm tới 83 ms lúc đang chuyển động, khung dừng luôn đúng.
  * `locked` giữ nguyên bản đồ bóng đang có và không xin khung nào; mở khoá thì trả nợ.
  *
+ * Lượt bóng chạy dưới số khung riêng (`info.render.frame` + 0,5). three đẩy dữ liệu của một vật lên card một lần cho mỗi số khung và
+ * tăng số đó ngay trước lượt bóng, tức lượt bóng dùng mất số của lần vẽ sau: lần vẽ sau mà không có lượt bóng thì hiện ma trận, màu cũ.
+ *
  * Ghi lại chi phí của lượt bóng gần nhất để số draw call của debug không nhảy giữa khung có và không có lượt bóng (`PerfProbe`). Gỡ
  * (tier không còn bóng, canvas dựng lại) thì trả renderer về mặc định của three.
  *
@@ -90,10 +93,11 @@ export function ShadowOnDemand({ locked = false }: { locked?: boolean }) {
       shadowMap.needsUpdate = true
     }
     shadowMap.render = function (...args: Parameters<typeof render>) {
-      const redraw = shadowMap.enabled && shadowMap.needsUpdate && args[0].length > 0
+      if (!shadowMap.enabled || !shadowMap.needsUpdate || args[0].length === 0) return render.apply(this, args)
       const { calls, triangles, frame } = gl.info.render
+      gl.info.render.frame = frame + 0.5
       render.apply(this, args)
-      if (!redraw) return
+      gl.info.render.frame = frame
       lastPass.set(gl, {
         passes: (lastPass.get(gl)?.passes ?? 0) + 1,
         calls: gl.info.render.calls - calls,
