@@ -5,14 +5,15 @@ import { addCabDetails } from '@/features/viewer3d/scene/cab-details'
 import { grilleArea } from '@/features/viewer3d/scene/cab-front'
 import { cabGlass } from '@/features/viewer3d/scene/cab-glass'
 import { cabLampAreas } from '@/features/viewer3d/scene/cab-lamps'
+import { cabLining } from '@/features/viewer3d/scene/cab-lining'
 import { mirrorHeads } from '@/features/viewer3d/scene/cab-mirror'
-import { cabOpenings } from '@/features/viewer3d/scene/cab-openings'
+import { cabOpenings, insideOpening } from '@/features/viewer3d/scene/cab-openings'
 import { cabPen } from '@/features/viewer3d/scene/cab-pen'
 import { cabSteps } from '@/features/viewer3d/scene/cab-sides'
 import { cabSkin } from '@/features/viewer3d/scene/cab-skin'
 import { cabSurface, type CabSurface } from '@/features/viewer3d/scene/cab-surface'
 import { sceneMaterials } from '@/features/viewer3d/scene/materials'
-import { eachTriangle, layoutOf, sample, trianglesOf } from './vehicle-fixtures'
+import { distanceTo, eachTriangle, layoutOf, sample, trianglesOf } from './vehicle-fixtures'
 
 const CABS = [
   { ...sample('light', 'TRUCK_BOX', 430, 190, 190, 1900), slats: 1, mirrors: 1, steps: 1 },
@@ -41,7 +42,7 @@ function outwardAt(surface: CabSurface, [x, y, z]: Point) {
   }
   const from = surface.at(s, level), to = surface.at(s, level, 0.1)
   const way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]].map((value) => value / 0.1) as Point
-  return { way, gap: (x - from[0]) * way[0] + (z - from[2]) * way[2] }
+  return { way, s, gap: (x - from[0]) * way[0] + (z - from[2]) * way[2] }
 }
 
 describe.each(CABS)('$name cab parts', (item) => {
@@ -115,10 +116,38 @@ describe.each(CABS)('$name cab parts', (item) => {
     }
   })
 
+  test('lines pillars and doors from inside, so the skin is drawn on one side only', () => {
+    const openings = cabOpenings(surface), lining = cabLining(surface), [, corner, back] = surface.marks
+    let lined = 0, seen = 0
+    for (let i = -40; i <= 40; i += 1) {
+      for (const y of [surface.beltY - 0.3, surface.beltY + 0.02, (surface.beltY + surface.shoulderY) / 2, surface.shoulderY - 0.01]) {
+        const at = (i / 40) * (back - 0.02)
+        // Dưới bệ kính ở mặt trước là bảng điều khiển che rồi
+        if (insideOpening(openings, at, y) || (Math.abs(at) < corner && y < surface.beltY)) continue
+        seen += 1
+        if (distanceTo(lining, surface.at(at, y)) < 0.04) lined += 1
+      }
+    }
+    expect(lined / seen).toBeGreaterThan(0.97)
+
+    eachTriangle(lining, (triangle) => {
+      const { normal, points: [a, b, c] } = facts(triangle)
+      const centre: Point = [(a![0] + b![0] + c![0]) / 3, (a![1] + b![1] + c![1]) / 3, (a![2] + b![2] + c![2]) / 3]
+      const { way, s } = outwardAt(surface, centre)
+      expect(normal[0] * way[0] + normal[2] * way[2], 'quay vào trong').toBeLessThan(-0.5)
+      expect(insideOpening(openings, s, centre[1]), 'không che ô kính').toBe(false)
+    })
+    expect(trianglesOf(lining)).toBeLessThan(170)
+  })
+
   test('turns the face of the cab outward, whatever part covers it', () => {
     const parts: BufferGeometry[] = []
     addCabDetails(parts, layout, m, true)
+    const placed = (part: BufferGeometry) => part.getAttribute('position').array.join()
+    const lining = placed(cabLining(surface))
     for (const [index, part] of parts.entries()) {
+      // Lớp lót quay vào trong là đúng việc của nó
+      if (placed(part) === lining) continue
       part.computeBoundingBox()
       // Chỉ xét mảnh bám mặt cabin; ống tròn, gương vươn ra ngoài có mặt quay mọi phía
       if (part.type === 'CylinderGeometry') continue

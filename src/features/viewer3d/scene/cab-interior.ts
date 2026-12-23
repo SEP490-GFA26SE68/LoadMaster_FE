@@ -1,11 +1,12 @@
 import { BoxGeometry, TorusGeometry } from 'three'
+import { CAB_FLOOR_DROP, cabLining } from './cab-lining'
 import type { CabPen } from './cab-pen'
 import type { SceneMaterials } from './materials'
 import { gridOf } from './van-mesh'
 import type { P3 } from './van-surface'
 
 /**
- * Trong cabin xe tải, thấy qua kính trong: lót tối, bảng điều khiển cong theo mặt trước, vô lăng bên trái (Việt Nam lái bên trái) và hai
+ * Trong cabin xe tải, thấy qua kính trong: lót tối kín bốn phía, bảng điều khiển cong theo mặt trước, vô lăng bên trái (Việt Nam lái bên trái) và hai
  * ghế. Mọi mảnh nằm hẳn trong vỏ sơn, trước lưng cabin.
  */
 const SEAT_TILT = 0.16
@@ -13,11 +14,12 @@ const SEAT_TILT = 0.16
 export function addCabInterior({ surface, detail, add }: CabPen, m: SceneMaterials) {
   if (!detail) return
   const { frontX, backX, beltY, shoulderY, mid, half, marks: [, corner] } = surface
-  const floor = beltY - 0.42, back = backX - 0.04, dash = frontX + 0.5
+  const floor = beltY - CAB_FLOOR_DROP, back = backX - 0.04, dash = frontX + 0.5
   const wide = half - 0.04
   const wall = (z: number): readonly [number, number] => [mid - z, mid + z]
 
-  // Lót lưng cabin, trần và sàn
+  // Lót trụ và cửa, lưng cabin, trần và sàn
+  add(cabLining(surface), m.chassis)
   add(gridOf(wall(wide), [floor, shoulderY], (z, y): P3 => [back, y, z]), m.chassis)
   add(gridOf(wall(wide - 0.05), [dash, back], (z, x): P3 => [x, shoulderY, z], true), m.chassis)
   add(gridOf(wall(wide), [dash - 0.2, back], (z, x): P3 => [x, floor, z]), m.wheel)

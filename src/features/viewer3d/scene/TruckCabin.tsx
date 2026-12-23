@@ -16,5 +16,5 @@ export function TruckCabin({ layout, materials, shadows, simple }: {
   const surface = useMemo(() => cabSurface(layout), [layout])
   const skin = useMemo(() => cabSkin(surface, materials, !simple), [surface, materials, simple])
   const glass = useMemo(() => cabGlass(surface, materials, !simple), [surface, materials, simple])
-  return <VehicleSkin name="cab" skin={skin} glass={glass} shadows={shadows} simple={simple} />
+  return <VehicleSkin name="cab" skin={skin} glass={glass} shadows={shadows} simple={simple} lined />
 }
