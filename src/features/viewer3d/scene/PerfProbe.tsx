@@ -2,6 +2,7 @@ import { addAfterEffect, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type { QualityTier } from '../usePerformanceFlags'
 import { isSceneIdle } from './perf-idle'
+import { isRenderHeld } from './render-hold'
 import { shadowPassOf } from './ShadowOnDemand'
 
 export type PerfSample = {
@@ -110,8 +111,11 @@ export function PerfProbe({
   }, [])
 
   useFrame(() => {
+    if (isRenderHeld(get())) return
     frameStartedAt.current = performance.now()
     pendingCapture.current = true
+    // Quãng ổn định đếm từ khung vẽ đầu tiên, không từ lúc gắn: trước đó `ShaderWarmup` có thể đã chờ hơn một giây
+    if (counters.current.renderedFrames === 0) settleUntil.current = frameStartedAt.current + SETTLE_MS
   })
 
   useEffect(() => {

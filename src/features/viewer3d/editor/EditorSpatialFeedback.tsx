@@ -6,6 +6,7 @@ import { readToken } from '@/lib/tokens'
 import { useFormat, useT } from '@/lib/i18n'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
+import { LINE_PROGRAM } from '../scene/line-program'
 import { boxCenter, boxSize, obstacleCenter, obstacleSize, scenePoint, type Vec3 } from '../scene/units'
 import { SceneCallout } from '../scene/SceneCallout'
 import { SceneTag } from '../scene/SceneTag'
@@ -91,7 +92,7 @@ export function EditorSpatialFeedback({ placement, state, editor }: {
     }
   }, -1)
   return <group name="editor-spatial-feedback">
-    <Line ref={lines} points={EMPTY} segments color={readToken('--bg')} lineWidth={1.5} raycast={() => null} />
+    <Line ref={lines} points={EMPTY} segments color={readToken('--bg')} lineWidth={1.5} raycast={() => null} {...LINE_PROGRAM} />
     <group ref={original} name="original-placement" visible={false}>
       <lineSegments geometry={edges} position={boxCenter(source, innerWidthCm)} scale={boxSize(source)} raycast={() => null}>
         <lineBasicMaterial color={readToken('--bg')} transparent opacity={0.3} />

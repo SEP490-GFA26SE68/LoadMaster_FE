@@ -41,6 +41,7 @@ vi.mock('./operations/handling-schedule', async (importOriginal) => ({
 
 const TRIP = 'TRIP-2026-0914'
 const LOAD = { timeout: 8000 }
+const SKELETON = 'Đang dựng mô hình 3D'
 const REDUCED = '(prefers-reduced-motion: reduce)'
 let media: MatchMediaControl | undefined
 
@@ -85,7 +86,10 @@ test('opening the Planner holds step 1 until the first frame is drawn, then play
   // Chunk của khung 3D đã tải nhưng chưa vẽ gì: đồng hồ phát còn đứng (tám nhịp của test đã qua)
   await new Promise((resolve) => setTimeout(resolve, 400))
   expect(scene).toHaveAttribute('data-step', '1')
+  // Lúc dịch shader canvas chưa vẽ gì: khung chờ vẫn phủ lên tới khung hình đầu tiên
+  expect(screen.getByRole('status', { name: SKELETON })).toBeInTheDocument()
   act(() => stage.drawFirstFrame?.())
+  expect(screen.queryByRole('status', { name: SKELETON })).not.toBeInTheDocument()
   await waitFor(() => expect(stepOf(scene)).toBeGreaterThan(1))
 }, 20_000)
 
@@ -95,6 +99,7 @@ test('without WebGL no frame will ever come, so the pass plays without waiting f
   renderPlanner()
   const scene = await screen.findByRole('status', { name: 'scene' }, LOAD)
   await waitFor(() => expect(stepOf(scene)).toBeGreaterThan(1))
+  expect(screen.queryByRole('status', { name: SKELETON })).not.toBeInTheDocument()
 }, 20_000)
 
 test('with reduced motion the Planner opens on the whole plan and does not play', async () => {
@@ -103,5 +108,8 @@ test('with reduced motion the Planner opens on the whole plan and does not play'
   const scene = await screen.findByRole('status', { name: 'scene' }, LOAD)
   expect(stepOf(scene)).toBeGreaterThan(1)
   expect(screen.getByRole('button', { name: 'Phát' })).toBeInTheDocument()
-  expect(stage.drawFirstFrame).toBeUndefined()
+  // Khung hình đầu chỉ gỡ khung chờ, không làm nó phát
+  act(() => stage.drawFirstFrame?.())
+  expect(screen.queryByRole('status', { name: SKELETON })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Phát' })).toBeInTheDocument()
 }, 20_000)

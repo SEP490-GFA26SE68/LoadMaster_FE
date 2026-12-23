@@ -4,6 +4,7 @@ import { useThree } from '@react-three/fiber'
 import { memo, useMemo } from 'react'
 import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import { LINE_PROGRAM } from './line-program'
 import { boxCenter, boxSize, type Vec3 } from './units'
 import { SelectionLabel } from './SelectionLabel'
 import { selectPulseGrowth, SELECT_PULSE_MS } from './select-pulse'
@@ -39,9 +40,9 @@ export const CargoFeedback = memo(function CargoFeedback({ placement, innerWidth
   return <group name={`feedback-${role}`}>
     <animated.group position={center} scale-x={grown(0)} scale-y={grown(1)} scale-z={grown(2)}>
       <AnimatedLine points={EDGES} segments scale={base} color={color}
-        lineWidth={role === 'hover' ? 1.5 : 2.5} transparent opacity={spring.opacity} raycast={noRaycast} />
+        lineWidth={role === 'hover' ? 1.5 : 2.5} {...LINE_PROGRAM} opacity={spring.opacity} raycast={noRaycast} />
       {xray ? <Line points={EDGES} segments scale={base} color={color}
-        lineWidth={1} transparent opacity={0.3} depthTest={false} depthWrite={false} raycast={noRaycast} /> : null}
+        lineWidth={1} {...LINE_PROGRAM} opacity={0.3} depthTest={false} depthWrite={false} raycast={noRaycast} /> : null}
     </animated.group>
     {role !== 'hover' ? <SelectionLabel placement={placement} innerWidthCm={innerWidthCm} role={role} /> : null}
   </group>

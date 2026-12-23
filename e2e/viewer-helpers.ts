@@ -1,4 +1,4 @@
-import type { Page, TestInfo } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 import type { CameraControls } from '@react-three/drei'
 import type { ComponentRef } from 'react'
 import type { InstancedMesh, Mesh, Vector3Tuple } from 'three'
@@ -30,7 +30,22 @@ export type ViewerMetrics = Record<
 >
 export type VisibleCargo = { 'cargo-opaque': number; 'cargo-dim': number; 'cargo-hull': number }
 
-export function sceneSnapshot(page: Page): Promise<SceneSnapshot> {
+/**
+ * Chờ khung 3D mở: trước khung hình đầu tiên cảnh dịch shader, giữ quyền vẽ (`internal.priority` lớn hơn 0) và chưa gắn camera
+ * (`ShaderWarmup`). Đọc tư thế camera hay coi cảnh là nghỉ trong quãng đó đều sai. Hỏi lại bằng `expect.poll`: `waitForFunction` với hàm
+ * `async` trả lời ngay ở lần hỏi đầu, kể cả khi kết quả là `false`.
+ */
+export async function waitSceneOpen(page: Page) {
+  await expect.poll(() => page.evaluate(async (url) => {
+    const { _roots } = (await import(url)) as R3FModule
+    const canvas = document.querySelector('canvas:not(.maplibregl-canvas)')
+    const s = canvas ? _roots.get(canvas)?.store.getState() : undefined
+    return Boolean(s?.controls) && s!.internal.priority === 0
+  }, R3F_DEPS), { message: 'the 3D scene opens', timeout: SCENE_WAIT_MS }).toBe(true)
+}
+
+export async function sceneSnapshot(page: Page): Promise<SceneSnapshot> {
+  await waitSceneOpen(page)
   return page.evaluate(async (url) => {
     const { _roots } = (await import(url)) as R3FModule
     const s = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState()
@@ -132,7 +147,8 @@ export async function waitIdle(page: Page) {
 
 /**
  * Chờ demand loop dừng thật: canvas đã vẽ ít nhất một frame, R3F không còn nợ frame nào (`internal.frames === 0`) và renderer
- * không vẽ thêm frame nào suốt `quietMs`. Đọc thẳng R3F như `waitCameraSettled`: overlay lấy mẫu 500 ms một lần nên ngay sau thao
+ * không vẽ thêm frame nào suốt `quietMs`; quãng dịch shader (cảnh còn giữ quyền vẽ) không phải nghỉ. Đọc thẳng R3F như
+ * `waitCameraSettled`: overlay lấy mẫu 500 ms một lần nên ngay sau thao
  * tác nó còn giữ mẫu "nghỉ" cũ, và một nhịp chờ cố định thì máy chậm chưa kịp vẽ xong.
  *
  * Hỏi bằng `requestIdleCallback`: lượt hỏi lúc luồng chính rảnh mới được kết luận sau `quietMs`. Khi React còn đang dựng lại
@@ -152,7 +168,7 @@ export async function waitDemandIdle(page: Page, quietMs = 1_000) {
         const frame = s?.gl ? s.gl.info.render.frame : 0
         // Frame đầu vừa ra: tính giờ lại, phần chờ màn dựng xong không ăn vào phần chờ loop dừng
         if (frame > 0 && drawn === 0) since = now
-        if (!s || frame === 0 || s.internal.frames > 0 || frame !== drawn) quietSince = now
+        if (!s || frame === 0 || s.internal.frames > 0 || s.internal.priority > 0 || frame !== drawn) quietSince = now
         drawn = frame
         if (now - quietSince >= (deadline.didTimeout ? quietMs * 5 : quietMs)) resolve()
         else if (now - since > timeoutMs) reject(new Error(`${drawn ? 'demand loop did not stop' : 'the 3D canvas drew nothing'} within ${timeoutMs / 1000} s`))
@@ -179,6 +195,7 @@ export function drawnFrames(page: Page): Promise<number> {
  * và vị trí, hướng, đích camera không đổi qua ba animation frame liên tiếp.
  */
 export async function waitCameraSettled(page: Page) {
+  await waitSceneOpen(page)
   await page.evaluate(async ({ url, timeoutMs }) => {
     const { _roots } = (await import(url)) as R3FModule
     const store = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store
@@ -201,7 +218,8 @@ export async function waitCameraSettled(page: Page) {
 }
 
 /** Tư thế đích camera-controls đang hướng tới: vị trí rồi tâm nhìn. */
-function cameraGoal(page: Page): Promise<number[]> {
+async function cameraGoal(page: Page): Promise<number[]> {
+  await waitSceneOpen(page)
   return page.evaluate(async (url) => {
     const { _roots } = (await import(url)) as R3FModule
     const s = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState(), controls = s.controls as CameraControlsImpl

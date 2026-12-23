@@ -50,7 +50,7 @@ export function ViewerSkeleton({
   }, [])
 
   return (
-    <div role="status" aria-label={t('viewer.skeleton.label')} className="absolute inset-0">
+    <div role="status" aria-label={t('viewer.skeleton.label')} className="pointer-events-none absolute inset-0">
       <div className="absolute top-4 left-4 flex gap-0.5 rounded-md bg-white/6 p-1">
         <Skeleton dark className="h-7 w-13 rounded-sm" />
         <Skeleton dark className="h-7 w-16 rounded-sm" style={{ animationDelay: '.15s' }} />

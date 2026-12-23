@@ -8,7 +8,7 @@ const r3f = vi.hoisted(() => ({
   after: null as null | (() => void),
   state: {
     frameloop: 'demand',
-    internal: { frames: 1 },
+    internal: { frames: 1, priority: 0 },
     viewport: { dpr: 1 },
     gl: { info: { render: { calls: 20, triangles: 1000 } }, getPixelRatio: () => 1 },
   },
@@ -43,6 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   visibility = 'visible'
+  r3f.state.internal.priority = 0
   Reflect.deleteProperty(document, 'visibilityState')
 })
 
@@ -70,4 +71,19 @@ test('the gap while the tab was hidden is never a slow frame, and nothing is sam
   expect(after.length).toBeGreaterThan(0)
   for (const sample of after) expect(sample.frameTimeMs ?? 0, JSON.stringify(sample)).toBeLessThan(28)
   expect(after.filter((sample) => !sample.settling).at(0)?.frameTimeMs).toBeCloseTo(16, 0)
+})
+
+test('frames held back while shaders compile are not frames, and settling starts at the first drawn one', () => {
+  const samples: PerfSample[] = []
+  render(<PerfProbe onSample={(sample) => samples.push(sample)} placementCount={1000} qualityTier="high" />)
+  r3f.state.internal.priority = 1
+  drawFor(1_400)
+  expect(samples).toEqual([])
+
+  r3f.state.internal.priority = 0
+  drawFor(SETTLE_MS - 200)
+  expect(samples.length).toBeGreaterThan(0)
+  expect(samples.every((sample) => sample.settling)).toBe(true)
+  drawFor(1_200)
+  expect(samples.at(-1)).toMatchObject({ settling: false, idle: false })
 })

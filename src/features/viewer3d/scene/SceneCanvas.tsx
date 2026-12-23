@@ -18,6 +18,8 @@ import { sceneMaterials } from './materials'
 import { SceneLighting } from './SceneLighting'
 import { PerfProbe, type PerfSample } from './PerfProbe'
 import { RestDpr } from './RestDpr'
+import { AfterWarmup } from './ShaderWarmup'
+import { WarmupMaterials } from './WarmupMaterials'
 import { containerCenter } from './units'
 import { ContextLossWatch } from './context-loss'
 import { createViewerPointerEvents } from './pointer-events'
@@ -98,7 +100,6 @@ export function SceneCanvas({
   // đang chọn — R3F không cấu hình lại root (và không `setSize`) mỗi lần khung 3D vẽ lại
   const scene = <VehicleEnvironment enabled={experience === 'planner' && flags.environment}>
     <SceneLighting shadows={flags.shadows} />
-    {cameraRig}
     {/* Trang giới thiệu có kịch bản xe riêng (nhóm `vehicleRef`, DepartMotion): không đổi cỡ mượt, cây cảnh giữ như trước */}
     {landing ? <group position={[-cx, -cy, -cz]}>
       {vehicleRef ? <group ref={vehicleRef} name="vehicle-motion">{parts.container}{otherParts}</group> : <>{parts.container}{otherParts}</>}
@@ -110,6 +111,9 @@ export function SceneCanvas({
     <RestDpr range={flags.dpr} />
     <PerfProbe onSample={handleSample} onRest={handleRest} placementCount={placements.length} qualityTier={flags.tier} scene={model} />
     <ContextLossWatch onLost={handleContextLost} onRestored={handleReloadCanvas} />
+    {experience === 'planner' || experience === 'driver' ? <WarmupMaterials unloading={flags.animationQuality !== 'none'} /> : null}
+    {/* Cuối cảnh: dịch shader khi mọi vật đã có mặt, rồi mới gắn camera và cho vẽ khung đầu */}
+    <AfterWarmup>{cameraRig}</AfterWarmup>
   </VehicleEnvironment>
   useLayoutEffect(() => { channel.set(scene) })
   const canvas = useMemo(() => <Canvas key={canvasKey} data-experience={experience} frameloop="demand" dpr={flags.dpr} resize={interactive ? undefined : NO_SCROLL_RESIZE}

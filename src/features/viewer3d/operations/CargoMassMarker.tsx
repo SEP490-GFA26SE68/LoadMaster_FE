@@ -46,10 +46,10 @@ export function CargoMassMarker({ placements, vehicle }: MarkerProps) {
   const color = readToken('--cog-marker')
   return <group ref={group} name="cargo-center-of-mass">
     <mesh ref={sphere} raycast={noRaycast} renderOrder={10} frustumCulled={false}>
-      <sphereGeometry args={[0.07, 16, 12]} /><meshBasicMaterial color={color} depthTest={false} depthWrite={false} />
+      <sphereGeometry args={[0.07, 16, 12]} /><meshBasicMaterial color={color} transparent depthTest={false} depthWrite={false} />
     </mesh>
     <lineSegments geometry={geometry} raycast={noRaycast} renderOrder={10} frustumCulled={false}>
-      <lineBasicMaterial color={color} depthTest={false} depthWrite={false} />
+      <lineBasicMaterial color={color} transparent depthTest={false} depthWrite={false} />
     </lineSegments>
     <group ref={anchor}>
       <SceneCallout offset={[-140, 90]} width={180} anchor>

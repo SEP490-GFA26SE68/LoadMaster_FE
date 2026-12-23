@@ -7,6 +7,7 @@ import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
 import { holdCamera, type SceneControls } from '../scene/camera-motion'
+import { LINE_PROGRAM } from '../scene/line-program'
 import { boxCenter, boxSize, toScene } from '../scene/units'
 import { axisDirection, draggedPosition } from './drag-math'
 import { snapPosition } from './snapping'
@@ -200,7 +201,7 @@ export function EditorProxy({ placement, state, editor }: {
       <mesh scale={boxSize(placement)} onPointerDown={(event) => handlePointerDown(event)} onClick={(e) => e.stopPropagation()}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial ref={material} transparent opacity={0.85} roughness={0.8} />
-        <Edges color={readToken('--bg')} raycast={() => null} />
+        <Edges color={readToken('--bg')} raycast={() => null} {...LINE_PROGRAM} />
       </mesh>
       <SceneCallout position={[0, toScene(placement.heightCm) / 2, 0]} offset={[-130, -96]} width={190} anchor>
         {LABEL_TONES.map((tone) => <span key={tone} ref={(el) => { labels.current[tone] = el }} className="inline-block" style={{ display: 'none' }}>

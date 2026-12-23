@@ -1,6 +1,7 @@
 import { addAfterEffect, useFrame, useStore } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { IDLE_AFTER_MS } from './perf-idle'
+import { isRenderHeld } from './render-hold'
 import { nextDprPhase, targetDprOf, type DprPhase, type DprRange } from './rest-dpr'
 
 /**
@@ -18,7 +19,7 @@ export function RestDpr({ range }: { range: DprRange }) {
   const phase = useRef<DprPhase>('moving')
   const pendingCapture = useRef(false)
 
-  useFrame(() => { pendingCapture.current = true })
+  useFrame((state) => { pendingCapture.current = !isRenderHeld(state) })
 
   useEffect(() => {
     rangeRef.current = [min, max]

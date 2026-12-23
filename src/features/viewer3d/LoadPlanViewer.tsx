@@ -1,4 +1,4 @@
-import { startTransition, useCallback } from 'react'
+import { startTransition, useCallback, useState } from 'react'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 import type { ScenePlacement } from './scene-input'
 import type { LoadPlanViewerState } from './useLoadPlanViewer'
@@ -8,6 +8,7 @@ import type { ManualEditor } from './editor/useManualEditor'
 import type { OperationsState } from './operations/useOperations'
 import type { Insets } from './scene/frame-fit'
 import { useFirstFrameLimit } from './useFirstFrameLimit'
+import { ViewerSkeleton } from './ViewerSkeleton'
 import { FirstFrame } from './landing/frame-watch'
 import { SceneCanvas } from './scene/SceneCanvas'
 import { EditorCameraSettle } from './editor/EditorCameraSettle'
@@ -21,7 +22,8 @@ const UNLOAD_MOTION_MS = 700
  * Planner composes the shared renderer with its one edit proxy. Kiện bay vào từ cửa sau ở mọi tier (`entryMotion="always"`, trừ giảm
  * chuyển động). Xe luôn bản đủ (`vehicleDetail="full"`): hạ tier lúc phát không đổi
  * cabin, khung gầm sang bản gọn. `entryMs`: kiện của bước do phát lại đưa tới bay vào theo khoảng chờ tới bước sau.
- * Lượt tự phát chờ khung hình đầu tiên (`FirstFrame`); khung không vẽ được khung hình nào thì `useFirstFrameLimit` thôi chờ.
+ * Khung chờ (`ViewerSkeleton`) phủ lên tới khung hình đầu tiên (`FirstFrame`) — lúc dịch shader canvas chưa vẽ gì —, và lượt tự phát
+ * cũng chờ khung đó; không vẽ được khung hình nào thì `useFirstFrameLimit` thôi chờ.
  */
 export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample, vehicleBodyStyle, frameInsets }: {
   state: LoadPlanViewerState; flags: PerformanceFlags; editor: ManualEditor; operations: OperationsState
@@ -32,7 +34,10 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
   frameInsets?: Insets
 }) {
   const editing = editor.mode === 'edit'
-  useFirstFrameLimit(state.awaitingScene, state.markSceneReady)
+  const [drawn, setDrawn] = useState(false)
+  const { markSceneReady } = state
+  const handleFirstFrame = useCallback(() => { setDrawn(true); markSceneReady() }, [markSceneReady])
+  useFirstFrameLimit(!drawn, handleFirstFrame)
   const { pauseFollow } = operations
   const { focusPlacement } = editor
   const handleFocus = useCallback((p: ScenePlacement) => { pauseFollow(); focusPlacement(p) }, [pauseFollow, focusPlacement])
@@ -40,7 +45,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
   // Chế độ Chỉnh sửa giữ chọn ngay: tay kéo và proxy của kiện mới chọn phải có trước cú kéo kế tiếp
   const { select } = state
   const handleSelect = useCallback((id: string | null) => startTransition(() => select(id)), [select])
-  return <SceneCanvas experience="planner" model={state.sceneModel} placements={state.placements} flags={flags}
+  return <><SceneCanvas experience="planner" model={state.sceneModel} placements={state.placements} flags={flags}
     preset={state.cameraPreset} focus={editor.focus} selectedId={state.selectedId} onSelect={editing ? select : handleSelect}
     onUserControl={pauseFollow} onFocus={handleFocus} spinning={state.spinning && !editing} onSpinEnd={state.stopSpin}
     warningSignal={operations.unload.warning}
@@ -56,6 +61,8 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
     {editing ? <EditorCameraSettle /> : null}
     {editing ? <EditorFloorGrid vehicle={state.sceneModel.vehicle} /> : null}
     {editing && state.selected ? <EditorProxy key={`${state.selected.id}:${editor.plane}`} placement={state.selected} state={state} editor={editor} /> : null}
-    {state.awaitingScene ? <FirstFrame onFrame={state.markSceneReady} /> : null}
+    {drawn ? null : <FirstFrame onFrame={handleFirstFrame} />}
   </SceneCanvas>
+  {drawn ? null : <ViewerSkeleton packageCount={state.sceneModel.placements.length} stopCount={state.sceneModel.stops.length} />}
+  </>
 }

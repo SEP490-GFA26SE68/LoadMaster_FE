@@ -22,7 +22,8 @@ export function RearDoorCue({ vehicle }: { vehicle: VehicleConfig }) {
   return <group>
     <lineSegments raycast={() => null}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[points, 3]} /></bufferGeometry>
-      <lineBasicMaterial color={readToken('--bg')} />
+      {/* `transparent` dù không mờ: chung shader với cạnh lòng thùng */}
+      <lineBasicMaterial color={readToken('--bg')} transparent />
     </lineSegments>
     <Html position={rearDoorCueAnchor(vehicle)} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
       <span data-rear-door-cue className="block w-max -translate-x-1/2"><SceneTag title={t('viewer.cues.rearDoor')} className="max-w-44 whitespace-normal sm:max-w-none sm:whitespace-nowrap" /></span>
