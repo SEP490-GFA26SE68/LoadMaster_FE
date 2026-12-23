@@ -19,8 +19,7 @@ type ColorSlot = Pick<ScenePlacement, 'id' | 'stop' | 'packageId' | 'weightKg'> 
  * cùng điểm lệch sáng nhau rất ít theo mã (`cargoTint`) để tách được từng kiện; kiện mang nghĩa khác (hiện tại, chắn, mờ) thì không.
  */
 export function useCargoColors(
-  meshes: CargoMeshes, layout: InstanceLayout, mode: ColorMode, context: ColorContext, outlineColor: string, showHull: boolean,
-  semantics?: SceneSemantics,
+  meshes: CargoMeshes, layout: InstanceLayout, mode: ColorMode, context: ColorContext, outlineColor: string, semantics?: SceneSemantics,
 ) {
   const invalidate = useThree((state) => state.invalidate)
   const cache = useRef<{ slots: ColorSlot[]; mode?: ColorMode; context?: ColorContext; mesh?: InstancedMesh; hull?: InstancedMesh | null; surface?: unknown }>({ slots: [] })
@@ -66,5 +65,5 @@ export function useCargoColors(
       invalidate()
     }
     cache.current = { slots, mode, context, mesh: opaque, hull, surface }
-  }, [meshes, layout, mode, context, outlineColor, showHull, semantics, invalidate])
+  }, [meshes, layout, mode, context, outlineColor, semantics, invalidate])
 }

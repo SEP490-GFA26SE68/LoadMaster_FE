@@ -28,7 +28,7 @@ export type ViewerMetrics = Record<
   'fps' | 'frameTimeMs' | 'drawCalls' | 'triangles' | 'shadowPasses' | 'placementCount' | 'dpr' | 'qualityTier' | 'renderedFrames' | 'idle',
   string
 >
-export type VisibleCargo = { 'cargo-opaque': number; 'cargo-dim': number; 'cargo-hull'?: number }
+export type VisibleCargo = { 'cargo-opaque': number; 'cargo-dim': number; 'cargo-hull': number }
 
 export function sceneSnapshot(page: Page): Promise<SceneSnapshot> {
   return page.evaluate(async (url) => {
@@ -246,6 +246,7 @@ export function metrics(page: Page): Promise<ViewerMetrics> {
   return page.locator('[data-viewer-performance]').evaluate((el) => ({ ...el.dataset }) as ViewerMetrics)
 }
 
+/** Số kiện đang hiện ở từng lưới. `mesh.count` không nói điều đó: lưới vẽ tới chỗ cuối còn hiện, giữa dãy vẫn có chỗ ẩn (thu về 0). */
 export function visibleCargo(page: Page): Promise<VisibleCargo> {
   return page.evaluate(async (url) => {
     const { _roots } = (await import(url)) as R3FModule

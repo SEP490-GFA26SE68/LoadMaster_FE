@@ -41,7 +41,10 @@ type Props = {
   entryMs?: number
 }
 
-/** Three cargo draws at most: solid, ghost, inverted hull (general outlines and unload blockers share it). One selected outline. */
+/**
+ * Three cargo draws at most: solid, ghost, inverted hull (general outlines and unload blockers share it). One selected outline. Cả ba lưới
+ * luôn có mặt trong cảnh để shader của chúng được dịch trước khung đầu (`ShaderWarmup`); lưới không có gì để hiện thì không tốn lượt vẽ nào.
+ */
 export function CargoInstances({
   placements, innerWidthCm, colorMode, colorContext, sliceCm, step, selectedId, onSelect, onFocus,
   outlines, outlineColor, reducedMotion, animationQuality = 'full', hiddenId, semantics, xraySelection = false, surfaceDetail = false, warningSignal = 0,
@@ -73,11 +76,9 @@ export function CargoInstances({
   const next = layout.placementById.get(semantics?.nextId ?? '')
   const hover = layout.placementById.get(hoverId ?? '')
   const visible = (p: ScenePlacement | undefined) => p && p.id !== hiddenId && (!semantics || semantics.appearanceById.get(p.id)?.visibility !== 'hidden')
-  // Đang xem kiện chắn lối dỡ thì viền cảnh báo chỉ nói về kiện chắn
-  const showHull = outlines || Boolean(semantics?.blockers.length)
 
   useCargoMatrices({ meshes, layout, placements, innerWidthCm, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, entry, entryMs })
-  useCargoColors(meshes, layout, colorMode, colorContext, outlineColor, showHull, semantics)
+  useCargoColors(meshes, layout, colorMode, colorContext, outlineColor, semantics)
 
   useEffect(() => () => {
     geometry.dispose()
@@ -139,18 +140,9 @@ export function CargoInstances({
         {surfaceDetail ? <meshStandardMaterial transparent opacity={0.22} depthWrite={false} roughness={0.9} />
           : <meshLambertMaterial transparent opacity={0.22} depthWrite={false} />}
       </instancedMesh>
-      {showHull ? (
-        <instancedMesh
-          name="cargo-hull"
-          key={`hull-${count}`}
-          ref={hull}
-          args={[undefined, undefined, count]}
-          geometry={geometry}
-          frustumCulled={false}
-        >
-          <animated.meshBasicMaterial side={BackSide} toneMapped={false} transparent opacity={warningSpring.opacity} />
-        </instancedMesh>
-      ) : null}
+      <instancedMesh name="cargo-hull" key={`hull-${count}`} ref={hull} args={[undefined, undefined, count]} geometry={geometry} frustumCulled={false}>
+        <animated.meshBasicMaterial side={BackSide} toneMapped={false} transparent opacity={warningSpring.opacity} />
+      </instancedMesh>
       {visible(selected) && selected?.id !== current?.id ? <CargoFeedback key="feedback-selected" placement={selected!} innerWidthCm={innerWidthCm} role="selected" reducedMotion={reducedMotion} xray={xraySelection} /> : null}
       {visible(current) ? <CargoFeedback key="feedback-current" placement={current!} innerWidthCm={innerWidthCm} role="current" reducedMotion={reducedMotion}
         xray={xraySelection || Boolean(semantics?.blockers.length && semantics.inspectionId === current!.id)} /> : null}

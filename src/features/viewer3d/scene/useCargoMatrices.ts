@@ -5,11 +5,11 @@ import { DynamicDrawUsage, type InstancedMesh } from 'three'
 import { freeFallDropM } from '@/domain/handling'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { AnimationQuality } from '../usePerformanceFlags'
-import { cargoBounds, HULL_PADDING, writeCargoMatrix } from './cargo-buffers'
+import { cargoBounds, drawInstances, HULL_PADDING, writeCargoMatrix } from './cargo-buffers'
 import type { CargoInterior } from './cargo-entry'
 import { REDUCED_DROP_HEIGHT, stepMotionConfig, stepMotionFor, stepMotionOffset, type StepMotion } from './cargo-step-motion'
 import { toScene } from './units'
-import { cargoVisibility, sameGeometry, type InstanceLayout } from './instance-layout'
+import { cargoVisibility, sameGeometry, shownCount, type InstanceLayout } from './instance-layout'
 import type { SceneSemantics } from '../operations/scene-semantics'
 
 export type CargoMeshes = {
@@ -137,6 +137,9 @@ export function useCargoMatrices({
     }
     cache.current = nextCache
     previousMeshes.current = currentMeshes
+    drawInstances(opaque, shownCount(nextCache, (slot) => slot.visibility === 'opaque'))
+    drawInstances(dim, shownCount(nextCache, (slot) => slot.visibility === 'dim'))
+    if (hull) drawInstances(hull, shownCount(nextCache, (slot) => slot.hullVisible))
     // Ảnh chụp vị trí cho lần vẽ sau: chỉ dựng lại khi placements đổi (giữ nguyên thì ảnh chụp cũ vẫn đúng)
     if (placementsChanged || previousPositions.current.size === 0) {
       const nextPositions = new Map<string, { z: number }>()
@@ -199,14 +202,13 @@ export function useCargoMatrices({
       for (const [id, item] of fallingItems) {
         const placement = layout.placementById.get(id)
         const index = layout.placementIdToInstance.get(id)
-        if (!placement || index === undefined) continue
+        const slot = index === undefined ? undefined : cache.current[index]
+        if (!placement || index === undefined || !slot || slot.visibility === 'hidden') continue
         const offset = Math.max(0, item.height - dropped)
         airborne ||= offset > 0
-        const beyond = cargoVisibility(placement, step, sliceCm) === 'dim'
-        // Render vào đúng mesh theo visibility, mesh kia ẩn đi
-        writeCargoMatrix(beyond ? dim : opaque, index, placement, innerWidthCm, true, offset)
-        writeCargoMatrix(beyond ? opaque : dim, index, placement, innerWidthCm, false, offset)
-        if (meshes.hull.current && !beyond && outlines) {
+        // Rơi trong đúng lưới đang vẽ kiện đó: lưới kia chỉ vẽ tới chỗ cuối còn hiện của nó, ghi sang đó là kiện biến mất
+        writeCargoMatrix(slot.visibility === 'dim' ? dim : opaque, index, placement, innerWidthCm, true, offset)
+        if (meshes.hull.current && slot.hullVisible) {
           writeCargoMatrix(meshes.hull.current, index, placement, innerWidthCm, true, offset, HULL_PADDING)
         }
       }
