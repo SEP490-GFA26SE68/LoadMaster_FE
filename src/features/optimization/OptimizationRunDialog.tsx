@@ -1,20 +1,25 @@
-import { Check, LoaderCircle, Timer } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { PackageOpen } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/Dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { useFormat, useT } from '@/lib/i18n'
+import type { IsoSize } from '@/lib/isometric'
 import { DEFAULT_RUN_ALGORITHM } from '@/lib/mock-db'
+import { MockRunProgress, type RunDetail } from './MockRunProgress'
 import type { OptimizationCredit } from './optimization-api'
 import type { SetupValues } from './optimization-request'
-import { RunFigure } from './RunFigure'
+import { RunClock } from './RunClock'
 import { runProgressView, type RunProgress } from './run-progress'
-import { RunStageList } from './RunStageList'
+import type { FinaleCard } from './run-stage/run-finale'
+import { RunFinale } from './run-stage/RunFinale'
 import { useCreditUsageText } from './useCreditUsageText'
+import { ViewPlansLink } from './ViewPlansLink'
 
 /** Thiết lập của lần chạy đang chạy: đọc lại trong hộp thoại để người dùng biết mình đang chờ cái gì. */
 export type RunDialogContext = {
   readonly tripId: string
   readonly vehicleName: string
+  /** Lòng thùng của xe trong chuyến (mét): hình vẽ đúng tỉ lệ xe. */
+  readonly vehicleSize?: IsoSize | null
   /** Tổng kiện của chuyến — hiện ngay khi service chưa kịp báo tiến trình đầu tiên. */
   readonly total: number
   readonly values: SetupValues
@@ -22,112 +27,81 @@ export type RunDialogContext = {
   readonly credit: OptimizationCredit | null
 }
 
+/** Cảnh kết của lần chạy đã lưu: thẻ từng phương án, đường tới So sánh, và hai cách rời hộp. */
+export type RunDialogFinale = {
+  readonly cards: readonly FinaleCard[]
+  readonly compareTo: string
+  /** Người dùng bấm "Xem các phương án" trước khi cảnh chạy hết. */
+  readonly onView: () => void
+  /** Người dùng đóng hộp: ở lại Thiết lập tối ưu, lần chạy đã lưu nên không huỷ gì. */
+  readonly onClose: () => void
+}
+
 /**
- * Tiến trình tối ưu thật (LM-048, V2.3 `DangToiUu.jpg`; ba phương án ứng viên, FE-5b-05): một dòng cho mỗi phương án A · B · C với số
- * kiện service đã xét trong lượt xếp của mục tiêu đó, thanh tiến trình chung của cả job, thời gian đã chạy và giới hạn, rồi thiết lập
- * của lần chạy (chuyến · xe, thuật toán · seed, hai yêu cầu). Không có "vòng tối ưu" hay tỷ lệ lấp đầy giả lập — service mock chỉ báo số
- * kiện đã xét (AGENTS mục 6 "Không bịa số"). Tông xanh lam = đang chạy (bản mẫu dùng tím, repo không dùng tím). Đóng là huỷ cả job.
- * Đầu thân hộp thoại: hình thùng xếp dần theo đúng phần việc đã xong (`RunFigure`, chạy vòng khi chưa có số) và các bước thật của lần
- * chạy (`RunStageList`).
+ * Hộp chạy tối ưu của kho mẫu (LM-048; ba phương án ứng viên, FE-5b-05): cùng sân khấu, đồng hồ và cảnh kết với hộp của máy chủ
+ * (`BackendRunDialog`). Đang chạy thì mỗi phương án một dòng với số kiện service đã xét, rồi thiết lập của lần chạy. Không có "vòng
+ * tối ưu" hay tỷ lệ lấp đầy giả lập (AGENTS mục 6 "Không bịa số"). Đóng lúc đang chạy là huỷ cả job; đóng ở cảnh kết thì lần chạy đã
+ * lưu vẫn còn. Vùng `role="status"` chỉ nói số phương án đã xong nên chỉ đổi theo bước.
  */
-export function OptimizationRunDialog({ progress, context, onCancel }: {
+export function OptimizationRunDialog({ progress, context, onCancel, finale = null }: {
   progress: RunProgress | null
   context: RunDialogContext
   onCancel: () => void
+  finale?: RunDialogFinale | null
 }) {
   const t = useT()
   const format = useFormat()
+  const details = useRunDetails(context)
+  const view = runProgressView(progress, context.total)
+  const { timeLimitSeconds } = context.values
+  const handleClose = finale === null ? onCancel : finale.onClose
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) handleClose() }}>
+      <DialogContent sheet className="w-240 md:max-h-[calc(100dvh-3rem)]">
+        <DialogHeader icon={PackageOpen} tone="info" title={t(finale === null ? 'optimization.running.title' : 'serverPlans.job.finishedTitle')} className="max-md:px-5 max-md:pt-3">
+          {finale === null ? <RunClock running serverElapsedMs={null} limitSec={Number.isFinite(timeLimitSeconds) ? timeLimitSeconds : null} /> : null}
+        </DialogHeader>
+        <div className="flex min-h-0 flex-col gap-4 px-5 py-4 max-md:flex-none md:overflow-y-auto md:px-7">
+          <p role="status" className="text-body text-ink-1 tabular-nums">
+            {finale === null
+              ? t('optimization.running.progress', { done: format.integer(view.done), count: format.integer(view.plans.length) })
+              : t('serverRun.done', { count: finale.cards.length })}
+          </p>
+          {finale === null
+            ? <MockRunProgress stage={progress?.stage ?? 'reserve'} view={view} size={context.vehicleSize ?? null} details={details} />
+            : <RunFinale cards={finale.cards} />}
+        </div>
+        <DialogFooter className="flex-wrap max-md:sticky max-md:bottom-0 max-md:z-1 max-md:px-5">
+          {finale === null ? (
+            <>
+              <span className="mr-auto text-small text-ink-3">{t('optimization.running.note')}</span>
+              <Button variant="secondary" onClick={onCancel}>{t('optimization.running.cancel')}</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" onClick={finale.onClose}>{t('serverPlans.job.close')}</Button>
+              <ViewPlansLink to={finale.compareTo} onClick={finale.onView} />
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Chuyến và xe, thuật toán và seed, credit còn lại, hai yêu cầu — đúng thiết lập lúc bấm Tối ưu. */
+function useRunDetails({ tripId, vehicleName, values, credit }: RunDialogContext): RunDetail[] {
+  const t = useT()
   const usageText = useCreditUsageText()
-  const [startedAt] = useState(() => Date.now())
-  const [now, setNow] = useState(startedAt)
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
-
-  const { values } = context
-  const { total, plans, done, checked, workload, fraction } = runProgressView(progress, context.total)
-  const percent = (fraction ?? 0) * 100
-  const onOff = (value: boolean) => (value ? t('optimization.running.on') : t('optimization.running.off'))
-  const rows = [
-    { label: t('optimization.running.trip'), value: <><span className="font-mono text-caption">{context.tripId}</span> · {context.vehicleName}</> },
-    {
-      label: t('optimization.running.choice'),
-      value: t('optimization.running.choiceValue', {
-        algorithm: t(`runs.algorithms.${DEFAULT_RUN_ALGORITHM}`),
-        seed: values.randomSeed === undefined || Number.isNaN(values.randomSeed) ? t('runs.noValue') : String(values.randomSeed),
-      }),
-    },
-    ...(context.credit === null
-      ? []
-      : [{ label: t('optimization.credit.title'), value: usageText(context.credit, context.credit.balance - context.credit.cost) }]),
+  const onOff = (value: boolean) => t(value ? 'optimization.running.on' : 'optimization.running.off')
+  const seed = values.randomSeed === undefined || Number.isNaN(values.randomSeed) ? t('runs.noValue') : String(values.randomSeed)
+  return [
+    { label: t('optimization.running.trip'), value: <><span className="font-mono text-caption">{tripId}</span> · {vehicleName}</> },
+    { label: t('optimization.running.choice'), value: t('optimization.running.choiceValue', { algorithm: t(`runs.algorithms.${DEFAULT_RUN_ALGORITHM}`), seed }) },
+    ...(credit === null ? [] : [{ label: t('optimization.credit.title'), value: usageText(credit, credit.balance - credit.cost) }]),
     {
       label: t('optimization.running.requirements'),
       value: t('optimization.running.requirementsValue', { lifo: onOff(values.enforceLifo), lowCenter: onOff(values.prioritizeLowCenterOfGravity) }),
     },
   ]
-
-  return (
-    <Dialog open onOpenChange={(open) => { if (!open) onCancel() }}>
-      <DialogContent className="w-125">
-        <div className="flex items-start gap-3.5 px-7 pt-6">
-          <span aria-hidden className="grid size-10 flex-none place-items-center rounded-lg bg-azure-50 text-azure-700">
-            <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" strokeWidth={1.75} />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <DialogTitle className="font-display text-h2 leading-6.5 font-bold text-ink-strong font-stretch-106%">{t('optimization.running.title')}</DialogTitle>
-            <DialogDescription className="text-body text-ink-2 tabular-nums">
-              {t('optimization.running.progress', { done: format.integer(done), count: format.integer(plans.length) })}
-            </DialogDescription>
-          </div>
-        </div>
-        <div className="px-7 pt-4 pb-5">
-          <div className="mb-4 flex items-center gap-5 rounded-md border border-line-soft bg-n-25 px-4 py-2.5">
-            <RunFigure fraction={fraction} className="h-32 w-37 flex-none" />
-            <RunStageList stage={progress?.stage ?? 'reserve'} className="min-w-0 flex-1" />
-          </div>
-          <div role="progressbar" aria-label={t('optimization.running.title')} aria-valuemin={0} aria-valuemax={workload} aria-valuenow={checked}
-            className="h-2.5 overflow-hidden rounded-full bg-azure-50 shadow-[inset_0_0_0_1px_var(--azure-200)]">
-            <div className="h-full rounded-full bg-azure-500 transition-[width] duration-(--dur-md) ease-decelerate" style={{ width: `${percent}%` }} />
-          </div>
-          <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
-            {plans.map(({ objective, placed }) => {
-              const finished = placed !== undefined && placed >= total
-              return (
-                <li key={objective} data-plan-progress={objective} className="flex items-center gap-2.5 text-small text-ink-2">
-                  <span className="min-w-0 flex-1 text-ink-strong">{t(`runs.objectives.${objective}`)}</span>
-                  <span className="flex-none text-ink-3 tabular-nums">
-                    {placed === undefined ? t('optimization.running.planWaiting') : t('optimization.running.planProgress', { placed: format.integer(placed), total: format.integer(total) })}
-                  </span>
-                  <Check aria-hidden className={finished ? 'size-4 flex-none text-azure-700' : 'invisible size-4 flex-none'} strokeWidth={2} />
-                </li>
-              )
-            })}
-          </ul>
-          <div className="mt-3 flex items-center justify-between gap-3 text-small text-ink-3 tabular-nums">
-            <p role="status" className="m-0 inline-flex items-center gap-1.5">
-              <Timer aria-hidden className="size-3.75" strokeWidth={2} />
-              {t('optimization.running.elapsed', { seconds: format.integer(Math.floor((now - startedAt) / 1000)) })}
-            </p>
-            {Number.isFinite(values.timeLimitSeconds) ? (
-              <span>{t('optimization.running.limit', { seconds: format.integer(values.timeLimitSeconds) })}</span>
-            ) : null}
-          </div>
-          <dl className="m-0 mt-4 grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-md border border-line-soft bg-n-25 px-3.5 py-3 text-small leading-4.75">
-            {rows.map((row) => (
-              <div key={row.label} className="contents">
-                <dt className="text-ink-3">{row.label}</dt>
-                <dd className="m-0 text-ink-strong">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <DialogFooter>
-          <span className="mr-auto text-small text-ink-3">{t('optimization.running.note')}</span>
-          <Button variant="secondary" onClick={onCancel}>{t('optimization.running.cancel')}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
 }

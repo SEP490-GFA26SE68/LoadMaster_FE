@@ -642,15 +642,8 @@
   }
 }
 
-/* Hình của hộp thoại chạy tối ưu (`RunFigure`): một khối hạ xuống chỗ của nó khi phần việc của nó xong */
-@keyframes lm-box-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-
-/* Chế độ không xác định của `RunFigure`: một dải khối chạy từ vách trước ra cửa sau rồi lặp lại — không nói mức đầy nào */
+/* Thùng xe của hộp chạy tối ưu khi chưa có số nào (`run-stage/run-stage.css`): một dải khối chạy từ vách trước ra cửa sau rồi lặp
+   lại — không nói mức đầy nào */
 @keyframes lm-run-wave {
   0% {
     opacity: 0;

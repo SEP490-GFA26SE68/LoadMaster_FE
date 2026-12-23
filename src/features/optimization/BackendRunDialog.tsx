@@ -1,5 +1,5 @@
 import { CircleAlert, PackageOpen } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
@@ -22,6 +22,7 @@ import { runAlgorithmLabel } from './server-algorithms'
 import { serverRunItems } from './server-run-items'
 import { solverConstraintMessage } from './solver-constraints'
 import { useRunTrace } from './useRunTrace'
+import { ViewPlansLink } from './ViewPlansLink'
 
 /**
  * Hộp thoại một lần chạy tối ưu của máy chủ. Đang chạy: `BackendRunProgress` (hình, đồng hồ so giới hạn, số sống, các bước, đầu vào của
@@ -112,19 +113,11 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             {finished || error ? t('serverPlans.job.close') : t('serverPlans.job.keepWaiting')}
           </Button>
-          {celebrating ? <ViewPlans to={compareTo} /> : finished && !failed && hasPlans ? <Button asChild><Link to={compareTo}>{t('serverPlans.job.compare')}</Link></Button> : null}
+          {celebrating ? <ViewPlansLink to={compareTo} /> : finished && !failed && hasPlans ? <Button asChild><Link to={compareTo}>{t('serverPlans.job.compare')}</Link></Button> : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
-}
-
-/** Nút chính của cảnh kết, nhận con trỏ ngay khi cảnh bắt đầu: bấm Enter là xem, không phải chờ hết cảnh. */
-function ViewPlans({ to }: { to: string }) {
-  const t = useT()
-  const link = useRef<HTMLAnchorElement>(null)
-  useEffect(() => link.current?.focus(), [])
-  return <Button asChild><Link ref={link} to={to}>{t('serverRun.viewPlans')}</Link></Button>
 }
 
 /** Ghi chú chân hộp: hạng thuật toán của gói, thời gian tính khi đã xong, và mã lần chạy. */

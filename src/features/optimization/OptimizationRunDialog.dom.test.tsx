@@ -1,18 +1,20 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
-import { artworkBoxesInLoadingOrder } from '@/components/cargo-artwork-boxes'
 import { I18nProvider } from '@/lib/i18n'
-import { OptimizationRunDialog, type RunDialogContext } from './OptimizationRunDialog'
+import { OptimizationRunDialog, type RunDialogContext, type RunDialogFinale } from './OptimizationRunDialog'
 import { DEFAULT_SETUP } from './optimization-request'
 import type { RunProgress } from './run-progress'
 
 /**
- * Hộp thoại đang chạy tối ưu: hình thùng xếp dần theo phần việc thật (`checked / workload`), chạy vòng khi chưa có số, đứng yên khi người
- * dùng chọn giảm chuyển động, và các bước thật của lần chạy.
+ * Hộp chạy tối ưu của kho mẫu: thùng xe đầy dần theo phần việc thật (`checked / workload`), dải khối chạy vòng khi chưa có số, đứng yên khi
+ * người dùng chọn giảm chuyển động, các bước thật của lần chạy, và cảnh kết khi kết quả đã lưu.
  */
 
-const BOXES = artworkBoxesInLoadingOrder().length
-const CONTEXT: RunDialogContext = { tripId: 'TRIP-2026-0914', vehicleName: 'Truck 6m', total: 10, values: DEFAULT_SETUP, credit: null }
+const CONTEXT: RunDialogContext = {
+  tripId: 'TRIP-2026-0914', vehicleName: 'Truck 6m', vehicleSize: { length: 6, width: 2.35, height: 2.4 }, total: 10, values: DEFAULT_SETUP, credit: null,
+}
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -23,18 +25,20 @@ function reduceMotion() {
   }))
 }
 
-function renderDialog(progress: RunProgress | null) {
-  const view = render(<I18nProvider><OptimizationRunDialog progress={progress} context={CONTEXT} onCancel={() => {}} /></I18nProvider>)
-  const dialog = screen.getByRole('dialog', { name: 'Đang tối ưu phương án xếp hàng' })
+function renderDialog(progress: RunProgress | null, { finale = null, onCancel = () => {} }: { finale?: RunDialogFinale | null; onCancel?: () => void } = {}) {
+  const tree = (next: RunProgress | null) => (
+    <MemoryRouter>
+      <I18nProvider><OptimizationRunDialog progress={next} context={CONTEXT} onCancel={onCancel} finale={finale} /></I18nProvider>
+    </MemoryRouter>
+  )
+  const view = render(tree(progress))
+  const dialog = screen.getByRole('dialog')
   const figure = () => {
-    const svg = dialog.querySelector('[data-run-figure]')
-    if (!svg) throw new Error('Không thấy hình của hộp thoại')
-    return svg
+    const stage = dialog.querySelector('[data-run-figure]')
+    if (!stage) throw new Error('Không thấy sân khấu của hộp thoại')
+    return stage
   }
-  const boxes = () => [...figure().querySelectorAll('[data-run-box]')]
-  const rerender = (next: RunProgress | null) =>
-    view.rerender(<I18nProvider><OptimizationRunDialog progress={next} context={CONTEXT} onCancel={() => {}} /></I18nProvider>)
-  return { dialog, figure, boxes, rerender }
+  return { dialog, figure, boxes: () => [...figure().querySelectorAll('[data-run-box]')], rerender: (next: RunProgress | null) => view.rerender(tree(next)) }
 }
 
 const halfway: RunProgress = { total: 10, stage: 'pack', plans: { GON_NHAT: { placed: 10, total: 10 }, GOM_DIEM_GIAO: { placed: 5, total: 10 } } }
@@ -43,46 +47,48 @@ const finished: RunProgress = {
   plans: { GON_NHAT: { placed: 10, total: 10 }, GOM_DIEM_GIAO: { placed: 10, total: 10 }, VUNG_NHAT: { placed: 10, total: 10 } },
 }
 
-test('the figure fills with the real share of work done, and carries no number of its own', () => {
-  const { dialog, figure, boxes, rerender } = renderDialog(halfway)
+test('the truck fills with the real share of work done, and says what the boxes stand for', () => {
+  const { dialog, figure, boxes, rerender } = renderDialog(finished)
+  const full = boxes().length
+  expect(full).toBeGreaterThan(50)
+  // Khối mới rơi vào chỗ của nó
+  expect(boxes().every((box) => box.getAttribute('class')?.includes('run-drop'))).toBe(true)
+
+  rerender(halfway)
   expect(within(dialog).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '15')
   expect(within(dialog).getByRole('progressbar')).toHaveAttribute('aria-valuemax', '30')
   // 15 / 30 kiện đã xét: đúng nửa số khối, làm tròn xuống
   expect(figure()).toHaveAttribute('data-run-figure', 'determinate')
-  expect(boxes()).toHaveLength(Math.floor(BOXES / 2))
-  expect(figure()).toHaveAttribute('aria-hidden', 'true')
-  expect(figure().querySelector('text')).toBeNull()
-  expect(figure().textContent).toBe('')
-  // Khối mới hạ xuống chỗ của nó; không có dải chạy vòng
-  expect(boxes().every((box) => box.getAttribute('class')?.includes('lm-box-in'))).toBe(true)
+  expect(boxes()).toHaveLength(Math.floor(full / 2))
+  expect(within(dialog).getByText('Hình minh hoạ theo số kiện đã xét')).toBeVisible()
 
-  rerender(finished)
-  expect(boxes()).toHaveLength(BOXES)
+  // Hình không có số nào của riêng nó
+  const svg = figure().querySelector('[data-run-truck]')
+  expect(svg).toHaveAttribute('aria-hidden', 'true')
+  expect(svg?.textContent).toBe('')
 })
 
-test('before the first progress event the figure is indeterminate: a wave of boxes, no fill level', () => {
+test('before the first progress event the truck is empty and a wave of boxes runs through it: no fill level, no caption', () => {
   for (const progress of [null, { total: 10, stage: 'reserve', plans: {} } satisfies RunProgress]) {
-    const { figure, boxes } = renderDialog(progress)
+    const { dialog, figure, boxes } = renderDialog(progress)
     expect(figure()).toHaveAttribute('data-run-figure', 'indeterminate')
-    expect(boxes()).toHaveLength(BOXES)
-    expect(boxes().every((box) => box.getAttribute('class')?.includes('lm-run-wave'))).toBe(true)
-    // Mỗi khối bắt đầu lệch một nhịp: dải chạy từ vách trước ra cửa sau
-    expect(new Set(boxes().map((box) => (box as SVGElement).style.animationDelay)).size).toBe(BOXES)
-    expect(figure().textContent).toBe('')
+    expect(boxes()).toHaveLength(0)
+    expect(figure().querySelector('[data-run-wave]')).toHaveClass('run-wave')
+    expect(within(dialog).queryByText('Hình minh hoạ theo số kiện đã xét')).toBeNull()
     cleanup()
   }
 })
 
-test('with reduced motion nothing animates: the figure stands at the current level, and the indeterminate figure is an empty truck', () => {
+test('with reduced motion nothing moves: the boxes stand at the current level, and without a number the truck is empty', () => {
   reduceMotion()
   const { figure, boxes, rerender } = renderDialog(halfway)
-  expect(boxes()).toHaveLength(Math.floor(BOXES / 2))
-  expect(figure().querySelector('[class*="animate-"]')).toBeNull()
+  expect(boxes().length).toBeGreaterThan(20)
+  expect(figure().querySelector('.run-drop')).toBeNull()
 
   rerender({ total: 10, stage: 'reserve', plans: {} })
   expect(figure()).toHaveAttribute('data-run-figure', 'indeterminate')
   expect(boxes()).toHaveLength(0)
-  expect(figure().querySelector('[class*="animate-"]')).toBeNull()
+  expect(figure().querySelector('[data-run-wave]')).toBeNull()
 })
 
 test('the steps of the run follow the stage the run reports', () => {
@@ -94,4 +100,35 @@ test('the steps of the run follow the stage the run reports', () => {
   rerender(finished)
   expect([...steps()].map((step) => step.getAttribute('data-state'))).toStrictEqual(['done', 'done', 'current'])
   expect(steps()[2]).toHaveAttribute('aria-current', 'step')
+})
+
+test('a running run has a clock against its time limit and can still be cancelled', async () => {
+  const onCancel = vi.fn()
+  const { dialog } = renderDialog(halfway, { onCancel })
+  expect(dialog.querySelector('[data-run-clock]')).toHaveTextContent(/^Thời gian đã chạy00:00Giới hạn \d\d:\d\d$/)
+  expect(within(dialog).getByRole('status')).toHaveTextContent('Đã xong 1 / 3 phương án')
+  await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Huỷ' }))
+  expect(onCancel).toHaveBeenCalledOnce()
+})
+
+test('once the run is saved the dialog shows its plans, offers the comparison as the one primary action, and closing cancels nothing', async () => {
+  const onCancel = vi.fn()
+  const finale: RunDialogFinale = {
+    cards: [{ key: 'REV-9', label: 'A', objective: 'GON_NHAT', placed: 9, total: 10, volumePercent: 61.5, thumbnail: null }],
+    compareTo: '/chuyen/TRIP-2026-0914/so-sanh?lan-chay=RUN-9', onView: vi.fn(), onClose: vi.fn(),
+  }
+  const { dialog } = renderDialog(finished, { finale, onCancel })
+  expect(dialog).toHaveAccessibleName('Lần chạy đã xong')
+  expect(dialog.querySelectorAll('[data-run-finale] > li')).toHaveLength(1)
+  expect(dialog.querySelector('[data-run-figure]')).toBeNull()
+  expect(dialog.querySelector('[data-run-clock]')).toBeNull()
+  expect(within(dialog).queryByRole('button', { name: 'Huỷ' })).toBeNull()
+
+  const view = within(dialog).getByRole('link', { name: 'Xem các phương án' })
+  expect(view).toHaveAttribute('href', finale.compareTo)
+  expect(view).toHaveFocus()
+
+  await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Đóng' }))
+  expect(finale.onClose).toHaveBeenCalledOnce()
+  expect(onCancel).not.toHaveBeenCalled()
 })

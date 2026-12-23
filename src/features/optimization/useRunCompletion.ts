@@ -43,7 +43,10 @@ export function useRunCompletion({ run, open, tripCode, vehicle }: {
   }, [playing])
 
   const handleLeave = useCallback(() => {
-    if (jobId !== null) void navigate(`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`)
+    if (jobId === null) return
+    const to = `/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`
+    // Người dùng vừa bấm "Xem các phương án" mà màn kia chưa kịp hiện: đường dẫn đã đổi, không ghi thêm một mục lịch sử nữa
+    if (`${window.location.pathname}${window.location.search}` !== to) void navigate(to)
   }, [navigate, tripCode, jobId])
   useFinaleExit(open && saved !== null ? jobId : null, cards.length, handleLeave)
   return cards
