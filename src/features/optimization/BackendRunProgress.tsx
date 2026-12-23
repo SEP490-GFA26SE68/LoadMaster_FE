@@ -4,6 +4,7 @@ import { useFormat, useT } from '@/lib/i18n'
 import type { IsoSize } from '@/lib/isometric'
 import { cn } from '@/lib/utils'
 import type { JobProgress, OptimizationJob } from './load-plans-backend-api'
+import type { RealLayout } from './run-stage/real-layout'
 import { StepList, type StepItem } from './RunStageList'
 import { RunStage } from './run-stage/RunStage'
 import { RunTrace } from './run-stage/RunTrace'
@@ -28,11 +29,12 @@ export type RunInputs = {
  * nhận số rời và bọc `memo`: một lần đọc không đổi số thì không vẽ lại hình. Số sống không nằm trong vùng live — vùng `role="status"` của
  * hộp thoại chỉ đổi theo bước. Màn hẹp: sân khấu → bước đang chạy → đường kết quả → số và đầu vào.
  */
-export function BackendRunProgress({ job, steps, watch, size, inputs }: {
+export function BackendRunProgress({ job, steps, watch, size, layout, inputs }: {
   job: OptimizationJob | null
   steps: readonly StepItem[]
   watch: RunWatch
   size: IsoSize | null
+  layout: RealLayout | null
   inputs?: RunInputs | undefined
 }) {
   const progress = job?.status === 'RUNNING' ? (job.progress ?? null) : null
@@ -41,7 +43,7 @@ export function BackendRunProgress({ job, steps, watch, size, inputs }: {
   const evaluations = progress?.search?.evaluations ?? null
   return (
     <div className="flex flex-col gap-4 lg:grid lg:min-h-[28.5rem] lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:[@media(max-height:719px)]:min-h-0">
-      <RunStage size={size} placed={best.placed} total={total} volumePercent={best.volumePercent} usedLengthCm={best.usedLengthCm} evaluations={evaluations} />
+      <RunStage size={size} placed={best.placed} total={total} volumePercent={best.volumePercent} usedLengthCm={best.usedLengthCm} evaluations={evaluations} layout={layout} />
       <div className="flex flex-col gap-4 max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <RunSteps items={steps} />
         {progress ? <LiveFigures progress={progress} /> : null}

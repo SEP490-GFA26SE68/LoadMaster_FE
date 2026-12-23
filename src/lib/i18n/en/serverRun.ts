@@ -43,6 +43,7 @@ export const serverRun = {
   figure: {
     sample: 'Illustration based on the packages placed',
     real: 'Best layout so far',
+    earlier: 'An earlier real layout; the figures are for a better one just found',
     capped: 'Showing {drawn} of {placed} packages',
     legend: 'Colors by stop',
   },

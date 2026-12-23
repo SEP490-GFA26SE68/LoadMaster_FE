@@ -49,6 +49,8 @@ export const serverRun = {
   figure: {
     sample: 'Hình minh hoạ theo số kiện đã xếp được',
     real: 'Cách xếp tốt nhất tới lúc này',
+    /** Hình còn là cách xếp thật lần trước, số đã là của cách tốt hơn vừa tìm được. */
+    earlier: 'Cách xếp thật lúc trước; số là của cách tốt hơn vừa tìm được',
     capped: 'Vẽ {drawn} / {placed} kiện',
     legend: 'Màu theo điểm giao',
   },

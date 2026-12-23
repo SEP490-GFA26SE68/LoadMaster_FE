@@ -15,7 +15,9 @@ export type Wheel = { readonly matrix: string; readonly radius: number }
 export type RunView = {
   readonly viewBox: string
   readonly project: Projector
-  /** Độ dời trên hình của một đoạn dời dọc thùng (mét). */
+  /** Độ dời trên hình của một đoạn dời trong thùng (mét). */
+  shift: (x: number, y: number, z: number) => Offset
+  /** Như `shift`, chỉ dọc thùng. */
   along: (metres: number) => Offset
   readonly cab: { readonly side: string; readonly top: string; readonly window: string; readonly door: string }
   readonly wheels: readonly Wheel[]
@@ -47,8 +49,8 @@ export function runView(size: IsoSize): RunView {
   const bottom = Math.max(...corners.map(([, py]) => py))
   const scale = (VIEW_WIDTH - PAD * 2) / (right - left)
   const project = projectAlong(RUN_VIEW, scale, PAD - left * scale, PAD - top * scale)
-  const along = (metres: number): Offset => {
-    const [px, py] = alongPoint(RUN_VIEW, metres, 0, 0)
+  const shift = (x: number, y: number, z: number): Offset => {
+    const [px, py] = alongPoint(RUN_VIEW, x, y, z)
     return { x: px * scale, y: py * scale }
   }
 
@@ -68,7 +70,8 @@ export function runView(size: IsoSize): RunView {
   return {
     viewBox: `0 0 ${VIEW_WIDTH} ${((bottom - top) * scale + PAD * 2).toFixed(1)}`,
     project,
-    along,
+    shift,
+    along: (metres) => shift(metres, 0, 0),
     cab: {
       side: cab.left,
       top: cab.top,

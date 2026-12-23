@@ -13,6 +13,7 @@ import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendPinsCard } from './BackendPinsCard'
 import { BackendRunDialog } from './BackendRunDialog'
 import { runCreditCost } from './run-inputs'
+import { useBestLayout } from './useBestLayoutQuery'
 import { useOptimizationCreditQuery } from './useOptimizationSetup'
 import { useRunCompletion } from './useRunCompletion'
 import { useRunInputs } from './useRunInputs'
@@ -88,6 +89,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const credit = useOptimizationCreditQuery(watching)
   const { inputs, vehicle } = useRunInputs(detail.data, runCreditCost(credit.data), watching)
   const finale = useRunCompletion({ run, open: dialogOpen, tripCode, vehicle })
+  const layout = useBestLayout(jobId, job?.progress?.layoutSeq ?? null, watching && !finished)
 
   // Job xong: phương án mới nằm dưới khoá của chuyến, credit đã trừ hay đã hoàn
   useEffect(() => {
@@ -142,6 +144,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
           constraintCodes={run.constraintCodes}
           tripId={tripId}
           inputs={inputs}
+          layout={layout}
           compareTo={compareTo(run.jobId)}
         />
       ) : null}

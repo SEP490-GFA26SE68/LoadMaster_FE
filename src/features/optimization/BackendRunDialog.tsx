@@ -12,6 +12,7 @@ import { computationTime } from './computation-time'
 import { DataWarningsBanner } from './DataWarningsBanner'
 import { NoSolutionReasons } from './NoSolutionReasons'
 import { RunClock } from './RunClock'
+import type { RealLayout } from './run-stage/real-layout'
 import type { FinaleCard } from './run-stage/run-finale'
 import { RunFinale } from './run-stage/RunFinale'
 import { RunStage } from './run-stage/RunStage'
@@ -29,7 +30,7 @@ import { useRunTrace } from './useRunTrace'
  * không ra chỗ đặt — các mã ràng buộc cứng đã chặn (`violatedConstraints`). Cảnh báo dữ liệu của job (`dataWarnings`) hiện ngay khi máy
  * chủ trả, chỉ có số kiện (hộp thoại chưa có phương án để đổi mã số sang mã kiện).
  */
-export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], inputs, tripId, connection = null, onCheck, settling = false, finale = [] }: {
+export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], inputs, tripId, connection = null, onCheck, settling = false, finale = [], layout = null }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   jobId: string
@@ -52,6 +53,8 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   settling?: boolean
   /** Thẻ của cảnh kết (`useRunCompletion`); rỗng là không có cảnh kết. */
   finale?: readonly FinaleCard[]
+  /** Cách xếp thật máy chủ gửi trong lúc chạy (`useBestLayout`); `null` là hình vẽ khối mẫu. */
+  layout?: RealLayout | null
 }) {
   const t = useT()
   const status = job?.status ?? 'PENDING'
@@ -80,7 +83,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
           {connection === 'stopped' && onCheck ? (
             <Button type="button" variant="secondary" className="self-start" onClick={onCheck}>{t('optimization.backend.action.checkStatus')}</Button>
           ) : null}
-          {running ? <BackendRunProgress key={jobId} job={job} steps={steps} watch={watch} size={size} inputs={inputs} /> : null}
+          {running ? <BackendRunProgress key={jobId} job={job} steps={steps} watch={watch} size={size} layout={layout} inputs={inputs} /> : null}
           {celebrating ? <RunFinale cards={finale} /> : null}
           {last === null || last.placed === null ? null : (
             <RunStage strip size={size} placed={last.placed} total={job?.progress?.totalPackages ?? null} volumePercent={last.volumePercent} usedLengthCm={last.usedLengthCm} evaluations={null} />

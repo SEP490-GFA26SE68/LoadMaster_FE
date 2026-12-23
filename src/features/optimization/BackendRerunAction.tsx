@@ -16,6 +16,7 @@ import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejec
 import type { OptimizationActionScope } from './initial-optimization-action'
 import { useBackendOptimizationAction } from './useBackendOptimizationAction'
 import { useOptimizationCreditQuery } from './useOptimizationSetup'
+import { useBestLayout } from './useBestLayoutQuery'
 import { useRunCompletion } from './useRunCompletion'
 import { useRunInputs } from './useRunInputs'
 
@@ -77,6 +78,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   const hasPlans = (plans.data?.length ?? 0) > 0
   const { inputs, vehicle } = useRunInputs(detail, unlimited ? null : cost, dialogJob !== null)
   const finale = useRunCompletion({ run, open: run !== null && dialogJob === run.jobId, tripCode, vehicle })
+  const layout = useBestLayout(run?.jobId ?? null, run?.job?.progress?.layoutSeq ?? null, dialogJob !== null && !finished)
 
   // Hộp chạy mở cho lần chạy vừa bấm, hay cho lần chạy lại còn đang chạy khi màn mở lại (tải lại trang giữa chừng) — không cho lần đang xem
   useEffect(() => {
@@ -165,6 +167,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
           finale={finale}
           constraintCodes={run.constraintCodes}
           inputs={inputs}
+          layout={layout}
           compareTo={`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`}
         />
       ) : null}

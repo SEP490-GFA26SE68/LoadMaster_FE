@@ -1,19 +1,23 @@
 import { memo, useMemo } from 'react'
 import { ARTWORK_CONTAINER } from '@/components/cargo-artwork-boxes'
+import { StopDot } from '@/components/StopChip'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useFormat, useT } from '@/lib/i18n'
 import type { IsoSize } from '@/lib/isometric'
 import { cn } from '@/lib/utils'
 import { useCountUp } from '../useCountUp'
+import { cargoCaption, drawnCargo, type DrawnCargo, type RealLayout } from './real-layout'
+import { RunRealCargo } from './RunRealCargo'
 import { RunTruck } from './RunTruck'
 import { sampleLoad } from './run-truck-boxes'
+import type { RunView } from './run-truck-shape'
 
 /**
  * Sân khấu của hộp chạy tối ưu: hai số lớn của cách xếp tốt nhất và thùng xe đang đầy dần. Ba mức hình, mức nào cũng chỉ vẽ điều đã biết:
  * chưa có số — thùng rỗng và dải khối chạy vòng; có số kiện — khối mẫu theo đúng tỉ lệ kiện xếp được (và đúng chiều dài đã dùng) kèm câu
- * nói đó là hình minh hoạ; có cách xếp thật — từng kiện thật. Nhận số rời để chỉ vẽ lại khi số đổi.
+ * nói đó là hình minh hoạ; có cách xếp thật — từng kiện thật, màu theo điểm giao. Nhận số rời để chỉ vẽ lại khi số đổi.
  */
-export const RunStage = memo(function RunStage({ size, placed, total, volumePercent, usedLengthCm, evaluations, strip = false }: {
+export const RunStage = memo(function RunStage({ size, placed, total, volumePercent, usedLengthCm, evaluations, layout = null, strip = false }: {
   /** Lòng thùng của xe đang tính (mét); `null` thì vẽ theo tỉ lệ xe mẫu và bỏ vạch chiều dài. */
   size: IsoSize | null
   placed: number | null
@@ -22,6 +26,8 @@ export const RunStage = memo(function RunStage({ size, placed, total, volumePerc
   usedLengthCm: number | null
   /** Số lượt tìm máy chủ báo; đổi thì một vệt sáng quét thùng. */
   evaluations: number | null
+  /** Cách xếp thật máy chủ gửi trong lúc chạy; `null` khi chưa gửi — hình là khối mẫu. */
+  layout?: RealLayout | null
   /** Lần chạy đã dừng mà không có phương án: còn một dải mảnh với số cuối. */
   strip?: boolean
 }) {
@@ -32,16 +38,21 @@ export const RunStage = memo(function RunStage({ size, placed, total, volumePerc
     () => (placed === null || total === null || total <= 0 ? null : sampleLoad(container, placed / total, used)),
     [container, placed, total, used],
   )
+  // Không biết lòng thùng, hay gói là của xe khác, thì không vẽ kiện thật — và câu dưới hình theo đúng thứ đang vẽ.
+  const cargo = useMemo(() => (size === null || layout === null || strip ? null : drawnCargo(layout, size)), [size, layout, strip])
+  const real = useMemo(() => (cargo === null ? undefined : (view: RunView) => <RunRealCargo cargo={cargo} view={view} still={still} />), [cargo, still])
   return (
     <section
-      data-run-figure={load === null ? 'indeterminate' : 'determinate'}
+      data-run-figure={cargo !== null ? 'real' : load === null ? 'indeterminate' : 'determinate'}
       className={cn('relative flex min-w-0 overflow-hidden rounded-lg bg-canvas-1', strip ? 'h-24 items-center justify-between' : 'flex-col')}
     >
       <Figures placed={placed} total={total} volumePercent={volumePercent} strip={strip} />
       <div className={cn('min-w-0', strip ? 'h-full w-44 flex-none p-2' : 'run-stage-view px-2 pb-2')}>
-        <RunTruck size={container} load={load} usedLength={used} sweep={evaluations} still={still} />
+        <RunTruck size={container} load={load} usedLength={used} sweep={evaluations} still={still}>{real}</RunTruck>
       </div>
-      {strip ? null : <Caption sample={load !== null} usedLengthCm={usedLengthCm} lengthCm={size === null ? null : size.length * 100} />}
+      {strip || (cargo === null && load === null) ? null : (
+        <Caption cargo={cargo} placed={placed} usedLengthCm={usedLengthCm} lengthCm={size === null ? null : size.length * 100} />
+      )}
     </section>
   )
 })
@@ -75,11 +86,10 @@ function Figure({ label, value, format, step = 1 }: { label: string; value: numb
   )
 }
 
-/** Chiều dài đã dùng và câu nói hình đang vẽ gì. */
-function Caption({ sample, usedLengthCm, lengthCm }: { sample: boolean; usedLengthCm: number | null; lengthCm: number | null }) {
+/** Chiều dài đã dùng, câu nói hình đang vẽ gì, và chú giải màu khi đang vẽ kiện thật. */
+function Caption({ cargo, placed, usedLengthCm, lengthCm }: { cargo: DrawnCargo | null; placed: number | null; usedLengthCm: number | null; lengthCm: number | null }) {
   const t = useT()
   const format = useFormat()
-  if (!sample) return null
   return (
     <div className="flex flex-col gap-0.5 px-4 pb-3 text-small text-glass-dark-muted lg:absolute lg:bottom-2.5 lg:left-4 lg:max-w-72 lg:p-0">
       {usedLengthCm === null ? null : (
@@ -90,7 +100,18 @@ function Caption({ sample, usedLengthCm, lengthCm }: { sample: boolean; usedLeng
           </span>
         </p>
       )}
-      <p data-run-caption className="m-0">{t('serverRun.figure.sample')}</p>
+      <p data-run-caption className="m-0">
+        {t(`serverRun.figure.${cargoCaption(cargo, { placed, usedLengthCm })}`)}
+        {cargo === null || cargo.boxes.length === cargo.placed
+          ? null
+          : ` · ${t('serverRun.figure.capped', { drawn: format.integer(cargo.boxes.length), placed: format.integer(cargo.placed) })}`}
+      </p>
+      {cargo === null ? null : (
+        <p data-run-legend className="m-0 flex flex-wrap items-center gap-1.5">
+          {t('serverRun.figure.legend')}
+          {cargo.stops.map((stop) => <StopDot key={stop} stop={stop} className="size-5 text-caption" />)}
+        </p>
+      )}
     </div>
   )
 }
