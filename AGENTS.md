@@ -1588,6 +1588,15 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   giả định" ở hàng góc dưới phải khung 3D (chế độ Xem, phương án có kiện) cho xe đã chất hàng chạy thử cả chuyến: đóng cửa, rời kho, vào cua,
   phanh, mở cửa dỡ từng điểm. Đang chạy thì hàng góc, hộp Chi tiết, thanh công cụ và lệnh giao diện của Lumo nghỉ, thanh chạy (`DriveBar`) thay
   thanh phát; tab ẩn hay có hộp thoại thì xe đứng lại. Cảnh và thanh chạy là một gói tải lười (`drive-module.ts`), tải khi rê hay focus vào nút.
+- **Ba hoạt ảnh nhỏ của Planner** (`scene-cue.ts`, `useSceneCue`; mỗi lần báo là một object mới, khung 3D chạy đúng một lần). *Xếp xong một
+  điểm giao*: lượt phát vừa đưa kiện cuối của điểm vào chỗ thì mọi kiện của điểm đó sáng lên bằng chính màu của chúng trong 480 ms — chỉ một biến
+  shader (`useStopPulse`, thuộc tính instance `packageStop`), không thêm lượt vẽ, không ghi lại màu hay ma trận —, và nhãn của điểm trên thanh
+  phát đổi chấm màu thành dấu tích (`stopsLoadedAt`: theo bước đang đứng, nên tua tay cũng có). Bậc low không có shader này: chỉ có dấu tích.
+  *Xếp xong cả xe*: camera lùi ra 8 %, một lần mỗi phiên, chỉ ở Góc chéo và khi người xem chưa tự xoay; cửa không đóng. *Vừa duyệt*: phiên của
+  bản vừa duyệt mở ở trọn xe, không tự phát (`JUST_APPROVED` trong state của điều hướng, đọc xong là bỏ; máy chủ giữ nguyên mã phương án thì
+  `useApprovedHere`), cửa đóng 800 ms, đứng đóng 1.200 ms rồi mở lại (`SceneCues`, `approvedDoor`). Người xem tự đổi bước, đang Chỉnh sửa hay
+  đang Chạy giả định thì không hoạt ảnh nào chạy và cũng không để dành; giảm chuyển động chỉ còn dấu tích. Vùng `aria-live` cạnh thanh phát đọc
+  "Đã xếp xong điểm n" / "Đã xếp xong cả xe".
 - Kịch bản chạy là hàm thuần (`drive-timeline.ts`, `drive-controller.ts`, có test); mỗi khung hình `DriveScene` ghi thẳng một ma trận thân xe
   và vài uniform của mặt đường (thế giới chạy ngược, xe đứng giữa cảnh), React chỉ nghe mốc đổi pha, đổi điểm, nhịp dỡ (tối đa 24 nhịp mỗi
   điểm). Số: thứ tự dỡ, kiện phải dời từ `unloadSequence` / `unloadingPass`; kiện dễ đổ, dễ trượt của chặng đầu là số đã lưu của phương án (có
@@ -1718,6 +1727,9 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Một bước phát lại xếp hàng | 400–700ms | decelerate |
 | Kiện vào thùng khi Planner đang phát | ~0,9 khoảng chờ tới bước sau, 400–4.000 ms | giảm tốc theo đường cong |
 | Nhịp sáng khi chọn kiện (viền 3D) | 480ms, một lần | nở rồi về |
+| Nhịp sáng mọi kiện của điểm giao vừa xếp xong | 480ms, một lần | sáng rồi tắt |
+| Máy quay lùi khi phát xong lượt xếp | 500ms, một lần mỗi phiên | decelerate |
+| Cửa sau khi Duyệt: đóng · đứng đóng · mở | 800 · 1.200 · 800ms, một lần | như cửa mở lúc vào cảnh |
 | Chạy giả định (Planner): một chặng đường / dỡ một điểm | 5,8 s / tối đa 3,6 s | kịch bản `drive-timeline.ts` |
 | Pha "đang tính" của bản thử (đọc 450 ms, mỗi phương án 750 ms, so sánh 300 ms) | 3 s | — |
 | Dựng phương án của bản thử (một thẻ: kiện rơi 1 s + 300 ms; ba thẻ so le 350 ms) | ~2,7 s cả lượt | decelerate |

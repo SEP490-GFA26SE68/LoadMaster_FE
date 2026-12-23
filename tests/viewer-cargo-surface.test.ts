@@ -76,7 +76,7 @@ test('the deepest level the shader reads still fits in the margin around each ce
 })
 
 test('the program key moves with the shader and the waiting lanes share its attribute', () => {
-  expect(CARGO_SURFACE_KEY).toBe('cargo-surface-atlas-v5')
+  expect(CARGO_SURFACE_KEY).toBe('cargo-surface-atlas-v6')
   const attribute = laneBoxGeometry(3).getAttribute('packageSurface')
   expect([attribute.itemSize, attribute.count]).toEqual([4, 3])
   expect([attribute.getX(2), attribute.getY(2), attribute.getZ(2), attribute.getW(2)]).toEqual([PLAIN_SURFACE, 0, 0, 1])

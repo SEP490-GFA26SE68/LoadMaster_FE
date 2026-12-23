@@ -27,6 +27,7 @@ import { createViewerPointerEvents } from './pointer-events'
 import { ContextLostOverlay } from '../overlays/ContextLostOverlay'
 import { createSceneChannel, SceneChannelContent } from './SceneChannel'
 import type { SceneCanvasProps } from './scene-canvas-props'
+import { SceneCues } from './SceneCues'
 
 export type { SceneCanvasProps } from './scene-canvas-props'
 
@@ -36,7 +37,7 @@ export function SceneCanvas({
   colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId, entryMs, vehicleDetail: vehicleDetailOverride,
   animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, dock = false, unloadMotion, onPerfSample, obstaclePicking = true,
   frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, environmentUrl, onShadersSent, interactive = true, frameZoom = 1,
-  fov = 38, framePoints, vehicleRef, vehicleChildren, doorsClosed = false, rig, world, driving = false, children,
+  fov = 38, framePoints, vehicleRef, vehicleChildren, doorsClosed = false, rig, world, driving = false, cue = null, children,
 }: SceneCanvasProps) {
   const materials = useMemo(() => sceneMaterials(specView ? SPEC_VIEW_LIFT : 1), [specView])
   // Màu theo kiện gốc chỉ đọc placements của phương án: giữ nguyên khi nơi gọi dựng lại object model mà placements không đổi
@@ -83,7 +84,7 @@ export function SceneCanvas({
   const underParts = <>{parts.ground}{parts.dockYard}{parts.runningGear}{world}</>
   const bodyParts = <>
     {parts.vehicle}
-    <CargoInstances pickable={!driving} placements={placements} innerWidthCm={vehicle.innerWidthCm} colorMode={colorMode} colorContext={colorContext} sliceCm={sliceCm}
+    <CargoInstances cue={cue} pickable={!driving} placements={placements} innerWidthCm={vehicle.innerWidthCm} colorMode={colorMode} colorContext={colorContext} sliceCm={sliceCm}
       step={step} selectedId={selected?.id ?? null} onSelect={handleSelect} onFocus={onFocus} outlines={flags.outlines} outlineColor={materials.outline}
       reducedMotion={flags.reducedMotion} animationQuality={cargoQuality} hiddenId={hiddenId}
       semantics={semantics} warningSignal={warningSignal} xraySelection={xraySelection} surfaceDetail={flags.decoration}
@@ -109,6 +110,7 @@ export function SceneCanvas({
       {bodyParts}
       {children}
     </VehicleFrame>}
+    {rig ? <SceneCues cue={cue} still={flags.reducedMotion || driving} atDefaultView={preset === 'goc-cheo' && !spinning && !focus} /> : null}
     <RestDpr range={flags.dpr} maxPixels={flags.maxPixels} />
     <PerfProbe onSample={handleSample} onRest={handleRest} placementCount={placements.length} qualityTier={flags.tier} scene={driving ? modelPlacements : model} />
     <ContextLossWatch onLost={handleContextLost} onRestored={handleReloadCanvas} />

@@ -10,6 +10,7 @@ import { useT } from '@/lib/i18n'
 import type { TripStatus } from '@/types/trip'
 import type { PlannerLock } from './approval/planner-access'
 import { useBackendPlanEdits } from './approval/useBackendPlanEdits'
+import { useApprovedHere, useJustApproved } from './approval/just-approved'
 import { backendPlanScene, planShownOn, unknownStopCodes } from './backend-plan-scene'
 import { BackendPlannerActions } from './BackendPlannerActions'
 import { createColorContext } from './colors'
@@ -120,7 +121,9 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
     : shown.otherVehicle ? t('plannerRecovery.otherVehicle') : t('viewer.plan.staleApprove')
   const flags = usePerformanceFlags(debugQualityTier(searchParams))
   // Mở Planner là tự phát lượt xếp từ bước 1, trừ khi người xem chọn giảm chuyển động (như phiên kho mẫu)
-  const state = useLoadPlanViewer(model, { initialSelectedId: model.placements[0]?.id, autoPlay: !flags.reducedMotion })
+  const justApproved = useJustApproved()
+  const state = useLoadPlanViewer(model, { initialSelectedId: model.placements[0]?.id, autoPlay: !flags.reducedMotion, justApproved })
+  useApprovedHere(plan.approved, state.showApproved)
   const editor = useManualEditor(state)
   const operations = useOperations(state)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)

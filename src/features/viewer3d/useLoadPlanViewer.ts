@@ -6,6 +6,8 @@ import { resolveEffectiveScene, type PlacementPatch } from './viewer-draft'
 import { commitCommand, commitGravityMove, createDraftHistory, travelHistory, type CommandType } from './editor/draft-history'
 import { createPlannerTiming, playbackDelayMs, playbackEntryMs } from './operations/handling-schedule'
 import { planMetricsView } from './plan-metrics-view'
+import { stopCompletions } from './operations/stop-complete'
+import { useSceneCue } from './useSceneCue'
 
 /**
  * Toàn bộ state tương tác của màn xem phương án 3D.
@@ -22,6 +24,7 @@ export function useLoadPlanViewer(
   {
     initialSelectedId,
     autoPlay = false,
+    justApproved = false,
   }: {
     initialSelectedId?: string
     /**
@@ -29,6 +32,8 @@ export function useLoadPlanViewer(
      * kèm một kiện cụ thể (liên kết tới kiện) thì không bật, để người xem thấy đúng kiện đó trong trọn phương án.
      */
     autoPlay?: boolean
+    /** Phiên mở ngay sau khi duyệt: đứng ở trọn xe, không tự phát. */
+    justApproved?: boolean
   } = {},
 ) {
   // ViewerPage keys each session by snapshot. No draft is carried to another plan.
@@ -49,7 +54,7 @@ export function useLoadPlanViewer(
   const setSliceCm = useCallback((cm: number) => setSlice({ lengthCm: innerLengthCm, cm }), [innerLengthCm])
   // Mở phiên (`autoPlay`) là phát lượt xếp từ bước 1, một lần — phiên mới chỉ có khi đổi phương án (ViewerPage key theo snapshot).
   // Không tự phát (giảm chuyển động, mở kèm một kiện, phương án một bước) thì thấy trọn phương án; timeline chỉ tua khi người dùng chủ động.
-  const opensPlaying = autoPlay && totalSteps > 1
+  const opensPlaying = autoPlay && !justApproved && totalSteps > 1
   const [step, setStepState] = useState(opensPlaying ? 1 : totalSteps)
   const [playing, setPlaying] = useState(opensPlaying)
   // Lượt tự phát chờ khung 3D vẽ khung hình đầu tiên (`LoadPlanViewer` báo qua `markSceneReady`): tới lúc đó đồng hồ phát đứng, nên khung
@@ -59,7 +64,16 @@ export function useLoadPlanViewer(
   // Bước do bộ hẹn giờ phát đưa tới: kiện của bước đó bay vào gần suốt khoảng chờ tới bước sau. Bước người dùng tự đặt (bấm bước,
   // kéo thanh, ←/→) không có nó nên giữ hình một bước 600 ms.
   const [playbackEntry, setPlaybackEntry] = useState<PlaybackEntry | null>(null)
-  const entryMs = playbackEntry?.step === step ? playbackEntry.ms : undefined
+  const entry = playbackEntry?.step === step ? playbackEntry : null
+  const completions = useMemo(() => stopCompletions(sceneModel.placements), [sceneModel.placements])
+  const { cue, announce } = useSceneCue({ entry, completions, totalSteps, justApproved })
+  // Duyệt ngay bản đang mở: dừng lượt phát dở để thấy trọn xe, rồi cửa đóng một nhịp
+  const showApproved = useCallback(() => {
+    setPlaying(false)
+    setPlaybackEntry(null)
+    setStepState(totalSteps)
+    announce({ kind: 'approved' })
+  }, [announce, totalSteps])
   const [timeScale, setTimeScale] = useState<TimeScale>(DEFAULT_TIME_SCALE)
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSelected?.id ?? null,
@@ -179,7 +193,8 @@ export function useLoadPlanViewer(
     awaitingScene,
     markSceneReady,
     /** Thời lượng (ms) kiện của bước đang xem bay vào khi bước đó do phát lại đưa tới; vắng là một bước 600 ms. */
-    entryMs,
+    entryMs: entry?.ms,
+    cue, completions, showApproved,
     togglePlaying,
     timeScale,
     setTimeScale,

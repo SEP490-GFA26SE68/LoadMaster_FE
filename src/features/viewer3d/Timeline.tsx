@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pause, Play, SkipBack } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Pause, Play, SkipBack } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { useFormat, useT } from '@/lib/i18n'
@@ -17,6 +17,8 @@ export type TimelineProps<S extends number = PlaybackSpeed> = {
   speeds?: readonly S[]; speedLabel?: string; speedText?: (speed: S) => string
   /** Ô thêm ngay trước ô tốc độ (Planner: thời gian thật ước tính của lượt đang xem) */
   extra?: ReactNode
+  /** Điểm giao đã đủ kiện trên xe ở bước này: nhãn mang dấu tích thay chấm màu. */
+  doneStops?: readonly number[]
   kind?: 'loading' | 'unloading'; orderedOverride?: readonly ScenePlacement[]
   /** Thứ tự dỡ do FE suy ra (phương án cũ không có `unloadingOrder`): nhãn ghi "gợi ý" */
   suggested?: boolean
@@ -36,13 +38,14 @@ const PLAY_SOLID = 'border-cyan-300 bg-cyan-300 text-cyan-950 hover:bg-cyan-200 
  * Nhãn "Điểm n" thẳng dưới các ô của điểm đó: cùng khe 2 px giữa các ô và 3 px giữa hai đoạn như hàng ô, nên nhãn đầu đoạn đứng
  * đúng dưới ô đầu đoạn. Đoạn hẹp chỉ còn số — `em` của container query theo cỡ chữ của chính hàng, một ngưỡng cho cả hai cỡ chữ.
  */
-const StopLabels = memo(function StopLabels({ segments }: { segments: readonly TimelineSegment[] }) {
+const StopLabels = memo(function StopLabels({ segments, done }: { segments: readonly TimelineSegment[]; done?: readonly number[] }) {
   const t = useT()
   return <div aria-hidden className={cn('pointer-events-none flex gap-0.5 text-body-lg leading-5 font-medium xl:text-caption xl:leading-4', MUTED)}>
     {segments.map(({ stop, from, count }, i) => <span key={from} data-timeline-label className="@container min-w-0"
       style={{ flex: `${count} 0 ${(count - 1) * 2}px`, marginLeft: i ? 3 : 0 }}>
       <span className="flex items-center gap-0.5 whitespace-nowrap @min-[5em]:gap-1">
-        <span className="size-1.5 flex-none rounded-full" style={{ background: stopColor(stop) }} />
+        {done?.includes(stop) ? <Check data-stop-done strokeWidth={1.5} className="-mx-1 size-4 flex-none text-(--glass-dark-text) transition-transform duration-(--dur-md) motion-safe:starting:scale-0 @min-[5em]:mx-0" />
+          : <span className="size-1.5 flex-none rounded-full" style={{ background: stopColor(stop) }} />}
         <span className="@min-[5em]:hidden">{stop}</span>
         <span className="hidden @min-[5em]:inline">{t('common.stop', { number: stop })}</span>
       </span>
@@ -58,7 +61,7 @@ const StopLabels = memo(function StopLabels({ segments }: { segments: readonly T
  */
 function TimelineBar<S extends number = PlaybackSpeed>({ placements, step, totalSteps, playing, speed, onStepChange, onStepForward,
   onStepBackward, onGoToStart, onTogglePlaying, onSpeedChange, kind = 'loading', orderedOverride, suggested = false, solid = false,
-  speeds, speedLabel, speedText, extra }: TimelineProps<S>) {
+  speeds, speedLabel, speedText, extra, doneStops }: TimelineProps<S>) {
   const levels: readonly number[] = speeds ?? PLAYBACK_SPEEDS
   const t = useT()
   const variant = solid ? 'skySolid' : 'glass'
@@ -120,7 +123,7 @@ function TimelineBar<S extends number = PlaybackSpeed>({ placements, step, total
           </span>
         })}
       </div>
-      <StopLabels segments={segments} />
+      <StopLabels segments={segments} done={doneStops} />
       {/* `block`: ô nhập nằm trong dòng chữ chừa thêm 6 px dưới chân. Cỡ cảm ứng: vùng chạm 32 px lấn xuống lề dưới của thanh, không lấn
           lên hàng nhãn; vòng focus sát vùng chạm cũng vì vậy */}
       <input type="range" className="lm-range -mb-2 block min-h-8 focus-visible:-outline-offset-2 xl:mt-0.5 xl:mb-0 xl:h-4 xl:min-h-4 xl:focus-visible:outline-offset-0" min={minimum} max={totalSteps || minimum} step={1} value={step}

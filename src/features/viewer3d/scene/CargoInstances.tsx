@@ -10,10 +10,12 @@ import { useCargoMatrices } from './useCargoMatrices'
 import type { AnimationQuality } from '../usePerformanceFlags'
 import { useCargoColors } from './useCargoColors'
 import type { SceneSemantics } from '../operations/scene-semantics'
-import { applyCargoSurface, CARGO_SURFACE_KEY, createCargoSurface } from './cargo-surface'
+import { CARGO_SURFACE_KEY, cargoSurfacePatch, createCargoSurface } from './cargo-surface'
 import { cargoSurface } from './cargo-marks'
 import { CargoFeedback } from './CargoFeedback'
 import type { CargoInterior } from './cargo-entry'
+import { useStopPulse } from './useStopPulse'
+import type { SceneCue } from '../scene-cue'
 import { animated, useSpring } from '@react-spring/three'
 
 type Props = {
@@ -41,6 +43,8 @@ type Props = {
   entry?: CargoInterior | null
   /** Thời lượng đường vào (ms) khi Planner đang phát; vắng là một bước 600 ms (`useCargoMatrices`). */
   entryMs?: number
+  /** Điểm giao vừa xếp xong thì kiện của nó sáng một nhịp (`useStopPulse`). */
+  cue?: SceneCue | null
 }
 
 /**
@@ -50,7 +54,7 @@ type Props = {
 export function CargoInstances({
   placements, innerWidthCm, colorMode, colorContext, sliceCm, step, selectedId, onSelect, onFocus,
   outlines, outlineColor, reducedMotion, animationQuality = 'full', hiddenId, semantics, xraySelection = false, surfaceDetail = false, warningSignal = 0,
-  entry = null, entryMs, pickable = true,
+  entry = null, entryMs, pickable = true, cue = null,
 }: Props) {
   const opaque = useRef<InstancedMesh>(null)
   const dim = useRef<InstancedMesh>(null)
@@ -66,10 +70,14 @@ export function CargoInstances({
   }, [warningSignal, warningApi, invalidate, reducedMotion])
   const geometry = useMemo(() => new BoxGeometry(1, 1, 1), [])
   useLayoutEffect(() => {
+    geometry.setAttribute('packageStop', new InstancedBufferAttribute(new Float32Array(layout.instanceToPlacementId.map((id) =>
+      layout.placementById.get(id)!.stop)), 1))
     geometry.setAttribute('packageSurface', new InstancedBufferAttribute(new Float32Array(layout.instanceToPlacementId.flatMap((id) =>
       cargoSurface(layout.placementById.get(id)!))), 4))
   }, [geometry, layout])
   const surface = useMemo(() => surfaceDetail ? createCargoSurface() : null, [surfaceDetail])
+  const pulse = useStopPulse(cue, surfaceDetail && !reducedMotion)
+  const patchSurface = useMemo(() => cargoSurfacePatch(pulse), [pulse])
   useEffect(() => () => surface?.dispose(), [surface])
   const selected = selectedId && selectedId !== hiddenId ? layout.placementById.get(selectedId) : undefined
   const count = layout.instanceToPlacementId.length
@@ -122,7 +130,7 @@ export function CargoInstances({
         receiveShadow
         {...pointer}
       >
-        {surfaceDetail ? <meshStandardMaterial map={surface} onBeforeCompile={applyCargoSurface} customProgramCacheKey={() => CARGO_SURFACE_KEY} roughness={0.86} metalness={0.02} /> : <meshLambertMaterial />}
+        {surfaceDetail ? <meshStandardMaterial map={surface} onBeforeCompile={patchSurface} customProgramCacheKey={() => CARGO_SURFACE_KEY} roughness={0.86} metalness={0.02} /> : <meshLambertMaterial />}
       </instancedMesh>
       <instancedMesh
         name="cargo-dim"

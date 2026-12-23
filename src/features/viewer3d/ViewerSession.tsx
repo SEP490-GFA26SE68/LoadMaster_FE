@@ -5,6 +5,7 @@ import { tripStatus, type TripPhase } from '@/lib/mock-db'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 import { plannerAccess } from './approval/planner-access'
 import { useViewerApproval } from './approval/useViewerApproval'
+import { useJustApproved } from './approval/just-approved'
 import { createColorContext } from './colors'
 import { createPerfStore, DebugOverlay } from './DebugOverlay'
 import { useDialogOpener } from './dialog-opener'
@@ -62,7 +63,8 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
 
   const flags = usePerformanceFlags(debugQualityTier(searchParams))
   // Mở Planner là tự phát lượt xếp từ bước 1, trừ khi người xem chọn giảm chuyển động (đứng ở trọn phương án như cũ) hay là fixture đo
-  const state = useLoadPlanViewer(plan, { initialSelectedId: plan.placements[0]?.id, autoPlay: autoPlay && !flags.reducedMotion })
+  const justApproved = useJustApproved()
+  const state = useLoadPlanViewer(plan, { initialSelectedId: plan.placements[0]?.id, autoPlay: autoPlay && !flags.reducedMotion, justApproved })
   const editor = useManualEditor(state)
   const operations = useOperations(state)
   const approval = useViewerApproval(plan, state)

@@ -458,7 +458,7 @@ export const viewer = {
   /** HUD trên khung 3D của Planner. */
   hud: {
     stopsTitle: 'Điểm giao · thứ tự dỡ',
-    stopOf: '{kind} · Điểm {number} / {total}',
+    stopOf: '{kind} · Điểm {number} / {total}', stopLoaded: 'Đã xếp xong điểm {number}', truckLoaded: 'Đã xếp xong cả xe',
     packagesHere: { one: '{count} kiện tại điểm này', other: '{count} kiện tại điểm này' },
     /** Tên truy cập của một dòng trong danh sách điểm giao: nút bấm để chỉ xem hàng của điểm đó, bấm lại là về mọi điểm. */
     focusStop: { one: 'Tập trung điểm {number} — {name}, {count} kiện', other: 'Tập trung điểm {number} — {name}, {count} kiện' },

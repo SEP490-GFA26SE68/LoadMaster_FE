@@ -422,7 +422,7 @@ export const viewer = {
   },
   hud: {
     stopsTitle: 'Stops · unloading order',
-    stopOf: '{kind} · Stop {number} / {total}',
+    stopOf: '{kind} · Stop {number} / {total}', stopLoaded: 'Stop {number} loaded', truckLoaded: 'Truck fully loaded',
     packagesHere: { one: '{count} package at this stop', other: '{count} packages at this stop' },
     focusStop: { one: 'Focus stop {number} — {name}, {count} package', other: 'Focus stop {number} — {name}, {count} packages' },
     loadingHint: 'Select a stop to see only its cargo',

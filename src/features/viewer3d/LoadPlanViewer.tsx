@@ -61,6 +61,9 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
   const driving = view.semantics !== undefined
   // Đang chạy giả định: cả xe hàng, không chọn được kiện, không phát lại — mọi trạng thái mô phỏng giữ nguyên để thoát ra là thấy lại
   const whole = editing || driving
+  // Hoạt ảnh phát lúc đang chỉnh sửa hay chạy giả định thì bỏ hẳn, không để dành tới lúc quay lại
+  const [skippedCue, setSkippedCue] = useState(state.cue && whole ? state.cue : null)
+  if (whole && skippedCue !== state.cue) setSkippedCue(state.cue)
   return <><SceneCanvas experience="planner" model={state.sceneModel} placements={state.placements} flags={view.flags}
     preset={state.cameraPreset} focus={editor.focus} selectedId={driving ? null : state.selectedId} onSelect={editing ? select : driving ? ignoreSelection : handleSelect}
     onUserControl={driving ? drive.takeCamera : pauseFollow} onFocus={handleFocus} spinning={state.spinning && !whole} onSpinEnd={state.stopSpin}
@@ -72,7 +75,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
     centerOfGravity={driving ? view.aboard : operations.showMass ? editing ? state.placements : operations.cargo.placements : undefined}
     dock={operations.showDock && !editing && state.cameraPreset !== 'gam-xe'}
     onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} environmentUrl={studioMapUrl} onShadersSent={revealChrome} rig={rig}
-    world={view.world} driving={driving} unloadMotion={!whole && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,
+    world={view.world} driving={driving} cue={drawn && !whole && state.cue !== skippedCue ? state.cue : null} unloadMotion={!whole && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,
       placement: operations.unload.ordered[operations.unload.cursor - 1], durationMs: UNLOAD_MOTION_MS } : undefined}>
     {view.body}
     {editing ? <EditorCameraSettle /> : null}

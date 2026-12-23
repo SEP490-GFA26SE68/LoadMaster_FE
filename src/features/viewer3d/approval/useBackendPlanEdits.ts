@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router'
+import { JUST_APPROVED } from './just-approved'
 import { toast } from 'sonner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { backendPlacementIds } from '../backend-plan-scene'
@@ -52,7 +53,7 @@ export function useBackendPlanEdits({ tripCode, plan, model, state, editable, pi
         onSuccess: (approved) => {
           done()
           toast.success(t('serverPlans.planner.approvedEdits'))
-          void navigate(`/chuyen/${encodeURIComponent(tripCode)}/phuong-an?revision=${encodeURIComponent(approved.id)}`, { replace: true })
+          void navigate(`/chuyen/${encodeURIComponent(tripCode)}/phuong-an?revision=${encodeURIComponent(approved.id)}`, { replace: true, state: JUST_APPROVED })
         },
         onError: (error) => toast.error(dataErrorMessage(error, t)),
       })

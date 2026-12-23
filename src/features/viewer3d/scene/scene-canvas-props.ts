@@ -11,6 +11,7 @@ import type { EntryMotion } from './cargo-step-motion'
 import type { FramePoints, Insets } from './frame-fit'
 import type { PerfSample } from './PerfProbe'
 import type { SceneRig } from './scene-rig'
+import type { SceneCue } from '../scene-cue'
 
 /** Prop của khung 3D dùng chung (`SceneCanvas`): Planner, kho, tài xế, form xe, trang giới thiệu, phương án mẫu và bản nhúng. */
 export type SceneCanvasProps = {
@@ -106,5 +107,7 @@ export type SceneCanvasProps = {
   world?: ReactNode
   /** Đang Chạy giả định: bỏ mũi tên "Cửa sau · Hướng dỡ"; lúc vào và lúc ra tính là cảnh vừa đổi với phép đo tốc độ khung. */
   driving?: boolean
+  /** Hoạt ảnh nhỏ vừa được phát (điểm giao xếp xong, cả xe xếp xong, vừa duyệt); mỗi object chạy đúng một lần. */
+  cue?: SceneCue | null
   children?: ReactNode
 }
