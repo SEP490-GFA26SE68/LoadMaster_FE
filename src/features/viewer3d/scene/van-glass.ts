@@ -1,74 +1,54 @@
 import type { BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
 import { tintGeometry } from './tint-geometry'
-import { mergedFlat, patchOf, roundedOutline } from './van-mesh'
+import { frameOf, insetOutline, mergedFlat, patchOf, ribbonOf, roundedOutline } from './van-mesh'
+import { screenArea, sideWindows } from './van-openings'
 import type { P2 } from './van-shape'
 import type { Side, VanSurface } from './van-surface'
 
 /**
- * Kính của van — một draw bóng hơn nước sơn: kính gió cong theo mũi có viền đen, kính cửa trước (mép trước song song trụ A),
- * cửa sổ thứ hai khi cabin dài (HiAce). Đèn pha nằm trong lưới chi tiết (`van-lamps.ts`). Mỗi miếng nhô khỏi thân vài mi-li-mét nên không cần cắt vỏ.
+ * Kính của van: kính gió ôm mũi và cửa sổ hai hông. Bản đủ là kính trong đặt lên ô trống của vỏ sơn, viền đen che mép ô; bản gọn là tấm đặc dán
+ * trên vỏ kín.
  */
 
-export interface SideWindow {
-  readonly corners: readonly P2[]
+/** Viền đen trùm ra ngoài mép ô và lấn vào trong ô; kính nằm dưới viền thêm một chút. */
+const FRAME_OUT = 0.014
+const FRAME_IN = 0.03
+const PANE_IN = 0.022
+
+interface Opening { corners: readonly P2[]; radius: number; side: Side | 0 }
+
+function openings(surface: VanSurface): Opening[] {
+  const { low, high, sigma } = screenArea(surface)
+  const half = surface.width / 2
+  const screen: P2[] = [[-sigma(low) * half, low], [sigma(low) * half, low], [sigma(high) * half, high], [-sigma(high) * half, high]]
+  return [
+    { corners: screen, radius: Math.min(0.1, (high - low) * 0.2), side: 0 },
+    ...sideWindows(surface).flatMap(({ corners }) => ([-1, 1] as const).map((side) => ({ corners, radius: 0.07, side }))),
+  ]
 }
 
-/** Kính cửa bắt đầu sau trụ A chừng này; trụ B giữa cửa trước và cửa sổ sau; mép sau cách vách trước lòng thùng. */
-const A_PILLAR = 0.1
-const B_PILLAR = 0.09
-const REAR_GAP = 0.1
-/** Cabin dài hơn chừng này thì có cửa sổ thứ hai sau cửa trước. */
-const DOOR_LENGTH = 1.05
-
-/** Cửa kính bên theo (x, y), ngược chiều kim đồng hồ; mép trước nghiêng theo kính gió. */
-export function sideWindows(surface: VanSurface): readonly SideWindow[] {
-  const { profile, shoulderY } = surface
-  const bottom = profile.cowl + 0.04
-  const top = Math.min(shoulderY - 0.02, profile.glassTop - 0.03)
-  if (top - bottom < 0.12) return []
-  const edge = (y: number) => surface.nose(y, 1)[0] + A_PILLAR
-  const back = -REAR_GAP
-  const front: P2[] = [[edge(bottom), bottom], [edge(top), top]]
-  if (back - front[0]![0] > DOOR_LENGTH + 0.6) {
-    const split = front[0]![0] + DOOR_LENGTH
-    return [
-      { corners: [front[0]!, [split, bottom], [split, top], front[1]!] },
-      { corners: [[split + B_PILLAR, bottom], [back, bottom], [back, top], [split + B_PILLAR, top]] },
-    ]
-  }
-  if (back - front[1]![0] < 0.15) return []
-  return [{ corners: [front[0]!, [back, bottom], [back, top], front[1]!] }]
-}
-
-const grown = (corners: readonly P2[], by: number): P2[] => {
-  const cx = corners.reduce((s, [x]) => s + x, 0) / corners.length
-  const cy = corners.reduce((s, [, y]) => s + y, 0) / corners.length
-  return corners.map(([x, y]) => [x + Math.sign(x - cx) * by, y + Math.sign(y - cy) * by])
-}
+const placer = (surface: VanSurface, side: Side | 0, by: number) => ([u, y]: P2) =>
+  side === 0 ? surface.frontPoint(y, u / (surface.width / 2), by) : surface.sidePoint(u, y, side, by)
 
 export function vanGlass(surface: VanSurface, m: SceneMaterials, detail: boolean): BufferGeometry {
-  const { profile, width } = surface
-  const half = width / 2
-  const step = detail ? 0.06 : 0.22
-  // Lưới thô lệch khỏi mặt cong nhiều hơn nên nhô xa hơn
-  const lift = detail ? 1 : 3
-  const onFront = (by: number) => ([q, y]: P2) => surface.frontPoint(y, q / half, by * lift)
-  const onSide = (side: Side, by: number) => ([x, y]: P2) => surface.sidePoint(x, y, side, by * lift)
-  const parts: BufferGeometry[] = []
-  const add = (part: BufferGeometry, color: string) => parts.push(tintGeometry(part, color))
+  return mergedFlat(openings(surface).map(({ corners, radius, side }) => {
+    const outline = roundedOutline(detail ? insetOutline(corners, PANE_IN) : corners, radius, detail ? 4 : 2)
+    // Lưới thô của bản gọn lệch khỏi mặt cong nhiều hơn nên nhô xa hơn
+    return tintGeometry(patchOf(outline, detail ? 0.14 : 0.24, placer(surface, side, detail ? 0.004 : 0.024), side < 0), m.windshield)
+  }))
+}
 
-  const [low, high] = [profile.cowl + 0.035, profile.glassTop - 0.005]
-  const screen: P2[] = [[-0.86 * half, low], [0.86 * half, low], [0.82 * half, high], [-0.82 * half, high]]
-  const round = Math.min(0.1, (high - low) * 0.2)
-  if (detail) add(patchOf(roundedOutline(grown(screen, 0.028), round), step, onFront(0.004)), m.outline)
-  add(patchOf(roundedOutline(screen, round, detail ? 5 : 2), step, onFront(0.008)), m.windshield)
-
-  for (const { corners } of sideWindows(surface)) {
-    for (const side of [-1, 1] as const) {
-      if (detail) add(patchOf(roundedOutline(grown(corners, 0.018), 0.07), step, onSide(side, 0.004), side < 0), m.outline)
-      add(patchOf(roundedOutline(corners, 0.06, detail ? 5 : 2), step, onSide(side, 0.008), side < 0), m.windshield)
-    }
+/** Viền đen quanh mọi ô kính và cần gạt nước, gộp vào chi tiết của xe. */
+export function addGlassFrames(parts: BufferGeometry[], surface: VanSurface, m: SceneMaterials) {
+  for (const { corners, radius, side } of openings(surface)) {
+    // Góc ngoài bo ít hơn góc trong, để viền còn che được góc vuông của ô trống
+    const ring = (by: number, round: number) => roundedOutline(insetOutline(corners, by), round, 4)
+    parts.push(tintGeometry(frameOf(ring(-FRAME_OUT, radius * 0.4), ring(FRAME_IN, radius), 0.1, placer(surface, side, 0.006), side < 0), m.outline))
   }
-  return mergedFlat(parts)
+  const { low } = screenArea(surface)
+  const half = surface.width / 2
+  for (const from of [-0.62, 0.04]) {
+    parts.push(tintGeometry(ribbonOf([[from * half, low + 0.015], [(from + 0.5) * half, low + 0.1]], 0.016, 0.12, placer(surface, 0, 0.014)), m.wheel))
+  }
 }

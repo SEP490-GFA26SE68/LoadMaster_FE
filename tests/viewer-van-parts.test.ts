@@ -7,7 +7,7 @@ import { VAN_LOOKS } from '@/features/viewer3d/scene/van-looks'
 import { mergedFlat } from '@/features/viewer3d/scene/van-mesh'
 import { mirrorSpot } from '@/features/viewer3d/scene/van-mirror'
 import { addSides } from '@/features/viewer3d/scene/van-side'
-import { vanSurface, type VanSurface } from '@/features/viewer3d/scene/van-surface'
+import { vanSurface } from '@/features/viewer3d/scene/van-surface'
 import { trianglesOf, VANS, layoutOf } from './vehicle-fixtures'
 
 const m = sceneMaterials(true)

@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
 import { adder, rect, type Add } from './van-face'
-import { sideWindows } from './van-glass'
+import { cabDoorPane } from './van-openings'
 import { VAN_LOOKS } from './van-looks'
 import { patchOf, ribbonOf, roundedOutline, steps } from './van-mesh'
 import { addMirror } from './van-mirror'
@@ -50,7 +50,7 @@ export function addSides(parts: BufferGeometry[], surface: VanSurface, length: n
   const { shape, shoulderY } = surface
   const { sillY, wheelY, archRadius: R } = shape
   const look = VAN_LOOKS[shape.style]
-  const pane = sideWindows(surface)[0]
+  const pane = cabDoorPane(surface)
   const floorLine = sillY + Math.min(0.09, -sillY * 0.35)
   const reach = R + ARCH_LIP + 0.025
   const above = (x: number) => Math.max(floorLine, ...shape.axles.map((axle) =>
@@ -67,7 +67,7 @@ export function addSides(parts: BufferGeometry[], surface: VanSurface, length: n
       add(patchOf(roundedOutline(rect(x - 0.085, y - 0.017, x + 0.085, y + 0.017), 0.015, 2), 0.2, on(0.014), flip), m.chassis)
 
     if (pane) {
-      const [a, b, c, d] = pane.corners as [P2, P2, P2, P2]
+      const [a, b, c, d] = pane
       const back = Math.min(b[0] + 0.045, -0.03)
       const top = Math.min(c[1] + 0.03, shoulderY)
       seam([...bottomEdge(a[0] - 0.05, back), [back, top], [d[0] - 0.05, top], [a[0] - 0.05, a[1]]], true)

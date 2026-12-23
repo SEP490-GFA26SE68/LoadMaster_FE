@@ -1,6 +1,8 @@
 import type { BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
 import type { TruckLayout } from './truck-layout'
+import { addGlassFrames } from './van-glass'
+import { addInterior } from './van-interior'
 import { addHeadlamps } from './van-lamps'
 import { mergedFlat } from './van-mesh'
 import { addRearBumper, addTailLamps } from './van-rear'
@@ -12,7 +14,7 @@ import { addFloorPan, addUnderbody } from './van-underbody'
 export { VAN_BUMPER_OUT } from './van-rear'
 
 /**
- * Chi tiết của van (AGENTS mục 7), gộp màu theo đỉnh vào **một** draw như `truckDetails`: mặt mũi và nẹp cản, đèn pha, nẹp sàn và viền vòm bánh, khe
+ * Chi tiết của van (AGENTS mục 7), gộp màu theo đỉnh vào **một** draw như `truckDetails`: mặt mũi và nẹp cản, đèn pha, viền kính, trong cabin, nẹp sàn và viền vòm bánh, khe
  * cửa, cửa lùa, gương, đuôi (cản bo góc, đèn hậu ôm trụ D) và gầm. Vỏ sơn, kính, vỏ mờ quanh lòng thùng nằm ở `van-skin.ts`,
  * `van-glass.ts`, `van-ghost.ts`.
  *
@@ -23,6 +25,8 @@ export function vanDetails(length: number, width: number, height: number, layout
   const parts: BufferGeometry[] = []
   addFace(parts, surface, m, true)
   addHeadlamps(parts, surface, m, true)
+  addGlassFrames(parts, surface, m)
+  addInterior(parts, surface, m)
   addSills(parts, surface, length, m, true)
   addSides(parts, surface, length, m)
   addRearBumper(parts, surface, length, m, true)

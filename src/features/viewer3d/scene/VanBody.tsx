@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
-import { BufferAttribute, BufferGeometry, Color, FrontSide, type WebGLProgramParametersWithUniforms } from 'three'
+import { BufferAttribute, BufferGeometry, Color } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { SceneMaterials } from './materials'
 import { containerEdges, type ContainerBox, type Rgb } from './container-structure'
 import { FloorScale } from './ContainerDetails'
+import { RimMaterial } from './RimMaterial'
+import { tintGeometry } from './tint-geometry'
 import { useDisposeOnChange } from './useDisposeOnChange'
 import { vanShell } from './van-body'
 import { vanFrame, vanGhost } from './van-ghost'
@@ -39,19 +41,6 @@ function shellGeometry(surface: VanSurface, { length: L, width: W, height: H }: 
   return geometry
 }
 
-/** Viền dáng: alpha tăng theo góc giữa pháp tuyến và tia nhìn. */
-function rimShader([min, max]: readonly [number, number]) {
-  return {
-    onBeforeCompile: (shader: WebGLProgramParametersWithUniforms) => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-        float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
-        diffuseColor.a = mix(${min.toFixed(3)}, ${max.toFixed(3)}, rim);
-        #include <opaque_fragment>`)
-    },
-    customProgramCacheKey: () => `van-ghost-${min}-${max}`,
-  }
-}
-
 /**
  * Thân van liền khối thay cho thùng sóng tôn (dáng ở `van-shape.ts`, mặt cong ở `van-surface.ts`): vỏ trong mặt đơn kèm khung thân một
  * draw, vỏ ngoài mờ một draw (mặt đơn, không ghi độ sâu: hàng luôn thấy qua nó), 12 cạnh lòng thùng một draw, thước sàn khi `detail`,
@@ -66,13 +55,12 @@ export function VanBody({ box, shape, materials, detail, reducedMotion, door, do
   const { length: L, width: W, height: H } = box
   const surface = useMemo(() => vanSurface(shape, W, H), [shape, W, H])
   const shell = useMemo(() => shellGeometry(surface, { length: L, width: W, height: H }, materials, detail), [surface, L, W, H, materials, detail])
-  const ghost = useMemo(() => vanGhost(surface, L, detail), [surface, L, detail])
+  const ghost = useMemo(() => tintGeometry(vanGhost(surface, L, detail), materials.vanPaint), [surface, L, detail, materials])
   const edges = useMemo(() => {
     const geometry = new BufferGeometry()
     geometry.setAttribute('position', new BufferAttribute(containerEdges({ length: L, width: W, height: H }), 3))
     return geometry
   }, [L, W, H])
-  const rim = useMemo(() => rimShader(preview ? GHOST.preview : GHOST.cargo), [preview])
   useDisposeOnChange(shell)
   useDisposeOnChange(ghost)
   useDisposeOnChange(edges)
@@ -83,8 +71,7 @@ export function VanBody({ box, shape, materials, detail, reducedMotion, door, do
       <meshStandardMaterial vertexColors roughness={0.6} metalness={0.05} />
     </mesh>
     <mesh name="van-ghost" geometry={ghost} raycast={NO_RAYCAST}>
-      <meshStandardMaterial key={preview ? 'preview' : 'cargo'} color={materials.vanPaint} transparent depthWrite={false} side={FrontSide}
-        roughness={0.4} metalness={0.1} {...rim} />
+      <RimMaterial range={preview ? GHOST.preview : GHOST.cargo} roughness={0.4} metalness={0.1} reflect={0.5} />
     </mesh>
     <lineSegments name="container-edges" geometry={edges} raycast={NO_RAYCAST}>
       <lineBasicMaterial color={materials.light} transparent opacity={edgeOpacity} depthWrite={false} />
