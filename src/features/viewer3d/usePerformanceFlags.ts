@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createQualityPolicy, observeQuality, type QualityObservation } from './quality-policy'
+import { createQualityPolicy, observeQuality, stepDown, type QualityObservation } from './quality-policy'
 import { usesIntegratedGpu, usesSoftwareRenderer } from './software-renderer'
 
 export type QualityTier = 'high' | 'balanced' | 'low'
@@ -30,9 +30,13 @@ export type PerformanceFlags = {
   /** Trần điểm ảnh của khung (`pixel-budget.ts`): `RestDpr` hạ hệ số nét cho vừa khi khung lớn. */
   maxPixels: number
   onPerformanceSample: (sample: QualityObservation) => void
+  /** Bậc do người đo đặt (`?debug&quality=`): không ai được tự đổi. */
+  tierLocked: boolean
+  /** Hạ một bậc ngay, bỏ qua cách đếm mẫu thường: chỉ chế độ chạy giả định gọi, lúc xe đứng ở điểm giao (`drive-quality.ts`). */
+  lowerTier: () => void
 }
 
-type QualityProfile = Omit<PerformanceFlags, 'tier' | 'reducedMotion' | 'onPerformanceSample'>
+type QualityProfile = Omit<PerformanceFlags, 'tier' | 'reducedMotion' | 'onPerformanceSample' | 'tierLocked' | 'lowerTier'>
 
 const PROFILES: Record<QualityTier, QualityProfile> = {
   high: {
@@ -105,6 +109,11 @@ export function usePerformanceFlags(tierOverride?: QualityTier, experience: Expe
     policy.current = observeQuality(previous, sample, performance.now())
     if (policy.current.tier !== previous.tier) setAdaptiveTier(policy.current.tier)
   }, [tierOverride])
+  const lowerTier = useCallback(() => {
+    if (tierOverride) return
+    policy.current = stepDown(policy.current, performance.now())
+    setAdaptiveTier(policy.current.tier)
+  }, [tierOverride])
 
   useEffect(() => {
     const query = window.matchMedia(REDUCED_MOTION_QUERY)
@@ -120,7 +129,9 @@ export function usePerformanceFlags(tierOverride?: QualityTier, experience: Expe
     tier,
     reducedMotion,
     onPerformanceSample,
+    tierLocked: tierOverride !== undefined,
+    lowerTier,
     // Không còn chuyển động lớn kể cả khi đổi tuỳ chọn hệ điều hành lúc đang xem.
     animationQuality: reducedMotion ? 'none' : PROFILES[tier].animationQuality,
-  }), [tier, reducedMotion, onPerformanceSample])
+  }), [tier, reducedMotion, onPerformanceSample, tierOverride, lowerTier])
 }

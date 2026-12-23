@@ -47,6 +47,18 @@ export const createQualityPolicy = (tier: QualityTier): QualityPolicy => ({
   tier, slow: 0, fast: 0, lastChangeAt: -Infinity, restSince: null, trial: null, failedTrials: {},
 })
 
+/** Theo p95: trung bình giấu các khung chậm nằm lẫn giữa khung nhanh, và một lần khựng dài kéo nó lên dù cả mẫu êm. */
+export const isSlowSample = (sample: QualityObservation): boolean =>
+  (sample.p95Ms ?? sample.frameTimeMs ?? 0) > SLOW_MS || (sample.longFrames ?? 0) >= SLOW_LONG_FRAMES
+
+/** Hạ ngay một bậc theo lệnh (chạy giả định đã nhường hết các nấc mà vẫn chậm). Bậc vừa rời tính một lần hỏng để không tự lên lại liền. */
+export function stepDown(state: QualityPolicy, now: number): QualityPolicy {
+  const tier = DOWN[state.tier]
+  if (tier === state.tier) return state
+  const failedTrials = { ...state.failedTrials, [state.tier]: (state.failedTrials[state.tier] ?? 0) + 1 }
+  return { ...state, tier, slow: 0, fast: 0, lastChangeAt: now, restSince: null, trial: null, failedTrials }
+}
+
 /** Nâng thử sau quãng nghỉ dài: chỉ khi đã qua cooldown, còn bậc trên, bậc đó chưa hỏng quá số lần cho phép và lần thử trước đã được chuyển động xác nhận (nghỉ lâu không leo liền hai bậc). */
 function restTrial(state: QualityPolicy, restSince: number, now: number): QualityPolicy | null {
   const up = UP[state.tier]
@@ -67,8 +79,7 @@ export function observeQuality(state: QualityPolicy, sample: QualityObservation,
     return restTrial(state, restSince, now) ?? { ...state, slow: 0, fast: 0, restSince }
   }
   if (sample.settling || sample.frameTimeMs === null) return { ...state, slow: 0, fast: 0, restSince: null }
-  // Theo p95: trung bình giấu các khung chậm nằm lẫn giữa khung nhanh, và một lần khựng dài kéo nó lên dù cả mẫu êm
-  const isSlow = (sample.p95Ms ?? sample.frameTimeMs) > SLOW_MS || (sample.longFrames ?? 0) >= SLOW_LONG_FRAMES
+  const isSlow = isSlowSample(sample)
   const slow = isSlow ? state.slow + 1 : 0
   const fast = !isSlow && sample.frameTimeMs < FAST_MS ? state.fast + 1 : 0
   const trialFailed = state.trial?.tier === state.tier && slow >= SLOW_RUN

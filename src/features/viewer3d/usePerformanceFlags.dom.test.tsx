@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import { usePerformanceFlags, type QualityTier } from './usePerformanceFlags'
@@ -15,4 +15,18 @@ test('high and balanced draw the cargo with the same material and the same surfa
   expect(flagsOf('high').decoration).toBe(true)
   expect(flagsOf('balanced').decoration).toBe(true)
   expect(flagsOf('low').decoration).toBe(false)
+})
+
+test('hạ bậc theo lệnh: xuống đúng một bậc, và không đụng bậc người đo đã khoá', () => {
+  const locked = renderHook(() => usePerformanceFlags('high'))
+  expect(locked.result.current.tierLocked).toBe(true)
+  act(() => locked.result.current.lowerTier())
+  expect(locked.result.current.tier).toBe('high')
+
+  const adaptive = renderHook(() => usePerformanceFlags())
+  expect(adaptive.result.current.tierLocked).toBe(false)
+  const order: QualityTier[] = ['high', 'balanced', 'low', 'low']
+  const before = adaptive.result.current.tier
+  act(() => adaptive.result.current.lowerTier())
+  expect(adaptive.result.current.tier).toBe(order[order.indexOf(before) + 1])
 })
