@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
+import { useEffect } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
 import { ViewerSkeleton } from './ViewerSkeleton'
@@ -13,7 +14,8 @@ async function freshPage() {
   const { useRevealChrome } = await import('./planner-shell-context')
   const scene = { send: () => {} }
   function Scene() {
-    scene.send = useRevealChrome()
+    const reveal = useRevealChrome()
+    useEffect(() => { scene.send = reveal }, [reveal])
     return null
   }
   const open = () => render(

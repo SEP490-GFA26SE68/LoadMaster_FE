@@ -67,6 +67,12 @@ export function ShaderWarmup({ onReady, onSent, timeoutMs = SHADER_WARMUP_TIMEOU
   return <RenderHold />
 }
 
+/** Giữ thêm đúng một lượt: đứng sau `children` trong cây nên effect của nó chạy khi effect canh khung của camera đã xong. */
+function FramingHold({ onFramed }: { onFramed: () => void }) {
+  useEffect(onFramed, [onFramed])
+  return <RenderHold />
+}
+
 /**
  * Chỗ của camera: chỉ gắn khi shader đã dịch, nên chuyển động mở màn của nó không chạy hết phía sau khung trống. Camera canh khung
  * trong effect của nó, vì vậy quyền vẽ còn giữ thêm đúng một lượt — khung đầu tiên đã đúng góc nhìn.
@@ -74,15 +80,13 @@ export function ShaderWarmup({ onReady, onSent, timeoutMs = SHADER_WARMUP_TIMEOU
 export function AfterWarmup({ children, onSent }: { children: ReactNode; onSent?: () => void }) {
   const [phase, setPhase] = useState<'compiling' | 'framing' | 'open'>('compiling')
   const handleReady = useCallback(() => setPhase('framing'), [])
-  useEffect(() => {
-    if (phase === 'framing') setPhase('open')
-  }, [phase])
+  const handleFramed = useCallback(() => setPhase('open'), [])
 
   if (phase === 'compiling') return <ShaderWarmup onReady={handleReady} onSent={onSent} />
   return (
     <>
       {children}
-      {phase === 'framing' ? <RenderHold /> : null}
+      {phase === 'framing' ? <FramingHold onFramed={handleFramed} /> : null}
     </>
   )
 }
