@@ -9,8 +9,8 @@ import { runMockCandidates } from '@/services/optimization/mock-candidates'
 
 const TRIP_ID = 'TRIP-2026-0914'
 
-/** Bề mặt kiện trong khung 3D của một dòng hàng, qua đúng đường dựng cảnh của app. */
-async function surfacesOf(packageId: string) {
+/** Loại bao bì các kiện của một dòng hàng mang vào khung 3D, qua đúng đường dựng cảnh của app. */
+async function packagingOf(packageId: string) {
   const { trip, revision, packaging } = await fetchPlanSource(TRIP_ID)
   const { placements } = adaptResult({ trip, revision: revision!, packaging })
   return new Set(placements.filter((placement) => placement.packageId === packageId).map((placement) => placement.packaging))
@@ -30,9 +30,10 @@ test('Planner, kho và tài xế của kho mẫu đọc cùng một bản đồ 
   expect((await fetchDriverTrip(TRIP_ID)).packaging).toStrictEqual(packaging)
 })
 
-test('khung 3D vẽ thùng gỗ bằng bề mặt gỗ; kiện chưa khai giữ bề mặt mặc định', async () => {
-  expect(await surfacesOf('PKG-006')).toEqual(new Set(['crate']))
-  expect(await surfacesOf('PKG-001')).toEqual(new Set(['carton']))
+test('khung 3D nhận đúng loại bao bì đã khai; kiện chưa khai không mang loại nào nên vẽ mặt trơn', async () => {
+  expect(await packagingOf('PKG-006')).toEqual(new Set(['WOOD_CRATE']))
+  expect(await packagingOf('PKG-002')).toEqual(new Set(['CARTON_3PLY']))
+  expect(await packagingOf('PKG-001')).toEqual(new Set([undefined]))
 })
 
 test('khai hay không khai bao bì thì request, mã job và kết quả tối ưu của kho mẫu giống hệt nhau', async () => {
