@@ -2,6 +2,7 @@ import { BoxGeometry, BufferGeometry, InstancedBufferAttribute } from 'three'
 import type { VehicleConfig } from '@/domain/models'
 import { stopColor } from '@/lib/stops'
 import { readToken } from '@/lib/tokens'
+import { PLAIN_SURFACE } from '../scene/cargo-marks'
 import { createFlatBuilder, tokenRgb, UP, type FlatBuilder, type Rgb } from '../scene/flat-geometry'
 import { sceneMaterials } from '../scene/materials'
 import { truckLayout } from '../scene/truck-layout'
@@ -111,9 +112,9 @@ export function truckStandInGeometry(vehicle: VehicleConfig): BufferGeometry {
   return b.toGeometry()
 }
 
-/** Hộp đơn vị của làn chờ, dùng chung atlas bề mặt với kiện (`packageSurface` = 0: ô thùng carton). */
+/** Hộp đơn vị của làn chờ, dùng chung bề mặt với kiện trong thùng: hàng của chuyến mẫu không khai bao bì nên là mặt trơn. */
 export function laneBoxGeometry(count: number): BoxGeometry {
   const geometry = new BoxGeometry(1, 1, 1)
-  geometry.setAttribute('packageSurface', new InstancedBufferAttribute(new Float32Array(count), 1))
+  geometry.setAttribute('packageSurface', new InstancedBufferAttribute(new Float32Array(Array.from({ length: count }, () => [PLAIN_SURFACE, 0, 0, 1]).flat()), 4))
   return geometry
 }

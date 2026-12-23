@@ -11,7 +11,7 @@ import type { AnimationQuality } from '../usePerformanceFlags'
 import { useCargoColors } from './useCargoColors'
 import type { SceneSemantics } from '../operations/scene-semantics'
 import { applyCargoSurface, CARGO_SURFACE_KEY, createCargoSurface } from './cargo-surface'
-import { cargoSurfaceIndex } from './cargo-marks'
+import { cargoSurface } from './cargo-marks'
 import { CargoFeedback } from './CargoFeedback'
 import type { CargoInterior } from './cargo-entry'
 import { animated, useSpring } from '@react-spring/three'
@@ -61,8 +61,8 @@ export function CargoInstances({
   }, [warningSignal, warningApi, invalidate, reducedMotion])
   const geometry = useMemo(() => new BoxGeometry(1, 1, 1), [])
   useLayoutEffect(() => {
-    geometry.setAttribute('packageSurface', new InstancedBufferAttribute(new Float32Array(layout.instanceToPlacementId.map((id) =>
-      cargoSurfaceIndex(layout.placementById.get(id)!))), 1))
+    geometry.setAttribute('packageSurface', new InstancedBufferAttribute(new Float32Array(layout.instanceToPlacementId.flatMap((id) =>
+      cargoSurface(layout.placementById.get(id)!))), 4))
   }, [geometry, layout])
   const surface = useMemo(() => surfaceDetail ? createCargoSurface() : null, [surfaceDetail])
   useEffect(() => () => surface?.dispose(), [surface])
