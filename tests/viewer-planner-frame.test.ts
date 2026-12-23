@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { VehicleConfig } from '@/domain/models'
 import { CUE_LABEL, placeRearDoorCue, rearDoorCue } from '@/features/viewer3d/operations/rear-door-cue'
+import { PRESET_POSITIONS } from '@/features/viewer3d/scene/camera-presets'
 import { fitInsetFrame, type Insets } from '@/features/viewer3d/scene/frame-fit'
 import { plannerFramePoints, PLANNER_FRAME_MARGIN } from '@/features/viewer3d/scene/planner-frame'
 import { truckLayout } from '@/features/viewer3d/scene/truck-layout'
@@ -11,7 +12,7 @@ import type { Vec3 } from '@/features/viewer3d/scene/units'
 const FOV_DEG = 38
 const ANGLED: Vec3 = [8.5, 5.2, 7]
 const PRESETS: Record<string, Vec3> = {
-  'góc chéo': ANGLED, trước: [-7.5, 6.5, 0.001], 'bên hông': [0.001, 3, 9.5], 'cửa sau': [10.5, 2.5, 0.001], 'gầm xe': [5.5, -4.2, 7],
+  'góc chéo': ANGLED, trước: PRESET_POSITIONS.truoc, 'bên hông': [0.001, 3, 9.5], 'cửa sau': [10.5, 2.5, 0.001], 'gầm xe': [5.5, -4.2, 7],
 }
 
 function vehicleOf(innerLengthCm: number, innerWidthCm: number, innerHeightCm: number, maxPayloadKg: number): VehicleConfig {
@@ -32,9 +33,12 @@ const FRAMES = [
   { width: 1366, height: 600, insets: { top: 0, right: 0, bottom: 64, left: 320 } },
 ]
 
+function fromCenter(vehicle: VehicleConfig, [x, y, z]: Vec3): Vec3 {
+  return [x - vehicle.innerLengthCm / 200, y - vehicle.innerHeightCm / 200, z - vehicle.innerWidthCm / 200]
+}
+
 function centred(vehicle: VehicleConfig): Vec3[] {
-  const c = [vehicle.innerLengthCm / 200, vehicle.innerHeightCm / 200, vehicle.innerWidthCm / 200]
-  return plannerFramePoints(vehicle).map((p): Vec3 => [p[0] - c[0]!, p[1] - c[1]!, p[2] - c[2]!])
+  return plannerFramePoints(vehicle).map((point) => fromCenter(vehicle, point))
 }
 
 function project(point: Vec3, position: Vec3, target: Vec3, size: { width: number; height: number }): [number, number] {
@@ -49,10 +53,16 @@ function project(point: Vec3, position: Vec3, target: Vec3, size: { width: numbe
   return [size.width / 2 + along(right) / perPx, size.height / 2 - along(up) / perPx]
 }
 
-function screenBox(vehicle: VehicleConfig, direction: Vec3, frame: { width: number; height: number; insets: Insets }) {
-  const points = centred(vehicle)
-  const { position, target } = fitInsetFrame(points, direction, { fovDeg: FOV_DEG, ...frame, margin: PLANNER_FRAME_MARGIN, minDistance: 3 })
-  const screen = points.map((point) => project(point, position, target, frame))
+type Frame = { width: number; height: number; insets: Insets }
+
+/** Chỗ trên màn (px) của từng điểm cảnh khi Planner đã canh xe theo hướng nhìn `direction`. */
+function screenOf(vehicle: VehicleConfig, direction: Vec3, frame: Frame, points: Vec3[] = plannerFramePoints(vehicle)): [number, number][] {
+  const { position, target } = fitInsetFrame(centred(vehicle), direction, { fovDeg: FOV_DEG, ...frame, margin: PLANNER_FRAME_MARGIN, minDistance: 3 })
+  return points.map((point) => project(fromCenter(vehicle, point), position, target, frame))
+}
+
+function screenBox(vehicle: VehicleConfig, direction: Vec3, frame: Frame) {
+  const screen = screenOf(vehicle, direction, frame)
   return {
     left: Math.min(...screen.map(([x]) => x)), right: Math.max(...screen.map(([x]) => x)),
     top: Math.min(...screen.map(([, y]) => y)), bottom: Math.max(...screen.map(([, y]) => y)),
@@ -74,6 +84,15 @@ describe('khung nhìn của Planner', () => {
   test('màn 1.440 × 900, góc chéo: xe tải chiếm ít nhất một nửa bề ngang khung', () => {
     const { left, right } = screenBox(VEHICLES['tải 6 m'], ANGLED, FRAMES[0]!)
     expect((right - left) / 1440).toBeGreaterThanOrEqual(0.5)
+  })
+
+  test.each(Object.entries(VEHICLES))('góc Trước nhìn chếch ba phần tư: %s lộ cả mặt trước lẫn hông xe', (_, vehicle) => {
+    const { cab } = truckLayout(vehicle), y = (cab.bottomY + cab.topY) / 2
+    const [right, left] = screenOf(vehicle, PRESET_POSITIONS.truoc, FRAMES[0]!, [[cab.frontX, y, cab.z[0]], [cab.frontX, y, cab.z[1]]])
+    const whole = screenBox(vehicle, PRESET_POSITIONS.truoc, FRAMES[0]!)
+    const face = Math.abs(left![0] - right![0]) / (whole.right - whole.left)
+    expect(face).toBeGreaterThan(0.2)
+    expect(face).toBeLessThan(0.6)
   })
 
   test('điểm canh phủ từ mũi cabin tới cửa sau và từ mặt đất tới nóc', () => {

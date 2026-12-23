@@ -17,13 +17,14 @@ import { paintedMaterials } from './vehicle-paint'
 import { VehicleWheels } from './VehicleWheels'
 
 /**
- * Xe minh hoạ quanh thùng theo hạng (`truckLayout` → `vehicleClassOf`: van, tải nhẹ, tải trung, tải nặng): thân cabin, kính, chi tiết
- * thân + khung gầm gộp một draw (`truckDetails`), mọi bánh một InstancedMesh; tên xe có biển số thì thêm tấm biển (một draw, chỉ bản
- * đủ). `detail="simple"` (tier low): cùng bốn draw call, chi tiết gộp chỉ còn gầm thùng + khung sườn + cản, bánh trơn — vẫn đúng tỉ lệ
- * cabin, cỡ bánh, chiều cao sàn của hạng. Vị trí trục theo `vehicle.axles` khi có, vẫn không phải dữ liệu trục có thẩm quyền.
+ * Xe minh hoạ quanh thùng theo hạng (`truckLayout` → `vehicleClassOf`: van, tải nhẹ, tải trung, tải nặng): vỏ cabin mặt cong và kính
+ * (`TruckCabin`), chi tiết cabin + khung gầm gộp một draw (`truckDetails`), mọi bánh một InstancedMesh; tên xe có biển số thì thêm tấm
+ * biển (một draw, chỉ bản đủ). `detail="simple"` (tier low): cùng bốn draw call, vỏ lưới thưa, chi tiết gộp chỉ còn gầm thùng + khung
+ * sườn + phần nhận ra loại cabin (lưới gió, cản, đèn), bánh trơn — vẫn đúng tỉ lệ cabin, cỡ bánh, chiều cao sàn của hạng. Vị trí trục
+ * theo `vehicle.axles` khi có, vẫn không phải dữ liệu trục có thẩm quyền.
  *
- * Van (`bodyStyle` hoặc hạng suy từ số): vỏ mặt cong và kính `VanCab` thay cabin hộp, chi tiết gộp là `vanDetails`, bánh là `vanWheel` —
- * cùng số draw call với xe tải.
+ * Van (`bodyStyle` hoặc hạng suy từ số): vỏ và kính là `VanCab`, chi tiết gộp là `vanDetails`, bánh là `vanWheel` — cùng số draw call
+ * với xe tải.
  */
 export function TruckCab({ vehicle, materials, shadows, detail: level = 'full', bodyStyle }: {
   vehicle: VehicleConfig; materials: SceneMaterials; shadows: boolean; detail?: VehicleDetail; bodyStyle?: VehicleBodyStyle
