@@ -96,11 +96,14 @@ for (const language of ['vi', 'en'] as const) {
     const { dialog } = await startRun(page, () => ({ ...simulatedJob(24_000), elapsedMs: 97_000 }), language === 'en' ? { query: '?lang=en' } : {})
     await expect(dialog.locator('[data-run-finishing]')).toBeInViewport({ ratio: 1 })
     expect(await spillingText(dialog)).toEqual([])
-    const title = (await dialog.getByRole('heading').first().boundingBox())!
+    // Đo cả hai trong một khung hình: tờ trượt còn đang lên thì hai lần đo rời nhau cho hai vị trí khác nhau
+    const { titleHeight, gap } = await dialog.evaluate((node) => {
+      const title = node.querySelector('h2')!.getBoundingClientRect()
+      return { titleHeight: title.height, gap: node.querySelector('[data-run-finishing]')!.getBoundingClientRect().top - title.bottom }
+    })
     // Nhiều nhất hai dòng 26 px
-    expect(title.height).toBeLessThanOrEqual(53)
-    const finishing = (await dialog.locator('[data-run-finishing]').boundingBox())!
-    expect(finishing.y).toBeGreaterThanOrEqual(title.y + title.height)
+    expect(titleHeight).toBeLessThanOrEqual(53)
+    expect(gap).toBeGreaterThanOrEqual(0)
   })
 }
 
