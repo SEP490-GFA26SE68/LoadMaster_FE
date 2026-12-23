@@ -8,6 +8,8 @@ import { useViewerApproval } from './approval/useViewerApproval'
 import { createColorContext } from './colors'
 import { createPerfStore, DebugOverlay } from './DebugOverlay'
 import { useDialogOpener } from './dialog-opener'
+import { DriveDock, DriveOverlay } from './drive/DriveSlots'
+import { usePlannerDrive } from './drive/usePlannerDrive'
 import { EditorGestureHud } from './editor/EditorGestureHud'
 import { EditorPanel } from './editor/EditorPanel'
 import { EditorToolbar } from './editor/EditorToolbar'
@@ -66,7 +68,9 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const approval = useViewerApproval(plan, state)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
   const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
-  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view', inspectorTab !== null)
+  const { mode: drive, start: driveStart, close: exitDrive } = usePlannerDrive({ state, operations, editor, still: flags.reducedMotion, closeInspector: handleCloseInspector })
+  const driving = drive.run !== null
+  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view' && !driving, inspectorTab !== null)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
     usePlannerSessionControls(state, operations, editor, { stops: plan.stops, reducedMotion: flags.reducedMotion })
   // Dời, xoay hoặc ghim kiện là chỉnh sửa cần Duyệt để lưu (ghim lưu cùng phương án, FE-BL-02); chỉ dời / xoay mới là "chỉnh tay"
@@ -106,13 +110,13 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const editing = editor.mode === 'edit'
   const { setKind } = operations
   /** Từ hộp thoại Duyệt (đã tự đóng): về chế độ Xem và mở mô phỏng dỡ hàng để xem kiện chắn lối (V2.3 Planner3DTatLIFO). */
-  const handleShowUnloading = useCallback(() => { if (editing) handleModeChange('view'); setKind('unloading') }, [editing, handleModeChange, setKind])
+  const handleShowUnloading = useCallback(() => { exitDrive(); if (editing) handleModeChange('view'); setKind('unloading') }, [exitDrive, editing, handleModeChange, setKind])
 
-  const controls = useMemo(() => editing ? undefined : <PlannerSimulationControls {...simulation} />, [editing, simulation])
+  const controls = useMemo(() => editing || driving ? undefined : <PlannerSimulationControls {...simulation} />, [editing, driving, simulation])
   const compareRunId = candidate?.runId
   const actions = useMemo(() => <PlannerActions tripId={tripId} access={access} blockedReason={approval.blockedReason} approvedBy={approvedBy}
-    compareRunId={compareRunId} onApprove={approveDialog.open} onEdit={editing ? undefined : handleEdit} />,
-  [tripId, access, approval.blockedReason, approvedBy, compareRunId, approveDialog.open, editing, handleEdit])
+    compareRunId={compareRunId} onApprove={approveDialog.open} onEdit={editing || driving ? undefined : handleEdit} />,
+  [tripId, access, approval.blockedReason, approvedBy, compareRunId, approveDialog.open, editing, driving, handleEdit])
   const debugOverlay = useMemo(() => showPerf ? <DebugOverlay store={perfStore} /> : null, [showPerf, perfStore])
   return (
     <PlannerShell>
@@ -135,26 +139,28 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
       <PlannerNotices model={plan} source={source} lock={access.lock}
         rerunTo={can('optimization.run') && (phase ?? 'planning') === 'planning' ? `/chuyen/${tripId}/toi-uu` : undefined} />
       {editor.mode === 'edit' ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> :
-        <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
+        driving ? null : <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editor.mode === 'edit' ? 'flex-col xl:flex-row' : ''}`}>
         <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
-          <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets}
+          <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} drive={drive}
             onPerfSample={showPerf ? perfStore.publish : undefined} />
 
-          {editor.mode === 'view' ? <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
+          <DriveOverlay drive={drive} />
+          {editor.mode === 'view' && !driving ? <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined} onRerunPinned={handleRerunPinned}
-            onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} vehicleBodyStyle={vehicleBodyStyle} /> : null}
+            onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} drive={driveStart} vehicleBodyStyle={vehicleBodyStyle} /> : null}
           {debugOverlay}
           {editor.mode === 'edit' && state.selected ? <EditorGestureHud placement={state.selected} editor={editor} /> : null}
         </div>
 
-        {editor.mode === 'edit' ? <EditorPanel state={state} editor={editor} /> :
+        {editor.mode === 'edit' ? <EditorPanel state={state} editor={editor} /> : driving ? null :
           <SceneInspector state={state} operations={operations} tripId={tripId} colorContext={colorContext} issues={planIssues}
             onEdit={handleEdit} onFocus={editor.focusSelected} onSelect={handleSelect}
             tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} vehicleBodyStyle={vehicleBodyStyle} marksDrawn={flags.decoration} />}
       </div>
 
-      {editor.mode === 'view' ? <PlannerTimeline state={state} operations={operations} /> : null}
+      {editor.mode !== 'view' ? null : driving ? <DriveDock drive={drive} onExit={exitDrive} estimated={!plan.isMockResult || hasEdits} /> :
+        <PlannerTimeline state={state} operations={operations} />}
 
       <ApprovePlanHost opener={approveDialog} plan={plan} approval={approval} placements={state.placements} poseEdits={poseEdits}
         onShowUnloading={handleShowUnloading} />

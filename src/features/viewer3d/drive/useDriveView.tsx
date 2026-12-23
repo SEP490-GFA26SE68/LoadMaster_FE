@@ -6,8 +6,10 @@ import type { SceneSemantics } from '../operations/scene-semantics'
 import type { QualityObservation } from '../quality-policy'
 import type { Insets } from '../scene/frame-fit'
 import type { SceneRig } from '../scene/scene-rig'
+import type { ScenePlacement } from '../scene-types'
 import type { PerformanceFlags } from '../usePerformanceFlags'
 import type { ColorMode } from '../viewer-types'
+import { cargoAboard } from './drive-progress'
 import type { DriveQuality, DriveRelief } from './drive-quality'
 import type { DrivePhase } from './drive-types'
 import type { DriveMode } from './useDrive'
@@ -30,15 +32,17 @@ export type DriveView = {
   flags: PerformanceFlags
   world: ReactNode
   body: ReactNode
+  /** Hàng đang ở trên xe, cho dấu trọng tâm hàng; vắng khi không bật dấu đó. */
+  aboard: readonly ScenePlacement[] | undefined
 }
 
 /**
  * Phần của "Chạy giả định" trong khung 3D của Planner. Chỉ nghe các mốc của lượt chạy (đổi đoạn, đổi điểm, kiện vừa dỡ) — mọi thứ đổi theo
  * từng khung hình do `DriveScene` ghi thẳng vào cảnh. Sau lần chạy đầu phần cảnh ở lại, ẩn, để lần mở sau không dịch shader lần nữa.
  */
-export function useDriveView({ mode, flags, rig, vehicle, bodyStyle, colorMode, insets }: {
+export function useDriveView({ mode, flags, rig, vehicle, bodyStyle, colorMode, insets, mass }: {
   mode: DriveMode; flags: PerformanceFlags; rig: SceneRig; vehicle: VehicleConfig; bodyStyle: VehicleBodyStyle | undefined
-  colorMode: ColorMode; insets: Insets | undefined
+  colorMode: ColorMode; insets: Insets | undefined; mass: boolean
 }): DriveView {
   const { kit, run, legs, following } = mode
   const snapshot = useSyncExternalStore(run ? run.controls.subscribe : neverChanges, run ? run.controls.getSnapshot : nothing)
@@ -50,6 +54,7 @@ export function useDriveView({ mode, flags, rig, vehicle, bodyStyle, colorMode, 
   const situation = snapshot ? SITUATIONS[snapshot.phase] ?? null : null
   const warned = useMemo(() => kit?.warnedIds(leg, situation) ?? NOBODY, [kit, leg, situation])
   const semantics = run && snapshot ? run.semantics(snapshot, warned) : undefined
+  const aboard = useMemo(() => mass && run && snapshot ? cargoAboard(run.placements, run.stops, snapshot) : undefined, [mass, run, snapshot])
 
   // Không đặt lại giữa hai lượt chạy: máy đã chậm ở lượt trước thì lượt sau bắt đầu ngay ở nấc đó
   const quality = useRef<DriveQuality | null>(null)
@@ -79,5 +84,5 @@ export function useDriveView({ mode, flags, rig, vehicle, bodyStyle, colorMode, 
       body: <DriveBody {...shared} colorMode={colorMode} />,
     }
   }, [kit, stage, dress, used, run, live, vehicle, bodyStyle, rig, contact, following, insets, colorMode])
-  return { semantics, flags: driveFlags, world: scene.world, body: scene.body }
+  return { semantics, flags: driveFlags, world: scene.world, body: scene.body, aboard }
 }

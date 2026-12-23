@@ -83,7 +83,7 @@ export function SceneCanvas({
   const underParts = <>{parts.ground}{parts.dockYard}{parts.runningGear}{world}</>
   const bodyParts = <>
     {parts.vehicle}
-    <CargoInstances placements={placements} innerWidthCm={vehicle.innerWidthCm} colorMode={colorMode} colorContext={colorContext} sliceCm={sliceCm}
+    <CargoInstances pickable={!driving} placements={placements} innerWidthCm={vehicle.innerWidthCm} colorMode={colorMode} colorContext={colorContext} sliceCm={sliceCm}
       step={step} selectedId={selected?.id ?? null} onSelect={handleSelect} onFocus={onFocus} outlines={flags.outlines} outlineColor={materials.outline}
       reducedMotion={flags.reducedMotion} animationQuality={cargoQuality} hiddenId={hiddenId}
       semantics={semantics} warningSignal={warningSignal} xraySelection={xraySelection} surfaceDetail={flags.decoration}

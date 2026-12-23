@@ -26,6 +26,8 @@ type Props = {
   selectedId: string | null
   onSelect: (id: string | null) => void
   onFocus?: (p: ScenePlacement) => void
+  /** Nhận con trỏ (rê xem tên, bấm chọn, nhấn đúp tập trung). Tắt lúc chạy giả định: không dò tia trên cả nghìn kiện mỗi lần rê. */
+  pickable?: boolean
   outlines: boolean
   outlineColor: string
   reducedMotion: boolean
@@ -48,7 +50,7 @@ type Props = {
 export function CargoInstances({
   placements, innerWidthCm, colorMode, colorContext, sliceCm, step, selectedId, onSelect, onFocus,
   outlines, outlineColor, reducedMotion, animationQuality = 'full', hiddenId, semantics, xraySelection = false, surfaceDetail = false, warningSignal = 0,
-  entry = null, entryMs,
+  entry = null, entryMs, pickable = true,
 }: Props) {
   const opaque = useRef<InstancedMesh>(null)
   const dim = useRef<InstancedMesh>(null)
@@ -72,6 +74,7 @@ export function CargoInstances({
   const selected = selectedId && selectedId !== hiddenId ? layout.placementById.get(selectedId) : undefined
   const count = layout.instanceToPlacementId.length
   const [hoverId, setHoverId] = useState<string | null>(null)
+  if (!pickable && hoverId !== null) setHoverId(null)
   const current = layout.placementById.get(semantics?.currentId ?? '')
   const next = layout.placementById.get(semantics?.nextId ?? '')
   const hover = layout.placementById.get(hoverId ?? '')
@@ -103,6 +106,9 @@ export function CargoInstances({
     if (id) { onSelect(id); onFocus?.(layout.placementById.get(id)!) }
   }
 
+  const pointer = pickable ? { onClick: handleClick, onDoubleClick: handleFocus, onPointerMove: handleOver, onPointerDown: handleOut,
+    onPointerOver: handleOver, onPointerOut: handleOut } : undefined
+
   return (
     <group>
       <instancedMesh
@@ -114,12 +120,7 @@ export function CargoInstances({
         frustumCulled={false}
         castShadow
         receiveShadow
-        onClick={handleClick}
-        onDoubleClick={handleFocus}
-        onPointerMove={handleOver}
-        onPointerDown={handleOut}
-        onPointerOver={handleOver}
-        onPointerOut={handleOut}
+        {...pointer}
       >
         {surfaceDetail ? <meshStandardMaterial map={surface} onBeforeCompile={applyCargoSurface} customProgramCacheKey={() => CARGO_SURFACE_KEY} roughness={0.86} metalness={0.02} /> : <meshLambertMaterial />}
       </instancedMesh>
@@ -130,12 +131,7 @@ export function CargoInstances({
         args={[undefined, undefined, count]}
         geometry={geometry}
         frustumCulled={false}
-        onClick={handleClick}
-        onDoubleClick={handleFocus}
-        onPointerMove={handleOver}
-        onPointerDown={handleOut}
-        onPointerOver={handleOver}
-        onPointerOut={handleOut}
+        {...pointer}
       >
         {surfaceDetail ? <meshStandardMaterial transparent opacity={0.22} depthWrite={false} roughness={0.9} />
           : <meshLambertMaterial transparent opacity={0.22} depthWrite={false} />}

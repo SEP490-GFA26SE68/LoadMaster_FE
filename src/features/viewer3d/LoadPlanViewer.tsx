@@ -23,6 +23,8 @@ import { EditorFloorGrid } from './editor/EditorGuides'
 /** Hình một kiện rời thùng khi dỡ: cố định trong khoảng 400–700 ms của mục 8, không theo hệ số thời gian thật. */
 const UNLOAD_MOTION_MS = 700
 
+const ignoreSelection = () => {}
+
 /**
  * Planner composes the shared renderer with its one edit proxy. Kiện bay vào từ cửa sau ở mọi tier (`entryMotion="always"`, trừ giảm
  * chuyển động). Xe luôn bản đủ (`vehicleDetail="full"`): hạ tier lúc phát không đổi
@@ -55,19 +57,19 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
   const { select } = state
   const handleSelect = useCallback((id: string | null) => startTransition(() => select(id)), [select])
   const { vehicle } = state.sceneModel
-  const view = useDriveView({ mode: drive, flags, rig, vehicle, bodyStyle: vehicleBodyStyle, colorMode: state.colorMode, insets: frameInsets })
+  const view = useDriveView({ mode: drive, flags, rig, vehicle, bodyStyle: vehicleBodyStyle, colorMode: state.colorMode, insets: frameInsets, mass: operations.showMass })
   const driving = view.semantics !== undefined
   // Đang chạy giả định: cả xe hàng, không chọn được kiện, không phát lại — mọi trạng thái mô phỏng giữ nguyên để thoát ra là thấy lại
   const whole = editing || driving
   return <><SceneCanvas experience="planner" model={state.sceneModel} placements={state.placements} flags={view.flags}
-    preset={state.cameraPreset} focus={editor.focus} selectedId={driving ? null : state.selectedId} onSelect={editing ? select : handleSelect}
+    preset={state.cameraPreset} focus={editor.focus} selectedId={driving ? null : state.selectedId} onSelect={editing ? select : driving ? ignoreSelection : handleSelect}
     onUserControl={driving ? drive.takeCamera : pauseFollow} onFocus={handleFocus} spinning={state.spinning && !whole} onSpinEnd={state.stopSpin}
     warningSignal={operations.unload.warning}
     colorMode={state.colorMode} sliceCm={whole ? vehicle.innerLengthCm : state.sliceCm}
     step={whole ? state.totalSteps : state.step} semantics={editing ? undefined : view.semantics ?? operations.semantics}
     hiddenId={editing ? state.selectedId : null} obstaclePicking={!whole} animateLoading={!whole && operations.kind === 'loading' && operations.focusStop === null} entryMotion="always"
     entryMs={state.entryMs} vehicleDetail="full"
-    centerOfGravity={operations.showMass ? editing ? state.placements : operations.cargo.placements : undefined}
+    centerOfGravity={driving ? view.aboard : operations.showMass ? editing ? state.placements : operations.cargo.placements : undefined}
     dock={operations.showDock && !editing && state.cameraPreset !== 'gam-xe'}
     onPerfSample={onPerfSample} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} environmentUrl={studioMapUrl} onShadersSent={revealChrome} rig={rig}
     world={view.world} driving={driving} unloadMotion={!whole && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,
