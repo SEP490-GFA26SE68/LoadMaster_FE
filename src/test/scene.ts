@@ -5,7 +5,7 @@ import { createMockDb } from '@/lib/mock-db'
 /** Scene cm của fixture benchmark, dựng đúng đường Planner dùng (`adaptResult`); `splitStops` chia hàng theo chừng đó điểm giao. */
 export function benchmarkScene(count: BenchmarkCount, splitStops?: BenchmarkStopCount): ViewerSceneModel {
   const input = createBenchmarkInput(count, splitStops)
-  return adaptResult({ trip: input.trip, revision: input })
+  return adaptResult({ trip: input.trip, revision: input, packaging: input.packaging })
 }
 
 /** Scene cm của revision đã duyệt trong seed (chuyến TRIP-2026-0914) — dữ liệu Planner mở mặc định. */

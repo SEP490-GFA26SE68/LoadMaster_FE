@@ -52,7 +52,7 @@ function BenchmarkSession({ count, obstacles, stops, body }: {
 }) {
   const model = useMemo(() => {
     const input = withBenchmarkObstacles(createBenchmarkInput(count, stops), obstacles)
-    return adaptResult({ trip: input.trip, revision: input })
+    return adaptResult({ trip: input.trip, revision: input, packaging: input.packaging })
   }, [count, obstacles, stops])
   return <ViewerSession key={`${model.tripId}:${obstacles}`} model={model} vehicleBodyStyle={body} autoPlay={false} />
 }

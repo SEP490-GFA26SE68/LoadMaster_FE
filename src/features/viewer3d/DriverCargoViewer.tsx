@@ -36,7 +36,7 @@ export function DriverCargoViewer({ model: source, stopNumber, doneIds, vehicleB
   const model = useMemo(() => {
     if (!count) return source
     const input = createBenchmarkInput(count)
-    return adaptResult({ trip: input.trip, revision: input })
+    return adaptResult({ trip: input.trip, revision: input, packaging: input.packaging })
   }, [count, source])
   const available = useMemo(() => model.placements.filter((p) => p.stop === stopNumber && !doneIds.has(p.id)),
     [model, stopNumber, doneIds])
