@@ -16,14 +16,12 @@ export interface CabLampAreas {
   readonly head: readonly (readonly P2[])[]
   readonly indicator: readonly P2[]
   readonly fog: readonly P2[] | null
-  /** Hốc tối chứa các chóa; `null` là chụp đèn liền thân */
-  readonly housing: readonly P2[] | null
+  /** Hốc tối quanh các chóa, để đèn nổi lên cả trên sơn trắng */
+  readonly housing: readonly P2[]
   /** Mặt mang đèn nhô khỏi vỏ cabin chừng này */
   readonly out: number
 }
 
-/** Bước lưới của đèn nằm trên phần mặt trước gần phẳng. */
-const FLAT_GRAIN = 0.3
 const box = (s0: number, y0: number, s1: number, y1: number, radius: number) => roundedOutline([[s0, y0], [s1, y0], [s1, y1], [s0, y1]], radius, 2)
 
 export function cabLampAreas(surface: CabSurface, layout: Pick<TruckLayout, 'groundY' | 'wheelY' | 'wheelRadius'>, bumper: BumperArea = bumperArea(surface, layout)): CabLampAreas {
@@ -36,9 +34,11 @@ export function cabLampAreas(surface: CabSurface, layout: Pick<TruckLayout, 'gro
       // Phần ngoài của góc bo là xi-nhan, đủ rộng để nhìn thẳng từ trước vẫn thấy
       const end = corner - bend * 0.62
       return {
-        head: [roundedOutline([[front - 0.32, face(0.46)], [front - 0.03, face(0.37)], [end, face(0.36)], [end, face(0.6)], [front - 0.05, face(0.58)]], 0.035, 3)],
-        indicator: roundedOutline([[end + 0.008, face(0.37)], [corner, face(0.41)], [corner, face(0.56)], [end + 0.008, face(0.6)]], 0.02, 2),
-        fog: null, housing: null, out: 0,
+        head: [roundedOutline([[front - 0.33, face(0.47)], [front - 0.05, face(0.35)], [end, face(0.34)], [end, face(0.6)], [front - 0.06, face(0.595)]], 0.035, 3)],
+        indicator: roundedOutline([[end + 0.012, face(0.35)], [corner - 0.01, face(0.39)], [corner - 0.01, face(0.56)], [end + 0.012, face(0.595)]], 0.02, 2),
+        fog: null,
+        housing: roundedOutline([[front - 0.385, face(0.475)], [front - 0.055, face(0.318)], [corner + 0.014, face(0.345)], [corner + 0.014, face(0.6)], [front - 0.065, face(0.64)]], 0.04, 3),
+        out: 0,
       }
     }
     case 'twin': {
@@ -68,15 +68,13 @@ export function cabLampAreas(surface: CabSurface, layout: Pick<TruckLayout, 'gro
 
 /** Hốc tối, chụp đèn nổi, lòng chóa kim loại và xi-nhan hổ phách ở hai bên. */
 export function addCabLamps(pen: CabPen, areas: CabLampAreas, m: SceneMaterials) {
-  const { out } = areas, [front] = pen.surface.marks
+  const { out } = areas
   for (const side of SIDES) {
-    if (areas.housing) pen.slab(onSide(areas.housing, side), out + 0.004, m.outline)
+    pen.slab(onSide(areas.housing, side), out + 0.004, m.outline)
     for (const lens of areas.head) {
-      // Đèn nằm trọn trên mặt trước gần phẳng: một vòng tam giác là đủ
-      const grain = lens.every(([s]) => s <= front + 0.001) ? FLAT_GRAIN : undefined
-      pen.pad(onSide(lens, side), out + 0.018, m.light, out, grain)
-      if (pen.detail) pen.slab(onSide(shrink(lens, 0.82), side), out + 0.02, m.metal, grain)
-      if (pen.detail) pen.slab(onSide(shrink(lens, 0.68), side), out + 0.022, m.light, grain)
+      pen.pad(onSide(lens, side), out + 0.018, m.light, out)
+      if (pen.detail) pen.slab(onSide(shrink(lens, 0.82), side), out + 0.02, m.metal)
+      if (pen.detail) pen.slab(onSide(shrink(lens, 0.68), side), out + 0.022, m.light)
     }
     pen.pad(onSide(areas.indicator, side), out + 0.014, m.marker, out)
     if (areas.fog) pen.slab(onSide(areas.fog, side), out + 0.012, m.light)

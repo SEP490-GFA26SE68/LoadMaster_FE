@@ -1,7 +1,7 @@
 import { CylinderGeometry, Quaternion, Vector3, type BufferGeometry } from 'three'
 import type { CabSurface } from './cab-surface'
 import { tintGeometry } from './tint-geometry'
-import { bandOf, densify, gridOf, patchOf, polygonOf, ribbonOf, steps } from './van-mesh'
+import { bandOf, gridOf, polygonOf, ribbonOf, steps } from './van-mesh'
 import type { P2 } from './van-shape'
 import type { P3, Side } from './van-surface'
 
@@ -40,6 +40,29 @@ export function columnsOf({ marks: [front, corner] }: CabSurface, from: number, 
   return [from, ...new Set(inside.sort((a, b) => a - b)), to]
 }
 
+/** Hai đầu viền thu vào chừng này để cột ngoài cùng vẫn có chiều cao; hai cột cách nhau ít nhất chừng kia. */
+const TIP = 0.002, COLUMN_GAP = 0.004
+
+/**
+ * Lát đứng của viền lồi, trái sang phải: `[s, đáy, đỉnh]`. Cột là cột của cản và vỏ (`columnsOf`) cộng các đỉnh của viền, nên những lớp
+ * chồng nhau (cản, hốc đèn, kính đèn) gãy ở cùng một chỗ khi vòng qua góc bo và lớp sau không lấn ra trước lớp trước.
+ */
+function slicesOf(surface: CabSurface, outline: readonly P2[], detail: boolean): (readonly [s: number, low: number, high: number])[] {
+  const across = outline.map(([s]) => s)
+  const [from, to] = [Math.min(...across) + TIP, Math.max(...across) - TIP]
+  const columns = [from]
+  for (const s of [...columnsOf(surface, from, to, detail), ...across].sort((a, b) => a - b)) {
+    if (s > columns.at(-1)! + COLUMN_GAP && s < to - COLUMN_GAP) columns.push(s)
+  }
+  return [...columns, to].map((s) => {
+    const cuts = outline.flatMap(([s0, y0], i) => {
+      const [s1, y1] = outline[(i + 1) % outline.length]!
+      return s0 !== s1 && (s0 - s) * (s1 - s) <= 0 ? [y0 + ((y1 - y0) * (s - s0)) / (s1 - s0)] : []
+    })
+    return [s, Math.min(...cuts), Math.max(...cuts)] as const
+  })
+}
+
 /** Một điểm của tiết diện dải nổi: cao độ và phần nhô khỏi vỏ. */
 export type Section = readonly (readonly [y: number, out: number])[]
 
@@ -47,18 +70,22 @@ export function cabPen(parts: BufferGeometry[], surface: CabSurface, detail: boo
   const step = detail ? 0.12 : 0.3
   const add = (part: BufferGeometry, color: string) => { parts.push(tintGeometry(part, color)) }
   const at = (out: number) => onCab(surface, out)
+  const face = (slices: ReturnType<typeof slicesOf>, out: number) =>
+    gridOf(slices.map((_, i) => i), [1, 2], (i, edge) => at(out)([slices[i]![0], slices[i]![edge]!]))
   return {
     detail,
     surface,
     add,
-    /** Miếng mỏng bám mặt cabin; mảnh nằm trên phần phẳng truyền `grain` thưa hơn. */
-    slab(outline: readonly P2[], out: number, color: string, grain = step) {
-      add(patchOf(outline, grain, at(out)), color)
+    /** Miếng mỏng viền lồi bám mặt cabin. */
+    slab(outline: readonly P2[], out: number, color: string) {
+      add(face(slicesOf(surface, outline, detail), out), color)
     },
-    /** Khối nổi: mặt ở `out`, thành quanh mép xuống tới `from`. */
-    pad(outline: readonly P2[], out: number, color: string, from = 0, grain = step) {
-      add(patchOf(outline, grain, at(out)), color)
-      const ring = densify(outline, grain)
+    /** Khối nổi: mặt ở `out`, thành quanh mép xuống tới `from`; bản gọn chỉ còn mặt. */
+    pad(outline: readonly P2[], out: number, color: string, from = 0) {
+      const slices = slicesOf(surface, outline, detail)
+      add(face(slices, out), color)
+      if (!detail) return
+      const ring = [...slices.map(([s, low]): P2 => [s, low]), ...slices.toReversed().map(([s, , high]): P2 => [s, high])]
       const loop = [...ring, ring[0]!]
       add(bandOf(loop.map(at(from)), loop.map(at(out))), color)
     },
