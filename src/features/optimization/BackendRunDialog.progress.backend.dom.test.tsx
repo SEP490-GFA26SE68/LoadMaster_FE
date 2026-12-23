@@ -71,13 +71,13 @@ test('tiến trình đủ: bước, ghi chú, thuật toán, số sống, đầu
   )
   await screen.findByText('118 / 120 kiện')
   expect(steps()).toEqual(['queue:done', 'build:done', 'improve:current', 'select:pending', 'save:pending'])
-  expect(screen.getByText('Đang tìm cách xếp được nhiều hàng hơn, gọn hơn từ các cách đã có.')).toBeInTheDocument()
+  expect(screen.getByText(/^Máy đổi chỗ, xoay và xếp lại từng nhóm kiện/)).toBeInTheDocument()
   const status = screen.getAllByRole('status')
   expect(status).toHaveLength(1)
   expect(status[0]).toHaveTextContent(/— Tìm cách xếp tốt hơn$/)
   const live = document.querySelector<HTMLElement>('[data-run-live]')!
   expect(within(live).getByText('42')).toBeInTheDocument()
-  expect(within(live).getByText('81,5%')).toBeInTheDocument()
+  expect(within(document.querySelector<HTMLElement>('[data-run-best]')!).getByText('81,5%')).toBeInTheDocument()
   expect(within(live).getByText('GA — giải thuật di truyền (giải mã bằng EP + DBLF)')).toBeInTheDocument()
   expect(document.querySelector('[data-run-elapsed]')).toHaveTextContent('00:12')
   expect(screen.getByText('Giới hạn 01:00')).toBeInTheDocument()
@@ -148,4 +148,79 @@ test('đã xong: không còn bước, đồng hồ hay số sống; thời gian 
   expect(document.querySelector('[data-run-clock]')).toBeNull()
   expect(document.querySelector('[data-run-live]')).toBeNull()
   expect(document.querySelector('[data-run-computation]')).toHaveTextContent('60,0 giây')
+})
+
+const VEHICLE_SIZE = { length: 7.2, width: 2.35, height: 2.4 }
+const SEARCHING = {
+  stage: 'IMPROVING', algorithm: 'GA', layoutsTried: 412, totalPackages: 120, bestPlacedCount: 120, bestVolumePercent: 81.5, bestUsedLengthCm: 512,
+  search: { evaluations: 38_416, elapsedSec: 19, budgetSec: 40 },
+}
+
+const runningDialog = (progress: Record<string, unknown> | null, elapsedMs = 12_000) => (
+  <Shell>
+    <BackendRunDialog
+      open onOpenChange={() => undefined} jobId="job-1" error={null} hasPlans={false} compareTo="/so-sanh"
+      job={optimizationJobOf({ ...JOB, elapsedMs, ...(progress === null ? {} : { progress }) } as OptimizationJobDto)}
+      inputs={{ ...INPUTS, vehicleSize: VEHICLE_SIZE, creditCost: 2 }}
+    />
+  </Shell>
+)
+
+test('vùng status chỉ đổi theo bước: số mới của cùng một bước không đổi câu', () => {
+  const { rerender } = render(runningDialog(SEARCHING))
+  const status = screen.getByRole('status')
+  const changes: string[] = []
+  const observer = new MutationObserver(() => changes.push(status.textContent ?? ''))
+  observer.observe(status, { childList: true, characterData: true, subtree: true })
+  const before = status.textContent
+  rerender(runningDialog({ ...SEARCHING, layoutsTried: 500, bestUsedLengthCm: 498, search: { evaluations: 40_002, elapsedSec: 21, budgetSec: 40 } }, 14_000))
+  expect(screen.getByRole('status').textContent).toBe(before)
+  expect(observer.takeRecords()).toHaveLength(0)
+  rerender(runningDialog({ ...SEARCHING, stage: 'SELECTING', algorithm: null }, 30_000))
+  expect(screen.getByRole('status')).toHaveTextContent(/— Chọn phương án$/)
+  expect(screen.getAllByRole('status')).toHaveLength(1)
+  observer.disconnect()
+})
+
+test('câu dưới hình nói đúng hình đang vẽ: chưa có số thì không có câu, có số thì là hình minh hoạ kèm chiều dài đã dùng', () => {
+  const { rerender } = render(runningDialog(null))
+  expect(document.querySelector('[data-run-figure]')).toHaveAttribute('data-run-figure', 'indeterminate')
+  expect(document.querySelector('[data-run-caption]')).toBeNull()
+  expect(document.querySelectorAll('[data-run-box]')).toHaveLength(0)
+  rerender(runningDialog(SEARCHING))
+  expect(document.querySelector('[data-run-figure]')).toHaveAttribute('data-run-figure', 'determinate')
+  expect(document.querySelector('[data-run-caption]')).toHaveTextContent('Hình minh hoạ theo số kiện đã xếp được')
+  expect(document.querySelectorAll('[data-run-box]').length).toBeGreaterThan(0)
+  expect(document.querySelector('[data-run-used-length]')).toHaveTextContent('512 cm / 720 cm')
+})
+
+test('đang tìm: thanh giây tìm kiếm và lượt tìm là số của máy chủ; dòng credit khi biết', () => {
+  render(runningDialog(SEARCHING))
+  const live = document.querySelector<HTMLElement>('[data-run-live]')!
+  expect(live).toHaveTextContent('19 / 40 giây tìm kiếm')
+  expect(within(live).getByText('38.416')).toBeInTheDocument()
+  expect(document.querySelector<HTMLElement>('[data-run-search-bar]')!.style.transform).toBe('scaleX(0.475)')
+  expect(within(document.querySelector<HTMLElement>('[data-run-inputs]')!).getByText('Credit của lần chạy')).toBeInTheDocument()
+})
+
+test('đường kết quả của máy chủ có câu đọc được; máy chủ cũ thì không có vòng tìm, chiều dài hay đường', () => {
+  const trace = [[1.2, 120, 74, 640], [9.4, 120, 79, 560], [18.8, 120, 81.5, 512]]
+  const { rerender } = render(runningDialog({ ...SEARCHING, trace }, 19_000))
+  expect(document.querySelector('[data-run-trace]')).toHaveTextContent('Sau 19 giây, chiều dài đã dùng đi từ 640 cm tới 512 cm.')
+  rerender(<Shell><BackendRunDialog
+    open onOpenChange={() => undefined} jobId="job-2" error={null} hasPlans={false} compareTo="/so-sanh" inputs={INPUTS}
+    job={optimizationJobOf({ ...JOB, jobId: 'job-2', elapsedMs: 12_000, progress: { stage: 'BUILDING', layoutsTried: 4, totalPackages: 120, bestPlacedCount: 90, bestVolumePercent: 61 } })}
+  /></Shell>)
+  expect(document.querySelector('[data-run-best]')).toHaveTextContent('90 / 120 kiện')
+  expect(document.querySelector('[data-run-used-length]')).toBeNull()
+  expect(document.querySelector('[data-run-search-bar]')).toBeNull()
+  expect(document.querySelector('[data-run-trace]')?.querySelector('svg') ?? null).toBeNull()
+  expect(document.body.textContent).not.toMatch(/undefined|NaN|null/)
+})
+
+test('hết giờ tính: hình thu còn một dải với số cuối cùng', () => {
+  render(dialog(optimizationJobOf({ ...JOB, status: 'TIMEOUT', elapsedMs: 60_000, progress: { stage: 'IMPROVING', totalPackages: 120, bestPlacedCount: 97, bestVolumePercent: 70 } })))
+  expect(screen.getByRole('alert')).toBeInTheDocument()
+  expect(document.querySelector('[data-run-best]')).toHaveTextContent('97 / 120 kiện')
+  expect(document.querySelector('[data-server-step]')).toBeNull()
 })

@@ -1,0 +1,78 @@
+/*
+ * Sân khấu của hộp chạy tối ưu (`RunStage`): chỉ opacity và transform. Người xem chọn giảm chuyển động thì component không gắn các lớp
+ * này — hình đứng yên ở trạng thái cuối.
+ */
+@keyframes run-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+
+  55% {
+    opacity: 1;
+  }
+}
+
+.run-drop {
+  animation: run-drop 380ms var(--ease-decelerate) both;
+}
+
+.run-wave {
+  animation: lm-run-wave 3.6s linear infinite both;
+}
+
+/* Mỗi lần máy chủ báo thêm lượt tìm: một mặt cắt sáng đi từ vách trước tới cửa rồi tắt. */
+@keyframes run-sweep {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+
+  15%,
+  80% {
+    opacity: 0.34;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--run-x), var(--run-y));
+  }
+}
+
+.run-sweep {
+  animation: run-sweep 900ms linear both;
+  pointer-events: none;
+}
+
+/* Đoạn mới của đường kết quả, thanh và chữ mới hiện. */
+@keyframes run-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.run-fade {
+  animation: run-fade 300ms var(--ease-decelerate) both;
+}
+
+/* Cao của sân khấu theo khung nhìn: hộp không cuộn ở 1.366 × 768, và trên điện thoại vẫn thấy bước đang chạy. */
+.run-stage-view {
+  height: 200px;
+}
+
+.run-trace-view {
+  height: 46px;
+}
+
+@media (min-width: 1024px) {
+  .run-stage-view {
+    height: 350px;
+    padding-top: 34px;
+  }
+
+  @media (max-height: 719px) {
+    .run-stage-view {
+      height: 260px;
+    }
+  }
+}

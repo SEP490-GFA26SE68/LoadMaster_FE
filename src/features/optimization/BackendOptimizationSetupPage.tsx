@@ -12,7 +12,9 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendPinsCard } from './BackendPinsCard'
 import { BackendRunDialog } from './BackendRunDialog'
-import { runInputsOf } from './run-inputs'
+import { runCreditCost } from './run-inputs'
+import { useOptimizationCreditQuery } from './useOptimizationSetup'
+import { useRunInputs } from './useRunInputs'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
 import { BackendInitialActionPanel } from './BackendInitialActionPanel'
 import { CapacityCard } from './CapacityCard'
@@ -86,6 +88,9 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   }, [])
   const tripCode = detail.data?.trip.tripCode ?? tripId
   const finished = job?.finished === true
+  const watching = jobId !== null && dialogOpen
+  const credit = useOptimizationCreditQuery(watching)
+  const { inputs } = useRunInputs(detail.data, runCreditCost(credit.data), watching)
 
   // Job xong: phương án mới nằm dưới khoá của chuyến. Có phương án và hộp thoại còn mở thì mở ngay các phương án của lần chạy để so sánh
   useEffect(() => {
@@ -134,7 +139,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
           hasPlans={hasPlans}
           constraintCodes={constraintCodes}
           tripId={tripId}
-          inputs={runInputsOf(trip, stops.length)}
+          inputs={inputs}
           compareTo={`${tripPath}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`}
         />
       ) : null}

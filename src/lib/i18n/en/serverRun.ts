@@ -66,6 +66,7 @@ export const serverRun = {
     packages: 'Packages',
     stops: 'Stops',
     vehicle: 'Vehicle',
+    credit: 'Credits for this run',
   },
   compare: {
     runComputation: 'Computation time of the run',

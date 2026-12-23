@@ -74,6 +74,7 @@ export const serverRun = {
     packages: 'Số kiện',
     stops: 'Điểm giao',
     vehicle: 'Xe',
+    credit: 'Credit của lần chạy',
   },
   compare: {
     runComputation: 'Thời gian tính của lần chạy',

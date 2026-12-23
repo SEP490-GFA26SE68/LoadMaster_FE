@@ -8,16 +8,16 @@ import { Button } from '@/components/ui/Button'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { can } from '@/features/auth/permissions'
 import { useBackendTripIdQuery } from '@/features/trips/useBackendTripQuery'
+import type { BackendTripDetail } from '@/features/trips/trips-api'
 import { useBackendTripDetailQuery } from '@/features/trips/useTripsQuery'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { CreditBlock } from '@/lib/mock-db'
 import { BackendRunDialog } from './BackendRunDialog'
 import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejection'
-import type { RunInputs } from './BackendRunProgress'
 import type { OptimizationActionScope } from './initial-optimization-action'
-import { runInputsOf } from './run-inputs'
 import { useBackendOptimizationAction } from './useBackendOptimizationAction'
 import { useOptimizationCreditQuery } from './useOptimizationSetup'
+import { useRunInputs } from './useRunInputs'
 
 /**
  * Nút phụ "Chạy lại tối ưu · n credit" của màn So sánh theo lần chạy bản máy chủ: một lần chạy mới với hạt giống ngẫu nhiên mới
@@ -47,12 +47,12 @@ export function BackendRerunAction({ tripParam, viewedJobId, stale }: { tripPara
       block={rerun.block}
       balance={credit.data?.balance ?? 0}
       unlimited={credit.data?.unlimited === true}
-      inputs={runInputsOf(detail.data.trip, detail.data.stops.length)}
+      detail={detail.data}
     />
   )
 }
 
-function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unlimited, inputs }: {
+function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unlimited, detail }: {
   scope: OptimizationActionScope
   tripCode: string
   viewedJobId: string
@@ -60,7 +60,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   block: CreditBlock | null
   balance: number
   unlimited: boolean
-  inputs: RunInputs
+  detail: BackendTripDetail
 }) {
   const t = useT()
   const format = useFormat()
@@ -75,6 +75,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   const settled = useRef<string | null>(null)
   const finished = job.data?.finished === true
   const hasPlans = (plans.data?.length ?? 0) > 0
+  const { inputs } = useRunInputs(detail, unlimited ? null : cost, dialogJob !== null)
 
   // Hộp chạy mở cho lần chạy vừa bấm, hay cho lần chạy lại còn đang chạy khi màn mở lại (tải lại trang giữa chừng) — không cho lần đang xem
   useEffect(() => {

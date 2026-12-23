@@ -1,17 +1,23 @@
 import { CircleAlert, PackageOpen } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import type { OptimizationJob } from './load-plans-backend-api'
 import { BackendRunProgress, type RunInputs } from './BackendRunProgress'
 import { getBackendJobStatusKey } from './backend-job-status'
 import { computationTime } from './computation-time'
 import { DataWarningsBanner } from './DataWarningsBanner'
 import { NoSolutionReasons } from './NoSolutionReasons'
+import { RunClock } from './RunClock'
+import { RunStage } from './run-stage/RunStage'
+import { bestSample } from './run-stage/run-best'
 import { runAlgorithmLabel } from './server-algorithms'
-import { serverRunSteps } from './server-run-steps'
+import { serverRunItems } from './server-run-items'
 import { solverConstraintMessage } from './solver-constraints'
+import { useRunTrace } from './useRunTrace'
 
 /**
  * Hộp thoại một lần chạy tối ưu của máy chủ. Đang chạy: `BackendRunProgress` (hình, đồng hồ so giới hạn, số sống, các bước, đầu vào của
@@ -37,23 +43,31 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   tripId?: string
 }) {
   const t = useT()
-  const format = useFormat()
   const status = job?.status ?? 'PENDING'
   const failed = status === 'NO_SOLUTION' || status === 'FAILED' || status === 'TIMEOUT' || status === 'CANCELLED'
   const finished = job?.finished === true
   const title = error ? t('serverPlans.job.loadError') : failed ? t('serverPlans.job.failedTitle') : finished ? t('serverPlans.job.finishedTitle') : t('serverPlans.job.title')
-  const stage = status === 'RUNNING' ? (job?.progress?.stage ?? null) : null
-  const currentStep = stage === null ? null : serverRunSteps({ status, stage, sawImproving: true }).find((step) => step.state === 'current')?.step
+  const running = !finished && !error
+  const watch = useRunTrace(jobId, job)
+  const steps = serverRunItems(job, watch.sawImproving, t)
+  const currentStep = status === 'RUNNING' && job?.progress?.stage ? steps.find((step) => step.state === 'current') : undefined
+  const size = inputs?.vehicleSize ?? null
+  const last = failed ? bestSample(job?.progress) : null
   const statusText = error ? dataErrorMessage(error, t) : t(getBackendJobStatusKey(status))
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-3rem)] w-136">
-        <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} />
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-7 py-5">
+      <DialogContent sheet className={cn('md:max-h-[calc(100dvh-3rem)]', running ? 'w-240' : 'w-160')}>
+        <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} className="max-md:px-5 max-md:pt-3">
+          {running ? <RunClock running={status === 'RUNNING'} serverElapsedMs={job?.elapsedMs ?? null} limitSec={job?.timeLimitSec ?? null} /> : null}
+        </DialogHeader>
+        <div className="flex min-h-0 flex-col gap-4 px-5 py-4 md:overflow-y-auto md:px-7">
           <p role={failed || error ? 'alert' : 'status'} className={failed || error ? 'text-body text-danger' : 'text-body text-ink-1'}>
-            {currentStep ? `${statusText} — ${t(`serverRun.steps.${currentStep}.label`)}` : statusText}
+            {currentStep ? `${statusText} — ${currentStep.label}` : statusText}
           </p>
-          {finished || error ? null : <BackendRunProgress job={job} inputs={inputs} />}
+          {running ? <BackendRunProgress key={jobId} job={job} steps={steps} watch={watch} size={size} inputs={inputs} /> : null}
+          {last === null || last.placed === null ? null : (
+            <RunStage strip size={size} placed={last.placed} total={job?.progress?.totalPackages ?? null} volumePercent={last.volumePercent} usedLengthCm={last.usedLengthCm} evaluations={null} />
+          )}
           {status === 'NO_SOLUTION' && tripId ? <NoSolutionReasons tripId={tripId} /> : null}
           <DataWarningsBanner warnings={job?.dataWarnings ?? []} />
           {constraintCodes.length > 0 ? (
@@ -66,18 +80,6 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
               </ul>
             </div>
           ) : null}
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-small">
-            <dt className="text-ink-3">{t('serverPlans.job.code')}</dt>
-            <dd className="font-mono break-all">{jobId}</dd>
-            {job?.computationMs == null ? null : <>
-              <dt className="text-ink-3">{t('serverPlans.job.computation')}</dt>
-              <dd data-run-computation className="font-mono tabular-nums">{computationTime(job.computationMs, t, format)}</dd>
-            </>}
-            {job?.runAlgorithm == null ? null : <>
-              <dt className="text-ink-3">{t('serverPlans.algorithms.runLabel')}</dt>
-              <dd data-run-algorithm>{runAlgorithmLabel(job.runAlgorithm, t)}</dd>
-            </>}
-          </dl>
           {job?.pinnedCount != null && job.pinnedCount > 0 ? (
             <p className="text-small text-ink-2">{t('serverPlans.job.pinned', { count: job.pinnedCount })}</p>
           ) : null}
@@ -85,7 +87,8 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
             <p className="text-small text-ink-2">{t('serverPlans.job.plans', { count: job.packedPlanCount })}</p>
           ) : null}
         </div>
-        <DialogFooter>
+        <DialogFooter className="flex-wrap max-md:px-5">
+          <RunNote jobId={jobId} job={job} />
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             {finished || error ? t('serverPlans.job.close') : t('serverPlans.job.keepWaiting')}
           </Button>
@@ -93,5 +96,29 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Ghi chú chân hộp: hạng thuật toán của gói, thời gian tính khi đã xong, và mã lần chạy. */
+function RunNote({ jobId, job }: { jobId: string; job: OptimizationJob | null }) {
+  const t = useT()
+  const format = useFormat()
+  return (
+    <dl className="m-0 mr-auto flex min-w-0 flex-wrap gap-x-4 gap-y-0.5 text-small text-ink-2">
+      {job?.runAlgorithm == null ? null : <NoteItem label={t('serverPlans.algorithms.runLabel')}><span data-run-algorithm>{runAlgorithmLabel(job.runAlgorithm, t)}</span></NoteItem>}
+      {job?.computationMs == null ? null : (
+        <NoteItem label={t('serverPlans.job.computation')}><span data-run-computation className="font-mono tabular-nums">{computationTime(job.computationMs, t, format)}</span></NoteItem>
+      )}
+      <NoteItem label={t('serverPlans.job.code')}><span className="font-mono break-all">{jobId}</span></NoteItem>
+    </dl>
+  )
+}
+
+function NoteItem({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-baseline gap-1.5">
+      <dt className="text-ink-3">{label}</dt>
+      <dd className="m-0 min-w-0">{children}</dd>
+    </div>
   )
 }
