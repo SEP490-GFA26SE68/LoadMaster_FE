@@ -1,6 +1,6 @@
-import { Vector3, type Triangle } from 'three'
+import { Ray, Vector3, type BufferGeometry, type Triangle } from 'three'
 import type { CabSurface } from '@/features/viewer3d/scene/cab-surface'
-import { sample } from './vehicle-fixtures'
+import { eachTriangle, sample } from './vehicle-fixtures'
 
 /** Bốn cabin theo hạng xe, đều chở thùng kín. */
 export const BOX_CABS = [
@@ -30,4 +30,31 @@ export function outwardAt(surface: CabSurface, [x, y, z]: Point) {
   const from = surface.at(s, level), to = surface.at(s, level, 0.1)
   const way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]].map((value) => value / 0.1) as Point
   return { way, s, gap: (x - from[0]) * way[0] + (z - from[2]) * way[2] }
+}
+
+/**
+ * Những chỗ của `parts` mà nhìn thẳng vào mặt cabin lại thấy `behind` lấn ra trước. Ở góc bo, hai lớp chia cột khác nhau là dây cung của
+ * lớp sau lòi qua lớp trước. Mép của tấm (thành quanh đèn) không xét; `seen` là số điểm đã dò.
+ */
+export function pokedThrough(parts: readonly BufferGeometry[], behind: readonly BufferGeometry[], surface: CabSurface) {
+  const covers: [Vector3, Vector3, Vector3][] = []
+  const { x: nose } = new Vector3(...surface.at(0, surface.bottomY))
+  for (const part of behind) eachTriangle(part, ({ a, b, c }) => { if (Math.abs(a.x - nose) < 1.5) covers.push([a.clone(), b.clone(), c.clone()]) })
+  const hidden: string[] = []
+  let seen = 0
+  for (const part of parts) {
+    eachTriangle(part, (triangle) => {
+      const { points, normal } = facts(triangle)
+      const centre = [0, 1, 2].map((axis) => (points[0]![axis]! + points[1]![axis]! + points[2]![axis]!) / 3) as Point
+      const { way } = outwardAt(surface, centre)
+      if (normal[0] * way[0] + normal[1] * way[1] + normal[2] * way[2] < 0.6) return
+      const middles = points.map((p, i) => p.map((value, axis) => (value + points[(i + 1) % 3]![axis]!) / 2) as Point)
+      for (const near of [centre, ...[...points, ...middles].map((p) => p.map((value, axis) => value * 0.96 + centre[axis]! * 0.04) as Point)]) {
+        seen += 1
+        const ray = new Ray(new Vector3(...near), new Vector3(...way).normalize()), hit = new Vector3()
+        if (covers.some(([a, b, c]) => ray.intersectTriangle(a, b, c, false, hit) !== null && hit.distanceTo(ray.origin) < 0.2)) hidden.push(near.map((value) => value.toFixed(3)).join(' '))
+      }
+    })
+  }
+  return { hidden, seen }
 }
