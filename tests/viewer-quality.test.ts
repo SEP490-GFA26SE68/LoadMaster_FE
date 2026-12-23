@@ -98,8 +98,20 @@ test('only a continuous frame sequence leaves the sharp resting state', () => {
   expect(nextDprPhase('resting', { kind: 'frame', requestsNext: false })).toBe('resting')
   expect(nextDprPhase('resting', { kind: 'frame', requestsNext: true })).toBe('moving')
   expect(nextDprPhase('moving', { kind: 'frame', requestsNext: false })).toBe('moving')
-  expect(targetDprOf('resting', [0.5, 0.5], 2)).toBe(1.5)
-  expect(targetDprOf('moving', [0.5, 0.5], 2)).toBe(0.5)
+})
+
+test('the pixel cap holds in motion and at rest, and a rest frame may use up to 2.5 million pixels', () => {
+  const small = { width: 1366, height: 768 }
+  expect(targetDprOf('resting', [0.5, 0.5], 2, { ...small, maxPixels: 600_000 })).toBe(1.5)
+  expect(targetDprOf('moving', [0.5, 0.5], 2, { ...small, maxPixels: 600_000 })).toBe(0.5)
+  // Màn 4K vẽ bằng bộ xử lý: khung nét lúc nghỉ dừng ở 2,5 triệu điểm, không phải 8,3 triệu
+  const uhd = { width: 3840, height: 2160 }
+  expect(targetDprOf('resting', [0.5, 0.5], 1, { ...uhd, maxPixels: 600_000 })).toBeCloseTo(0.549, 3)
+  // Balanced / high: nghỉ và chuyển động cùng một mức, bộ đệm không bị dựng lại mỗi lần cảnh dừng
+  for (const [range, maxPixels] of [[[1, 1.5], 2_500_000], [[1, 2], 4_000_000]] as const) {
+    expect(targetDprOf('moving', range, 2, { ...uhd, maxPixels })).toBeLessThan(1)
+    expect(targetDprOf('resting', range, 2, { ...uhd, maxPixels })).toBe(targetDprOf('moving', range, 2, { ...uhd, maxPixels }))
+  }
 })
 
 /**

@@ -108,7 +108,7 @@ export function SceneCanvas({
       {otherParts}
       {children}
     </VehicleFrame>}
-    <RestDpr range={flags.dpr} />
+    <RestDpr range={flags.dpr} maxPixels={flags.maxPixels} />
     <PerfProbe onSample={handleSample} onRest={handleRest} placementCount={placements.length} qualityTier={flags.tier} scene={model} />
     <ContextLossWatch onLost={handleContextLost} onRestored={handleReloadCanvas} />
     {experience === 'planner' || experience === 'driver' ? <WarmupMaterials unloading={flags.animationQuality !== 'none'} /> : null}

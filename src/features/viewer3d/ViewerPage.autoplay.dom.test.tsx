@@ -31,7 +31,9 @@ vi.mock('./scene/SceneCanvas', () => ({
 vi.mock('./landing/frame-watch', () => ({
   FirstFrame: ({ onFrame }: { onFrame: () => void }) => { stage.drawFirstFrame = onFrame; return null },
 }))
-vi.mock('./software-renderer', () => ({ usesSoftwareRenderer: () => false, canCreateWebGL: () => stage.webgl }))
+vi.mock('./software-renderer', () => ({
+  usesSoftwareRenderer: () => false, usesIntegratedGpu: () => false, canCreateWebGL: () => stage.webgl,
+}))
 
 /** Nhịp phát rút còn 50 ms để test khỏi chờ; nhịp thật có test riêng ở `useLoadPlanViewer.dom.test.tsx`. */
 vi.mock('./operations/handling-schedule', async (importOriginal) => ({

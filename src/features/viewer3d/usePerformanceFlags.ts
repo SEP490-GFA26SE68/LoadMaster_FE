@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createQualityPolicy, observeQuality, type QualityObservation } from './quality-policy'
-import { usesSoftwareRenderer } from './software-renderer'
+import { usesIntegratedGpu, usesSoftwareRenderer } from './software-renderer'
 
 export type QualityTier = 'high' | 'balanced' | 'low'
 export type AnimationQuality = 'full' | 'reduced' | 'none'
@@ -27,6 +27,8 @@ export type PerformanceFlags = {
   postprocessing: false
   reducedMotion: boolean
   dpr: [number, number]
+  /** Trần điểm ảnh của khung (`pixel-budget.ts`): `RestDpr` hạ hệ số nét cho vừa khi khung lớn. */
+  maxPixels: number
   onPerformanceSample: (sample: QualityObservation) => void
 }
 
@@ -42,6 +44,7 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     animationQuality: 'full',
     postprocessing: false,
     dpr: [1, 2],
+    maxPixels: 4_000_000,
   },
   balanced: {
     shadows: false,
@@ -53,6 +56,7 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     animationQuality: 'reduced',
     postprocessing: false,
     dpr: [1, 1.5],
+    maxPixels: 2_500_000,
   },
   low: {
     shadows: false,
@@ -65,6 +69,7 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     postprocessing: false,
     // DPR lúc chuyển động; cảnh nghỉ thì `RestDpr` vẽ lại một khung nét (`restDprOf`). DOM labels stay sharp at native resolution.
     dpr: [0.5, 0.5],
+    maxPixels: 600_000,
   },
 }
 
@@ -77,7 +82,8 @@ function detectInitialTier(): QualityTier {
   const memoryGb =
     (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4
   if (cores <= 2 || memoryGb <= 2 || usesSoftwareRenderer()) return 'low'
-  return cores >= 8 && memoryGb >= 8 ? 'high' : 'balanced'
+  // Card tích hợp: số nhân và bộ nhớ không nói được gì về tốc độ tô điểm ảnh; đủ nhanh thì `quality-policy` tự nâng thử lên
+  return cores >= 8 && memoryGb >= 8 && !usesIntegratedGpu() ? 'high' : 'balanced'
 }
 
 function readReducedMotion(): boolean {
