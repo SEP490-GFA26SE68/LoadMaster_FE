@@ -12,7 +12,10 @@ const TIERS = ['high', 'balanced', 'low'] as const
 // Tier low 16 = 15 của đợt 6 + biển số: Planner giữ xe bản đủ ở mọi tier (`vehicleDetail="full"`), biển số chỉ có ở bản đủ
 // Bến xếp hàng sau xe (`DockYard`, Planner bật sẵn) là đúng một draw call ở mọi tier: không thuộc thân xe nên cộng riêng
 const DOCK_CALLS = 1
-const BUDGET: Record<(typeof TIERS)[number], number> = { high: 21 + DOCK_CALLS, balanced: 20 + DOCK_CALLS, low: 16 + DOCK_CALLS }
+// Vỏ ngoài mờ của thân thùng (đợt 7, `truck-ghost.ts`): đúng một draw call mỗi thân ở mọi tier
+const SHELL_CALLS = 1
+const EXTRA = DOCK_CALLS + SHELL_CALLS
+const BUDGET: Record<(typeof TIERS)[number], number> = { high: 21 + EXTRA, balanced: 20 + EXTRA, low: 16 + EXTRA }
 
 test.use({ collectConsoleErrors: true })
 
