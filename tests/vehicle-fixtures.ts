@@ -8,7 +8,7 @@ export const COOLING: VehicleObstacle = {
   id: 'OBS-1', type: 'COOLING_UNIT', xCm: 0, yCm: 40, zCm: 150, lengthCm: 30, widthCm: 120, heightCm: 30, loadBearing: false, maxTopLoadKg: null,
 }
 type Sample = { readonly name: string; readonly style: VehicleBodyStyle; readonly vehicle: TruckLayoutInput }
-const sample = (name: string, style: VehicleBodyStyle, l: number, w: number, h: number, maxPayloadKg: number, extra: Partial<TruckLayoutInput> = {}): Sample =>
+export const sample = (name: string, style: VehicleBodyStyle, l: number, w: number, h: number, maxPayloadKg: number, extra: Partial<TruckLayoutInput> = {}): Sample =>
   ({ name, style, vehicle: { innerLengthCm: l, innerWidthCm: w, innerHeightCm: h, maxPayloadKg, ...extra } })
 
 export const VANS: readonly Sample[] = [

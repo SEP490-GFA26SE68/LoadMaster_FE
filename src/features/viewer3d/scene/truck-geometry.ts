@@ -82,7 +82,7 @@ export function truckSimpleDetails(length: number, width: number, layout: TruckL
     ...frame.railZ.map((z) => tintGeometry(new BoxGeometry(frame.toX - frame.fromX, railTop - railBottom, 0.1)
       .translate((frame.fromX + frame.toX) / 2, (railTop + railBottom) / 2, z), m.chassis)),
     tintGeometry(new BoxGeometry(0.16, cab.bottomY + 0.06 - bumperBottom, cabW)
-      .translate(cab.frontX - 0.04, (cab.bottomY + 0.06 + bumperBottom) / 2, width / 2), m.metal),
+      .translate(cab.frontX - 0.04, (cab.bottomY + 0.06 + bumperBottom) / 2, width / 2), m.trim),
     tintGeometry(new BoxGeometry(0.04, (cab.beltY - cab.bottomY) * 0.38, cabW * 0.6)
       .translate(cab.frontX - 0.01, cab.bottomY + (cab.beltY - cab.bottomY) * 0.46, width / 2), m.chassis),
   ]

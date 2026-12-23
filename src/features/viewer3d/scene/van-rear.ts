@@ -39,10 +39,10 @@ export function addRearBumper(parts: BufferGeometry[], surface: VanSurface, leng
   const split = bottom + LIP
   parts.push(tintGeometry(smoothUnion([skin(split, top)]), m.trim))
   parts.push(tintGeometry(smoothUnion([skin(bottom, split)]), m.chassis))
-  // Nắp trên và đáy: từ mép cản về mặt đuôi
+  // Nắp trên và đáy: từ mép cản về mặt đuôi; hai đầu cản ôm quá đuôi xe nên nắp ở đó chỉ còn mỏng 2 mm, không khép về một cạnh
   const cap = (y: number, flip: boolean) => gridOf(across, [0, 1], (sigma, v) => {
     const [x, , z] = rim(sigma, y, inward(y, bottom, top))
-    return [v === 0 ? x : Math.min(x, length), y, z]
+    return [v === 0 ? x : Math.min(x - 0.002, length), y, z]
   }, flip)
   parts.push(tintGeometry(cap(top, true), m.chassis), tintGeometry(cap(bottom, false), m.chassis))
 }

@@ -48,8 +48,14 @@ export function rimOf(layout: Pick<TruckLayout, 'van' | 'cabKind'>): Rim {
 const disc = (radius: number, segments: number, inward = false) =>
   new CircleGeometry(radius, segments).rotateX(inward ? Math.PI / 2 : -Math.PI / 2)
 
+/** LatheGeometry để nguyên độ dài đoạn cuối làm pháp tuyến của mép cuối: không chuẩn hoá thì mép vành bị lệch sáng. */
+const withUnitNormals = (geometry: BufferGeometry) => {
+  geometry.normalizeNormals()
+  return geometry
+}
+
 const lathe = (points: readonly (readonly [number, number])[], segments: number) =>
-  new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), segments)
+  withUnitNormals(new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), segments))
 
 function openings(rim: Rim, radius: number, y: number): BufferGeometry[] {
   const pitch = (2 * Math.PI * radius * 0.68) / rim.holes
