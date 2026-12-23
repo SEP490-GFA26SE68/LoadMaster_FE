@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { P2 } from './van-shape'
 import type { P3 } from './van-surface'
@@ -13,6 +13,12 @@ const indexed = (positions: number[], index: number[]) => {
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
   geometry.setIndex(index)
   return geometry
+}
+
+/** Đa giác phẳng (lồi hay lõm) khai ngược chiều kim đồng hồ, chỉ dùng đúng các đỉnh đã cho: nắp bịt đầu một dải nổi. */
+export function polygonOf(outline: readonly P2[], at: (p: P2) => P3, flip = false): BufferGeometry {
+  const faces = ShapeUtils.triangulateShape(outline.map(([x, y]) => new Vector2(x, y)), [])
+  return indexed(outline.flatMap((p) => at(p)), faces.flatMap(([a, b, c]) => (flip ? [a!, c!, b!] : [a!, b!, c!])))
 }
 
 const quad = (index: number[], a: number, b: number, c: number, d: number, flip: boolean) =>
@@ -109,7 +115,8 @@ function densifyOpen(path: readonly P2[], step: number): P2[] {
   return points
 }
 
-const densify = (ring: readonly P2[], step: number): P2[] => densifyOpen([...ring, ring[0]!], step).slice(0, -1)
+/** Chia nhỏ các cạnh của vòng kín để mỗi đoạn không dài quá `step`. */
+export const densify = (ring: readonly P2[], step: number): P2[] => densifyOpen([...ring, ring[0]!], step).slice(0, -1)
 
 /** Đa giác lồi (ngược chiều kim đồng hồ) có góc bo bán kính `radius`. */
 export function roundedOutline(corners: readonly P2[], radius: number, steps = 5): P2[] {
