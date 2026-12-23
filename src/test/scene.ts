@@ -22,7 +22,8 @@ export async function approvedScene(tripId: string): Promise<ViewerSceneModel> {
   return adaptResult({ trip, revision: approved })
 }
 
-const TEMPLATE = benchmarkScene(132).placements[0]!
+/** Fixture đo khai đủ bao bì và loại hàng; khối dùng cho test hình học thì để trơn, test nào cần thì đưa vào `extra`. */
+const { packaging: _packaging, handlingClass: _handlingClass, keepUpright: _keepUpright, ...TEMPLATE } = benchmarkScene(132).placements[0]!
 
 /** Khối lập phương 10 cm dùng cho test hình học editor/operations; `extra` ghi đè trường bất kỳ. */
 export function sceneBox(id: string, x = 0, y = 0, z = 0, extra: Partial<ScenePlacement> = {}): ScenePlacement {
