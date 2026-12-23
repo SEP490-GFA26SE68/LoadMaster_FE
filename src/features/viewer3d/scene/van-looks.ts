@@ -22,6 +22,18 @@ export interface VanLook {
   readonly sideMarkers: boolean
   /** Máng nước dọc mép nóc */
   readonly gutter: boolean
+  /**
+   * Cửa sau: kính (lề hai bên theo bề rộng tấm cửa; mép trên, mép dưới tính từ mép trên cửa theo chiều cao), tâm hốc biển số (như trên),
+   * tay nắm và gờ hướng gió ở mép trên
+   */
+  readonly rear: VanRearLook
+}
+
+export interface VanRearLook {
+  readonly glass: { readonly side: number; readonly top: number; readonly bottom: number }
+  readonly plate: number
+  readonly handle: 'bar' | 'strip' | 'garnish' | 'lever'
+  readonly spoiler: boolean
 }
 
 export const VAN_LOOKS: Record<VanBodyStyle, VanLook> = {
@@ -33,6 +45,7 @@ export const VAN_LOOKS: Record<VanBodyStyle, VanLook> = {
     sliding: { both: true, width: 0.78, rail: 0.7 },
     ribs: { belt: [0.4], upright: 0 },
     cladding: 0, sideMarkers: false, gutter: true,
+    rear: { glass: { side: 0.05, top: 0.08, bottom: 0.59 }, plate: 0.8, handle: 'bar', spoiler: false },
   },
   VAN_MINI_HOOD: {
     headlamp: { kind: 'drop', width: 0.3, height: 0.16, outer: 0.965 },
@@ -42,6 +55,7 @@ export const VAN_LOOKS: Record<VanBodyStyle, VanLook> = {
     sliding: { both: false, width: 0.85, rail: 0.55 },
     ribs: { belt: [0.36], upright: 0 },
     cladding: 0, sideMarkers: false, gutter: false,
+    rear: { glass: { side: 0.14, top: 0.1, bottom: 0.45 }, plate: 0.72, handle: 'strip', spoiler: false },
   },
   VAN_MID: {
     headlamp: { kind: 'slim', width: 0.46, height: 0.12, outer: 0.985 },
@@ -51,6 +65,7 @@ export const VAN_LOOKS: Record<VanBodyStyle, VanLook> = {
     sliding: { both: false, width: 1.05, rail: 0.85 },
     ribs: { belt: [0.3, 0.52], upright: 0 },
     cladding: 0, sideMarkers: false, gutter: false,
+    rear: { glass: { side: 0.045, top: 0.09, bottom: 0.49 }, plate: 0.76, handle: 'garnish', spoiler: true },
   },
   VAN_LARGE: {
     headlamp: { kind: 'tower', width: 0.26, height: 0.3, outer: 0.95 },
@@ -60,5 +75,6 @@ export const VAN_LOOKS: Record<VanBodyStyle, VanLook> = {
     sliding: { both: false, width: 1.3, rail: 0.75 },
     ribs: { belt: [0.24], upright: 3 },
     cladding: 0.09, sideMarkers: true, gutter: false,
+    rear: { glass: { side: 0.14, top: 0.07, bottom: 0.46 }, plate: 0.7, handle: 'lever', spoiler: false },
   },
 }

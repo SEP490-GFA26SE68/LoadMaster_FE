@@ -9,6 +9,7 @@ import { tintGeometry } from './tint-geometry'
 import { useDisposeOnChange } from './useDisposeOnChange'
 import { vanShell } from './van-body'
 import { vanFrame, vanGhost } from './van-ghost'
+import { VAN_LOOKS } from './van-looks'
 import { vanRibs } from './van-ribs'
 import type { VanShape } from './van-shape'
 import { vanSurface, type VanSurface } from './van-surface'
@@ -66,7 +67,7 @@ export function VanBody({ box, shape, materials, detail, reducedMotion, door, do
   useDisposeOnChange(ghost)
   useDisposeOnChange(edges)
   const still = reducedMotion || !detail
-  const doorProps = { length: L, door, materials, detail, reducedMotion: still, closed: doorsClosed }
+  const doorProps = { length: L, door, rear: VAN_LOOKS[shape.style].rear, materials, detail, reducedMotion: still, closed: doorsClosed }
   return <>
     <mesh name="van-shell" geometry={shell} receiveShadow raycast={NO_RAYCAST}>
       <meshStandardMaterial vertexColors roughness={0.45} metalness={0.12} {...env(0.35)} />
