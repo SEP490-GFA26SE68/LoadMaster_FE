@@ -4,8 +4,10 @@ import { ARTWORK_CONTAINER } from '@/components/cargo-artwork-boxes'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useFormat, useT } from '@/lib/i18n'
 import type { IsoSize } from '@/lib/isometric'
+import { cn } from '@/lib/utils'
 import type { RunProgressView, RunStage } from './run-progress'
 import { RunStageList } from './RunStageList'
+import { RUN_BODY_HEIGHT } from './run-stage/run-layout'
 import { RunTruck } from './run-stage/RunTruck'
 import { sampleLoad } from './run-stage/run-truck-boxes'
 import './run-stage/run-stage.css'
@@ -27,7 +29,7 @@ export function MockRunProgress({ stage, view, size, details }: {
   const format = useFormat()
   const { total, plans, checked, workload, fraction } = view
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:min-h-[28.5rem] lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:gap-x-6 lg:[@media(max-height:719px)]:min-h-0">
+    <div className={cn('flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:gap-x-6', RUN_BODY_HEIGHT)}>
       <div className="flex min-w-0 flex-col gap-3">
         <CheckedStage size={size ?? ARTWORK_CONTAINER} fraction={fraction} />
         <div

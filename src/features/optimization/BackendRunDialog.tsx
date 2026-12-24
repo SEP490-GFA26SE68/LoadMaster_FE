@@ -117,7 +117,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
             <p className="text-small text-ink-2">{t('serverPlans.job.plans', { count: job.packedPlanCount })}</p>
           ) : null}
         </div>
-        <DialogFooter className="flex-wrap max-md:sticky max-md:bottom-0 max-md:z-1 max-md:px-5">
+        <DialogFooter className="max-md:sticky max-md:bottom-0 max-md:z-1 max-md:flex-wrap max-md:px-5">
           <RunNote jobId={jobId} job={job} />
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             {finished || error ? t('serverPlans.job.close') : t('serverPlans.job.keepWaiting')}
@@ -129,12 +129,12 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   )
 }
 
-/** Ghi chú chân hộp: hạng thuật toán của gói, thời gian tính khi đã xong, và mã lần chạy. */
+/** Ghi chú chân hộp: hạng thuật toán của gói, thời gian tính khi đã xong, và mã lần chạy. Từ 768 px chữ xuống dòng cạnh nút, không đẩy nút xuống hàng riêng. */
 function RunNote({ jobId, job }: { jobId: string; job: OptimizationJob | null }) {
   const t = useT()
   const format = useFormat()
   return (
-    <dl className="m-0 mr-auto flex min-w-0 flex-wrap gap-x-4 gap-y-0.5 text-small text-ink-2">
+    <dl className="m-0 mr-auto flex min-w-0 flex-wrap gap-x-4 gap-y-0.5 text-small text-ink-2 md:flex-1">
       {job?.runAlgorithm == null ? null : <NoteItem label={t('serverPlans.algorithms.runLabel')}><span data-run-algorithm>{runAlgorithmLabel(job.runAlgorithm, t)}</span></NoteItem>}
       {job?.computationMs == null ? null : (
         <NoteItem label={t('serverPlans.job.computation')}><span data-run-computation className="font-mono tabular-nums">{computationTime(job.computationMs, t, format)}</span></NoteItem>

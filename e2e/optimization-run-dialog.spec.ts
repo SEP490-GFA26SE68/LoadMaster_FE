@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { bestLayout, openRunScreen, RUN_PATH, simulatedJob, type JobAnswer, type RunServer } from './optimization-run-fixture'
+import { bestLayout, LONG_NAMES, openRunScreen, plansOf, RUN_PATH, simulatedJob, type JobAnswer, type RunServer } from './optimization-run-fixture'
 
 /**
  * Hộp chạy tối ưu của bản máy chủ (Đợt 9): bố cục ở bốn cỡ màn, hình thùng xe theo dữ liệu thật, cảnh kết, đóng / mở lại, mất mạng.
@@ -62,6 +62,52 @@ for (const [width, height] of [[1366, 768], [1440, 900]] as const) {
       if (language === 'en') expect(await dialog.innerText()).not.toMatch(VIETNAMESE)
     })
   }
+}
+
+/**
+ * Cả lượt chạy với tên dài như máy chủ thật: chiều cao bố cục của hộp (không tính hiệu ứng mở) mỗi lần đổi, và có phần nào phải cuộn hay
+ * không. Ghi ngay trong trang theo từng khung hình vì cảnh kết chỉ dài khoảng 1,8 giây.
+ */
+for (const [language, count] of [['vi', 3], ['en', 2], ['vi', 1]] as const) {
+  test(`tên dài, ${count} phương án (${language}): cả lượt chạy hộp không quá 680 px, không cuộn, không nhảy chiều cao`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.addInitScript(() => {
+      const seen: { height: number; scrolling: boolean; at: string }[] = []
+      const look = () => {
+        const dialog = document.querySelector<HTMLElement>('[role=dialog]')
+        const at = document.querySelector('[data-run-finale]') ? 'finale' : document.querySelector('[data-server-step][data-state=current]')?.getAttribute('data-server-step')
+        if (dialog && at) {
+          const now = { height: dialog.offsetHeight, scrolling: [dialog, ...dialog.children].some((part) => part.scrollHeight > part.clientHeight + 1), at }
+          if (JSON.stringify(now) !== JSON.stringify(seen[seen.length - 1])) {
+            seen.push(now)
+            sessionStorage.setItem('e2e.heights', JSON.stringify(seen))
+          }
+        }
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    let ms = 3_000
+    const { server, dialog } = await startRun(page, () => {
+      const job = simulatedJob(ms, LONG_NAMES) as { progress?: Record<string, unknown> }
+      return job.progress === undefined || ms < 10_000 ? job : { ...job, progress: { ...job.progress, layoutSeq: 1 } }
+    }, { names: LONG_NAMES, plans: plansOf(count), ...(language === 'en' ? { query: '?lang=en' } : {}) })
+    server.layout = bestLayout(1)
+    const step = (key: string) => dialog.locator(`[data-server-step="${key}"][data-state="current"]`)
+    await expect(step('build')).toBeVisible()
+    ms = 16_000
+    await expect(step('improve')).toBeVisible()
+    await expect(dialog.locator('[data-run-figure="real"]')).toBeVisible()
+    ms = 25_200
+    await expect(step('select')).toBeVisible()
+    ms = 60_000
+    await expect(page.locator(`[data-compare-page="${LONG_NAMES.jobId}"]`)).toBeVisible({ timeout: 15_000 })
+    const seen = JSON.parse((await page.evaluate(() => sessionStorage.getItem('e2e.heights'))) ?? '[]') as { height: number; scrolling: boolean; at: string }[]
+    expect([...new Set(seen.map(({ at }) => at))]).toEqual(expect.arrayContaining(['build', 'improve', 'select', 'finale']))
+    expect(seen.filter(({ height, scrolling }) => height > 680 || scrolling)).toEqual([])
+    const heights = seen.map(({ height }) => height)
+    expect(Math.max(...heights) - Math.min(...heights), JSON.stringify(seen)).toBeLessThanOrEqual(1)
+  })
 }
 
 test('quá giới hạn thời gian: hộp không cao thêm, câu đang hoàn tất nhìn thấy trọn', async ({ page }) => {

@@ -12,14 +12,21 @@ type JobBody = Record<string, unknown>
 export type JobAnswer = JobBody | 'offline' | { httpStatus: number }
 export type RunServer = { job: () => JobAnswer; reads: number; creates: number; layout: JobBody | null; layoutReads: number }
 
+export type RunNames = { jobId: string; runAlgorithm: string; searchAlgorithm: string; vehicleName: string; licensePlate: string }
+const SHORT_NAMES: RunNames = { jobId: 'JOB-1', runAlgorithm: 'EP_DBLF_GA', searchAlgorithm: 'GA', vehicleName: 'Isuzu NQR75', licensePlate: '51D-123.45' }
+/** Tên dài đúng như máy chủ thật trả cho gói Ultimate: chữ ngắn che mất chỗ hộp phải xuống hàng nên bố cục phải đo cả với chúng. */
+export const LONG_NAMES: RunNames = {
+  jobId: '59bc8e69-d6e5-338c-8746-c28390bdf317', runAlgorithm: 'EP_DBLF_GA_AI', searchAlgorithm: 'LUMO_ULTIMATE', vehicleName: 'Tải 8 tấn thùng kín', licensePlate: '60C-620.30',
+}
+
 const trace: readonly (readonly [number, number, number, number])[] = [
   [0.6, 118, 61.2, 712], [1.4, 131, 66.9, 716], [2.1, 139, 70.4, 718], [3.3, 146, 73.1, 719],
   [5.2, 148, 74, 719], [7.4, 150, 74.8, 716], [10.1, 150, 74.8, 694], [13.6, 150, 74.8, 671], [18.2, 150, 74.8, 652],
 ]
 
-/** Một lần chạy Pro 150 kiện như máy chủ báo sau `ms` kể từ lúc tạo: chờ 1 s, dựng 6 cách, tìm tới giây 24, chọn, lưu, xong. */
-export function simulatedJob(ms: number): JobBody {
-  const base = { jobId: 'JOB-1', runAlgorithm: 'EP_DBLF_GA', timeLimitSec: 90, createdAt: '2026-12-23T08:00:00Z' }
+/** Một lần chạy 150 kiện như máy chủ báo sau `ms` kể từ lúc tạo: chờ 1 s, dựng 6 cách, tìm tới giây 24, chọn, lưu, xong. */
+export function simulatedJob(ms: number, names: RunNames = SHORT_NAMES): JobBody {
+  const base = { jobId: names.jobId, runAlgorithm: names.runAlgorithm, timeLimitSec: 90, createdAt: '2026-12-23T08:00:00Z' }
   if (ms < 1000) return { ...base, status: 'PENDING' }
   const run = (ms - 1000) / 1000
   if (run >= 26.5) return { ...base, status: 'COMPLETED', computationMs: 26_500 }
@@ -35,7 +42,7 @@ export function simulatedJob(ms: number): JobBody {
     elapsedMs: Math.round(run * 1000),
     progress: {
       stage,
-      algorithm: stage === 'BUILDING' ? 'EP_DBLF' : stage === 'IMPROVING' ? 'GA' : null,
+      algorithm: stage === 'BUILDING' ? 'EP_DBLF' : stage === 'IMPROVING' ? names.searchAlgorithm : null,
       layoutsTried: run < 4 ? Math.min(6, Math.floor(run / 0.7)) : 6 + Math.floor((Math.min(run, 24) - 4) * 1600),
       layoutsPlanned: 6,
       totalPackages: TOTAL,
@@ -106,7 +113,8 @@ export const bestLayout = (layoutSeq: number, layout: 0 | 1 | 2 = 0): JobBody =>
   boxes: LAYOUTS[layout].map((box) => [...[box.x, box.y, box.z, box.length, box.width, box.height].map((value) => Math.round(value * 10)), box.stop]),
 })
 
-export async function openRunScreen(page: Page, job: () => JobAnswer, options: { plans?: JobBody[]; query?: string } = {}): Promise<RunServer> {
+export async function openRunScreen(page: Page, job: () => JobAnswer, options: { plans?: JobBody[]; query?: string; names?: RunNames } = {}): Promise<RunServer> {
+  const { jobId, vehicleName, licensePlate } = options.names ?? SHORT_NAMES
   const server: RunServer = { job, reads: 0, creates: 0, layout: null, layoutReads: 0 }
   await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '/* offline fixture */' }))
   await page.route('**/src/lib/backend-config.ts*', (route) => route.fulfill({
@@ -123,21 +131,21 @@ export async function openRunScreen(page: Page, job: () => JobAnswer, options: {
     const reply = (data: unknown) => route.fulfill({ json: { success: true, data } })
     if (path === '/api/users/me') return reply({ id: 1, companyId: 10, fullName: 'Lê Minh Trí', email: 'offline@example.test', phoneNumber: null, userRoleType: 'DISPATCHER', status: 'ACTIVE' })
     if (path === '/api/trips/7/detail') return reply({
-      trip: { id: 7, tripCode: 'TRIP-0007', tripName: 'Long Bình – Thủ Đức', status: 'PLANNED', vehicleId: 3, vehicleName: 'Isuzu NQR75', licensePlate: '51D-123.45', packageCount: TOTAL, stopCount: 4, departureTime: '2026-12-24T06:00:00' },
+      trip: { id: 7, tripCode: 'TRIP-0007', tripName: 'Long Bình – Thủ Đức', status: 'PLANNED', vehicleId: 3, vehicleName, licensePlate, packageCount: TOTAL, stopCount: 4, departureTime: '2026-12-24T06:00:00' },
       stops: [1, 2, 3, 4].map((stopSequence) => ({ id: stopSequence, stopSequence, stopName: `Điểm ${stopSequence}` })),
     })
-    if (path === '/api/trips/7/optimize-loading') { server.creates += 1; return reply({ job_id: 'JOB-1' }) }
-    if (path === '/api/trips/optimization-jobs/JOB-1') {
+    if (path === '/api/trips/7/optimize-loading') { server.creates += 1; return reply({ job_id: jobId }) }
+    if (path === `/api/trips/optimization-jobs/${jobId}`) {
       server.reads += 1
       const answer = server.job()
       if (answer === 'offline') return route.abort('internetdisconnected')
       if ('httpStatus' in answer) return route.fulfill({ status: Number(answer.httpStatus), json: { success: false } })
       return reply(answer)
     }
-    if (path === '/api/trips/optimization-jobs/JOB-1/best-layout' && server.layout !== null) { server.layoutReads += 1; return reply(server.layout) }
-    if (path === '/api/trips/optimization-jobs/JOB-1/plans') return reply(options.plans ?? plansOf())
+    if (path === `/api/trips/optimization-jobs/${jobId}/best-layout` && server.layout !== null) { server.layoutReads += 1; return reply(server.layout) }
+    if (path === `/api/trips/optimization-jobs/${jobId}/plans`) return reply(options.plans ?? plansOf())
     if (path === '/api/trips/7/load-plans') return reply({ tripId: 7, approvedPlanId: null, plans: [] })
-    if (path === '/api/vehicles/3/config') return reply({ vehicleId: 3, vehicleName: 'Isuzu NQR75', licensePlate: '51D-123.45', ...VEHICLE })
+    if (path === '/api/vehicles/3/config') return reply({ vehicleId: 3, vehicleName, licensePlate, ...VEHICLE })
     return route.fulfill({ status: 404, json: { success: false } })
   })
   await page.goto(`${RUN_PATH}${options.query ?? ''}`)

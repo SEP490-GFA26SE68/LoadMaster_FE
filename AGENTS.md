@@ -1405,7 +1405,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   chiều dài đã dùng thì khối nằm đúng tới vạch đó — luôn kèm câu "Hình minh hoạ theo số kiện đã xếp được", khối không phải kiện thật, tô thang
   azure ("đang chạy"), không dùng màu điểm giao; một lượt không quá 24 phần tử cùng rơi (`drawColumns`: từng khối, nhiều thì từng hàng ngang,
   nhiều nữa thì từng cột) — số lớp trình duyệt phải ghép không theo số khối;
-  (2) **máy chủ gửi cách xếp thật** (`progress.layoutSeq` có số → `GET …/optimization-jobs/{jobId}/best-layout`; máy chủ chưa có, web đọc sẵn):
+  (2) **máy chủ gửi cách xếp thật** (`progress.layoutSeq` có số → `GET …/optimization-jobs/{jobId}/best-layout`; máy chủ gửi khi bật công tắc của nó,
+  mặc định tắt):
   từng kiện thật màu điểm giao kèm chú giải có số (`real-layout.ts`, `RunRealCargo`), câu "Cách xếp tốt nhất tới lúc này", hay "… trước đó" khi các
   số trên màn đã thuộc cách mới hơn. Vẽ tối đa `REAL_MAX_BOXES` (260) kiện, quá thì nói "Vẽ n / m kiện". Gói có một hàng sai dạng, hay một kiện
   nằm ngoài lòng thùng, là bỏ **cả gói** và về mức 1 — không vẽ thiếu mà không nói.
@@ -2047,8 +2048,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   đọc ở `job-progress-dto.ts`, giá trị lạ bị bỏ từng trường, máy chủ không trả thì **bỏ dòng**, không 0 hay "—"). Trái là sân khấu và đường kết quả
   (mục 6 "Hình của hộp thoại chạy tối ưu"), phải là các bước, thanh giây tìm và đầu vào của lần chạy (số kiện, số điểm giao, xe, credit — truy vấn
   đọc ở **màn** rồi truyền qua prop: hộp không tự gọi `useQuery`); dưới 1.024 px một cột, dưới 768 px là tờ trượt từ đáy và các bước gộp thành
-  "Bước n / m" bấm mở. Hộp không cuộn ở 1.366 × 768, cao tối đa 680 px
-  (`e2e/optimization-run-dialog.spec.ts` đo ở 1.366, 1.440, 768, 390 px). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng ở đầy, quá giới hạn thì "đang hoàn tất"
+  "Bước n / m" bấm mở. Hộp không cuộn ở 1.366 × 768, cao tối đa 680 px, và từ 1.024 px giữ **một chiều cao** từ lúc mở tới cảnh kết
+  (`RUN_BODY_HEIGHT` của `run-layout.ts`; hình trong thẻ kết quả lấy phần còn lại, chân hộp không xuống hàng). `e2e/optimization-run-dialog.spec.ts`
+  đo ở 1.366, 1.440, 768, 390 px, cả với tên xe và mã lần chạy dài như máy chủ thật (`LONG_NAMES`). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng ở đầy, quá giới hạn thì "đang hoàn tất"
   (`run-clock.ts`, `RunClock` — mỗi nhịp chỉ vẽ lại đồng hồ, thanh nhích thẳng theo giây); các bước suy từ trạng thái + `progress.stage` (`server-run-steps.ts`:
   chờ → xếp thử → tìm cách tốt hơn — chỉ khi máy chủ báo `IMPROVING` — → chọn phương án → kiểm và lưu; `activity` `SMALLER_VEHICLE` thêm bước thử xe
   nhỏ hơn; không có `progress` thì chỉ "chờ" → "tính các phương án"), bước đang chạy có một câu; số sống đếm lên tới đúng số máy chủ trả

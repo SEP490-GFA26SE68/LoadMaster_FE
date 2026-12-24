@@ -3,6 +3,7 @@ import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { FinaleTruck } from './FinaleTruck'
 import { CARD_STAGGER_MS, cardBuild, finaleCards, type FinaleCard } from './run-finale'
+import { RUN_BODY_HEIGHT } from './run-layout'
 import './run-stage.css'
 
 const COLUMNS = ['', '', 'md:grid-cols-2', 'md:grid-cols-3']
@@ -17,7 +18,7 @@ export const RunFinale = memo(function RunFinale({ cards }: { cards: readonly Fi
   const format = useFormat()
   const shown = finaleCards(cards)
   return (
-    <ol data-run-finale className={cn('m-0 grid list-none gap-3 p-0 lg:min-h-[28.5rem] lg:[@media(max-height:719px)]:min-h-0', COLUMNS[shown.length])}>
+    <ol data-run-finale className={cn('m-0 grid list-none gap-3 p-0', RUN_BODY_HEIGHT, COLUMNS[shown.length])}>
       {shown.map((card, index) => {
         const label = card.label ?? `#${card.key}`
         const placed = format.integer(card.placed)
@@ -37,12 +38,13 @@ export const RunFinale = memo(function RunFinale({ cards }: { cards: readonly Fi
               <span className="inline-flex h-6 min-w-6 flex-none items-center justify-center rounded-sm border border-glass-dark-border px-1 text-small">{label}</span>
               {card.objective === null ? null : <span className="min-w-0">{t(`runs.objectives.${card.objective}`)}</span>}
             </p>
+            {/* Từ 1.024 px hình chỉ lấp phần còn trống của thẻ: để hình tự tính cao theo bề rộng thì một, hai thẻ đẩy hộp cao thêm */}
             {card.thumbnail === null ? null : (
               <FinaleTruck
                 thumbnail={card.thumbnail}
                 label={t('serverRun.compare.thumbnail', { label, placed, total })}
                 {...cardBuild(index)}
-                className="col-start-1 row-span-2 row-start-1 h-28 w-full self-center md:h-44 md:self-auto lg:h-auto lg:min-h-0 lg:flex-1"
+                className="col-start-1 row-span-2 row-start-1 h-28 w-full self-center md:h-44 md:self-auto lg:h-0 lg:grow lg:[@media(max-height:719px)]:h-44"
               />
             )}
             <p className={cn('m-0 px-4 pb-3', text)}>
