@@ -1509,6 +1509,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
 - **Thả vào chỗ không đặt được** (`editor/drop-rejected.ts` thuần, `useReturnSlide`, `RejectFlash`): kiện trượt về chỗ cũ trong 180 ms và các kiện
   đang vướng (chủ thể hay `relatedIds` của lỗi — `blockerIds`, tối đa 8) loé viền đỏ một nhịp; bấm dời, xoay, khôi phục bị từ chối cũng loé. Vướng
   vách hay vật cản thì không có kiện nào để loé. Cả nhịp ghi thẳng vào Three.js, một lượt vẽ, dùng chung shader nét (`LINE_PROGRAM`), hết là gỡ.
+  Độ đậm của `Line` phải ghi vào **vật liệu**: `animated(Line)` chỉ ghi lên vật thể nên mắt không thấy gì đổi.
   Giảm chuyển động: kiện về thẳng chỗ cũ, viền đỏ vẫn hiện.
 - Lịch sử giữ patch trước/sau theo ID, tối đa 200 lệnh, không snapshot placements mỗi lần di chuột. Ghim khóa move/rotate cho đến khi bỏ ghim; ghim **lưu cùng phương án** (FE-BL-02) qua Duyệt (`PackagePlacement.pinned`, mục 9) — ghim hay bỏ ghim kiện là chỉnh sửa cần "Duyệt bản chỉnh" dù không dời kiện nào, nhưng không phải "chỉnh tay" (`manuallyEdited`, nhãn "Đã chỉnh tay" chỉ theo dời / xoay). Reset mọi chỉnh sửa cần dialog; reset riêng bị chặn nếu vị trí gốc đang bị kiện khác chiếm.
 - Không tạo placement từ UnplacedPackage, không lưu draft qua phiên/trang và không coi kiểm tra frontend là kết quả tối ưu authoritative.

@@ -13,8 +13,8 @@ const PACKAGE = 'BENCH-00132-01'
 /** Mỗi hộp 12 cạnh. */
 const BOX_EDGES = 12
 
-/** Một khung hình sau khi thả: kiện còn cách chỗ cũ bao xa (đơn vị của cảnh) và số cạnh của viền đỏ đang vẽ (0: không vẽ). */
-type Sample = { away: number; edges: number }
+/** Một khung hình sau khi thả: kiện còn cách chỗ cũ bao xa (đơn vị của cảnh), số cạnh và độ đậm của viền đỏ **mắt thấy được** (0: không thấy). */
+type Sample = { away: number; edges: number; opacity: number }
 
 async function open(page: Page) {
   await waitIdle(page)
@@ -38,7 +38,9 @@ async function dropAt(page: Page, delta: Vector3Tuple): Promise<Sample[]> {
       const proxy = scene.getObjectByName('editor-proxy'), flash = scene.getObjectByName('reject-flash') as LineSegments2 | undefined
       dragged ||= dragging
       if (dragged && !dragging && proxy) {
-        samples.push({ away: proxy.position.distanceTo(home), edges: flash?.visible ? flash.geometry.attributes.instanceStart!.count : 0 })
+        // Độ đậm đọc ở vật liệu, thứ bộ vẽ dùng: vật thể "đang hiện" mà vật liệu trong suốt hẳn thì không ai thấy gì
+        const opacity = flash?.visible && flash.material.visible ? flash.material.opacity : 0
+        samples.push({ away: proxy.position.distanceTo(home), edges: opacity > 0 ? flash!.geometry.attributes.instanceStart!.count : 0, opacity })
       }
       if ((window as unknown as { dropSamples?: Sample[] }).dropSamples === samples) requestAnimationFrame(look)
     }
@@ -63,6 +65,7 @@ async function dropAt(page: Page, delta: Vector3Tuple): Promise<Sample[]> {
 function expectOneFlash(samples: readonly Sample[]) {
   const drawn = samples.filter((sample) => sample.edges > 0)
   expect(drawn.length, 'the packages in the way are outlined').toBeGreaterThan(0)
+  expect(Math.max(...drawn.map((sample) => sample.opacity)), 'the outline gets bright enough to notice').toBeGreaterThan(0.9)
   expect(new Set(drawn.map((sample) => sample.edges)).size, 'the outline does not change while it shows').toBe(1)
   expect(drawn[0]!.edges % BOX_EDGES).toBe(0)
   expect(samples.at(-1)!.edges, 'the outline is gone once the scene rests').toBe(0)
