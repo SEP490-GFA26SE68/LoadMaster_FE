@@ -14,9 +14,13 @@ function Host({ run }: { run: DriveRun | null }) {
   return <>
     <div data-testid="khung" tabIndex={-1} />
     <button type="button">Điểm kế</button>
-    <input aria-label="Tìm" />
-    <div role="radiogroup"><button type="button" role="radio" aria-checked="true">×1</button></div>
-    <div role="dialog" aria-label="Hộp"><button type="button">Đóng</button></div>
+    <div data-testid="giữ mọi phím">
+      <input /><textarea /><select /><p contentEditable suppressContentEditableWarning />
+      {['dialog', 'alertdialog', 'listbox', 'menu'].map((role) => <div key={role} role={role}><button type="button">{role}</button></div>)}
+    </div>
+    <div data-testid="giữ mũi tên">
+      {['radiogroup', 'tablist', 'slider'].map((role) => <div key={role} role={role}><button type="button">{role}</button></div>)}
+    </div>
   </>
 }
 
@@ -31,7 +35,8 @@ beforeEach(() => {
 test('Space, mũi tên, Home, Esc đi tới lượt chạy và không tới phím phát lại phía sau', () => {
   render(<Host run={run} />)
   const frame = screen.getByTestId('khung')
-  for (const key of [' ', 'ArrowRight', 'ArrowLeft', 'Home', 'Escape']) fireEvent.keyDown(frame, { key })
+  // `false`: phím đã bị chặn, trang không cuộn theo.
+  for (const key of [' ', 'ArrowRight', 'ArrowLeft', 'Home', 'Escape']) expect(fireEvent.keyDown(frame, { key }), key).toBe(false)
   expect(controls.toggle).toHaveBeenCalledOnce()
   expect(controls.next).toHaveBeenCalledOnce()
   expect(controls.previous).toHaveBeenCalledOnce()
@@ -51,13 +56,23 @@ test('con trỏ ở một nút: Space bấm chính nút đó, mũi tên vẫn qu
 
 test('ô nhập và hộp thoại giữ mọi phím, nhóm chọn giữ mũi tên của mình', () => {
   render(<Host run={run} />)
-  for (const element of [screen.getByRole('textbox'), screen.getByRole('button', { name: 'Đóng' })])
-    for (const key of [' ', 'ArrowRight', 'Escape']) fireEvent.keyDown(element, { key })
-  fireEvent.keyDown(screen.getByRole('radio'), { key: 'ArrowRight' })
+  const inside = (id: string) => [...screen.getByTestId(id).querySelectorAll('input, textarea, select, p, button')]
+  expect([inside('giữ mọi phím').length, inside('giữ mũi tên').length]).toEqual([8, 3])
+  for (const element of inside('giữ mọi phím')) for (const key of [' ', 'ArrowRight', 'Escape']) fireEvent.keyDown(element, { key })
+  for (const element of inside('giữ mũi tên')) for (const key of ['ArrowRight', 'ArrowLeft', 'Home']) fireEvent.keyDown(element, { key })
   expect(controls.toggle).not.toHaveBeenCalled()
   expect(controls.next).not.toHaveBeenCalled()
   expect(close).not.toHaveBeenCalled()
   expect(behind).toHaveBeenCalled()
+})
+
+test('phím đã có nơi khác xử lý trước thì bỏ qua', () => {
+  const handled = (event: Event) => event.preventDefault()
+  window.addEventListener('keydown', handled, true)
+  render(<Host run={run} />)
+  fireEvent.keyDown(screen.getByTestId('khung'), { key: 'Escape' })
+  window.removeEventListener('keydown', handled, true)
+  expect(close).not.toHaveBeenCalled()
 })
 
 test('phím tổ hợp và lúc không chạy thì không đụng tới', () => {

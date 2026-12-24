@@ -27,9 +27,9 @@ function show({ still = false, estimated = false, following = true } = {}) {
 }
 
 const start = () => act(() => { run.controls.ready(); run.controls.factsReady() })
-/** Tới giữa đoạn đầu tiên mang pha này. */
-const goTo = (phase: string) => act(() => {
-  const span = run.controls.timeline.spans.find((item) => item.phase === phase)!
+/** Tới giữa đoạn mang pha này của một chặng (điểm thứ `stopIndex`, đếm từ 0). */
+const goTo = (phase: string, stopIndex = 0) => act(() => {
+  const span = run.controls.timeline.spans.find((item) => item.phase === phase && item.stopIndex === stopIndex)!
   run.controls.seek((span.from + span.to) / 2)
 })
 const bar = () => screen.getByRole('region', { name: 'Chạy giả định' })
@@ -39,7 +39,9 @@ beforeEach(() => vi.restoreAllMocks())
 describe('thanh của Chạy giả định', () => {
   test('mở ra là nút chính có con trỏ; bấm thì dừng, bấm nữa thì chạy tiếp', async () => {
     const { user } = show()
+    expect(bar()).toHaveTextContent('Đang chuẩn bị')
     start()
+    expect(bar()).not.toHaveTextContent('Đang chuẩn bị')
     expect(screen.getByRole('button', { name: 'Dừng' })).toHaveFocus()
     await user.keyboard(' ')
     expect(run.controls.getSnapshot().status).toBe('paused')
@@ -51,12 +53,15 @@ describe('thanh của Chạy giả định', () => {
     const { legs } = show()
     start()
     expect(bar()).toHaveTextContent('Còn trên xe 132 / 132 kiện')
-    goTo('corner')
-    const cornering = legs[0]!.restraint!.packages
+    const cornering = (stopIndex: number) => legs[stopIndex]!.restraint!.packages
       .filter(({ tipsWhen, slidesWhen }) => [...tipsWhen, ...slidesWhen].includes('CORNERING')).length
+    goTo('corner')
     expect(bar()).toHaveTextContent('Nếu vào cua gấp')
-    expect(bar()).toHaveTextContent(`${cornering} / 132 kiện dễ đổ hoặc dễ trượt`)
+    expect(bar()).toHaveTextContent(`${cornering(0)} / 132 kiện dễ đổ hoặc dễ trượt`)
     expect(bar()).toHaveTextContent('MOCK RESULT')
+    goTo('corner', 1)
+    expect(cornering(1)).not.toBe(cornering(0))
+    expect(bar()).toHaveTextContent(`${cornering(1)} / 108 kiện dễ đổ hoặc dễ trượt`)
     goTo('settle')
     expect(bar()).not.toHaveTextContent('dễ đổ')
     expect(bar()).not.toHaveTextContent('MOCK RESULT')
@@ -95,18 +100,54 @@ describe('thanh của Chạy giả định', () => {
     expect(screen.getByRole('button', { name: 'Điểm trước' })).toHaveFocus()
   })
 
+  test('Điểm trước về đầu chặng đang chạy', async () => {
+    const { user } = show()
+    start()
+    goTo('unload', 1)
+    await user.click(screen.getByRole('button', { name: 'Điểm trước' }))
+    expect(run.controls.getSnapshot()).toMatchObject({ stopIndex: 1, phase: 'shut' })
+  })
+
+  test('chọn tốc độ hình thì lượt chạy chạy đúng tốc độ đó', async () => {
+    const { user } = show()
+    start()
+    const speeds = within(screen.getByRole('group', { name: 'Tốc độ hình' }))
+    expect(speeds.getByRole('button', { name: '×1' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(speeds.getByRole('button', { name: '×4' }))
+    expect(run.controls.speed()).toBe(4)
+    expect(speeds.getByRole('button', { name: '×4' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('tiến trình của cả chuyến: mốc của từng điểm ở lúc xe dừng mở cửa, dải đầy theo thời gian', () => {
+    show()
+    start()
+    const { durationMs, spans } = run.controls.timeline
+    for (const { stopIndex, stopName } of run.stops) {
+      const open = spans.find((span) => span.phase === 'open' && span.stopIndex === stopIndex)!
+      expect(Number.parseFloat(within(bar()).getByTitle(stopName).style.left)).toBeCloseTo((open.from / durationMs) * 100, 3)
+    }
+    act(() => { run.controls.toggle(); run.controls.seek(durationMs / 4) })
+    expect(bar().querySelector<HTMLElement>('.origin-left')!.style.transform).toBe('scaleX(0.25)')
+  })
+
   test('giảm chuyển động: không có tốc độ, nút chính là Điểm kế và mỗi lần bấm sang một cảnh', async () => {
     const { user } = show({ still: true })
     start()
-    expect(screen.queryByRole('radiogroup')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Tốc độ hình' })).toBeNull()
     const before = run.controls.time()
     await user.click(screen.getByRole('button', { name: 'Điểm kế' }))
     expect(run.controls.time()).toBeGreaterThan(before)
   })
 
+  test('camera đang theo xe thì nút Theo xe ẩn mà vẫn giữ chỗ', () => {
+    show()
+    expect(screen.getByRole('button', { name: 'Theo xe' })).toHaveClass('invisible')
+  })
+
   test('người xem tự xoay camera thì có nút theo xe; Thoát gọi đúng nơi đóng', async () => {
     const { user, onFollow, onExit } = show({ following: false })
     start()
+    expect(screen.getByRole('button', { name: 'Theo xe' })).not.toHaveClass('invisible')
     await user.click(screen.getByRole('button', { name: 'Theo xe' }))
     expect(onFollow).toHaveBeenCalledOnce()
     // Nút vừa bấm ẩn đi: con trỏ không được rơi khỏi thanh.

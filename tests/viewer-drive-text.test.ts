@@ -41,8 +41,8 @@ describe('câu trên thanh chạy', () => {
     expect(phaseSentence(t, at('finish', 1, 6), stops)).toBe(t('plannerDrive.phase.done'))
   })
   it('vào cua và phanh là phép thử, nên là câu "Nếu …"', () => {
-    expect(phaseSentence(t, at('corner', 0), stops)).toMatch(/^Nếu /)
-    expect(phaseSentence(t, at('brake', 0), stops)).toMatch(/^Nếu /)
+    expect(phaseSentence(t, at('corner', 0), stops)).toBe('Nếu vào cua gấp')
+    expect(phaseSentence(t, at('brake', 0), stops)).toBe('Nếu phanh gấp')
   })
 })
 
@@ -57,6 +57,10 @@ it('trình đọc màn hình nghe đúng năm câu trong một chuyến hai đi�
     t('plannerDrive.announce.arrive', { number: 2, name: 'Thủ Đức', count: 6 }),
     t('plannerDrive.announce.done', { count: 2 }),
   ])
+})
+
+it('cảnh chưa sẵn sàng thì trình đọc màn hình nghe là đang chuẩn bị', () => {
+  expect(announcement(t, { ...at('shut', 0), status: 'preparing' }, stops)).toBe(t('plannerDrive.preparing'))
 })
 
 describe('quãng đường của một chặng', () => {
