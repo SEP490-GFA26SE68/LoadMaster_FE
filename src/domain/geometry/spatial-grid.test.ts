@@ -1,16 +1,6 @@
 import { expect, test } from 'vitest'
-import { createSpatialGrid, roundCm, type Box, type SpatialGrid } from '@/domain/geometry'
-
-/** PRNG tất định (mulberry32) để bộ hộp ngẫu nhiên giống nhau ở mọi lần chạy. */
-function random(seed: number) {
-  let state = seed
-  return () => {
-    state = (state + 0x6d2b79f5) | 0
-    let t = Math.imul(state ^ (state >>> 15), 1 | state)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+import { CONTACT_TOLERANCE_CM, createSpatialGrid, EPSILON, gt, lt, roundCm, type Box, type SpatialGrid } from '@/domain/geometry'
+import { mulberry32 } from '@/test/random-plans'
 
 function randomBox(next: () => number): Box {
   const size = () => roundCm(20 + next() * 100)
@@ -106,7 +96,7 @@ test('results stay in insertion order after a box is removed and another is adde
 })
 
 test('a 50 cm grid answers every query exactly like a single-cell grid, before and after 200 moves', () => {
-  const next = random(20260915)
+  const next = mulberry32(20260915)
   const entries = new Map<string, Box>(Array.from({ length: 1000 }, (_, i) => [`B${i}`, randomBox(next)]))
   const list = [...entries].map(([id, box]) => ({ id, box }))
   const fine = createSpatialGrid(list, 50)
@@ -122,4 +112,61 @@ test('a 50 cm grid answers every query exactly like a single-cell grid, before a
   }
   expect(allQueries(fine, entries)).toStrictEqual(allQueries(scan, entries))
   // Lưới một ô là quét thẳng 1.000 × 1.000 × 4 truy vấn: vượt mặc định 5 s khi máy/CI đang tải nặng.
+}, 30_000)
+
+type Entry = { id: string; box: Box }
+
+/** Bốn truy vấn viết thẳng theo định nghĩa, quét mọi hộp theo thứ tự thêm vào: bản chuẩn mà lưới phải trả đúng như vậy. */
+function scanAll(entries: readonly Entry[], q: Box, excludeId?: string) {
+  const ids = (keep: (other: Box) => boolean) =>
+    entries.filter(({ id, box }) => id !== excludeId && keep(box)).map(({ id }) => id)
+  const crossX = (o: Box) => lt(o.xCm, q.xCm + q.lengthCm) && gt(o.xCm + o.lengthCm, q.xCm)
+  const crossY = (o: Box) => lt(o.yCm, q.yCm + q.widthCm) && gt(o.yCm + o.widthCm, q.yCm)
+  const crossZ = (o: Box) => lt(o.zCm, q.zCm + q.heightCm) && gt(o.zCm + o.heightCm, q.zCm)
+  const touch = (lower: number, upper: number) => Math.abs(upper - lower) <= CONTACT_TOLERANCE_CM + EPSILON
+  return [
+    ids((o) => crossX(o) && crossY(o) && crossZ(o)),
+    ids((o) => crossX(o) && crossY(o) && touch(o.zCm + o.heightCm, q.zCm)),
+    ids((o) => crossX(o) && crossY(o) && touch(q.zCm + q.heightCm, o.zCm)),
+    ids((o) => !lt(o.xCm, q.xCm + q.lengthCm) && crossY(o) && crossZ(o)),
+  ]
+}
+
+/** Hộp có mép hay rơi đúng mép ô 50 cm, hở / lún quanh dung sai chạm; một phần nằm ngoài thùng, toạ độ âm hoặc rất xa. */
+function awkwardBox(next: () => number): Box {
+  const pick = (list: readonly number[]) => list[Math.floor(next() * list.length)]!
+  const edge = (cells: number) => Math.floor(next() * cells) * 50 + pick([0, 0, 0, 0.1, -0.1, 0.15, -0.15, 0.2, -0.2, 0.25, -0.25, 1e-7, -1e-7, 12.5])
+  const size = () => pick([0.1, 12.5, 25, 49.9, 50, 50.1, 100, 120.7, 200])
+  const far = pick([0, 0, 0, 0, 0, 0, -300, 30_000, -30_000])
+  return { xCm: edge(8) + far, yCm: edge(5) + (far === -300 ? -300 : 0), zCm: edge(5), lengthCm: size(), widthCm: size(), heightCm: size() }
+}
+
+test.each([50, 125, 1e9])('ô %d cm: trả đúng như quét mọi hộp theo định nghĩa, cả lúc hộp được dời, gỡ rồi thêm lại', (cellCm) => {
+  const next = mulberry32(20261224)
+  let entries: Entry[] = Array.from({ length: 220 }, (_, i) => ({ id: `B${i}`, box: awkwardBox(next) }))
+  const grid = createSpatialGrid(entries, cellCm)
+  const check = () => {
+    for (const { id, box } of entries) {
+      for (const excludeId of [undefined, id]) {
+        expect([
+          grid.queryAabb(box, { excludeId }), grid.queryBelow(box, { excludeId }),
+          grid.queryAbove(box, { excludeId }), grid.queryRearCorridor(box, { excludeId }),
+        ]).toStrictEqual(scanAll(entries, box, excludeId))
+      }
+    }
+  }
+  check()
+  for (let i = 0; i < 300; i++) {
+    const id = `B${Math.floor(next() * 220)}`
+    const stored = entries.find((entry) => entry.id === id)
+    if (stored && next() < 0.4) {
+      grid.remove(id)
+      entries = entries.filter((entry) => entry !== stored)
+      continue
+    }
+    const box = awkwardBox(next)
+    grid.update(id, box)
+    entries = stored ? entries.map((entry) => (entry === stored ? { id, box } : entry)) : [...entries, { id, box }]
+  }
+  check()
 }, 30_000)

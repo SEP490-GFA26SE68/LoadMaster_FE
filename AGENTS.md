@@ -1281,6 +1281,8 @@ Spec bắt buộc **cm/kg** và cấm trộn đơn vị trong state và payload 
   **không** dùng `<` `>` `===` trực tiếp giữa toạ độ hoặc kích thước. Oxlint không có rule tự
   động cho việc này — reviewer phải chặn. Ví dụ đã gặp: `100.4 + 120.7 = 221.10000000000002`
   làm hai kiện chạm mặt bị báo chồng lấn giả.
+  Ngoại lệ duy nhất là vòng trong của lưới (`geometry/spatial-grid.ts`): mép câu hỏi được cộng / trừ `EPSILON` một lần rồi so thẳng
+  với từng hộp; test so nó với quét mọi hộp theo `lt` / `gt`.
 - Mọi ví dụ số thực đưa vào test phải được chạy thử bằng máy trước; ba giả định viết tay trong
   issue gốc đã sai (`45.1 + 45.1 + 45.1` thực ra bằng đúng `135.3`).
 - Code không được thêm giá trị mm. `src/domain`, engine 3D, editor, màn kho và tài xế dùng cm (màn kho, tài xế đọc revision đã duyệt qua
@@ -3008,7 +3010,9 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
 - **Cổng ngân sách constraint engine** (D-29, LM-023): `constraint-engine.bench.ts` **fail** khi p95 của dựng + `evaluateAll`
   1.000 kiện vượt 50 ms hoặc `evaluateMove`/`commitMove` vượt 8 ms (75/12 ms khi có biến `CI`). p95 tính từ mẫu
   (`retainSamples`), không lấy p99 thay. Ghi số đo: `BENCH_RECORD=docs/benchmarks/<tên>-<ngày>.json pnpm test:bench`.
-  Đổi engine hoặc lưới không gian thì chạy lại cổng này.
+  Đổi engine hoặc lưới không gian thì chạy lại cổng này, và `engine-equivalence.test.ts` phải xanh mà **không** ghi lại snapshot: 62 phương
+  án có hạt giống (`src/test/random-plans.ts`) giữ mã băm kết quả của engine; chỉ `-u` khi cố ý đổi một luật kiểm. Đo lúc máy nghỉ: cùng một
+  mã từng cho p95 32–37 ms lúc nghỉ và 45–50 ms lúc máy bận.
 - File `*.bench.ts` được kiểm kiểu bằng `tsconfig.bench.json` (có kiểu Node để ghi file); `tsconfig.app.json` loại chúng
   ra để code app không thấy kiểu Node.
 - Màn tính theo "hôm nay" (kỳ của bảng điều khiển) giả đồng hồ bằng `vi.useFakeTimers({ toFake: ['Date'] })` về ngày neo seed; chỉ
