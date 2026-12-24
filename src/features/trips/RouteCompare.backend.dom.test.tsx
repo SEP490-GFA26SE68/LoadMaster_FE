@@ -177,7 +177,7 @@ function stubTwoOrders() {
     }) },
     'GET /api/route-plans/1/legs': { body: paged(legs(DEPOT, BEND_A, STOP_A, STOP_B)) },
     'GET /api/route-plans/3/legs': { body: paged(legs(DEPOT, STOP_B, STOP_B, STOP_A)) },
-    'GET /api/trips/42/load-plans': { body: envelope([]) },
+    'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [] }) },
     'POST /api/route-plans/1/approve': { body: envelope({ tripId: 42, planId: 1 }) },
     'POST /api/route-plans/3/approve': { body: envelope({ tripId: 42, planId: 3 }) },
   })
