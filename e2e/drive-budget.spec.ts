@@ -75,10 +75,11 @@ for (const quality of ['high', 'balanced', 'low'] as const) {
       expect.soft(most(moving, 'programs'), 'shaders while driving').toBeLessThanOrEqual(rest.programs + EXTRA_PROGRAMS)
       expect.soft(new Set(moving.map(({ programsMade }) => programsMade)).size, 'no shader is built once the truck runs').toBe(1)
 
-      // Trạng thái trên thanh chạy theo sau khung vẽ một nhịp nên khung cuối của mỗi chuỗi có thể đã là lúc mở cửa.
+      // Trạng thái trên thanh chạy theo sau khung vẽ một nhịp nên khung cuối của mỗi chuỗi có thể đã là lúc mở cửa. Chuỗi cuối — vừa lăn bánh
+      // tới điểm kế thì bấm Dừng — có khi chỉ một khung, không có gì để so.
       const runs = rollingRuns(moving)
       for (const run of runs) {
-        expect.soft(new Set(run.slice(0, -1).map(({ shadowPasses }) => shadowPasses)).size, 'shadows stay put while the truck rolls').toBe(1)
+        expect.soft(new Set(run.slice(0, -1).map(({ shadowPasses }) => shadowPasses)).size, 'shadows stay put while the truck rolls').toBeLessThanOrEqual(1)
       }
       const shadowsAdded = moving.at(-1)!.shadowPasses - runs[0]![0]!.shadowPasses
       if (quality === 'high') expect.soft(shadowsAdded, 'shadows follow the unloading').toBeGreaterThanOrEqual(1)
