@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, Check, Clock, Navigation } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, Check, Clock, Navigation, type LucideIcon } from 'lucide-react'
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import type { DeadlineStatus } from '@/domain/routing'
@@ -82,24 +83,33 @@ export function StopBody({ stop, cargo, state, eta, missingCoordinates }: {
         {stop.address ? <span className="mt-0.5 line-clamp-2 text-fine text-ink-3">{stop.address}</span> : null}
         {cargo ? <span className={cn('mt-1 text-small tabular-nums', stop.packageCount === 0 ? 'text-ink-3' : 'font-medium text-ink-2')}>{cargo}</span> : null}
         {stop.deadline ? (
-          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-ink-2">
-            <Clock aria-hidden className="size-3.5 flex-none text-ink-3" strokeWidth={1.75} />
-            <span className="tabular-nums">{t('trips.route.deadline', { time: format.time(stop.deadline), date: format.dayMonth(stop.deadline) })}</span>
+          <TimeLine icon={Clock} text={t('trips.route.deadline', { time: format.time(stop.deadline), date: format.dayMonth(stop.deadline) })}>
             {stop.priority ? <RequirementPriorityTag priority={stop.priority} /> : null}
-          </span>
+          </TimeLine>
         ) : null}
         {eta ? (
-          <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-ink-2">
-            <Navigation aria-hidden className="size-3.5 flex-none text-ink-3" strokeWidth={1.75} />
-            <span className="tabular-nums">{t(eta.arrived ? 'trips.routePlan.arrived' : 'trips.routePlan.eta', { time: format.time(eta.eta), date: format.dayMonth(eta.eta) })}</span>
+          <TimeLine icon={Navigation} text={t(eta.arrived ? 'trips.routePlan.arrived' : 'trips.routePlan.eta', { time: format.time(eta.eta), date: format.dayMonth(eta.eta) })}>
             {eta.deadlineStatus ? <Badge shape="tag" tone={DEADLINE_TONE[eta.deadlineStatus]}>{t(`common.deadlineStatuses.${eta.deadlineStatus}`)}</Badge> : null}
-          </span>
+          </TimeLine>
         ) : null}
         {/* Chữ thường xuống dòng được — thẻ điểm hẹp khi chuyến nhiều điểm */}
         {missingCoordinates ? <span className="mt-1 text-small font-semibold text-amber-700">{t('trips.routePlan.missingCoordinates')}</span> : null}
         {state ? <StateLine state={state} total={stop.packageCount ?? 0} /> : null}
       </span>
     </>
+  )
+}
+
+/** Một mốc giờ của điểm. Thẻ hẹp thì chữ xuống dòng ngay cạnh biểu tượng, nhãn đi sau; biểu tượng không đứng một mình một dòng. */
+function TimeLine({ icon: Icon, text, children }: { icon: LucideIcon; text: string; children: ReactNode }) {
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-ink-2">
+      <span className="flex min-w-0 items-start gap-1.5">
+        <Icon aria-hidden className="mt-0.5 size-3.5 flex-none text-ink-3" strokeWidth={1.75} />
+        <span className="tabular-nums">{text}</span>
+      </span>
+      {children}
+    </span>
   )
 }
 
