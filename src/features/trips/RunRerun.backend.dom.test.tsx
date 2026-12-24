@@ -142,6 +142,26 @@ test('chạy lại xong: cảnh kết trong hộp chạy, rồi So sánh của l
   media.restore()
 })
 
+test('đóng hộp khi lần chạy lại còn chạy: còn dải và nút mở lại; xong thì ở lại màn, có lối sang So sánh của lần chạy mới', async () => {
+  let done = false
+  const state = () => (done ? { status: 'COMPLETED', packedPlanCount: 3 } : { status: 'RUNNING', elapsedMs: 9_000 })
+  stubBackend(routes({ 'GET /api/trips/optimization-jobs/job-2': () => ({ body: envelope({ jobId: 'job-2', rerun: true, ...state() }) }) }))
+  const user = userEvent.setup()
+  renderComparison()
+  await user.click(await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).getByRole('button', { name: 'Chạy lại' }))
+  await user.click(await screen.findByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Mở lại hộp chạy' })).toHaveFocus())
+  await user.keyboard('{Enter}')
+  await user.click(await screen.findByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
+
+  done = true
+  const link = await screen.findByRole('link', { name: 'Xem các phương án' }, { timeout: 6000 })
+  expect(link).toHaveAttribute('href', '/chuyen/TRIP-42/so-sanh?lan-chay=job-2')
+  expect(screen.getByText('Lần chạy gần nhất đã xong.')).toBeInTheDocument()
+  expect(screen.getByTestId('location')).toHaveTextContent('lan-chay=job-1')
+})
+
 test('chạy lại mà không có lời giải: hộp ở lại nói lý do và chuyện credit, màn vẫn là So sánh của lần đang xem', async () => {
   const media = installMatchMedia({})
   stubBackend(routes({

@@ -99,8 +99,20 @@ test('mở lại màn khi đang chạy: hộp mở ngay; đóng hộp thì còn 
   expect(screen.queryByText('Đang tính toán')).not.toBeInTheDocument()
   expect(screen.queryByText('Đang xử lý tối ưu xếp hàng...')).not.toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent(/^Đang chạy$/)
-  await userEvent.click(screen.getByRole('button', { name: 'Mở lại hộp chạy' }))
+  // Nút đã mở hộp đang mờ: con trỏ sang nút mở lại, không rơi về đầu trang
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Mở lại hộp chạy' })).toHaveFocus())
+  await userEvent.keyboard('{Enter}')
   expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Mở lại hộp chạy' })).toHaveFocus())
+})
+
+test('đóng hộp của lần chạy không ra phương án: con trỏ về nút chạy', async () => {
+  reopenSetup()
+  await screen.findByRole('dialog')
+  jobReply = () => ({ body: envelope({ jobId: 'job-9', status: 'FAILED' }) })
+  await userEvent.click(await screen.findByRole('button', { name: 'Đóng' }, { timeout: 6000 }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })).toHaveFocus())
 })
 
 test('đóng hộp rồi lần chạy mới xong: ở lại màn, câu của dải đổi ngay trong vùng đang đọc', async () => {

@@ -1,5 +1,5 @@
 import { CircleAlert, PackageOpen } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
@@ -18,6 +18,7 @@ import type { FinaleCard } from './run-stage/run-finale'
 import { RunFinale } from './run-stage/RunFinale'
 import { RunStage } from './run-stage/RunStage'
 import { bestSample } from './run-stage/run-best'
+import { returnToRunControls } from './run-focus'
 import type { RunConnection } from './run-poll'
 import { runAlgorithmLabel } from './server-algorithms'
 import { serverRunItems } from './server-run-items'
@@ -33,7 +34,7 @@ import { ViewPlansLink } from './ViewPlansLink'
  * (`violatedConstraints`) và việc hoàn credit khi máy chủ báo. Cảnh báo dữ liệu của job (`dataWarnings`) hiện ngay khi máy chủ trả, chỉ có
  * số kiện (hộp thoại chưa có phương án để đổi mã số sang mã kiện).
  */
-export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], refund = null, inputs, tripId, connection = null, onCheck, settling = false, finale = [], layout = null }: {
+export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], refund = null, inputs, tripId, connection = null, onCheck, settling = false, finale = [], layout = null, controls }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   jobId: string
@@ -60,6 +61,8 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   finale?: readonly FinaleCard[]
   /** Cách xếp thật máy chủ gửi trong lúc chạy (`useBestLayout`); `null` là hình vẽ khối mẫu. */
   layout?: RealLayout | null
+  /** Vùng nút chạy và dải của màn: đóng hộp thì con trỏ về đó. */
+  controls?: RefObject<HTMLElement | null>
 }) {
   const t = useT()
   usePreloadPlanner()
@@ -79,7 +82,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   const offline = connection === null ? null : t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sheet className={cn('md:max-h-[calc(100dvh-3rem)]', running || celebrating ? 'w-240' : 'w-160')}>
+      <DialogContent sheet className={cn('md:max-h-[calc(100dvh-3rem)]', running || celebrating ? 'w-240' : 'w-160')} onCloseAutoFocus={(event) => returnToRunControls(event, controls?.current ?? null)}>
         <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} className={RUN_HEADER}>
           {running ? <RunClock running={status === 'RUNNING'} serverElapsedMs={job?.elapsedMs ?? null} limitSec={job?.timeLimitSec ?? null} /> : null}
         </DialogHeader>

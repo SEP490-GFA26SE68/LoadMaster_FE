@@ -8,7 +8,7 @@ import { runSummary } from './run-summary'
 import type { RunSnapshot } from './useBackendOptimizationAction'
 
 /**
- * Dải một dòng ở màn Thiết lập khi hộp chạy đang đóng. Lần chạy còn chạy: "Đang chạy · 00:19" kèm nút mở lại hộp. Lần chạy đã xong: một câu
+ * Dải một dòng của màn (Thiết lập tối ưu, So sánh khi chạy lại) lúc hộp chạy đang đóng. Lần chạy còn chạy: "Đang chạy · 00:19" kèm nút mở lại hộp. Lần chạy đã xong: một câu
  * (còn kiện chưa xếp được thì nói ra) kèm liên kết sang So sánh — mở lại màn thì không tự mở hộp hay tự chuyển trang nữa. Không có gì để nói
  * (`runSummary`) thì không vẽ gì, thẻ hành động phía trên đã nói. Chỉ câu là vùng `role="status"` (đọc lên khi lần chạy xong); đồng hồ đứng
  * ngoài vì đổi mỗi giây.
@@ -20,7 +20,7 @@ export function RunBackgroundBar({ run, compareTo, onOpen }: { run: RunSnapshot;
   if (job === null || summary === null) return null
   const { icon: Icon, tone, text } = SUMMARY[summary]
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-bg px-4 py-3">
+    <div data-run-bar className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-bg px-4 py-3">
       <Icon className={cn('size-5 shrink-0', tone)} strokeWidth={1.5} aria-hidden />
       <p className="flex min-w-0 flex-1 items-baseline gap-2 text-body text-ink-1">
         <span role="status">{t(text)}</span>

@@ -28,6 +28,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
   const [run, setRun] = useState<RunSnapshot | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const openedFor = useRef<string | null>(null)
+  const controls = useRef<HTMLDivElement>(null)
   const handleRunChange = useCallback((next: RunSnapshot) => {
     setRun(next)
     // Lần chạy có sẵn từ trước khi mở màn: chờ lần đọc đầu; còn chạy thì mở hộp, đã xong thì chỉ có dòng "Lần chạy gần nhất đã xong"
@@ -53,7 +54,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
 
   const compareTo = run === null ? '' : `/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`
   return (
-    <>
+    <div ref={controls} className="contents">
       <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={describedBy} keepPinsFromPlanId={keepPinsFromPlanId} summarized onRunChange={handleRunChange} />
       {run !== null && !dialogOpen ? <RunBackgroundBar run={run} compareTo={compareTo} onOpen={() => setDialogOpen(true)} /> : null}
       {run !== null ? (
@@ -74,8 +75,9 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
           inputs={inputs}
           layout={layout}
           compareTo={compareTo}
+          controls={controls}
         />
       ) : null}
-    </>
+    </div>
   )
 }
