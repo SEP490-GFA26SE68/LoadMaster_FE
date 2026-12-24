@@ -165,14 +165,19 @@ test('đọc chặng lỗi: vẫn vẽ bản đồ nối thẳng kho → điểm
 })
 
 /** Chuyến 42 đang lưu thứ tự 115 → 116; đề xuất A giữ thứ tự đó, đề xuất C đảo lại. */
-function stubTwoOrders() {
+function stubTwoOrders({ planA = {}, addedStops = [], detail }: {
+  planA?: object
+  addedStops?: readonly object[]
+  detail?: { status: number; body: unknown }
+} = {}) {
   return stubBackend({
-    'GET /api/trips/42/route-plans': { body: paged([plan(1, 'A', [115, 116]), plan(3, 'C', [116, 115])]) },
-    'GET /api/trips/42/detail': { body: envelope({
+    'GET /api/trips/42/route-plans': { body: paged([plan(1, 'A', [115, 116], planA), plan(3, 'C', [116, 115])]) },
+    'GET /api/trips/42/detail': detail ?? { body: envelope({
       trip: { id: 42, tripCode: 'TRIP-42', originName: 'Kho Long Bình', originLatitude: DEPOT.lat, originLongitude: DEPOT.lng, status: 'DRAFT' },
       stops: [
         stop(115, 1, STOP_A.lat, STOP_A.lng, { stopName: 'AEON Tân Phú' }),
         stop(116, 2, STOP_B.lat, STOP_B.lng, { stopName: 'Coopmart Biên Hoà' }),
+        ...addedStops,
       ],
     }) },
     'GET /api/route-plans/1/legs': { body: paged(legs(DEPOT, BEND_A, STOP_A, STOP_B)) },
@@ -220,6 +225,43 @@ test('duyệt đề xuất giữ nguyên thứ tự thì không hỏi', async ()
   await user.click(approveA)
   await waitFor(() => expect(approveCalls(calls)).toEqual(['/api/route-plans/1/approve']))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('đề xuất từng duyệt mà tuyến không còn dùng (vừa thêm yêu cầu giao, đổi giờ xuất phát): không còn nhãn "Đã duyệt", duyệt lại được', async () => {
+  const { calls } = stubTwoOrders({ planA: { approved: true, isActive: false } })
+  renderCompare()
+  await screen.findByRole('region', { name: 'Bản đồ phương án A' })
+  const approveA = within(cardOf(1)).getByRole('button', { name: 'Duyệt phương án' })
+  await waitFor(() => expect(approveA).toBeEnabled())
+  expect(within(cardOf(1)).queryByText('Đã duyệt')).not.toBeInTheDocument()
+  await userEvent.setup().click(approveA)
+  await waitFor(() => expect(approveCalls(calls)).toEqual(['/api/route-plans/1/approve']))
+})
+
+test('đề xuất thiếu điểm vừa thêm vào chuyến: mọi thẻ khoá nút duyệt, một câu nói vì sao', async () => {
+  stubTwoOrders({ addedStops: [stop(117, 3, STOP_B.lat, STOP_B.lng, { stopName: 'Kho Dĩ An' })] })
+  renderCompare()
+  await screen.findByRole('region', { name: 'Bản đồ phương án C' })
+  const reason = await screen.findByText(/đã thay đổi sau lần tối ưu này nên không duyệt được nữa/)
+  for (const id of [1, 3]) {
+    const approve = within(cardOf(id)).getByRole('button', { name: 'Duyệt phương án' })
+    expect(approve).toBeDisabled()
+    expect(approve).toHaveAttribute('aria-describedby', reason.id)
+  }
+})
+
+test('chưa đọc được điểm giao của chuyến: không so được thứ tự nên nút duyệt mờ, kèm câu lỗi của app', async () => {
+  const { calls } = stubTwoOrders({ detail: { status: 500, body: { success: false, message: 'boom' } } })
+  renderCompare()
+  await screen.findByRole('heading', { name: 'Phương án C' })
+  const reason = await screen.findByRole('alert')
+  expect(reason).not.toHaveTextContent('boom')
+  for (const id of [1, 3]) {
+    const approve = within(cardOf(id)).getByRole('button', { name: 'Duyệt phương án' })
+    expect(approve).toBeDisabled()
+    expect(approve).toHaveAttribute('aria-describedby', reason.id)
+  }
+  expect(approveCalls(calls)).toEqual([])
 })
 
 test('người chỉ xem: thấy thứ tự bằng tên điểm, không có nút duyệt', async () => {

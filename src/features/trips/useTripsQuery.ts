@@ -104,12 +104,19 @@ export function useOptimizeBackendTripMutation(tripId: string) {
   })
 }
 
-/** Duyệt một phương án tuyến A · B · C. */
+/**
+ * Duyệt một đề xuất tuyến A · B · C. Lệnh này đổi thứ tự điểm giao và làm phương án xếp hàng lỗi thời như lệnh chốt thứ tự, nên làm mới cùng các
+ * màn đó; bị từ chối (điểm giao vừa đổi ở nơi khác, kho vừa bắt đầu soạn) thì đọc lại chuyến để màn hết cũ.
+ */
 export function useApproveBackendRoutePlanMutation(tripId: string) {
   const client = useQueryClient()
   return useMutation({
+    networkMode: 'always',
     mutationFn: (planId: number) => approveBackendRoutePlan(planId),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['trips', tripId] }),
+    onSuccess: () => Promise.all(
+      [['trips', tripId], ['trips', 'list'], ['dashboard'], ['warehouse']].map((queryKey) => client.invalidateQueries({ queryKey })),
+    ),
+    onError: () => void client.invalidateQueries({ queryKey: ['trips', tripId] }),
   })
 }
 

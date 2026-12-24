@@ -40,6 +40,11 @@ export function sameOrder(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index])
 }
 
+/** Cùng một tập điểm, không xét chỗ đứng. */
+export function sameStops(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id))
+}
+
 export type OrderChange = {
   /** Lượt giao, từ 1. */
   number: number

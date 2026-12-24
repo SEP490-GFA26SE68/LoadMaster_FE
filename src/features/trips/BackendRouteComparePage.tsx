@@ -1,4 +1,6 @@
+import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { Banner } from '@/components/Banner'
 import { RouteMap } from '@/components/map'
 import { PageHero } from '@/components/PageHero'
 import { Badge } from '@/components/ui/Badge'
@@ -10,9 +12,10 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { ApproveRoutePlanButton } from './ApproveRoutePlanButton'
 import { isBackendTripEditable } from './backend-trip-edit'
 import { routeCompareDepot, routeCompareMapStops, routeComparePath } from './route-compare-map'
+import { isOutdatedRun, type RouteProposal } from './route-proposals'
 import { RoutePlanLateStops } from './RoutePlanLateStops'
 import { serverStopRows } from './server-stop-rows'
-import type { BackendRoutePlanSummary, BackendTripDetail } from './trips-backend-api'
+import type { BackendTripDetail } from './trips-backend-api'
 import { runsOf } from './BackendRoutePlansCard'
 import { useBackendRoutePlanLegsQuery, useBackendRoutePlansQuery, useBackendTripIdQuery } from './useBackendTripQuery'
 import { useHasLivePlan } from './useHasLivePlan'
@@ -21,21 +24,28 @@ import { useBackendTripDetailQuery } from './useTripsQuery'
 /**
  * So sánh ba phương án tuyến A · B · C (`?tuyen=<runId>`). A/B cùng thứ tự điểm; C có thể đổi theo hạn.
  * Mỗi thẻ có bản đồ tuyến của chính phương án đó (chặng `GET /api/route-plans/{id}/legs`, điểm theo `orderedStops`)
- * giống So sánh xếp hàng có ảnh 3D từng phương án. Duyệt chỉ có với người sửa được chuyến và khi kho chưa bắt đầu soạn hàng; đề xuất
- * đổi thứ tự điểm giao đang lưu thì hỏi một lần rồi mới duyệt (`ApproveRoutePlanButton`).
+ * giống So sánh xếp hàng có ảnh 3D từng phương án. Duyệt chỉ có với người sửa được chuyến và khi kho chưa bắt đầu soạn hàng; cần hỏi trước
+ * thì `ApproveRoutePlanButton` hỏi. Chưa đọc được điểm giao của chuyến, hay điểm giao đã khác lúc tối ưu, thì mọi nút duyệt mờ kèm một câu.
  */
 export function BackendRouteComparePage() {
   const { tripId: tripParam = '' } = useParams()
   const [searchParams] = useSearchParams()
   const runId = searchParams.get('tuyen')
   const t = useT()
+  const can = useCan()
+  const noteId = useId()
   const resolved = useBackendTripIdQuery(tripParam)
   const tripId = resolved.data ?? ''
   const query = useBackendRoutePlansQuery(tripId)
   const detail = useBackendTripDetailQuery(tripId)
-  const run = runsOf(query.data ?? []).find((item) => item.runId === runId) ?? runsOf(query.data ?? [])[0]
+  const hasLivePlan = useHasLivePlan(tripId, detail.data?.trip.status)
+  const runs = runsOf(query.data ?? [])
+  const run = runs.find((item) => item.runId === runId) ?? runs[0]
   const loading = resolved.isPending || query.isPending
   const error = resolved.error ?? query.error
+  const canApprove = can('trips.edit') && can('routes.optimize') && (detail.data === undefined || isBackendTripEditable(detail.data.trip.status))
+  const unread = detail.isError && detail.data === undefined
+  const outdated = canApprove && run !== undefined && isOutdatedRun(run.plans, detail.data?.stops)
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <PageHero
@@ -48,10 +58,24 @@ export function BackendRouteComparePage() {
           : error ? <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
             : !run || run.plans.length === 0 ? <p className="text-body text-ink-2">{t('trips.routePlans.empty')}</p>
               : (
-                <div className="grid gap-4 lg:grid-cols-3">
-                  {run.plans.map((plan) => (
-                    <PlanCard key={plan.id} plan={plan} tripId={tripId} tripParam={tripParam} detail={detail.data} detailPending={detail.isPending} />
-                  ))}
+                <div className="flex flex-col gap-4">
+                  {unread ? <p id={noteId} role="alert" className="m-0 text-body text-danger">{dataErrorMessage(detail.error, t)}</p> : null}
+                  {outdated ? <Banner tone="warning"><span id={noteId}>{t('trips.routePlans.outdated')}</span></Banner> : null}
+                  <div className="grid gap-4 lg:grid-cols-3">
+                    {run.plans.map((plan) => (
+                      <PlanCard
+                        key={plan.id}
+                        plan={plan}
+                        tripId={tripId}
+                        tripParam={tripParam}
+                        detail={detail.data}
+                        detailPending={detail.isPending}
+                        canApprove={canApprove}
+                        hasLivePlan={hasLivePlan}
+                        blockedBy={unread || outdated ? noteId : undefined}
+                      />
+                    ))}
+                  </div>
                 </div>
               )}
       </div>
@@ -59,23 +83,21 @@ export function BackendRouteComparePage() {
   )
 }
 
-function PlanCard({ plan, tripId, tripParam, detail, detailPending }: {
-  plan: BackendRoutePlanSummary
+function PlanCard({ plan, tripId, tripParam, detail, detailPending, canApprove, hasLivePlan, blockedBy }: {
+  plan: RouteProposal
   tripId: string
   tripParam: string
   detail: BackendTripDetail | undefined
   detailPending: boolean
+  canApprove: boolean
+  hasLivePlan: boolean
+  /** Mã `id` của câu nói vì sao chưa duyệt được. */
+  blockedBy: string | undefined
 }) {
   const t = useT()
   const format = useFormat()
-  const can = useCan()
-  const hasLivePlan = useHasLivePlan(tripId, detail?.trip.status)
-  const canApprove = can('trips.edit') && can('routes.optimize') && (detail === undefined || isBackendTripEditable(detail.trip.status))
   const stopNames = new Map(serverStopRows(detail?.stops ?? [], t('trips.detail.unnamedStop')).map((stop) => [stop.id, stop.name]))
   const order = (plan.orderedStops ?? []).flatMap((id) => stopNames.get(String(id)) ?? [])
-  const name = plan.candidateLabel
-    ? t('trips.routePlans.candidate', { label: plan.candidateLabel })
-    : t('trips.routePlans.unlabeled', { id: plan.id })
   const km = plan.totalDistanceMeters == null ? null : plan.totalDistanceMeters / 1000
   const minutes = plan.totalDurationSeconds == null ? null : Math.round(plan.totalDurationSeconds / 60)
   const objectiveKey = plan.objective === 'SHORTEST' || plan.objective === 'AVOID_CONGESTION' || plan.objective === 'DEADLINE_FIRST'
@@ -85,7 +107,7 @@ function PlanCard({ plan, tripId, tripParam, detail, detailPending }: {
     <Card data-plan-card={plan.id} className="flex flex-col gap-3 p-5">
       <header className="flex flex-col gap-1">
         <h2 className="flex flex-wrap items-center gap-2 font-display text-h3 font-[650] text-ink-strong">
-          {name}
+          {t('trips.routePlans.candidate', { label: plan.candidateLabel })}
           {plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('trips.routePlans.approved')}</Badge> : null}
         </h2>
         {objectiveKey ? <p className="text-small text-ink-2">{t(`trips.routePlans.objectives.${objectiveKey}`)}</p> : null}
@@ -119,7 +141,15 @@ function PlanCard({ plan, tripId, tripParam, detail, detailPending }: {
         </div>
       </dl>
       {canApprove ? (
-        <ApproveRoutePlanButton className="mt-auto" tripId={tripId} plan={plan} stops={detail?.stops ?? []} hasLivePlan={hasLivePlan} disabled={detailPending} />
+        <ApproveRoutePlanButton
+          className="mt-auto"
+          tripId={tripId}
+          plan={plan}
+          stops={detail?.stops ?? []}
+          hasLivePlan={hasLivePlan}
+          blockedBy={blockedBy}
+          disabled={detailPending}
+        />
       ) : null}
       {plan.approved ? (
         <Button variant="secondary" className="mt-auto" asChild>
@@ -131,13 +161,13 @@ function PlanCard({ plan, tripId, tripParam, detail, detailPending }: {
 }
 
 function PlanMap({ plan, detail, detailPending }: {
-  plan: BackendRoutePlanSummary
+  plan: RouteProposal
   detail: BackendTripDetail | undefined
   detailPending: boolean
 }) {
   const t = useT()
   const legs = useBackendRoutePlanLegsQuery(plan.id)
-  const label = plan.candidateLabel ?? String(plan.id)
+  const label = plan.candidateLabel
   const depot = routeCompareDepot(detail?.trip)
   const stops = routeCompareMapStops(detail?.stops ?? [], plan.orderedStops)
   if (detailPending || legs.isPending) {

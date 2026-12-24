@@ -84,7 +84,7 @@ export const dataErrors = {
   EXCEPTION_STATUS_INVALID: 'Incident {exceptionId} is no longer in a state that allows this. Reload to see its current state.',
   REROUTE_UNAVAILABLE: 'No other route can be found for trip {tripId}: the vehicle has no position, or no stop is left that it has not reached.',
   // Reordering stops while the vehicle is on the road (FE-BL-03)
-  STOP_ORDER_INVALID: 'The stop order is not valid: it must contain exactly the stops of trip {tripId} and differ from the current order.',
+  STOP_ORDER_INVALID: 'The stops of trip {tripId} or their order have just changed, so this order can no longer be used. Check the trip, then try again.',
   STOP_NOT_MOVABLE: 'Stop {stopIds} is completed or the vehicle has arrived there, so it cannot move.',
   STOP_ORDER_BLOCKS_CARGO: 'In this order, package {packages} is fully blocked by cargo delivered later and could not be unloaded. The stop order stays as it is.',
   UNSUPPORTED_FILE_TYPE: 'This file cannot be read. Only .csv or .xlsx files are accepted.',

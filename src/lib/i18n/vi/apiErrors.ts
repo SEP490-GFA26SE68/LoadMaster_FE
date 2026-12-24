@@ -167,7 +167,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   PLACEMENT_NOT_IN_PLAN: 'Kiện này không thuộc phương án đang xếp.',
   NO_APPROVED_LOAD_PLAN: 'Chuyến chưa có phương án đã duyệt.',
   PLAN_ALREADY_APPROVED: 'Phương án này đã được duyệt.',
-  PLAN_TRIP_NOT_PLANNED: 'Chuyến chưa ở trạng thái Đã lập kế hoạch — chốt thứ tự điểm giao trước rồi mới duyệt.',
+  PLAN_TRIP_NOT_PLANNED: 'Chuyến chưa ở trạng thái Đã lập kế hoạch. Chốt thứ tự điểm giao của chuyến trước rồi làm lại.',
   TRIP_LOCKED: 'Chuyến không còn ở Đã lập kế hoạch nên không ghim, bỏ ghim hay chạy lại phương án được nữa. Tải lại để xem trạng thái mới.',
   PLAN_HAS_NO_PLACEMENTS: 'Phương án không có kiện nào được xếp, không duyệt được.',
   OPTIMIZATION_JOB_NOT_FOUND: 'Không tìm thấy lần chạy tối ưu.',
@@ -264,7 +264,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   // Báo cáo chuyến, đổi thứ tự điểm khi xe đang chạy
   TRIP_REPORT_NOT_AVAILABLE: 'Chuyến chưa có báo cáo: chỉ chuyến đã giao hoặc bị huỷ lúc đang vận chuyển mới có.',
   TRIP_NOT_IN_TRANSIT: 'Chuyến không còn đang vận chuyển.',
-  STOP_ORDER_INVALID: 'Thứ tự điểm giao chưa hợp lệ: phải gồm đúng các điểm của chuyến và khác thứ tự hiện tại.',
+  STOP_ORDER_INVALID: 'Điểm giao hoặc thứ tự giao của chuyến vừa thay đổi nên thứ tự này không dùng được nữa. Xem lại chuyến rồi thử lại.',
   STOP_NOT_MOVABLE: 'Điểm đã hoàn tất hoặc xe đã tới nên không đổi chỗ được.',
   STOP_ORDER_BLOCKS_CARGO: 'Theo thứ tự này có kiện bị kiện giao sau che kín lối dỡ nên không dỡ được. Thứ tự điểm giữ nguyên.',
   VEHICLE_TRANSFER_CONFLICT: "Xe hoặc yêu cầu điều chuyển đã thay đổi. Tải lại và kiểm tra trước khi thử lại cùng thao tác.",

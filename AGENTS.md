@@ -1892,8 +1892,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   `GET /api/dispatcher/dashboard` (bảng) và `GET /api/trips/monitoring` (vị trí, giờ đến, cảnh báo, sự cố); vị trí `GET …/location/latest|history`;
   sự cố `POST|GET /api/trips/{id}/exceptions`, `POST …/exceptions/{eid}/resolve`, chuyển quản lý `POST …/exceptions/{eid}/escalate`
   (điều phối viên, máy chủ ghi lý do `NO_ROUTE`); tuyến khác `POST …/reroute`, `POST …/reroute/{i}/confirm`. Giờ
-  đến do máy chủ tính không mang MOCK RESULT; tuyến thay thế vẫn mang (hệ số cố định). Hạn trên màn là giờ đến kế hoạch của tuyến; điểm không
-  còn trong giờ đến của máy chủ đọc là "Đã giao xong". Tab "Sự cố cần xử lý" của quản lý công ty đọc sự cố `ESCALATED` của
+  đến do máy chủ tính không mang MOCK RESULT; tuyến thay thế vẫn mang (hệ số cố định). Hạn trên màn là giờ đến kế hoạch của tuyến, chuyến không có
+  tuyến thì là hạn giao của khách; điểm không còn trong giờ đến của máy chủ đọc là "Đã giao xong". Tab "Sự cố cần xử lý" của quản lý công ty đọc sự cố `ESCALATED` của
   máy chủ; "Nhập hạn mới" (`RenegotiateDialog`) chọn yêu cầu giao của chuyến từ `GET /api/delivery-requirements` (lọc theo mã chuyến ở FE)
   ghép điểm giao của `GET /api/trips/{id}/detail` (chỉ yêu cầu còn điểm chưa hoàn tất; `listRenegotiableRequirements`), rồi gửi
   `POST …/exceptions/{eid}/renegotiate` (`requirementId` mã số, `newDeadline` giờ Việt Nam không múi giờ, `contactNote`; quản lý công ty, sự cố
@@ -1920,9 +1920,12 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   tuyến**: `warnings` (`MISSING_STOP_COORDINATES`, `ROUTE_SERVICE_UNAVAILABLE`, mã lạ là một câu chung) thành lý do chưa có quãng đường và giờ đến
   (`NoRouteNotice`; tải lại trang thì suy từ điểm và kho xuất phát chưa có toạ độ), "Tính lại giờ đến" gửi lại đúng thứ tự đang lưu. Máy chủ từ chối 400
   `STOP_ORDER_INVALID` (điểm giao vừa đổi ở nơi khác, câu `stopOrder.invalid`) hay 409 `TRIP_NOT_EDITABLE` thì màn đọc lại chuyến. "Tối ưu tuyến" chỉ sinh
-  đề xuất A · B · C; duyệt đề xuất làm đổi thứ tự thì hỏi đúng một lần bằng hộp so thứ tự cũ / mới (`ApproveRoutePlanButton`, ở Chi tiết chuyến và trang
-  So sánh tuyến — nút chỉ có khi chuyến còn sửa được) rồi mới gọi `POST /api/route-plans/{id}/approve`; đề xuất cùng thứ tự thì duyệt ngay. Thiết lập tối ưu
-  chặn chuyến còn Nháp ("Chưa chốt thứ tự điểm giao", lối về Chi tiết chuyến). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
+  đề xuất A · B · C; thẻ "Phương án tuyến" và trang So sánh tuyến chỉ hiện các đề xuất có nhãn đó (`proposalsOf`, `route-proposals.ts`) — tuyến máy chủ
+  tính cho thứ tự tự chốt, hay bản đổi đường khi xe đang chạy, không phải một lần tối ưu. Duyệt một đề xuất (`ApproveRoutePlanButton`, ở cả hai màn; nút chỉ
+  có khi chuyến còn sửa được) gọi `POST /api/route-plans/{id}/approve`. Máy chủ luôn làm phương án xếp hàng lỗi thời khi duyệt tuyến nên app hỏi đúng một lần
+  trước khi gọi: đề xuất đổi thứ tự thì bằng hộp so thứ tự cũ / mới, cùng thứ tự mà chuyến còn phương án xếp hàng hiệu lực thì bằng hộp xác nhận ngắn; không có
+  gì đổi hay mất thì duyệt ngay. Lần tối ưu tính theo danh sách điểm giao cũ (chuyến vừa thêm hay bớt điểm — `isOutdatedRun`) thì mọi nút duyệt của nó mờ kèm
+  một câu lý do; chuyến không còn tuyến nào đang dùng thì không đề xuất nào mang nhãn "Đã duyệt" và duyệt lại được. Thiết lập tối ưu chặn chuyến còn Nháp ("Chưa chốt thứ tự điểm giao", lối về Chi tiết chuyến). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
   `POST …/optimize-loading` (một lần chạy, trừ credit một lần theo giá máy chủ, một tới ba phương án khác cách xếp, nhãn A · B · C theo thứ tự trong lần chạy) rồi đọc lại `GET /api/trips/optimization-jobs/{jobId}` bằng
   `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói rõ không trừ credit; nút "Kiểm tra lại trạng thái" chỉ có khi job chưa kết thúc. Máy
   chủ từ chối trước khi chạy vì kiện sai Hướng đặt (400 `PACKAGE_ORIENTATION_INVALID`, `errors`: `packageCodes` ≤ 50, `invalidCount`; không job, không

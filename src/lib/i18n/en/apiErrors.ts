@@ -157,7 +157,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   PLACEMENT_NOT_IN_PLAN: 'This package is not part of the plan being loaded.',
   NO_APPROVED_LOAD_PLAN: 'The trip has no approved load plan.',
   PLAN_ALREADY_APPROVED: 'This plan is already approved.',
-  PLAN_TRIP_NOT_PLANNED: 'The trip is not Planned yet — confirm the stop order before approving.',
+  PLAN_TRIP_NOT_PLANNED: 'The trip is not Planned yet. Confirm its stop order first, then try again.',
   TRIP_LOCKED: 'The trip is no longer Planned, so its plan can no longer be pinned, unpinned or rerun. Reload to see its current state.',
   PLAN_HAS_NO_PLACEMENTS: 'The plan has no placed packages and cannot be approved.',
   OPTIMIZATION_JOB_NOT_FOUND: 'The optimization run was not found.',
@@ -248,7 +248,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   // Trip report, reordering stops while the vehicle runs
   TRIP_REPORT_NOT_AVAILABLE: 'This trip has no report yet: only delivered trips, or trips cancelled while in transit, have one.',
   TRIP_NOT_IN_TRANSIT: 'The trip is no longer in transit.',
-  STOP_ORDER_INVALID: 'The stop order is not valid: it must list exactly the stops of the trip, in a different order.',
+  STOP_ORDER_INVALID: 'The stops of the trip or their order have just changed, so this order can no longer be used. Check the trip, then try again.',
   STOP_NOT_MOVABLE: 'A stop is completed or the vehicle has reached it, so it cannot move.',
   STOP_ORDER_BLOCKS_CARGO: 'In this order a package is fully blocked by packages delivered later and cannot be unloaded. The stop order stays as it was.',
   VEHICLE_TRANSFER_CONFLICT: 'Vehicle or transfer state has changed. Refresh before retrying the same action.',

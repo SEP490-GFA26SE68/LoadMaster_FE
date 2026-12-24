@@ -96,7 +96,7 @@ export const dataErrors = {
   EXCEPTION_STATUS_INVALID: 'Sự cố {exceptionId} không còn ở trạng thái làm được thao tác này. Tải lại để xem trạng thái mới.',
   REROUTE_UNAVAILABLE: 'Chưa tìm được tuyến khác cho chuyến {tripId}: xe chưa có vị trí, hoặc không còn điểm giao nào xe chưa tới.',
   // Đổi thứ tự điểm khi xe đang chạy (FE-BL-03)
-  STOP_ORDER_INVALID: 'Thứ tự điểm giao chưa hợp lệ: phải gồm đúng các điểm của chuyến {tripId} và khác thứ tự hiện tại.',
+  STOP_ORDER_INVALID: 'Điểm giao hoặc thứ tự giao của chuyến {tripId} vừa thay đổi nên thứ tự này không dùng được nữa. Xem lại chuyến rồi thử lại.',
   STOP_NOT_MOVABLE: 'Điểm {stopIds} đã hoàn tất hoặc xe đã tới nên không đổi chỗ được.',
   STOP_ORDER_BLOCKS_CARGO: 'Theo thứ tự này, kiện {packages} bị kiện giao sau che kín lối dỡ nên không dỡ được. Thứ tự điểm giữ nguyên.',
   // Nhập file vào kho kiện (FE-3b-02)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { arrangedRows, mergeDraft, moveStop, orderChanges, sameOrder } from './stop-order-draft'
+import { arrangedRows, mergeDraft, moveStop, orderChanges, sameOrder, sameStops } from './stop-order-draft'
 
 describe('mergeDraft', () => {
   test('giữ thứ tự bản nháp khi các điểm không đổi', () => {
@@ -32,6 +32,13 @@ test('sameOrder so cả số điểm lẫn chỗ đứng', () => {
   expect(sameOrder(['a', 'b'], ['a', 'b'])).toBe(true)
   expect(sameOrder(['a', 'b'], ['b', 'a'])).toBe(false)
   expect(sameOrder(['a'], ['a', 'b'])).toBe(false)
+})
+
+test('sameStops chỉ so các điểm, không so chỗ đứng: thêm, bớt hay đổi một điểm là khác', () => {
+  expect(sameStops(['a', 'b', 'c'], ['c', 'a', 'b'])).toBe(true)
+  expect(sameStops(['a', 'b'], ['a', 'b', 'c'])).toBe(false)
+  expect(sameStops(['a', 'b', 'c'], ['a', 'b'])).toBe(false)
+  expect(sameStops(['a', 'b'], ['a', 'z'])).toBe(false)
 })
 
 test('orderChanges đặt thứ tự cũ và mới cạnh nhau, chỉ điểm đổi chỗ mới có dấu', () => {

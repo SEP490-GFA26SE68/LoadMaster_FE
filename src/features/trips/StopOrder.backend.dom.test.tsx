@@ -27,6 +27,7 @@ vi.mock('@/features/auth/useCan', async () => {
 
 const SLOW = { timeout: 8000 }
 const CONFIRM = '/api/trips/5/confirm-stop-order'
+const APPROVE = '/api/route-plans/70/approve'
 
 beforeEach(() => {
   role.current = 'dispatcher'
@@ -128,25 +129,87 @@ test('tối ưu tuyến chỉ sinh đề xuất; duyệt đề xuất đổi th�
     ['Điểm 2', 'Điểm 3Đổi chỗ, trước là điểm 1'],
   ])
   await user.click(within(dialog).getByRole('button', { name: 'Giữ thứ tự đang có' }))
-  expect(server.sent('/api/route-plans/70/approve')).toHaveLength(0)
+  expect(server.sent(APPROVE)).toHaveLength(0)
 
   await user.click(screen.getAllByRole('button', { name: 'Duyệt phương án' })[0]!)
   await user.click(await screen.findByRole('button', { name: 'Duyệt tuyến A' }))
   expect(await screen.findByText('Đã duyệt phương án tuyến A', {}, SLOW)).toBeInTheDocument()
-  expect(server.sent('/api/route-plans/70/approve')).toHaveLength(1)
+  expect(server.sent(APPROVE)).toHaveLength(1)
   await waitFor(() => expect(stopNames()).toStrictEqual(['Điểm 1', 'Điểm 2', 'Điểm 3']), SLOW)
   await waitFor(() => expect(tripStatus()).toHaveTextContent('Đã lập kế hoạch'), SLOW)
   expect(server.sent(CONFIRM)).toStrictEqual([])
 })
 
-test('đề xuất đi đúng thứ tự đang lưu thì duyệt ngay, không hỏi', async () => {
-  const server = fakeTripServer({ status: 'PLANNED', loadPlan: true, proposals: [[31, 12, 27]], proposed: true })
+test('tuyến máy chủ tính cho thứ tự tự chốt không phải đề xuất: thẻ Phương án tuyến vẫn nói chưa có đề xuất nào', async () => {
+  fakeTripServer()
+  const user = openTrip()
+  await user.click(await button('Chốt thứ tự'))
+  expect(await route().findByText('42,0 km · 1 giờ 30 phút', {}, SLOW)).toBeInTheDocument()
+  expect(await screen.findByText(/^Chưa có đề xuất tuyến nào/, {}, SLOW)).toBeInTheDocument()
+  expect(screen.queryByText(/^Lần tối ưu/)).toBeNull()
+  expect(screen.queryByText(/^Tuyến #/)).toBeNull()
+})
+
+test('đề xuất đi đúng thứ tự đang lưu, chưa có phương án xếp hàng: duyệt ngay, không hỏi', async () => {
+  const server = fakeTripServer({ proposals: [[31, 12, 27]], proposed: true })
   const user = openTrip()
   await user.click(await button('Duyệt phương án'))
   expect(await screen.findByText('Đã duyệt phương án tuyến A', {}, SLOW)).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(server.sent('/api/route-plans/70/approve')).toHaveLength(1)
+  expect(server.sent(APPROVE)).toHaveLength(1)
+  await waitFor(() => expect(tripStatus()).toHaveTextContent('Đã lập kế hoạch'), SLOW)
+})
+
+test('đề xuất cùng thứ tự mà chuyến đang có phương án xếp hàng: máy chủ vẫn bỏ phương án nên hỏi một lần trước khi duyệt', async () => {
+  const server = fakeTripServer({ status: 'PLANNED', routed: true, loadPlan: true, proposals: [[31, 12, 27]], proposed: true })
+  const user = openTrip()
+  await user.click(await button('Duyệt phương án'))
+  const dialog = await screen.findByRole('dialog', { name: 'Duyệt tuyến A?' })
+  expect(dialog).toHaveTextContent('Thứ tự điểm giao giữ nguyên. Phương án xếp hàng đang có sẽ lỗi thời: phải tối ưu xếp hàng lại rồi duyệt lại.')
+  expect(within(dialog).queryByRole('table')).toBeNull()
+  await user.click(within(dialog).getByRole('button', { name: 'Chưa duyệt' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(server.sent(APPROVE)).toHaveLength(0)
   expect(server.state.loadPlan).toBe(true)
+
+  await user.click(await button('Duyệt phương án'))
+  await user.click(await screen.findByRole('button', { name: 'Duyệt tuyến A' }))
+  expect(await screen.findByText('Đã duyệt phương án tuyến A', {}, SLOW)).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(server.sent(APPROVE)).toHaveLength(1)
+  expect(stopNames()).toStrictEqual(['Điểm 3', 'Điểm 1', 'Điểm 2'])
+})
+
+test('đề xuất tính theo danh sách điểm giao cũ: nút duyệt mờ kèm lý do, không gọi máy chủ để bị từ chối', async () => {
+  const server = fakeTripServer({ proposals: [[31, 12], [12, 31]], proposed: true })
+  const user = openTrip()
+  const approve = await screen.findAllByRole('button', { name: 'Duyệt phương án' }, SLOW)
+  expect(approve).toHaveLength(2)
+  for (const item of approve) {
+    expect(item).toBeDisabled()
+    expect(item).toHaveAccessibleDescription('Điểm giao của chuyến đã thay đổi sau lần tối ưu này nên không duyệt được nữa. Muốn có đề xuất mới thì bấm "Tối ưu tuyến" ở Chi tiết chuyến.')
+  }
+  // Một lần tối ưu nói một lần, không lặp ở từng đề xuất
+  expect(screen.getAllByText(/đã thay đổi sau lần tối ưu này/)).toHaveLength(1)
+  await user.click(approve[0]!)
+  expect(server.sent(APPROVE)).toHaveLength(0)
+  // Hai cách kia vẫn dùng được
+  expect(await button('Chốt thứ tự')).toBeEnabled()
+  expect(await button('Tối ưu tuyến')).toBeEnabled()
+})
+
+test('điểm giao vừa đổi ở nơi khác lúc bấm duyệt: câu của app, màn đọc lại chuyến và khoá đề xuất cũ', async () => {
+  const server = fakeTripServer({ proposals: [[31, 12, 27]], proposed: true })
+  const user = openTrip()
+  const approve = await button('Duyệt phương án')
+  server.state.order = [31, 12]
+  await user.click(approve)
+  expect(await screen.findByText('Điểm giao hoặc thứ tự giao của chuyến vừa thay đổi nên thứ tự này không dùng được nữa. Xem lại chuyến rồi thử lại.', {}, SLOW)).toBeInTheDocument()
+  expect(screen.queryByText(/Đã duyệt phương án/)).toBeNull()
+  await waitFor(() => expect(stopNames()).toStrictEqual(['Điểm 3', 'Điểm 1']), SLOW)
+  expect(await button('Duyệt phương án')).toBeDisabled()
+  expect(tripStatus()).toHaveTextContent('Nháp')
+  expect(document.body.textContent).not.toContain('STOP_ORDER_INVALID')
 })
 
 test('đang có phương án xếp hàng: đổi thứ tự thì hỏi một lần rồi mới gửi, và nói phương án cũ đã lỗi thời', async () => {

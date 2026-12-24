@@ -53,17 +53,24 @@ export function fakeTripServer({
     const changed = order.some((id, index) => id !== state.order[index])
     const staled = changed && state.loadPlan
     state.order = [...order]
-    if (changed) { state.loadPlan = false; state.routed = false }
+    if (changed) { state.loadPlan = false; state.routed = false; state.approved = null }
     if (state.status === 'DRAFT') state.status = 'PLANNED'
     return [changed, staled]
+  }
+
+  /** Lời từ chối chung của lệnh chốt và lệnh duyệt tuyến: phải đủ đúng các điểm của chuyến, và chuyến còn sửa được. */
+  const refusal = (order: readonly number[]): FakeReply | undefined => {
+    if (order.length !== state.order.length || !state.order.every((id) => order.includes(id))) return failure(400, 'STOP_ORDER_INVALID')
+    if (state.status !== 'DRAFT' && state.status !== 'PLANNED') return failure(409, 'TRIP_NOT_EDITABLE')
+    return undefined
   }
 
   const confirmed = (call: FakeCall): FakeReply => {
     const replaced = confirm?.(call)
     if (replaced !== undefined) return replaced
     const { stopIds } = call.body as { stopIds: number[] }
-    if (stopIds.length !== state.order.length || !state.order.every((id) => stopIds.includes(id))) return failure(400, 'STOP_ORDER_INVALID')
-    if (state.status !== 'DRAFT' && state.status !== 'PLANNED') return failure(409, 'TRIP_NOT_EDITABLE')
+    const refused = refusal(stopIds)
+    if (refused) return refused
     const [orderChanged, loadPlansMarkedStale] = save(stopIds)
     if (located() && maps) state.routed = true
     return { body: envelope({
@@ -93,11 +100,19 @@ export function fakeTripServer({
     'GET /api/trips/5/route-plans/active': () => (state.routed
       ? { body: envelope({ id: 900, totalDistanceMeters: 42_000, totalDurationSeconds: 5400, legs: [] }) }
       : failure(404, 'ROUTE_PLAN_NOT_FOUND')),
-    'GET /api/trips/5/route-plans': () => ({ body: paged(!state.proposed ? [] : proposals.map((orderedStops, index) => ({
-      id: 70 + index, tripId: 5, planVersion: index + 1, totalDistanceMeters: 30_000 + index * 1000, totalDurationSeconds: 3600, isActive: state.approved === 70 + index,
-      runId: 'run-1', candidateLabel: LABELS[index], objective: OBJECTIVES[index], approved: state.approved === 70 + index, orderedStops,
-      deadlineMissedCount: 0, createdAt: '2027-01-04T09:00:00',
-    }))) }),
+    'GET /api/trips/5/route-plans': () => ({ body: paged([
+      // Tuyến máy chủ tính cho thứ tự tự chốt cũng nằm trong danh sách này: không nhãn, không thuộc lần tối ưu nào
+      ...(state.routed && state.approved === null ? [{
+        id: 900, tripId: 5, planVersion: 9, totalDistanceMeters: 42_000, totalDurationSeconds: 5400, isActive: true,
+        runId: null, candidateLabel: null, objective: null, approved: false, orderedStops: state.order,
+        deadlineMissedCount: 0, createdAt: '2027-01-04T10:00:00',
+      }] : []),
+      ...(!state.proposed ? [] : proposals.map((orderedStops, index) => ({
+        id: 70 + index, tripId: 5, planVersion: index + 1, totalDistanceMeters: 30_000 + index * 1000, totalDurationSeconds: 3600, isActive: state.approved === 70 + index,
+        runId: 'run-1', candidateLabel: LABELS[index], objective: OBJECTIVES[index], approved: state.approved === 70 + index, orderedStops,
+        deadlineMissedCount: 0, createdAt: '2027-01-04T09:00:00',
+      }))),
+    ]) }),
     'GET /api/trips/5/load-plans': () => ({ body: envelope({ tripId: 5, approvedPlanId: null, plans: !loadPlan ? [] : [{
       id: 12, tripId: 5, jobUuid: 'job-1', objective: 'GON_NHAT', candidateLabel: 'A', algorithmName: 'EP_DBLF', computationMs: 800,
       volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, stale: !state.loadPlan, placements: [], unplaced: [],
@@ -106,7 +121,11 @@ export function fakeTripServer({
     'POST /api/trips/5/optimize-route': () => { state.proposed = true; return { status: 202, body: envelope({ jobUuid: 'route-1', status: 'QUEUED' }) } },
     'GET /api/trips/route-optimization-jobs/route-1': { body: envelope({ jobUuid: 'route-1', status: 'COMPLETED', runId: 'run-1', failureCode: null, nextAttemptAt: null, attemptCount: 1 }) },
     ...Object.fromEntries(proposals.map((order, index) => [`POST /api/route-plans/${70 + index}/approve`, () => {
+      const refused = refusal(order)
+      if (refused) return refused
       save(order)
+      // Duyệt tuyến luôn làm phương án xếp hàng lỗi thời, kể cả khi thứ tự giữ nguyên
+      state.loadPlan = false
       state.approved = 70 + index
       state.routed = true
       return { body: envelope(null) }

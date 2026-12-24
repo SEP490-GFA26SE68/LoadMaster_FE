@@ -12,6 +12,7 @@ import { getCachedCurrentUser } from '@/features/auth/auth-api'
 import { fetchCompanyWarehouses } from '@/features/company-warehouses/company-warehouses-api'
 import type { CompanyDepot, VehicleStatus } from '@/lib/mock-db'
 import { fetchAllPages, fetchFirstPage } from '@/lib/api-page'
+import { proposalsOf, type RouteProposal } from './route-proposals'
 import type { TripRow } from './trip-list'
 import type { TripFormOptions, VehicleOption } from './trips-api'
 import { tripRowOf, type TripDto } from './trips-dto'
@@ -596,12 +597,12 @@ export async function optimizeBackendTrip(
   return { runId: job.runId ?? '', origin: { latitude: 0, longitude: 0 }, plans: [] }
 }
 
-/** `GET /api/trips/{id}/route-plans` — mọi bản, gồm ba ứng viên A · B · C chưa duyệt. */
-export async function fetchBackendRoutePlans(tripId: string): Promise<BackendRoutePlanSummary[]> {
-  return fetchAllPages<BackendRoutePlanSummary>(
+/** `GET /api/trips/{id}/route-plans` — máy chủ trả mọi tuyến đã lưu của chuyến; ở đây chỉ giữ đề xuất A · B · C của các lần tối ưu. */
+export async function fetchBackendRoutePlans(tripId: string): Promise<RouteProposal[]> {
+  return proposalsOf(await fetchAllPages<BackendRoutePlanSummary>(
     `/api/trips/${encodeURIComponent(tripId)}/route-plans`,
     { size: PAGE_SIZE },
-  )
+  ))
 }
 
 /** `POST /api/route-plans/{id}/approve` — áp thứ tự điểm của phương án, chuyến Nháp thành Đã lập kế hoạch. */
