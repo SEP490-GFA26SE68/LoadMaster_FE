@@ -55,8 +55,8 @@ for (const device of ['desktop', 'tablet'] as const) {
     await createTrip.click()
     await page.waitForURL(/\/chuyen\/TRIP-015$/)
     await expect(page.getByText('Đã tạo chuyến TRIP-015')).toBeVisible()
-    // FE-4b-04: chuyến mới chưa có điểm giao; kiện gõ tay cần một điểm giao thêm tay. FE-5b-05: xếp 3D theo tuyến nên điểm có toạ độ
-    // và chuyến tối ưu tuyến trước (Nháp → Đã lập kế hoạch)
+    // FE-4b-04: chuyến mới chưa có điểm giao; kiện gõ tay cần một điểm giao thêm tay. Xếp 3D theo thứ tự điểm đã chốt: ở đây chốt
+    // bằng "Tối ưu tuyến" nên điểm có toạ độ (Nháp → Đã lập kế hoạch); chốt không cần tuyến ở `stop-order.spec.ts`
     await addStop(page, { name: 'Kho Bình Dương', place: 'kcn amata' })
     await optimizeRoute(page)
 

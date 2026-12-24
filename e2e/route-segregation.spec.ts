@@ -1,12 +1,12 @@
 import { expect, test } from './fixtures'
-import { addStop, optimizeRoute } from './spec-flow-helpers'
+import { addStop, confirmStopOrder, optimizeRoute, stopOrderPanel } from './spec-flow-helpers'
 
 /**
  * FE-4b-06, FE-4b-09 — phân tách hàng và tối ưu tuyến ở Chi tiết chuyến, trên kho in-memory của trang (không tải lại trang sau khi
  * ghi): điều phối viên tạo chuyến → đưa hai yêu cầu giao hàng thường vào chuyến → đưa một kiện giá trị cao từ kho kiện: kho từ chối,
  * hộp vượt luật hỏi lý do → tối ưu tuyến ba điểm: thứ tự gần nhất trước, giờ đến dự kiến, mức hạn, MOCK RESULT, bản đồ; chuyến Nháp
- * → Đã lập kế hoạch → đổi thứ tự bằng bàn phím: giờ đến tính lại, chuyến vẫn Đã lập kế hoạch → thêm một điểm: chuyến về Nháp, điểm
- * chưa có toạ độ chặn tối ưu.
+ * → Đã lập kế hoạch → tự sắp lại bằng bàn phím: chưa chốt thì chưa lưu, chốt xong giờ đến tính lại, chuyến vẫn Đã lập kế hoạch → thêm
+ * một điểm: chuyến về Nháp; điểm chưa có toạ độ chặn tối ưu tuyến nhưng không chặn chốt thứ tự.
  *
  * Kỳ vọng chép tay từ seed (`seed-sourcing.ts`, `seed-packages.ts`, `seed-places.ts`): REQ-005 tới Siêu thị Co.opmart Bình Dương
  * (10,979 · 106,673) và REQ-006 tới Kho Bách Hoá Xanh Dĩ An (10,896 · 106,789) đều là hàng thường; PK-0064 `TL-HNI-2609-01` là hàng
@@ -15,7 +15,7 @@ import { addStop, optimizeRoute } from './spec-flow-helpers'
  */
 test.use({ collectConsoleErrors: true })
 
-test('mixed handling classes need a reason; the route of three stops is optimized, reordered by keyboard and falls back to draft when a stop is added', async ({ page, login, browserErrors }) => {
+test('mixed handling classes need a reason; the route of three stops is optimized, rearranged by keyboard and confirmed again, and falls back to draft when a stop is added', async ({ page, login, browserErrors }) => {
   test.setTimeout(3 * 60_000)
 
   await login('/chuyen/moi', 'dispatcher')
@@ -29,9 +29,10 @@ test('mixed handling classes need a reason; the route of three stops is optimize
   const stops = route.getByRole('button', { name: /^Lọc kiện theo điểm/ })
   const groups = page.getByRole('region', { name: 'Phân nhóm hàng', exact: true })
   await expect(header.getByText('Nháp', { exact: true })).toBeVisible()
-  // Chuyến chưa có điểm giao: chưa tối ưu tuyến được, nút mờ kèm lý do
-  await expect(route.getByRole('button', { name: 'Tối ưu tuyến', exact: true })).toBeDisabled()
-  await expect(route).toContainText('Chuyến chưa có điểm giao nên chưa tối ưu tuyến được.')
+  // Chuyến chưa có điểm giao: chưa có gì để chốt hay tối ưu, khối thứ tự nói cần làm gì trước
+  const order = stopOrderPanel(page)
+  await expect(order).toContainText('Chuyến chưa có điểm giao. Đưa yêu cầu giao vào chuyến rồi chốt thứ tự.')
+  await expect(order.getByRole('button')).toHaveCount(0)
   await expect(groups).toContainText('Chuyến chưa có kiện.')
 
   // Hai yêu cầu hàng thường: Bình Dương là điểm 1 — kiện đầu tiên khoá chuyến ở hàng thường
@@ -79,7 +80,7 @@ test('mixed handling classes need a reason; the route of three stops is optimize
   await expect(stops).toHaveText([/Siêu thị Co.opmart Bình Dương/, /Xưởng Tân Bình/, /Kho Bách Hoá Xanh Dĩ An/])
 
   // Tối ưu tuyến ba điểm (FE-4b-09): gần nhất trước, chuyến thành Đã lập kế hoạch, kết quả mang nhãn MOCK RESULT
-  await expect(route).toContainText('Chưa tối ưu tuyến.')
+  await expect(order.getByText('Chưa chốt', { exact: true })).toBeVisible()
   await optimizeRoute(page)
   await expect(stops).toHaveText([/Kho Bách Hoá Xanh Dĩ An/, /Siêu thị Co.opmart Bình Dương/, /Xưởng Tân Bình/])
   await expect(header.getByText('Đã lập kế hoạch', { exact: true })).toBeVisible()
@@ -96,7 +97,7 @@ test('mixed handling classes need a reason; the route of three stops is optimize
   // Kiện đi theo điểm của nó: kiện giá trị cao giờ ở điểm 3
   await expect(pool).toContainText('Điểm 3 · Xưởng Tân Bình')
 
-  // Kéo đổi thứ tự bằng bàn phím: Dĩ An xuống sau Bình Dương — giờ đến tính lại, chuyến vẫn Đã lập kế hoạch
+  // Tự sắp lại bằng bàn phím: Dĩ An xuống sau Bình Dương. Chưa chốt thì chưa lưu, giờ đến của thứ tự cũ không còn hiện
   const etaBefore = await items.nth(1).getByText(/^Dự kiến đến/).textContent()
   const handle = route.getByRole('button', { name: 'Kéo để đổi thứ tự Kho Bách Hoá Xanh Dĩ An', exact: true })
   await handle.focus()
@@ -107,19 +108,29 @@ test('mixed handling classes need a reason; the route of three stops is optimize
   await page.waitForTimeout(300)
   await page.keyboard.press('Space')
   await expect(stops).toHaveText([/Siêu thị Co.opmart Bình Dương/, /Kho Bách Hoá Xanh Dĩ An/, /Xưởng Tân Bình/])
+  await expect(order.getByText('Chưa lưu', { exact: true })).toBeVisible()
+  await expect(items.nth(1)).toContainText('trước là điểm 2')
+  await expect(items.nth(1)).not.toContainText('Dự kiến đến')
+  // Chốt: giờ đến tính lại theo thứ tự tự sắp, chuyến vẫn Đã lập kế hoạch
+  await confirmStopOrder(page)
+  await expect(stops).toHaveText([/Siêu thị Co.opmart Bình Dương/, /Kho Bách Hoá Xanh Dĩ An/, /Xưởng Tân Bình/])
   await expect(items.nth(1).getByText(/^Dự kiến đến/)).not.toHaveText(etaBefore ?? '')
   await expect(header.getByText('Đã lập kế hoạch', { exact: true })).toBeVisible()
-  await expect(route.getByText('Tuyến đã tối ưu', { exact: true })).toBeVisible()
 
-  // Thêm một điểm tay sau khi đã tối ưu: chuyến về Nháp; điểm chưa có toạ độ chặn tối ưu, lỗi chỉ đúng điểm 4
+  // Thêm một điểm tay sau khi đã chốt: chuyến về Nháp; điểm chưa có toạ độ chặn tối ưu tuyến, lỗi chỉ đúng điểm 4
   await addStop(page, { name: 'Cửa hàng chưa có toạ độ' })
   await expect(header.getByText('Nháp', { exact: true })).toBeVisible()
-  await expect(route).toContainText('Chưa tối ưu tuyến.')
+  await expect(order.getByText('Chưa chốt', { exact: true })).toBeVisible()
   const four = route.getByRole('list', { name: /^Kho xuất phát rồi 4 điểm giao/ }).getByRole('listitem')
   await expect(four.nth(1)).not.toContainText('Dự kiến đến')
   await expect(four.nth(4).getByText('Chưa có toạ độ', { exact: true })).toBeVisible()
   await route.getByRole('button', { name: 'Tối ưu tuyến', exact: true }).click()
   await expect(route.getByRole('alert')).toHaveText('Điểm giao số 4 chưa có toạ độ nên chưa tối ưu tuyến được.')
   await expect(header.getByText('Nháp', { exact: true })).toBeVisible()
+  // Nhưng giữ thứ tự thì vẫn chốt được: chuyến lại Đã lập kế hoạch, không điểm nào có giờ đến, màn nói vì sao
+  await confirmStopOrder(page)
+  await expect(header.getByText('Đã lập kế hoạch', { exact: true })).toBeVisible()
+  await expect(order).toContainText('Điểm chưa có toạ độ: Cửa hàng chưa có toạ độ.')
+  await expect(four.getByText(/^Dự kiến đến/)).toHaveCount(0)
   expect(browserErrors).toStrictEqual([])
 })
