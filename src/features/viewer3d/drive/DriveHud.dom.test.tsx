@@ -189,7 +189,7 @@ describe('bảng tổng kết', () => {
   })
 
   test('phương án lỗi thời nói rõ; phương án thiếu thứ tự dỡ ghi thứ tự gợi ý', () => {
-    show({ stale: true, model: { ...planned, placements: planned.placements.map((placement) => ({ ...placement, unloadingOrder: undefined })) } })
+    show({ stale: true, model: { ...planned, placements: planned.placements.map((placement) => ({ ...placement, unloadingOrder: 0 })) } })
     expect(panel()).toHaveTextContent('Thứ tự dỡ gợi ý')
     finish()
     expect(summary()).toHaveTextContent('Thứ tự dỡ gợi ý')
