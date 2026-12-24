@@ -137,3 +137,7 @@ export function dropDelays(previous: readonly string[], next: readonly string[])
   const step = dropStep(added.length)
   return new Map(added.map((key, index) => [key, Math.round(index * step)]))
 }
+
+/** Kiện thật vừa có mặt vào trang theo từng nhóm chừng này (ms), không cả trăm kiện trong một khung hình. */
+export const WAVE_MS = 90
+export const waveOf = (delay: number) => Math.floor(delay / WAVE_MS)

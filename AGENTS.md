@@ -1409,7 +1409,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   mặc định tắt):
   từng kiện thật màu điểm giao kèm chú giải có số (`real-layout.ts`, `RunRealCargo`), câu "Cách xếp tốt nhất tới lúc này", hay "… trước đó" khi các
   số trên màn đã thuộc cách mới hơn. Vẽ tối đa `REAL_MAX_BOXES` (260) kiện, quá thì nói "Vẽ n / m kiện". Gói có một hàng sai dạng, hay một kiện
-  nằm ngoài lòng thùng, là bỏ **cả gói** và về mức 1 — không vẽ thiếu mà không nói.
+  nằm ngoài lòng thùng, là bỏ **cả gói** và về mức 1 — không vẽ thiếu mà không nói. Kiện mới vào trang theo từng nhóm 90 ms đúng lúc nhóm đó
+  rơi (`useDropWave`): cả trăm kiện trong một khung hình thì máy chậm đứng hình.
   Hàng rơi — khối mẫu, kiện thật, thẻ cảnh kết — nằm trong nhóm `run-one-layer` (`will-change: contents`): không có nó thì trình duyệt tách
   mỗi kiện đang rơi thành một lớp đồ hoạ. Chấm số của chú giải là SVG (`LegendDot`), không phải `StopDot`: chấm HTML bo tròn bắt trình duyệt dịch
   thêm một shader ngay khung hình hiện kiện thật. **Máy không có card đồ hoạ** (`useRunLight`: vẽ bằng phần mềm hay không dựng được WebGL — hỏi
