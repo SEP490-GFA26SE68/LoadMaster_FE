@@ -37,6 +37,7 @@ import { qr } from './en/qr'
 import { sourcing } from './en/sourcing'
 import { requirements } from './en/requirements'
 import { readiness } from './en/readiness'
+import { stopOrder } from './en/stopOrder'
 import { vehicleTypes } from './en/vehicleTypes'
 import { tripReport } from './en/tripReport'
 import { planMetrics } from './en/planMetrics'
@@ -124,6 +125,7 @@ export const en = {
   sourcing,
   requirements,
   readiness,
+  stopOrder,
   vehicleTypes,
   tripReport,
   planMetrics,
