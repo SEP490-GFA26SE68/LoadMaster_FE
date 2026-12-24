@@ -3,7 +3,6 @@ import type { ReactNode, RefObject } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
-import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { OptimizationJob } from './load-plans-backend-api'
@@ -65,7 +64,6 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   controls?: RefObject<HTMLElement | null>
 }) {
   const t = useT()
-  usePreloadPlanner()
   const status = job?.status ?? 'PENDING'
   const failed = runFailed(status)
   const finished = job?.finished === true && (failed || !settling)

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { BackendTripDetail } from '@/features/trips/trips-api'
 import { BackendInitialActionPanel } from './BackendInitialActionPanel'
 import { BackendRunDialog } from './BackendRunDialog'
+import { PreloadPlanner } from './PreloadPlanner'
 import { runCreditCost } from './run-inputs'
 import { RunBackgroundBar } from './RunBackgroundBar'
 import type { RunSnapshot } from './useBackendOptimizationAction'
@@ -55,6 +56,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
   const compareTo = run === null ? '' : `/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`
   return (
     <div ref={controls} className="contents">
+      {dialogOpen ? null : <PreloadPlanner />}
       <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={describedBy} keepPinsFromPlanId={keepPinsFromPlanId} summarized onRunChange={handleRunChange} />
       {run !== null && !dialogOpen ? <RunBackgroundBar run={run} compareTo={compareTo} onOpen={() => setDialogOpen(true)} /> : null}
       {run !== null ? (

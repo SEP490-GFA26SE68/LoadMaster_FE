@@ -19,6 +19,7 @@ import { OptimizationRunDialog } from './OptimizationRunDialog'
 import { OptimizationSetupHero } from './OptimizationSetupHero'
 import { vehicleSizeOf } from './run-inputs'
 import { buildOptimizationRequest, DEFAULT_SETUP, groupRequestIssues, METHODS, type SetupValues } from './optimization-request'
+import { PreloadPlanner } from './PreloadPlanner'
 import { RequestIssueList } from './RequestIssueList'
 import { RunHistoryCard } from './RunHistoryCard'
 import { SetupPinsCard } from './SetupPinsCard'
@@ -183,6 +184,7 @@ function MockOptimizationSetupPage() {
         </div>
       )}
 
+      {run.isPending || finale !== null ? null : <PreloadPlanner />}
       {(run.isPending || finale !== null) && setup ? (
         <OptimizationRunDialog
           progress={run.progress}

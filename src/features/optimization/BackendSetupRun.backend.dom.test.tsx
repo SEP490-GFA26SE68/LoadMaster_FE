@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { viewerPageChunk } from '@/features/viewer3d/viewer-page-chunk'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
@@ -16,6 +18,7 @@ vi.mock('./BackendLoadPlansCard', () => ({
     return <p>Các lần chạy trước</p>
   },
 }))
+vi.mock('@/features/viewer3d/viewer-page-chunk', () => ({ viewerPageChunk: { preload: vi.fn() } }))
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
   usesBackend: (feature: string) => feature === 'trips',
@@ -48,7 +51,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('mỗi lần đọc trạng thái: số trong hộp đổi, các thẻ sau hộp không vẽ lại', async () => {
+function openSetup() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
@@ -60,6 +63,10 @@ test('mỗi lần đọc trạng thái: số trong hộp đổi, các thẻ sau 
       </I18nProvider>
     </QueryClientProvider>,
   )
+}
+
+test('mỗi lần đọc trạng thái: số trong hộp đổi, các thẻ sau hộp không vẽ lại', async () => {
+  openSetup()
   const dialog = await screen.findByRole('dialog')
   expect(await within(dialog).findByText('120 / 150')).toBeInTheDocument()
   // Các truy vấn phụ của lần mở (xe, sức chở…) đã xong trước khi đếm
@@ -71,4 +78,15 @@ test('mỗi lần đọc trạng thái: số trong hộp đổi, các thẻ sau 
     expect(await within(dialog).findByText(`${next} / 150`, undefined, { timeout: 4000 })).toBeInTheDocument()
   }
   expect(drawn.card).toBe(before)
+})
+
+test('hộp chạy đang mở thì gói 3D của Planner chưa tải; đóng hộp thì tải', async () => {
+  openSetup()
+  const dialog = await screen.findByRole('dialog')
+  expect(await within(dialog).findByText('120 / 150')).toBeInTheDocument()
+  vi.mocked(viewerPageChunk.preload).mockClear()
+  await new Promise((resolve) => setTimeout(resolve, 2000))
+  expect(viewerPageChunk.preload).not.toHaveBeenCalled()
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
+  await waitFor(() => expect(viewerPageChunk.preload).toHaveBeenCalledTimes(1), { timeout: 4000 })
 })

@@ -1,7 +1,6 @@
 import { PackageOpen } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
-import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { useFormat, useT } from '@/lib/i18n'
 import type { IsoSize } from '@/lib/isometric'
 import { DEFAULT_RUN_ALGORITHM } from '@/lib/mock-db'
@@ -52,7 +51,6 @@ export function OptimizationRunDialog({ progress, context, onCancel, finale = nu
 }) {
   const t = useT()
   const format = useFormat()
-  usePreloadPlanner()
   const details = useRunDetails(context)
   const view = runProgressView(progress, context.total)
   const { timeLimitSeconds } = context.values
