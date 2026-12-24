@@ -12,7 +12,7 @@ import { RunStage } from './run-stage/RunStage'
 import { RunTrace } from './run-stage/RunTrace'
 import { bestSample } from './run-stage/run-best'
 import { planAlgorithmLabel } from './server-algorithms'
-import { sameSteps } from './server-run-items'
+import { liveProgress, sameSteps } from './server-run-items'
 import type { RunWatch } from './useRunTrace'
 
 /** Đầu vào thật của lần chạy, đọc sẵn ở Thiết lập tối ưu (Chi tiết chuyến của máy chủ). Số nào không có thì `null` — không vẽ dòng đó. */
@@ -40,7 +40,7 @@ export function BackendRunProgress({ job, steps, watch, size, layout, inputs }: 
   layout: RealLayout | null
   inputs?: RunInputs | undefined
 }) {
-  const progress = job?.status === 'RUNNING' ? (job.progress ?? null) : null
+  const progress = liveProgress(job)
   const best = bestSample(progress)
   const total = progress?.totalPackages ?? null
   const evaluations = progress?.search?.evaluations ?? null

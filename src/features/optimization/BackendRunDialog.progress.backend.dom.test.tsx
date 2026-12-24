@@ -141,6 +141,26 @@ test('giảm chuyển động: số sống đặt thẳng giá trị mới, khô
   expect(screen.getByText('97 / 120')).toBeInTheDocument()
 })
 
+test('vừa xong, phương án còn đang đọc: hình và số đứng yên ở lần đọc cuối, mọi bước đã xong', () => {
+  media = installMatchMedia({ '(prefers-reduced-motion: reduce)': true })
+  const at = (status: string) => (
+    <Shell>
+      <BackendRunDialog
+        open onOpenChange={() => undefined} jobId="job-1" error={null} hasPlans={false} compareTo="/so-sanh" inputs={INPUTS} settling
+        job={optimizationJobOf({ ...JOB, status, elapsedMs: 40_000, progress: { stage: 'SAVING', layoutsTried: 12, totalPackages: 120, bestPlacedCount: 120, bestVolumePercent: 81.5 } })}
+      />
+    </Shell>
+  )
+  const figure = () => document.querySelector<HTMLElement>('[data-run-figure]')!
+  const view = render(at('RUNNING'))
+  const before = figure().outerHTML
+  expect(figure().dataset.runFigure).toBe('determinate')
+  view.rerender(at('COMPLETED'))
+  expect(figure().outerHTML).toBe(before)
+  expect(document.querySelector('[data-run-live]')).toHaveTextContent('12')
+  expect(steps()).toEqual(['queue:done', 'build:done', 'select:done', 'save:done'])
+})
+
 test('đã xong: không còn bước, đồng hồ hay số sống; thời gian tính viết bằng giây', () => {
   render(dialog(optimizationJobOf({ ...JOB, status: 'COMPLETED', computationMs: 60_000, packedPlanCount: 3, elapsedMs: 60_000,
     progress: { stage: 'SAVING', totalPackages: 120, bestPlacedCount: 120 } })))

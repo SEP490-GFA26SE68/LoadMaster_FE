@@ -1,5 +1,5 @@
 import type { TFunction } from '@/lib/i18n'
-import type { OptimizationJob } from './load-plans-backend-api'
+import type { JobProgress, OptimizationJob } from './load-plans-backend-api'
 import type { StepItem } from './RunStageList'
 import { serverRunSteps } from './server-run-steps'
 
@@ -8,10 +8,15 @@ const BASIC_ALGORITHM = 'EP_DBLF'
 /** Máy chủ báo đúng con số này thì câu giải thích mới nói "sáu trình tự". */
 const ORDERS_IN_NOTE = 6
 
+/** Số máy chủ báo của lần chạy đã bắt đầu tính. Vừa xong thì vẫn là số của lần đọc cuối: hộp đứng yên tới khi đọc được phương án. */
+export function liveProgress(job: OptimizationJob | null): JobProgress | null {
+  return job === null || job.status === 'PENDING' || job.status === 'QUEUED' ? null : (job.progress ?? null)
+}
+
 /** Các bước của lần chạy kèm chữ; bước đang chạy có một câu nói máy đang làm gì. */
 export function serverRunItems(job: OptimizationJob | null, sawImproving: boolean, t: TFunction): StepItem[] {
   const status = job?.status ?? 'PENDING'
-  const progress = status === 'RUNNING' ? (job?.progress ?? null) : null
+  const progress = liveProgress(job)
   const steps = serverRunSteps({
     status,
     stage: progress?.stage ?? null,

@@ -52,8 +52,11 @@ describe('serverRunSteps', () => {
       .toEqual(['queue:done', 'build:done', 'improve:done', 'select:done', 'save:current'])
   })
 
-  test('job đã xong hay hỏng thì không có bước', () => {
-    expect(serverRunSteps({ status: 'COMPLETED', stage: 'SAVING', sawImproving: true })).toEqual([])
+  test('job đã xong thì mọi bước đã xong; hỏng thì không có bước nào', () => {
+    for (const status of ['COMPLETED', 'PARTIAL', 'SUCCESS'] as const) {
+      expect(states(serverRunSteps({ status, stage: 'SAVING', sawImproving: true }))).toEqual(['queue:done', 'build:done', 'improve:done', 'select:done', 'save:done'])
+    }
+    expect(states(serverRunSteps({ status: 'COMPLETED', stage: null, sawImproving: false }))).toEqual(['queue:done', 'compute:done'])
     expect(serverRunSteps({ status: 'FAILED', stage: null, sawImproving: false })).toEqual([])
   })
 })

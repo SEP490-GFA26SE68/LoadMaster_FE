@@ -2053,7 +2053,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   đo ở 1.366, 1.440, 768, 390 px, cả với tên xe và mã lần chạy dài như máy chủ thật (`LONG_NAMES`). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng ở đầy, quá giới hạn thì "đang hoàn tất"
   (`run-clock.ts`, `RunClock` — mỗi nhịp chỉ vẽ lại đồng hồ, thanh nhích thẳng theo giây); các bước suy từ trạng thái + `progress.stage` (`server-run-steps.ts`:
   chờ → xếp thử → tìm cách tốt hơn — chỉ khi máy chủ báo `IMPROVING` — → chọn phương án → kiểm và lưu; `activity` `SMALLER_VEHICLE` thêm bước thử xe
-  nhỏ hơn; không có `progress` thì chỉ "chờ" → "tính các phương án"), bước đang chạy có một câu; số sống đếm lên tới đúng số máy chủ trả
+  nhỏ hơn; không có `progress` thì chỉ "chờ" → "tính các phương án"), bước đang chạy có một câu; vừa xong mà phương án còn đang đọc thì hình và số
+  đứng yên ở lần đọc cuối (`liveProgress`), mọi bước đã xong — không quay về hình "không xác định"; số sống đếm lên tới đúng số máy chủ trả
   (`useCountUp` ghi thẳng DOM, chỉ ở khung con số đổi; giảm chuyển động thì đặt thẳng). Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước,
   không theo đồng hồ hay số sống. **Nhịp đọc job** (`run-poll.ts`): 1 giây cho 15 lần đầu rồi 2 giây; mất mạng thì nói đang thử lại, năm lần liên tiếp
   thì dừng kèm nút kiểm tra lại. Đóng hộp không dừng lần chạy: màn có dải "Đang chạy" kèm đồng hồ và nút mở lại (`RunBackgroundBar`); mở lại màn khi
