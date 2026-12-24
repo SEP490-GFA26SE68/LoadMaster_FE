@@ -1,5 +1,8 @@
-import type { useT } from '@/lib/i18n'
+import type { Formatter } from '@/lib/format'
+import type { MessageKey, useT } from '@/lib/i18n'
+import { formatRoundedDuration } from '../operations/handling-format'
 import { packagesLeft, totalPackages } from './drive-progress'
+import type { DriveDistance, DriveRoute } from './drive-route'
 import type { DrivePhase, DriveSnapshot, DriveStop } from './drive-types'
 
 type Translate = ReturnType<typeof useT>
@@ -30,4 +33,22 @@ export function announcement(t: Translate, snapshot: DriveSnapshot, stops: reado
   if (isRolling(phase) && stopIndex === 0) return t('plannerDrive.announce.depart', { count: totalPackages(stops), number: stop.stopNumber, name: stop.stopName })
   if (isRolling(phase) || phase === 'settle') return t('plannerDrive.announce.left', { count: packagesLeft(stops, snapshot) })
   return t('plannerDrive.announce.arrive', { number: stop.stopNumber, name: stop.stopName, count: stop.order.length })
+}
+
+const NO_DISTANCE = {
+  loading: 'plannerDrive.computing', missing: 'plannerDrive.noRoute', mismatch: 'plannerDrive.routeMismatch', error: 'plannerDrive.routeError',
+} as const satisfies Record<Exclude<DriveRoute['status'], 'ready'>, MessageKey>
+
+type DistanceFormat = Pick<Formatter, 'integer' | 'decimal'>
+
+/** "30,4 km · thời gian chạy 37 phút". */
+export function legText({ km, seconds }: DriveDistance, t: Translate, format: DistanceFormat): string {
+  return t('plannerDrive.leg', { km: format.decimal(km), duration: formatRoundedDuration(seconds, t, format) })
+}
+
+/** Quãng đường và thời gian chạy của một chặng theo tuyến của chuyến; chuyến không có tuyến dùng được thì là câu nói vì sao. */
+export function distanceText(route: DriveRoute, index: number, t: Translate, format: DistanceFormat): string {
+  if (route.status !== 'ready') return t(NO_DISTANCE[route.status])
+  const leg = route.legs[index]
+  return leg ? legText(leg, t, format) : t(NO_DISTANCE.mismatch)
 }

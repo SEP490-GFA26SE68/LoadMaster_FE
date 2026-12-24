@@ -2,6 +2,7 @@ import { Route } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import type { DriveMode, DriveStart } from './useDrive'
+import type { DriveRouteSource } from './useDriveRouteQuery'
 
 /** Nút "Chạy giả định" ở hàng góc dưới phải khung 3D. Rê chuột hay focus là tải sẵn gói của chế độ. */
 export function DriveButton({ buttonRef, busy, preload, open, className, labelClassName }: DriveStart & { className: string; labelClassName: string }) {
@@ -18,9 +19,9 @@ export function DriveDock({ drive: { kit, run, legs, following, follow }, onExit
   return <DriveBar run={run} legs={legs} following={following} onFollow={follow} onExit={onExit} estimated={estimated} />
 }
 
-/** Chữ đặt trên khung 3D lúc chạy. */
-export function DriveOverlay({ drive: { kit, run } }: { drive: DriveMode }) {
+/** Bảng số, bảng tổng kết và câu ghi chú đặt trên khung 3D lúc chạy. */
+export function DriveOverlay({ drive: { kit, run, legs }, ...plan }: { drive: DriveMode; source: DriveRouteSource; estimated: boolean; stale: boolean }) {
   if (!kit || !run) return null
-  const { DriveStatus } = kit
-  return <DriveStatus run={run} />
+  const { DriveHud } = kit
+  return <DriveHud run={run} legs={legs} {...plan} />
 }

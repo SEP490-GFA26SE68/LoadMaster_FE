@@ -1,12 +1,14 @@
 import type { Page } from '@playwright/test'
 import { attachJson, expect, PLANNER_ROUTE, test } from './fixtures'
-import { cameraPreset, proxyPoint, R3F_DEPS, renderCameraChange, waitIdle, type R3FModule } from './viewer-helpers'
+import { driveButton, driveStart, waitDrive } from './drive-helpers'
+import { cameraPreset, proxyPoint, R3F_DEPS, renderCameraChange, SCENE_WAIT_MS, waitIdle, type R3FModule } from './viewer-helpers'
 
 type CommitWindow = Window & {
   __lmCommits?: Record<string, number>
   /** Có giá trị thì mỗi commit của react-dom cộng tên các component vừa vẽ lại (`PerformedWork`) vào đây. */
   __lmRendered?: Record<string, number>
   __lmSizeChanges?: number
+  __lmRoad?: { frames: number; rendered: Record<string, number>; canvasCommits: number }
 }
 type FiberNode = { tag: number; type: unknown; flags: number; alternate: FiberNode | null; child: FiberNode | null; sibling: FiberNode | null }
 
@@ -148,5 +150,46 @@ test('a playback step re-renders the timeline and scene, not the Planner chrome 
     expect(rendered[name], `${name} re-rendered on a playback step: ${JSON.stringify(rendered)}`).toBeUndefined()
   }
   expect(sizeChanges, 'R3F keeps the measured canvas size object across steps').toBe(0)
+  expect(browserErrors).toStrictEqual([])
+})
+
+// Xe của "Chạy giả định" lăn bằng đồng hồ của vòng khung hình: trên đoạn đường thẳng không lượt vẽ nào của React xen vào, ở trang lẫn trong canvas.
+// Đếm ở chặng hai, khi số của mọi chặng đã tính xong; ô đo của `?debug` vẽ lại theo nhịp riêng của nó nên không tính.
+test('the test drive rolls down a straight road without a React render', async ({ page, login, browserErrors }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await login(`${PLANNER_ROUTE}?debug&packages=1000&quality=low`)
+  await waitIdle(page)
+  await driveStart(page).click()
+  await waitDrive(page, { status: 'running' })
+  await expect(page.locator('[data-drive-panel] [data-drive-computing]')).toHaveCount(0)
+  await page.evaluate(async (url) => {
+    const { addAfterEffect } = (await import(url)) as Pick<typeof import('@react-three/fiber'), 'addAfterEffect'>
+    const target = window as CommitWindow
+    const canvasCommits = () => Object.entries(target.__lmCommits!).reduce((sum, [name, count]) => name === 'react-dom' ? sum : sum + count, 0)
+    // Đoạn thẳng dài 600 ms trên trục thời gian, mỗi khung tiến nhiều nhất 100 ms: đo 300 ms từ khung thấy nó là chắc chắn chưa sang đoạn phanh
+    let from: { at: number; canvas: number } | null = null
+    let road = 0
+    let frames = 0
+    const stop = addAfterEffect(() => {
+      const bar = document.querySelector<HTMLElement>('[data-drive-bar]')?.dataset
+      if (bar?.drivePhase !== 'straight' || bar.driveStop !== '1') return
+      const at = performance.now()
+      frames++
+      if (from) road += Math.min(100, at - from.at)
+      else target.__lmRendered = {}
+      from = { at, canvas: from?.canvas ?? canvasCommits() }
+      if (road < 300) return
+      target.__lmRoad = { frames, rendered: target.__lmRendered!, canvasCommits: canvasCommits() - from.canvas }
+      target.__lmRendered = undefined
+      stop()
+    })
+  }, R3F_DEPS)
+  await driveButton(page, 'Điểm kế').click()
+  await page.waitForFunction(() => (window as CommitWindow).__lmRoad, undefined, { timeout: SCENE_WAIT_MS })
+  const road = await page.evaluate(() => (window as CommitWindow).__lmRoad!)
+  await attachJson(testInfo, 'straight-road-renders', road)
+  expect(road.frames, 'the truck keeps drawing frames').toBeGreaterThanOrEqual(4)
+  expect(Object.keys(road.rendered).filter((name) => name !== 'DebugOverlay'), 'components rendered on the straight road').toStrictEqual([])
+  expect(road.canvasCommits, 'commits inside the canvas').toBe(0)
   expect(browserErrors).toStrictEqual([])
 })

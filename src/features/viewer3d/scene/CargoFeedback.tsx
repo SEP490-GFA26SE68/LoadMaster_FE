@@ -4,16 +4,13 @@ import { useThree } from '@react-three/fiber'
 import { memo, useMemo } from 'react'
 import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import { UNIT_BOX_EDGES } from './box-edges'
 import { LINE_PROGRAM } from './line-program'
 import { boxCenter, boxSize, type Vec3 } from './units'
 import { SelectionLabel } from './SelectionLabel'
 import { selectPulseGrowth, SELECT_PULSE_MS } from './select-pulse'
 
 const AnimatedLine = animated(Line)
-const EDGES: Vec3[] = []
-for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) EDGES.push([x, y, -0.5], [x, y, 0.5])
-for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) EDGES.push([x, -0.5, z], [x, 0.5, z])
-for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) EDGES.push([-0.5, y, z], [0.5, y, z])
 
 /**
  * A bounded set of semantic outlines, never one React object for every cargo.
@@ -39,9 +36,9 @@ export const CargoFeedback = memo(function CargoFeedback({ placement, innerWidth
   const grown = (axis: 0 | 1 | 2) => pulse.p.to((p) => 1 + selectPulseGrowth(p) * 2 / base[axis])
   return <group name={`feedback-${role}`}>
     <animated.group position={center} scale-x={grown(0)} scale-y={grown(1)} scale-z={grown(2)}>
-      <AnimatedLine points={EDGES} segments scale={base} color={color}
+      <AnimatedLine points={UNIT_BOX_EDGES} segments scale={base} color={color}
         lineWidth={role === 'hover' ? 1.5 : 2.5} {...LINE_PROGRAM} opacity={spring.opacity} raycast={noRaycast} />
-      {xray ? <Line points={EDGES} segments scale={base} color={color}
+      {xray ? <Line points={UNIT_BOX_EDGES} segments scale={base} color={color}
         lineWidth={1} {...LINE_PROGRAM} opacity={0.3} depthTest={false} depthWrite={false} raycast={noRaycast} /> : null}
     </animated.group>
     {role !== 'hover' ? <SelectionLabel placement={placement} innerWidthCm={innerWidthCm} role={role} /> : null}

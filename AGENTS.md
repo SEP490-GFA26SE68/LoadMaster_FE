@@ -1497,7 +1497,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   Compiler: thêm prop cho các component này thì giữ tham chiếu ổn định. Phím tắt phát lại (Space, ←, →, Home) và bấm chọn kiện trên khung ở
   chế độ Xem chạy trong `startTransition`: lượt xử lý sự kiện chỉ ghi state, phần vẽ sang tác vụ sau — test đọc kiện vừa chọn bằng
   `expect.poll`. Chế độ Chỉnh sửa chọn ngay (tay kéo phải có trước cú kéo kế tiếp); bộ hẹn giờ phát lại không dùng transition.
-  `e2e/viewer-editor-renders.spec.ts` canh: một bước phát lại không vẽ lại chrome hay `CanvasImpl`, cỡ khung trong store R3F giữ nguyên.
+  `e2e/viewer-editor-renders.spec.ts` canh: một bước phát lại không vẽ lại chrome hay `CanvasImpl`, cỡ khung trong store R3F giữ nguyên; đoạn đường
+  thẳng của chạy giả định không vẽ lại component nào.
 - `frustumCulled={false}` không loại bỏ nhu cầu bounds của **raycast**. Cargo dùng sphere bao toàn bộ effective geometry và quãng animation, cập nhật khi geometry đổi. Không tính lại `computeBoundingSphere()` trong animation/step/slice path; cập nhật màu không ghi lại ma trận.
 - **Dò vật dưới con trỏ khi rê** (`scene/pointer-events.ts`, lớp `events` của `SceneCanvas`: đúng lớp mặc định của R3F, chỉ `pointermove` đi qua cổng): R3F dò mọi vật có handler rê (hai InstancedMesh 1.000 kiện) trước khi handler kịp bỏ qua, nên `pointermove` khi đang giữ nút (kéo xoay camera, kéo bằng ngón tay) **không dò**, và dò tối đa một lần mỗi khung — lần đầu trong khung dò ngay, các lần sau chỉ giữ lần mới nhất cho khung kế; nhấn nút, con trỏ rời khung hay huỷ thì bỏ lần đang chờ. Bấm chọn, nhấn đúp, chạm và kéo kiện của editor (sự kiện gốc) không đi qua cổng.
 - Dữ liệu đo riêng trong `features/viewer3d/benchmark.mock.ts` (`createBenchmarkInput`: request + result đúng contract Spec, cm; tài xế dùng `createBenchmarkInput`): `?debug&packages=132|300|500|1000`, có thể thêm `&quality=high|balanced|low`. Thêm `&stops=1|4|8` thì fixture có chừng đó điểm giao, để đo rằng draw call không tăng theo số điểm giao (`e2e/viewer-stops.spec.ts`); không có `stops` thì 4 điểm. Không đổi mock nghiệp vụ và không kích hoạt benchmark khi thiếu `debug`. Đây là fixture renderer có khe hở, không phải phương án đã xác nhận ổn định chất xếp.
@@ -1520,6 +1521,11 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   (từ 1.280 px) liệt kê đủ các phím, hẹp hơn là câu `viewer.editor.keyboard` trong panel; nút Hoàn tác / Làm lại / Ghim mang
   `aria-keyshortcuts`. Lý do không đặt được (câu đầu của constraint engine) hiện ngay trên nhãn neo của kiện lúc kéo, ghi thẳng vào DOM;
   khung nét đứt "Vị trí gốc" (`EditorSpatialFeedback`) chỉ chỗ cũ của kiện khi đã dời. Con trỏ chạy trong cùng một ô hút thì không kiểm lại.
+- **Thả vào chỗ không đặt được** (`editor/drop-rejected.ts` thuần, `useReturnSlide`, `RejectFlash`): kiện trượt về chỗ cũ trong 180 ms và các kiện
+  đang vướng (chủ thể hay `relatedIds` của lỗi — `blockerIds`, tối đa 8) loé viền đỏ một nhịp; bấm dời, xoay, khôi phục bị từ chối cũng loé. Vướng
+  vách hay vật cản thì không có kiện nào để loé. Cả nhịp ghi thẳng vào Three.js, một lượt vẽ, dùng chung shader nét (`LINE_PROGRAM`), hết là gỡ.
+  Độ đậm của `Line` phải ghi vào **vật liệu**: `animated(Line)` chỉ ghi lên vật thể nên mắt không thấy gì đổi.
+  Giảm chuyển động: kiện về thẳng chỗ cũ, viền đỏ vẫn hiện.
 - Lịch sử giữ patch trước/sau theo ID, tối đa 200 lệnh, không snapshot placements mỗi lần di chuột. Ghim khóa move/rotate cho đến khi bỏ ghim; ghim **lưu cùng phương án** (FE-BL-02) qua Duyệt (`PackagePlacement.pinned`, mục 9) — ghim hay bỏ ghim kiện là chỉnh sửa cần "Duyệt bản chỉnh" dù không dời kiện nào, nhưng không phải "chỉnh tay" (`manuallyEdited`, nhãn "Đã chỉnh tay" chỉ theo dời / xoay). Reset mọi chỉnh sửa cần dialog; reset riêng bị chặn nếu vị trí gốc đang bị kiện khác chiếm.
 - Không tạo placement từ UnplacedPackage, không lưu draft qua phiên/trang và không coi kiểm tra frontend là kết quả tối ưu authoritative.
 - **Tay kéo theo trục** (LM-108): ba mũi tên X/Y/Z trên kiện đang chọn (`EditorAxisHandles`, số mesh cố định, vùng nắm
@@ -1615,13 +1621,25 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
 - Kịch bản chạy là hàm thuần (`drive-timeline.ts`, `drive-controller.ts`, có test); mỗi khung hình `DriveScene` ghi thẳng một ma trận thân xe
   và vài uniform của mặt đường (thế giới chạy ngược, xe đứng giữa cảnh), React chỉ nghe mốc đổi pha, đổi điểm, nhịp dỡ (tối đa 24 nhịp mỗi
   điểm). Số: thứ tự dỡ, kiện phải dời từ `unloadSequence` / `unloadingPass`; kiện dễ đổ, dễ trượt của chặng đầu là số đã lưu của phương án (có
-  bản chỉnh chưa duyệt thì tính lại), chặng sau `restraintOf` trên hàng còn lại; tải trục, trọng tâm từ `axleLoadsOf`, `cargoCenterOfMass`; tính
-  lúc rảnh (`useDriveFacts`) — MOCK RESULT ở kho mẫu, "Ước tính" ở máy chủ và bản chỉnh chưa duyệt. Hình không theo tỉ lệ thời gian, quãng đường
-  (màn nói vậy), không hiện vận tốc. Viền `--restraint-mark` chỉ lúc vào cua, phanh, luôn kèm câu "Nếu …" và số kiện; không câu nào nói kiện sẽ
+  bản chỉnh chưa duyệt thì tính lại), chặng sau `restraintOf` trên hàng còn lại; tải trục, trọng tâm từ `axleLoadsOf`, `cargoCenterOfMass`.
+  Hàm thuần `legFacts` tính trong Web Worker (`useDriveFacts` → `computeLegs`; không có Worker thì ở luồng gọi, mọi đường kết thúc đều
+  `terminate`): chặng đầu về trước để xe lăn bánh, các chặng sau về một lượt, chặng chưa về ghi "Đang tính"; chạy lại cùng phương án thì dùng
+  lại số đã đủ, dời kiện là tính lại — MOCK RESULT ở kho mẫu, "Ước tính" ở máy chủ và bản chỉnh chưa duyệt. Hình không theo tỉ lệ thời gian,
+  quãng đường (màn nói vậy), không hiện vận tốc. Viền `--restraint-mark` chỉ lúc vào cua, phanh, luôn kèm câu "Nếu …" và số kiện; không câu nào nói kiện sẽ
   đổ. Kiện giao sau chắn lối được đưa ra rồi đặt lại; kiện bị che kín mờ tại chỗ. Khói ống xả (`drive-smoke.ts`, chỉ bậc high) phả ra mỗi lần xe
   rời chỗ, ở lại trên đường và tan hết trước khi xe vào cua; mesh dùng chung với trang giới thiệu (`scene/SmokePuffs`: một lượt vẽ, ẩn khi không
   còn bụm nào).
-- Ngân sách lúc chạy với 1.000 kiện: 55 / 45 / 29 lượt vẽ (high / balanced / low), thêm tối đa 5 shader, dịch xong trước khi xe lăn. Máy chậm
+- **Bảng số của lượt chạy.** `DrivePanel`: số của **hàng chở trên chặng đang chạy** (dòng "Khi chở n kiện tới điểm m" nói vậy) — tải trục, trọng
+  tâm, kiện dễ đổ hay trượt khi vào cua / phanh, quãng đường, giờ đến, mức hạn, kiện phải dời —, bên trái khung từ 1.024 px, hẹp hơn là một dòng
+  ngay trên thanh, bấm mới mở. Hết chuyến thì `DriveSummary` thay nó: mỗi điểm một dòng và dòng cả chuyến (từ 1.024 px là bảng có dòng cuối dính
+  đáy, hẹp hơn là danh sách dọc). Quãng đường, thời gian đọc từ tuyến (`drive-route.ts`, thuần: tuyến mẫu của chuyến; máy chủ thì
+  `getActiveRoutePlan`, **chỉ gọi sau khi bấm nút** — `useDriveRouteQuery`); chưa tối ưu tuyến, tuyến khác thứ tự điểm hay đọc lỗi thì bỏ số của
+  **cả chuyến** kèm một câu lý do. Xe chưa khai đủ trục, phương án chưa kiểm ổn định: câu "chưa có" sẵn có, không số 0. Phương án thiếu
+  `unloadingOrder` thì ghi "Thứ tự dỡ gợi ý"; phương án lỗi thời thì dòng báo ở lại suốt lượt chạy và có trong bảng tổng kết. Nút đang giữ con trỏ
+  mà bị khoá hay ẩn thì con trỏ về nút chính của thanh.
+- Ngân sách lúc chạy với 1.000 kiện: 55 / 45 / 29 lượt vẽ (high / balanced / low), thêm tối đa 5 shader, dịch **một lần** lúc "đang chuẩn bị" —
+  sau khi mọi effect của lần dựng cảnh đã chạy (`DrivePreparation`) —, xe lăn rồi thì không shader nào dựng thêm (`e2e/drive-budget.spec.ts` đếm;
+  `e2e/planner-drive.spec.ts` đi hết chuyến và so chữ trên bảng với hàm thuần qua `src/test/drive-expected.ts`). Máy chậm
   (hai mẫu chậm liền nhau) lùi dần: hạ độ phân giải → bỏ cảnh ven đường và khói → ngừng vẽ lại bóng → hạ bậc, chỉ hạ bậc lúc xe đứng. Rê chuột
   không dò tia vào kiện (`CargoInstances pickable={false}`). Giảm chuyển động: chuỗi cảnh đứng yên, bấm "Điểm kế" để đi tiếp (`driveStills`).
 - **Không có vùng điểm giao.** Phương án không chia thùng thành vùng: khung 3D không vẽ dải trên sàn, kiện không mang vùng, không có số lần
@@ -1744,6 +1762,8 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Một bước phát lại xếp hàng | 400–700ms | decelerate |
 | Kiện vào thùng khi Planner đang phát | ~0,9 khoảng chờ tới bước sau, 400–4.000 ms | giảm tốc theo đường cong |
 | Nhịp sáng khi chọn kiện (viền 3D) | 480ms, một lần | nở rồi về |
+| Kiện thả sai chỗ trượt về chỗ cũ (chỉnh tay) | 180ms | decelerate |
+| Viền đỏ của kiện đang vướng khi thả sai | 480ms, một lần | sáng rồi tắt |
 | Nhịp sáng mọi kiện của điểm giao vừa xếp xong | 480ms, một lần | sáng rồi tắt |
 | Máy quay lùi khi phát xong lượt xếp | 500ms, một lần mỗi phiên | decelerate |
 | Cửa sau khi Duyệt: đóng · đứng đóng · mở | 800 · 1.200 · 800ms, một lần | như cửa mở lúc vào cảnh |
@@ -2514,6 +2534,7 @@ bốn cột đã có trong panel. **Lịch sử kiện** là `Package.history` d
 suy từ nhật ký; `fetchPackageDetail` ghép tên người làm. "Thêm kiện" là form một kiện (`package-form.ts`, lỗi là mã), có ô "Bao bì"
 tuỳ chọn. **Bao bì ghép lúc đọc phương án** (`packagingByInstance` từ nhãn của chuyến, ở `fetchPlanSource`, `fetchWarehouseTrip`,
 `fetchDriverTrip`): không nằm trong dòng kiện, request tối ưu hay revision, nên khai bao bì không đổi mã job và không làm phương án lỗi thời.
+Chuyến mẫu của trang giới thiệu và `/phuong-an-mau` khai bao bì cùng cách: bảng `LANDING_PACKAGING` (`landing-sample.mock.ts`) đứng ngoài request.
 **Nhập file**
 (`package-pool-import.ts`, hàm thuần trả mã): cột `package_code, length, width, height, weight, handling_class, destination` + tuỳ chọn
 `package_type`, tìm theo tiêu đề vi / en, đơn vị cm / kg; lỗi file là mã `dataErrors` (`UNSUPPORTED_FILE_TYPE`, `EMPTY_FILE`, `FILE_TOO_LARGE`

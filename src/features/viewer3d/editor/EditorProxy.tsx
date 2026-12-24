@@ -15,6 +15,9 @@ import { PLANE_AXES, type ManualEditor } from './useManualEditor'
 import type { Axis, GeometryResult } from './geometry'
 import { EditorAxisHandles } from './EditorAxisHandles'
 import { EditorSpatialFeedback } from './EditorSpatialFeedback'
+import { RejectFlash } from './RejectFlash'
+import { useReturnSlide } from './useReturnSlide'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { SceneCallout } from '../scene/SceneCallout'
 import { SceneTag, type SceneTagTone } from '../scene/SceneTag'
 
@@ -49,8 +52,10 @@ export function EditorProxy({ placement, state, editor }: {
   }
 
   const { innerWidthCm } = state.sceneModel.vehicle
+  const reducedMotion = usePrefersReducedMotion()
+  const slide = useReturnSlide(group, reducedMotion)
   useLayoutEffect(() => {
-    group.current?.position.set(...boxCenter(placement, innerWidthCm))
+    slide.settle(boxCenter(placement, innerWidthCm))
     material.current?.color.set(colorFor(editor.inspect(placement)))
     invalidate()
   })
@@ -77,6 +82,7 @@ export function EditorProxy({ placement, state, editor }: {
     if (placement.pinned || event.button !== 0 || cancel.current) return
     const object = group.current
     if (!object) return
+    slide.stop()
     const canvas = gl.domElement
     const controls = get().controls as SceneControls | null
     const pointerId = event.pointerId
@@ -173,7 +179,9 @@ export function EditorProxy({ placement, state, editor }: {
       canvas.style.removeProperty('cursor')
       const accepted = commit && moved && editor.commitMove(placement.id, candidate.position)
       if (!accepted) {
-        object!.position.set(...boxCenter(placement, innerWidthCm))
+        // Thả sai chỗ thì trượt về chỗ cũ để mắt theo được; huỷ cú kéo (Esc) hay chưa dời gì thì đứng ngay ở đó
+        if (commit && moved) slide.slideTo(boxCenter(placement, innerWidthCm))
+        else object!.position.set(...boxCenter(placement, innerWidthCm))
         material.current?.color.set(colorFor(editor.inspect(placement)))
       }
       if (!commit || !moved) editor.preview.publish(null, true)
@@ -196,6 +204,7 @@ export function EditorProxy({ placement, state, editor }: {
   return (
     <>
     <EditorSpatialFeedback placement={placement} state={state} editor={editor} />
+    <RejectFlash store={editor.preview} placements={state.placements} innerWidthCm={innerWidthCm} reducedMotion={reducedMotion} />
     <group ref={group} name="editor-proxy" position={boxCenter(placement, innerWidthCm)}>
       <EditorAxisHandles size={boxSize(placement)} disabled={placement.pinned} onGrab={handleGrabAxis} />
       <mesh scale={boxSize(placement)} onPointerDown={(event) => handlePointerDown(event)} onClick={(e) => e.stopPropagation()}>

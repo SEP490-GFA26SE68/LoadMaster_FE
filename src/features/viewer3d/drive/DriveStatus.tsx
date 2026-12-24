@@ -15,7 +15,7 @@ export function DriveStatus({ run: { controls, stops } }: { run: DriveRun }) {
   const { status, phase, stopIndex } = snapshot
   const quiet = status === 'running' && (stopIndex > 0 || !isRolling(phase))
   return <>
-    <p data-drive-note className={cn('pointer-events-none absolute top-3 left-3 z-10 max-w-md pr-3 text-body-lg xl:text-caption', MUTED, quiet && 'max-xl:hidden')}>
+    <p data-drive-note className={cn('pointer-events-none absolute top-3 left-3 z-10 mr-3 max-w-md rounded-lg bg-canvas-1/75 px-3 py-1.5 text-body-lg lg:right-3 lg:left-auto lg:mr-0 lg:text-right xl:text-caption', MUTED, quiet && 'max-xl:hidden')}>
       {t('plannerDrive.illustration')}
     </p>
     <p role="status" className="sr-only">{announcement(t, snapshot, stops)}</p>

@@ -17,6 +17,7 @@ import { createColorContext } from './colors'
 import { createPerfStore, DebugOverlay } from './DebugOverlay'
 import { useDialogOpener } from './dialog-opener'
 import { DriveDock, DriveOverlay } from './drive/DriveSlots'
+import type { DriveRouteSource } from './drive/useDriveRouteQuery'
 import { usePlannerDrive } from './drive/usePlannerDrive'
 import { EditorGestureHud } from './editor/EditorGestureHud'
 import { EditorPanel } from './editor/EditorPanel'
@@ -130,7 +131,8 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
   const { mode: drive, start: driveStart, close: exitDrive } = usePlannerDrive({ state, operations, editor, still: flags.reducedMotion, closeInspector: handleCloseInspector })
   const driving = drive.run !== null
-  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view' && !driving, inspectorTab !== null)
+  const driveSource = useMemo<DriveRouteSource>(() => ({ kind: 'server', tripId: source.tripId, stops }), [source.tripId, stops])
+  const [stageRef, frameInsets] = useHudInsets(drive.hud ?? (editor.mode === 'view' ? 'planner' : 'none'), inspectorTab !== null)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
     usePlannerSessionControls(state, operations, editor, { stops: model.stops, reducedMotion: flags.reducedMotion })
   const colorContext = useMemo(() => createColorContext(model), [model])
@@ -200,7 +202,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
         <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
           <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} onPerfSample={showPerf ? perfStore.publish : undefined}
             vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} drive={drive} />
-          <DriveOverlay drive={drive} />
+          <DriveOverlay drive={drive} source={driveSource} estimated stale={stale} />
           {editing || driving ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined}
             onRerunPinned={handleRerunPinned} rerunBlockedReason={pinBlocked}

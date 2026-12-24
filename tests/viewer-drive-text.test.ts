@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { arrivalMarks, cargoAboard, packagesLeft, totalPackages } from '@/features/viewer3d/drive/drive-progress'
-import { announcement, phaseSentence } from '@/features/viewer3d/drive/drive-text'
+import { announcement, distanceText, phaseSentence } from '@/features/viewer3d/drive/drive-text'
 import type { DrivePhase, DriveSnapshot, DriveStop } from '@/features/viewer3d/drive/drive-types'
+import { createFormatter } from '@/lib/format'
 import { createTranslator } from '@/lib/i18n'
 
 const t = createTranslator('vi')
@@ -40,8 +41,8 @@ describe('câu trên thanh chạy', () => {
     expect(phaseSentence(t, at('finish', 1, 6), stops)).toBe(t('plannerDrive.phase.done'))
   })
   it('vào cua và phanh là phép thử, nên là câu "Nếu …"', () => {
-    expect(phaseSentence(t, at('corner', 0), stops)).toMatch(/^Nếu /)
-    expect(phaseSentence(t, at('brake', 0), stops)).toMatch(/^Nếu /)
+    expect(phaseSentence(t, at('corner', 0), stops)).toBe('Nếu vào cua gấp')
+    expect(phaseSentence(t, at('brake', 0), stops)).toBe('Nếu phanh gấp')
   })
 })
 
@@ -56,4 +57,24 @@ it('trình đọc màn hình nghe đúng năm câu trong một chuyến hai đi�
     t('plannerDrive.announce.arrive', { number: 2, name: 'Thủ Đức', count: 6 }),
     t('plannerDrive.announce.done', { count: 2 }),
   ])
+})
+
+it('cảnh chưa sẵn sàng thì trình đọc màn hình nghe là đang chuẩn bị', () => {
+  expect(announcement(t, { ...at('shut', 0), status: 'preparing' }, stops)).toBe(t('plannerDrive.preparing'))
+})
+
+describe('quãng đường của một chặng', () => {
+  const format = createFormatter('vi-VN')
+
+  it('có tuyến thì là km và thời gian chạy của đúng chặng đó', () => {
+    const route = { status: 'ready', legs: [{ km: 30.44, seconds: 2190 }, { km: 8, seconds: 45 }] } as const
+    expect(distanceText(route, 0, t, format)).toBe('30,4 km · thời gian chạy 37 phút')
+    expect(distanceText(route, 1, t, format)).toBe('8,0 km · thời gian chạy 45 giây')
+  })
+  it('không có tuyến dùng được thì nói lý do, không có số', () => {
+    expect(distanceText({ status: 'missing' }, 0, t, format)).toBe('Chuyến chưa tối ưu tuyến nên chưa có quãng đường.')
+    expect(distanceText({ status: 'mismatch' }, 0, t, format)).toBe('Tuyến hiện tại không khớp thứ tự điểm của phương án này.')
+    expect(distanceText({ status: 'error' }, 0, t, format)).toBe('Chưa đọc được tuyến.')
+    expect(distanceText({ status: 'loading' }, 0, t, format)).toBe('Đang tính')
+  })
 })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { useT } from '@/lib/i18n'
 import type { ScenePlacement, ViewerSceneModel } from '../scene-types'
@@ -14,6 +14,8 @@ export type DriveMode = {
   run: DriveRun | null
   /** Số của từng chặng; chặng chưa tính xong là `null`. */
   legs: readonly (DriveLeg | null)[]
+  /** Thứ đang đặt trên khung 3D, để máy quay chừa chỗ: bảng số của chặng, hay bảng tổng kết khi giao xong. `null`: chế độ không mở. */
+  hud: 'drive' | 'summary' | null
   /** Máy quay đi theo xe; thôi từ lúc người xem tự xoay cảnh. */
   following: boolean
   takeCamera: () => void
@@ -29,7 +31,14 @@ export type DriveStart = {
   buttonRef: RefObject<HTMLButtonElement | null>
 }
 
-export const IDLE_DRIVE: DriveMode = { kit: null, run: null, legs: [], following: true, takeCamera: () => {}, follow: () => {} }
+export const IDLE_DRIVE: DriveMode = { kit: null, run: null, legs: [], hud: null, following: true, takeCamera: () => {}, follow: () => {} }
+
+const NEVER = () => () => {}
+
+function useHud(run: DriveRun | null): DriveMode['hud'] {
+  const finished = useSyncExternalStore(run?.controls.subscribe ?? NEVER, () => run?.controls.getSnapshot().status === 'finished')
+  return run ? finished ? 'summary' : 'drive' : null
+}
 
 /** Tab ẩn hay có lớp modal (Radix khoá con trỏ của `body`) thì xe đứng chờ, xong thì tự chạy tiếp — khác bấm Dừng. */
 function useDriveHolds(run: DriveRun | null) {
@@ -65,6 +74,7 @@ export function useDrive({ model, placements, still, onOpen }: {
   const [busy, setBusy] = useState(false)
   const [following, setFollowing] = useState(true)
   const legs = useDriveFacts(kit, run)
+  const hud = useHud(run)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const latest = useRef({ model, placements, still, onOpen })
   useEffect(() => { latest.current = { model, placements, still, onOpen } })
@@ -95,7 +105,7 @@ export function useDrive({ model, placements, still, onOpen }: {
   useDriveHolds(run)
   useDriveKeys(run, close)
 
-  const mode = useMemo(() => ({ kit, run, legs, following, takeCamera, follow }), [kit, run, legs, following, takeCamera, follow])
+  const mode = useMemo(() => ({ kit, run, legs, hud, following, takeCamera, follow }), [kit, run, legs, hud, following, takeCamera, follow])
   const available = placements.length > 0
   const start = useMemo(() => available ? { busy, open, preload: driveChunk.preload, buttonRef } : undefined, [available, busy, open])
   return { mode, start, close }

@@ -10,7 +10,7 @@ import { DepartMotion, TruckStandIn } from './landing/DepartMotion'
 import { ContextWatch, FirstFrame } from './landing/frame-watch'
 import { doorsShut, loadedCount, STOP_SCENE_AT, UNLOAD_STOP, unloadedCount } from './landing/story-timeline'
 import { deriveSceneSemantics } from './operations/scene-semantics'
-import { adaptResult } from './scene-input'
+import { adaptResult, type ResultSceneSource } from './scene-input'
 import type { FramePoints } from './scene/frame-fit'
 import { SceneCanvas } from './scene/SceneCanvas'
 import { usePerformanceFlags } from './usePerformanceFlags'
@@ -61,10 +61,12 @@ function useRefitOnResize() {
  * Ba góc nhìn: `overview` toàn sân kho canh vào phần khung không bị nút, thẻ và Lumo che (`HERO_INSETS[tier]`); `truck` cận xe;
  * `top` nhìn từ trên. React chỉ đọc vài giá trị suy ra từ thời gian (bước xếp, cửa đã đóng chưa, đã tới chỗ dỡ chưa, số kiện đã dỡ); hộp của làn, mặt quét, xe chạy và khói đọc thời gian trong `useFrame`.
  */
-export default function LandingStageViewer({ request, result, stopNames, view, tier, story, onReady, onFail }: {
+export default function LandingStageViewer({ request, result, stopNames, packaging, view, tier, story, onReady, onFail }: {
   request: OptimizationRequest
   result: OptimizationResult
   stopNames: readonly string[]
+  /** Bao bì đã khai của từng kiện: mặt kiện vẽ theo đó. */
+  packaging: ResultSceneSource['packaging']
   view: StageView
   tier: HeroTier
   story: StorySource
@@ -77,7 +79,8 @@ export default function LandingStageViewer({ request, result, stopNames, view, t
   const model = useMemo(() => adaptResult({
     trip: { id: 'LANDING', stops: stopNames.map((name) => ({ name })) },
     revision: { request, result, ordersRecomputed: false },
-  }), [request, result, stopNames])
+    packaging,
+  }), [request, result, stopNames, packaging])
   const slots = useMemo(() => laneSlots(request, result, UNLOAD_STOP), [request, result])
   /** Kiện của điểm 1 theo thứ tự rời thùng */
   const unloadIds = useMemo(() => slots.filter((slot) => slot.unloadRank !== null).sort((a, b) => a.unloadRank! - b.unloadRank!).map((slot) => slot.instanceId), [slots])

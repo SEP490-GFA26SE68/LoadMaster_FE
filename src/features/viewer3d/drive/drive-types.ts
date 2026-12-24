@@ -109,4 +109,6 @@ export type DriveRun = {
   readonly sags: readonly AxleSag[]
   /** Tông của từng kiện ở một thời điểm: đã dỡ thì ẩn, dễ đổ hay dễ trượt (`warned`) thì có viền. */
   readonly semantics: (snapshot: DriveSnapshot, warned: ReadonlySet<string>) => SceneSemantics
+  /** Kết quả không có thứ tự dỡ nên màn suy ra tạm (`unloadSequence`): bảng số và bảng tổng kết ghi "Thứ tự dỡ gợi ý". */
+  readonly suggestedOrder: boolean
 }
