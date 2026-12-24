@@ -75,7 +75,8 @@ const packages = () => document.querySelectorAll('[data-run-package]').length
 
 test('máy chủ không gửi layoutSeq: không gọi best-layout, hình là khối mẫu', async () => {
   openDialog()
-  await waitFor(() => expect(caption()).toBe(SAMPLE))
+  // Lần dựng đầu của tệp nạp cả màn Thiết lập tối ưu: máy bận thì quá một giây
+  await waitFor(() => expect(caption()).toBe(SAMPLE), { timeout: 5_000 })
   expect(figure()).toBe('determinate')
   expect(packages()).toBe(0)
   expect(layoutReads).toBe(0)

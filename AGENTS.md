@@ -1415,6 +1415,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   thêm một shader ngay khung hình hiện kiện thật. **Máy không có card đồ hoạ** (`useRunLight`: vẽ bằng phần mềm hay không dựng được WebGL — hỏi
   lúc màn rảnh, trước khi bấm chạy) thì hộp mang `data-run-light`: vòng quay, dải khối chạy vòng, vệt quét và thanh tìm kiếm đi từng nấc
   (`run-stage.css`), hình và số giữ nguyên; máy có card không đổi gì. `e2e/optimization-run-smooth.spec.ts` đếm số lớp và đọc nhịp ở hai loại máy.
+  **Thân hộp chạy** (`RunBody`) dựng sau vỏ hộp một nhịp ở lượt vẽ nền: dựng cả hộp trong lượt mở là một tác vụ dài. Chỗ giữ cao đúng bằng
+  thân sắp vào — đổi chiều cao thân (`BackendRunProgress`, `MockRunProgress`) thì đo lại chỗ giữ, không thì hộp nhảy.
   Số kiện, phần trăm và chiều dài trên màn luôn của **cùng một cách xếp** (`bestSample`: điểm cuối của `trace`, rồi số của vòng tìm; hai trường
   `best…` rời của máy chủ là hai số lớn nhất độc lập, chỉ dùng khi không có hai nguồn kia) — cách nhiều kiện hơn có thể lấp đầy ít hơn, nên nhãn là
   "Lấp đầy thùng", không "cao nhất". Dưới hình là **đường kết quả** (`RunTrace`): một đại

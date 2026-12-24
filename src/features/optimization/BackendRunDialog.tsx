@@ -7,6 +7,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { OptimizationJob } from './load-plans-backend-api'
 import { BackendRunProgress, type RunInputs } from './BackendRunProgress'
+import { RunBody } from './RunBody'
 import { getBackendJobStatusKey, runFailed, runFailureKey, type RunRefund } from './backend-job-status'
 import { computationTime } from './computation-time'
 import { DataWarningsBanner } from './DataWarningsBanner'
@@ -98,7 +99,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
           {connection === 'stopped' && onCheck ? (
             <Button type="button" variant="secondary" className="self-start" onClick={onCheck}>{t('optimization.backend.action.checkStatus')}</Button>
           ) : null}
-          {running ? <BackendRunProgress key={jobId} job={job} steps={steps} watch={watch} size={size} layout={layout} inputs={inputs} /> : null}
+          {running ? <RunBody key={jobId} className="h-106 lg:[@media(max-height:719px)]:h-69"><BackendRunProgress job={job} steps={steps} watch={watch} size={size} layout={layout} inputs={inputs} /></RunBody> : null}
           {celebrating ? <RunFinale cards={finale} /> : null}
           {last === null || last.placed === null ? null : (
             <RunStage strip size={size} placed={last.placed} total={job?.progress?.totalPackages ?? null} volumePercent={last.volumePercent} usedLengthCm={last.usedLengthCm} evaluations={null} />

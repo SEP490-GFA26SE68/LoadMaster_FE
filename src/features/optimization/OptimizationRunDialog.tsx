@@ -7,6 +7,7 @@ import { DEFAULT_RUN_ALGORITHM } from '@/lib/mock-db'
 import { MockRunProgress, type RunDetail } from './MockRunProgress'
 import type { OptimizationCredit } from './optimization-api'
 import type { SetupValues } from './optimization-request'
+import { RunBody } from './RunBody'
 import { RUN_HEADER, RunClock } from './RunClock'
 import { runProgressView, type RunProgress } from './run-progress'
 import type { FinaleCard } from './run-stage/run-finale'
@@ -70,7 +71,7 @@ export function OptimizationRunDialog({ progress, context, onCancel, finale = nu
               : t('serverRun.done', { count: finale.cards.length })}
           </p>
           {finale === null
-            ? <MockRunProgress stage={progress?.stage ?? 'reserve'} view={view} size={context.vehicleSize ?? null} details={details} />
+            ? <RunBody className="h-146 lg:[@media(max-height:719px)]:h-89"><MockRunProgress stage={progress?.stage ?? 'reserve'} view={view} size={context.vehicleSize ?? null} details={details} /></RunBody>
             : <RunFinale cards={finale.cards} />}
         </div>
         <DialogFooter className="flex-wrap max-md:sticky max-md:bottom-0 max-md:z-1 max-md:px-5">

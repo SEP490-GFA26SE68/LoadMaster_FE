@@ -93,6 +93,20 @@ test('hộp chạy đang mở thì gói 3D của Planner chưa tải; đóng h�
   await waitFor(() => expect(viewerPageChunk.preload).toHaveBeenCalledTimes(1), { timeout: 4000 })
 })
 
+test('mở hộp: vỏ hộp và câu trạng thái hiện trước, hình và số dựng ở lượt vẽ nền kế tiếp', async () => {
+  const commits: { status: boolean; figure: boolean }[] = []
+  const observer = new MutationObserver(() => {
+    const dialog = document.querySelector('[role="dialog"]')
+    if (dialog !== null) commits.push({ status: dialog.querySelector('[role="status"]') !== null, figure: dialog.querySelector('[data-run-figure]') !== null })
+  })
+  observer.observe(document.body, { childList: true, subtree: true })
+  openSetup()
+  expect(await screen.findByText('120 / 150')).toBeInTheDocument()
+  observer.disconnect()
+  expect(commits[0]).toEqual({ status: true, figure: false })
+  expect(commits.at(-1)).toEqual({ status: true, figure: true })
+})
+
 test.each([[true], [false]])('hộp chạy nhận chế độ nhẹ theo card đồ hoạ của máy (vẽ bằng bộ xử lý: %s)', async (software) => {
   card.software = software
   openSetup()
