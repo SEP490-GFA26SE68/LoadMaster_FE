@@ -4,13 +4,15 @@ import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, test } from 'vitest'
 import type { AxleLoads } from '@/domain/metrics'
 import { createFormatter } from '@/lib/format'
-import { I18nProvider } from '@/lib/i18n'
+import { I18nProvider, createTranslator } from '@/lib/i18n'
 import { createMockDb, type Trip } from '@/lib/mock-db'
 import { approvedScene, benchmarkScene } from '@/test/scene'
+import { formatRoundedDuration } from '../operations/handling-format'
 import type { ViewerSceneModel } from '../scene-types'
 import { DriveHud } from './DriveHud'
 import { legFacts } from './drive-facts'
 import { situationCounts } from './drive-panel-facts'
+import { mockRouteLegs } from './drive-route'
 import { createDriveRun } from './drive-run'
 import type { DriveLeg, DriveRun } from './drive-types'
 import type { DriveRouteSource } from './useDriveRouteQuery'
@@ -19,6 +21,7 @@ import type { DriveRouteSource } from './useDriveRouteQuery'
 
 const TRIP = 'TRIP-2026-0914'
 const format = createFormatter('vi-VN')
+const t = createTranslator('vi')
 let trip: Trip
 let planned: ViewerSceneModel
 let run: DriveRun
@@ -163,6 +166,8 @@ describe('bảng tổng kết', () => {
     show()
     finish()
     const rows = within(summary()).getAllByRole('row')
+    const route = mockRouteLegs(trip)!
+    const distance = (km: number, seconds: number) => `${format.decimal(km)} km · ${formatRoundedDuration(seconds, t, format)}`
     expect(rows).toHaveLength(run.stops.length + 2)
     run.stops.forEach((stop, index) => {
       const row = rows[index + 1]!
@@ -173,9 +178,11 @@ describe('bảng tổng kết', () => {
       expect(row).toHaveTextContent(`Kiện phải dời${stop.movedIds.length}`)
       expect(row).toHaveTextContent(`${format.weight(heavier.loadKg)} / ${format.weight(heavier.limitKg!)}`)
       expect(row).toHaveTextContent(`${legs[index]!.restraint!.looseCount} / ${legs[index]!.onBoard}`)
+      expect(row).toHaveTextContent(`Quãng đường, thời gian${distance(route[index]!.km, route[index]!.seconds)}`)
     })
+    expect(rows.at(-1)).toHaveTextContent(`Cả chuyến · ${run.stops.length} điểm`)
     expect(rows.at(-1)).toHaveTextContent(`Số kiện dỡ${planned.placements.length}`)
-    expect(rows.at(-1)).toHaveTextContent(/km · thời gian chạy/)
+    expect(rows.at(-1)).toHaveTextContent(distance(route.reduce((sum, { km }) => sum + km, 0), route.reduce((sum, { seconds }) => sum + seconds, 0)))
   })
 
   test('không có nguồn thì bỏ cột và nói lý do', () => {

@@ -45,7 +45,8 @@ export const plannerDrive = {
     atRisk: 'Dễ đổ, dễ trượt',
     axle: 'Tải trục cao nhất',
     leg: 'Quãng đường, thời gian',
-    total: 'Cả chuyến',
+    km: '{km} km',
+    total: { one: 'Cả chuyến · {count} điểm', other: 'Cả chuyến · {count} điểm' },
   },
   illustration: 'Hình chạy nhanh hơn thực tế, độ dài các chặng không theo tỉ lệ. Khúc cua và cú phanh là phép thử ổn định, không phải vị trí thật trên đường.',
   /** Câu cho trình đọc màn hình: một câu mỗi lần xe rời kho, tới điểm, rời điểm, giao xong. */

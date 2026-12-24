@@ -43,7 +43,8 @@ export const plannerDrive = {
     atRisk: 'Tip or slide risk',
     axle: 'Highest axle load',
     leg: 'Distance, time',
-    total: 'Whole trip',
+    km: '{km} km',
+    total: { one: 'Whole trip · {count} stop', other: 'Whole trip · {count} stops' },
   },
   illustration: 'The scene runs faster than real time and legs are not to scale. The hard corner and the hard braking are stability tests, not real places on the road.',
   announce: {
