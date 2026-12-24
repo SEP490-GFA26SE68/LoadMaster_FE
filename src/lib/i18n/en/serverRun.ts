@@ -60,6 +60,7 @@ export const serverRun = {
   background: {
     running: 'Running',
     open: 'Reopen the run window',
+    loadFailed: 'Could not open the run window. Check your connection, then try again.',
   },
   /** Thẻ phương án của cảnh kết. */
   finale: { volume: 'Filled {value}' },

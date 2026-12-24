@@ -231,8 +231,10 @@ test('giảm chuyển động: không có cảnh kết, mở So sánh ngay', asy
     new MutationObserver(() => { if (document.querySelector('[data-run-finale]')) sessionStorage.setItem('e2e.finale', 'co') })
       .observe(document, { subtree: true, childList: true })
   })
-  await startRun(page, () => DONE, { reduced: true })
-  await expect(page.locator('[data-compare-page="JOB-1"]')).toBeVisible()
+  let done = false
+  await startRun(page, () => (done ? DONE : searching()), { reduced: true })
+  done = true
+  await expect(page.locator('[data-compare-page="JOB-1"]')).toBeVisible({ timeout: 15_000 })
   expect(await page.evaluate(() => sessionStorage.getItem('e2e.finale'))).toBeNull()
 })
 

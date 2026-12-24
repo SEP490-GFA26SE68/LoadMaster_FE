@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import { backendRunDialogChunk } from '@/features/optimization/run-dialog-chunk'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeRoutes } from '@/test/fake-backend'
@@ -78,6 +79,8 @@ function renderComparison(entry = '/chuyen/42/so-sanh?lan-chay=job-1') {
 
 const posts = (calls: readonly { method: string; path: string }[]) => calls.filter((call) => call.method === 'POST' && call.path === '/api/trips/42/optimize-loading')
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => {
   sessionStorage.clear()
   identity.role = 'dispatcher'
@@ -123,6 +126,19 @@ test('xác nhận rồi gửi đúng một lần { rerun: true } kèm Idempotenc
   expect(headers).toEqual([KEY])
   // Lần chạy mới mang dòng "Chạy lại với hạt giống mới"
   expect(await screen.findByText('Chạy lại với hạt giống mới')).toBeInTheDocument()
+})
+
+test('mở So sánh chưa tải gói hộp chạy; bấm "Chạy lại tối ưu" thì tải trong lúc đang hỏi xác nhận', async () => {
+  vi.spyOn(backendRunDialogChunk, 'ready').mockReturnValue(null)
+  const load = vi.spyOn(backendRunDialogChunk, 'load')
+  stubBackend(routes())
+  renderComparison()
+  const rerun = await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' })
+  await new Promise((resolve) => { setTimeout(resolve, 800) })
+  expect(load).not.toHaveBeenCalled()
+  await userEvent.click(rerun)
+  expect(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).toBeInTheDocument()
+  expect(load).toHaveBeenCalledTimes(1)
 })
 
 test('chạy lại xong: cảnh kết trong hộp chạy, rồi So sánh của lần chạy mới hiện ra và hộp đóng', async () => {

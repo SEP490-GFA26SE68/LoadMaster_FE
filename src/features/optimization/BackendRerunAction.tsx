@@ -11,14 +11,15 @@ import type { BackendTripDetail } from '@/features/trips/trips-api'
 import { useBackendTripDetailQuery } from '@/features/trips/useTripsQuery'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { CreditBlock } from '@/lib/mock-db'
-import { BackendRunDialog } from './BackendRunDialog'
 import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejection'
 import type { OptimizationActionScope } from './initial-optimization-action'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 import { RunBackgroundBar } from './RunBackgroundBar'
 import { useBackendOptimizationAction } from './useBackendOptimizationAction'
 import { useOptimizationCreditQuery } from './useOptimizationSetup'
 import { useBestLayout } from './useBestLayoutQuery'
 import { useRunCompletion } from './useRunCompletion'
+import { useRunDialog } from './useRunDialog'
 import { useRunInputs } from './useRunInputs'
 import { useRunLight } from './useRunLight'
 
@@ -78,6 +79,9 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   /** Lần chạy hộp đã mở cho; đóng hộp thì còn dải của nó. */
   const [shown, setShown] = useState<{ jobId: string; open: boolean } | null>(null)
   const dialogOpen = shown?.open === true
+  // Gói của hộp chạy tải lúc đang hỏi xác nhận: người chỉ xem So sánh không phải tải nó
+  const { Dialog, reload } = useRunDialog(backendRunDialogChunk, { wanted: confirmOpen || shown !== null, preload: false })
+  const open = dialogOpen && Dialog !== null
   const controls = useRef<HTMLDivElement>(null)
   const light = useRunLight()
   const requested = useRef(false)
@@ -85,7 +89,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   const finished = job.data?.finished === true
   const hasPlans = (plans.data?.length ?? 0) > 0
   const { inputs, vehicle } = useRunInputs(detail, unlimited ? null : cost, dialogOpen)
-  const finale = useRunCompletion({ run, open: dialogOpen && run?.jobId === shown.jobId, tripCode, vehicle })
+  const finale = useRunCompletion({ run, open: open && run?.jobId === shown.jobId, tripCode, vehicle })
   const layout = useBestLayout(run?.jobId ?? null, run?.job?.progress?.layoutSeq ?? null, dialogOpen && run?.job?.finished !== true)
 
   // Hộp chạy mở cho lần chạy vừa bấm, hay cho lần chạy lại còn đang chạy khi màn mở lại (tải lại trang giữa chừng) — không cho lần đang xem
@@ -144,7 +148,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
       {initial.notice && initial.notice !== 'rejected' ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
       {initial.notice === 'rejected' ? <OrientationJobBanner /> : null}
       {initial.rejection ? <OptimizationRejection error={initial.rejection} /> : null}
-      {jobId !== null && job.isError && run?.connection === null && !dialogOpen ? <p role="alert" className="text-body text-danger">{dataErrorMessage(job.error, t)}</p> : null}
+      {jobId !== null && job.isError && run?.connection === null && !open ? <p role="alert" className="text-body text-danger">{dataErrorMessage(job.error, t)}</p> : null}
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
@@ -161,11 +165,13 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
           <p>{t('serverRun.rerun.confirmSame')}</p>
         </div>
       </ConfirmDialog>
-      {run !== null && shown?.jobId === run.jobId && !dialogOpen ? <RunBackgroundBar run={run} compareTo={compareTo} onOpen={() => setShown({ jobId: run.jobId, open: true })} /> : null}
-      {run !== null && shown?.jobId === run.jobId ? (
-        <BackendRunDialog
-          open={dialogOpen}
-          onOpenChange={(open) => setShown({ jobId: run.jobId, open })}
+      {run !== null && shown?.jobId === run.jobId && !open ? (
+        <RunBackgroundBar run={run} compareTo={compareTo} onOpen={() => { setShown({ jobId: run.jobId, open: true }); reload() }} />
+      ) : null}
+      {run !== null && shown?.jobId === run.jobId && Dialog !== null ? (
+        <Dialog
+          open={open}
+          onOpenChange={(next) => setShown({ jobId: run.jobId, open: next })}
           jobId={run.jobId}
           job={run.job}
           error={run.error}

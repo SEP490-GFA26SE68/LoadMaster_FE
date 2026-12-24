@@ -3,11 +3,12 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { toast } from 'sonner'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
 import { getMockDb } from '@/lib/mock-db'
 import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import { OptimizationSetupPage } from './OptimizationSetupPage'
+import { mockRunDialogChunk } from './run-dialog-chunk'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), warning: vi.fn(), success: vi.fn(), info: vi.fn() } }))
 
@@ -20,6 +21,8 @@ const TRIP_ID = 'TRIP-2026-0914'
 const REDUCED = '(prefers-reduced-motion: reduce)'
 let media: MatchMediaControl
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await mockRunDialogChunk.load() })
 beforeEach(() => { media = installMatchMedia({ [REDUCED]: false }) })
 afterEach(() => {
   media.restore()

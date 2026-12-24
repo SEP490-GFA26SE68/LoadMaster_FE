@@ -1,14 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { viewerPageChunk } from '@/features/viewer3d/viewer-page-chunk'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { BackendRunDialog } from './BackendRunDialog'
 import { saveOptimizationAction } from './initial-optimization-action'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /** Hộp chạy đọc máy chủ một, hai giây một lần: chỉ hộp đổi, các thẻ của màn đứng sau hộp không vẽ lại theo. */
 const drawn = vi.hoisted(() => ({ card: 0 }))
@@ -19,6 +22,7 @@ vi.mock('./BackendLoadPlansCard', () => ({
   },
 }))
 vi.mock('@/features/viewer3d/viewer-page-chunk', () => ({ viewerPageChunk: { preload: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn() } }))
 const card = vi.hoisted(() => ({ software: false }))
 vi.mock('@/features/viewer3d/software-renderer', () => ({ canCreateWebGL: () => true, usesSoftwareRenderer: () => card.software }))
 vi.mock('@/lib/backend-config', () => ({
@@ -50,6 +54,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -80,6 +85,32 @@ test('mỗi lần đọc trạng thái: số trong hộp đổi, các thẻ sau 
     expect(await within(dialog).findByText(`${next} / 150`, undefined, { timeout: 4000 })).toBeInTheDocument()
   }
   expect(drawn.card).toBe(before)
+})
+
+test('gói hộp chạy chưa về: dải "Đang chạy" nói thay, gói về thì hộp mở', async () => {
+  let arrive!: (dialog: typeof BackendRunDialog) => void
+  vi.spyOn(backendRunDialogChunk, 'ready').mockReturnValue(null)
+  vi.spyOn(backendRunDialogChunk, 'load').mockReturnValue(new Promise((resolve) => { arrive = resolve }))
+  openSetup()
+  expect(await screen.findByText('Đang chạy')).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await act(async () => arrive(BackendRunDialog))
+  expect(await within(await screen.findByRole('dialog')).findByText('120 / 150')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Mở lại hộp chạy' })).not.toBeInTheDocument()
+})
+
+test('tải gói hộp chạy hỏng: màn và lần chạy còn nguyên, bấm "Mở lại hộp chạy" thì tải lại', async () => {
+  const load = vi.spyOn(backendRunDialogChunk, 'load').mockRejectedValue(new Error('Failed to fetch dynamically imported module'))
+  vi.spyOn(backendRunDialogChunk, 'ready').mockReturnValue(null)
+  openSetup()
+  const reopen = await screen.findByRole('button', { name: 'Mở lại hộp chạy' })
+  expect(screen.getByText('Các lần chạy trước')).toBeInTheDocument()
+  expect(toast.error).not.toHaveBeenCalled()
+  await userEvent.click(reopen)
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Chưa mở được hộp chạy. Kiểm tra mạng rồi bấm lại.'))
+  load.mockResolvedValue(BackendRunDialog)
+  await userEvent.click(screen.getByRole('button', { name: 'Mở lại hộp chạy' }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
 })
 
 test('hộp chạy đang mở thì gói 3D của Planner chưa tải; đóng hộp thì tải', async () => {

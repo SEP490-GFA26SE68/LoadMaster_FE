@@ -3,12 +3,13 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
 import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 import { comparisonPageChunk } from './comparison-page-chunk'
 import { saveOptimizationAction } from './initial-optimization-action'
 
@@ -48,6 +49,8 @@ let detailReply: FakeReply
 let media: MatchMediaControl | null
 const visited: string[] = []
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => {
   sessionStorage.clear()
   visited.length = 0

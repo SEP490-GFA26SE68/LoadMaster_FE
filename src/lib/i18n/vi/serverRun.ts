@@ -71,6 +71,7 @@ export const serverRun = {
   background: {
     running: 'Đang chạy',
     open: 'Mở lại hộp chạy',
+    loadFailed: 'Chưa mở được hộp chạy. Kiểm tra mạng rồi bấm lại.',
   },
   /** Thẻ phương án của cảnh kết. */
   finale: { volume: 'Lấp đầy {value}' },

@@ -2,11 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeRoutes } from '@/test/fake-backend'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /**
  * Thẻ "Sức chở" của Thiết lập tối ưu (máy chủ): số của `GET …/capacity-check`, hàng vượt xe là cảnh báo kèm cách sửa
@@ -40,6 +41,8 @@ const setup = (routes: FakeRoutes) => { calls = stubBackend({ ...BASE, ...routes
 const posts = () => calls.filter((call) => call.method === 'POST')
 const runButton = () => screen.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => { sessionStorage.clear(); connectApiAuth(() => Promise.resolve('token-1')) })
 afterEach(() => vi.unstubAllGlobals())
 

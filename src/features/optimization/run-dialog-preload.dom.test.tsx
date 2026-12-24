@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -10,6 +11,7 @@ import { comparisonPageChunk } from './comparison-page-chunk'
 import { DEFAULT_SETUP } from './optimization-request'
 import { OptimizationRunDialog } from './OptimizationRunDialog'
 import { OptimizationSetupPage } from './OptimizationSetupPage'
+import { mockRunDialogChunk } from './run-dialog-chunk'
 
 /**
  * Hai màn mở sau lần chạy — So sánh rồi Planner — có gói về trước, nhưng không chạy mã của gói nào giữa lúc hộp chạy đang có hình chuyển
@@ -25,7 +27,11 @@ beforeEach(() => {
   planner.mockClear()
   comparison.mockClear()
 })
-afterEach(() => { vi.useRealTimers() })
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(navigator, 'connection')
+})
 
 const SERVER_RUN = (
   <BackendRunDialog open onOpenChange={() => {}} jobId="job-1" job={null} error={null} hasPlans={false} compareTo="/so-sanh" />
@@ -49,7 +55,7 @@ test.each<[string, ReactElement]>([['máy chủ', SERVER_RUN], ['kho mẫu', SAM
   },
 )
 
-test('màn Thiết lập tối ưu của kho mẫu tải sẵn So sánh rồi Planner khi chưa chạy', async () => {
+function openSampleSetup() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
@@ -61,8 +67,29 @@ test('màn Thiết lập tối ưu của kho mẫu tải sẵn So sánh rồi Pl
       </I18nProvider>
     </QueryClientProvider>,
   )
+}
+
+test('màn Thiết lập tối ưu của kho mẫu tải sẵn hộp chạy, So sánh rồi Planner khi chưa chạy', async () => {
+  const dialog = vi.spyOn(mockRunDialogChunk, 'load')
+  openSampleSetup()
   await waitFor(() => expect(screen.getByRole('button', { name: 'Tối ưu' })).toBeEnabled())
   await waitFor(() => expect(planner).toHaveBeenCalledTimes(1), { timeout: 4000 })
+  expect(dialog).toHaveBeenCalledTimes(1)
   expect(comparison).toHaveBeenCalledTimes(1)
-  expect(comparison.mock.invocationCallOrder[0]).toBeLessThan(planner.mock.invocationCallOrder[0] ?? 0)
+  const order = [dialog, comparison, planner].map((loader) => loader.mock.invocationCallOrder[0])
+  expect(order).toEqual([...order].sort((a = 0, b = 0) => a - b))
+})
+
+test('bật tiết kiệm dữ liệu: không tải sẵn gói nào, bấm Tối ưu thì hộp chạy mới tải và mở', async () => {
+  Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } })
+  vi.spyOn(mockRunDialogChunk, 'ready').mockReturnValue(null)
+  const dialog = vi.spyOn(mockRunDialogChunk, 'load')
+  openSampleSetup()
+  const start = await screen.findByRole('button', { name: 'Tối ưu' })
+  await waitFor(() => expect(start).toBeEnabled())
+  await new Promise((resolve) => { setTimeout(resolve, 1200) })
+  expect([dialog.mock.calls.length, comparison.mock.calls.length, planner.mock.calls.length]).toEqual([0, 0, 0])
+  await userEvent.click(start)
+  expect(dialog).toHaveBeenCalled()
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
 })

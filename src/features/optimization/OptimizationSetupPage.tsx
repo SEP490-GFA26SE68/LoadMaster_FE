@@ -15,8 +15,8 @@ import { MockDbError } from '@/lib/mock-db'
 import { OptimizationServiceError } from '@/services/optimization'
 import { OptimizationErrorDialog, type OptimizationFailure } from './OptimizationErrorDialog'
 import type { OptimizationCredit } from './optimization-api'
-import { OptimizationRunDialog } from './OptimizationRunDialog'
 import { OptimizationSetupHero } from './OptimizationSetupHero'
+import { mockRunDialogChunk } from './run-dialog-chunk'
 import { vehicleSizeOf } from './run-inputs'
 import { buildOptimizationRequest, DEFAULT_SETUP, groupRequestIssues, METHODS, type SetupValues } from './optimization-request'
 import { PreloadNextScreens } from './PreloadNextScreens'
@@ -31,6 +31,7 @@ import { SetupLimitsPanel } from './SetupLimitsPanel'
 import { SetupAdvancedFields, SetupCandidateList, SetupRequirementFields } from './SetupSettingsFields'
 import { useMockFinale } from './useMockFinale'
 import { useOptimizationCreditQuery, useOptimizationRun, useOptimizationSetupQuery } from './useOptimizationSetup'
+import { useRunDialog } from './useRunDialog'
 import { useRunLight } from './useRunLight'
 
 import { TRIPS_CAPABILITIES } from '@/features/trips/trips-capabilities'
@@ -53,6 +54,8 @@ function MockOptimizationSetupPage() {
   const query = useOptimizationSetupQuery(tripId, searchParams.get('giu-ghim') ?? undefined)
   const run = useOptimizationRun(tripId)
   const { finale, celebrate } = useMockFinale(tripId)
+  const running = run.isPending || finale !== null
+  const { Dialog } = useRunDialog(mockRunDialogChunk, { wanted: running, preload: true })
   const light = useRunLight()
   const creditQuery = useOptimizationCreditQuery()
   const [failure, setFailure] = useState<OptimizationFailure | null>(null)
@@ -186,9 +189,9 @@ function MockOptimizationSetupPage() {
         </div>
       )}
 
-      {run.isPending || finale !== null ? null : <PreloadNextScreens />}
-      {(run.isPending || finale !== null) && setup ? (
-        <OptimizationRunDialog
+      {running || Dialog === null ? null : <PreloadNextScreens />}
+      {running && Dialog !== null && setup ? (
+        <Dialog
           progress={run.progress}
           context={{ tripId, vehicleName: setup.vehicle.name, vehicleSize: vehicleSizeOf(setup.vehicle), total: checklist?.dimensions.instances ?? 0, values, credit: runCredit }}
           onCancel={run.cancel}
