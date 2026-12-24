@@ -33,7 +33,10 @@ type DriveSceneProps = {
   dress: DriveDress
 }
 
-/** Dịch xong shader của phần mới thì báo xe được lăn bánh; quá hạn hay hỏng thì vẫn chạy, chỉ khựng một khung. */
+/**
+ * Dịch xong shader của phần mới thì báo xe được lăn bánh; quá hạn hay hỏng thì vẫn chạy, chỉ khựng một khung. Dịch khi mọi effect của lượt gắn
+ * cảnh đã chạy xong: phần gắn vào thân xe là nhánh khác của cây, vật liệu nào của nó bị thay sau lần dịch thì phải dịch lại giữa lúc xe chạy.
+ */
 function DrivePreparation({ run }: { run: DriveRun }) {
   const get = useThree((state) => state.get)
   useEffect(() => {
@@ -47,7 +50,10 @@ function DrivePreparation({ run }: { run: DriveRun }) {
       controls.ready()
     }
     const timer = window.setTimeout(finish, SHADER_WARMUP_TIMEOUT_MS)
-    try { gl.compileAsync(scene, camera).then(finish, finish) } catch { finish() }
+    queueMicrotask(() => {
+      if (over) return
+      try { gl.compileAsync(scene, camera).then(finish, finish) } catch { finish() }
+    })
     return () => { over = true; window.clearTimeout(timer) }
   }, [run, get])
   return null
