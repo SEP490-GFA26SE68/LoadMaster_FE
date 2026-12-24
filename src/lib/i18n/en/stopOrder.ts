@@ -8,9 +8,9 @@ export const stopOrder = {
   waysLabel: 'Three ways to set the stop order',
   current: 'In use',
   ways: {
-    keep: { title: 'Keep the entered order', body: 'The truck delivers in the order shown below.' },
+    keep: { title: 'Keep the entered order', body: 'The truck delivers in the order the stops were entered.' },
     arrange: { title: 'Arrange it yourself', body: 'Drag a stop to a new place, or use the arrow buttons on each stop.' },
-    optimize: { title: 'Optimize the route (optional)', body: 'Let the system propose an order, with distance and estimated arrivals.' },
+    optimize: { title: 'Optimize the route (optional)', body: 'Let the system find an order, with distance and estimated arrivals.' },
   },
   confirm: 'Confirm order',
   reset: 'Back to the saved order',

@@ -9,9 +9,9 @@ export const stopOrder = {
   waysLabel: 'Ba cách chọn thứ tự điểm giao',
   current: 'Đang chọn',
   ways: {
-    keep: { title: 'Giữ thứ tự đã nhập', body: 'Xe giao đúng theo hàng điểm bên dưới.' },
+    keep: { title: 'Giữ thứ tự đã nhập', body: 'Xe giao lần lượt theo thứ tự điểm đã nhập.' },
     arrange: { title: 'Tự sắp lại', body: 'Kéo điểm sang chỗ mới, hoặc dùng nút mũi tên ở từng điểm.' },
-    optimize: { title: 'Tối ưu tuyến (tuỳ chọn)', body: 'Nhờ hệ thống đề xuất thứ tự, kèm quãng đường và giờ đến dự kiến.' },
+    optimize: { title: 'Tối ưu tuyến (tuỳ chọn)', body: 'Nhờ hệ thống tìm thứ tự, kèm quãng đường và giờ đến dự kiến.' },
   },
   confirm: 'Chốt thứ tự',
   reset: 'Trả về thứ tự cũ',
