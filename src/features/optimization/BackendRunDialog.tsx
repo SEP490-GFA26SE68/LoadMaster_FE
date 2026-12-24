@@ -33,7 +33,7 @@ import { ViewPlansLink } from './ViewPlansLink'
  * (`violatedConstraints`) và việc hoàn credit khi máy chủ báo. Cảnh báo dữ liệu của job (`dataWarnings`) hiện ngay khi máy chủ trả, chỉ có
  * số kiện (hộp thoại chưa có phương án để đổi mã số sang mã kiện).
  */
-export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], refund = null, inputs, tripId, connection = null, onCheck, settling = false, finale = [], layout = null, controls }: {
+export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], refund = null, inputs, tripId, connection = null, onCheck, settling = false, finale = [], layout = null, controls, light = false }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   jobId: string
@@ -62,6 +62,8 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   layout?: RealLayout | null
   /** Vùng nút chạy và dải của màn: đóng hộp thì con trỏ về đó. */
   controls?: RefObject<HTMLElement | null>
+  /** Máy không có card đồ hoạ (`useRunLight`): chuyển động của hộp đi từng nấc. */
+  light?: boolean
 }) {
   const t = useT()
   const status = job?.status ?? 'PENDING'
@@ -82,7 +84,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   const offline = connection === null ? null : t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sheet className={cn('md:max-h-[calc(100dvh-3rem)]', running || celebrating ? 'w-240' : 'w-160')} onCloseAutoFocus={(event) => returnToRunControls(event, controls?.current ?? null)}>
+      <DialogContent sheet data-run-light={light || undefined} className={cn('md:max-h-[calc(100dvh-3rem)]', running || celebrating ? 'w-240' : 'w-160')} onCloseAutoFocus={(event) => returnToRunControls(event, controls?.current ?? null)}>
         <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} className={RUN_HEADER}>
           {running ? <RunClock running={status === 'RUNNING'} serverElapsedMs={job?.elapsedMs ?? null} limitSec={job?.timeLimitSec ?? null} /> : null}
         </DialogHeader>

@@ -31,6 +31,7 @@ import { SetupLimitsPanel } from './SetupLimitsPanel'
 import { SetupAdvancedFields, SetupCandidateList, SetupRequirementFields } from './SetupSettingsFields'
 import { useMockFinale } from './useMockFinale'
 import { useOptimizationCreditQuery, useOptimizationRun, useOptimizationSetupQuery } from './useOptimizationSetup'
+import { useRunLight } from './useRunLight'
 
 import { TRIPS_CAPABILITIES } from '@/features/trips/trips-capabilities'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
@@ -52,6 +53,7 @@ function MockOptimizationSetupPage() {
   const query = useOptimizationSetupQuery(tripId, searchParams.get('giu-ghim') ?? undefined)
   const run = useOptimizationRun(tripId)
   const { finale, celebrate } = useMockFinale(tripId)
+  const light = useRunLight()
   const creditQuery = useOptimizationCreditQuery()
   const [failure, setFailure] = useState<OptimizationFailure | null>(null)
   const [keepPins, setKeepPins] = useState(true)
@@ -191,6 +193,7 @@ function MockOptimizationSetupPage() {
           context={{ tripId, vehicleName: setup.vehicle.name, vehicleSize: vehicleSizeOf(setup.vehicle), total: checklist?.dimensions.instances ?? 0, values, credit: runCredit }}
           onCancel={run.cancel}
           finale={finale}
+          light={light}
         />
       ) : null}
       {failure ? <OptimizationErrorDialog failure={failure} onClose={() => setFailure(null)} onRetry={() => void handleRun()} /> : null}

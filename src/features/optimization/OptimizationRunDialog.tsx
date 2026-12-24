@@ -43,11 +43,13 @@ export type RunDialogFinale = {
  * tối ưu" hay tỷ lệ lấp đầy giả lập (AGENTS mục 6 "Không bịa số"). Đóng lúc đang chạy là huỷ cả job; đóng ở cảnh kết thì lần chạy đã
  * lưu vẫn còn. Vùng `role="status"` chỉ nói số phương án đã xong nên chỉ đổi theo bước.
  */
-export function OptimizationRunDialog({ progress, context, onCancel, finale = null }: {
+export function OptimizationRunDialog({ progress, context, onCancel, finale = null, light = false }: {
   progress: RunProgress | null
   context: RunDialogContext
   onCancel: () => void
   finale?: RunDialogFinale | null
+  /** Máy không có card đồ hoạ (`useRunLight`): chuyển động của hộp đi từng nấc. */
+  light?: boolean
 }) {
   const t = useT()
   const format = useFormat()
@@ -57,7 +59,7 @@ export function OptimizationRunDialog({ progress, context, onCancel, finale = nu
   const handleClose = finale === null ? onCancel : finale.onClose
   return (
     <Dialog open onOpenChange={(open) => { if (!open) handleClose() }}>
-      <DialogContent sheet className="w-240 md:max-h-[calc(100dvh-3rem)]">
+      <DialogContent sheet data-run-light={light || undefined} className="w-240 md:max-h-[calc(100dvh-3rem)]">
         <DialogHeader icon={PackageOpen} tone="info" title={t(finale === null ? 'optimization.running.title' : 'serverPlans.job.finishedTitle')} className={RUN_HEADER}>
           {finale === null ? <RunClock running serverElapsedMs={null} limitSec={Number.isFinite(timeLimitSeconds) ? timeLimitSeconds : null} /> : null}
         </DialogHeader>

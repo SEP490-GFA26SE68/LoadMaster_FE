@@ -11,6 +11,7 @@ import { useBestLayout } from './useBestLayoutQuery'
 import { useOptimizationCreditQuery } from './useOptimizationSetup'
 import { useRunCompletion } from './useRunCompletion'
 import { useRunInputs } from './useRunInputs'
+import { useRunLight } from './useRunLight'
 
 /**
  * Lần chạy của Thiết lập tối ưu: nút chạy, dải "Đang chạy" và hộp chạy. Trạng thái của lần chạy nằm ở đây chứ không ở màn, nên mỗi lần đọc
@@ -30,6 +31,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
   const [dialogOpen, setDialogOpen] = useState(false)
   const openedFor = useRef<string | null>(null)
   const controls = useRef<HTMLDivElement>(null)
+  const light = useRunLight()
   const handleRunChange = useCallback((next: RunSnapshot) => {
     setRun(next)
     // Lần chạy có sẵn từ trước khi mở màn: chờ lần đọc đầu; còn chạy thì mở hộp, đã xong thì chỉ có dòng "Lần chạy gần nhất đã xong"
@@ -78,6 +80,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
           layout={layout}
           compareTo={compareTo}
           controls={controls}
+          light={light}
         />
       ) : null}
     </div>

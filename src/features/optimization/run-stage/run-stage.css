@@ -69,6 +69,27 @@
   animation: run-drop 380ms var(--ease-decelerate) var(--drop-at, 0ms) both;
 }
 
+/*
+ * Máy không có card đồ hoạ (`data-run-light` của hộp, `useRunLight`): bộ xử lý tô lại hợp của mọi vùng đang đổi ở mỗi khung hình, nên
+ * vòng quay, dải sóng, vệt quét và thanh tìm kiếm cùng chạy liền là tô lại gần cả hộp 60 lần mỗi giây trong suốt lần chạy. Đi từng nấc
+ * thì chỉ tô khi có nấc mới; hình và số giữ nguyên.
+ */
+[data-run-light] .animate-spin {
+  animation-timing-function: steps(8);
+}
+
+[data-run-light] .run-wave {
+  animation-timing-function: steps(4);
+}
+
+[data-run-light] .run-sweep {
+  animation-timing-function: steps(9);
+}
+
+[data-run-light] [data-run-search-bar] {
+  transition: none;
+}
+
 /* Cao của sân khấu theo khung nhìn: hộp không cuộn ở 1.366 × 768, và trên điện thoại vẫn thấy bước đang chạy. */
 .run-stage-view {
   height: 200px;

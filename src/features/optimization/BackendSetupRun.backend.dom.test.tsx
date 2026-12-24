@@ -19,6 +19,8 @@ vi.mock('./BackendLoadPlansCard', () => ({
   },
 }))
 vi.mock('@/features/viewer3d/viewer-page-chunk', () => ({ viewerPageChunk: { preload: vi.fn() } }))
+const card = vi.hoisted(() => ({ software: false }))
+vi.mock('@/features/viewer3d/software-renderer', () => ({ canCreateWebGL: () => true, usesSoftwareRenderer: () => card.software }))
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
   usesBackend: (feature: string) => feature === 'trips',
@@ -89,4 +91,13 @@ test('hộp chạy đang mở thì gói 3D của Planner chưa tải; đóng h�
   expect(viewerPageChunk.preload).not.toHaveBeenCalled()
   await userEvent.click(within(dialog).getByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
   await waitFor(() => expect(viewerPageChunk.preload).toHaveBeenCalledTimes(1), { timeout: 4000 })
+})
+
+test.each([[true], [false]])('hộp chạy nhận chế độ nhẹ theo card đồ hoạ của máy (vẽ bằng bộ xử lý: %s)', async (software) => {
+  card.software = software
+  openSetup()
+  const dialog = await screen.findByRole('dialog')
+  expect(await within(dialog).findByText('120 / 150')).toBeInTheDocument()
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  expect(dialog.hasAttribute('data-run-light')).toBe(software)
 })

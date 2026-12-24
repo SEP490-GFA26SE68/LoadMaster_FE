@@ -20,6 +20,7 @@ import { useOptimizationCreditQuery } from './useOptimizationSetup'
 import { useBestLayout } from './useBestLayoutQuery'
 import { useRunCompletion } from './useRunCompletion'
 import { useRunInputs } from './useRunInputs'
+import { useRunLight } from './useRunLight'
 
 /**
  * Nút phụ "Chạy lại tối ưu · n credit" của màn So sánh theo lần chạy bản máy chủ: một lần chạy mới với hạt giống ngẫu nhiên mới
@@ -76,6 +77,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   const [shown, setShown] = useState<{ jobId: string; open: boolean } | null>(null)
   const dialogOpen = shown?.open === true
   const controls = useRef<HTMLDivElement>(null)
+  const light = useRunLight()
   const requested = useRef(false)
   const settled = useRef<string | null>(null)
   const finished = job.data?.finished === true
@@ -177,6 +179,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
           layout={layout}
           compareTo={compareTo}
           controls={controls}
+          light={light}
         />
       ) : null}
     </div>

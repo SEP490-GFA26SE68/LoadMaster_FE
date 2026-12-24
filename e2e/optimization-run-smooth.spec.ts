@@ -15,6 +15,37 @@ async function countLayers(page: Page): Promise<{ reset: () => void; most: () =>
   return { reset: () => { most = 0 }, most: () => most }
 }
 
+/** Tên card đồ hoạ mà trang đọc được, thay cho card của máy đang chạy test. */
+async function pretendCard(page: Page, name: string) {
+  await page.addInitScript((renderer) => {
+    const read = WebGL2RenderingContext.prototype.getParameter
+    const UNMASKED_RENDERER = 0x9246
+    WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, key: number) {
+      return key === UNMASKED_RENDERER ? renderer : (read.call(this, key) as unknown)
+    }
+  }, name)
+}
+
+for (const { machine, card, spin, sweep, bar } of [
+  { machine: 'có card đồ hoạ', card: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', spin: 'linear', sweep: 'linear', bar: '0.5s' },
+  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(9)', bar: '0s' },
+]) {
+  test(`máy ${machine}: vòng quay, vệt quét và thanh tìm kiếm chuyển động ${spin === 'linear' ? 'liền' : 'từng nấc'}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await pretendCard(page, card)
+    let ms = 14_000
+    await openRunScreen(page, () => simulatedJob(ms))
+    // Màn hỏi card lúc nghỉ, trước khi người dùng bấm chạy
+    await page.waitForTimeout(1_000)
+    await page.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.locator('[data-server-step] .animate-spin')).toHaveCSS('animation-timing-function', spin)
+    await expect(dialog.locator('[data-run-search-bar]')).toHaveCSS('transition-duration', bar)
+    ms = 16_000
+    await expect(dialog.locator('[data-run-sweep]')).toHaveCSS('animation-timing-function', sweep)
+  })
+}
+
 test('kiện thật, khối mẫu và ba thẻ cảnh kết rơi vào chỗ trong một lớp đồ hoạ, không phải mỗi kiện một lớp', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   let answer = simulatedJob(500)

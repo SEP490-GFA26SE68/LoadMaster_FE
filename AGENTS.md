@@ -1411,7 +1411,10 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   số trên màn đã thuộc cách mới hơn. Vẽ tối đa `REAL_MAX_BOXES` (260) kiện, quá thì nói "Vẽ n / m kiện". Gói có một hàng sai dạng, hay một kiện
   nằm ngoài lòng thùng, là bỏ **cả gói** và về mức 1 — không vẽ thiếu mà không nói.
   Hàng rơi — khối mẫu, kiện thật, thẻ cảnh kết — nằm trong nhóm `run-one-layer` (`will-change: contents`): không có nó thì trình duyệt tách
-  mỗi kiện đang rơi thành một lớp đồ hoạ. `e2e/optimization-run-smooth.spec.ts` đếm số lớp.
+  mỗi kiện đang rơi thành một lớp đồ hoạ. Chấm số của chú giải là SVG (`LegendDot`), không phải `StopDot`: chấm HTML bo tròn bắt trình duyệt dịch
+  thêm một shader ngay khung hình hiện kiện thật. **Máy không có card đồ hoạ** (`useRunLight`: vẽ bằng phần mềm hay không dựng được WebGL — hỏi
+  lúc màn rảnh, trước khi bấm chạy) thì hộp mang `data-run-light`: vòng quay, dải khối chạy vòng, vệt quét và thanh tìm kiếm đi từng nấc
+  (`run-stage.css`), hình và số giữ nguyên; máy có card không đổi gì. `e2e/optimization-run-smooth.spec.ts` đếm số lớp và đọc nhịp ở hai loại máy.
   Số kiện, phần trăm và chiều dài trên màn luôn của **cùng một cách xếp** (`bestSample`: điểm cuối của `trace`, rồi số của vòng tìm; hai trường
   `best…` rời của máy chủ là hai số lớn nhất độc lập, chỉ dùng khi không có hai nguồn kia) — cách nhiều kiện hơn có thể lấp đầy ít hơn, nên nhãn là
   "Lấp đầy thùng", không "cao nhất". Dưới hình là **đường kết quả** (`RunTrace`): một đại
