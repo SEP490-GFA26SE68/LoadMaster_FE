@@ -109,7 +109,7 @@ test('xong: hộp dựng ba phương án, nút xem nhận con trỏ, rồi màn 
   expect(view).toHaveFocus()
   expect(view).toHaveAttribute('href', COMPARE)
   expect(within(dialog).getByRole('status')).toHaveTextContent('Đã xong: 3 phương án. Đang mở màn So sánh.')
-  const cards = within(within(dialog).getByRole('list')).getAllByRole('listitem')
+  const cards = within(await within(dialog).findByRole('list')).getAllByRole('listitem')
   expect(cards.map((card) => within(card).getByText(/^(Gọn nhất|Gom theo điểm giao|Vững nhất)$/).textContent)).toEqual(['Gọn nhất', 'Gom theo điểm giao', 'Vững nhất'])
   expect(within(cards[0]!).getByText('3 / 3 kiện')).toBeInTheDocument()
   expect(within(cards[0]!).getByText('Lấp đầy 40,0%')).toBeInTheDocument()
@@ -119,6 +119,22 @@ test('xong: hộp dựng ba phương án, nút xem nhận con trỏ, rồi màn 
   expect(await screen.findByText('Màn So sánh', undefined, { timeout: 4000 })).toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 2000))
   expect(visited).toEqual(['/chuyen/42/toi-uu', COMPARE])
+})
+
+test('vào cảnh kết: lượt vẽ đầu chỉ gỡ thân hộp cũ, ba thẻ dựng ở lượt vẽ nền kế tiếp', async () => {
+  media = installMatchMedia({})
+  openSetup()
+  const dialog = await screen.findByRole('dialog')
+  await waitFor(() => expect(dialog.querySelector('[data-run-figure]')).not.toBeNull())
+  const commits: { figure: boolean; cards: number }[] = []
+  const observer = new MutationObserver(() => {
+    commits.push({ figure: dialog.querySelector('[data-run-figure]') !== null, cards: dialog.querySelectorAll('[data-run-finale] > li').length })
+  })
+  observer.observe(dialog, { childList: true, subtree: true })
+  jobReply = COMPLETED
+  await waitFor(() => expect(dialog.querySelectorAll('[data-run-finale] > li')).toHaveLength(3), { timeout: 4000 })
+  observer.disconnect()
+  expect(commits).toContainEqual({ figure: false, cards: 0 })
 })
 
 test('bấm "Xem các phương án" giữa cảnh kết: sang So sánh ngay và không mở lần thứ hai', async () => {

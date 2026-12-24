@@ -69,6 +69,21 @@ test('the saved run shows its plans for a moment, then opens the comparison by i
   expect(toast.success).toHaveBeenCalledExactlyOnceWith('Đã tối ưu xong; đang mở màn so sánh.')
 })
 
+test('the closing scene first clears the running body, then draws the plan cards in the next pass', async () => {
+  const commits: { figure: boolean; cards: number }[] = []
+  const observer = new MutationObserver(() => {
+    const dialog = document.querySelector('[role="dialog"]')
+    if (dialog !== null) commits.push({ figure: dialog.querySelector('[data-run-figure]') !== null, cards: dialog.querySelectorAll('[data-run-finale] > li').length })
+  })
+  await runOnce()
+  observer.observe(document.body, { childList: true, subtree: true })
+  const dialog = await savedDialog()
+  await waitFor(() => expect(dialog.querySelectorAll('[data-run-finale] > li').length).toBeGreaterThan(0))
+  observer.disconnect()
+  const cleared = commits.findIndex((commit, at) => !commit.figure && commit.cards === 0 && commits.slice(0, at).some((earlier) => earlier.figure))
+  expect(cleared).toBeGreaterThan(0)
+})
+
 test('opening the plans early goes to the same comparison, with the result told once', async () => {
   const user = await runOnce()
   await user.click(within(await savedDialog()).getByRole('link', { name: 'Xem các phương án' }))

@@ -1419,7 +1419,9 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   đổi. Hình và số giữ nguyên; máy có card không đổi gì. Thêm chuyển động vào hộp thì thêm bản từng nấc của nó.
   `e2e/optimization-run-smooth.spec.ts` đếm số lớp và đọc nhịp ở hai loại máy.
   **Thân hộp chạy** (`RunBody`) dựng sau vỏ hộp một nhịp ở lượt vẽ nền: dựng cả hộp trong lượt mở là một tác vụ dài. Chỗ giữ cao đúng bằng
-  thân sắp vào — đổi chiều cao thân (`BackendRunProgress`, `MockRunProgress`) thì đo lại chỗ giữ, không thì hộp nhảy.
+  thân sắp vào — đổi chiều cao thân (`BackendRunProgress`, `MockRunProgress`) thì đo lại chỗ giữ, không thì hộp nhảy. Cảnh kết đi cùng lối
+  (`RunBody key="finale"`, `FINALE_HEIGHT`): lượt vẽ đầu chỉ gỡ thân cũ, ba thẻ vào ở lượt nền kế tiếp; nút "Xem các phương án" nhận con trỏ kèm
+  `preventScroll` để trình duyệt khỏi tính lại bố cục giữa lượt vẽ.
   Số kiện, phần trăm và chiều dài trên màn luôn của **cùng một cách xếp** (`bestSample`: điểm cuối của `trace`, rồi số của vòng tìm; hai trường
   `best…` rời của máy chủ là hai số lớn nhất độc lập, chỉ dùng khi không có hai nguồn kia) — cách nhiều kiện hơn có thể lấp đầy ít hơn, nên nhãn là
   "Lấp đầy thùng", không "cao nhất". Dưới hình là **đường kết quả** (`RunTrace`): một đại

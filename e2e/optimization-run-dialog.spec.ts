@@ -213,7 +213,8 @@ test('xong: ba thẻ phương án, nút xem nhận con trỏ, hết cảnh thì 
       if (cards > 0) note({ cards: Math.max(seen.cards, cards), shapes: Math.max(seen.shapes, document.querySelectorAll('[role=dialog] svg *').length) })
     }).observe(document, { subtree: true, childList: true })
     document.addEventListener('focusin', ({ target }) => {
-      if (document.querySelector('[data-run-finale]') && target instanceof HTMLElement) note({ focused: target.textContent ?? '' })
+      // Nút hiện và nhận con trỏ trước ba thẻ một lượt vẽ: ghi mọi lần con trỏ vào trong hộp, lần cuối là của cảnh kết
+      if (target instanceof HTMLElement && target.closest('[role=dialog]')) note({ focused: target.textContent ?? '' })
     })
   })
   let done = false

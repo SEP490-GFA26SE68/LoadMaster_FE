@@ -15,6 +15,7 @@ import { NoSolutionReasons } from './NoSolutionReasons'
 import { RUN_HEADER, RunClock } from './RunClock'
 import type { RealLayout } from './run-stage/real-layout'
 import type { FinaleCard } from './run-stage/run-finale'
+import { FINALE_HEIGHT } from './run-stage/run-layout'
 import { RunFinale } from './run-stage/RunFinale'
 import { RunStage } from './run-stage/RunStage'
 import { bestSample } from './run-stage/run-best'
@@ -100,7 +101,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
             <Button type="button" variant="secondary" className="self-start" onClick={onCheck}>{t('optimization.backend.action.checkStatus')}</Button>
           ) : null}
           {running ? <RunBody key={jobId} className="h-106 lg:[@media(max-height:719px)]:h-69"><BackendRunProgress job={job} steps={steps} watch={watch} size={size} layout={layout} inputs={inputs} /></RunBody> : null}
-          {celebrating ? <RunFinale cards={finale} /> : null}
+          {celebrating ? <RunBody key="finale" className={FINALE_HEIGHT}><RunFinale cards={finale} /></RunBody> : null}
           {last === null || last.placed === null ? null : (
             <RunStage strip size={size} placed={last.placed} total={job?.progress?.totalPackages ?? null} volumePercent={last.volumePercent} usedLengthCm={last.usedLengthCm} evaluations={null} />
           )}
