@@ -1893,7 +1893,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   sự cố `POST|GET /api/trips/{id}/exceptions`, `POST …/exceptions/{eid}/resolve`, chuyển quản lý `POST …/exceptions/{eid}/escalate`
   (điều phối viên, máy chủ ghi lý do `NO_ROUTE`); tuyến khác `POST …/reroute`, `POST …/reroute/{i}/confirm`. Giờ
   đến do máy chủ tính không mang MOCK RESULT; tuyến thay thế vẫn mang (hệ số cố định). Hạn trên màn là giờ đến kế hoạch của tuyến, chuyến không có
-  tuyến thì là hạn giao của khách; điểm không còn trong giờ đến của máy chủ đọc là "Đã giao xong". Tab "Sự cố cần xử lý" của quản lý công ty đọc sự cố `ESCALATED` của
+  tuyến thì là hạn giao của khách; điểm có toạ độ mà không còn trong giờ đến của máy chủ đọc là "Đã giao xong", điểm chưa có toạ độ thì ghi
+  "Chưa có" (`doneWithoutTime`). Tab "Sự cố cần xử lý" của quản lý công ty đọc sự cố `ESCALATED` của
   máy chủ; "Nhập hạn mới" (`RenegotiateDialog`) chọn yêu cầu giao của chuyến từ `GET /api/delivery-requirements` (lọc theo mã chuyến ở FE)
   ghép điểm giao của `GET /api/trips/{id}/detail` (chỉ yêu cầu còn điểm chưa hoàn tất; `listRenegotiableRequirements`), rồi gửi
   `POST …/exceptions/{eid}/renegotiate` (`requirementId` mã số, `newDeadline` giờ Việt Nam không múi giờ, `contactNote`; quản lý công ty, sự cố
