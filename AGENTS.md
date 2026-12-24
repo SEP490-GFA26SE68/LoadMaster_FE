@@ -2057,7 +2057,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   đứng yên ở lần đọc cuối (`liveProgress`), mọi bước đã xong — không quay về hình "không xác định"; số sống đếm lên tới đúng số máy chủ trả
   (`useCountUp` ghi thẳng DOM, chỉ ở khung con số đổi; giảm chuyển động thì đặt thẳng). Vùng `role="status"` duy nhất là câu trạng thái, thêm tên bước — chỉ đổi theo bước,
   không theo đồng hồ hay số sống. **Nhịp đọc job** (`run-poll.ts`): 1 giây cho 15 lần đầu rồi 2 giây; mất mạng thì nói đang thử lại, năm lần liên tiếp
-  thì dừng kèm nút kiểm tra lại. Đóng hộp không dừng lần chạy: màn có dải "Đang chạy" kèm đồng hồ và nút mở lại (`RunBackgroundBar`); mở lại màn khi
+  thì dừng kèm nút kiểm tra lại. Trình duyệt tự biết mất mạng thì TanStack Query tạm dừng lần đọc chứ không hỏng: `isPaused` cũng là "đang thử lại";
+  bấm chạy lúc đó thì báo ngay (`networkMode: 'always'`), không giữ lại để tự gửi khi có mạng. Đóng hộp không dừng lần chạy: màn có dải "Đang chạy" kèm đồng hồ và nút mở lại (`RunBackgroundBar`); mở lại màn khi
   lần chạy trước **đã xong** thì chỉ có dòng "Lần chạy gần nhất đã xong" (nói thêm khi còn kiện chưa xếp được) kèm lối sang So sánh, không tự mở hộp
   hay tự chuyển màn. Thẻ hành động phía trên dải (`summarized`) không liệt kê phương án — thẻ "Phương án xếp hàng" ngay dưới đã có, và lần chạy không
   có lời giải thì máy chủ vẫn lưu một phương án rỗng —; dải có gì để nói (`runSummary`) thì thẻ cũng không in lại trạng thái. Câu của

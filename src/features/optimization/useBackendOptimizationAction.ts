@@ -68,13 +68,15 @@ export function useBackendOptimizationAction(scope: OptimizationActionScope, blo
   const mayStart = !blocked && !initial.isPending && initial.notice !== 'storage'
     && (!initial.action || (jobId !== null && resolved === jobId))
   const constraintCodes = useMemo(() => uniqueSolverConstraints(plans.data ?? []), [plans.data])
-  // `errorUpdateCount` đổi ở mỗi lần hỏng nên câu "đang thử lại" / "đã dừng" theo kịp số lần hỏng liên tiếp
-  const connection = job.errorUpdateCount === 0 ? null : runConnection(client.getQueryCache().find({ queryKey: jobKey, exact: true }))
+  // Trình duyệt mất mạng thì Query tạm dừng lần đọc chứ không hỏng: không có lỗi nào để đếm. Còn lại, `errorUpdateCount` đổi ở mỗi lần
+  // hỏng nên câu "đang thử lại" / "đã dừng" theo kịp số lần hỏng liên tiếp
+  const connection: RunConnection = job.isPaused || plans.isPaused ? 'retrying'
+    : job.errorUpdateCount === 0 ? null : runConnection(client.getQueryCache().find({ queryKey: jobKey, exact: true }))
   const { data: jobData, refetch } = job
   const planData = plans.data
   const error = (connection === null ? job.error : null) ?? plans.error
   const restored = jobId !== null && jobId === initial.restoredJobId
-  const settling = terminal && plans.isLoading
+  const settling = terminal && plans.isPending && (plans.isFetching || plans.isPaused)
   const refund = runRefund(jobData?.creditStatus)
   const run = useMemo<RunSnapshot | null>(() => (jobId === null ? null : {
     jobId, job: jobData ?? null, plans: planData ?? null, error, connection, constraintCodes, refund, settling, restored, recheck: () => void refetch(),

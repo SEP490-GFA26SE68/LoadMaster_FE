@@ -1,5 +1,5 @@
 import { connectApiAuth } from '@/lib/api-client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -60,6 +60,7 @@ beforeEach(() => {
   }))
 })
 afterEach(() => {
+  onlineManager.setOnline(true)
   clients.splice(0).forEach(client => client.clear())
   vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers()
 })
@@ -86,6 +87,16 @@ test('network error keeps the immutable action; retry sends identical key and re
   await waitFor(() => expect(saved()[0]?.jobId).toBe('job-1'))
   expect(posts).toHaveLength(2); expect(posts[1]).toEqual(posts[0])
   expect(crypto.randomUUID).toHaveBeenCalledTimes(1)
+})
+
+test('starting while the browser is offline fails at once instead of waiting, and nothing starts by itself later', async () => {
+  onlineManager.setOnline(false)
+  postResponse = async () => { throw new TypeError('offline') }
+  mount(); fireEvent.click(runButton())
+  await screen.findByText(/Chưa xác nhận được/)
+  expect(retryButton()).toBeEnabled()
+  await act(async () => { onlineManager.setOnline(true) })
+  expect(posts).toHaveLength(1)
 })
 
 test('a real transport timeout retains the action key', async () => {

@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -50,6 +50,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   vi.unstubAllGlobals()
 })
 
@@ -141,4 +142,35 @@ test('mất kết nối giữa chừng: giữ hình và số cũ, nói đang th�
   jobReply = () => running(150)
   await waitFor(() => expect(within(dialog).getByText('150 / 150')).toBeInTheDocument(), { timeout: 6000 })
   expect(within(dialog).queryByText(/^Mất kết nối/)).not.toBeInTheDocument()
+}, 20_000)
+
+// Trình duyệt biết mình mất mạng thì TanStack Query tạm dừng lần đọc chứ không báo lỗi: không có lỗi nào để đếm
+test('trình duyệt báo mất mạng: vẫn nói đang thử lại; có mạng lại thì tiếp tục', async () => {
+  reopenSetup()
+  const dialog = await screen.findByRole('dialog')
+  expect(await within(dialog).findByText('140 / 150')).toBeInTheDocument()
+
+  act(() => onlineManager.setOnline(false))
+  expect(await within(dialog).findByText('Mất kết nối, đang thử lại. Lần chạy vẫn tiếp tục ở máy chủ.', undefined, { timeout: 4000 })).toBeInTheDocument()
+  expect(within(dialog).getByText('140 / 150')).toBeInTheDocument()
+
+  jobReply = () => running(150)
+  act(() => onlineManager.setOnline(true))
+  await waitFor(() => expect(within(dialog).getByText('150 / 150')).toBeInTheDocument(), { timeout: 4000 })
+  expect(within(dialog).queryByText(/^Mất kết nối/)).not.toBeInTheDocument()
+}, 20_000)
+
+test('mất mạng đúng lúc lần chạy vừa xong: chờ đọc phương án, không nói là không có phương án nào', async () => {
+  reopenSetup()
+  const dialog = await screen.findByRole('dialog')
+  expect(await within(dialog).findByText('140 / 150')).toBeInTheDocument()
+
+  // Lần đọc trạng thái vẫn về kịp, lần đọc phương án ngay sau đó thì bị tạm dừng
+  jobReply = () => { onlineManager.setOnline(false); return COMPLETED }
+  expect(await within(dialog).findByText('Mất kết nối, đang thử lại. Lần chạy vẫn tiếp tục ở máy chủ.', undefined, { timeout: 4000 })).toBeInTheDocument()
+  expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
+  expect(within(dialog).getByText('Chờ tới lượt')).toBeInTheDocument()
+
+  act(() => onlineManager.setOnline(true))
+  expect(await screen.findByText('Màn So sánh', undefined, { timeout: 6000 })).toBeInTheDocument()
 }, 20_000)
