@@ -43,6 +43,7 @@ export const serverAudit = {
     CREDIT_LOW_BALANCE: 'Credits running low',
     SUPPORT_TICKET_UPDATED: 'Customer support updated a support request',
     TRIP_STOPS_REORDERED: 'Reordered delivery stops on a running trip',
+    TRIP_STOP_ORDER_CONFIRMED: 'Confirmed the stop order',
     STAGING_SHORTAGE_REPORTED: 'Warehouse reported a package missing while staging',
     STAGING_SHORTAGE_RESOLVED: 'Dispatcher decided on a package reported missing',
     LOADING_DAMAGE_REPORTED: 'Warehouse reported a damaged package while loading',

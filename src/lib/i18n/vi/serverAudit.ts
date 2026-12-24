@@ -45,6 +45,7 @@ export const serverAudit = {
     CREDIT_LOW_BALANCE: 'Sắp hết credit',
     SUPPORT_TICKET_UPDATED: 'Hỗ trợ khách hàng cập nhật yêu cầu hỗ trợ',
     TRIP_STOPS_REORDERED: 'Đổi thứ tự điểm giao khi xe đang chạy',
+    TRIP_STOP_ORDER_CONFIRMED: 'Chốt thứ tự điểm giao',
     STAGING_SHORTAGE_REPORTED: 'Kho báo thiếu kiện khi soạn hàng',
     STAGING_SHORTAGE_RESOLVED: 'Điều phối quyết định kiện kho báo thiếu',
     LOADING_DAMAGE_REPORTED: 'Kho báo kiện hỏng khi xếp',

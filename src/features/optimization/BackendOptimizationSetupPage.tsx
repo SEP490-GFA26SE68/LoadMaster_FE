@@ -100,7 +100,14 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
 
   const { trip, stops } = detail.data
   const editable = trip.status === 'DRAFT' || trip.status === 'PLANNED'
-  const blocked = !editable ? t('serverPlans.setup.locked') : stops.length === 0 ? t('serverPlans.setup.noStops') : null
+  // Chuyến còn Nháp là chưa chốt thứ tự điểm giao: máy chủ cũng chỉ nhận chuyến Đã lập kế hoạch
+  const blocked = !editable
+    ? t('serverPlans.setup.locked')
+    : stops.length === 0
+      ? t('serverPlans.setup.noStops')
+      : trip.status === 'DRAFT'
+        ? t('optimization.check.routeMissing')
+        : null
   const tripPath = `/chuyen/${encodeURIComponent(trip.tripCode)}`
 
   return (
