@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { slideFrom } from './run-motion'
 import { columnPaths, drawColumns, type DrawnColumn, type SampleLoad } from './run-truck-boxes'
 import type { RunView } from './run-truck-shape'
@@ -28,7 +28,7 @@ const CargoColumn = memo(function CargoColumn({ column, view, still }: { column:
     <g ref={ref} data-run-column data-run-boxes={count} strokeWidth={0.75} strokeLinejoin="round" className="stroke-canvas-1">
       {settled === 0 ? null : <ColumnFaces {...columnPaths(column, 0, settled, view.project)} />}
       {falls.map(({ from, to, delay }) => (
-        <g key={from} data-run-fall className={still ? undefined : 'run-drop'} style={still ? undefined : { animationDelay: `${delay}ms` }}>
+        <g key={from} data-run-fall className={still ? undefined : 'run-drop'} style={still ? undefined : ({ '--drop-at': `${delay}ms` } as CSSProperties)}>
           <ColumnFaces {...columnPaths(column, from, to, view.project)} />
         </g>
       ))}

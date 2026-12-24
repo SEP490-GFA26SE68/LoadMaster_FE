@@ -41,7 +41,7 @@ const FinaleCargo = memo(function FinaleCargo({ thumbnail, spanMs }: { thumbnail
 const FinaleWave = memo(function FinaleWave({ boxes, container, delayMs }: { boxes: readonly IsoBox[]; container: IsoSize; delayMs: number }) {
   const paths = useMemo(() => wavePaths(boxes, container), [boxes, container])
   return (
-    <g className="run-finale-drop" style={{ '--drop-at': `${delayMs}ms` } as CSSProperties}>
+    <g className="run-drop" style={{ '--drop-at': `${delayMs}ms` } as CSSProperties}>
       {paths.map(({ d, fill }, at) => <path key={at} d={d} fill={fill} />)}
     </g>
   )

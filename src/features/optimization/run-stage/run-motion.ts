@@ -1,3 +1,4 @@
+import { BEAT_MS, onBeat, runsLight } from '../run-beat'
 import { DROP_MS } from './run-truck-boxes'
 
 /** Thời lượng (ms) của sân khấu chạy tối ưu — cùng số với `run-stage.css`. */
@@ -15,7 +16,7 @@ const MIN_SLIDE = 3
 export function slideFrom(element: Element | null, offset: { readonly x: number; readonly y: number }, duration = SLIDE_MS): void {
   if (element === null || typeof element.animate !== 'function' || document.hidden) return
   if (Math.hypot(offset.x, offset.y) < MIN_SLIDE) return
-  element.animate([{ transform: `translate(${offset.x.toFixed(2)}px, ${offset.y.toFixed(2)}px)` }, { transform: 'none' }], { duration, easing: EASE })
+  play(element, [{ transform: `translate(${offset.x.toFixed(2)}px, ${offset.y.toFixed(2)}px)` }, { transform: 'none' }], { duration, delay: 0, easing: EASE })
 }
 
 /**
@@ -24,8 +25,22 @@ export function slideFrom(element: Element | null, offset: { readonly x: number;
  */
 export function dropIn(element: Element | null, delay: number): void {
   if (element === null || typeof element.animate !== 'function' || document.hidden) return
-  element.animate(
+  play(
+    element,
     [{ opacity: 0, transform: 'translate(0, -34px)' }, { opacity: 1, offset: 0.55 }, { opacity: 1, transform: 'none' }],
     { duration: DROP_MS, delay, easing: 'cubic-bezier(0.05, 0.7, 0.1, 1)', fill: 'backwards' },
   )
+}
+
+type Timing = { duration: number; delay: number; easing: string; fill?: FillMode }
+
+/** Máy không có card đồ hoạ: chuyển động đi từng nấc, và bắt đầu ở một nhịp của trang để mọi phần đổi cùng một khung hình (`run-beat.ts`). */
+function play(element: Element, frames: Keyframe[], timing: Timing): void {
+  if (!runsLight(element)) {
+    element.animate(frames, timing)
+    return
+  }
+  const beats = Math.round(timing.duration / BEAT_MS)
+  const animation = element.animate(frames, { ...timing, duration: beats * BEAT_MS, delay: onBeat(timing.delay), easing: `steps(${beats})` })
+  animation.startTime = onBeat(Number(document.timeline.currentTime))
 }

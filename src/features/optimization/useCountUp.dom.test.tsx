@@ -27,20 +27,35 @@ function Counter({ value }: { value: number }) {
   return <span ref={ref} data-testid="so">{`${value} kiện`}</span>
 }
 
+/** Đếm cho hết; trả số khung đã chạy và số lần chữ trong trang bị ghi lại. */
+async function countDuring(stepMs: number) {
+  const shown = screen.getByTestId('so')
+  let writes = 0
+  const watch = new MutationObserver((records) => { writes += records.length })
+  watch.observe(shown, { childList: true, characterData: true, subtree: true })
+  const frameCount = play(stepMs)
+  await act(async () => { await Promise.resolve() })
+  watch.disconnect()
+  return { frameCount, writes, text: shown.textContent }
+}
+
 test('số đếm chỉ chạm vào trang khi con số đổi, không ghi lại ở từng khung hình', async () => {
   const { rerender } = render(<Counter value={139} />)
   rerender(<Counter value={146} />)
-  const shown = screen.getByTestId('so')
-  expect(shown).toHaveTextContent('139 kiện')
+  expect(screen.getByTestId('so')).toHaveTextContent('139 kiện')
 
-  const written: string[] = []
-  const watch = new MutationObserver((records) => records.forEach(() => written.push(shown.textContent)))
-  watch.observe(shown, { childList: true, characterData: true, subtree: true })
   // Màn hình 144 Hz: 500 ms là hơn 70 khung cho bảy con số.
-  expect(play(1000 / 144)).toBeGreaterThan(70)
-  await act(async () => { await Promise.resolve() })
-  watch.disconnect()
+  const { frameCount, writes, text } = await countDuring(1000 / 144)
+  expect(frameCount).toBeGreaterThan(70)
+  expect(text).toBe('146 kiện')
+  expect(writes).toBeLessThanOrEqual(7)
+})
 
-  expect(shown).toHaveTextContent('146 kiện')
-  expect(written.length).toBeLessThanOrEqual(7)
+test('máy không có card đồ hoạ: số đi năm nấc rồi dừng đúng ở số mới', async () => {
+  const inLightDialog = (value: number) => <div data-run-light><Counter value={value} /></div>
+  const { rerender } = render(inLightDialog(1000))
+  rerender(inLightDialog(1400))
+  const { writes, text } = await countDuring(1000 / 60)
+  expect(text).toBe('1400 kiện')
+  expect(writes).toBe(5)
 })

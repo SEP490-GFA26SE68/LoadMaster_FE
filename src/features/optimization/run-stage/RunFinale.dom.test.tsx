@@ -23,7 +23,7 @@ const card = (label: string, placed: number): FinaleCard => ({
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
 afterEach(() => { vi.useRealTimers() })
 
-const cargoPerCard = () => screen.getAllByRole('listitem').map((item) => item.querySelectorAll('.run-finale-drop').length)
+const cargoPerCard = () => screen.getAllByRole('listitem').map((item) => item.querySelectorAll('.run-drop').length)
 const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
 
 test('mỗi thẻ có tên, số và thùng xe từ đầu; kiện chỉ được dựng khi tới lượt thẻ', () => {
@@ -48,6 +48,6 @@ test('lượt rơi đầu của thẻ nào cũng bắt đầu ngay khi kiện c�
   render(<I18nProvider><RunFinale cards={[card('A', 3), card('B', 2)]} /></I18nProvider>)
   wait(0)
   wait(CARD_STAGGER_MS)
-  const starts = screen.getAllByRole('listitem').map((item) => (item.querySelector('.run-finale-drop') as SVGGElement).style.getPropertyValue('--drop-at'))
+  const starts = screen.getAllByRole('listitem').map((item) => (item.querySelector('.run-drop') as SVGGElement).style.getPropertyValue('--drop-at'))
   expect(starts).toEqual(['0ms', '0ms'])
 })

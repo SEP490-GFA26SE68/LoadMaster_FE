@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { countFrame } from './count-up'
+import { onBeat, runsLight } from './run-beat'
 
 /** Thời lượng một lần đếm, bằng `--dur-slow` (500 ms). */
 const COUNT_MS = 500
@@ -32,11 +33,13 @@ export function useCountUp(value: number | null, format: (value: number) => stri
       return
     }
     element.textContent = text.current(from)
+    const light = runsLight(element)
     let start: number | null = null
     let frame = 0
     const tick = (time: number) => {
-      start ??= time
-      const next = countFrame(from, value, (time - start) / COUNT_MS, step)
+      const now = light ? onBeat(time) : time
+      start ??= now
+      const next = countFrame(from, value, (now - start) / COUNT_MS, step)
       if (next !== shown.current) {
         shown.current = next
         element.textContent = text.current(next)
