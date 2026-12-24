@@ -26,7 +26,7 @@ export function useEditorValidation(model: ViewerSceneModel, placements: readonl
     const manual = !source || p.orientation !== source.orientation ||
       p.position.x !== source.position.x || p.position.y !== source.position.y || p.position.z !== source.position.z
     const engine = engineOf()
-    if (!engine) return { valid: true, errors: [], advisories: [], manual, supportRatio: 1, overlapIds: [], obstacleIds: [] }
+    if (!engine) return { valid: true, errors: [], advisories: [], manual, supportRatio: 1, overlapIds: [], blockerIds: [], obstacleIds: [] }
     engine.sync(placements)
     const check = engine.check(p)
     return {
@@ -36,6 +36,7 @@ export function useEditorValidation(model: ViewerSceneModel, placements: readonl
       manual,
       supportRatio: check.supportRatio,
       overlapIds: check.overlapIds,
+      blockerIds: check.blockerIds,
       obstacleIds: obstacleIdsOf([...check.errors, ...check.warnings]),
     }
   }, [engineOf, model, placements, t, format])

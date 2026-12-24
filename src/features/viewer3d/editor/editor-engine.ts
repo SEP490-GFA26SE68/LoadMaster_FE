@@ -10,6 +10,8 @@ export type EditorCheck = {
   readonly supportRatio: number
   /** Kiện chồng lấn với kiện đang kiểm, dù issue `OVERLAP` báo ở kiện nào. */
   readonly overlapIds: readonly string[]
+  /** Kiện khác nằm trong lỗi chặn (chồng lấn, bị đè sai luật…): các kiện "vướng" khi tư thế bị từ chối. */
+  readonly blockerIds: readonly string[]
 }
 
 export type EditorEngine = {
@@ -55,6 +57,8 @@ export function createEditorEngine(model: ViewerSceneModel): EditorEngine | null
         warnings: issues.filter(({ severity }) => severity === 'warning'),
         supportRatio: evaluation.supportRatioById.get(id) ?? 0,
         overlapIds: [...new Set(overlapIds)],
+        blockerIds: [...new Set(errors.flatMap((issue) => [issue.packageInstanceId, ...(issue.relatedIds ?? [])]))]
+          .filter((other): other is string => other !== undefined && other !== id),
       }
     },
   }
