@@ -38,7 +38,7 @@ export const stopOrder = {
     missingView: { one: 'Stop without coordinates: {names}.', other: 'Stops without coordinates: {names}.' },
     depot: 'The departure depot has no coordinates. Pick the depot again when editing the trip, then press "Recalculate arrivals".',
     depotView: 'The departure depot has no coordinates.',
-    service: 'The map service has not answered. Press "Recalculate arrivals" in a moment.',
+    service: 'No route has come back from the map service yet. Press "Recalculate arrivals" in a moment.',
     other: 'No route could be calculated for this order. Press "Recalculate arrivals" to try again.',
     saved: 'The stop order is saved, so loading can still be optimized.',
     openRequirements: 'Open delivery requirements',

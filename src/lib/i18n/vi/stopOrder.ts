@@ -42,7 +42,7 @@ export const stopOrder = {
     missingView: { one: 'Điểm chưa có toạ độ: {names}.', other: 'Điểm chưa có toạ độ: {names}.' },
     depot: 'Kho xuất phát chưa có toạ độ. Chọn lại kho ở màn sửa chuyến rồi bấm "Tính lại giờ đến".',
     depotView: 'Kho xuất phát chưa có toạ độ.',
-    service: 'Dịch vụ bản đồ chưa trả lời. Lát nữa bấm "Tính lại giờ đến".',
+    service: 'Chưa nhận được tuyến từ dịch vụ bản đồ. Lát nữa bấm "Tính lại giờ đến".',
     other: 'Chưa tính được tuyến cho thứ tự này. Bấm "Tính lại giờ đến" để thử lại.',
     saved: 'Thứ tự giao đã lưu nên vẫn tối ưu xếp hàng được.',
     openRequirements: 'Mở Yêu cầu giao',

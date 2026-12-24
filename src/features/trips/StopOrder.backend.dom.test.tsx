@@ -279,7 +279,7 @@ test('dịch vụ bản đồ chưa trả lời: thứ tự vẫn lưu, chuyến
   const user = openTrip()
   await user.click(await button('Chốt thứ tự'))
   expect(await panel().findByText('Chưa có quãng đường và giờ đến dự kiến', {}, SLOW)).toBeInTheDocument()
-  expect(panel().getByText('Dịch vụ bản đồ chưa trả lời. Lát nữa bấm "Tính lại giờ đến".')).toBeInTheDocument()
+  expect(panel().getByText('Chưa nhận được tuyến từ dịch vụ bản đồ. Lát nữa bấm "Tính lại giờ đến".')).toBeInTheDocument()
   expect(panel().getByText('Thứ tự giao đã lưu nên vẫn tối ưu xếp hàng được.')).toBeInTheDocument()
   await waitFor(() => expect(tripStatus()).toHaveTextContent('Đã lập kế hoạch'), SLOW)
   expect(stopNames()).toStrictEqual(['Điểm 3', 'Điểm 1', 'Điểm 2'])
