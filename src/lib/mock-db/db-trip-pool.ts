@@ -103,7 +103,7 @@ export function tripPoolMethods(ctx: DbContext): TripPoolMethods {
         const next: Trip = { ...trip, stops: placed.stops, packages: [...trip.packages, ...cargo], inputVersion: trip.inputVersion + 1 }
         const settled = settleSegregation(ctx, trip, next, { overrideReason: options.overrideReason, codesOf })
         setTripLinks(ctx, tripId, [...tripLinks(ctx, tripId), ...links.map((link) => ({ ...link, fromPool: true }))])
-        // Điểm tay mới thêm sau khi đã tối ưu tuyến: chuyến về Nháp (PRD v2 mục 7.1)
+        // Điểm tay mới thêm sau khi đã chốt thứ tự: chuyến về Nháp (PRD v2 mục 7.1)
         const stored = put(trips, withFreshRoute(settled))
         for (const pkg of members) movePackage(ctx, pkg, 'ASSIGNED', { tripId, stopId: stop.id })
         ctx.log('trip.packagesAdded', { type: 'trip', id: tripId }, { count: members.length, stopNumber: placed.index + 1 })

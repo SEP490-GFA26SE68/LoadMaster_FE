@@ -58,7 +58,7 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, o
     {initial.notice === 'rejected' || job.data?.failureCode === 'PACKING_PROFILE_ORIENTATION_INVALID' ? <OrientationJobBanner /> : null}
     {job.isError ? <p role="alert">{dataErrorMessage(job.error, t)}</p> : null}
     {jobId && !terminal && !job.isError ? <p role="status">{t('optimization.backend.running')}</p> : null}
-    {job.data ? <p>{t(getBackendJobStatusKey(job.data.status))}</p> : null}
+    {job.data ? <p>{t(getBackendJobStatusKey(job.data.status, job.data.failureCode))}</p> : null}
     {job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasons tripId={scope.tripId} /> : null}
     {constraintCodes.length > 0 ? (
       <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-body text-danger" role="alert">

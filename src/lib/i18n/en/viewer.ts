@@ -86,7 +86,7 @@ export const viewer = {
       stopTimes: 'Expected at {etaTime} {etaDate} · deadline {deadlineTime} {deadlineDate}',
       late: {
         title: 'Approve despite late stops?',
-        description: 'On the optimized route the vehicle reaches the stops below after their deadline. Once approved, the warehouse and the driver follow this plan.',
+        description: 'With the confirmed stop order the vehicle reaches the stops below after their deadline. Once approved, the warehouse and the driver follow this plan.',
         list: 'Stops expected to miss their deadline',
         back: 'Back',
         confirm: 'Approve anyway',

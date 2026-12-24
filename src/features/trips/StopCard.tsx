@@ -16,7 +16,7 @@ const iconButton = cn(
 /**
  * Một điểm giao trên sơ đồ tuyến (V2.3 `ChiTietChuyen.jpg`): mốc màu định danh kèm số, tên, địa chỉ, số kiện · khối lượng; điểm có yêu
  * cầu giao thì thêm hạn sớm nhất và ưu tiên cao nhất của các yêu cầu ở điểm đó (FE-4b-04, D-73); khi chuyến đang giao thì thêm trạng
- * thái giao. Tuyến đã tối ưu (FE-4b-09) thì thêm giờ đến dự kiến và mức hạn; điểm chưa có toạ độ mang nhãn "Chưa có toạ độ" khi chuyến
+ * thái giao. Chuyến có tuyến (FE-4b-09) thì thêm giờ đến dự kiến và mức hạn; điểm chưa có toạ độ mang nhãn "Chưa có toạ độ" khi chuyến
  * còn lập kế hoạch. Là một `<li>` kéo được để đổi thứ tự (LM-046, dnd-kit, cả bàn phím) khi chuyến còn sửa được, kèm hai nút đưa lên
  * trước / ra sau một lượt; điểm bị dời ở bản nháp chưa chốt ghi thêm lượt đang lưu. Bấm tên để lọc bảng kiện (nút `aria-pressed`). Dòng `sr-only` đầu tiên đọc đủ điểm theo thứ tự cho trình đọc màn hình.
  *
@@ -28,9 +28,9 @@ export function StopCard({ stop, total, lead, state, eta, missingCoordinates = f
   /** Mũi tên hoặc đoạn đường tới điểm này, nằm trong `<li>` để danh sách chỉ có kho và các điểm. */
   lead?: ReactNode
   state?: StopState
-  /** Giờ đến dự kiến và mức hạn của điểm: của tuyến đã tối ưu, hoặc tính từ vị trí xe khi chuyến đang chạy (`arrived`: xe đã tới). */
+  /** Giờ đến dự kiến và mức hạn của điểm: của tuyến theo thứ tự đã chốt, hoặc tính từ vị trí xe khi chuyến đang chạy (`arrived`: xe đã tới). */
   eta?: StopEta
-  /** Điểm chưa có toạ độ nên chưa tối ưu tuyến được. */
+  /** Điểm chưa có toạ độ: thứ tự vẫn chốt được nhưng chưa tính được giờ đến. */
   missingCoordinates?: boolean
   /** Không kéo, không xoá: người chỉ xem hoặc chuyến đã khoá (D-41, D-45). */
   readOnly?: boolean

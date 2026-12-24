@@ -32,7 +32,7 @@ const SCROLL_AFTER = 6
 export function StopList({ stops, states, etas, flagMissingCoordinates = false, depotName, departureTime, departedAt, readOnly = true, onReorder, onMove, onRemove, selectedStop = null, onSelectStop }: {
   stops: readonly StopItem[]
   states?: readonly StopState[]
-  /** Giờ đến và mức hạn theo mã điểm: của tuyến đã tối ưu (FE-4b-09), hoặc tính từ vị trí xe khi chuyến đang chạy (FE-6-09). */
+  /** Giờ đến và mức hạn theo mã điểm: của tuyến theo thứ tự đã chốt (FE-4b-09), hoặc tính từ vị trí xe khi chuyến đang chạy (FE-6-09). */
   etas?: ReadonlyMap<string, StopEta>
   /** Chuyến còn lập kế hoạch: gắn nhãn cho điểm chưa có toạ độ. */
   flagMissingCoordinates?: boolean

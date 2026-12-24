@@ -17,8 +17,8 @@ const ROW: Record<CheckState, { icon: LucideIcon; tone: string }> = {
 
 /**
  * Thẻ "Kiểm tra trước khi tối ưu" (V2.3 `ThietLapToiUu.jpg`, `ThietLapToiUuLoi.jpg`; LM-047): dải kết luận (không lỗi / còn cảnh báo /
- * còn lỗi), rồi từng điều kiện theo nhóm Tuyến · Xe · Kiện · Tải trọng — mục đạt kèm số của chuyến, mục lỗi liệt kê từng issue với nhãn
- * Lỗi / Cảnh báo. Nhóm Tuyến (FE-5b-05): chuyến phải đã tối ưu tuyến; chưa thì có lối về Chi tiết chuyến. Issue của xe và của kiện là liên kết tới nơi sửa (trang xe, panel kiện `?kien=`); mục tải trọng có "Đổi xe" (đưa con trỏ về
+ * còn lỗi), rồi từng điều kiện theo nhóm Thứ tự giao · Xe · Kiện · Tải trọng — mục đạt kèm số của chuyến, mục lỗi liệt kê từng issue với nhãn
+ * Lỗi / Cảnh báo. Nhóm Thứ tự giao: chuyến phải đã chốt thứ tự điểm giao; chưa thì có lối về Chi tiết chuyến. Issue của xe và của kiện là liên kết tới nơi sửa (trang xe, panel kiện `?kien=`); mục tải trọng có "Đổi xe" (đưa con trỏ về
  * ô chọn xe) và "Sửa kiện".
  */
 export function RequestIssueList({ tripId, setup, checklist, canRun, locked = false }: {

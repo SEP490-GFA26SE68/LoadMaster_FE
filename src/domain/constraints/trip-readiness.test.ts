@@ -63,7 +63,7 @@ test('packages of another handling class block until an override reason is recor
   expect(overridden.checks.find((check) => check.code === 'CARGO_SEGREGATED')).toStrictEqual({ code: 'CARGO_SEGREGATED', status: 'warn', params: { lines: 2, packages: 4 } })
 })
 
-test('a trip whose route is not optimized yet is not ready: 3D loading follows the stop order of the route (FE-5b-05)', () => {
+test('a trip whose stop order is not confirmed yet is not ready: 3D loading follows the confirmed order', () => {
   const draft = tripReadiness({ vehicle: SPEC_TRUCK_6M, vehicleInMaintenance: false, routePlanned: false, stopCount: 2, packages: [box('PKG-001'), box('PKG-002', { deliveryStop: 2 })] })
   expect(draft.ready).toBe(false)
   expect(draft.checks.filter((check) => check.status === 'fail')).toStrictEqual([{ code: 'ROUTE_PLANNED', status: 'fail', params: { stops: 2 } }])

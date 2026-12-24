@@ -65,7 +65,7 @@ export const tripReport = {
     completedAt: 'Hoàn tất',
     notCompleted: 'Chưa xong',
     notArrived: 'Chưa đến',
-    /** Chuyến chưa tối ưu tuyến: không có giờ đến dự kiến. */
+    /** Chuyến chưa có tuyến: không có giờ đến dự kiến. */
     noEta: 'Chưa có',
     noDeadline: 'Không có hạn',
   },

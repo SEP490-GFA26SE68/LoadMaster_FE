@@ -89,7 +89,7 @@ export function requirementTripMethods(ctx: DbContext): RequirementTripMethods {
         const assigned = put(requirements, { ...requirement, status: 'ASSIGNED', tripId })
         setTripLinks(ctx, tripId, [...tripLinks(ctx, tripId), ...links.map((link) => ({ ...link, requirementId }))])
         const stops = withStopDemands(placed.stops, stopDemandsOf(ctx, { id: tripId, packages: lines }))
-        // Điểm mới sinh sau khi đã tối ưu tuyến: chuyến về Nháp; gộp vào điểm đang có thì tính lại mức hạn (PRD v2 mục 7.1)
+        // Điểm mới sinh sau khi đã chốt thứ tự: chuyến về Nháp; gộp vào điểm đang có thì tính lại mức hạn (PRD v2 mục 7.1)
         const nextTrip = put(trips, withFreshRoute({ ...settled, stops }))
         for (const pkg of members) movePackage(ctx, pkg, 'ASSIGNED', { tripId, stopId: stop.id })
         ctx.log('requirement.assigned', { type: 'requirement', id: requirementId }, {

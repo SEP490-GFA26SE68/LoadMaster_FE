@@ -42,7 +42,7 @@ export type AssistantProposal = {
   readonly tripCode: string
   /** Tên chuyến; `''` khi máy chủ không gửi (máy chủ cũ), gửi sai kiểu hay toàn khoảng trắng — khi đó thẻ không nói tên. */
   readonly tripName: string
-  /** Chuyến đang Đã lập kế hoạch: thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp. */
+  /** Chuyến đang Đã lập kế hoạch: thêm yêu cầu sẽ bỏ thứ tự điểm giao đã chốt, bỏ tuyến và đưa chuyến về Nháp. */
   readonly backToDraft: boolean
   readonly items: readonly ProposalItem[]
   /** Các bước máy chủ định dẫn tiếp sau thẻ này (chỉ loại thẻ app biết, tối đa `NEXT_STEPS_MAX`); máy chủ cũ không gửi thì rỗng. */

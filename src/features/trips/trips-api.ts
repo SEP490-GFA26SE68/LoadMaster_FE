@@ -198,7 +198,7 @@ export type TripDetail = {
   readonly status: TripStatus
   /** Dòng phụ dưới chip: tiến độ kho hoặc phương án lỗi thời (LM-104). */
   readonly sub: TripSubStatus | null
-  /** Dòng phụ thứ hai: tuyến đã tối ưu có điểm trễ hạn dự kiến (FE-4b-09), hoặc còn xác nhận tay chờ duyệt (FE-6-04). */
+  /** Dòng phụ thứ hai: tuyến của chuyến có điểm trễ hạn dự kiến (FE-4b-09), hoặc còn xác nhận tay chờ duyệt (FE-6-04). */
   readonly extraSub: TripSubStatus | null
   /** Revision Planner mở mặc định (bản đã duyệt mới nhất, không có thì bản mới nhất); `null` khi chưa tối ưu. */
   readonly plan: { readonly jobId: string; readonly revisionId: string } | null

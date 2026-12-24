@@ -36,7 +36,7 @@ import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
  * Thiết lập tối ưu (LM-047) và chạy job (LM-048), giao diện V2.3 (LM-106): dải trời có đường dẫn, chip trạng thái, dòng dữ liệu chuyến
  * và nút primary duy nhất "Tối ưu" (khoá khi còn lỗi, lý do ngay trên nút). Cột trái một thẻ ba mục đánh số rồi bảng "Lần chạy tối ưu"
  * (LM-104); cột phải 416 px: "Hai giới hạn", danh sách kiểm tra trực tiếp, "Sau khi chạy". Mỗi lần chạy ra ba phương án ứng viên
- * (FE-5b-05, D-77): màn không còn ô chọn mục tiêu và thuật toán, chỉ chạy khi chuyến đã tối ưu tuyến, và chạy xong mở màn So sánh của
+ * (FE-5b-05, D-77): màn không còn ô chọn mục tiêu và thuật toán, chỉ chạy khi chuyến đã chốt thứ tự điểm giao, và chạy xong mở màn So sánh của
  * lần chạy đó (`?lan-chay=`).
  * Chuyến đã sang pha vận hành (D-45, LM-088): banner nói lý do, không đổi xe, nút Tối ưu tắt — kho cũng từ chối `TRIP_LOCKED`.
  */

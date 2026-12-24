@@ -214,8 +214,8 @@ export const assistant = {
    */
   proposal: {
     title: { one: 'Đưa {count} yêu cầu giao vào chuyến {trip}', other: 'Đưa {count} yêu cầu giao vào chuyến {trip}' },
-    backToDraft: 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.',
-    mayBackToDraft: 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.',
+    backToDraft: 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ thứ tự điểm giao đã chốt và tuyến đang có, làm phương án xếp hàng thành lỗi thời (phải chốt lại thứ tự, tối ưu và duyệt lại) và đưa chuyến về Nháp.',
+    mayBackToDraft: 'Nếu chuyến đã chốt thứ tự điểm giao hay có phương án xếp hàng, thêm yêu cầu sẽ bỏ thứ tự đã chốt và tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.',
     preparedAt: 'Soạn lúc {time}',
     editsPending: 'Khung 3D đang ở chế độ Chỉnh sửa hoặc có bản chỉnh chưa duyệt. Duyệt hoặc hoàn tác bản chỉnh, bấm Xem, rồi bấm lại.',
     lineName: '{customer} ({destination})',

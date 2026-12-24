@@ -266,7 +266,6 @@ export const trips = {
     deadlineStatusValues: {
       onTime: 'Dự kiến đúng hạn',
       late: 'Có nguy cơ trễ hạn',
-      unknown: 'Chưa xác định'
     },
     stopStatus: {
       PENDING: 'Chờ giao',
@@ -329,17 +328,15 @@ export const trips = {
   },
 
   optimization: {
-    run: 'Tối ưu tuyến đường',
     success: 'Đã có ba phương án tuyến. Chọn A · B hoặc C rồi duyệt.',
     accepted: 'Đã nhận yêu cầu tối ưu tuyến. Đang gọi dịch vụ bản đồ…',
     waitingMaps: 'Đang chờ bản đồ…',
     retrying: 'Dịch vụ bản đồ đang lỗi. Yêu cầu được giữ lại và sẽ tự chạy lại khi bản đồ sống.',
-    failed: 'Không tối ưu được tuyến vì bản đồ không phản hồi.',
   },
   /** Ba phương án tuyến A · B · C (`GET /api/trips/{id}/route-plans`, duyệt `POST /api/route-plans/{id}/approve`). */
   routePlans: {
     title: 'Phương án tuyến',
-    empty: 'Chưa tối ưu tuyến: bấm Tối ưu tuyến đường để có A · B · C.',
+    empty: 'Chưa có đề xuất tuyến nào. Muốn có ba đề xuất A · B · C thì bấm "Tối ưu tuyến" ở Chi tiết chuyến — không bắt buộc.',
     run: 'Lần tối ưu {id}',
     candidate: 'Phương án {label}',
     unlabeled: 'Tuyến #{id}',
@@ -893,7 +890,7 @@ export const trips = {
       eta: 'Dự kiến đến {time} {date}',
       deadline: 'Hạn {time} {date}',
       noDeadline: 'Không có hạn',
-      noRoute: 'Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.',
+      noRoute: 'Chuyến chưa có tuyến nên chưa có giờ đến dự kiến.',
       /** Tên truy cập của thẻ; trên thẻ nhãn A · B · C là ô chữ lớn, tiêu đề là tên loại phương án. */
       card: 'Phương án {label} — {objective}',
       runtime: 'Thời gian chạy',

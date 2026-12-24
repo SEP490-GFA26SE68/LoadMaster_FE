@@ -247,7 +247,6 @@ export const trips = {
     deadlineStatusValues: {
       onTime: 'Expected on time',
       late: 'Risk of late delivery',
-      unknown: 'Not determined'
     },
     stopStatus: {
       PENDING: 'Pending',
@@ -303,16 +302,14 @@ export const trips = {
   },
 
   optimization: {
-    run: 'Optimize route',
     success: 'Three route plans are ready. Pick A, B or C and approve one.',
     accepted: 'Route optimization request received. Calling the map service…',
     waitingMaps: 'Waiting for maps…',
     retrying: 'The map service is down. The request is kept and will run again when maps recover.',
-    failed: 'The route could not be optimized because maps did not respond.',
   },
   routePlans: {
     title: 'Route plans',
-    empty: 'No route yet: run Optimize route to get plans A · B · C.',
+    empty: 'No route proposals yet. To get proposals A · B · C, select "Optimize route" on the trip page — it is optional.',
     run: 'Run {id}',
     candidate: 'Plan {label}',
     unlabeled: 'Route #{id}',
@@ -826,7 +823,7 @@ export const trips = {
       eta: 'Expected {time} {date}',
       deadline: 'Due {time} {date}',
       noDeadline: 'No deadline',
-      noRoute: 'The route is not optimized yet, so there are no expected arrivals.',
+      noRoute: 'The trip has no route yet, so there are no expected arrivals.',
       card: 'Plan {label} — {objective}',
       runtime: 'Run time',
       open: 'Open in the Planner',

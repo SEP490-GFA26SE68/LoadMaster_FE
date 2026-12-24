@@ -89,7 +89,7 @@ export const viewer = {
       stale: 'Kết quả lỗi thời — chạy tối ưu lại trước khi duyệt.',
       unplaced: { one: 'Còn {count} kiện chưa xếp — phương án phải xếp hết kiện mới duyệt được.', other: 'Còn {count} kiện chưa xếp — phương án phải xếp hết kiện mới duyệt được.' },
       /**
-       * Mức hạn của các điểm giao theo tuyến đã tối ưu (FE-5b-08, D-80): điểm sát hạn chỉ hiện; điểm trễ hạn dự kiến phải xác nhận
+       * Mức hạn của các điểm giao theo tuyến của thứ tự đã chốt (FE-5b-08, D-80): điểm sát hạn chỉ hiện; điểm trễ hạn dự kiến phải xác nhận
        * ở bước `late` rồi mới duyệt.
        */
       deadlinesOk: 'Mọi điểm giao có hạn đều kịp hạn.',
@@ -98,7 +98,7 @@ export const viewer = {
       stopTimes: 'Dự kiến đến {etaTime} {etaDate} · hạn {deadlineTime} {deadlineDate}',
       late: {
         title: 'Duyệt dù có điểm trễ hạn?',
-        description: 'Theo tuyến đã tối ưu, xe tới các điểm giao dưới đây sau hạn. Duyệt thì kho và tài xế làm theo phương án này.',
+        description: 'Theo thứ tự giao đã chốt, xe tới các điểm giao dưới đây sau hạn. Duyệt thì kho và tài xế làm theo phương án này.',
         list: 'Điểm giao trễ hạn dự kiến',
         back: 'Quay lại',
         confirm: 'Vẫn duyệt',
@@ -156,7 +156,7 @@ export const viewer = {
       AXLES_COINCIDE: 'Chưa tính được: các trục của xe đang khai cùng một vị trí.',
     },
   },
-  /** Mức hạn của từng điểm giao theo tuyến đã tối ưu của chuyến, ở hộp Chi tiết. */
+  /** Mức hạn của từng điểm giao theo tuyến của chuyến, ở hộp Chi tiết. */
   deadlines: {
     title: 'Mức hạn',
     eta: 'Dự kiến đến {time} {date}',

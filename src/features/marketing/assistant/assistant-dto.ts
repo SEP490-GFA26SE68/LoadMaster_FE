@@ -71,7 +71,7 @@ export type CardTargetDto = { readonly routePlanId?: number | null; readonly loa
 /**
  * Thẻ đề xuất do máy chủ soạn — **không ghi gì**; chỉ khi người dùng bấm Xác nhận, màn mới gọi API sẵn có của màn tương ứng. `type`: `ASSIGN_REQUIREMENTS` (đưa các yêu cầu giao vào
  * chuyến), hay một thẻ một việc khi yêu cầu có `proposal_v2` — `OPTIMIZE_ROUTE`, `APPROVE_ROUTE`, `RUN_OPTIMIZATION`, `APPROVE_PLAN`, `APPROVE_CLAIM` (`items` rỗng). `backToDraft`: chuyến đang Đã
- * lập kế hoạch, thêm yêu cầu sẽ bỏ tuyến đã tối ưu. `tripName`: tên chuyến — máy chủ mới gửi, máy chủ cũ không có khoá này; thiếu hay `null` thì thẻ không nói tên. Các trường sau `items` chỉ có
+ * lập kế hoạch, thêm yêu cầu sẽ bỏ thứ tự điểm giao đã chốt và tuyến. `tripName`: tên chuyến — máy chủ mới gửi, máy chủ cũ không có khoá này; thiếu hay `null` thì thẻ không nói tên. Các trường sau `items` chỉ có
  * ở máy chủ mới: `details` các dòng chi tiết, `warning` (`STALES_PLANS` · `BACK_TO_DRAFT` · `NO_UNDO` · `USES_CREDIT` hay `null`), `target`, `creditCost` và `creditBalance` (`null`: không
  * nói / không giới hạn), `nextSteps` tên các loại thẻ máy chủ định dẫn tiếp (cả thẻ đưa yêu cầu vào chuyến có thể mang `nextSteps`).
  */

@@ -44,7 +44,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   const title = error ? t('serverPlans.job.loadError') : failed ? t('serverPlans.job.failedTitle') : finished ? t('serverPlans.job.finishedTitle') : t('serverPlans.job.title')
   const stage = status === 'RUNNING' ? (job?.progress?.stage ?? null) : null
   const currentStep = stage === null ? null : serverRunSteps({ status, stage, sawImproving: true }).find((step) => step.state === 'current')?.step
-  const statusText = error ? dataErrorMessage(error, t) : t(getBackendJobStatusKey(status))
+  const statusText = error ? dataErrorMessage(error, t) : t(getBackendJobStatusKey(status, job?.failureCode))
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-3rem)] w-136">

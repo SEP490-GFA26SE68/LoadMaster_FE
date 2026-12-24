@@ -25,7 +25,7 @@ export function optimizeTripRoute(tripId: string): Promise<Trip> {
   return getMockDb().optimizeTripRoute(tripId)
 }
 
-/** Giờ đến dự kiến, hạn và mức hạn của từng điểm theo thứ tự đi; `null` khi chuyến chưa tối ưu tuyến. */
+/** Giờ đến dự kiến, hạn và mức hạn của từng điểm theo thứ tự đi; `null` khi chuyến chưa có tuyến. */
 // GET /api/trips/{id}/eta
 export function getTripEta(tripId: string): Promise<TripEta | null> {
   return getMockDb().getTripEta(tripId)

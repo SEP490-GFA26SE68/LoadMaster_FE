@@ -200,6 +200,8 @@ export type OptimizationJob = {
   readonly rerun?: boolean
   /** Xe nhỏ hơn cũng xếp đủ (gói Toàn diện AI); vắng / `null` khi không có. Job không lưu phương án trên xe đó. */
   readonly smallerVehicle?: SmallerVehicle | null
+  /** Mã lý do của lần chạy hỏng, do nơi đọc job đưa vào; màn chỉ dùng để chọn câu, không hiện mã. */
+  readonly failureCode?: string | null
 }
 
 export type LoadPlacement = {

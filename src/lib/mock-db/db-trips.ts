@@ -120,7 +120,7 @@ export function tripMethods(ctx: DbContext): TripMethods {
         if (changed.includes('packages') || changed.includes('stops')) next.stops = withStopDemands(next.stops, stopDemandsOf(ctx, next))
         // Dòng kiện đổi: một chuyến một loại hàng (D-74) — kiện khác loại mới cần lý do vượt, hết kiện khác loại thì gỡ lý do
         if (changed.includes('packages')) next = settleSegregation(ctx, current, next, { overrideReason: changes.overrideReason })
-        // Tuyến đã tối ưu (FE-4b-09): thêm / bớt điểm thì chuyến về Nháp; đổi thứ tự, giờ xuất phát, kho đi thì tính lại giờ đến
+        // Đã chốt thứ tự: thêm / bớt điểm thì chuyến về Nháp; đổi thứ tự, giờ xuất phát, kho đi thì tính lại giờ đến của tuyến
         next = withFreshRoute(next)
         // Dời ngày chạy mà giữ giờ trong ngày: nhật ký chỉ ghi ngày chạy, như trước khi chuyến có giờ xuất phát
         const dateOnly = changed.includes('scheduledDate') && vnClock(new Date(next.departureAt)) === vnClock(new Date(current.departureAt))

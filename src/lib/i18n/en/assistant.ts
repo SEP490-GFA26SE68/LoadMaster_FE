@@ -184,9 +184,9 @@ export const assistant = {
   proposal: {
     title: { one: 'Add {count} delivery requirement to trip {trip}', other: 'Add {count} delivery requirements to trip {trip}' },
     backToDraft:
-      'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
+      'The trip is Planned. Adding delivery requirements discards the confirmed stop order and the route, makes the load plan outdated (confirm the order, optimize and approve again) and moves the trip back to Draft.',
     mayBackToDraft:
-      'If the trip already has an optimized route or a load plan, adding delivery requirements discards the route, makes the plan outdated and moves the trip back to Draft.',
+      'If the stop order is already confirmed or the trip has a load plan, adding delivery requirements discards the confirmed order and the route, makes the plan outdated and moves the trip back to Draft.',
     preparedAt: 'Prepared at {time}',
     editsPending: 'The 3D view is in Edit mode or has unapproved edits. Approve or undo the edits, press View, then press again.',
     lineName: '{customer} ({destination})',
