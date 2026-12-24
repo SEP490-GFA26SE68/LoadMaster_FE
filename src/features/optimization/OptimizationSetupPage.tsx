@@ -78,8 +78,8 @@ function MockOptimizationSetupPage() {
   const request = setup ? buildOptimizationRequest(setup.trip, setup.vehicle, values, pinnedPlacements) : null
   const pinFaults = request && pinnedPlacements ? pinnedIssues(request) : []
   const summary = request && setup ? groupRequestIssues(validateRequest(request), { tripId, vehicleId: setup.vehicle.id }) : null
-  // Xếp 3D theo tuyến: chuyến phải đã tối ưu tuyến (Đã lập kế hoạch) — kho cũng từ chối `ROUTE_NOT_PLANNED`
-  const checklist = setup && summary ? buildSetupChecklist(setup.trip.packages, setup.vehicle, summary, setup.trip.routePlan !== undefined) : null
+  // Xếp 3D theo thứ tự giao: chuyến phải đã chốt thứ tự điểm giao (Đã lập kế hoạch) — kho cũng từ chối `ROUTE_NOT_PLANNED`
+  const checklist = setup && summary ? buildSetupChecklist(setup.trip.packages, setup.vehicle, summary, setup.trip.stopOrder !== undefined) : null
   const formErrors = (errors.timeLimitSeconds ? 1 : 0) + (errors.randomSeed ? 1 : 0)
   // Hết credit, chưa có gói (FE-8-05): nút Tối ưu mờ kèm lý do trước khi bấm; kho cũng từ chối (`INSUFFICIENT_CREDITS`, `SUBSCRIPTION_EXPIRED`)
   const creditBlock = creditQuery.data?.block ?? null

@@ -2290,7 +2290,7 @@ tới 5 chữ số lẻ; chưa có toạ độ là một giá trị riêng — k
 lại (`withStopDemands`) mỗi khi yêu cầu vào / rời chuyến, đổi hạn hay ưu tiên, hoặc dòng kiện / thứ tự điểm đổi. Gỡ yêu cầu hoặc bỏ kiện:
 điểm `generated` không còn dòng kiện nào tự mất, kiện ở các điểm sau đánh số lại; điểm thêm tay (Chi tiết chuyến → "Thêm điểm giao",
 `StopFormDialog`, `trip-stops-api.ts`) ở lại và không có hạn. Chuyến chưa có điểm giao thì chưa gõ / nhập kiện tay được. Thêm, bớt điểm sau
-khi đã tối ưu tuyến đưa chuyến về Nháp (mục "Dữ liệu dùng chung và tối ưu").
+khi đã chốt thứ tự điểm giao đưa chuyến về Nháp (mục "Dữ liệu dùng chung và tối ưu").
 
 **Kiện Đã nhập đưa thẳng vào chuyến** (FE-4b-05, D-68): `addTripPackages(tripId, packageIds, target)` (điểm đang có hoặc điểm tay mới),
 `removeTripPackage`, `listTripPackages` (kèm đường vào chuyến `REQUIREMENT | POOL | TRIP`) ở `db-trip-pool.ts`; kiện phải `IMPORTED`, không cờ,
@@ -2530,8 +2530,8 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
 - **Lần chạy và revision của nó** (FE-5b-05). `saveOptimizationRun({ tripId, request, jobId, plans })` lưu mỗi phương án một revision bất biến
   mang `runId` và `run: { objective, label, algorithm }` (bản duyệt giữ của bản nguồn), theo thứ tự A · B · C. Phương án mở sẵn khi không nêu mã (Planner,
   So sánh) là `openingRevision`: bản đã duyệt mới nhất, chưa duyệt bản nào thì phương án đầu tiên — A — của lần chạy mới nhất. Kho lưu các bản đó cùng **một** lần chạy `OptimizationRun { algorithm, jobId, plans[] }` và **một** sự kiện `optimization.saved { runId, revisionId }`.
-  Chỉ khi chuyến **Đã lập kế hoạch**: còn Nháp là `ROUTE_NOT_PLANNED`, đã sang pha vận hành là `TRIP_LOCKED`; `trip-readiness` có `ROUTE_PLANNED`,
-  và Thiết lập tối ưu có nhóm kiểm tra "Tuyến" (lý do nằm trên nút Tối ưu, kèm lối về Chi tiết chuyến). `addRevision` giữ lối ghi **một** kết
+  Chỉ khi chuyến **Đã lập kế hoạch**: còn Nháp là `ROUTE_NOT_PLANNED`, đã sang pha vận hành là `TRIP_LOCKED`; `trip-readiness` có `ROUTE_PLANNED`
+  ("Đã chốt thứ tự điểm giao": chốt bằng cách nào cũng đạt, không đòi có tuyến), và Thiết lập tối ưu có nhóm kiểm tra "Thứ tự giao" (lý do nằm trên nút Tối ưu, kèm lối về Chi tiết chuyến). `addRevision` giữ lối ghi **một** kết
   quả dựng tay (test, dữ liệu mẫu) — một lần chạy một phương án, không kiểm chuyến đã lập kế hoạch. Thuật toán kho ghi là `EP_DBLF`
   (`OPTIMIZATION_ALGORITHMS`), lần chạy hỏng chỉ mang thuật toán và mã lý do. Lớp API `runOptimization` (`optimization-api.ts`) trả `{ run,
   revisions }`; chạy xong màn mở `/chuyen/:id/so-sanh?lan-chay=<runId>`. Hộp thoại đang chạy có một dòng tiến trình cho mỗi phương án; "Kết quả
@@ -2554,7 +2554,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   vehicleId)` (`db-trip-vehicle.ts`) từ chối theo thứ tự — chuyến đã sang pha vận hành `TRIP_LOCKED`, còn Nháp `TRIP_NOT_PLANNED`, xe của công ty
   khác `FORBIDDEN_COMPANY`, trùng xe đang dùng `VEHICLE_UNCHANGED`, đang bảo dưỡng `VEHICLE_IN_MAINTENANCE`, đang chạy chuyến khác `VEHICLE_BUSY
   { vehicleId, tripId }`, có lỗi `vehicleFit` (trên xe đã ghép giới hạn của loại xe) `VEHICLE_UNFIT { vehicleId, reasons }`. Đổi xong
-  `inputVersion` tăng — **mọi phương án của chuyến lỗi thời**, bản đã duyệt cũng phải tối ưu lại rồi duyệt; điểm giao không đổi nên `routePlan`
+  `inputVersion` tăng — **mọi phương án của chuyến lỗi thời**, bản đã duyệt cũng phải tối ưu lại rồi duyệt; điểm giao không đổi nên thứ tự đã chốt, `routePlan`
   và trạng thái Đã lập kế hoạch giữ nguyên. Nhật ký `trip.vehicleChanged { fields: 'vehicleId', before, after }` — mang `fields` như
   `trip.updated` để thanh lỗi thời (`staleReason`) đọc được lần đổi xe. Lớp API `trips/trip-vehicle-api.ts` (`changeTripVehicle`,
   `fetchVehicleChoices` — mọi xe kèm trạng thái và `vehicleFit`) → `useTripVehicleQuery.ts`, khoá `['trips', tripId, 'vehicle-choices']`
@@ -2572,20 +2572,26 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   nhịp nào (mặc định của app vẫn không đọc lại khi focus).
 - **Pha và trạng thái chuyến** (LM-081 → LM-083, FE-0-05, FE-4b-09, D-81). Kho lưu **pha** chuyến `planning → loading → loaded → delivering →
   completed` (+ `cancelled`); `TripStatus` là 6 trạng thái của backend: `DRAFT`, `PLANNED`, `LOADING` (pha `loading`/`loaded`), `IN_TRANSIT`
-  (`delivering`), `DELIVERED` (`completed`), `CANCELLED`. Pha `planning`: chuyến **đã tối ưu tuyến** (`Trip.routePlan`) là `PLANNED`, chưa là
-  `DRAFT` — `tripStatus(trip)` không đọc revision. `optimizeTripRoute` (`db-trip-route.ts`, mock `@/domain/routing`, không tốn credit) cần ít
-  nhất một điểm (`ROUTE_STOPS_REQUIRED`) và mọi điểm có toạ độ (`MISSING_STOP_COORDINATES { stopIds, stopNumbers }` — chỉ đúng điểm thiếu), xếp
-  lại `Trip.stops` theo thứ tự đi và đánh số lại `deliveryStop` của dòng kiện (thứ tự đổi thì `inputVersion` tăng — phương án 3D lỗi thời), ghi
-  `routePlan` (giờ đến dự kiến và mức hạn từng điểm theo đúng thứ tự `Trip.stops`, điểm trễ, km, phút, người và giờ bấm, `isMockResult`) và nhật
-  ký `trip.routeOptimized`. Sau đó mọi lần ghi chuyến đi qua `withFreshRoute` (`trip-route.ts`, thuần): **thêm hoặc bớt điểm** (kể cả điểm tự sinh
-  khi đưa yêu cầu vào chuyến, điểm tay của kiện kho kiện) hoặc một điểm mất toạ độ thì kho bỏ `routePlan` — chuyến **về Nháp**; đổi thứ tự điểm
-  (kéo thả), giờ xuất phát, kho đi, hạn của điểm thì giờ đến và mức hạn tính lại, trạng thái không đổi. `getTripEta` đọc tuyến (`null` khi chưa
-  tối ưu). Tối ưu xếp hàng đòi chuyến Đã lập kế hoạch (`saveOptimizationRun` → `ROUTE_NOT_PLANNED`); bắt đầu xếp ở kho thì kho chưa đòi. Lớp API
+  (`delivering`), `DELIVERED` (`completed`), `CANCELLED`. Pha `planning`: chuyến **đã chốt thứ tự điểm giao**
+  (`Trip.stopOrder { stopIds, confirmedAt, confirmedBy }`) là `PLANNED`, chưa là `DRAFT` — `tripStatus(trip)` không đọc revision, cũng không đọc
+  tuyến: **tuyến là tuỳ chọn**. Ba cách chốt (`db-trip-route.ts`, mock `@/domain/routing`, không tốn credit): giữ thứ tự đã nhập và tự sắp lại đều là
+  `confirmStopOrder(tripId, stopIds)`, tối ưu tuyến là `optimizeTripRoute`; cách nào cũng xếp lại `Trip.stops`, đánh số lại `deliveryStop` của dòng kiện
+  (thứ tự đổi thì `inputVersion` tăng — phương án 3D lỗi thời) và ghi `stopOrder`. `confirmStopOrder` — chỉ điều phối viên (`ROLE_NOT_ALLOWED`), chuyến còn
+  lập kế hoạch (`TRIP_LOCKED`), danh sách gồm đúng mọi điểm mỗi điểm một lần (`STOP_ORDER_INVALID`, kể cả chuyến chưa có điểm) — **không đòi toạ độ**: còn
+  điểm chưa có toạ độ thì thứ tự vẫn chốt, chuyến vẫn Đã lập kế hoạch, chỉ không có tuyến. Nó trả `StopOrderResult` (`orderChanged`,
+  `loadPlansMarkedStale`, `routeAvailable`, giờ đến từng điểm hoặc `null`, `warnings`: `MISSING_STOP_COORDINATES`, `ROUTE_SERVICE_UNAVAILABLE` — kho
+  mẫu không bao giờ có mã sau), ghi `trip.stopOrderConfirmed`; chốt lại đúng thứ tự đã chốt thì không ghi gì, phương án giữ nguyên. `optimizeTripRoute`
+  cần ít nhất một điểm (`ROUTE_STOPS_REQUIRED`) và mọi điểm có toạ độ (`MISSING_STOP_COORDINATES { stopIds, stopNumbers }` — chỉ đúng điểm thiếu).
+  Có tuyến thì kho ghi `routePlan` (giờ đến dự kiến và mức hạn từng điểm theo đúng thứ tự `Trip.stops`, điểm trễ, km, phút, người và giờ bấm, `isMockResult`) ; tối ưu tuyến
+  ghi nhật ký `trip.routeOptimized`. Sau đó mọi lần ghi chuyến đi qua `withFreshRoute` (`trip-route.ts`, thuần): **thêm hoặc bớt điểm** (kể cả điểm tự sinh
+  khi đưa yêu cầu vào chuyến, điểm tay của kiện kho kiện) thì kho bỏ cả `stopOrder` lẫn `routePlan` — chuyến **về Nháp**; một điểm mất toạ độ thì chỉ
+  bỏ `routePlan`, bổ sung đủ toạ độ thì tính lại; đổi thứ tự điểm, giờ xuất phát, kho đi, hạn của điểm thì giờ đến và mức hạn tính lại — trạng thái không
+  đổi. `getTripEta` đọc tuyến (`null` khi không có tuyến). Tối ưu xếp hàng đòi chuyến Đã lập kế hoạch (`saveOptimizationRun` → `ROUTE_NOT_PLANNED`); bắt đầu xếp ở kho thì kho chưa đòi. Lớp API
   `trips/route-api.ts` (`optimizeTripRoute`, `getTripEta`) → `useRouteQuery.ts` (khoá `['trips', tripId, 'eta']`); Chi tiết chuyến: `RoutePlanBar`
   đầu card sơ đồ tuyến (nút phụ "Tối ưu tuyến" theo `routes.optimize`, MOCK RESULT, km · thời gian, số điểm trễ; câu nói giờ đến là ước lượng theo
   đường nối thẳng), mỗi điểm có "Dự kiến đến" và mức hạn (Kịp hạn xanh lá · Sát hạn hổ phách · Trễ hạn dự kiến đỏ, luôn kèm chữ), điểm chưa có
   toạ độ mang nhãn "Chưa có toạ độ", bản đồ `RouteMap` dưới hàng điểm. Dòng phụ `tripSubStatus`, hiện bằng `TripSubStatusTag`: dưới `PLANNED` (và
-  dưới `DRAFT` của chuyến đã có phương án mà chưa / không còn tuyến) là `awaitingApproval` · `approved` · `stale` (theo revision hiển thị: bản
+  dưới `DRAFT` của chuyến đã có phương án mà thứ tự điểm giao chưa chốt lại) là `awaitingApproval` · `approved` · `stale` (theo revision hiển thị: bản
   duyệt mới nhất, không có thì bản mới nhất), dưới `LOADING` là `loading` đã ghi / tổng · `loaded`; `tripRouteSubStatus` thêm `lateStops` khi
   tuyến có điểm trễ hạn dự kiến. Lọc/nhóm theo trạng thái; logic kho, tài xế và số "cần bạn xử lý" theo pha hoặc dòng phụ. Tab danh sách chuyến: Tất cả + sáu trạng thái (tab Đã lập kế hoạch có thêm số hổ phách: chờ duyệt + lỗi thời; chữ và số "cần bạn xử lý" — ở dòng số dưới tiêu đề và trên tab — chỉ hiện với người có `plans.approve`, quản lý công ty chỉ thấy các số thường); `trang-thai`
   trên URL là slug không dấu (`nhap`, `da-lap-ke-hoach`, `dang-xep-hang`, `dang-van-chuyen`, `da-giao`, `da-huy`), giá trị cũ đọc sang slug mới
@@ -2608,7 +2614,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   tối ưu có **một lần chạy** (`seed-plan.ts` chạy `runMockCandidates`): phương án Gom theo điểm giao (`SEED_APPROVED_OBJECTIVE`) — bản điều phối viên seed
   duyệt — giữ **mã số** (`REV-001`), phương án khác mang mã kèm nhãn (`REV-001-A`, `REV-001-C`; Phương Nam `REV-PN-001-A`…), dạng mà `nextId` không tính;
   thứ tự ghi theo nhãn rồi bản duyệt (`listRevisions` của chuyến chính: `REV-001-A`, `REV-001`, `REV-001-C` khi có, `REV-002`). Mọi chuyến đã có
-  phương án (và chuyến huỷ có đủ toạ độ) có `routePlan` theo đúng thứ tự điểm của seed, không ghi sự kiện; hai chuyến nháp và chuyến huỷ
+  phương án (và chuyến huỷ có đủ toạ độ) có `stopOrder` và `routePlan` theo đúng thứ tự điểm của seed, không ghi sự kiện; hai chuyến nháp và chuyến huỷ
   `TRIP-004` (điểm Tân An chưa có toạ độ) thì không. **Trục của xe mẫu là số theo cỡ xe, đã được nhóm xác nhận**
   (`twoAxles` ở `seed-vehicles.ts`; "Truck 6m" của Spec không khai): trục trước ở −100 cm, trục sau giữa hốc bánh; xe chở đủ tải dàn đều
   thùng không vượt trục nào; loại xe seed lấy giới hạn trục từ đó (`axleLimitsFromAxles`); thay số thật ở trang xe là đủ, không sửa code. Mở

@@ -165,7 +165,7 @@ export const optimization = {
   seedInteger: 'Nhập số nguyên không âm.',
   summaryTitle: 'Kiểm tra trước khi tối ưu',
   summaryClear: 'Không có lỗi — có thể tối ưu.',
-  groups: { route: 'Tuyến', vehicle: 'Xe', packages: 'Kiện', payload: 'Tải trọng' },
+  groups: { route: 'Thứ tự giao', vehicle: 'Xe', packages: 'Kiện', payload: 'Tải trọng' },
   blocked: 'Còn lỗi: sửa các mục đánh dấu đỏ để tối ưu.',
   /** Lý do nút Tối ưu tắt, ngay trên nút ở dải trời (V2.3 `ThietLapToiUuLoi.jpg`); `places` là tên các nhóm có lỗi. */
   blockedHint: {
@@ -176,9 +176,10 @@ export const optimization = {
   check: {
     warnings: 'Có cảnh báo — vẫn tối ưu được.',
     /** Xếp 3D theo tuyến (FE-5b-05): chỉ chạy khi chuyến Đã lập kế hoạch. */
-    route: 'Chuyến đã tối ưu tuyến',
+    route: 'Đã chốt thứ tự điểm giao',
     routeDetail: { one: '{count} điểm giao theo thứ tự đã chốt', other: '{count} điểm giao theo thứ tự đã chốt' },
-    routeMissing: 'Chuyến còn Nháp. Tối ưu tuyến ở Chi tiết chuyến để chốt thứ tự điểm giao trước khi xếp hàng.',
+    routeMissing:
+      'Chưa chốt thứ tự điểm giao: chuyến còn Nháp. Chốt ở Chi tiết chuyến trước khi xếp hàng — giữ thứ tự đang có, tự sắp lại hoặc tối ưu tuyến.',
     routeFix: 'Tới Chi tiết chuyến',
     vehicle: 'Lòng thùng, cửa và vật cản hợp lệ',
     vehicleDetail: '{vehicle} · cửa {door} không lớn hơn lòng thùng',

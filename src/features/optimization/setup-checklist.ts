@@ -15,7 +15,7 @@ export type CheckItem = { readonly state: CheckState; readonly issues: readonly 
 export type CheckGroup = 'route' | IssueGroup
 
 export type SetupChecklist = {
-  /** Chuyến đã tối ưu tuyến (Đã lập kế hoạch): xếp 3D theo thứ tự điểm giao của tuyến (FE-5b-05). Chưa thì chặn tối ưu. */
+  /** Chuyến đã chốt thứ tự điểm giao (Đã lập kế hoạch), có tuyến hay không: xếp 3D theo thứ tự đó (FE-5b-05). Chưa thì chặn tối ưu. */
   readonly route: { readonly state: 'pass' | 'fail' }
   /** Lòng thùng, cửa và vật cản của xe. */
   readonly vehicle: CheckItem
@@ -28,7 +28,7 @@ export type SetupChecklist = {
   /** Số lỗi chặn tối ưu và nhóm chứa chúng, theo thứ tự Tuyến → Xe → Kiện → Tải trọng — lý do nút Tối ưu tắt. */
   readonly errorCount: number
   readonly errorGroups: readonly CheckGroup[]
-  /** Không còn lỗi nào chặn: request hợp lệ và chuyến đã tối ưu tuyến. */
+  /** Không còn lỗi nào chặn: request hợp lệ và chuyến đã chốt thứ tự điểm giao. */
   readonly canRun: boolean
 }
 

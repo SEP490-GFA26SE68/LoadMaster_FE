@@ -157,7 +157,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   PLACEMENT_NOT_IN_PLAN: 'This package is not part of the plan being loaded.',
   NO_APPROVED_LOAD_PLAN: 'The trip has no approved load plan.',
   PLAN_ALREADY_APPROVED: 'This plan is already approved.',
-  PLAN_TRIP_NOT_PLANNED: 'The trip is not Planned yet — optimize the route before approving.',
+  PLAN_TRIP_NOT_PLANNED: 'The trip is not Planned yet — confirm the stop order before approving.',
   TRIP_LOCKED: 'The trip is no longer Planned, so its plan can no longer be pinned, unpinned or rerun. Reload to see its current state.',
   PLAN_HAS_NO_PLACEMENTS: 'The plan has no placed packages and cannot be approved.',
   OPTIMIZATION_JOB_NOT_FOUND: 'The optimization run was not found.',

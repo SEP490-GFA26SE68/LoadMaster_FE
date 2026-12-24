@@ -102,7 +102,7 @@ type CoreMockDb = {
   /**
    * Lưu ba phương án ứng viên của một job tối ưu (FE-5b-05, D-77): mỗi phương án một revision bất biến, cùng một lần chạy
    * (`Revision.runId`), theo thứ tự của `plans`; ghi một sự kiện `optimization.saved`. Chỉ khi chuyến **Đã lập kế hoạch** — còn Nháp
-   * (chưa tối ưu tuyến): `ROUTE_NOT_PLANNED`; đã sang pha vận hành: `TRIP_LOCKED`. Không lưu gì khi từ chối.
+   * (chưa chốt thứ tự điểm giao): `ROUTE_NOT_PLANNED`; đã sang pha vận hành: `TRIP_LOCKED`. Không lưu gì khi từ chối.
    */
   saveOptimizationRun(input: NewOptimizationRun): Promise<SavedOptimizationRun>
   /**

@@ -167,7 +167,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   PLACEMENT_NOT_IN_PLAN: 'Kiện này không thuộc phương án đang xếp.',
   NO_APPROVED_LOAD_PLAN: 'Chuyến chưa có phương án đã duyệt.',
   PLAN_ALREADY_APPROVED: 'Phương án này đã được duyệt.',
-  PLAN_TRIP_NOT_PLANNED: 'Chuyến chưa ở trạng thái Đã lập kế hoạch — tối ưu tuyến trước rồi mới duyệt.',
+  PLAN_TRIP_NOT_PLANNED: 'Chuyến chưa ở trạng thái Đã lập kế hoạch — chốt thứ tự điểm giao trước rồi mới duyệt.',
   TRIP_LOCKED: 'Chuyến không còn ở Đã lập kế hoạch nên không ghim, bỏ ghim hay chạy lại phương án được nữa. Tải lại để xem trạng thái mới.',
   PLAN_HAS_NO_PLACEMENTS: 'Phương án không có kiện nào được xếp, không duyệt được.',
   OPTIMIZATION_JOB_NOT_FOUND: 'Không tìm thấy lần chạy tối ưu.',

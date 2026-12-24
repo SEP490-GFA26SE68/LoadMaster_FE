@@ -67,7 +67,7 @@ export const dataErrors = {
   LATE_STOPS_UNCONFIRMED: 'Stop {stopNumbers} is expected to miss its deadline: confirm before approving.',
   PINNED_SET_INVALID: 'The pinned packages of trip {tripId} have {count} errors and cannot be kept as they are: stop keeping the pins or fix them.',
   TRIP_NOT_PLANNED: 'Trip {tripId} is not Planned yet, so its vehicle cannot be changed here.',
-  ROUTE_NOT_PLANNED: 'Trip {tripId} has no optimized route yet, so the load cannot be optimized. Optimize the route first.',
+  ROUTE_NOT_PLANNED: 'The stop order of trip {tripId} is not confirmed yet, so the load cannot be optimized. Confirm the order on the trip page first.',
   VEHICLE_UNCHANGED: 'The trip already uses vehicle {vehicleId}.',
   VEHICLE_BUSY: 'Vehicle {vehicleId} is running trip {tripId}. Choose a ready vehicle.',
   VEHICLE_UNFIT: 'Vehicle {vehicleId} cannot take the cargo of this trip.',

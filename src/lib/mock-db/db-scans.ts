@@ -94,7 +94,7 @@ export function scanMethods(ctx: DbContext): ScanMethods {
           vehicleInMaintenance: maintenance.has(trip.vehicleId),
           packages: trip.packages,
           stopCount: trip.stops.length,
-          routePlanned: trip.routePlan !== undefined,
+          routePlanned: trip.stopOrder !== undefined,
           ...(trip.overrideReason === undefined ? {} : { overrideReason: trip.overrideReason }),
         })
       }),

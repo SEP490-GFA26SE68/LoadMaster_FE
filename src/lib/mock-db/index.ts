@@ -203,6 +203,8 @@ export {
   type RunSettings,
   type ScanResult,
   type StagingScanResult,
+  type StopOrderResult,
+  type StopOrderWarning,
   type TripLabel,
   type TripRoutePlan,
   type VehicleType,

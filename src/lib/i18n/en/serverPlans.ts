@@ -192,7 +192,7 @@ export const serverPlans = {
     approved: 'Plan approved',
     approvedChip: 'Approved',
     approvedBy: 'Approved by {name}',
-    draftReason: 'The trip is still a Draft: optimize the route in trip details before approving.',
+    draftReason: 'The trip is still a Draft: confirm the stop order in trip details before approving.',
     pinDraftReason: 'The trip is still a Draft: pins and reruns are only possible once the trip is Planned.',
     emptyTitle: 'The trip has no load plan',
     emptyDescription: 'Run loading optimization in Optimization setup to get plans.',

@@ -159,7 +159,7 @@ export const optimization = {
   seedInteger: 'Enter a whole number, 0 or more.',
   summaryTitle: 'Checks before optimizing',
   summaryClear: 'No errors — ready to optimize.',
-  groups: { route: 'Route', vehicle: 'Vehicle', packages: 'Packages', payload: 'Payload' },
+  groups: { route: 'Stop order', vehicle: 'Vehicle', packages: 'Packages', payload: 'Payload' },
   blocked: 'There are errors: fix the items marked in red to optimize.',
   blockedHint: {
     one: 'Cannot run yet: {count} error to fix in {places}.',
@@ -167,9 +167,10 @@ export const optimization = {
   },
   check: {
     warnings: 'There are warnings — you can still optimize.',
-    route: 'The route is optimized',
+    route: 'Stop order confirmed',
     routeDetail: { one: '{count} stop in the confirmed order', other: '{count} stops in the confirmed order' },
-    routeMissing: 'The trip is still a draft. Optimize the route on the trip page to fix the stop order before loading.',
+    routeMissing:
+      'Stop order not confirmed: the trip is still a draft. Confirm it on the trip page before loading — keep the current order, rearrange it or optimize the route.',
     routeFix: 'Go to the trip page',
     vehicle: 'Cargo space, door and obstacles are valid',
     vehicleDetail: '{vehicle} · door {door} is not larger than the cargo space',

@@ -10,6 +10,7 @@ import type {
   RunFailureCode,
   ScanResult,
   StagingScanResult,
+  StopOrderResult,
   TripLabel,
   VehicleType,
   VehicleTypeAssignment,
@@ -147,11 +148,18 @@ export type Review1Db = {
   overrideTripSegregation(tripId: string, reason: string): Promise<Trip>
   /**
    * Tối ưu tuyến của chuyến còn lập kế hoạch (FE-4b-09, D-76; mock, không tốn credit): xếp lại điểm giao theo thứ tự đi, đánh số lại
-   * dòng kiện, ghi `routePlan` (giờ đến dự kiến, mức hạn) — chuyến thành Đã lập kế hoạch. Chưa có điểm giao: `ROUTE_STOPS_REQUIRED`;
+   * dòng kiện, ghi `routePlan` (giờ đến dự kiến, mức hạn) và `stopOrder` — chuyến thành Đã lập kế hoạch. Chưa có điểm giao: `ROUTE_STOPS_REQUIRED`;
    * còn điểm chưa có toạ độ: `MISSING_STOP_COORDINATES`; chuyến đã sang vận hành: `TRIP_LOCKED`.
    */
   optimizeTripRoute(tripId: string): Promise<Trip>
-  /** Giờ đến dự kiến, hạn và mức hạn từng điểm của tuyến đã tối ưu; `null` khi chuyến chưa tối ưu tuyến. */
+  /**
+   * Chốt thứ tự điểm giao mà không tối ưu tuyến: `stopIds` là **mọi** điểm của chuyến theo thứ tự giao (giữ như đã nhập, hoặc điều phối
+   * viên tự sắp lại) — thiếu, trùng, lạ hay rỗng là `STOP_ORDER_INVALID`. Chuyến thành Đã lập kế hoạch dù không tính được tuyến (điểm chưa
+   * có toạ độ: cảnh báo `MISSING_STOP_COORDINATES`, không giờ đến). Thứ tự đổi thì phương án xếp hàng của chuyến lỗi thời; chốt lại đúng
+   * thứ tự đã chốt thì không ghi gì. Chỉ điều phối viên (`ROLE_NOT_ALLOWED`), chuyến còn lập kế hoạch (`TRIP_LOCKED`).
+   */
+  confirmStopOrder(tripId: string, stopIds: readonly string[]): Promise<StopOrderResult>
+  /** Giờ đến dự kiến, hạn và mức hạn từng điểm của tuyến; `null` khi chuyến không có tuyến (chưa chốt thứ tự, hoặc thiếu toạ độ). */
   getTripEta(tripId: string): Promise<TripEta | null>
   /** Lịch sử lần chạy tối ưu của chuyến, cũ trước. */
   listOptimizationRuns(tripId: string): Promise<OptimizationRun[]>

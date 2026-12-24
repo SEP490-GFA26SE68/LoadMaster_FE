@@ -183,7 +183,7 @@ export type ScanResult<T> = { trip: T; packageInstanceId: string }
 /** Kết quả soạn một kiện (FE-6-02): `alreadyStaged` — kiện đã soạn từ trước, lần này kho không ghi gì. */
 export type StagingScanResult<T> = ScanResult<T> & { alreadyStaged: boolean }
 
-/** Giờ đến dự kiến của một điểm giao trong tuyến đã tối ưu. */
+/** Giờ đến dự kiến của một điểm giao trong tuyến của chuyến. */
 export type RouteStopEta = {
   stopId: string
   /** ISO 8601 (UTC). */
@@ -193,9 +193,41 @@ export type RouteStopEta = {
 }
 
 /**
- * Tuyến đã tối ưu của chuyến (FE-4b-09, D-76): thứ tự điểm **là thứ tự `Trip.stops`**, ở đây giữ giờ đến dự kiến và mức hạn của từng
- * điểm theo đúng thứ tự đó. Có `routePlan` thì chuyến là Đã lập kế hoạch. Kho tính lại (`withFreshRoute`) mỗi khi thứ tự điểm, giờ
- * xuất phát, kho đi, toạ độ hay hạn của điểm đổi; thêm hoặc bớt điểm thì kho bỏ hẳn `routePlan` — chuyến về Nháp. Kết quả của mock.
+ * Thứ tự điểm giao điều phối viên đã chốt — dấu "Đã lập kế hoạch" của chuyến, dù chuyến có tuyến hay không. Thứ tự **là thứ tự
+ * `Trip.stops`**; `stopIds` giữ các điểm lúc chốt để kho biết sau đó có điểm nào thêm hay bớt (`withFreshRoute`: tập điểm đổi thì bỏ
+ * dấu, chuyến về Nháp). Giữ thứ tự đã nhập, tự sắp lại rồi chốt, hay tối ưu tuyến đều ghi dấu này.
+ */
+export type ConfirmedStopOrder = {
+  stopIds: string[]
+  /** ISO 8601. */
+  confirmedAt: string
+  /** Người chốt; `null` khi không có phiên (seed, test). */
+  confirmedBy: string | null
+}
+
+/** Vì sao chốt xong mà không có tuyến, cùng mã với máy chủ; kho mẫu chỉ gặp mã đầu. */
+export type StopOrderWarning = 'MISSING_STOP_COORDINATES' | 'ROUTE_SERVICE_UNAVAILABLE'
+
+/** Kết quả chốt thứ tự điểm giao (`POST /api/trips/{id}/confirm-stop-order`). */
+export type StopOrderResult = {
+  tripId: string
+  status: 'PLANNED'
+  /** Thứ tự vừa chốt khác thứ tự đang lưu. */
+  orderChanged: boolean
+  /** Có ít nhất một phương án xếp hàng vừa thành lỗi thời; thứ tự không đổi thì luôn `false`. */
+  loadPlansMarkedStale: boolean
+  /** Tính được quãng đường và giờ đến cho đúng thứ tự vừa chốt. */
+  routeAvailable: boolean
+  /** Theo thứ tự vừa chốt; `plannedArrival` là ISO 8601 (UTC), `null` khi không có tuyến. */
+  stops: { stopId: string; number: number; plannedArrival: string | null }[]
+  warnings: StopOrderWarning[]
+}
+
+/**
+ * Tuyến của chuyến (FE-4b-09, D-76): thứ tự điểm **là thứ tự `Trip.stops`** — đã tối ưu, giữ như lúc nhập hay tự sắp lại —, ở đây giữ
+ * giờ đến dự kiến và mức hạn của từng điểm theo đúng thứ tự đó. Trạng thái Đã lập kế hoạch không suy từ đây mà từ `Trip.stopOrder`. Kho
+ * tính lại (`withFreshRoute`) mỗi khi thứ tự điểm, giờ xuất phát, kho đi, toạ độ hay hạn của điểm đổi; có điểm chưa có toạ độ thì
+ * không có tuyến. Kết quả của mock.
  */
 export type TripRoutePlan = {
   stops: RouteStopEta[]
@@ -208,7 +240,7 @@ export type TripRoutePlan = {
   /** Số lần nghỉ bắt buộc và tổng thời gian nghỉ (phút, đã nằm trong `totalMinutes`); vắng khi tuyến không phải nghỉ lần nào. */
   restCount?: number
   restMinutes?: number
-  /** Lần bấm "Tối ưu tuyến" gần nhất, ISO 8601. */
+  /** Lần bấm "Tối ưu tuyến" hoặc chốt thứ tự đã tính ra tuyến này, ISO 8601. */
   optimizedAt: string
   /** Người bấm; `null` khi không có phiên (seed, test). */
   optimizedBy: string | null

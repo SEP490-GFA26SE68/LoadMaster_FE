@@ -75,7 +75,7 @@ export const dataErrors = {
   LATE_STOPS_UNCONFIRMED: 'Điểm giao số {stopNumbers} trễ hạn dự kiến: cần xác nhận trước khi duyệt.',
   PINNED_SET_INVALID: 'Các kiện đã ghim của chuyến {tripId} có {count} lỗi nên không giữ nguyên được: bỏ giữ ghim hoặc sửa lại ghim.',
   TRIP_NOT_PLANNED: 'Chuyến {tripId} chưa ở trạng thái Đã lập kế hoạch nên chưa đổi xe ở đây được.',
-  ROUTE_NOT_PLANNED: 'Chuyến {tripId} chưa tối ưu tuyến nên chưa chạy tối ưu xếp hàng được. Tối ưu tuyến trước.',
+  ROUTE_NOT_PLANNED: 'Chuyến {tripId} chưa chốt thứ tự điểm giao nên chưa chạy tối ưu xếp hàng được. Chốt thứ tự ở Chi tiết chuyến trước.',
   VEHICLE_UNCHANGED: 'Chuyến đang dùng chính xe {vehicleId}.',
   VEHICLE_BUSY: 'Xe {vehicleId} đang chạy chuyến {tripId}, hãy chọn xe sẵn sàng.',
   VEHICLE_UNFIT: 'Xe {vehicleId} không chở được hàng của chuyến này.',
