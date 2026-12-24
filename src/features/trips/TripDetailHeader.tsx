@@ -23,7 +23,8 @@ import { useBackendTripHeaderQuery } from './useBackendTripQuery'
  * Dải trời của Chi tiết chuyến (V2.3 `ChiTietChuyen*.jpg`, LM-088, LM-103): đường dẫn "Chuyến hàng / mã", tên chuyến và chip trạng
  * thái, dòng ngày chạy · xe · tài xế; phải là menu thao tác, "Chạy tối ưu", "Xem phương án 3D". Quyết định 1: chuyến đã có phương án
  * có cả hai nút — chính "Xem phương án 3D", phụ (kính) "Chạy tối ưu"; chuyến nháp chỉ "Chạy tối ưu" là nút chính (một nút chính mỗi
- * màn). Hành động bị chặn hoặc pha chỉ xem nói lý do ngay dưới nút. Trong dải: tiến trình rồi banner theo pha; card sơ đồ tuyến nằm
+ * màn). Chuyến đã có điểm giao mà chưa chốt thứ tự thì nút chính là "Chốt thứ tự" ở card sơ đồ tuyến, cả hai nút ở đây lùi thành nút
+ * kính. Hành động bị chặn hoặc pha chỉ xem nói lý do ngay dưới nút. Trong dải: tiến trình rồi banner theo pha; card sơ đồ tuyến nằm
  * dưới dải.
  */
 export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: TripDetail | undefined }) {
@@ -36,6 +37,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
   const plan = can('plans.view') ? detail?.plan : null
   const optimizePath = `/chuyen/${tripId}/toi-uu${searchParams.get('mo-phong') === 'loi' ? '?mo-phong=loi' : ''}`
   const blocked = runnable && !plan && trip.packages.length === 0
+  const orderFirst = trip?.phase === 'planning' && trip.stopOrder === undefined && trip.stops.length > 0 && can('trips.edit') && can('routes.optimize')
   const hint = blocked
     ? { icon: Info, text: t('trips.detail.runBlocked.noPackages') }
     : trip?.phase === 'delivering' || trip?.phase === 'completed'
@@ -44,9 +46,9 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
 
   const run = runnable ? (
     blocked ? (
-      <Button variant="primary" disabled aria-describedby={hintId}><Play strokeWidth={1.5} />{t('trips.detail.runOptimization')}</Button>
+      <Button variant={orderFirst ? 'glass' : 'primary'} disabled aria-describedby={hintId}><Play strokeWidth={1.5} />{t('trips.detail.runOptimization')}</Button>
     ) : (
-      <Button variant={plan ? 'glass' : 'primary'} asChild>
+      <Button variant={plan || orderFirst ? 'glass' : 'primary'} asChild>
         <Link to={optimizePath}><Play strokeWidth={1.5} />{t('trips.detail.runOptimization')}</Link>
       </Button>
     )
@@ -70,7 +72,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
             {trip ? <TripActionsMenu trip={trip} canEdit={can('trips.edit')} /> : null}
             {run}
             {plan ? (
-              <Button variant="primary" asChild>
+              <Button variant={orderFirst ? 'glass' : 'primary'} asChild>
                 <Link to={plannerPath({ tripId, jobId: plan.jobId, revisionId: plan.revisionId })}>
                   <Box strokeWidth={1.5} />
                   {t('trips.detail.openPlan')}

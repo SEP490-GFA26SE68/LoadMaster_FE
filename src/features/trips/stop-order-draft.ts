@@ -1,3 +1,5 @@
+import type { StopItem } from './trip-summary'
+
 /**
  * Thứ tự điểm giao đang sắp mà chưa chốt (bản nháp), thuần: chỉ làm việc với mã điểm. Bản nháp chỉ sống ở màn Chi tiết chuyến; lệnh chốt
  * (`stop-order-api.ts`) mới ghi thứ tự.
@@ -22,6 +24,16 @@ export function moveStop(ids: readonly string[], id: string, delta: -1 | 1): rea
   next.splice(from, 1)
   next.splice(to, 0, id)
   return next
+}
+
+/** Các điểm theo bản nháp: số là lượt giao mới, điểm bị dời giữ lượt đang lưu ở `savedNumber`. */
+export function arrangedRows(rows: readonly StopItem[], ids: readonly string[]): StopItem[] {
+  return ids.flatMap((id, index) => {
+    const row = rows.find((item) => item.id === id)
+    if (!row) return []
+    const number = index + 1
+    return [row.number === number ? row : { ...row, number, savedNumber: row.number }]
+  })
 }
 
 export function sameOrder(a: readonly string[], b: readonly string[]): boolean {

@@ -27,8 +27,8 @@ export const trips = {
   list: {
     statusColumn: 'Trạng thái',
     routeOptimization: 'Tuyến đường',
-    routeOptimized: 'Đã tối ưu',
-    routeNotOptimized: 'Chưa tối ưu',
+    routeOptimized: 'Đã có tuyến',
+    routeNotOptimized: 'Chưa có tuyến',
     title: 'Chuyến hàng',
     create: 'Tạo chuyến',
     createFirst: 'Tạo chuyến đầu tiên',
@@ -564,7 +564,6 @@ export const trips = {
       other: 'Không xoá được {name}: còn {count} kiện giao tại điểm này.',
     },
     removed: 'Đã xoá điểm giao {name}',
-    reordered: 'Đã đổi thứ tự điểm giao; kiện được đánh số lại theo thứ tự mới.',
     /** Chân card sơ đồ tuyến khi chuyến còn sửa được (FE-4b-04, D-73): điểm giao đến từ đâu. */
     source: 'Điểm giao tự sinh khi đưa yêu cầu giao vào chuyến; điểm tự sinh hết kiện thì tự mất. Kiện lẻ cần một điểm giao thêm tay.',
     sourceEmpty: 'Chuyến chưa có điểm giao. Đưa yêu cầu giao vào chuyến để điểm giao tự sinh, hoặc thêm điểm giao tay cho kiện lẻ.',
@@ -620,13 +619,9 @@ export const trips = {
       saved: 'Đã ghi lý do chở chung.',
     },
   },
-  /** Tối ưu tuyến ở Chi tiết chuyến (FE-4b-09, D-76): thanh đầu card sơ đồ tuyến, giờ đến dự kiến và mức hạn của từng điểm, bản đồ. */
+  /** Tuyến của thứ tự điểm giao ở Chi tiết chuyến (FE-4b-09, D-76): dòng tóm tắt, giờ đến dự kiến và mức hạn của từng điểm, bản đồ. Chữ của ba cách chọn thứ tự ở nhánh `stopOrder`. */
   routePlan: {
     optimize: 'Tối ưu tuyến',
-    optimizeAgain: 'Tối ưu lại tuyến',
-    notOptimized: 'Chưa tối ưu tuyến. Tối ưu để có thứ tự điểm giao, giờ đến dự kiến và mức hạn của từng điểm.',
-    noStops: 'Chuyến chưa có điểm giao nên chưa tối ưu tuyến được.',
-    optimized: 'Tuyến đã tối ưu',
     summary: '{km} km · {duration}',
     duration: '{hours} giờ {minutes} phút',
     minutes: '{minutes} phút',
@@ -634,7 +629,6 @@ export const trips = {
     rests: { one: 'đã gồm {count} lần nghỉ bắt buộc ({duration})', other: 'đã gồm {count} lần nghỉ bắt buộc ({duration})' },
     late: { one: '{count} điểm trễ hạn dự kiến', other: '{count} điểm trễ hạn dự kiến' },
     basis: 'Quãng đường và giờ đến là ước lượng theo đường nối thẳng giữa các điểm.',
-    basisEditable: 'Quãng đường và giờ đến là ước lượng theo đường nối thẳng giữa các điểm. Kéo đổi thứ tự điểm thì giờ đến tính lại và phương án xếp hàng đã có thành lỗi thời.',
     done: { one: 'Đã tối ưu tuyến {count} điểm giao.', other: 'Đã tối ưu tuyến {count} điểm giao.' },
     eta: 'Dự kiến đến {time} {date}',
     etaA11y: 'dự kiến đến {time} {date}',

@@ -37,12 +37,11 @@ import {
   useRemoveStopMutation,
   useSavePackageMutation,
   useTripDetailQuery,
-  useTripStopsMutation,
 } from './useTripsQuery'
 
 /**
  * Chi tiết chuyến hàng (LM-043 → LM-046, LM-088, LM-093, LM-095, LM-097; V2.3 LM-103): dải trời có tên chuyến, tiến trình và banner
- * theo pha; card sơ đồ tuyến ngay dưới dải (thứ tự điểm giao kéo ngang được, bấm một điểm để lọc bảng kiện); dưới là bảng kiện và cột
+ * theo pha; card sơ đồ tuyến ngay dưới dải (ba cách chọn thứ tự điểm giao rồi chốt, bấm một điểm để lọc bảng kiện); dưới là bảng kiện và cột
  * phải (tóm tắt hàng, phương tiện, sự cố). Chọn một kiện thì cột phải thành panel kiện và sơ đồ tuyến thu về cột trái
  * (`ChiTietChuyenKien.jpg`).
  * Dữ liệu đọc từ mock repository qua Query. Chỉ sửa được khi có quyền và chuyến còn lập kế hoạch (D-41, D-45); từ lúc kho bắt đầu
@@ -50,8 +49,8 @@ import {
  * dưới bảng kiện là "Yêu cầu giao của chuyến" (đưa vào / gỡ yêu cầu khi có quyền `trips.edit`). FE-4b-04: điểm giao tự sinh khi đưa
  * yêu cầu vào chuyến; chân card sơ đồ tuyến có "Thêm điểm giao" cho điểm tay. Chuyến chưa có điểm giao nào thì chưa thêm kiện tay được
  * — kiện phải thuộc một điểm giao. FE-4b-05: dưới thẻ yêu cầu giao là "Kiện đưa thẳng từ kho kiện" (thêm / bỏ kiện Đã nhập).
- * FE-4b-09: đầu card sơ đồ tuyến có "Tối ưu tuyến" (quyền `routes.optimize`), mỗi điểm có giờ đến dự kiến và mức hạn, dưới là bản đồ
- * tuyến (`RouteMap`); kéo đổi thứ tự điểm thì giờ đến tính lại. FE-4b-06: cột phải có thẻ "Phân nhóm hàng"; lưu một kiện khác loại
+ * FE-4b-09: đầu card sơ đồ tuyến là khối thứ tự điểm giao (`StoreStopOrderPanel`: giữ thứ tự, tự sắp lại, tối ưu tuyến tuỳ chọn; quyền
+ * `routes.optimize`), mỗi điểm có giờ đến dự kiến và mức hạn khi có tuyến, dưới là bản đồ tuyến (`RouteMap`). FE-4b-06: cột phải có thẻ "Phân nhóm hàng"; lưu một kiện khác loại
  * hàng của chuyến thì hộp vượt luật hỏi lý do. FE-6-04: chuyến đang xếp / đang giao còn xác nhận tay chờ duyệt thì thẻ "Xác nhận tay
  * chờ duyệt" đứng đầu cột chính.
  * hàng của chuyến thì hộp vượt luật hỏi lý do. FE-6-08, FE-6-09: chuyến Đang vận chuyển có vị trí xe trên bản đồ và giờ đến tính từ vị
@@ -67,7 +66,6 @@ function StoreTripDetailPage() {
   const t = useT()
   const can = useCan()
   const query = useTripDetailQuery(tripId)
-  const stopsMutation = useTripStopsMutation(tripId)
   const removeStop = useRemoveStopMutation(tripId)
   const savePackage = useSavePackageMutation(tripId)
   const deletePackage = useDeletePackageMutation(tripId)
@@ -101,11 +99,12 @@ function StoreTripDetailPage() {
     if (linkedId !== null) setSearchParams((params) => { params.delete('kien'); return params }, { replace: true })
   }
 
-  function handleRemoveStop(stop: StopRow) {
-    removeStop.mutate(stop.id, {
+  function handleRemoveStop(stopId: string) {
+    const name = stops.find((stop) => stop.id === stopId)?.name ?? stopId
+    removeStop.mutate(stopId, {
       onSuccess: (result) => {
-        if (result.allowed) toast.success(t('trips.stops.removed', { name: stop.name }))
-        else toast.error(t('trips.stops.removeBlocked', { name: stop.name, count: result.affectedInstances }))
+        if (result.allowed) toast.success(t('trips.stops.removed', { name }))
+        else toast.error(t('trips.stops.removeBlocked', { name, count: result.affectedInstances }))
       },
     })
   }
@@ -156,9 +155,9 @@ function StoreTripDetailPage() {
                 eta={etaQuery.data}
                 vehicleName={vehicle.name}
                 stops={stops}
+                hasLivePlan={query.data?.hasLivePlan ?? false}
                 editable={editable}
                 onAddStop={() => setAddingStop(true)}
-                onReorder={(next) => stopsMutation.mutate(next)}
                 onRemove={handleRemoveStop}
                 selectedStop={stopFilter}
                 onSelectStop={setStopFilter}

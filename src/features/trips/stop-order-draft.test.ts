@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { mergeDraft, moveStop, orderChanges, sameOrder } from './stop-order-draft'
+import { arrangedRows, mergeDraft, moveStop, orderChanges, sameOrder } from './stop-order-draft'
 
 describe('mergeDraft', () => {
   test('giữ thứ tự bản nháp khi các điểm không đổi', () => {
@@ -48,4 +48,19 @@ test('orderChanges với đề xuất tuyến thiếu một điểm: chỗ trố
     { number: 1, before: 'a', after: 'b', previous: 2, moved: true },
     { number: 2, before: 'b', after: null, previous: null, moved: true },
   ])
+})
+
+test('arrangedRows: số là lượt giao mới, điểm bị dời nhớ lượt đang lưu, điểm đứng yên không có dấu', () => {
+  const rows = [
+    { id: 'a', name: 'A', address: '', number: 1, packageCount: 2, weightKg: 10 },
+    { id: 'b', name: 'B', address: '', number: 2 },
+    { id: 'c', name: 'C', address: '', number: 3 },
+  ]
+  expect(arrangedRows(rows, ['b', 'a', 'c'])).toStrictEqual([
+    { id: 'b', name: 'B', address: '', number: 1, savedNumber: 2 },
+    { id: 'a', name: 'A', address: '', number: 2, savedNumber: 1, packageCount: 2, weightKg: 10 },
+    { id: 'c', name: 'C', address: '', number: 3 },
+  ])
+  // Bản nháp còn mã của một điểm vừa rời chuyến thì bỏ qua mã đó
+  expect(arrangedRows(rows, ['z', 'c']).map((row) => row.id)).toEqual(['c'])
 })

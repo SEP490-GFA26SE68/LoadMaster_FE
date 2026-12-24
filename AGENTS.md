@@ -58,7 +58,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   `trialRequests.manage`: `/nen-tang/yeu-cau-dung-thu`; `subscriptionPlans.manage` còn mở `/nen-tang/lich-su-goi`. `assistantStats.view`:
   `/nen-tang/tro-ly-lumo` (quản trị hệ thống, quản lý nền tảng; chỉ khi nhóm `assistant` nối máy chủ — mục 9 "Nối backend").
   `assistantLearning.manage`: `/nen-tang/lumo-hoc` (quản trị hệ thống, hỗ trợ khách hàng; cùng điều kiện nhóm `assistant`).
-  `routes.optimize`: nút "Tối ưu tuyến" ở Chi tiết chuyến (điều phối viên, FE-4b-09). `manualConfirm.approve`: Duyệt / Từ chối ở thẻ "Xác nhận
+  `routes.optimize`: khối "Thứ tự điểm giao" ở Chi tiết chuyến — chốt thứ tự và nút "Tối ưu tuyến" (điều phối viên, cùng `trips.edit`). `manualConfirm.approve`: Duyệt / Từ chối ở thẻ "Xác nhận
   tay chờ duyệt" (điều phối viên, FE-6-04). `subscriptionPlans.manage`: `/nen-tang/goi`
   (FE-8-02). `payroll.manage`: `/bang-luong` (quản lý công ty: tab Tài xế, Điều phối và Kho). `payroll.viewOwn`: `/phieu-luong` (điều phối viên và nhân viên kho xem phiếu lương của mình — `PayslipPage` chọn phiếu theo `warehouse.operate`; nhân viên kho mở từ thanh điều hướng hoặc menu tài khoản 56 px của `/kho`, màn cảm ứng có nút "Về màn kho"). `billing.manage`: `/goi-cuoc`, `/thanh-toan/gia-lap` và `/thanh-toan/ket-qua` (FE-8-03, FE-8-04). `companies.manage`: `/nen-tang/cong-ty`
   (FE-8-06). `companyProfile.manage`: `/cong-ty` (quản trị công ty).
@@ -1004,7 +1004,7 @@ Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanC
   **dòng phụ** `TripSubStatusTag` cạnh/dưới chip (`shape="tag"`) — màu "cần bạn" (hổ phách) nằm ở dòng phụ: dưới Đã lập kế hoạch là
   "Chờ duyệt" hổ phách chấm vòng rỗng, "Đã duyệt" cyan, "Lỗi thời — cần tối ưu lại" hổ phách có viền; dưới Đang xếp hàng là "Đang xếp
   110 / 280" và "Xếp xong — chờ xuất phát" xanh lam, và "Thiếu kiện — chờ điều phối" hổ phách có viền khi kho còn báo thiếu chờ quyết (FE-6-02).
-  Tuyến đã tối ưu có điểm tới nơi sau hạn thì
+  Tuyến của chuyến có điểm tới nơi sau hạn thì
   thêm một dòng phụ thứ hai "Có điểm trễ hạn dự kiến" hổ phách có viền, **đứng cạnh** dòng phụ của phương án (danh sách chuyến, đầu Chi
   tiết chuyến — `tripRouteSubStatus`, FE-4b-09), không thay nó. Chuyến đang xếp hoặc đang giao còn xác nhận tay
   chờ duyệt có dòng phụ thứ hai "Chờ duyệt xác nhận tay (n)" hổ phách chấm vòng rỗng (`tripManualSubStatus`), cùng chỗ đó (FE-6-04). Màn cảm ứng (kho, tài xế) phóng nhãn phụ lên 16 px cùng chip.
@@ -2587,9 +2587,17 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   khi đưa yêu cầu vào chuyến, điểm tay của kiện kho kiện) thì kho bỏ cả `stopOrder` lẫn `routePlan` — chuyến **về Nháp**; một điểm mất toạ độ thì chỉ
   bỏ `routePlan`, bổ sung đủ toạ độ thì tính lại; đổi thứ tự điểm, giờ xuất phát, kho đi, hạn của điểm thì giờ đến và mức hạn tính lại — trạng thái không
   đổi. `getTripEta` đọc tuyến (`null` khi không có tuyến). Tối ưu xếp hàng đòi chuyến Đã lập kế hoạch (`saveOptimizationRun` → `ROUTE_NOT_PLANNED`); bắt đầu xếp ở kho thì kho chưa đòi. Lớp API
-  `trips/route-api.ts` (`optimizeTripRoute`, `getTripEta`) → `useRouteQuery.ts` (khoá `['trips', tripId, 'eta']`); Chi tiết chuyến: `RoutePlanBar`
-  đầu card sơ đồ tuyến (nút phụ "Tối ưu tuyến" theo `routes.optimize`, MOCK RESULT, km · thời gian, số điểm trễ; câu nói giờ đến là ước lượng theo
-  đường nối thẳng), mỗi điểm có "Dự kiến đến" và mức hạn (Kịp hạn xanh lá · Sát hạn hổ phách · Trễ hạn dự kiến đỏ, luôn kèm chữ), điểm chưa có
+  `trips/route-api.ts` (`optimizeTripRoute`, `getTripEta`) → `useRouteQuery.ts` (khoá `['trips', tripId, 'eta']`), `trips/stop-order-api.ts`
+  (`confirmStopOrder`) → `useStopOrderQuery.ts`. **Ba cách, một chỗ**: khối "Thứ tự điểm giao" (`StopOrderPanel`) đầu card sơ đồ tuyến của Chi tiết
+  chuyến nêu ba cách — giữ thứ tự đã nhập, tự sắp lại, tối ưu tuyến (tuỳ chọn) — và đúng một lệnh ghi "Chốt thứ tự": là nút chính khi chuyến chưa chốt
+  (nút trên dải trời lùi thành nút kính), chốt rồi lùi thành nút phụ; "Tối ưu tuyến" luôn là nút phụ. Sắp lại bằng kéo thả (dnd-kit, cả bàn phím) hoặc hai
+  nút đưa lên trước / ra sau ở từng điểm chỉ là **bản nháp trên màn** (`useStopOrder`, `stop-order-draft.ts` thuần): nhãn "Chưa lưu", điểm đổi chỗ ghi
+  "trước là điểm N", giờ đến và mức hạn ẩn (chúng là của thứ tự cũ), có "Trả về thứ tự cũ"; chỉ "Chốt thứ tự" mới ghi. Chốt làm đổi thứ tự khi
+  chuyến đang có phương án còn hiệu lực thì hỏi đúng một lần (`StopOrderDialog`: thứ tự cũ và mới cạnh nhau, đánh dấu điểm đổi chỗ); thứ tự không đổi thì
+  không hỏi. Bị từ chối hay mất mạng thì bản nháp còn nguyên kèm lý do tại chỗ, không toast thành công. Chốt rồi mà không có tuyến thì khối nói lý do
+  và cách làm tiếp (`NoRouteNotice`: điểm nào chưa có toạ độ · dịch vụ bản đồ chưa trả lời · mã lạ là một câu chung) — không giờ đến, km, mức hạn hay số 0
+  nào. Người thiếu quyền, và chuyến đã sang kho, chỉ thấy thứ tự kèm nhãn trạng thái. Dòng tóm tắt tuyến là `RoutePlanBar` (MOCK RESULT, km · thời gian,
+  số điểm trễ; câu nói giờ đến là ước lượng theo đường nối thẳng), mỗi điểm có "Dự kiến đến" và mức hạn (Kịp hạn xanh lá · Sát hạn hổ phách · Trễ hạn dự kiến đỏ, luôn kèm chữ), điểm chưa có
   toạ độ mang nhãn "Chưa có toạ độ", bản đồ `RouteMap` dưới hàng điểm. Dòng phụ `tripSubStatus`, hiện bằng `TripSubStatusTag`: dưới `PLANNED` (và
   dưới `DRAFT` của chuyến đã có phương án mà thứ tự điểm giao chưa chốt lại) là `awaitingApproval` · `approved` · `stale` (theo revision hiển thị: bản
   duyệt mới nhất, không có thì bản mới nhất), dưới `LOADING` là `loading` đã ghi / tổng · `loaded`; `tripRouteSubStatus` thêm `lateStops` khi

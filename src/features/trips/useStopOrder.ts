@@ -23,13 +23,16 @@ export function useStopOrder({ tripId, savedIds, hasLivePlan }: { tripId: string
   const ids = mergeDraft(draft, savedIds)
   const changed = !sameOrder(ids, savedIds)
 
+  // Lệnh chốt đang gửi thì giữ nguyên bản nháp: đổi giữa chừng là màn hiện một thứ tự khác thứ tự đang được lưu
   const arrange = (next: readonly string[]) => {
+    if (mutation.isPending) return
     mutation.reset()
     setMoved(null)
     setDraft(next)
   }
 
   const move = (id: string, delta: -1 | 1) => {
+    if (mutation.isPending) return
     const next = moveStop(ids, id, delta)
     arrange(next)
     setMoved({ id, number: next.indexOf(id) + 1 })

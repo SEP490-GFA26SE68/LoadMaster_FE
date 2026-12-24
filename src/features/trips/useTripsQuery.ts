@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { pollInterval } from '@/lib/polling'
 import type { CargoPackage } from '@/domain/models'
-import type { DeliveryStop } from '@/lib/mock-db'
 import { liveTripRefetchInterval } from './live-trip-refresh'
 import { deletePackage, duplicateTripPackage, fetchPackages, importPackages, savePackage } from './trip-package-lines-api'
-import { addTripStop, removeTripStop, updateTripStops, type ManualStopInput } from './trip-stops-api'
+import { addTripStop, removeTripStop, type ManualStopInput } from './trip-stops-api'
 import {
   cancelTrip,
   createBackendTrip,
@@ -180,14 +179,6 @@ function invalidateTrip(client: QueryClient, tripId: string) {
     client.invalidateQueries({ queryKey: ['trips', tripId] }),
     client.invalidateQueries({ queryKey: ['dashboard'] }),
   ])
-}
-
-export function useTripStopsMutation(tripId: string) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (stops: readonly DeliveryStop[]) => updateTripStops(tripId, stops),
-    onSuccess: () => invalidateTrip(client, tripId),
-  })
 }
 
 /** Thêm điểm giao tay cuối tuyến (FE-4b-04). */
