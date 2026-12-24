@@ -1,9 +1,9 @@
 import { memo, useMemo } from 'react'
 import { ARTWORK_CONTAINER } from '@/components/cargo-artwork-boxes'
-import { StopDot } from '@/components/StopChip'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useFormat, useT } from '@/lib/i18n'
 import type { IsoSize } from '@/lib/isometric'
+import { stopColor, stopForeground } from '@/lib/stops'
 import { cn } from '@/lib/utils'
 import { useCountUp } from '../useCountUp'
 import { cargoCaption, drawnCargo, type DrawnCargo, type RealLayout } from './real-layout'
@@ -91,6 +91,19 @@ function Figure({ label, value, format, unit, step = 1 }: { label: string; value
   )
 }
 
+/**
+ * Chấm điểm giao của chú giải, cùng hình với `StopDot` nhưng vẽ bằng `<circle>` như bánh xe: ô bo góc của HTML bắt phần đồ hoạ dịch thêm
+ * một shader đúng lúc kiện thật hiện ra, khung đó dài thêm khoảng 30 ms.
+ */
+function LegendDot({ stop }: { stop: number }) {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden className="size-5 flex-none font-display text-caption font-semibold tabular-nums">
+      <circle cx={10} cy={10} r={10} fill={stopColor(stop)} />
+      <text x={10} y={10} textAnchor="middle" dominantBaseline="central" fill={stopForeground(stop)}>{stop}</text>
+    </svg>
+  )
+}
+
 /** Chiều dài đã dùng, câu nói hình đang vẽ gì, và chú giải màu khi đang vẽ kiện thật. */
 function Caption({ cargo, placed, usedLengthCm, lengthCm }: { cargo: DrawnCargo | null; placed: number | null; usedLengthCm: number | null; lengthCm: number | null }) {
   const t = useT()
@@ -114,7 +127,7 @@ function Caption({ cargo, placed, usedLengthCm, lengthCm }: { cargo: DrawnCargo 
       {cargo === null ? null : (
         <p data-run-legend className="m-0 flex flex-wrap items-center gap-1.5">
           {t('serverRun.figure.legend')}
-          {cargo.stops.map((stop) => <StopDot key={stop} stop={stop} className="size-5 text-caption" />)}
+          {cargo.stops.map((stop) => <LegendDot key={stop} stop={stop} />)}
         </p>
       )}
     </div>

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
+import { stopColor } from '@/lib/stops'
 import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
 import { saveOptimizationAction } from './initial-optimization-action'
@@ -87,9 +88,9 @@ test('có layoutSeq: vẽ đúng các kiện máy chủ gửi, câu dưới hìn
   expect(figure()).toBe('real')
   expect(caption()).toContain('Cách xếp tốt nhất tới lúc này')
   expect(caption()).not.toContain(SAMPLE)
-  // Chú giải: màu đi cùng số điểm giao
-  expect(document.querySelector('[data-run-legend]')?.textContent).toContain('1')
-  expect(document.querySelector('[data-run-legend]')?.textContent).toContain('2')
+  // Chú giải: màu đi cùng số điểm giao, chấm là hình tròn SVG như bánh xe — trình duyệt không phải dịch thêm shader cho ô bo góc
+  const dots = [...document.querySelectorAll('[data-run-legend] svg')]
+  expect(dots.map((dot) => [dot.querySelector('circle')?.getAttribute('fill'), dot.textContent])).toEqual([[stopColor(1), '1'], [stopColor(2), '2']])
 })
 
 test('cùng một layoutSeq chỉ đọc một lần, số mới thì đọc lại; bước sau thiếu số vẫn giữ hình đang có', async () => {
