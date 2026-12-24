@@ -11,7 +11,7 @@ export const RunSampleCargo = memo(function RunSampleCargo({ load, view, still }
   const [drawn, setDrawn] = useState<{ load: SampleLoad | null; columns: readonly DrawnColumn[] }>({ load: null, columns: [] })
   const columns = drawn.load === load ? drawn.columns : drawColumns(drawn.columns, load.columns)
   if (drawn.load !== load) setDrawn({ load, columns })
-  return columns.map((column, index) => <CargoColumn key={index} column={column} view={view} still={still} />)
+  return <g className="run-one-layer">{columns.map((column, index) => <CargoColumn key={index} column={column} view={view} still={still} />)}</g>
 })
 
 /** Một cột khối: `x` đổi thì trượt từ chỗ đang đứng sang chỗ mới. */

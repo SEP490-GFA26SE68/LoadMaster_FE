@@ -1,7 +1,16 @@
 /*
  * Sân khấu của hộp chạy tối ưu (`RunStage`): chỉ opacity và transform. Người xem chọn giảm chuyển động thì component không gắn các lớp
- * này — hình đứng yên ở trạng thái cuối.
+ * chuyển động này — hình đứng yên ở trạng thái cuối.
  */
+
+/*
+ * Nhóm chứa hàng đang rơi. Trình duyệt tách mỗi phần tử SVG đang chạy `transform` hay `opacity` thành một lớp đồ hoạ: vài trăm kiện rơi là
+ * vài trăm lớp phải tạo trong một khung hình. `contents` ở nhóm cha bảo nó tô lại cả nhóm trong một lớp.
+ */
+.run-one-layer {
+  will-change: contents;
+}
+
 @keyframes run-drop {
   from {
     opacity: 0;

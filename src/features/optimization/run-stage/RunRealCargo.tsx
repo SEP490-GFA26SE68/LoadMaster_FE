@@ -19,7 +19,7 @@ export const RunRealCargo = memo(function RunRealCargo({ cargo: latest, view, st
     setDrawn({ cargo, delays: dropDelays(drawn.cargo?.boxes.map(({ key }) => key) ?? [], cargo.boxes.map(({ key }) => key)) })
   }
   return (
-    <g data-run-cargo strokeWidth={0.75} strokeLinejoin="round" className="stroke-canvas-1">
+    <g data-run-cargo strokeWidth={0.75} strokeLinejoin="round" className="run-one-layer stroke-canvas-1">
       {cargo.boxes.map(({ key, box, stop }) => (
         <CargoBox key={key} box={box} stop={stop} delay={drawn.delays.get(key) ?? 0} view={view} still={still} />
       ))}

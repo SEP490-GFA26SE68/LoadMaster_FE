@@ -1404,12 +1404,14 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   (1) **có số kiện**: khối mẫu (`sampleLoad`, thuần) theo `bestPlacedCount / totalPackages`, làm tròn xuống nên không đi trước tiến trình; có
   chiều dài đã dùng thì khối nằm đúng tới vạch đó — luôn kèm câu "Hình minh hoạ theo số kiện đã xếp được", khối không phải kiện thật, tô thang
   azure ("đang chạy"), không dùng màu điểm giao; một lượt không quá 24 phần tử cùng rơi (`drawColumns`: từng khối, nhiều thì từng hàng ngang,
-  nhiều nữa thì từng cột) — số lớp trình duyệt phải ghép không theo số khối;
+  nhiều nữa thì từng cột);
   (2) **máy chủ gửi cách xếp thật** (`progress.layoutSeq` có số → `GET …/optimization-jobs/{jobId}/best-layout`; máy chủ gửi khi bật công tắc của nó,
   mặc định tắt):
   từng kiện thật màu điểm giao kèm chú giải có số (`real-layout.ts`, `RunRealCargo`), câu "Cách xếp tốt nhất tới lúc này", hay "… trước đó" khi các
   số trên màn đã thuộc cách mới hơn. Vẽ tối đa `REAL_MAX_BOXES` (260) kiện, quá thì nói "Vẽ n / m kiện". Gói có một hàng sai dạng, hay một kiện
   nằm ngoài lòng thùng, là bỏ **cả gói** và về mức 1 — không vẽ thiếu mà không nói.
+  Hàng rơi — khối mẫu, kiện thật, thẻ cảnh kết — nằm trong nhóm `run-one-layer` (`will-change: contents`): không có nó thì trình duyệt tách
+  mỗi kiện đang rơi thành một lớp đồ hoạ. `e2e/optimization-run-smooth.spec.ts` đếm số lớp.
   Số kiện, phần trăm và chiều dài trên màn luôn của **cùng một cách xếp** (`bestSample`: điểm cuối của `trace`, rồi số của vòng tìm; hai trường
   `best…` rời của máy chủ là hai số lớn nhất độc lập, chỉ dùng khi không có hai nguồn kia) — cách nhiều kiện hơn có thể lấp đầy ít hơn, nên nhãn là
   "Lấp đầy thùng", không "cao nhất". Dưới hình là **đường kết quả** (`RunTrace`): một đại
