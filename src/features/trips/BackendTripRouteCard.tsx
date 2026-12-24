@@ -1,148 +1,77 @@
-
 import { RouteMap } from '@/components/map'
-import type { GeoPoint } from '@/domain/routing'
-import { useT } from '@/lib/i18n'
-import { decodeGoongPolyline } from './goong-polyline'
-import type {
-    BackendActiveRoutePlan,
-    TripDetailApiResponse,
-    TripStopApiResponse,
-} from './trips-api'
-type Props = {
-    trip: TripDetailApiResponse
-    stops: TripStopApiResponse[]
-    routePlan: BackendActiveRoutePlan | null
-    /** Đọc tuyến đã lưu thất bại (khác "chưa có tuyến"): màn nói ra, bản đồ nối thẳng. */
-    routePlanFailed?: boolean
-}
+import { CardHeader, CardTitle } from '@/components/ui/Card'
+import { isoFromBackendOrNull } from '@/lib/backend-time'
+import { useFormat, useT } from '@/lib/i18n'
+import { routeCompareDepot } from './route-compare-map'
+import { RouteDiagram } from './RouteDiagram'
+import { serverRoutePath } from './server-route-path'
+import { serverStopEtas } from './server-stop-rows'
+import { ServerStopOrderPanel } from './ServerStopOrderPanel'
+import { arrangedRows } from './stop-order-draft'
+import type { StopItem } from './trip-summary'
+import type { BackendActiveRoutePlan, BackendTripDetail } from './trips-backend-api'
+import type { ServerRouteOptimizer } from './useServerRouteOptimizer'
+import type { StopOrder } from './useStopOrder'
 
-export function BackendTripRouteCard({
-    trip,
-    stops,
-    routePlan,
-    routePlanFailed = false,
-}: Props) {
-    const t = useT()
+/**
+ * Thẻ sơ đồ tuyến của chuyến trên máy chủ: cùng khối ba cách chọn thứ tự và cùng hàng điểm giao với kho mẫu, dưới là bản đồ. Xe đã rời kho
+ * hoặc chuyến đã huỷ thì chỉ còn thứ tự và bản đồ. Giờ đến, mức hạn, quãng đường chỉ có khi thứ tự **đang lưu** đã chốt và có tuyến: đang
+ * sắp dở thì các số cũ không còn đúng với thứ tự trên màn nên ẩn, bản đồ nối thẳng theo thứ tự đang sắp.
+ */
+export function BackendTripRouteCard({ detail: { trip, stops }, rows, order, routePlan, routePlanFailed = false, optimizer, canEdit }: {
+  detail: Pick<BackendTripDetail, 'trip' | 'stops'>
+  /** Các điểm của `detail.stops` thành dòng của sơ đồ, theo thứ tự đang lưu. */
+  rows: readonly StopItem[]
+  order: StopOrder
+  /** `null` khi thứ tự đang lưu chưa có tuyến; `undefined` khi đang đọc hoặc đọc lỗi. */
+  routePlan: BackendActiveRoutePlan | null | undefined
+  /** Đọc tuyến đã lưu thất bại (khác "chưa có tuyến"): màn nói ra, bản đồ nối thẳng. */
+  routePlanFailed?: boolean
+  optimizer: ServerRouteOptimizer
+  canEdit: boolean
+}) {
+  const t = useT()
+  const format = useFormat()
+  const planning = trip.status === 'DRAFT' || trip.status === 'PLANNED'
+  const beforeDeparture = planning || trip.status === 'LOADING'
+  const confirmed = trip.status !== 'DRAFT'
+  const shown = order.changed ? arrangedRows(rows, order.ids) : rows
+  const etas = beforeDeparture && confirmed && !order.changed ? serverStopEtas(stops) : undefined
+  const late = [...(etas?.values() ?? [])].filter(({ deadlineStatus }) => deadlineStatus === 'MISSED').length
+  const departure = isoFromBackendOrNull(trip.departureTime)
+  const depot = routeCompareDepot(trip)
+  const mapStops = shown.flatMap(({ id, number, name, lat, lng }) => (lat === undefined || lng === undefined ? [] : [{ id, number, name, lat, lng }]))
 
-    const mapStops = [...stops]
-        .sort((a, b) => a.stopSequence - b.stopSequence)
-        .filter(
-            (stop) =>
-                stop.latitude != null &&
-                stop.longitude != null &&
-                Number.isFinite(stop.latitude) &&
-                Number.isFinite(stop.longitude),
-        )
-        .map((stop) => ({
-            id: String(stop.id),
-            number: stop.stopSequence,
-            name:
-                stop.stopName ||
-                stop.address ||
-                `#${stop.stopSequence}`,
-            lat: stop.latitude!,
-            lng: stop.longitude!,
-        }))
-
-
-    let path: GeoPoint[] | undefined
-
-    if (routePlan?.legs?.length) {
-        const orderedLegs = [...routePlan.legs].sort(
-            (a, b) => a.legSequence - b.legSequence,
-        )
-
-        // Chỉ vẽ tuyến Goong nếu tất cả các chặng có polyline.
-        if (orderedLegs.every((leg) => Boolean(leg.polyline))) {
-            try {
-                const decoded: GeoPoint[] = []
-
-                for (const leg of orderedLegs) {
-                    const points = decodeGoongPolyline(leg.polyline!)
-
-                    if (points.length < 2) {
-                        throw new Error('Invalid route segment')
-                    }
-
-                    // Bỏ điểm đầu chặng kế tiếp nếu trùng
-                    // với điểm cuối chặng trước đó.
-                    const last = decoded[decoded.length - 1]
-                    const first = points[0]
-
-                    if (
-                        last &&
-                        first &&
-                        last.lat === first.lat &&
-                        last.lng === first.lng
-                    ) {
-                        decoded.push(...points.slice(1))
-                    } else {
-                        decoded.push(...points)
-                    }
-                }
-
-                if (decoded.length > 1) {
-                    path = decoded
-                }
-            } catch {
-                // Polyline không hợp lệ: RouteMap dùng đường nối thẳng.
-                path = undefined
-            }
-        }
-    }
-
-
-    const hasDepotCoordinates =
-        trip.originLatitude != null &&
-        trip.originLongitude != null &&
-        Number.isFinite(trip.originLatitude) &&
-        Number.isFinite(trip.originLongitude)
-
-    return (
-        <section className="overflow-hidden rounded-lg border border-border bg-bg">
-            <div className="border-b border-border px-5 py-4">
-                <h2 className="text-lg font-semibold">
-                    {t('trips.detail.deliveryStops')}
-                </h2>
-
-                <p className="mt-1 text-sm text-text-2">
-                    {stops.length} {t('trips.detail.stopUnit')}
-                </p>
-            </div>
-
-            {routePlanFailed ? (
-                <p role="alert" className="border-b border-border px-5 py-3 text-sm text-danger">
-                    {t('backendTripRoute.routePlanFailed')}
-                </p>
-            ) : null}
-
-            {hasDepotCoordinates ? (
-                <RouteMap
-                    label={t('trips.routePlan.map', {
-                        id: String(trip.id),
-                    })}
-                    className="h-80"
-                    depot={{
-                        name: trip.originName,
-                        lat: trip.originLatitude,
-                        lng: trip.originLongitude,
-                    }}
-                    stops={mapStops}
-                    path={path}
-                />
-            ) : (
-                <div className="px-5 py-8 text-sm text-text-2">
-                    {t('backendTripRoute.missingDepotCoordinates')}
-                </div>
-            )}
-
-            {mapStops.length < stops.length && (
-                <p className="border-t border-border px-5 py-3 text-sm text-text-2">
-                    {t('backendTripRoute.missingStopCoordinates', {
-                        count: stops.length - mapStops.length,
-                    })}
-                </p>
-            )}
-        </section>
-    )
+  return (
+    <RouteDiagram
+      stops={shown}
+      etas={etas}
+      flagMissingCoordinates={planning}
+      depotName={trip.originName}
+      departureTime={beforeDeparture && departure !== null ? format.time(departure) : undefined}
+      planBar={beforeDeparture ? (
+        <ServerStopOrderPanel confirmed={confirmed} routePlan={routePlan} stops={rows} late={late} order={order} optimizer={optimizer} canEdit={canEdit} />
+      ) : <CardHeader><CardTitle as="h2">{t('trips.route.title')}</CardTitle></CardHeader>}
+      map={(
+        <div className="space-y-2">
+          {routePlanFailed ? <p role="alert" className="px-1.5 text-small text-danger">{t('backendTripRoute.routePlanFailed')}</p> : null}
+          {depot ? (
+            <RouteMap
+              label={t('trips.routePlan.map', { id: trip.tripCode })}
+              className="h-80"
+              depot={depot}
+              stops={mapStops}
+              path={order.changed || !confirmed ? undefined : serverRoutePath(routePlan?.legs)}
+            />
+          ) : <p className="px-1.5 text-small text-ink-3">{t('backendTripRoute.missingDepotCoordinates')}</p>}
+          {mapStops.length < rows.length ? (
+            <p className="px-1.5 text-small text-ink-3">{t('backendTripRoute.missingStopCoordinates', { count: rows.length - mapStops.length })}</p>
+          ) : null}
+        </div>
+      )}
+      readOnly={!canEdit}
+      onReorder={canEdit ? order.arrange : undefined}
+      onMove={canEdit ? order.move : undefined}
+    />
+  )
 }

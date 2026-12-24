@@ -1,16 +1,24 @@
-import { Columns2, Route } from 'lucide-react'
+import { Columns2 } from 'lucide-react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
-import type { BackendRoutePlanSummary } from './trips-backend-api'
+import { ApproveRoutePlanButton } from './ApproveRoutePlanButton'
+import type { BackendRoutePlanSummary, TripStopApiResponse } from './trips-backend-api'
 import { useBackendRoutePlansQuery } from './useBackendTripQuery'
-import { useApproveBackendRoutePlanMutation } from './useTripsQuery'
 
 type Run = { readonly runId: string | null; readonly plans: readonly BackendRoutePlanSummary[] }
+
+/** Thứ cần để duyệt một đề xuất: quyền, thứ tự đang lưu để so, và chuyến có đang giữ phương án xếp hàng còn hiệu lực không. */
+type ApprovalProps = {
+  readonly tripId: string
+  readonly canApprove: boolean
+  readonly stops: readonly TripStopApiResponse[]
+  readonly hasLivePlan: boolean
+  readonly onApproved?: () => void
+}
 
 export function runsOf(plans: readonly BackendRoutePlanSummary[]): Run[] {
   const runs: { runId: string | null; plans: BackendRoutePlanSummary[] }[] = []
@@ -24,16 +32,12 @@ export function runsOf(plans: readonly BackendRoutePlanSummary[]): Run[] {
 }
 
 /**
- * Thẻ "Phương án tuyến" (`GET /api/trips/{id}/route-plans`): mỗi lần tối ưu một nhóm A · B · C.
- * A/B cùng thứ tự điểm; C có thể đổi theo hạn. Duyệt một phương án mới áp lên chuyến.
+ * Thẻ "Phương án tuyến" (`GET /api/trips/{id}/route-plans`): mỗi lần tối ưu một nhóm đề xuất A · B · C. Chưa duyệt đề xuất nào thì thứ tự
+ * điểm giao của chuyến giữ nguyên; duyệt một đề xuất đi theo thứ tự khác thì hỏi một lần rồi mới áp lên chuyến.
  */
-export function BackendRoutePlansCard({ tripId, tripCode, canApprove }: {
-  tripId: string
-  tripCode: string
-  canApprove: boolean
-}) {
+export function BackendRoutePlansCard({ tripCode, ...approval }: ApprovalProps & { tripCode: string }) {
   const t = useT()
-  const query = useBackendRoutePlansQuery(tripId)
+  const query = useBackendRoutePlansQuery(approval.tripId)
   const runs = runsOf(query.data ?? [])
   return (
     <Card>
@@ -45,19 +49,14 @@ export function BackendRoutePlansCard({ tripId, tripCode, canApprove }: {
         {query.isError ? <p role="alert" className="text-small text-danger">{dataErrorMessage(query.error, t)}</p> : null}
         {query.isSuccess && runs.length === 0 ? <p className="text-small text-ink-3">{t('trips.routePlans.empty')}</p> : null}
         {runs.map((run) => (
-          <RunSection key={run.runId ?? run.plans[0]?.id} run={run} tripId={tripId} tripCode={tripCode} canApprove={canApprove} />
+          <RunSection key={run.runId ?? run.plans[0]?.id} run={run} tripCode={tripCode} {...approval} />
         ))}
       </div>
     </Card>
   )
 }
 
-function RunSection({ run, tripId, tripCode, canApprove }: {
-  run: Run
-  tripId: string
-  tripCode: string
-  canApprove: boolean
-}) {
+function RunSection({ run, tripCode, ...approval }: ApprovalProps & { run: Run; tripCode: string }) {
   const t = useT()
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-border p-3">
@@ -73,21 +72,16 @@ function RunSection({ run, tripId, tripCode, canApprove }: {
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {run.plans.map((plan) => (
-          <PlanRow key={plan.id} plan={plan} tripId={tripId} canApprove={canApprove} />
+          <PlanRow key={plan.id} plan={plan} {...approval} />
         ))}
       </ul>
     </section>
   )
 }
 
-function PlanRow({ plan, tripId, canApprove }: {
-  plan: BackendRoutePlanSummary
-  tripId: string
-  canApprove: boolean
-}) {
+function PlanRow({ plan, canApprove, ...approval }: ApprovalProps & { plan: BackendRoutePlanSummary }) {
   const t = useT()
   const format = useFormat()
-  const approve = useApproveBackendRoutePlanMutation(tripId)
   const name = plan.candidateLabel
     ? t('trips.routePlans.candidate', { label: plan.candidateLabel })
     : t('trips.routePlans.unlabeled', { id: plan.id })
@@ -122,20 +116,7 @@ function PlanRow({ plan, tripId, canApprove }: {
           <dd className="text-warning">{t('trips.routePlans.missed', { count: plan.deadlineMissedCount ?? 0 })}</dd>
         ) : null}
       </dl>
-      {canApprove && !plan.approved && plan.candidateLabel ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={approve.isPending}
-          disabled={approve.isPending}
-          onClick={() => approve.mutate(plan.id, {
-            onSuccess: () => toast.success(t('trips.routePlans.approvedToast', { label: plan.candidateLabel ?? '' })),
-            onError: (error) => toast.error(dataErrorMessage(error, t)),
-          })}
-        >
-          <Route className="size-4" aria-hidden />{t('trips.routePlans.approve')}
-        </Button>
-      ) : null}
+      {canApprove ? <ApproveRoutePlanButton plan={plan} variant="secondary" size="sm" {...approval} /> : null}
       </div>
     </li>
   )

@@ -1,24 +1,28 @@
-import { Route } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { toast } from 'sonner'
 import { RouteMap } from '@/components/map'
 import { PageHero } from '@/components/PageHero'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { useCan } from '@/features/auth/useCan'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { ApproveRoutePlanButton } from './ApproveRoutePlanButton'
+import { isBackendTripEditable } from './backend-trip-edit'
 import { routeCompareDepot, routeCompareMapStops, routeComparePath } from './route-compare-map'
 import { RoutePlanLateStops } from './RoutePlanLateStops'
+import { serverStopRows } from './server-stop-rows'
 import type { BackendRoutePlanSummary, BackendTripDetail } from './trips-backend-api'
 import { runsOf } from './BackendRoutePlansCard'
 import { useBackendRoutePlanLegsQuery, useBackendRoutePlansQuery, useBackendTripIdQuery } from './useBackendTripQuery'
-import { useApproveBackendRoutePlanMutation, useBackendTripDetailQuery } from './useTripsQuery'
+import { useHasLivePlan } from './useHasLivePlan'
+import { useBackendTripDetailQuery } from './useTripsQuery'
 
 /**
  * So sánh ba phương án tuyến A · B · C (`?tuyen=<runId>`). A/B cùng thứ tự điểm; C có thể đổi theo hạn.
  * Mỗi thẻ có bản đồ tuyến của chính phương án đó (chặng `GET /api/route-plans/{id}/legs`, điểm theo `orderedStops`)
- * giống So sánh xếp hàng có ảnh 3D từng phương án.
+ * giống So sánh xếp hàng có ảnh 3D từng phương án. Duyệt chỉ có với người sửa được chuyến và khi kho chưa bắt đầu soạn hàng; đề xuất
+ * đổi thứ tự điểm giao đang lưu thì hỏi một lần rồi mới duyệt (`ApproveRoutePlanButton`).
  */
 export function BackendRouteComparePage() {
   const { tripId: tripParam = '' } = useParams()
@@ -64,7 +68,11 @@ function PlanCard({ plan, tripId, tripParam, detail, detailPending }: {
 }) {
   const t = useT()
   const format = useFormat()
-  const approve = useApproveBackendRoutePlanMutation(tripId)
+  const can = useCan()
+  const hasLivePlan = useHasLivePlan(tripId, detail?.trip.status)
+  const canApprove = can('trips.edit') && can('routes.optimize') && (detail === undefined || isBackendTripEditable(detail.trip.status))
+  const stopNames = new Map(serverStopRows(detail?.stops ?? [], t('trips.detail.unnamedStop')).map((stop) => [stop.id, stop.name]))
+  const order = (plan.orderedStops ?? []).flatMap((id) => stopNames.get(String(id)) ?? [])
   const name = plan.candidateLabel
     ? t('trips.routePlans.candidate', { label: plan.candidateLabel })
     : t('trips.routePlans.unlabeled', { id: plan.id })
@@ -107,22 +115,12 @@ function PlanCard({ plan, tripId, tripParam, detail, detailPending }: {
         ) : null}
         <div className="flex flex-col gap-1 py-2">
           <dt className="text-ink-2">{t('trips.routePlans.stops')}</dt>
-          <dd className="font-mono text-ink-1">{(plan.orderedStops ?? []).join(' → ') || '—'}</dd>
+          <dd className="text-ink-1">{order.join(' → ') || '—'}</dd>
         </div>
       </dl>
-      {plan.approved || !plan.candidateLabel ? null : (
-        <Button
-          className="mt-auto"
-          loading={approve.isPending}
-          disabled={approve.isPending}
-          onClick={() => approve.mutate(plan.id, {
-            onSuccess: () => toast.success(t('trips.routePlans.approvedToast', { label: plan.candidateLabel ?? '' })),
-            onError: (error) => toast.error(dataErrorMessage(error, t)),
-          })}
-        >
-          <Route className="size-4" aria-hidden />{t('trips.routePlans.approve')}
-        </Button>
-      )}
+      {canApprove ? (
+        <ApproveRoutePlanButton className="mt-auto" tripId={tripId} plan={plan} stops={detail?.stops ?? []} hasLivePlan={hasLivePlan} disabled={detailPending} />
+      ) : null}
       {plan.approved ? (
         <Button variant="secondary" className="mt-auto" asChild>
           <Link to={`/chuyen/${encodeURIComponent(tripParam)}`}>{t('serverPlans.setup.backToTrip')}</Link>

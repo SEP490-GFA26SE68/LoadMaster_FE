@@ -1,17 +1,27 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { encodePolyline } from '@/components/map/polyline'
+import type { Permission } from '@/features/auth/permissions'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend } from '@/test/fake-backend'
+import type { Role } from '@/types/user'
 import { PlanComparisonPage } from './PlanComparisonPage'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
   usesBackend: (feature: string) => feature === 'trips',
 }))
+
+const role = vi.hoisted(() => ({ current: 'dispatcher' }))
+vi.mock('@/features/auth/useCan', async () => {
+  const { can } = await import('@/features/auth/permissions')
+  return { useCan: () => (permission: Permission) => can(role.current as Role, permission) }
+})
 
 /**
  * So sánh tuyến `?tuyen=`: mỗi phương án A · B · C một bản đồ (kho + điểm theo orderedStops, đường từ polyline chặng).
@@ -46,10 +56,12 @@ const legs = (from: { lat: number; lng: number }, via: { lat: number; lng: numbe
 ])
 
 beforeEach(() => {
+  role.current = 'dispatcher'
   connectApiAuth(() => Promise.resolve('token-1'))
 })
 
 afterEach(() => {
+  toast.dismiss()
   vi.unstubAllGlobals()
 })
 
@@ -150,4 +162,71 @@ test('đọc chặng lỗi: vẫn vẽ bản đồ nối thẳng kho → điểm
   renderCompare()
   const map = await screen.findByRole('region', { name: 'Bản đồ phương án A' })
   expect(map.querySelector('[data-route-line]')?.getAttribute('points')?.split(' ')).toHaveLength(3)
+})
+
+/** Chuyến 42 đang lưu thứ tự 115 → 116; đề xuất A giữ thứ tự đó, đề xuất C đảo lại. */
+function stubTwoOrders() {
+  return stubBackend({
+    'GET /api/trips/42/route-plans': { body: paged([plan(1, 'A', [115, 116]), plan(3, 'C', [116, 115])]) },
+    'GET /api/trips/42/detail': { body: envelope({
+      trip: { id: 42, tripCode: 'TRIP-42', originName: 'Kho Long Bình', originLatitude: DEPOT.lat, originLongitude: DEPOT.lng, status: 'DRAFT' },
+      stops: [
+        stop(115, 1, STOP_A.lat, STOP_A.lng, { stopName: 'AEON Tân Phú' }),
+        stop(116, 2, STOP_B.lat, STOP_B.lng, { stopName: 'Coopmart Biên Hoà' }),
+      ],
+    }) },
+    'GET /api/route-plans/1/legs': { body: paged(legs(DEPOT, BEND_A, STOP_A, STOP_B)) },
+    'GET /api/route-plans/3/legs': { body: paged(legs(DEPOT, STOP_B, STOP_B, STOP_A)) },
+    'GET /api/trips/42/load-plans': { body: envelope([]) },
+    'POST /api/route-plans/1/approve': { body: envelope({ tripId: 42, planId: 1 }) },
+    'POST /api/route-plans/3/approve': { body: envelope({ tripId: 42, planId: 3 }) },
+  })
+}
+
+const approveCalls = (calls: readonly { method: string; path: string }[]) => calls.filter(({ method }) => method === 'POST').map(({ path }) => path)
+
+test('duyệt đề xuất đổi thứ tự: đặt thứ tự cũ cạnh thứ tự mới, hỏi một lần rồi mới duyệt', async () => {
+  const user = userEvent.setup()
+  const { calls } = stubTwoOrders()
+  renderCompare()
+  await screen.findByRole('region', { name: 'Bản đồ phương án C' })
+  const approveC = within(cardOf(3)).getByRole('button', { name: 'Duyệt phương án' })
+  await waitFor(() => expect(approveC).toBeEnabled())
+
+  await user.click(approveC)
+  const dialog = await screen.findByRole('dialog', { name: 'Tuyến C đổi thứ tự điểm giao' })
+  const rows = within(within(dialog).getByRole('table', { name: 'So thứ tự cũ và mới' })).getAllByRole('row').slice(1)
+  expect(rows.map((row) => row.textContent)).toEqual([
+    '1AEON Tân PhúCoopmart Biên HoàĐổi chỗ, trước là điểm 2',
+    '2Coopmart Biên HoàAEON Tân PhúĐổi chỗ, trước là điểm 1',
+  ])
+  await user.click(within(dialog).getByRole('button', { name: 'Giữ thứ tự đang có' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(approveCalls(calls)).toEqual([])
+
+  await user.click(approveC)
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Duyệt tuyến C' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(approveCalls(calls)).toEqual(['/api/route-plans/3/approve'])
+})
+
+test('duyệt đề xuất giữ nguyên thứ tự thì không hỏi', async () => {
+  const user = userEvent.setup()
+  const { calls } = stubTwoOrders()
+  renderCompare()
+  await screen.findByRole('region', { name: 'Bản đồ phương án A' })
+  const approveA = within(cardOf(1)).getByRole('button', { name: 'Duyệt phương án' })
+  await waitFor(() => expect(approveA).toBeEnabled())
+  await user.click(approveA)
+  await waitFor(() => expect(approveCalls(calls)).toEqual(['/api/route-plans/1/approve']))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('người chỉ xem: thấy thứ tự bằng tên điểm, không có nút duyệt', async () => {
+  role.current = 'companyManager'
+  stubTwoOrders()
+  renderCompare()
+  await screen.findByRole('region', { name: 'Bản đồ phương án C' })
+  expect(cardOf(3)).toHaveTextContent('Coopmart Biên Hoà → AEON Tân Phú')
+  expect(screen.queryByRole('button', { name: 'Duyệt phương án' })).not.toBeInTheDocument()
 })
