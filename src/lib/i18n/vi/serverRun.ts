@@ -40,7 +40,8 @@ export const serverRun = {
     /** Số đang đếm lên và đơn vị đứng riêng: trên điện thoại đơn vị là chữ nhỏ. */
     placedCount: '{placed} / {total}',
     placedUnit: 'kiện',
-    volume: 'Lấp đầy cao nhất',
+    /** Của chính cách xếp đang nói tới (nhiều kiện nhất), không phải mức lấp đầy cao nhất từng gặp. */
+    volume: 'Lấp đầy thùng',
     usedLength: 'Chiều dài thùng đã dùng',
     usedLengthHint: 'càng ngắn càng gọn',
     usedLengthValue: '{used} / {total}',
@@ -79,6 +80,12 @@ export const serverRun = {
   viewPlans: 'Xem các phương án',
   /** Lần chạy không ra phương án và máy chủ báo đã hoàn credit. */
   refunded: 'Lần chạy này không trừ credit.',
+  /** Vì sao lần chạy hỏng, theo mã của máy chủ (`runFailureKey`); mã lạ thì không có câu nào. */
+  failures: {
+    interrupted: 'Dịch vụ tối ưu dừng giữa chừng nên lần chạy này không có kết quả. Bạn có thể chạy lại ngay.',
+    notPickedUp: 'Dịch vụ tối ưu không nhận lần chạy này trong thời gian chờ. Bạn có thể chạy lại ngay.',
+    engine: 'Dịch vụ tối ưu gặp lỗi khi tính. Bạn có thể chạy lại; nếu vẫn lỗi, gửi yêu cầu hỗ trợ kèm mã lần chạy.',
+  },
   inputs: {
     title: 'Đầu vào của lần chạy',
     packages: 'Số kiện',

@@ -127,8 +127,41 @@ test('giá trị lạ bị bỏ: bước lạ coi như không có, thuật toán
   expect(screen.queryByText('Thuật toán đang chạy')).not.toBeInTheDocument()
   expect(screen.queryByText(/QUANTUM|WARMING_UP/)).not.toBeInTheDocument()
   expect(screen.queryByText('Xếp được nhiều nhất')).not.toBeInTheDocument()
-  expect(screen.queryByText('Lấp đầy cao nhất')).not.toBeInTheDocument()
+  expect(screen.queryByText('Lấp đầy thùng')).not.toBeInTheDocument()
   expect(document.querySelector('[data-run-elapsed]')).toHaveTextContent('00:00')
+})
+
+test('hàng vượt sức chở: cách xếp nhiều kiện hơn có thể lấp đầy ít hơn, nhãn không gọi con số đó là cao nhất', () => {
+  media = installMatchMedia({ '(prefers-reduced-motion: reduce)': true })
+  render(dialog(optimizationJobOf({
+    ...JOB,
+    progress: {
+      stage: 'IMPROVING', layoutsTried: 8, totalPackages: 162, bestPlacedCount: 53, bestVolumePercent: 63.9,
+      trace: [[0.4, 21, 63.9, 240], [3.1, 53, 49.8, 240]],
+    },
+  })))
+  expect(screen.getByText('53 / 162')).toBeInTheDocument()
+  expect(screen.getByText('Lấp đầy thùng')).toBeInTheDocument()
+  expect(screen.getByText('49,8%')).toBeInTheDocument()
+  expect(screen.queryByText(/cao nhất/)).not.toBeInTheDocument()
+})
+
+test.each([
+  ['LEASE_EXPIRED', 'Dịch vụ tối ưu dừng giữa chừng nên lần chạy này không có kết quả. Bạn có thể chạy lại ngay.'],
+  ['JOB_INTERRUPTED', 'Dịch vụ tối ưu dừng giữa chừng nên lần chạy này không có kết quả. Bạn có thể chạy lại ngay.'],
+  ['DISPATCH_EXPIRED', 'Dịch vụ tối ưu không nhận lần chạy này trong thời gian chờ. Bạn có thể chạy lại ngay.'],
+  ['ENGINE_EXECUTION_FAILED', 'Dịch vụ tối ưu gặp lỗi khi tính. Bạn có thể chạy lại; nếu vẫn lỗi, gửi yêu cầu hỗ trợ kèm mã lần chạy.'],
+])('lần chạy hỏng nói lý do theo mã của máy chủ: %s', (failureCode, reason) => {
+  render(dialog(optimizationJobOf({ ...JOB, status: 'FAILED', failureCode })))
+  expect(screen.getByRole('alert')).toHaveTextContent(`Thất bại. ${reason}`)
+  expect(screen.queryByText(new RegExp(failureCode))).not.toBeInTheDocument()
+})
+
+test('mã hỏng lạ hay máy chủ không nói: chỉ ghi Thất bại, không in mã thô', () => {
+  const { rerender } = render(dialog(optimizationJobOf({ ...JOB, status: 'FAILED', failureCode: 'UNRECOGNIZED' })))
+  expect(screen.getByRole('alert')).toHaveTextContent(/^Thất bại$/)
+  rerender(dialog(optimizationJobOf({ ...JOB, status: 'FAILED' })))
+  expect(screen.getByRole('alert')).toHaveTextContent(/^Thất bại$/)
 })
 
 test('giảm chuyển động: số sống đặt thẳng giá trị mới, không đếm', () => {

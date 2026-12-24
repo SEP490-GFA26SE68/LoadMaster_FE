@@ -8,7 +8,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { OptimizationJob } from './load-plans-backend-api'
 import { BackendRunProgress, type RunInputs } from './BackendRunProgress'
-import { getBackendJobStatusKey, runFailed, type RunRefund } from './backend-job-status'
+import { getBackendJobStatusKey, runFailed, runFailureKey, type RunRefund } from './backend-job-status'
 import { computationTime } from './computation-time'
 import { DataWarningsBanner } from './DataWarningsBanner'
 import { NoSolutionReasons } from './NoSolutionReasons'
@@ -78,7 +78,9 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   const size = inputs?.vehicleSize ?? null
   // Không có lời giải thì chỗ của hình là lý do; lỗi, hết giờ, bị huỷ thì hình thu còn một dải với số cuối cùng đọc được
   const last = failed && status !== 'NO_SOLUTION' ? bestSample(job?.progress) : null
-  const statusText = error ? dataErrorMessage(error, t) : celebrating ? t('serverRun.done', { count: finale.length }) : t(getBackendJobStatusKey(status))
+  const failure = failed ? runFailureKey(job?.failureCode) : null
+  const outcome = t(getBackendJobStatusKey(status))
+  const statusText = error ? dataErrorMessage(error, t) : celebrating ? t('serverRun.done', { count: finale.length }) : failure ? `${outcome}. ${t(failure)}` : outcome
   const offline = connection === null ? null : t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

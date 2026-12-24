@@ -49,7 +49,7 @@ export function useBackendOptimizationAction(scope: OptimizationActionScope, blo
       if (!dto || typeof dto.status !== 'string') throw new Error('OPTIMIZATION_RESPONSE_UNKNOWN')
       const receivedId = dto.jobId ?? dto.job_uuid ?? dto.job_id
       if (receivedId !== undefined && receivedId !== jobId) throw new Error('OPTIMIZATION_RESPONSE_UNKNOWN')
-      return { ...optimizationJobOf({ ...dto, jobId: receivedId ?? jobId!, status: dto.status }), creditStatus: dto.creditStatus, failureCode: dto.failureCode }
+      return { ...optimizationJobOf({ ...dto, jobId: receivedId ?? jobId!, status: dto.status }), creditStatus: dto.creditStatus }
     },
     refetchInterval: jobPollInterval,
     refetchIntervalInBackground: false,

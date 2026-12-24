@@ -51,6 +51,8 @@ export type OptimizationJobDto = {
   readonly elapsedMs?: number | null
   /** Tiến trình của dịch vụ tối ưu; vắng khi chưa báo gì hoặc máy chủ cũ. */
   readonly progress?: JobProgressDto | null
+  /** Mã lý do của lần chạy `FAILED`; vắng khi lần chạy không hỏng hoặc máy chủ cũ. */
+  readonly failureCode?: string | null
   /** Lần chạy lại với hạt giống mới (`{ rerun: true }`); vắng là lần chạy thường. */
   readonly rerun?: boolean | null
   /** Xe nhỏ hơn liền trước cũng xếp đủ (lớp 3 của gợi ý xe, gói Toàn diện AI); vắng / `null` khi không có hoặc máy chủ cũ. */
@@ -197,6 +199,8 @@ export type OptimizationJob = {
   readonly elapsedMs?: number | null
   /** Tiến trình của dịch vụ tối ưu; vắng / `null` khi máy chủ không báo gì. */
   readonly progress?: JobProgress | null
+  /** Mã lý do của lần chạy hỏng, nguyên của máy chủ; màn dịch bằng `runFailureKey`. */
+  readonly failureCode?: string | null
   /** Lần chạy lại với hạt giống mới; vắng / `false` là lần chạy thường (máy chủ cũ không trả). */
   readonly rerun?: boolean
   /** Xe nhỏ hơn cũng xếp đủ (gói Toàn diện AI); vắng / `null` khi không có. Job không lưu phương án trên xe đó. */
@@ -309,6 +313,7 @@ export function optimizationJobOf(dto: OptimizationJobDto): OptimizationJob {
     timeLimitSec: typeof dto.timeLimitSec === 'number' && dto.timeLimitSec > 0 ? dto.timeLimitSec : null,
     elapsedMs: elapsedMsOf(dto.elapsedMs),
     progress: jobProgressOf(dto.progress),
+    failureCode: dto.failureCode ?? null,
     rerun: dto.rerun === true,
     smallerVehicle: smallerVehicleOf(dto.smallerVehicle),
   }

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/Button'
 import { Banner } from '@/components/Banner'
 import { useCurrentUser } from '@/features/auth/AuthProvider'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import { getBackendJobStatusKey } from './backend-job-status'
+import { getBackendJobStatusKey, runFailureKey } from './backend-job-status'
 import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejection'
 import type { OptimizationActionScope } from './initial-optimization-action'
 import { runSummary } from './run-summary'
@@ -37,6 +37,9 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, s
   const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes, run } = useBackendOptimizationAction(scope, Boolean(disabledReason))
   const connection = run?.connection ?? null
   const told = summarized && runSummary(run) !== null
+  // Hướng đặt không đọc được có dải riêng kèm nút mở Kho kiện
+  const orientation = job.data?.failureCode === 'PACKING_PROFILE_ORIENTATION_INVALID'
+  const failure = orientation ? null : runFailureKey(job.data?.failureCode)
 
   useEffect(() => {
     if (run !== null) onRunChange?.(run)
@@ -60,11 +63,12 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, s
     </div>
     {initial.notice && initial.notice !== 'rejected' ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
     {initial.rejection ? <OptimizationRejection error={initial.rejection} /> : null}
-    {initial.notice === 'rejected' || job.data?.failureCode === 'PACKING_PROFILE_ORIENTATION_INVALID' ? <OrientationJobBanner /> : null}
+    {initial.notice === 'rejected' || orientation ? <OrientationJobBanner /> : null}
     {job.isError && connection === null ? <p role="alert">{dataErrorMessage(job.error, t)}</p> : null}
     {connection === null ? null : <p role="status">{t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')}</p>}
     {jobId && !terminal && !told && !job.isError && connection === null ? <p role="status">{t('optimization.backend.running')}</p> : null}
     {job.data && !told ? <p>{t(getBackendJobStatusKey(job.data.status))}</p> : null}
+    {failure ? <p>{t(failure)}</p> : null}
     {job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasons tripId={scope.tripId} /> : null}
     {constraintCodes.length > 0 ? (
       <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-body text-danger" role="alert">

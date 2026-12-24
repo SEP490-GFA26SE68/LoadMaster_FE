@@ -7,7 +7,6 @@ export type BackendOptimizationJob = Partial<Omit<OptimizationJobDto, 'status'>>
   job_uuid?: string
   dispatch_status?: 'ACCEPTED' | 'UNKNOWN' | 'ALREADY_ACCEPTED'
   status?: string
-  failureCode?: string | null
   creditStatus?: string | null
 }
 

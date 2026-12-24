@@ -1411,7 +1411,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   số trên màn đã thuộc cách mới hơn. Vẽ tối đa `REAL_MAX_BOXES` (260) kiện, quá thì nói "Vẽ n / m kiện". Gói có một hàng sai dạng, hay một kiện
   nằm ngoài lòng thùng, là bỏ **cả gói** và về mức 1 — không vẽ thiếu mà không nói.
   Số kiện, phần trăm và chiều dài trên màn luôn của **cùng một cách xếp** (`bestSample`: điểm cuối của `trace`, rồi số của vòng tìm; hai trường
-  `best…` rời của máy chủ là hai số lớn nhất độc lập, chỉ dùng khi không có hai nguồn kia). Dưới hình là **đường kết quả** (`RunTrace`): một đại
+  `best…` rời của máy chủ là hai số lớn nhất độc lập, chỉ dùng khi không có hai nguồn kia) — cách nhiều kiện hơn có thể lấp đầy ít hơn, nên nhãn là
+  "Lấp đầy thùng", không "cao nhất". Dưới hình là **đường kết quả** (`RunTrace`): một đại
   lượng — số kiện, đã xếp đủ thì chiều dài — từ `trace` của máy chủ, không có thì từ các lần đọc của phiên; hình `aria-hidden` kèm một câu.
   Kho mẫu (`MockRunProgress`) dùng cùng sân khấu nhưng theo phần việc **đã xét** `checked / workload`: không số lớn, không chiều dài, câu riêng
   (`optimization.running.figure`). Giảm chuyển động thì hình đứng ở mức hiện tại. Cạnh hình là đúng các bước nguồn báo; nguồn nào không có bước
@@ -2070,7 +2071,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   các mặt cùng màu gộp thành ít `<path>` mà không mặt nào đè sai mặt khác — `facePaths`, có test so từng điểm hình với cách vẽ từng mặt; thùng, tên và số có ngay, kiện của từng thẻ chỉ dựng khi tới lượt thẻ đó để không khung nào phải dựng cả ba thẻ); nút chính "Xem các phương án" có ngay và nhận focus, hết cảnh thì mở So sánh `?lan-chay=`; giảm chuyển động hay tab ẩn thì mở thẳng; đóng hộp lúc đó thì ở lại màn.
   **Không ra phương án** (`runFailed`: `NO_SOLUTION`, `FAILED`, `TIMEOUT`, `CANCELLED`): hộp ở lại nói lý do, không cảnh kết, không tự sang So sánh —
   dù máy chủ có lưu một phương án rỗng cho `NO_SOLUTION`. Hình thu còn một dải 96 px với số cuối cùng đọc được, riêng `NO_SOLUTION` nhường chỗ cho
-  lý do. Dòng "Lần chạy này không trừ credit." chỉ khi `creditStatus` là `REFUNDED`; `REFUND_PENDING` thì nói đang hoàn (`runRefund`).
+  lý do. `FAILED` nói vì sao theo `failureCode` của máy chủ (`runFailureKey`: dừng giữa chừng, không nhận kịp, lỗi khi tính, sai Hướng đặt), cả ở
+  thẻ hành động khi mở lại màn; mã lạ thì chỉ "Thất bại", không in mã thô. Dòng "Lần chạy này không trừ credit." chỉ khi `creditStatus` là
+  `REFUNDED`; `REFUND_PENDING` thì nói đang hoàn (`runRefund`).
   **Chạy lại tối ưu** (`BackendRerunAction`, trên thẻ lần chạy của So sánh `?lan-chay=`): nút **phụ** "Chạy lại tối ưu · n credit" (n =
   `rerunOptimizationCost` của bảng giá; gói không giới hạn chỉ "Chạy lại tối ưu") gửi `POST …/optimize-loading` thân `{ rerun: true }` — hạt
   giống mới ở máy chủ, các phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,

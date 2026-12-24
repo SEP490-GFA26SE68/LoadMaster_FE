@@ -34,7 +34,7 @@ export const serverRun = {
     placedValue: '{placed} / {total} packages',
     placedCount: '{placed} / {total}',
     placedUnit: 'packages',
-    volume: 'Best volume fill',
+    volume: 'Volume fill',
     usedLength: 'Cargo length used',
     usedLengthHint: 'shorter is more compact',
     usedLengthValue: '{used} / {total}',
@@ -68,6 +68,11 @@ export const serverRun = {
   done: { one: 'Done: {count} plan. Opening the comparison.', other: 'Done: {count} plans. Opening the comparison.' },
   viewPlans: 'View the plans',
   refunded: 'This run did not use any credits.',
+  failures: {
+    interrupted: 'The optimization service stopped partway, so this run has no result. You can run it again now.',
+    notPickedUp: 'The optimization service did not pick up this run in time. You can run it again now.',
+    engine: 'The optimization service hit an error while computing. You can run it again; if it still fails, send a support request with the run code.',
+  },
   inputs: {
     title: 'Inputs of this run',
     packages: 'Packages',
