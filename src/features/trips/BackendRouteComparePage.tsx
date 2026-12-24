@@ -56,7 +56,7 @@ export function BackendRouteComparePage() {
       <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
         {loading ? <div role="status" className="grid place-items-center py-12"><Spinner /></div>
           : error ? <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
-            : !run || run.plans.length === 0 ? <p className="text-body text-ink-2">{t('trips.routePlans.empty')}</p>
+            : !run || run.plans.length === 0 ? <p className="text-body text-ink-2">{t(canApprove ? 'trips.routePlans.empty' : 'trips.routePlans.emptyView')}</p>
               : (
                 <div className="flex flex-col gap-4">
                   {unread ? <p id={noteId} role="alert" className="m-0 text-body text-danger">{dataErrorMessage(detail.error, t)}</p> : null}

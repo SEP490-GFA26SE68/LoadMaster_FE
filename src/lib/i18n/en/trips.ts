@@ -310,6 +310,7 @@ export const trips = {
   routePlans: {
     title: 'Route plans',
     empty: 'No route proposals yet. To get proposals A · B · C, select "Optimize route" on the trip page — it is optional.',
+    emptyView: 'This trip has no route proposals yet.',
     run: 'Run {id}',
     candidate: 'Plan {label}',
     approved: 'Approved',

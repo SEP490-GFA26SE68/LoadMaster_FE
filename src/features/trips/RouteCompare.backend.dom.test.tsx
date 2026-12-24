@@ -66,7 +66,7 @@ afterEach(() => {
 })
 
 function renderCompare() {
-  render(
+  return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
         <MemoryRouter initialEntries={['/chuyen/42/so-sanh?tuyen=run-1']}>
@@ -114,6 +114,30 @@ test('mỗi phương án một bản đồ: A/B cùng thứ tự điểm khác p
   const line = (region: HTMLElement) => region.querySelector('[data-route-line]')?.getAttribute('points')
   expect(line(mapA)?.split(' ').length).toBeGreaterThan(3)
   expect(line(mapB)).not.toBe(line(mapA))
+})
+
+test('chưa có đề xuất nào: điều phối viên được chỉ nút "Tối ưu tuyến", người chỉ xem hay chuyến đang chạy thì chỉ nghe là chưa có', async () => {
+  const open = (status: string) => {
+    stubBackend({
+      'GET /api/trips/42/route-plans': { body: paged([]) },
+      'GET /api/trips/42/detail': { body: envelope({ trip: { id: 42, tripCode: 'TRIP-42', tripName: 'Tuyến', status }, stops: [stop(115, 1, STOP_A.lat, STOP_A.lng)] }) },
+    })
+    return renderCompare()
+  }
+  const short = 'Chuyến này chưa có đề xuất tuyến nào.'
+  const draft = open('DRAFT')
+  expect(await screen.findByText(/^Chưa có đề xuất tuyến nào\. .*"Tối ưu tuyến"/)).toBeInTheDocument()
+  expect(screen.queryByText(short)).toBeNull()
+  draft.unmount()
+
+  const running = open('IN_TRANSIT')
+  expect(await screen.findByText(short)).toBeInTheDocument()
+  running.unmount()
+
+  role.current = 'companyManager'
+  open('DRAFT')
+  expect(await screen.findByText(short)).toBeInTheDocument()
+  expect(screen.queryByText(/"Tối ưu tuyến"/)).toBeNull()
 })
 
 test('điểm trễ hạn: hiện tên điểm, giờ đến/hạn và số phút cần gia hạn', async () => {

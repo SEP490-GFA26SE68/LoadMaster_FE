@@ -84,7 +84,7 @@ export const optimization = {
       "RUNNING": "Đang tính toán",
       "COMPLETED": "Hoàn thành",
       "FAILED": "Thất bại",
-      "STOP_ORDER_CHANGED": "Đã dừng vì thứ tự điểm giao vừa đổi. Chạy lại để xếp theo thứ tự mới.",
+      "STOP_ORDER_CHANGED": "Đã dừng vì thứ tự điểm giao vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo thứ tự mới.",
       "CANCELLED": "Đã hủy",
       "UNKNOWN": "Không xác định"
     }

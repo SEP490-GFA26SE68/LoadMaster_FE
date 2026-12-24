@@ -337,6 +337,8 @@ export const trips = {
   routePlans: {
     title: 'Phương án tuyến',
     empty: 'Chưa có đề xuất tuyến nào. Muốn có ba đề xuất A · B · C thì bấm "Tối ưu tuyến" ở Chi tiết chuyến — không bắt buộc.',
+    /** Người chỉ xem, hay chuyến đã sang kho: không có nút "Tối ưu tuyến" để chỉ tới. */
+    emptyView: 'Chuyến này chưa có đề xuất tuyến nào.',
     run: 'Lần tối ưu {id}',
     candidate: 'Phương án {label}',
     approved: 'Đã duyệt',

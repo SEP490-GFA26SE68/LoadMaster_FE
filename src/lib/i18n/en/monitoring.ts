@@ -190,7 +190,7 @@ export const monitoring = {
   backend: {
     basis: 'Arrival times are calculated by the server from the latest vehicle position, leg by leg to the stops not yet delivered, without dwell time at each stop.',
     noPosition: 'The server has not received any position for trip {id} yet.',
-    deadlineNote: 'The deadline here is the planned arrival time of the route — the server does not return the delivery requirement deadline yet.',
+    deadlineNote: 'The deadline here is the planned arrival time of the route; for a trip without a route it is the customer deadline. A stop without an estimated arrival does not show its deadline here yet.',
     completed: 'Delivered',
     reportDescription: 'The server records the incident with the expected delay in minutes.',
     driverReportDescription: 'The server records the incident with the expected delay in minutes; the dispatcher sees it on the Monitoring screen.',

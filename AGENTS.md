@@ -1925,14 +1925,16 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   có khi chuyến còn sửa được) gọi `POST /api/route-plans/{id}/approve`. Máy chủ luôn làm phương án xếp hàng lỗi thời khi duyệt tuyến nên app hỏi đúng một lần
   trước khi gọi: đề xuất đổi thứ tự thì bằng hộp so thứ tự cũ / mới, cùng thứ tự mà chuyến còn phương án xếp hàng hiệu lực thì bằng hộp xác nhận ngắn; không có
   gì đổi hay mất thì duyệt ngay. Lần tối ưu tính theo danh sách điểm giao cũ (chuyến vừa thêm hay bớt điểm — `isOutdatedRun`) thì mọi nút duyệt của nó mờ kèm
-  một câu lý do; chuyến không còn tuyến nào đang dùng thì không đề xuất nào mang nhãn "Đã duyệt" và duyệt lại được. Thiết lập tối ưu chặn chuyến còn Nháp ("Chưa chốt thứ tự điểm giao", lối về Chi tiết chuyến). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
+  một câu lý do; chuyến không còn tuyến nào đang dùng thì không đề xuất nào mang nhãn "Đã duyệt" và duyệt lại được.
+  Chưa có đề xuất nào thì câu chỉ tới nút "Tối ưu tuyến" chỉ dành cho người còn duyệt được tuyến của chuyến; người khác, hay chuyến đã sang kho, thấy
+  câu ngắn `trips.routePlans.emptyView`. Thiết lập tối ưu chặn chuyến còn Nháp ("Chưa chốt thứ tự điểm giao", lối về Chi tiết chuyến). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
   `POST …/optimize-loading` (một lần chạy, trừ credit một lần theo giá máy chủ, một tới ba phương án khác cách xếp, nhãn A · B · C theo thứ tự trong lần chạy) rồi đọc lại `GET /api/trips/optimization-jobs/{jobId}` bằng
   `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói rõ không trừ credit; nút "Kiểm tra lại trạng thái" chỉ có khi job chưa kết thúc. Máy
   chủ từ chối trước khi chạy vì kiện sai Hướng đặt (400 `PACKAGE_ORIENTATION_INVALID`, `errors`: `packageCodes` ≤ 50, `invalidCount`; không job, không
   credit) là lời từ chối dứt khoát như 402 (`isDefinitiveRejection`: bỏ khoá, lần bấm sau là khoá mới); màn nói số kiện, tối đa năm mã — mỗi mã là liên
   kết `/kien-hang?q=<mã>` khi có `packages.view` — rồi "và n kiện khác" (`OptimizationRejection`, tham số sai dạng thì câu chung); job kết thúc với
   `PACKING_PROFILE_ORIENTATION_INVALID` thì banner bảo kiểm ô "Hướng đặt" ở Kho kiện; job dừng vì thứ tự điểm giao vừa đổi (`failureCode` `STOP_ORDER_CHANGED`,
-  credit được hoàn) có câu riêng bảo chạy lại (`getBackendJobStatusKey(status, failureCode)`) —. **Sức chở** (`capacity-check.ts` thuần, `capacity-check-api.ts`
+  credit được hoàn) có câu riêng nói không trừ credit và bảo chạy lại (`getBackendJobStatusKey(status, failureCode)`) —. **Sức chở** (`capacity-check.ts` thuần, `capacity-check-api.ts`
   → `useCapacityCheckQuery`, khoá `['trips', tripId, 'capacity-check']`): thẻ "Sức chở" của Thiết lập tối ưu đọc `GET /api/trips/{tripId}/capacity-check`
   (máy chủ cũ 404: không thẻ) — tổng hàng (thể tích, khối lượng "75,7 / 25,7 m³" kèm chữ "Vượt") và sàn của kiện không chồng được so với xe, đúng số
   máy chủ trả, không MOCK RESULT; app chỉ biết `CARGO_VOLUME_EXCEEDS`, `CARGO_WEIGHT_EXCEEDS`, `NON_STACKABLE_FLOOR_EXCEEDS` (`CAPACITY_ISSUE_CODES`), mã

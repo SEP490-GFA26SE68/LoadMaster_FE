@@ -31,6 +31,8 @@ let status = 'OPEN'
 let reorderBlocked = false
 /** Hai chuyến đang chạy: bản đồ chỉ xe của chuyến đang chọn. */
 let withOtherTrip = false
+/** Chuyến B chạy theo thứ tự đã chốt mà không có tuyến: hạn là hạn giao của khách, điểm thứ hai chưa có toạ độ nên máy chủ không tính giờ đến. */
+let withoutRoute = false
 const OLD_ROUTE = encodePolyline([{ lat: 10.93, lng: 106.88 }, { lat: 10.95, lng: 106.82 }])
 const NEW_ROUTE = encodePolyline([{ lat: 10.93, lng: 106.88 }, { lat: 10.9, lng: 106.77 }, { lat: 10.95, lng: 106.82 }])
 let routePolyline = OLD_ROUTE
@@ -47,17 +49,19 @@ const tripBBoard = {
   tripId: TRIP_B, name: TRIP_B, vehicleName: 'Isuzu 51C-111.11', driverName: 'Phạm Văn An', depot: { name: 'Kho 2', lat: 10.78, lng: 106.7 },
   stops: [{ id: 9, number: 1, name: 'Điểm B', lat: 10.79, lng: 106.71 }],
 }
+const tripBWithoutRoute = { ...tripBBoard, stops: [...tripBBoard.stops, { id: 10, number: 2, name: 'Điểm chưa có toạ độ', lat: null, lng: null }] }
 
 beforeEach(() => {
   status = 'OPEN'
   reorderBlocked = false
   withOtherTrip = false
+  withoutRoute = false
   routePolyline = OLD_ROUTE
   connectApiAuth(() => Promise.resolve('token-1'))
   calls = stubBackend({
     'GET /api/dispatcher/dashboard': () => ({
       body: envelope({
-        trips: withOtherTrip ? [tripABoard, tripBBoard] : [tripABoard],
+        trips: withOtherTrip ? [tripABoard, withoutRoute ? tripBWithoutRoute : tripBBoard] : [tripABoard],
         userNames: { '4': 'Lê Thị Mai' },
       }),
     }),
@@ -76,7 +80,8 @@ beforeEach(() => {
         ...(withOtherTrip ? [{
           tripId: TRIP_B,
           location: { lat: 10.78, lng: 106.69, speedKmh: 32, heading: 90, recordedAt: '2026-10-18T09:06:00', source: 'GPS' },
-          stops: [{ stopId: 9, number: 1, eta: '2026-10-18T10:20:00', deadlineStatus: 'OK' }],
+          stops: [{ stopId: 9, number: 1, eta: '2026-10-18T10:20:00', ...(withoutRoute ? { deadline: '2026-10-18T10:05:00', deadlineStatus: 'MISSED' } : { deadlineStatus: 'OK' }) }],
+          ...(withoutRoute ? { routeLegs: [] } : {}),
           alerts: [],
           exceptions: [],
           refreshMs: 30000,
@@ -86,6 +91,7 @@ beforeEach(() => {
     }),
     [`GET /api/trips/${TRIP}/location/history`]: { body: envelope([]) },
     [`GET /api/trips/${TRIP_B}/location/history`]: { body: envelope([]) },
+    [`GET /api/trips/${TRIP_B}/route-plans/active`]: { status: 404, body: { success: false, code: 'ROUTE_PLAN_NOT_FOUND', message: 'x' } },
     [`POST /api/trips/${TRIP}/exceptions/31/resolve`]: () => {
       status = 'RESOLVED'
       return { body: envelope({ ...EXCEPTION, status, resolution: { at: '2026-10-18T09:20:00', by: '4' } }) }
@@ -163,7 +169,7 @@ test('điều phối viên xem chuyến của backend: không liên kết chuy�
   await waitFor(() => expect(rows[0]).toHaveTextContent('Đã giao xong'))
   expect(rows[1]).toHaveTextContent('10:00')
   expect(rows[1]).toHaveTextContent('Kịp hạn')
-  expect(panel.getByText('Hạn ở đây là giờ đến theo kế hoạch của tuyến — máy chủ chưa trả hạn giao của yêu cầu giao.')).toBeInTheDocument()
+  expect(panel.getByText(/^Hạn ở đây là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách\./)).toBeInTheDocument()
   expect(screen.queryAllByText('MOCK RESULT')).toHaveLength(0)
 
   expect(await panel.findByRole('button', { name: 'Tìm tuyến khác' })).toBeInTheDocument()
@@ -245,6 +251,28 @@ test('chọn một chuyến: bản đồ chỉ xe GPS của chuyến đó, khôn
   await user.click(within(screen.getByRole('list', { name: 'Chuyến đang vận chuyển' })).getByRole('button', { name: new RegExp(TRIP_B) }))
   expect(await map.findByText(`${TRIP_B} · GPS`)).toBeInTheDocument()
   expect(map.queryByText(`${TRIP} · GPS`)).toBeNull()
+})
+
+test('chuyến đang chạy mà không có tuyến: so với hạn giao của khách, điểm chưa có toạ độ không bị coi là đã giao, bản đồ nối thẳng, không báo lỗi tải', async () => {
+  withOtherTrip = true
+  withoutRoute = true
+  const user = userEvent.setup()
+  renderPage('dispatcher')
+  await user.click(within(await screen.findByRole('list', { name: 'Chuyến đang vận chuyển' }, SLOW)).getByRole('button', { name: new RegExp(TRIP_B) }))
+  const panel = within(await screen.findByRole('region', { name: `Giám sát chuyến ${TRIP_B}` }, SLOW))
+  const rows = within(panel.getByRole('table', { name: 'Giờ đến từng điểm' })).getAllByRole('row').slice(1)
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toHaveTextContent('10:20')
+  expect(rows[0]).toHaveTextContent('10:05')
+  expect(rows[0]).toHaveTextContent('Trễ hạn dự kiến')
+  expect(rows[1]).toHaveTextContent('Chưa có')
+  expect(rows[1]).not.toHaveTextContent('Đã giao xong')
+  expect(panel.getByText(/Điểm chưa có giờ đến dự kiến thì hạn chưa hiện ở đây\.$/)).toBeInTheDocument()
+
+  // Kho xuất phát của chuyến → điểm duy nhất có toạ độ; 404 `ROUTE_PLAN_NOT_FOUND` là chuyện thường, không phải lỗi
+  await waitFor(() => expect(calls.some((call) => call.path === `/api/trips/${TRIP_B}/route-plans/active`)).toBe(true))
+  await waitFor(() => expect(document.querySelector('[data-route-line]')?.getAttribute('points')?.split(' ')).toHaveLength(2), SLOW)
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 test('chọn tuyến khác: confirm xong bản đồ vẽ polyline mới từ routeLegs của GET monitoring', async () => {

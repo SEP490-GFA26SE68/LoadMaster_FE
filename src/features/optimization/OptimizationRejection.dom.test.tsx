@@ -92,7 +92,7 @@ test('a run stopped because the stop order changed says so and lets the user run
   saveOptimizationAction(scope, { key: crypto.randomUUID(), request: { tripId: '7' }, jobId })
   vi.mocked(fetchBackendOptimizationJob).mockResolvedValue({ jobId, status: 'FAILED', failureCode: 'STOP_ORDER_CHANGED', creditStatus: 'REFUNDED' })
   mount()
-  expect(await screen.findByText('Đã dừng vì thứ tự điểm giao vừa đổi. Chạy lại để xếp theo thứ tự mới.')).toBeInTheDocument()
+  expect(await screen.findByText('Đã dừng vì thứ tự điểm giao vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo thứ tự mới.')).toBeInTheDocument()
   expect(screen.queryByText('Thất bại')).not.toBeInTheDocument()
   expect(runButton()).toBeEnabled()
 })

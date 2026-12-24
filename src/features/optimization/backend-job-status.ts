@@ -5,7 +5,7 @@ export function canFetchOptimizationPlans(status?: string): boolean {
   return ['COMPLETED', 'PARTIAL', 'SUCCESS', 'NO_SOLUTION'].includes(status?.toUpperCase() ?? '')
 }
 
-/** `failureCode` `STOP_ORDER_CHANGED`: máy chủ dừng lần chạy vì thứ tự điểm giao vừa đổi — nói đúng lý do thay cho "Thất bại". */
+/** `failureCode` `STOP_ORDER_CHANGED`: máy chủ dừng lần chạy vì thứ tự điểm giao vừa đổi và hoàn credit — nói đúng lý do thay cho "Thất bại". */
 export function getBackendJobStatusKey(status?: string, failureCode?: string | null) {
   switch (status?.toUpperCase()) {
     case 'PENDING': return 'optimization.backend.jobStatus.PENDING' as const

@@ -382,10 +382,24 @@ test('quản lý công ty thấy thứ tự và trạng thái, không có nút s
   for (const name of [/Chốt thứ tự/, /Đưa .* (lên trước|ra sau)/, /Tối ưu tuyến/, /Duyệt/]) expect(screen.queryByRole('button', { name })).toBeNull()
 })
 
+test('xe đang chạy mà chuyến không có tuyến: vẫn xem được thứ tự, không giờ đến nào, không nút, không báo lỗi và không mời bấm nút không có', async () => {
+  fakeTripServer({ status: 'IN_TRANSIT', stops: [{ id: 31, name: 'Điểm 3' }, { id: 12, name: 'Điểm 1', located: false }, { id: 27, name: 'Điểm 2' }] })
+  openTrip()
+  expect(await screen.findByText('Chuyến này chưa có đề xuất tuyến nào.', {}, SLOW)).toBeInTheDocument()
+  expect(stopNames()).toStrictEqual(['Điểm 3', 'Điểm 1', 'Điểm 2'])
+  expect(arrivals()).toStrictEqual([undefined, undefined, undefined])
+  expect(route().getByText('1 điểm giao chưa có tọa độ nên không thể hiển thị trên bản đồ.')).toBeInTheDocument()
+  expect(route().queryByText(/Không đọc được tuyến đã lưu/)).toBeNull()
+  expect(route().queryByRole('alert')).toBeNull()
+  expect(route().queryByText(/ km/)).toBeNull()
+  for (const name of [/Chốt thứ tự/, /Đưa .* (lên trước|ra sau)/, /Tối ưu tuyến/, /Tính lại giờ đến/, /Duyệt/]) expect(screen.queryByRole('button', { name })).toBeNull()
+})
+
 test('kho đang xếp: thứ tự chỉ để xem, vẫn có giờ đến', async () => {
   fakeTripServer({ status: 'LOADING', routed: true })
   openTrip()
   await waitFor(() => expect(arrivals()).toStrictEqual(['08:30 05/01', '09:00 05/01', '09:30 05/01']), SLOW)
   expect(panel().getByText('Đã chốt')).toBeInTheDocument()
+  expect(await screen.findByText('Chuyến này chưa có đề xuất tuyến nào.', {}, SLOW)).toBeInTheDocument()
   for (const name of [/Chốt thứ tự/, /Đưa .* (lên trước|ra sau)/, /Tối ưu tuyến/, /Tính lại giờ đến/]) expect(screen.queryByRole('button', { name })).toBeNull()
 })

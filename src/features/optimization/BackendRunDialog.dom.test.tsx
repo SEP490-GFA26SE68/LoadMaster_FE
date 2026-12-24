@@ -4,7 +4,7 @@ import { expect, test } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
 import { BackendRunDialog } from './BackendRunDialog'
 
-test('lần chạy dừng vì thứ tự điểm giao đổi: hộp nói đúng lý do, không chỉ "Thất bại"', () => {
+test('lần chạy dừng vì thứ tự điểm giao đổi: hộp nói đúng lý do và không trừ credit, không chỉ "Thất bại"', () => {
   render(
     <I18nProvider>
       <MemoryRouter>
@@ -31,7 +31,7 @@ test('lần chạy dừng vì thứ tự điểm giao đổi: hộp nói đúng 
       </MemoryRouter>
     </I18nProvider>,
   )
-  expect(screen.getByRole('alert')).toHaveTextContent('Đã dừng vì thứ tự điểm giao vừa đổi. Chạy lại để xếp theo thứ tự mới.')
+  expect(screen.getByRole('alert')).toHaveTextContent('Đã dừng vì thứ tự điểm giao vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo thứ tự mới.')
   expect(screen.getByRole('alert')).not.toHaveTextContent('Thất bại')
 })
 

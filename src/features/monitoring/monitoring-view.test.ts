@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import type { TripException, TripLiveStop, TripMonitoring } from '@/lib/mock-db'
 import type { MonitoringBoard, MonitoringTrip } from './monitoring-api'
 import { monitoringEvents, publish, publishFleet, subscribe } from './monitoring-events'
-import { escalationRows, matchesFilter, MONITORING_EXCEPTION_PAGE_SIZE, MONITORING_HISTORY_PAGE_SIZE, pageIndexOfTrip, pagedTrips, selectedTripId, tripSummary, worstDeadline } from './monitoring-view'
+import { doneWithoutTime, escalationRows, matchesFilter, MONITORING_EXCEPTION_PAGE_SIZE, MONITORING_HISTORY_PAGE_SIZE, pageIndexOfTrip, pagedTrips, selectedTripId, tripSummary, worstDeadline } from './monitoring-view'
 
 const trip = (tripId: string, stops: string[]): MonitoringTrip => ({
   tripId, name: `Tuyến ${tripId}`, vehicleName: 'Thaco Ollin 720 · 61C-339.05', driverName: 'Ngô Văn Bảo',
@@ -38,6 +38,21 @@ test('a row summarises the next stop, the worst level and the incidents still to
     worst: 'AT_RISK', activeExceptions: 2, lateRisk: true,
   })
   expect(tripSummary(B, live('TRIP-B', [stop(1, { deadlineStatus: 'OK' })])).lateRisk).toBe(false)
+})
+
+test('a stop missing from the arrival times counts as delivered only when the vehicle has a position and the stop has coordinates', () => {
+  const stopOf = (number: number, extra: Partial<MonitoringTrip['stops'][number]> = {}) => ({ id: `STOP-0${number}`, number, name: `Điểm ${number}`, lat: 10.95, lng: 106.82, ...extra })
+  const running: TripMonitoring = {
+    ...live('TRIP-A', [stop(2)]),
+    location: { lat: 10.92, lng: 106.8, speedKmh: 40, heading: 270, recordedAt: '2026-09-14T01:00:00.000Z', source: 'GPS' },
+  }
+  expect(doneWithoutTime(stopOf(1), running)).toBe(true)
+  expect(doneWithoutTime(stopOf(2), running)).toBe(false)
+  // Chưa có toạ độ thì không bao giờ có giờ đến: vắng mặt không nói lên điều gì
+  expect(doneWithoutTime(stopOf(1, { lat: undefined, lng: undefined }), running)).toBe(false)
+  expect(doneWithoutTime(stopOf(1), live('TRIP-A', []))).toBe(false)
+  expect(doneWithoutTime(stopOf(1), undefined)).toBe(false)
+  expect(doneWithoutTime(stopOf(1, { completedAt: '2026-09-14T00:50:00.000Z' }), running)).toBe(false)
 })
 
 test('exceptions and location history page to the same card height as each other', () => {

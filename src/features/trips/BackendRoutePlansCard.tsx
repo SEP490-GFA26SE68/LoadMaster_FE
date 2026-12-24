@@ -49,7 +49,7 @@ export function BackendRoutePlansCard({ tripCode, ...approval }: ApprovalProps &
       <div className="flex flex-col gap-4 px-5 pb-5">
         {query.isPending ? <Spinner /> : null}
         {query.isError ? <p role="alert" className="text-small text-danger">{dataErrorMessage(query.error, t)}</p> : null}
-        {query.isSuccess && runs.length === 0 ? <p className="text-small text-ink-3">{t('trips.routePlans.empty')}</p> : null}
+        {query.isSuccess && runs.length === 0 ? <p className="text-small text-ink-3">{t(approval.canApprove ? 'trips.routePlans.empty' : 'trips.routePlans.emptyView')}</p> : null}
         {runs.map((run) => (
           <RunSection key={run.runId ?? run.plans[0]?.id} run={run} tripCode={tripCode} {...approval} />
         ))}

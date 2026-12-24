@@ -205,7 +205,7 @@ export const monitoring = {
   backend: {
     basis: 'Giờ đến do máy chủ tính từ vị trí xe mới nhất theo từng chặng tới các điểm chưa giao, chưa cộng thời gian dừng ở mỗi điểm.',
     noPosition: 'Máy chủ chưa nhận vị trí nào của chuyến {id}.',
-    deadlineNote: 'Hạn ở đây là giờ đến theo kế hoạch của tuyến — máy chủ chưa trả hạn giao của yêu cầu giao.',
+    deadlineNote: 'Hạn ở đây là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách. Điểm chưa có giờ đến dự kiến thì hạn chưa hiện ở đây.',
     completed: 'Đã giao xong',
     reportDescription: 'Máy chủ ghi lại sự cố kèm số phút dự kiến chậm.',
     /** Hộp "Sự cố trên đường" của tài xế khi nhóm `driver` nối backend. */

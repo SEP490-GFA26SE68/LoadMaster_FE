@@ -82,7 +82,7 @@ export const optimization = {
       "RUNNING": "Running",
       "COMPLETED": "Completed",
       "FAILED": "Failed",
-      "STOP_ORDER_CHANGED": "Stopped because the stop order changed. Run again to pack for the new order.",
+      "STOP_ORDER_CHANGED": "Stopped because the stop order changed. This run costs no credits. Run again to pack for the new order.",
       "CANCELLED": "Cancelled",
       "UNKNOWN": "Unknown"
     }
