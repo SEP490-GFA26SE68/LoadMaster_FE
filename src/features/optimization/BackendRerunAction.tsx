@@ -1,23 +1,24 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/Button'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { can } from '@/features/auth/permissions'
 import { useBackendTripIdQuery } from '@/features/trips/useBackendTripQuery'
+import type { BackendTripDetail } from '@/features/trips/trips-api'
 import { useBackendTripDetailQuery } from '@/features/trips/useTripsQuery'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { CreditBlock } from '@/lib/mock-db'
 import { BackendRunDialog } from './BackendRunDialog'
 import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejection'
-import type { RunInputs } from './BackendRunProgress'
 import type { OptimizationActionScope } from './initial-optimization-action'
-import { runInputsOf } from './run-inputs'
 import { useBackendOptimizationAction } from './useBackendOptimizationAction'
 import { useOptimizationCreditQuery } from './useOptimizationSetup'
+import { useBestLayout } from './useBestLayoutQuery'
+import { useRunCompletion } from './useRunCompletion'
+import { useRunInputs } from './useRunInputs'
 
 /**
  * Nút phụ "Chạy lại tối ưu · n credit" của màn So sánh theo lần chạy bản máy chủ: một lần chạy mới với hạt giống ngẫu nhiên mới
@@ -39,7 +40,8 @@ export function BackendRerunAction({ tripParam, viewedJobId, stale }: { tripPara
   const scope = { userId: user.id, companyId, tripId: tripId.data }
   return (
     <RerunControl
-      key={JSON.stringify(scope)}
+      // Sang lần chạy mới là một nút mới: hộp chạy của lần trước không còn trên màn
+      key={JSON.stringify([scope, viewedJobId])}
       scope={scope}
       tripCode={detail.data.trip.tripCode}
       viewedJobId={viewedJobId}
@@ -47,12 +49,12 @@ export function BackendRerunAction({ tripParam, viewedJobId, stale }: { tripPara
       block={rerun.block}
       balance={credit.data?.balance ?? 0}
       unlimited={credit.data?.unlimited === true}
-      inputs={runInputsOf(detail.data.trip, detail.data.stops.length)}
+      detail={detail.data}
     />
   )
 }
 
-function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unlimited, inputs }: {
+function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unlimited, detail }: {
   scope: OptimizationActionScope
   tripCode: string
   viewedJobId: string
@@ -60,14 +62,13 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   block: CreditBlock | null
   balance: number
   unlimited: boolean
-  inputs: RunInputs
+  detail: BackendTripDetail
 }) {
   const t = useT()
   const format = useFormat()
-  const navigate = useNavigate()
   const client = useQueryClient()
   const reasonId = useId()
-  const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes } = useBackendOptimizationAction(scope, block !== null)
+  const { initial, jobId, job, plans, terminal, resolved, mayStart, run } = useBackendOptimizationAction(scope, block !== null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [dialogJob, setDialogJob] = useState<string | null>(null)
   const requested = useRef(false)
@@ -75,6 +76,9 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   const settled = useRef<string | null>(null)
   const finished = job.data?.finished === true
   const hasPlans = (plans.data?.length ?? 0) > 0
+  const { inputs, vehicle } = useRunInputs(detail, unlimited ? null : cost, dialogJob !== null)
+  const finale = useRunCompletion({ run, open: run !== null && dialogJob === run.jobId, tripCode, vehicle })
+  const layout = useBestLayout(run?.jobId ?? null, run?.job?.progress?.layoutSeq ?? null, dialogJob !== null && !finished)
 
   // Hộp chạy mở cho lần chạy vừa bấm, hay cho lần chạy lại còn đang chạy khi màn mở lại (tải lại trang giữa chừng) — không cho lần đang xem
   useEffect(() => {
@@ -84,15 +88,14 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
     setDialogJob(jobId)
   }, [jobId, viewedJobId, job.data])
 
-  // Xong: số dư và phương án của chuyến đổi; hộp chạy còn mở và có phương án thì mở So sánh của lần chạy mới (như Thiết lập tối ưu)
+  // Xong: số dư và phương án của chuyến đổi. Mở So sánh của lần chạy mới là việc của `useRunCompletion`, như Thiết lập tối ưu
   useEffect(() => {
     if (!finished || jobId === null || opened.current !== jobId || settled.current === jobId) return
     if (!plans.isFetched && !plans.isError) return
     settled.current = jobId
     void client.invalidateQueries({ queryKey: ['trips'] })
     void client.invalidateQueries({ queryKey: ['billing'] })
-    if (hasPlans && dialogJob === jobId) void navigate(`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`)
-  }, [finished, jobId, dialogJob, plans.isFetched, plans.isError, hasPlans, client, navigate, tripCode])
+  }, [finished, jobId, plans.isFetched, plans.isError, client])
 
   // Máy chủ từ chối dứt khoát (hết credit…): số dư trên màn có thể đã cũ
   useEffect(() => {
@@ -133,7 +136,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
       {initial.notice && initial.notice !== 'rejected' ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
       {initial.notice === 'rejected' ? <OrientationJobBanner /> : null}
       {initial.rejection ? <OptimizationRejection error={initial.rejection} /> : null}
-      {jobId !== null && job.isError && dialogJob !== jobId ? <p role="alert" className="text-body text-danger">{dataErrorMessage(job.error, t)}</p> : null}
+      {jobId !== null && job.isError && run?.connection === null && dialogJob !== jobId ? <p role="alert" className="text-body text-danger">{dataErrorMessage(job.error, t)}</p> : null}
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
@@ -150,17 +153,24 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
           <p>{t('serverRun.rerun.confirmSame')}</p>
         </div>
       </ConfirmDialog>
-      {dialogJob !== null && dialogJob === jobId ? (
+      {run !== null && dialogJob === run.jobId ? (
         <BackendRunDialog
           open
           onOpenChange={(open) => { if (!open) setDialogJob(null) }}
-          jobId={dialogJob}
-          job={job.data ?? null}
-          error={job.error ?? plans.error}
+          jobId={run.jobId}
+          job={run.job}
+          error={run.error}
+          connection={run.connection}
+          onCheck={run.recheck}
           hasPlans={hasPlans}
-          constraintCodes={constraintCodes}
+          settling={run.settling}
+          finale={finale}
+          constraintCodes={run.constraintCodes}
+          refund={run.refund}
+          tripId={scope.tripId}
           inputs={inputs}
-          compareTo={`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(dialogJob)}`}
+          layout={layout}
+          compareTo={`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`}
         />
       ) : null}
     </div>

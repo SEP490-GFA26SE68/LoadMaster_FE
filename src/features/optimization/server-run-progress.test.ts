@@ -116,3 +116,53 @@ describe('computationTime', () => {
     expect(computationTime(12, en.t, en.format)).toBe('12 ms')
   })
 })
+
+describe('jobProgressOf: trường của máy chủ mới', () => {
+  const base = { stage: 'IMPROVING', algorithm: 'GA', layoutsTried: 6, totalPackages: 150, bestPlacedCount: 90, bestVolumePercent: 56.1 }
+
+  test('đọc đủ, đổi trace sang mili giây', () => {
+    expect(jobProgressOf({
+      ...base, layoutsPlanned: 6, bestUsedLengthCm: 498.5, layoutSeq: 2,
+      search: { evaluations: 5120, elapsedSec: 3.2, budgetSec: 8, placed: 90, volumePercent: 56.1, usedLengthCm: 498.5 },
+      trace: [[1.2, 85, 53.8, 530], [4.1, 90, 56.1, 498.5]],
+    })).toStrictEqual({
+      ...base, layoutsPlanned: 6, bestUsedLengthCm: 498.5, layoutSeq: 2,
+      search: { evaluations: 5120, elapsedSec: 3.2, budgetSec: 8, placed: 90, volumePercent: 56.1, usedLengthCm: 498.5 },
+      trace: [{ atMs: 1200, placed: 85, volumePercent: 53.8, usedLengthCm: 530 }, { atMs: 4100, placed: 90, volumePercent: 56.1, usedLengthCm: 498.5 }],
+    })
+  })
+
+  test('phản hồi cũ không có trường nào trong số đó: khoá vắng hẳn', () => {
+    expect(Object.keys(jobProgressOf(base)!)).toEqual(['stage', 'algorithm', 'layoutsTried', 'totalPackages', 'bestPlacedCount', 'bestVolumePercent'])
+  })
+
+  test('bỏ từng phần hỏng: ngân sách 0 giây, điểm lùi giờ, số kiện vượt tổng, việc lạ', () => {
+    const progress = jobProgressOf({
+      ...base, layoutsPlanned: 0, bestUsedLengthCm: -4, layoutSeq: 1.5, activity: 'MOON',
+      search: { evaluations: 10, elapsedSec: 1, budgetSec: 0 },
+      trace: [[2, 85, 53.8, 530], [1, 86, 54, 520], [3, 999, 54, 510], 'x', [4, 90, 56, null]],
+    })
+    expect(progress).toStrictEqual({ ...base, trace: [{ atMs: 2000, placed: 85, volumePercent: 53.8, usedLengthCm: 530 }, { atMs: 4000, placed: 90, volumePercent: 56, usedLengthCm: null }] })
+  })
+
+  test('đang thử thêm xe nhỏ hơn; vòng tìm chưa có cách nào', () => {
+    const progress = jobProgressOf({ ...base, activity: 'SMALLER_VEHICLE', search: { evaluations: 0, elapsedSec: 0, budgetSec: 8 } })
+    expect(progress?.activity).toBe('SMALLER_VEHICLE')
+    expect(progress?.search).toStrictEqual({ evaluations: 0, elapsedSec: 0, budgetSec: 8, placed: null, volumePercent: null, usedLengthCm: null })
+  })
+})
+
+describe('serverRunSteps: hạng Cơ bản và xe nhỏ hơn', () => {
+  const names = (options: Partial<Parameters<typeof serverRunSteps>[0]>) =>
+    serverRunSteps({ status: 'RUNNING', stage: 'BUILDING', sawImproving: false, ...options }).map((step) => `${step.step}:${step.state}`)
+
+  test('hạng Cơ bản chọn một phương án', () => {
+    expect(names({ basic: true })).toEqual(['queue:done', 'build:current', 'selectSingle:pending', 'save:pending'])
+    expect(names({ basic: true, stage: 'SELECTING' })).toEqual(['queue:done', 'build:done', 'selectSingle:current', 'save:pending'])
+  })
+
+  test('đã chọn xong, đang thử xe nhỏ hơn: thêm một bước giữa chọn và lưu', () => {
+    expect(names({ stage: 'SELECTING', sawImproving: true, activity: 'SMALLER_VEHICLE' }))
+      .toEqual(['queue:done', 'build:done', 'improve:done', 'select:done', 'smallerVehicle:current', 'save:pending'])
+  })
+})

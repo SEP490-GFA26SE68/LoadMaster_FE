@@ -5,6 +5,20 @@ export function canFetchOptimizationPlans(status?: string): boolean {
   return ['COMPLETED', 'PARTIAL', 'SUCCESS', 'NO_SOLUTION'].includes(status?.toUpperCase() ?? '')
 }
 
+/**
+ * Kết thúc mà không ra phương án dùng được. Hỏi trạng thái, đừng hỏi số phương án đã lưu: lần chạy `NO_SOLUTION` vẫn có một phương án rỗng.
+ */
+export function runFailed(status?: string): boolean {
+  return ['NO_SOLUTION', 'FAILED', 'TIMEOUT', 'CANCELLED'].includes(status?.toUpperCase() ?? '')
+}
+
+/** Máy chủ nói gì về credit của lần chạy: đã hoàn, đang hoàn, hay không nói gì về việc hoàn (`null` — đã trừ, gói không giới hạn, máy chủ cũ). */
+export type RunRefund = 'done' | 'pending' | null
+
+export function runRefund(creditStatus?: string | null): RunRefund {
+  return creditStatus === 'REFUNDED' ? 'done' : creditStatus === 'REFUND_PENDING' ? 'pending' : null
+}
+
 export function getBackendJobStatusKey(status?: string) {
   switch (status?.toUpperCase()) {
     case 'PENDING': return 'optimization.backend.jobStatus.PENDING' as const

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeRoutes } from '@/test/fake-backend'
+import { installMatchMedia } from '@/test/match-media'
 import type { Role } from '@/types/user'
 import { PlanComparisonPage } from './PlanComparisonPage'
 
@@ -122,6 +123,44 @@ test('xác nhận rồi gửi đúng một lần { rerun: true } kèm Idempotenc
   expect(headers).toEqual([KEY])
   // Lần chạy mới mang dòng "Chạy lại với hạt giống mới"
   expect(await screen.findByText('Chạy lại với hạt giống mới')).toBeInTheDocument()
+})
+
+test('chạy lại xong: cảnh kết trong hộp chạy, rồi So sánh của lần chạy mới hiện ra và hộp đóng', async () => {
+  const media = installMatchMedia({})
+  const { calls } = stubBackend(routes())
+  const user = userEvent.setup()
+  renderComparison()
+  await user.click(await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).getByRole('button', { name: 'Chạy lại' }))
+
+  expect(await screen.findByRole('link', { name: 'Xem các phương án' })).toHaveFocus()
+  expect(screen.getByTestId('location')).toHaveTextContent('lan-chay=job-1')
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/chuyen/TRIP-42/so-sanh?lan-chay=job-2'), { timeout: 4000 })
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(await screen.findByText('Chạy lại với hạt giống mới')).toBeInTheDocument()
+  expect(posts(calls)).toHaveLength(1)
+  media.restore()
+})
+
+test('chạy lại mà không có lời giải: hộp ở lại nói lý do và chuyện credit, màn vẫn là So sánh của lần đang xem', async () => {
+  const media = installMatchMedia({})
+  stubBackend(routes({
+    'GET /api/trips/optimization-jobs/job-2': { body: envelope({ jobId: 'job-2', status: 'NO_SOLUTION', rerun: true, packedPlanCount: 0, creditStatus: 'REFUNDED' }) },
+    // Máy chủ vẫn lưu một phương án rỗng cho lần chạy không có lời giải
+    'GET /api/trips/optimization-jobs/job-2/plans': { body: envelope([plan(7, 'A', 'job-2', { candidateLabel: null, placements: [], unplaced: [{ packageId: 107, packageCode: 'PK-7', reason: 'NO_SPACE' }] })]) },
+  }))
+  const user = userEvent.setup()
+  renderComparison()
+  await user.click(await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).getByRole('button', { name: 'Chạy lại' }))
+
+  const dialog = await screen.findByRole('dialog', { name: 'Lần chạy không ra phương án' })
+  await waitFor(() => expect(dialog.querySelector('[data-no-solution-reasons]')).not.toBeNull())
+  expect(within(dialog).getByText('Lần chạy này không trừ credit.')).toBeInTheDocument()
+  await new Promise((resolve) => setTimeout(resolve, 2500))
+  expect(screen.getByTestId('location')).toHaveTextContent('/chuyen/42/so-sanh?lan-chay=job-1')
+  expect(dialog).toBeInTheDocument()
+  media.restore()
 })
 
 test('máy chủ chưa có giá chạy lại: không có nút', async () => {

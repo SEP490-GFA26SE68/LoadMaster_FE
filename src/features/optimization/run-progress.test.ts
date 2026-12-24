@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { revealedBoxCount, runProgressView } from './run-progress'
+import { runProgressView } from './run-progress'
 
 describe('runProgressView', () => {
   test('before any progress event the fraction is unknown and the counts come from the trip', () => {
@@ -24,36 +24,5 @@ describe('runProgressView', () => {
 
   test('a reported zero is known progress, not an unknown one', () => {
     expect(runProgressView({ total: 8, stage: 'pack', plans: { GON_NHAT: { placed: 0, total: 8 } } }, 0).fraction).toBe(0)
-  })
-})
-
-describe('revealedBoxCount', () => {
-  test('an unknown fraction draws no level', () => {
-    expect(revealedBoxCount(null, 52)).toBeNull()
-  })
-
-  test('the box count follows the real fraction, rounded down', () => {
-    expect(revealedBoxCount(0, 52)).toBe(0)
-    expect(revealedBoxCount(0.5, 52)).toBe(26)
-    expect(revealedBoxCount(0.999, 52)).toBe(51)
-    expect(revealedBoxCount(1, 52)).toBe(52)
-  })
-
-  test('out-of-range fractions are clamped', () => {
-    expect(revealedBoxCount(-0.2, 52)).toBe(0)
-    expect(revealedBoxCount(1.4, 52)).toBe(52)
-  })
-
-  test('for every amount of work the figure never shows more than the work done, and never shrinks', () => {
-    const workload = 396
-    const boxes = 52
-    let previous = 0
-    for (let checked = 0; checked <= workload; checked++) {
-      const shown = revealedBoxCount(checked / workload, boxes) ?? -1
-      expect(shown / boxes).toBeLessThanOrEqual(checked / workload)
-      expect(shown).toBeGreaterThanOrEqual(previous)
-      previous = shown
-    }
-    expect(previous).toBe(boxes)
   })
 })

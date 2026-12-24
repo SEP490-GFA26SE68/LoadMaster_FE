@@ -104,5 +104,6 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
     submit(snapshot)
   }
 
-  return { action, notice, rejection, isPending: mutation.isPending, handleStartNew, handleRetry }
+  // Job của hành động có sẵn từ trước khi màn mở: màn không tự mở hộp hay chuyển trang cho lần chạy cũ đã xong
+  return { action, notice, rejection, restoredJobId: restored.action?.jobId ?? null, isPending: mutation.isPending, handleStartNew, handleRetry }
 }

@@ -1,4 +1,4 @@
-import { createBackendOptimizationJob } from './backend-optimization-api'
+import { createBackendOptimizationJob, type BackendLoadPlan } from './backend-optimization-api'
 /**
  * Tối ưu xếp hàng của chuyến khi nhóm `trips` nối backend. Hàm → endpoint:
  *   startLoadingOptimization → POST /api/trips/{tripId}/optimize-loading
@@ -52,6 +52,18 @@ export async function fetchOptimizationJob(jobId: string): Promise<OptimizationJ
 // GET /api/trips/optimization-jobs/{jobId}/plans
 export async function fetchJobPlans(jobId: string): Promise<LoadPlan[]> {
   return sortCandidates((await api().get<readonly LoadPlanDto[]>(`${jobPath(jobId)}/plans`)).map(loadPlanOf))
+}
+
+/**
+ * Phương án mà hành động tối ưu đã đọc ở `GET …/optimization-jobs/{jobId}/plans` (thân thô của chính endpoint đó) đổi sang kiểu của app, để
+ * cảnh kết của hộp chạy và màn So sánh dùng lại mà không đọc lần hai. Thân thiếu trường bắt buộc thì `null`.
+ */
+export function jobPlansOf(raw: readonly BackendLoadPlan[]): LoadPlan[] | null {
+  try {
+    return sortCandidates(raw.map((plan) => loadPlanOf(plan as unknown as LoadPlanDto)))
+  } catch {
+    return null
+  }
 }
 
 // GET /api/trips/{tripId}/load-plans

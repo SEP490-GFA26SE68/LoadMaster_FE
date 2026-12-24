@@ -1,6 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useId, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/features/auth/AuthProvider'
 import { Banner } from '@/components/Banner'
 import { PageHero } from '@/components/PageHero'
@@ -11,13 +10,10 @@ import { useBackendTripIdQuery } from '@/features/trips/useBackendTripQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendPinsCard } from './BackendPinsCard'
-import { BackendRunDialog } from './BackendRunDialog'
-import { runInputsOf } from './run-inputs'
+import { BackendSetupRun } from './BackendSetupRun'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
-import { BackendInitialActionPanel } from './BackendInitialActionPanel'
 import { CapacityCard } from './CapacityCard'
 import { useCapacityCheckQuery } from './useCapacityCheckQuery'
-import type { OptimizationJob } from './load-plan-dto'
 export { BackendInitialActionPanel as BackendOptimizationSetupPage } from './BackendInitialActionPanel'
 
 /** Mã trên URL có thể là mã chuyến (liên kết từ Giám sát, nhật ký): đổi sang mã số của máy chủ trước. */
@@ -53,8 +49,6 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
  */
 function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const t = useT()
-  const navigate = useNavigate()
-  const client = useQueryClient()
   const reasonId = useId()
   const detail = useBackendTripDetailQuery(tripId)
   const capacity = useCapacityCheckQuery(tripId)
@@ -66,37 +60,11 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const [keepPins, setKeepPins] = useState(true)
   const pinSource = keepFrom === null ? undefined : plans.data?.plans.find((plan) => plan.id === keepFrom)
   const pinnedCount = pinSource?.placements.filter((placement) => placement.pinned).length ?? 0
-  const [jobId, setJobId] = useState<string | null>(null)
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [job, setJob] = useState<OptimizationJob | null>(null)
-  const [jobError, setJobError] = useState<unknown>(null)
-  const [hasPlans, setHasPlans] = useState(false)
-  const [constraintCodes, setConstraintCodes] = useState<readonly string[]>([])
-  const lastJobId = useRef<string | null>(null)
-  const onJobChange = useCallback((id: string, state: OptimizationJob | null, savedPlans: boolean, error?: unknown, codes?: readonly string[]) => {
-    setJobId(id)
-    setJob(state)
-    setHasPlans(savedPlans)
-    setJobError(error ?? null)
-    setConstraintCodes(codes ?? [])
-    if (lastJobId.current !== id) {
-      lastJobId.current = id
-      setDialogOpen(true)
-    }
-  }, [])
-  const tripCode = detail.data?.trip.tripCode ?? tripId
-  const finished = job?.finished === true
 
-  // Job xong: phương án mới nằm dưới khoá của chuyến. Có phương án và hộp thoại còn mở thì mở ngay các phương án của lần chạy để so sánh
-  useEffect(() => {
-    if (!finished || jobId === null) return
-    void client.invalidateQueries({ queryKey: ['trips', tripId] })
-    void client.invalidateQueries({ queryKey: ['billing'] })
-    if (hasPlans && dialogOpen) void navigate(`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`)
-  }, [finished, hasPlans, jobId, tripId, tripCode, dialogOpen, client, navigate])
-
-  if (detail.isPending) return <div className="grid flex-1 place-items-center"><Spinner /></div>
-  if (detail.isError) return <SetupError tripParam={tripParam} error={detail.error} />
+  // Đã đọc được chuyến thì lần đọc lại lỗi không gỡ màn: hộp chạy và cảnh kết đang mở phải còn đó
+  if (detail.data === undefined) {
+    return detail.isError ? <SetupError tripParam={tripParam} error={detail.error} /> : <div className="grid flex-1 place-items-center"><Spinner /></div>
+  }
 
   const { trip, stops } = detail.data
   const editable = trip.status === 'DRAFT' || trip.status === 'PLANNED'
@@ -109,11 +77,16 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
         title={t('serverPlans.setup.title')}
         crumbs={[{ label: t('nav.trips'), to: '/chuyen' }, { label: trip.tripCode, to: tripPath, mono: true }]}
         description={t('serverPlans.setup.description')}
-
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
         <div className="flex flex-col gap-4">
-          <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={blocked ? reasonId : undefined} keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined} onJobChange={onJobChange} />
+          <BackendSetupRun
+            tripId={tripId}
+            detail={detail.data}
+            blocked={blocked}
+            describedBy={blocked ? reasonId : undefined}
+            keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined}
+          />
           {blocked ? (
             <Banner tone="warning" action={<Button variant="secondary" size="sm" asChild><Link to={tripPath}>{t('serverPlans.setup.backToTrip')}</Link></Button>}>
               <span id={reasonId}>{blocked}</span>
@@ -124,20 +97,6 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
           <BackendLoadPlansCard tripId={tripId} tripCode={trip.tripCode} showAlgorithms />
         </div>
       </div>
-      {jobId !== null ? (
-        <BackendRunDialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          jobId={jobId}
-          job={job}
-          error={jobError}
-          hasPlans={hasPlans}
-          constraintCodes={constraintCodes}
-          tripId={tripId}
-          inputs={runInputsOf(trip, stops.length)}
-          compareTo={`${tripPath}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`}
-        />
-      ) : null}
     </div>
   )
 }
