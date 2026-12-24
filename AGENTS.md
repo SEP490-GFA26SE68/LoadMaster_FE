@@ -331,7 +331,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   nhỏ tên chuyến khi máy chủ gửi `tripName` (máy chủ cũ không gửi, hay tên trống: không có tên; tiêu đề vẫn dùng mã chuyến), cùng dòng đó "Soạn lúc {giờ}" — lúc câu
   trả lời về tới app (`preparedAt` của mục trong phiên), chỉ khi thẻ còn mở hay đang chạy —, mỗi yêu cầu một dòng
   khách / điểm đến / hạn / số kiện; **luôn có một dòng cảnh báo** khi thẻ còn mở hay đang chạy: chuyến đang Đã lập kế hoạch thì nói chắc (`backToDraft`, kèm biểu
-  tượng cảnh báo vàng): thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp; không thì nói "nếu"
+  tượng cảnh báo vàng): thêm yêu cầu sẽ bỏ thứ tự điểm giao đã chốt và tuyến đang có, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp; không thì nói "nếu"
   (`mayBackToDraft`, chữ nhỏ xám, không biểu tượng: thẻ soạn lúc chuyến còn Nháp vẫn có thể được bấm sau khi chuyến đã Đã lập kế hoạch).
   **Máy chủ chỉ soạn thẻ; không có gì được ghi cho tới khi người dùng bấm "Xác nhận đưa vào chuyến"**. Chỉ trong ứng dụng: máy chủ chỉ soạn thẻ khi
   yêu cầu có `proposal` trong `supports`, và `replyOf` bỏ `proposal` ở bề mặt khách nên trang công khai không bao giờ có thẻ. Nút Xác nhận chỉ có khi người
@@ -1448,10 +1448,10 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   mô phỏng; xuất phát, đã đến, dỡ, sự cố, hoàn tất điểm ghi vào kho (FE-6-06). Thẻ liên hệ của điểm có giờ đến và hạn giao (`StopEta`, hàm
   thuần `stop-timing.ts`): chưa đến là giờ đến dự kiến kèm nguồn, mức hạn bằng chữ và MOCK RESULT — Đang vận chuyển thì tính từ vị trí xe
   (`fetchDriverTripMonitoring` → `useDriverTripMonitoringQuery`, đọc lại theo `refreshMs`), không thì theo `Trip.routePlan`; đã đến là giờ đến
-  thật và "Đến kịp hạn" / "Đến trễ hạn" (cùng phép so của báo cáo chuyến); chuyến chưa tối ưu tuyến không có dòng giờ đến. Danh sách điểm của
+  thật và "Đến kịp hạn" / "Đến trễ hạn" (cùng phép so của báo cáo chuyến); chuyến không có tuyến (thứ tự đã chốt mà chưa tính được giờ đến) thì không có dòng giờ đến, hạn giao vẫn hiện. Danh sách điểm của
   thẻ "Chuyến của tôi" (`MyTripStops`) theo cùng luật (`stopListTimings` gọi `stopTiming`
   cho từng điểm; chữ, chip và dòng nguồn dùng chung ở `StopTimingParts`): điểm chưa hoàn tất có dòng "Dự kiến HH:mm" hoặc "Đã đến HH:mm" dưới tên,
-  mức hạn bằng chữ chỉ khi điểm có hạn; điểm đã hoàn tất giữ dấu xong, không giờ; cả danh sách một dòng nguồn kèm MOCK RESULT; chuyến chưa tối ưu
+  mức hạn bằng chữ chỉ khi điểm có hạn; điểm đã hoàn tất giữ dấu xong, không giờ; cả danh sách một dòng nguồn kèm MOCK RESULT; chuyến không có
   tuyến thì không điểm nào có giờ. Chỉ chuyến Đang vận chuyển đã có tuyến bật nhịp đọc lại vị trí xe, qua cùng hook đó.
 - Kích thước placement **đã áp orientation**. Xoay luôn áp mã đích lên kích thước danh nghĩa `baseDimensionsById` (lấy từ `CargoPackage`), không đảo ngược kích thước đã xoay (`orientedSize` trong `scene-input.ts`). Xoay giữ nguyên góc vị trí của kiện.
 - Cả ba vai trò dùng chung `SceneCanvas` với `frameloop="demand"`. CameraControls tự invalidate khi chuyển động; mọi thay đổi buffer imperative phải gọi invalidate. Spring chỉ ghi ma trận/proxy kiện đang chạy, không đưa state từng frame qua React.
@@ -1541,7 +1541,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   ("Theo điểm giao": mỗi điểm số kiện · kg, đoạn thùng tính từ vách trước, kiện xa cửa nhất, thứ tự dỡ; điểm nào chồng lấn đoạn thùng với điểm
   khác thì nói bao nhiêu cm), `RestraintPanel` ("Ổn định khi phanh và vào cua": kiện dễ đổ, dễ trượt kèm giả định; cảnh báo để chèn buộc, không
   chặn duyệt), `DeadlinePanel` (từng điểm giao: giờ đến dự kiến và mức hạn theo tuyến của chuyến — `adaptResult` đưa vào `SceneStop.eta` /
-  `deadlineStatus`; điểm không có hạn ghi "Không có hạn"; chuyến chưa tối ưu tuyến thì chỉ một câu) — ba panel ở `overlays/PlanIndicators.tsx` —,
+  `deadlineStatus`; điểm không có hạn ghi "Không có hạn"; chuyến không có tuyến thì chỉ một câu) — ba panel ở `overlays/PlanIndicators.tsx` —,
   `UnloadTimePanel` (thời gian dỡ ước tính từng điểm giao kèm số kiện phải dời, tổng và giả định, nhãn "Ước tính"; nhánh từ điển
   `plannerPhysics`), `AxleLoadPanel` (tải trục trước / sau so giới hạn) và `GravityPanel` (G: cách vách trước, lệch ngang so với giữa thùng, cao
   trên sàn — cùng tập hàng với dấu G, `operations/GravityCards.tsx`). Tab Chỉ số (`panels/PlanMetricsPanel.tsx`) là `metrics` của
@@ -1566,7 +1566,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   `deadline`, `deadlineStatus` → `deadlineReview`): điểm **sát hạn** chỉ hiện trong hộp duyệt kèm giờ đến dự kiến và hạn, không hỏi thêm;
   có điểm **trễ hạn dự kiến** thì bấm Duyệt mở **bước xác nhận** ngay trong hộp thoại (`LateStopsConfirm`: "Duyệt dù có điểm trễ hạn?",
   liệt kê điểm, giờ đến dự kiến, hạn, kèm MOCK RESULT vì giờ đến là của mock tối ưu tuyến) — "Vẫn duyệt" mới gửi Duyệt kèm `force`,
-  "Quay lại" về bước xem xét; mỗi lần mở hộp thoại bắt đầu lại từ bước xem xét. Chuyến chưa tối ưu tuyến thì hộp duyệt không nói gì về
+  "Quay lại" về bước xem xét; mỗi lần mở hộp thoại bắt đầu lại từ bước xem xét. Chuyến không có tuyến thì hộp duyệt không nói gì về
   hạn. Kho kiểm lại tất cả (mục 9): giao diện bị bỏ qua thì Duyệt vẫn bị từ chối; kho từ chối thì toast kèm câu của kho.
 - **Thẻ xe và Đổi xe ở Planner** (FE-5b-08, D-80). Xe của phương án đang xem (`sceneModel.vehicle`; Planner máy chủ: `planVehicle ??
   source.vehicle`) là **thẻ xe** ở **góc dưới phải khung 3D**, giữa "Chạy lại giữ ghim" và "Chi tiết / Hiển thị" (`viewer3d/vehicle/VehicleCard`,
@@ -1774,7 +1774,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
 - **Người dùng, công ty, hồ sơ** (`users`, `companies`): màn Người dùng đọc ghi `/api/users*`, bỏ kho và lần hoạt động (backend không có);
   Nhật ký đọc `GET /api/audit-logs` theo trang của máy chủ (`ServerAuditLogPage`; bộ lọc `tu`, `den`, `nguoi-lam`, `hanh-dong`, `cong-ty`, `q`;
   không tóm tắt, không sắp xếp, không liên kết đối tượng — cột Đối tượng ghi mã chuyến `entityCode` khi máy chủ trả, không thì mã số; mã hành động
-  dịch ở nhánh `serverAudit` (`SERVER_AUDIT_ACTIONS`, gồm `STOP_ARRIVED`, `DELIVERY_PROOF_ADDED` và bảy mã `USER_*` của tài khoản), mã lạ hiện nguyên mã); `/ho-so` tự sửa họ tên, số điện thoại
+  dịch ở nhánh `serverAudit` (`SERVER_AUDIT_ACTIONS`, gồm `STOP_ARRIVED`, `DELIVERY_PROOF_ADDED`, `TRIP_STOP_ORDER_CONFIRMED` và bảy mã `USER_*` của tài khoản), mã lạ hiện nguyên mã); `/ho-so` tự sửa họ tên, số điện thoại
   (`PUT /api/users/me`) và đổi mật khẩu (`POST /api/users/me/change-password`) theo nguồn của phiên, hồ sơ đọc lại `GET /api/users/me` lúc mở màn (thông
   tin công ty của thẻ Công ty nằm ngay trong đó), lối "Quên mật khẩu?" mở `/quen-mat-khau`; `userFromBackend` không chép kho của tài khoản mẫu. Màn Công ty đọc `/api/companies`, `/api/contracts` (cột gói), `/api/users`
   (số người dùng); tạo công ty rồi tạo quản trị đầu tiên bằng `POST /api/users` (hai lượt gọi); tạm dừng / mở lại bằng `PATCH …/status`; bỏ
@@ -1913,13 +1913,23 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   kho nên ô kho mặc định "Giữ kho hiện tại"), "Đổi xe" ở Chi tiết chuyến cho chuyến Đã lập kế hoạch (`ChangeVehicleDialog`, như ở Planner),
   huỷ kèm lý do (`POST …/cancel`; Chi tiết chuyến máy chủ hiện lý do huỷ và số kiện thành Hoàn trả `cancelReturnedCount`) — cả chuyến Đang
   vận chuyển: hộp huỷ đọc `GET /api/trips/{id}/exceptions`, không còn sự cố `OPEN` / `ESCALATED` thì nút huỷ mờ kèm lý do (máy chủ 409
-  `TRIP_CANCEL_NEEDS_OPEN_EXCEPTION`), huỷ xong toast nói số kiện thành Hoàn trả —, gỡ yêu cầu giao (`DELETE …/delivery-requirements/{rid}`). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
+  `TRIP_CANCEL_NEEDS_OPEN_EXCEPTION`), huỷ xong toast nói số kiện thành Hoàn trả —, gỡ yêu cầu giao (`DELETE …/delivery-requirements/{rid}`). **Thứ tự điểm giao** (`stop-order-api.ts` → `useStopOrder`; cùng khối
+  "Ba cách, một chỗ" với kho mẫu — mục "Dữ liệu dùng chung và tối ưu" —, `BackendTripRouteSection` → `ServerStopOrderPanel`): "Chốt thứ tự" gửi
+  `POST /api/trips/{id}/confirm-stop-order` (`{ stopIds }`: mã số của mọi điểm, mỗi điểm một lần, theo thứ tự giao; cần `trips.edit` và `routes.optimize`,
+  chuyến Nháp hoặc Đã lập kế hoạch; chờ tối đa 30 giây vì máy chủ hỏi dịch vụ bản đồ ngay trong lệnh). Chốt xong chuyến là Đã lập kế hoạch **dù không có
+  tuyến**: `warnings` (`MISSING_STOP_COORDINATES`, `ROUTE_SERVICE_UNAVAILABLE`, mã lạ là một câu chung) thành lý do chưa có quãng đường và giờ đến
+  (`NoRouteNotice`; tải lại trang thì suy từ điểm và kho xuất phát chưa có toạ độ), "Tính lại giờ đến" gửi lại đúng thứ tự đang lưu. Máy chủ từ chối 400
+  `STOP_ORDER_INVALID` (điểm giao vừa đổi ở nơi khác, câu `stopOrder.invalid`) hay 409 `TRIP_NOT_EDITABLE` thì màn đọc lại chuyến. "Tối ưu tuyến" chỉ sinh
+  đề xuất A · B · C; duyệt đề xuất làm đổi thứ tự thì hỏi đúng một lần bằng hộp so thứ tự cũ / mới (`ApproveRoutePlanButton`, ở Chi tiết chuyến và trang
+  So sánh tuyến — nút chỉ có khi chuyến còn sửa được) rồi mới gọi `POST /api/route-plans/{id}/approve`; đề xuất cùng thứ tự thì duyệt ngay. Thiết lập tối ưu
+  chặn chuyến còn Nháp ("Chưa chốt thứ tự điểm giao", lối về Chi tiết chuyến). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
   `POST …/optimize-loading` (một lần chạy, trừ credit một lần theo giá máy chủ, một tới ba phương án khác cách xếp, nhãn A · B · C theo thứ tự trong lần chạy) rồi đọc lại `GET /api/trips/optimization-jobs/{jobId}` bằng
   `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói rõ không trừ credit; nút "Kiểm tra lại trạng thái" chỉ có khi job chưa kết thúc. Máy
   chủ từ chối trước khi chạy vì kiện sai Hướng đặt (400 `PACKAGE_ORIENTATION_INVALID`, `errors`: `packageCodes` ≤ 50, `invalidCount`; không job, không
   credit) là lời từ chối dứt khoát như 402 (`isDefinitiveRejection`: bỏ khoá, lần bấm sau là khoá mới); màn nói số kiện, tối đa năm mã — mỗi mã là liên
   kết `/kien-hang?q=<mã>` khi có `packages.view` — rồi "và n kiện khác" (`OptimizationRejection`, tham số sai dạng thì câu chung); job kết thúc với
-  `PACKING_PROFILE_ORIENTATION_INVALID` thì banner bảo kiểm ô "Hướng đặt" ở Kho kiện —. **Sức chở** (`capacity-check.ts` thuần, `capacity-check-api.ts`
+  `PACKING_PROFILE_ORIENTATION_INVALID` thì banner bảo kiểm ô "Hướng đặt" ở Kho kiện; job dừng vì thứ tự điểm giao vừa đổi (`failureCode` `STOP_ORDER_CHANGED`,
+  credit được hoàn) có câu riêng bảo chạy lại (`getBackendJobStatusKey(status, failureCode)`) —. **Sức chở** (`capacity-check.ts` thuần, `capacity-check-api.ts`
   → `useCapacityCheckQuery`, khoá `['trips', tripId, 'capacity-check']`): thẻ "Sức chở" của Thiết lập tối ưu đọc `GET /api/trips/{tripId}/capacity-check`
   (máy chủ cũ 404: không thẻ) — tổng hàng (thể tích, khối lượng "75,7 / 25,7 m³" kèm chữ "Vượt") và sàn của kiện không chồng được so với xe, đúng số
   máy chủ trả, không MOCK RESULT; app chỉ biết `CARGO_VOLUME_EXCEEDS`, `CARGO_WEIGHT_EXCEEDS`, `NON_STACKABLE_FLOOR_EXCEEDS` (`CAPACITY_ISSUE_CODES`), mã
@@ -2595,7 +2605,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   "trước là điểm N", giờ đến và mức hạn ẩn (chúng là của thứ tự cũ), có "Trả về thứ tự cũ"; chỉ "Chốt thứ tự" mới ghi. Chốt làm đổi thứ tự khi
   chuyến đang có phương án còn hiệu lực thì hỏi đúng một lần (`StopOrderDialog`: thứ tự cũ và mới cạnh nhau, đánh dấu điểm đổi chỗ); thứ tự không đổi thì
   không hỏi. Bị từ chối hay mất mạng thì bản nháp còn nguyên kèm lý do tại chỗ, không toast thành công. Chốt rồi mà không có tuyến thì khối nói lý do
-  và cách làm tiếp (`NoRouteNotice`: điểm nào chưa có toạ độ · dịch vụ bản đồ chưa trả lời · mã lạ là một câu chung) — không giờ đến, km, mức hạn hay số 0
+  và cách làm tiếp (`NoRouteNotice`: điểm nào chưa có toạ độ · kho xuất phát chưa có toạ độ · dịch vụ bản đồ chưa trả lời · mã lạ là một câu chung) — không giờ đến, km, mức hạn hay số 0
   nào. Người thiếu quyền, và chuyến đã sang kho, chỉ thấy thứ tự kèm nhãn trạng thái. Dòng tóm tắt tuyến là `RoutePlanBar` (MOCK RESULT, km · thời gian,
   số điểm trễ; câu nói giờ đến là ước lượng theo đường nối thẳng), mỗi điểm có "Dự kiến đến" và mức hạn (Kịp hạn xanh lá · Sát hạn hổ phách · Trễ hạn dự kiến đỏ, luôn kèm chữ), điểm chưa có
   toạ độ mang nhãn "Chưa có toạ độ", bản đồ `RouteMap` dưới hàng điểm. Dòng phụ `tripSubStatus`, hiện bằng `TripSubStatusTag`: dưới `PLANNED` (và
