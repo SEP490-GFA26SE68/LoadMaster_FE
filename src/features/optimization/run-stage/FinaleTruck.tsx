@@ -1,7 +1,7 @@
 import { memo, useMemo, type CSSProperties } from 'react'
 import type { RevisionThumbnail } from '@/components/revision-thumbnail'
-import type { IsoFace } from '@/lib/isometric'
-import { finaleShell, finaleWaves } from './finale-figure'
+import type { IsoBox, IsoFace, IsoSize } from '@/lib/isometric'
+import { finaleShell, finaleWaves, wavePaths } from './finale-figure'
 import { useTurn } from './useFinale'
 
 /** Thùng xe của một thẻ ở cảnh kết: trống ngay từ đầu, tới lượt thẻ (`startMs`) thì hàng của phương án mới được dựng và rơi vào chỗ. */
@@ -32,11 +32,17 @@ const FinaleCargo = memo(function FinaleCargo({ thumbnail, spanMs }: { thumbnail
   const last = Math.max(1, waves.length - 1)
   return (
     <g className="run-one-layer" stroke="rgba(0,0,0,.3)" strokeWidth={0.5} strokeLinejoin="round">
-      {waves.map((paths, index) => (
-        <g key={index} className="run-finale-drop" style={{ '--drop-at': `${Math.round((index / last) * spanMs)}ms` } as CSSProperties}>
-          {paths.map(({ d, fill }, at) => <path key={at} d={d} fill={fill} />)}
-        </g>
-      ))}
+      {waves.map((boxes, index) => <FinaleWave key={index} boxes={boxes} container={thumbnail.container} delayMs={Math.round((index / last) * spanMs)} />)}
+    </g>
+  )
+})
+
+/** Một lượt rơi là một component: hàng của thẻ dựng ở lượt vẽ nền, và React chỉ nhường khung hình được ở giữa hai component. */
+const FinaleWave = memo(function FinaleWave({ boxes, container, delayMs }: { boxes: readonly IsoBox[]; container: IsoSize; delayMs: number }) {
+  const paths = useMemo(() => wavePaths(boxes, container), [boxes, container])
+  return (
+    <g className="run-finale-drop" style={{ '--drop-at': `${delayMs}ms` } as CSSProperties}>
+      {paths.map(({ d, fill }, at) => <path key={at} d={d} fill={fill} />)}
     </g>
   )
 })

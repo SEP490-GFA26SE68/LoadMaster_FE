@@ -9,6 +9,7 @@ import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeReply } from '@/test/fake-backend'
 import { installMatchMedia, type MatchMediaControl } from '@/test/match-media'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { comparisonPageChunk } from './comparison-page-chunk'
 import { saveOptimizationAction } from './initial-optimization-action'
 
 /**
@@ -19,6 +20,7 @@ vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
   usesBackend: (feature: string) => feature === 'trips',
 }))
+vi.mock('./comparison-page-chunk', () => ({ comparisonPageChunk: { preload: vi.fn() } }))
 vi.mock('@/features/auth/AuthProvider', async original => ({ ...await original<typeof import('@/features/auth/AuthProvider')>(), useCurrentUser: () => ({ id: 'test-user', companyId: 'test-company' }) }))
 
 const RUNNING: FakeReply = { body: envelope({ jobId: 'job-9', status: 'RUNNING', elapsedMs: 19_000, timeLimitSec: 90, progress: { stage: 'SELECTING', totalPackages: 3, bestPlacedCount: 3, bestVolumePercent: '40' } }) }
@@ -109,6 +111,8 @@ test('xong: hộp dựng ba phương án, nút xem nhận con trỏ, rồi màn 
   expect(within(cards[0]!).getByText('3 / 3 kiện')).toBeInTheDocument()
   expect(within(cards[0]!).getByText('Lấp đầy 40,0%')).toBeInTheDocument()
   expect(within(cards[0]!).getByRole('img', { name: /3/ })).toBeInTheDocument()
+  // Mở lại màn lúc lần chạy còn dở: hộp mở ngay nên gói của màn So sánh chưa về, cảnh kết tải nốt
+  await waitFor(() => expect(comparisonPageChunk.preload).toHaveBeenCalled())
   expect(await screen.findByText('Màn So sánh', undefined, { timeout: 4000 })).toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 2000))
   expect(visited).toEqual(['/chuyen/42/toi-uu', COMPARE])

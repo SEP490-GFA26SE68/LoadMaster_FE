@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useId, useRef, useState } from 'react'
 import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/Button'
@@ -71,7 +71,9 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   const format = useFormat()
   const client = useQueryClient()
   const reasonId = useId()
-  const { initial, jobId, job, plans, terminal, resolved, mayStart, run } = useBackendOptimizationAction(scope, block !== null)
+  const { initial, jobId, job, plans, terminal, resolved, mayStart, run: latest } = useBackendOptimizationAction(scope, block !== null)
+  // Hộp chạy vẽ mỗi lần đọc máy chủ ở lượt nền, như ở Thiết lập tối ưu (`BackendSetupRun`)
+  const run = useDeferredValue(latest)
   const [confirmOpen, setConfirmOpen] = useState(false)
   /** Lần chạy hộp đã mở cho; đóng hộp thì còn dải của nó. */
   const [shown, setShown] = useState<{ jobId: string; open: boolean } | null>(null)
@@ -84,7 +86,7 @@ function RerunControl({ scope, tripCode, viewedJobId, cost, block, balance, unli
   const hasPlans = (plans.data?.length ?? 0) > 0
   const { inputs, vehicle } = useRunInputs(detail, unlimited ? null : cost, dialogOpen)
   const finale = useRunCompletion({ run, open: dialogOpen && run?.jobId === shown.jobId, tripCode, vehicle })
-  const layout = useBestLayout(run?.jobId ?? null, run?.job?.progress?.layoutSeq ?? null, dialogOpen && !finished)
+  const layout = useBestLayout(run?.jobId ?? null, run?.job?.progress?.layoutSeq ?? null, dialogOpen && run?.job?.finished !== true)
 
   // Hộp chạy mở cho lần chạy vừa bấm, hay cho lần chạy lại còn đang chạy khi màn mở lại (tải lại trang giữa chừng) — không cho lần đang xem
   useEffect(() => {

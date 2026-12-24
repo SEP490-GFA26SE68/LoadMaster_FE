@@ -3,19 +3,21 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 import type { VehicleConfig } from '@/domain/models'
 import { runFailed } from './backend-job-status'
+import { comparisonPageChunk } from './comparison-page-chunk'
 import { jobPlansOf } from './load-plans-backend-api'
 import { finaleCards, type FinaleCard } from './run-stage/run-finale'
 import { useFinaleExit, useFinaleMotion } from './run-stage/useFinale'
 import { serverFinaleCards } from './server-finale'
 import type { RunSnapshot } from './useBackendOptimizationAction'
 import { jobPlansKey } from './useLoadPlansQuery'
+import { whenIdle } from './when-idle'
 
 const NO_CARDS: readonly FinaleCard[] = []
 
 /**
  * Lần chạy của máy chủ vừa xong và có phương án: dựng thẻ cho cảnh kết rồi mở So sánh của lần chạy đó, một lần. Phương án vừa đọc được đặt
- * sẵn vào truy vấn của màn So sánh và chunk của màn đó tải trong lúc cảnh chạy, nên mở ra là có hình. Trả danh sách rỗng khi không có cảnh
- * kết: người xem chọn giảm chuyển động, phương án không dựng được thẻ, hay hộp đã đóng (`open`) — đóng hộp thì ở lại màn đang đứng. Lần
+ * sẵn vào truy vấn của màn So sánh và gói của màn đó đã tải từ trước (`PreloadNextScreens`), chưa thì tải lúc cảnh kết đang chạy, nên mở
+ * ra là có hình. Trả danh sách rỗng khi không có cảnh kết: người xem chọn giảm chuyển động, phương án không dựng được thẻ, hay hộp đã đóng (`open`) — đóng hộp thì ở lại màn đang đứng. Lần
  * chạy không ra phương án (`runFailed`, kể cả `NO_SOLUTION` có lưu một phương án rỗng) thì không mở gì: hộp ở lại nói lý do.
  */
 export function useRunCompletion({ run, open, tripCode, vehicle }: {
@@ -41,9 +43,7 @@ export function useRunCompletion({ run, open, tripCode, vehicle }: {
     if (jobId !== null && plans !== null) client.setQueryData(jobPlansKey(tripCode, jobId), plans)
   }, [client, jobId, plans, tripCode])
 
-  useEffect(() => {
-    if (playing) void import('@/features/trips/PlanComparisonPage').catch(() => undefined)
-  }, [playing])
+  useEffect(() => (playing ? whenIdle(comparisonPageChunk.preload) : undefined), [playing])
 
   const handleLeave = useCallback(() => {
     if (jobId === null) return

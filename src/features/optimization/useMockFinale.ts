@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useT } from '@/lib/i18n'
+import { comparisonPageChunk } from './comparison-page-chunk'
 import { mockFinaleCards } from './mock-finale'
 import type { RunOutcome } from './optimization-api'
 import type { RunDialogFinale } from './OptimizationRunDialog'
 import { finaleCards, type FinaleCard } from './run-stage/run-finale'
 import { useFinaleExit, useFinaleMotion } from './run-stage/useFinale'
+import { whenIdle } from './when-idle'
 
 type SavedRun = { readonly runId: string; readonly compareTo: string; readonly cards: readonly FinaleCard[]; readonly unplaced: number }
 
@@ -32,9 +34,7 @@ export function useMockFinale(tripId: string): { finale: RunDialogFinale | null;
     return true
   }, [t])
 
-  useEffect(() => {
-    if (playing) void import('@/features/trips/PlanComparisonPage').catch(() => undefined)
-  }, [playing])
+  useEffect(() => (playing ? whenIdle(comparisonPageChunk.preload) : undefined), [playing])
 
   const handleLeave = useCallback(() => {
     if (saved !== null && announce(saved, true)) void navigate(saved.compareTo)

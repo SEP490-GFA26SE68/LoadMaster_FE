@@ -194,7 +194,8 @@ test('máy chủ chưa gửi cách xếp thật thì hình là minh hoạ và n�
   layoutSeq = 1
   await expect(dialog.locator('[data-run-caption]')).toHaveText('Cách xếp tốt nhất tới lúc này')
   await expect(dialog.locator('[data-run-legend]')).toBeVisible()
-  expect(await dialog.locator('[data-run-package]').count()).toBeGreaterThan(20)
+  // Kiện dựng ở lượt nền, sau dòng chữ một nhịp
+  await expect.poll(() => dialog.locator('[data-run-package]').count()).toBeGreaterThan(20)
   // Cùng số thứ tự thì không đọc lại gói
   const { reads, layoutReads } = server
   await expect.poll(() => server.reads).toBeGreaterThan(reads + 1)

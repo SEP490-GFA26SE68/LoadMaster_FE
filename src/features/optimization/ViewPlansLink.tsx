@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n'
 export function ViewPlansLink({ to, onClick }: { to: string; onClick?: () => void }) {
   const t = useT()
   const link = useRef<HTMLAnchorElement>(null)
-  useEffect(() => link.current?.focus(), [])
+  // Con trỏ chuyển cùng lúc nút hiện ra: hộp vẽ ở lượt nền, `useEffect` của lượt đó chạy muộn hơn một nhịp
+  useLayoutEffect(() => link.current?.focus(), [])
   return <Button asChild><Link ref={link} to={to} onClick={onClick}>{t('serverRun.viewPlans')}</Link></Button>
 }

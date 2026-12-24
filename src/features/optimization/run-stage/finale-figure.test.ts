@@ -3,11 +3,11 @@ import type { RevisionThumbnail } from '@/components/revision-thumbnail'
 import { boxFaces, createProjector, fitViewBox, type IsoBox } from '@/lib/isometric'
 import { paintOrder } from './box-visibility'
 import type { FacePath } from './face-paths'
-import { finaleShell, finaleWaves } from './finale-figure'
+import { finaleShell, finaleWaves, wavePaths } from './finale-figure'
 
 const cube = (x: number, y: number, z: number, color = '#E69F00', size = 1): IsoBox => ({ x, y, z, length: size, width: size, height: size, color })
 const figureOf = (boxes: IsoBox[], container = { length: 7.2, width: 3, height: 3 }) => ({
-  waves: finaleWaves({ container, boxes, placedCount: boxes.length } satisfies RevisionThumbnail),
+  waves: finaleWaves({ container, boxes, placedCount: boxes.length } satisfies RevisionThumbnail).map((wave) => wavePaths(wave, container)),
   shell: finaleShell(container).behind,
 })
 

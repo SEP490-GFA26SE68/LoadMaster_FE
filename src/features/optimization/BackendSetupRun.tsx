@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react'
 import type { BackendTripDetail } from '@/features/trips/trips-api'
 import { BackendInitialActionPanel } from './BackendInitialActionPanel'
 import { BackendRunDialog } from './BackendRunDialog'
-import { PreloadPlanner } from './PreloadPlanner'
+import { PreloadNextScreens } from './PreloadNextScreens'
 import { runCreditCost } from './run-inputs'
 import { RunBackgroundBar } from './RunBackgroundBar'
 import type { RunSnapshot } from './useBackendOptimizationAction'
@@ -33,9 +33,11 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
   const controls = useRef<HTMLDivElement>(null)
   const light = useRunLight()
   const handleRunChange = useCallback((next: RunSnapshot) => {
+    // Đọc lại lần chạy đang theo dõi: vẽ ở lượt nền, chia thành nhiều lát, để hình đang chuyển động không đứng chờ cả hộp vẽ xong
+    if (openedFor.current === next.jobId) return startTransition(() => setRun(next))
     setRun(next)
     // Lần chạy có sẵn từ trước khi mở màn: chờ lần đọc đầu; còn chạy thì mở hộp, đã xong thì chỉ có dòng "Lần chạy gần nhất đã xong"
-    if (openedFor.current === next.jobId || (next.restored && next.job === null)) return
+    if (next.restored && next.job === null) return
     openedFor.current = next.jobId
     if (!(next.restored && next.job?.finished)) setDialogOpen(true)
   }, [])
@@ -58,7 +60,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
   const compareTo = run === null ? '' : `/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`
   return (
     <div ref={controls} className="contents">
-      {dialogOpen ? null : <PreloadPlanner />}
+      {dialogOpen ? null : <PreloadNextScreens />}
       <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={describedBy} keepPinsFromPlanId={keepPinsFromPlanId} summarized onRunChange={handleRunChange} />
       {run !== null && !dialogOpen ? <RunBackgroundBar run={run} compareTo={compareTo} onOpen={() => setDialogOpen(true)} /> : null}
       {run !== null ? (

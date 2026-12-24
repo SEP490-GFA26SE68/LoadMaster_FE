@@ -6,17 +6,25 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { viewerPageChunk } from '@/features/viewer3d/viewer-page-chunk'
 import { I18nProvider } from '@/lib/i18n'
 import { BackendRunDialog } from './BackendRunDialog'
+import { comparisonPageChunk } from './comparison-page-chunk'
 import { DEFAULT_SETUP } from './optimization-request'
 import { OptimizationRunDialog } from './OptimizationRunDialog'
 import { OptimizationSetupPage } from './OptimizationSetupPage'
 
 /**
- * Gói 3D về trước khi mở Planner, nhưng không chạy mã của nó giữa lúc hộp chạy đang có hình chuyển động (khung dài 40 ms trở lên): màn
- * Thiết lập tải sẵn lúc nghỉ, hộp chạy thì không.
+ * Hai màn mở sau lần chạy — So sánh rồi Planner — có gói về trước, nhưng không chạy mã của gói nào giữa lúc hộp chạy đang có hình chuyển
+ * động (khung dài 20 tới 40 ms, máy chậm hơn 100 ms): màn Thiết lập tải sẵn lúc nghỉ, hộp chạy thì không.
  */
 vi.mock('@/features/viewer3d/viewer-page-chunk', () => ({ viewerPageChunk: { preload: vi.fn() } }))
+vi.mock('./comparison-page-chunk', () => ({ comparisonPageChunk: { preload: vi.fn() } }))
 
-beforeEach(() => { vi.mocked(viewerPageChunk.preload).mockClear() })
+const planner = vi.mocked(viewerPageChunk.preload)
+const comparison = vi.mocked(comparisonPageChunk.preload)
+
+beforeEach(() => {
+  planner.mockClear()
+  comparison.mockClear()
+})
 afterEach(() => { vi.useRealTimers() })
 
 const SERVER_RUN = (
@@ -31,16 +39,17 @@ const SAMPLE_RUN = (
 )
 
 test.each<[string, ReactElement]>([['máy chủ', SERVER_RUN], ['kho mẫu', SAMPLE_RUN]])(
-  'hộp chạy tối ưu của %s không tải Planner giữa lúc đang chạy',
+  'hộp chạy tối ưu của %s không tải gói của màn nào giữa lúc đang chạy',
   (_source, dialog) => {
     vi.useFakeTimers()
     render(<I18nProvider><MemoryRouter>{dialog}</MemoryRouter></I18nProvider>)
     vi.advanceTimersByTime(10_000)
-    expect(viewerPageChunk.preload).not.toHaveBeenCalled()
+    expect(comparison).not.toHaveBeenCalled()
+    expect(planner).not.toHaveBeenCalled()
   },
 )
 
-test('màn Thiết lập tối ưu của kho mẫu tải sẵn Planner khi chưa chạy', async () => {
+test('màn Thiết lập tối ưu của kho mẫu tải sẵn So sánh rồi Planner khi chưa chạy', async () => {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
@@ -53,5 +62,7 @@ test('màn Thiết lập tối ưu của kho mẫu tải sẵn Planner khi chưa
     </QueryClientProvider>,
   )
   await waitFor(() => expect(screen.getByRole('button', { name: 'Tối ưu' })).toBeEnabled())
-  await waitFor(() => expect(viewerPageChunk.preload).toHaveBeenCalledTimes(1), { timeout: 4000 })
+  await waitFor(() => expect(planner).toHaveBeenCalledTimes(1), { timeout: 4000 })
+  expect(comparison).toHaveBeenCalledTimes(1)
+  expect(comparison.mock.invocationCallOrder[0]).toBeLessThan(planner.mock.invocationCallOrder[0] ?? 0)
 })

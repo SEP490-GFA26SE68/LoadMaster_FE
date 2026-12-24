@@ -32,15 +32,17 @@ export function finaleShell(container: IsoSize): FinaleShell {
   return { viewBox, behind: shell.slice(0, 3), front: shell[3], roof: roofOutline(container, project) }
 }
 
-/**
- * Hàng của một thẻ, chia thành các lượt rơi xa trước gần sau: mọi kiện của phương án, đúng chỗ xếp. Các mặt cùng màu của một lượt vẽ
- * chung một `<path>`, nên hình hàng trăm kiện chỉ có vài trăm phần tử mà không phải bỏ kiện nào. Thuần.
- */
-export function finaleWaves({ container, boxes }: RevisionThumbnail): readonly (readonly FacePath[])[] {
-  const { project } = frameOf(container)
+/** Hàng của một thẻ, chia thành các lượt rơi xa trước gần sau: mọi kiện của phương án, đúng chỗ xếp. Thuần. */
+export function finaleWaves({ boxes }: RevisionThumbnail): readonly (readonly IsoBox[])[] {
   const ordered = paintOrder(boxes.map((box) => ({ box })), ISO_VIEW)
   const count = Math.min(WAVES, ordered.length)
   const waves = Array.from({ length: count }, (): IsoBox[] => [])
   ordered.forEach(({ box }, index) => waves[Math.floor((index * count) / ordered.length)]?.push(box))
-  return waves.map((wave) => facePaths(wave, project, TOP_TINT))
+  return waves
 }
+
+/**
+ * Hình của một lượt rơi: các mặt cùng màu vẽ chung một `<path>`, nên hàng trăm kiện chỉ có vài trăm phần tử mà không phải bỏ kiện nào.
+ * Tính riêng từng lượt để màn dựng một thẻ thành nhiều lát ngắn. Thuần.
+ */
+export const wavePaths = (wave: readonly IsoBox[], container: IsoSize): readonly FacePath[] => facePaths(wave, frameOf(container).project, TOP_TINT)
