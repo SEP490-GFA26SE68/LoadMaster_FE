@@ -114,7 +114,9 @@ test('tự sắp lại bằng bàn phím: chưa chốt thì chưa lưu, trả v�
 test('tối ưu tuyến là tuỳ chọn; xong rồi vẫn tự sắp lại và chốt lại được, giờ đến tính lại', async () => {
   const trip = await newTrip('Tối ưu rồi sắp lại', [A, B, C])
   const user = renderTrip(trip.id)
-  await user.click(await button('Tối ưu tuyến'))
+  const optimize = await button('Tối ưu tuyến')
+  optimize.focus()
+  await user.keyboard('{Enter}')
   await waitFor(() => expect(stopNames()).toStrictEqual(['Điểm B', 'Điểm C', 'Điểm A']), SLOW)
   await waitFor(() => expect(stopItems()[0]).toHaveTextContent('Dự kiến đến 08:17 31/12'), SLOW)
 
