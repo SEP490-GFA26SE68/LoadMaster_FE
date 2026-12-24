@@ -1607,9 +1607,9 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   điểm). Số: thứ tự dỡ, kiện phải dời từ `unloadSequence` / `unloadingPass`; kiện dễ đổ, dễ trượt của chặng đầu là số đã lưu của phương án (có
   bản chỉnh chưa duyệt thì tính lại), chặng sau `restraintOf` trên hàng còn lại; tải trục, trọng tâm từ `axleLoadsOf`, `cargoCenterOfMass`.
   Hàm thuần `legFacts` tính trong Web Worker (`useDriveFacts` → `computeLegs`; không có Worker thì ở luồng gọi, mọi đường kết thúc đều
-  `terminate`): chặng đầu về trước để xe lăn bánh, các chặng sau về một lượt, chặng chưa về ghi "Đang tính" — MOCK RESULT ở kho mẫu, "Ước tính"
-  ở máy chủ và bản chỉnh chưa duyệt. Hình không theo tỉ lệ thời gian, quãng đường
-  (màn nói vậy), không hiện vận tốc. Viền `--restraint-mark` chỉ lúc vào cua, phanh, luôn kèm câu "Nếu …" và số kiện; không câu nào nói kiện sẽ
+  `terminate`): chặng đầu về trước để xe lăn bánh, các chặng sau về một lượt, chặng chưa về ghi "Đang tính"; chạy lại cùng phương án thì dùng
+  lại số đã đủ, dời kiện là tính lại — MOCK RESULT ở kho mẫu, "Ước tính" ở máy chủ và bản chỉnh chưa duyệt. Hình không theo tỉ lệ thời gian,
+  quãng đường (màn nói vậy), không hiện vận tốc. Viền `--restraint-mark` chỉ lúc vào cua, phanh, luôn kèm câu "Nếu …" và số kiện; không câu nào nói kiện sẽ
   đổ. Kiện giao sau chắn lối được đưa ra rồi đặt lại; kiện bị che kín mờ tại chỗ. Khói ống xả (`drive-smoke.ts`, chỉ bậc high) phả ra mỗi lần xe
   rời chỗ, ở lại trên đường và tan hết trước khi xe vào cua; mesh dùng chung với trang giới thiệu (`scene/SmokePuffs`: một lượt vẽ, ẩn khi không
   còn bụm nào).

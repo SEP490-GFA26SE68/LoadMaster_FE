@@ -57,3 +57,38 @@ test('đổi chuyến thì thôi tính chuyến cũ và không hiện số của
   unmount()
   expect(calls[1]!.cancel).toHaveBeenCalledTimes(1)
 })
+
+/** Chạy một lượt tới khi đủ số, thoát, rồi mở lượt kế — đúng nhịp của hai lần bấm "Chạy giả định". */
+function runTwice(second: DriveRun, first = newRun(), sent: 'all' | 'first-leg' = 'all') {
+  const { kit, calls } = fakeKit()
+  const { result, rerender } = renderHook(({ run }: { run: DriveRun | null }) => useDriveFacts(kit, run), {
+    initialProps: { run: first as DriveRun | null },
+  })
+  const legs = legsOf(first)
+  act(() => calls[0]!.onLegs({ from: 0, legs: [legs[0]!] }))
+  if (sent === 'all') act(() => calls[0]!.onLegs({ from: 1, legs: legs.slice(1) }))
+  rerender({ run: null })
+  expect(result.current).toEqual([])
+  const factsReady = vi.spyOn(second.controls, 'factsReady')
+  rerender({ run: second })
+  return { result, calls, factsReady, legs }
+}
+
+test('bấm chạy lại cùng phương án thì dùng lại số đã tính: không mở luồng phụ nữa, xe được lăn bánh ngay', () => {
+  const { result, calls, factsReady, legs } = runTwice(newRun())
+  expect(calls).toHaveLength(1)
+  expect(result.current).toEqual(legs)
+  expect(factsReady).toHaveBeenCalledTimes(1)
+})
+
+test('đã dời kiện, hay lượt trước thoát khi chưa đủ số, thì tính lại', () => {
+  const edited = createDriveRun({ model, placements: [...model.placements], still: false })!
+  const afterEdit = runTwice(edited)
+  expect(afterEdit.calls).toHaveLength(2)
+  expect(afterEdit.result.current).toEqual([])
+  expect(afterEdit.factsReady).not.toHaveBeenCalled()
+
+  const tooEarly = runTwice(newRun(), newRun(), 'first-leg')
+  expect(tooEarly.calls).toHaveLength(2)
+  expect(tooEarly.factsReady).not.toHaveBeenCalled()
+})
