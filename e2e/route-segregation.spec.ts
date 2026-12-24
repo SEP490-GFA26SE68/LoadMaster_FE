@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { addStop, confirmStopOrder, optimizeRoute, stopOrderPanel } from './spec-flow-helpers'
+import { addStop, confirmStopOrder, moveStopRight, optimizeRoute, stopOrderPanel } from './spec-flow-helpers'
 
 /**
  * FE-4b-06, FE-4b-09 — phân tách hàng và tối ưu tuyến ở Chi tiết chuyến, trên kho in-memory của trang (không tải lại trang sau khi
@@ -99,14 +99,7 @@ test('mixed handling classes need a reason; the route of three stops is optimize
 
   // Tự sắp lại bằng bàn phím: Dĩ An xuống sau Bình Dương. Chưa chốt thì chưa lưu, giờ đến của thứ tự cũ không còn hiện
   const etaBefore = await items.nth(1).getByText(/^Dự kiến đến/).textContent()
-  const handle = route.getByRole('button', { name: 'Kéo để đổi thứ tự Kho Bách Hoá Xanh Dĩ An', exact: true })
-  await handle.focus()
-  await page.keyboard.press('Space')
-  // dnd-kit báo đang nhấc bằng `aria-pressed`; chờ nó rồi mới bấm mũi tên, và chờ thẻ dời chỗ rồi mới thả
-  await expect(handle).toHaveAttribute('aria-pressed', 'true')
-  await page.keyboard.press('ArrowRight')
-  await page.waitForTimeout(300)
-  await page.keyboard.press('Space')
+  await moveStopRight(page, 'Kho Bách Hoá Xanh Dĩ An', 1, 3)
   await expect(stops).toHaveText([/Siêu thị Co.opmart Bình Dương/, /Kho Bách Hoá Xanh Dĩ An/, /Xưởng Tân Bình/])
   await expect(order.getByText('Chưa lưu', { exact: true })).toBeVisible()
   await expect(items.nth(1)).toContainText('trước là điểm 2')

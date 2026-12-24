@@ -135,6 +135,25 @@ export async function confirmStopOrder(page: Page) {
   await expect(panel.getByText('Đã chốt', { exact: true })).toBeVisible()
 }
 
+/**
+ * Dời điểm giao đang ở lượt `from` sang phải **một** chỗ bằng bàn phím: Space nhấc, mũi tên phải dời, Space thả. Không chờ theo giờ:
+ * dnd-kit gắn trình nghe phím và đo các chỗ thả **sau** lúc nhấc, nên trên máy CI chậm phím tới sớm là mất và thứ tự không đổi. Mỗi bước
+ * chờ đúng câu app đọc cho trình đọc màn hình; mũi tên chỉ bấm lại khi câu đó còn nói điểm ở chỗ cũ.
+ */
+export async function moveStopRight(page: Page, name: string, from: number, total: number) {
+  const said = (text: string) => page.getByRole('status').filter({ hasText: text })
+  const standingAt = (place: number) => said(`${name} đang ở điểm ${place} trên ${total}.`)
+  await page.getByRole('button', { name: `Kéo để đổi thứ tự ${name}`, exact: true }).focus()
+  await page.keyboard.press('Space')
+  await expect(standingAt(from)).toHaveCount(1)
+  await expect(async () => {
+    if ((await standingAt(from).count()) > 0) await page.keyboard.press('ArrowRight')
+    await expect(standingAt(from + 1)).toHaveCount(1, { timeout: 10_000 })
+  }).toPass({ timeout: 60_000 })
+  await page.keyboard.press('Space')
+  await expect(said(`Đã thả ${name} ở điểm ${from + 1} trên ${total}.`)).toHaveCount(1)
+}
+
 /** Mở panel "Kiện mới" ở Chi tiết chuyến, điền và lưu. Trả panel để test đọc thêm nếu cần. */
 export async function addPackage(page: Page, input: PackageInput): Promise<Locator> {
   await page.getByRole('button', { name: 'Thêm kiện', exact: true }).first().click()

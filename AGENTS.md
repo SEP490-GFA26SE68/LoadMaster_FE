@@ -2611,7 +2611,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   "trước là điểm N", giờ đến và mức hạn ẩn (chúng là của thứ tự cũ), có "Trả về thứ tự cũ"; chỉ "Chốt thứ tự" mới ghi. Chốt làm đổi thứ tự khi
   chuyến đang có phương án còn hiệu lực thì hỏi đúng một lần (`StopOrderDialog`: thứ tự cũ và mới cạnh nhau, đánh dấu điểm đổi chỗ); thứ tự không đổi thì
   không hỏi. Bị từ chối hay mất mạng thì bản nháp còn nguyên kèm lý do tại chỗ, không toast thành công. Chốt rồi mà không có tuyến thì khối nói lý do
-  và cách làm tiếp (`NoRouteNotice`: điểm nào chưa có toạ độ · kho xuất phát chưa có toạ độ · dịch vụ bản đồ chưa trả lời · mã lạ là một câu chung) — không giờ đến, km, mức hạn hay số 0
+  và cách làm tiếp (`NoRouteNotice`: điểm nào chưa có toạ độ · kho xuất phát chưa có toạ độ · chưa nhận được tuyến từ dịch vụ bản đồ · mã lạ là một câu chung) — không giờ đến, km, mức hạn hay số 0
   nào. Người thiếu quyền, và chuyến đã sang kho, chỉ thấy thứ tự kèm nhãn trạng thái. Dòng tóm tắt tuyến là `RoutePlanBar` (MOCK RESULT, km · thời gian,
   số điểm trễ; câu nói giờ đến là ước lượng theo đường nối thẳng), mỗi điểm có "Dự kiến đến" và mức hạn (Kịp hạn xanh lá · Sát hạn hổ phách · Trễ hạn dự kiến đỏ, luôn kèm chữ), điểm chưa có
   toạ độ mang nhãn "Chưa có toạ độ", bản đồ `RouteMap` dưới hàng điểm. Dòng phụ `tripSubStatus`, hiện bằng `TripSubStatusTag`: dưới `PLANNED` (và
@@ -2930,6 +2930,8 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
     "có frame nào trong 250 ms vừa rồi không". Dựng lại máy chậm tại chỗ bằng CDP `Emulation.setCPUThrottlingRate` (40×).
   - Cửa sổ lấy mẫu animation tính từ lúc animation **hiện ra**, không từ lúc bấm: máy chậm tiêu hết cửa sổ cho quãng bấm → React
     render → spring chạy.
+  - Kéo thả bằng phím (dnd-kit) chờ đúng câu đọc cho trình đọc màn hình ("… đang ở điểm N trên M.") trước mỗi phím kế, không chờ theo giờ:
+    trình nghe phím và số đo chỗ thả có **sau** lúc nhấc, phím tới sớm là mất (`moveStopRight` ở `e2e/spec-flow-helpers.ts`).
   - Root R3F lấy theo canvas **đang có mặt** và chờ nó xuất hiện (`_roots.get(canvas)`), vì canvas có thể vừa được dựng lại.
   - Chờ scene nghỉ bằng `waitDemandIdle` (đọc thẳng R3F lúc luồng chính rảnh: không còn frame được xin, renderer không vẽ thêm), không
     theo `data-idle` của overlay — overlay lấy mẫu 500 ms một lần nên còn giữ mẫu cũ. Lấy mẫu animation tới khi nó **chạy xong**, không

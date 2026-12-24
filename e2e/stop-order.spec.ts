@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { confirmStopOrder, MOCK_DB, optimizeAndCompare, overflowingText, stopOrderPanel } from './spec-flow-helpers'
+import { confirmStopOrder, MOCK_DB, moveStopRight, optimizeAndCompare, overflowingText, stopOrderPanel } from './spec-flow-helpers'
 
 /**
  * Chọn thứ tự điểm giao ở Chi tiết chuyến mà **không tối ưu tuyến**, trên trình duyệt thật. Chuyến `TRIP-014` của seed còn Nháp, đủ mọi
@@ -65,7 +65,7 @@ test('the dispatcher drags a stop with the keyboard, puts the order back, drags 
   const stops = route.getByRole('button', { name: /^Lọc kiện theo điểm/ })
   await expect(stops).toHaveText([new RegExp(TAN_AN), new RegExp(DI_AN)])
 
-  await dragRight(page, TAN_AN)
+  await moveStopRight(page, TAN_AN, 1, 2)
   await expect(stops).toHaveText([new RegExp(DI_AN), new RegExp(TAN_AN)])
   await expect(order.getByText('Chưa lưu', { exact: true })).toBeVisible()
   await expect(order).toContainText('Thứ tự mới chưa lưu.')
@@ -75,22 +75,10 @@ test('the dispatcher drags a stop with the keyboard, puts the order back, drags 
   await expect(stops).toHaveText([new RegExp(TAN_AN), new RegExp(DI_AN)])
   await expect(order.getByText('Chưa chốt', { exact: true })).toBeVisible()
 
-  await dragRight(page, TAN_AN)
+  await moveStopRight(page, TAN_AN, 1, 2)
   await expect(stops).toHaveText([new RegExp(DI_AN), new RegExp(TAN_AN)])
   await confirmStopOrder(page)
   await expect(page.locator('header').getByText('Đã lập kế hoạch', { exact: true })).toBeVisible()
   expect(await savedOrder(page)).toStrictEqual({ names: [DI_AN, TAN_AN], confirmed: true, hasRoute: false })
   expect(browserErrors).toStrictEqual([])
 })
-
-/** Nhấc điểm bằng Space, đưa sang phải một chỗ, thả bằng Space. */
-async function dragRight(page: Page, name: string) {
-  const handle = page.getByRole('button', { name: `Kéo để đổi thứ tự ${name}`, exact: true })
-  await handle.focus()
-  await page.keyboard.press('Space')
-  // dnd-kit báo đang nhấc bằng `aria-pressed`; chờ nó rồi mới bấm mũi tên, và chờ thẻ dời chỗ rồi mới thả
-  await expect(handle).toHaveAttribute('aria-pressed', 'true')
-  await page.keyboard.press('ArrowRight')
-  await page.waitForTimeout(300)
-  await page.keyboard.press('Space')
-}
