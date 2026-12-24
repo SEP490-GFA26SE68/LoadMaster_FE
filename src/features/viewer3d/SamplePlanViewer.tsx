@@ -7,7 +7,7 @@ import { createPerfStore, DebugOverlay } from './DebugOverlay'
 import { ContextWatch, FirstFrame } from './landing/frame-watch'
 import { DARK_SCOPE, MUTED } from './panels/scene-ui'
 import { useSamplePlayback, type SamplePlaybackMode } from './sample/useSamplePlayback'
-import { adaptResult, type ScenePlacement } from './scene-input'
+import { adaptResult, type ResultSceneSource, type ScenePlacement } from './scene-input'
 import { SceneCanvas } from './scene/SceneCanvas'
 import { Timeline } from './Timeline'
 import { usePerformanceFlags } from './usePerformanceFlags'
@@ -24,10 +24,12 @@ const KEY_IGNORED = 'input, textarea, select, button, a, [contenteditable="true"
  * kiện điểm sau chắn lối có viền cảnh báo, che kín thì dừng kèm nút bỏ qua (như màn tài xế). Thanh `Timeline` phát / dừng / từng bước, phím
  * Space · ← · → · Home trên cả trang. Không MOCK RESULT: trang nói nguồn của số bằng câu riêng.
  */
-export default function SamplePlanViewer({ request, result, stopNames, mode, stop, view, autoplay, label, onReady, onFail }: {
+export default function SamplePlanViewer({ request, result, stopNames, packaging, mode, stop, view, autoplay, label, onReady, onFail }: {
   request: OptimizationRequest
   result: OptimizationResult
   stopNames: readonly string[]
+  /** Bao bì đã khai của từng kiện: mặt kiện vẽ theo đó. */
+  packaging: ResultSceneSource['packaging']
   mode: SamplePlaybackMode
   stop: number
   view: CameraPreset
@@ -47,7 +49,8 @@ export default function SamplePlanViewer({ request, result, stopNames, mode, sto
   const model = useMemo(() => adaptResult({
     trip: { id: 'SAMPLE', stops: stopNames.map((name) => ({ name })) },
     revision: { request, result, ordersRecomputed: false },
-  }), [request, result, stopNames])
+    packaging,
+  }), [request, result, stopNames, packaging])
   const playback = useSamplePlayback(model.placements, mode, stop, autoplay)
   const { controls, unload, semantics } = playback
   const [selectedId, setSelectedId] = useState<string | null>(null)

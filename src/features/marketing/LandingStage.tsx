@@ -17,7 +17,7 @@ import { StagePlans } from './StagePlans'
 import { StoryNarrator, type NarratorLine } from './StoryNarrator'
 import { StoryTripCard, StoryTripCardLive } from './StoryTripCard'
 import { DEFAULT_PLAN, landingPlans } from './landing-plans'
-import { LANDING_REQUEST, LANDING_STOP_COUNT } from './landing-sample.mock'
+import { LANDING_PACKAGING, LANDING_REQUEST, LANDING_STOP_COUNT } from './landing-sample.mock'
 import { useHeroFit } from './useHeroFit'
 import { DEFAULT_SAMPLE_STATE, sampleSearch } from './sample-plan/sample-plan-url'
 import { useLandingSample } from './useLandingSample'
@@ -159,7 +159,7 @@ export function LandingStage() {
             <div aria-hidden className="absolute inset-0 isolate">
               <StageBoundary onError={handleError}>
                 <Suspense fallback={null}>
-                  <LandingStageViewer request={LANDING_REQUEST} result={result} stopNames={stopNames} view={view} tier={tier}
+                  <LandingStageViewer request={LANDING_REQUEST} result={result} packaging={LANDING_PACKAGING} stopNames={stopNames} view={view} tier={tier}
                     story={story} onReady={handleReady} onFail={handleError} />
                 </Suspense>
               </StageBoundary>
