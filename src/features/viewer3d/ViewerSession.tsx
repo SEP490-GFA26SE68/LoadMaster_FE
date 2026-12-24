@@ -10,6 +10,7 @@ import { createColorContext } from './colors'
 import { createPerfStore, DebugOverlay } from './DebugOverlay'
 import { useDialogOpener } from './dialog-opener'
 import { DriveDock, DriveOverlay } from './drive/DriveSlots'
+import type { DriveRouteSource } from './drive/useDriveRouteQuery'
 import { usePlannerDrive } from './drive/usePlannerDrive'
 import { EditorGestureHud } from './editor/EditorGestureHud'
 import { EditorPanel } from './editor/EditorPanel'
@@ -72,12 +73,15 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
   const { mode: drive, start: driveStart, close: exitDrive } = usePlannerDrive({ state, operations, editor, still: flags.reducedMotion, closeInspector: handleCloseInspector })
   const driving = drive.run !== null
-  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view' && !driving, inspectorTab !== null)
+  const driveSource = useMemo<DriveRouteSource>(() => ({ kind: 'store', trip: source?.trip }), [source?.trip])
+  const [stageRef, frameInsets] = useHudInsets(drive.hud ?? (editor.mode === 'view' ? 'planner' : 'none'), inspectorTab !== null)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
     usePlannerSessionControls(state, operations, editor, { stops: plan.stops, reducedMotion: flags.reducedMotion })
   // Dời, xoay hoặc ghim kiện là chỉnh sửa cần Duyệt để lưu (ghim lưu cùng phương án, FE-BL-02); chỉ dời / xoay mới là "chỉnh tay"
   const poseEdits = (approval.approval?.patches.length ?? 0) > 0
   const hasEdits = poseEdits || (approval.approval?.pinsChanged ?? false)
+  // Số của lượt chạy trên bản đang chỉnh là màn tự tính, không còn là số của mock
+  const estimated = !plan.isMockResult || hasEdits
   // Điều phối viên chỉnh tay và duyệt (`plans.approve`, FE-0-07), quản lý công ty chỉ xem; chuyến đã sang pha vận hành thì phương án
   // đã chốt với mọi vai trò (D-45)
   const planInfo = usePlanApprovalQuery(plan.revision?.id).data
@@ -147,7 +151,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
           <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} drive={drive}
             onPerfSample={showPerf ? perfStore.publish : undefined} />
 
-          <DriveOverlay drive={drive} />
+          <DriveOverlay drive={drive} source={driveSource} estimated={estimated} stale={plan.revision?.stale ?? false} />
           {editor.mode === 'view' && !driving ? <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined} onRerunPinned={handleRerunPinned}
             onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} drive={driveStart} vehicleBodyStyle={vehicleBodyStyle} /> : null}
@@ -161,7 +165,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
             tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} vehicleBodyStyle={vehicleBodyStyle} marksDrawn={flags.decoration} />}
       </div>
 
-      {editor.mode !== 'view' ? null : driving ? <DriveDock drive={drive} onExit={exitDrive} estimated={!plan.isMockResult || hasEdits} /> :
+      {editor.mode !== 'view' ? null : driving ? <DriveDock drive={drive} onExit={exitDrive} estimated={estimated} /> :
         <PlannerTimeline state={state} operations={operations} />}
 
       <ApprovePlanHost opener={approveDialog} plan={plan} approval={approval} placements={state.placements} poseEdits={poseEdits}

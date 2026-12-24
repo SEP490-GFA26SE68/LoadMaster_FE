@@ -28,6 +28,8 @@ export const plannerDrive = {
   /** Bảng số của chặng đang chạy (`DrivePanel`). Số chỉ có khi có nguồn; không thì một câu lý do. */
   panelRegion: 'Số của chặng đang chạy',
   statusLine: 'Điểm {number} / {total} · còn {count} kiện',
+  /** Nói rõ số tính cho hàng của cả chặng: lúc đang dỡ, số kiện còn trên xe ở dòng trên đã đổi. */
+  carrying: 'Khi chở {count} kiện tới điểm {number}',
   leg: '{km} km · thời gian chạy {duration}',
   noRoute: 'Chuyến chưa tối ưu tuyến nên chưa có quãng đường.',
   routeMismatch: 'Tuyến hiện tại không khớp thứ tự điểm của phương án này.',

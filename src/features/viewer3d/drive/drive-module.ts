@@ -9,4 +9,4 @@ export { createDriveQuality, driveDress, driveFlags, observeDrive, settleTierDro
 export { createDriveStage } from './drive-stage'
 export { DriveBody, DriveWorld } from './DriveScene'
 export { DriveBar } from './DriveBar'
-export { DriveStatus } from './DriveStatus'
+export { DriveHud } from './DriveHud'

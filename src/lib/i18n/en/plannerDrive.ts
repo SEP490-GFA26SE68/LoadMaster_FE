@@ -28,6 +28,7 @@ export const plannerDrive = {
   onBoard: '{count} of {total} packages on board',
   panelRegion: 'Figures for this leg',
   statusLine: 'Stop {number} of {total} · {count} packages left',
+  carrying: 'With {count} packages on the way to stop {number}',
   leg: '{km} km · driving time {duration}',
   noRoute: 'The route has not been optimized, so there is no distance yet.',
   routeMismatch: 'The current route does not match this plan\'s stop order.',

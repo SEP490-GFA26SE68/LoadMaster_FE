@@ -119,7 +119,7 @@ function StopRow({ stop, entry, columns }: { stop: SceneStop; entry: StopHandlin
 }
 
 /** Mức hạn bằng chữ dưới tên điểm. Điểm có hạn mà chưa có giờ đến thì chưa biết mức hạn: ô giờ đến đã nói vậy, ở đây không ghi gì. */
-function DeadlineText({ stop }: { stop: SceneStop }) {
+export function DeadlineText({ stop }: { stop: SceneStop }) {
   const t = useT()
   if (stop.deadlineStatus) {
     return <GlassChip tone={DEADLINE_TONE[stop.deadlineStatus]} size="tag" className="h-auto min-h-6 text-body-lg whitespace-normal xl:h-5 xl:min-h-0 xl:text-note xl:whitespace-nowrap">
