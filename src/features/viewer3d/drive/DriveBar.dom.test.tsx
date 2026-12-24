@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
@@ -66,7 +66,7 @@ describe('thanh của Chạy giả định', () => {
     show({ estimated: true })
     start()
     goTo('brake')
-    expect(bar()).toHaveTextContent('Ước tính')
+    expect(within(bar()).getByText('Ước tính')).toHaveAttribute('data-estimate-tag')
     expect(bar()).not.toHaveTextContent('MOCK RESULT')
   })
 
@@ -77,6 +77,22 @@ describe('thanh của Chạy giả định', () => {
     expect(bar()).toHaveTextContent('Còn trên xe 0 / 132 kiện')
     expect(screen.getByRole('button', { name: 'Chạy lại' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Điểm kế' })).toBeDisabled()
+  })
+
+  test('bấm Điểm kế tới hết chuyến: nút đó khoá thì con trỏ sang nút chạy lại', async () => {
+    const { user } = show()
+    start()
+    for (const _stop of run.stops) await user.click(screen.getByRole('button', { name: 'Điểm kế' }))
+    expect(run.controls.getSnapshot().status).toBe('finished')
+    expect(screen.getByRole('button', { name: 'Chạy lại' })).toHaveFocus()
+  })
+
+  test('hết chuyến lúc con trỏ ở nút khác thì con trỏ đứng yên', async () => {
+    const { user } = show()
+    start()
+    await user.click(screen.getByRole('button', { name: 'Điểm trước' }))
+    act(() => run.controls.seek(run.controls.timeline.durationMs))
+    expect(screen.getByRole('button', { name: 'Điểm trước' })).toHaveFocus()
   })
 
   test('giảm chuyển động: không có tốc độ, nút chính là Điểm kế và mỗi lần bấm sang một cảnh', async () => {
@@ -93,6 +109,8 @@ describe('thanh của Chạy giả định', () => {
     start()
     await user.click(screen.getByRole('button', { name: 'Theo xe' }))
     expect(onFollow).toHaveBeenCalledOnce()
+    // Nút vừa bấm ẩn đi: con trỏ không được rơi khỏi thanh.
+    expect(screen.getByRole('button', { name: 'Dừng' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Thoát chạy giả định' }))
     expect(onExit).toHaveBeenCalledOnce()
   })

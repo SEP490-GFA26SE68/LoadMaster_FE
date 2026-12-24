@@ -1,10 +1,10 @@
 import { ChevronLeft, ChevronRight, LocateFixed, Pause, Play, RotateCcw, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { useFormat, useT } from '@/lib/i18n'
 import { stopColor, stopForegroundToken } from '@/lib/stops'
 import { cn } from '@/lib/utils'
+import { IndicatorTagChip } from '../overlays/IndicatorCard'
 import { DARK_SCOPE, GlassSegmented, MUTED } from '../panels/scene-ui'
 import { arrivalMarks, packagesLeft, totalPackages } from './drive-progress'
 import { warnedIds } from './drive-semantics'
@@ -60,7 +60,12 @@ export function DriveBar({ run, legs, following, onFollow, onExit, estimated }: 
   const { status, phase, stopIndex } = snapshot
   const [speed, setSpeed] = useState(controls.speed)
   const main = useRef<HTMLButtonElement>(null)
+  const next = useRef<HTMLButtonElement>(null)
   useEffect(() => main.current?.focus(), [])
+  // Hết chuyến là "Điểm kế" khoá: nút đang giữ con trỏ mà khoá thì trình duyệt bỏ rơi con trỏ về <body>.
+  useEffect(() => {
+    if (status === 'finished' && [next.current, document.body].includes(document.activeElement as HTMLElement)) main.current?.focus()
+  }, [status])
 
   const paused = status === 'paused'
   const { label, Icon } = status === 'finished' ? { label: t('plannerDrive.again'), Icon: RotateCcw }
@@ -77,7 +82,7 @@ export function DriveBar({ run, legs, following, onFollow, onExit, estimated }: 
       <Button variant="glass" className={CONTROL} aria-label={t('plannerDrive.exit')} title={t('plannerDrive.exit')} aria-keyshortcuts="Escape" onClick={onExit}><X strokeWidth={1.5} /></Button>
       <Button variant="glass" className={CONTROL} aria-label={t('plannerDrive.previous')} title={t('plannerDrive.previous')} aria-keyshortcuts="ArrowLeft" onClick={controls.previous}><ChevronLeft strokeWidth={1.5} /></Button>
       <Button ref={main} variant="glass" className={MAIN} aria-label={label} title={label} aria-keyshortcuts="Space" onClick={controls.toggle}><Icon strokeWidth={1.5} /></Button>
-      {controls.still ? null : <Button variant="glass" className={CONTROL} aria-label={t('plannerDrive.next')} title={t('plannerDrive.next')} aria-keyshortcuts="ArrowRight"
+      {controls.still ? null : <Button ref={next} variant="glass" className={CONTROL} aria-label={t('plannerDrive.next')} title={t('plannerDrive.next')} aria-keyshortcuts="ArrowRight"
         disabled={status === 'finished'} onClick={controls.next}><ChevronRight strokeWidth={1.5} /></Button>}
     </div>
     <div className="min-w-0 flex-1 basis-60 xl:w-104 xl:flex-none">
@@ -86,13 +91,13 @@ export function DriveBar({ run, legs, following, onFollow, onExit, estimated }: 
         {atRisk ? <>
           <span aria-hidden className="size-3 shrink-0 rounded-[3px] border-2" style={{ borderColor: 'var(--restraint-mark)' }} />
           <span className="truncate">{t('plannerDrive.atRisk', { count: format.integer(atRisk.count), total: format.integer(atRisk.total) })}</span>
-          <Badge shape="tag" tone={estimated ? 'neutral' : 'mock'}>{estimated ? t('plannerPhysics.estimateTag') : 'MOCK RESULT'}</Badge>
+          <IndicatorTagChip tag={estimated ? 'estimate' : 'mock'} />
         </> : <span className="truncate">{t('plannerDrive.onBoard', { count: format.integer(packagesLeft(stops, snapshot)), total: format.integer(totalPackages(stops)) })}</span>}
       </p>
     </div>
     <div className="order-last min-w-0 basis-full xl:order-none xl:flex-1 xl:basis-auto"><DriveTrack run={run} /></div>
-    {/* Luôn chiếm chỗ: hiện ra không đẩy thanh cao thêm */}
-    <Button variant="glass" className={cn('h-14 shrink-0 px-3 xl:h-10', following && 'invisible')} onClick={onFollow}>
+    {/* Luôn chiếm chỗ: hiện ra không đẩy thanh cao thêm. Bấm xong nút ẩn đi nên con trỏ sang nút chính. */}
+    <Button variant="glass" className={cn('h-14 shrink-0 px-3 xl:h-10', following && 'invisible')} onClick={() => { onFollow(); main.current?.focus() }}>
       <LocateFixed strokeWidth={1.5} /><span className="max-sm:sr-only">{t('plannerDrive.follow')}</span>
     </Button>
     {controls.still ? null : <GlassSegmented ariaLabel={t('plannerDrive.speed')} options={SPEEDS} value={speed} className="shrink-0"
