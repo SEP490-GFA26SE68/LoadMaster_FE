@@ -58,7 +58,9 @@ describe('thanh của Chạy giả định', () => {
     goTo('corner')
     expect(bar()).toHaveTextContent('Nếu vào cua gấp')
     expect(bar()).toHaveTextContent(`${cornering(0)} / 132 kiện dễ đổ hoặc dễ trượt`)
-    expect(bar()).toHaveTextContent('MOCK RESULT')
+    // Nhãn nguồn đứng cạnh câu, không chia bề ngang với dòng số: ở điện thoại dòng số từng bị cắt còn "36 / 132 kiện dễ đổ h…".
+    expect(within(bar()).getByText('Nếu vào cua gấp').parentElement).toHaveTextContent('MOCK RESULT')
+    expect(within(bar()).getByText(/kiện dễ đổ hoặc dễ trượt$/).parentElement).not.toHaveTextContent('MOCK RESULT')
     goTo('corner', 1)
     expect(cornering(1)).not.toBe(cornering(0))
     expect(bar()).toHaveTextContent(`${cornering(1)} / 108 kiện dễ đổ hoặc dễ trượt`)

@@ -85,13 +85,16 @@ export function DriveBar({ run, legs, following, onFollow, onExit, estimated }: 
       {controls.still ? null : <Button ref={next} variant="glass" className={CONTROL} aria-label={t('plannerDrive.next')} title={t('plannerDrive.next')} aria-keyshortcuts="ArrowRight"
         disabled={status === 'finished'} onClick={controls.next}><ChevronRight strokeWidth={1.5} /></Button>}
     </div>
-    <div className="min-w-0 flex-1 basis-60 xl:w-104 xl:flex-none">
-      <p className="truncate font-display font-semibold" title={sentence}>{sentence}</p>
+    <div className="min-w-0 flex-1 basis-60 max-sm:order-1 max-sm:basis-76 xl:w-104 xl:flex-none">
+      {/* Điện thoại: hai dòng chữ có một hàng riêng ("Theo xe" lên cùng hàng với các nút) và nhãn đứng cạnh câu, để dòng số không bị cắt. */}
+      <p className="flex items-center gap-2">
+        <span className="truncate font-display font-semibold" title={sentence}>{sentence}</span>
+        {atRisk ? <IndicatorTagChip tag={estimated ? 'estimate' : 'mock'} /> : null}
+      </p>
       <p className={cn('flex h-6 items-center gap-2 text-body-lg xl:h-5 xl:text-small', MUTED)}>
         {atRisk ? <>
           <span aria-hidden className="size-3 shrink-0 rounded-[3px] border-2" style={{ borderColor: 'var(--restraint-mark)' }} />
           <span className="truncate">{t('plannerDrive.atRisk', { count: format.integer(atRisk.count), total: format.integer(atRisk.total) })}</span>
-          <IndicatorTagChip tag={estimated ? 'estimate' : 'mock'} />
         </> : <span className="truncate">{t('plannerDrive.onBoard', { count: format.integer(packagesLeft(stops, snapshot)), total: format.integer(totalPackages(stops)) })}</span>}
       </p>
     </div>
@@ -100,7 +103,7 @@ export function DriveBar({ run, legs, following, onFollow, onExit, estimated }: 
     <Button variant="glass" className={cn('h-14 shrink-0 px-3 xl:h-10', following && 'invisible')} onClick={() => { onFollow(); main.current?.focus() }}>
       <LocateFixed strokeWidth={1.5} /><span className="max-sm:sr-only">{t('plannerDrive.follow')}</span>
     </Button>
-    {controls.still ? null : <GlassSegmented ariaLabel={t('plannerDrive.speed')} options={SPEEDS} value={speed} className="shrink-0"
+    {controls.still ? null : <GlassSegmented ariaLabel={t('plannerDrive.speed')} options={SPEEDS} value={speed} className="shrink-0 max-sm:order-1"
       onChange={(value) => { controls.setSpeed(value); setSpeed(value) }} />}
   </section>
 }
