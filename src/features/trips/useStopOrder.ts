@@ -11,14 +11,26 @@ const codeOf = (error: unknown) => (isApiError(error) || error instanceof MockDb
 /**
  * Thứ tự điểm giao trên màn Chi tiết chuyến, chung cho kho mẫu và máy chủ. Kéo thả và nút mũi tên chỉ đổi bản nháp; "Chốt thứ tự" mới
  * ghi. Đổi thứ tự khi chuyến còn phương án xếp hàng dùng được thì hỏi đúng một lần (`asking`); thứ tự không đổi thì ghi luôn. Lỗi thì bản
- * nháp ở lại nguyên vẹn và không có toast thành công.
+ * nháp ở lại nguyên vẹn và không có toast thành công; chuyến không còn sửa được (kho vừa bắt đầu soạn) thì bản nháp bị bỏ.
  */
-export function useStopOrder({ tripId, savedIds, hasLivePlan }: { tripId: string; savedIds: readonly string[]; hasLivePlan: boolean }) {
+export function useStopOrder({ tripId, savedIds, hasLivePlan, canEdit }: {
+  tripId: string
+  savedIds: readonly string[]
+  hasLivePlan: boolean
+  canEdit: boolean
+}) {
   const t = useT()
   const mutation = useConfirmStopOrderMutation(tripId)
   const [draft, setDraft] = useState<readonly string[] | null>(null)
   const [asking, setAsking] = useState(false)
   const [moved, setMoved] = useState<{ id: string; number: number } | null>(null)
+
+  // Đang sắp dở thì chuyến bị khoá: thứ tự nháp không chốt được nữa nên màn về thứ tự đã lưu
+  if (!canEdit && draft !== null) {
+    setDraft(null)
+    setMoved(null)
+    setAsking(false)
+  }
 
   const ids = mergeDraft(draft, savedIds)
   const changed = !sameOrder(ids, savedIds)

@@ -12,12 +12,14 @@ import type { StopOrder } from './useStopOrder'
  * gì, nên không hỏi trước và không khoá nút chốt trong lúc chờ; duyệt một đề xuất mới đổi thứ tự (`ApproveRoutePlanButton`). Lỗi của việc
  * tối ưu nằm ở thông báo của `useServerRouteOptimizer`.
  */
-export function ServerStopOrderPanel({ confirmed, routePlan, stops, late, order, optimizer, canEdit }: {
+export function ServerStopOrderPanel({ confirmed, routePlan, stops, depotMissing, late, order, optimizer, canEdit }: {
   confirmed: boolean
   /** Tuyến của thứ tự đang lưu; `null` khi chưa có, `undefined` khi đang đọc hoặc đọc lỗi. */
   routePlan: BackendActiveRoutePlan | null | undefined
   /** Các điểm theo thứ tự đang lưu. */
   stops: readonly StopItem[]
+  /** Kho xuất phát chưa có toạ độ: máy chủ không tính được tuyến nào. */
+  depotMissing: boolean
   /** Số điểm có giờ đến dự kiến sau hạn giao. */
   late: number
   order: StopOrder
@@ -34,7 +36,7 @@ export function ServerStopOrderPanel({ confirmed, routePlan, stops, late, order,
       confirmed={confirmed}
       canEdit={canEdit}
       route={meters !== null && seconds !== null ? <RoutePlanBar totalKm={meters / 1000} totalMinutes={Math.round(seconds / 60)} late={late} /> : null}
-      notice={confirmed && routePlan === null ? <NoRouteNotice warnings={order.warnings} missing={missing} canEdit={canEdit} /> : null}
+      notice={confirmed && routePlan === null ? <NoRouteNotice warnings={order.warnings} missing={missing} depotMissing={depotMissing} canEdit={canEdit} /> : null}
       optimize={{
         label: t(optimizer.pending ? 'trips.optimization.waitingMaps' : 'trips.routePlan.optimize'),
         pending: optimizer.pending,

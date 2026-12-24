@@ -50,7 +50,7 @@ export function BackendTripRouteCard({ detail: { trip, stops }, rows, order, rou
       depotName={trip.originName}
       departureTime={beforeDeparture && departure !== null ? format.time(departure) : undefined}
       planBar={beforeDeparture ? (
-        <ServerStopOrderPanel confirmed={confirmed} routePlan={routePlan} stops={rows} late={late} order={order} optimizer={optimizer} canEdit={canEdit} />
+        <ServerStopOrderPanel confirmed={confirmed} routePlan={routePlan} stops={rows} depotMissing={!depot} late={late} order={order} optimizer={optimizer} canEdit={canEdit} />
       ) : <CardHeader><CardTitle as="h2">{t('trips.route.title')}</CardTitle></CardHeader>}
       map={(
         <div className="space-y-2">

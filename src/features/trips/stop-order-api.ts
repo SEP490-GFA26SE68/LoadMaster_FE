@@ -8,6 +8,8 @@ import { isoFromBackendOrNull } from '@/lib/backend-time'
 import { getMockDb, type StopOrderWarning } from '@/lib/mock-db'
 
 const ON_BACKEND = usesBackend('trips')
+/** Máy chủ tự chờ dịch vụ bản đồ tới 10 giây trước khi lưu thứ tự không kèm tuyến, nên lâu hơn giới hạn mặc định của app. */
+const CONFIRM_TIMEOUT_MS = 30_000
 
 /** Vì sao chưa có giờ đến; `OTHER` là lý do máy chủ mới thêm mà app chưa có câu riêng — màn nói một câu chung. */
 export type StopOrderNotice = StopOrderWarning | 'OTHER'
@@ -48,6 +50,7 @@ export async function confirmStopOrder(tripId: string, stopIds: readonly string[
   if (!ON_BACKEND) return getMockDb().confirmStopOrder(tripId, stopIds)
   const dto = await api().post<ConfirmStopOrderDto | null>(`/api/trips/${encodeURIComponent(tripId)}/confirm-stop-order`, {
     body: { stopIds: stopIds.map(Number) },
+    timeoutMs: CONFIRM_TIMEOUT_MS,
   })
   return {
     orderChanged: dto?.orderChanged === true,

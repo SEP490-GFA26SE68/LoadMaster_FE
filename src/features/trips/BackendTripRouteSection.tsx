@@ -24,7 +24,7 @@ export function BackendTripRouteSection({ tripId, detail, hasLivePlan, optimizer
   const { data: routePlan, isError } = useBackendActiveRoutePlanQuery(tripId)
   const rows = useMemo(() => serverStopRows(detail.stops, t('trips.detail.unnamedStop')), [detail.stops, t])
   const savedIds = useMemo(() => rows.map(({ id }) => id), [rows])
-  const order = useStopOrder({ tripId, savedIds, hasLivePlan })
+  const order = useStopOrder({ tripId, savedIds, hasLivePlan, canEdit })
   return (
     <>
       <BackendTripRouteCard detail={detail} rows={rows} order={order} routePlan={routePlan} routePlanFailed={isError} optimizer={optimizer} canEdit={canEdit} />

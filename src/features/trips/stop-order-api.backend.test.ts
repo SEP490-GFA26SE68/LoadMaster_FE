@@ -28,6 +28,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -84,6 +85,19 @@ test('400 và 409 giữ mã nghiệp vụ của máy chủ', async () => {
   await expect(confirmStopOrder('5', ['31'])).rejects.toMatchObject({ code: 'STOP_ORDER_INVALID', status: 400 })
   stubBackend({ [CONFIRM]: { status: 409, body: { success: false, code: 'TRIP_NOT_EDITABLE', message: 'x', data: null, errors: null } } })
   await expect(confirmStopOrder('5', ['31'])).rejects.toMatchObject({ code: 'TRIP_NOT_EDITABLE', status: 409 })
+})
+
+test('máy chủ được chờ dịch vụ bản đồ: quá giới hạn mặc định 15 giây vẫn đợi, tới 30 giây mới báo hết giờ', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+  })))
+  const failed = vi.fn()
+  void confirmStopOrder('5', ['31']).catch(failed)
+  await vi.advanceTimersByTimeAsync(29_000)
+  expect(failed).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(failed).toHaveBeenCalledWith(expect.objectContaining({ code: 'TIMEOUT' }))
 })
 
 test('mất mạng là NETWORK_ERROR, không thành kết quả rỗng', async () => {

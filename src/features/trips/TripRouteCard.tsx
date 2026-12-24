@@ -42,7 +42,7 @@ export function TripRouteCard({ tripId, trip, eta, vehicleName, stops, hasLivePl
   const departed = inTransit || trip.phase === 'completed'
   const canConfirm = editable && can('routes.optimize')
   const savedIds = useMemo(() => stops.map((stop) => stop.id), [stops])
-  const order = useStopOrder({ tripId, savedIds, hasLivePlan })
+  const order = useStopOrder({ tripId, savedIds, hasLivePlan, canEdit: canConfirm })
   const shown = order.changed ? arrangedRows(stops, order.ids) : stops
   const monitoring = useTripMonitoringQuery(tripId, inTransit && can('monitoring.view')).data
   const location = inTransit ? (monitoring?.location ?? null) : null
