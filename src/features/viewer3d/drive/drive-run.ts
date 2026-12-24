@@ -1,3 +1,4 @@
+import { unloadSequence } from '../operations/unloading'
 import type { ScenePlacement, ViewerSceneModel } from '../scene-types'
 import { driveCargo } from './drive-cargo'
 import { createDriveController } from './drive-controller'
@@ -22,5 +23,6 @@ export function createDriveRun({ model, placements, still }: {
     stops,
     sags: tripSags(model.vehicle, placements, stops),
     semantics: createDriveSemantics(placements, stops),
+    suggestedOrder: !unloadSequence(placements).fromResult,
   }
 }

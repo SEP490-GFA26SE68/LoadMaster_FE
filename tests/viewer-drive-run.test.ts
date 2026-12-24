@@ -30,6 +30,12 @@ describe('một lượt chạy giả định dựng từ phương án đang xem'
     expect(controls.getSnapshot().status).toBe('running')
   })
 
+  it('nói rõ khi thứ tự dỡ do màn suy ra, không phải của kết quả', () => {
+    expect(createDriveRun({ model, placements: model.placements, still: false })!.suggestedOrder).toBe(false)
+    const unordered = model.placements.map((placement) => ({ ...placement, unloadingOrder: 0 }))
+    expect(createDriveRun({ model, placements: unordered, still: false })!.suggestedOrder).toBe(true)
+  })
+
   it('giữ nguyên bản chỉnh tay đang xem, không đọc lại chỗ xếp của phương án gốc', () => {
     const edited = model.placements.map((placement, index) => (index === 0 ? { ...placement } : placement))
     expect(createDriveRun({ model, placements: edited, still: false })!.placements).toBe(edited)
