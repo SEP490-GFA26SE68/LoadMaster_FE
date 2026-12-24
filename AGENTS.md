@@ -1414,7 +1414,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   Hàng rơi — khối mẫu, kiện thật, thẻ cảnh kết — nằm trong nhóm `run-one-layer` (`will-change: contents`): không có nó thì trình duyệt tách
   mỗi kiện đang rơi thành một lớp đồ hoạ. Chấm số của chú giải là SVG (`LegendDot`), không phải `StopDot`: chấm HTML bo tròn bắt trình duyệt dịch
   thêm một shader ngay khung hình hiện kiện thật. **Máy không có card đồ hoạ** (`useRunLight`: vẽ bằng phần mềm hay không dựng được WebGL — hỏi
-  lúc màn rảnh, trước khi bấm chạy) thì hộp mang `data-run-light`: mọi chuyển động của hộp đi từng nấc 100 ms, và số đang đếm, kiện rơi, khung
+  lúc màn rảnh, trước khi bấm chạy) thì hộp mang `data-run-light`: mọi chuyển động của hộp đi từng nấc 50 ms, và số đang đếm, kiện rơi, khung
   trượt cùng đổi ở một nhịp chung của trang (`run-beat.ts`, `run-stage.css`) — ở máy đó mỗi khung hình là một lần bộ xử lý tô lại mọi vùng đang
   đổi. Hình và số giữ nguyên; máy có card không đổi gì. Thêm chuyển động vào hộp thì thêm bản từng nấc của nó.
   `e2e/optimization-run-smooth.spec.ts` đếm số lớp và đọc nhịp ở hai loại máy.

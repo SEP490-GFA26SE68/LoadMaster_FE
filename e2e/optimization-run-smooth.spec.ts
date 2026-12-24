@@ -28,7 +28,7 @@ async function pretendCard(page: Page, name: string) {
 
 for (const { machine, card, spin, sweep, fade, bar } of [
   { machine: 'có card đồ hoạ', card: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', spin: 'linear', sweep: 'linear', fade: 'cubic-bezier(0.05, 0.7, 0.1, 1)', bar: '0.5s' },
-  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(9)', fade: 'steps(3)', bar: '0s' },
+  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(18)', fade: 'steps(6)', bar: '0s' },
 ]) {
   test(`máy ${machine}: vòng quay, vệt quét, đường kết quả và thanh tìm kiếm chuyển động ${spin === 'linear' ? 'liền' : 'từng nấc'}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })

@@ -67,8 +67,8 @@
 
 /*
  * Máy không có card đồ hoạ (`data-run-light` của hộp, `useRunLight`): mỗi khung hình là một lần bộ xử lý tô lại hợp của mọi vùng đang đổi,
- * nên vài chuyển động nhỏ ở hai đầu hộp cùng chạy liền là tô lại gần cả hộp 60 lần mỗi giây. Mọi chuyển động của hộp đi từng nấc 100 ms
- * (`BEAT_MS` của `run-beat.ts`): các phần đổi cùng một khung, giữa hai nấc không tô gì. Hình và số giữ nguyên.
+ * nên vài chuyển động nhỏ ở hai đầu hộp cùng chạy liền là tô lại gần cả hộp 60 lần mỗi giây. Mọi chuyển động của hộp đi từng nấc 50 ms
+ * (`BEAT_MS` của `run-beat.ts`; vòng quay tám nấc mỗi vòng): các phần bắt đầu cùng lúc đổi trong cùng một khung, giữa hai nấc không tô gì.
  */
 [data-run-light] .animate-spin {
   animation-timing-function: steps(8);
@@ -79,7 +79,7 @@
 }
 
 [data-run-light] .run-fade {
-  animation-timing-function: steps(3);
+  animation-timing-function: steps(6);
 }
 
 /* Mờ dần và rơi trong một khoảng, để cả hai đổi ở cùng một nấc. */
@@ -91,10 +91,10 @@
 }
 
 [data-run-light] .run-drop {
-  animation: run-drop-light 400ms steps(4) round(down, var(--drop-at, 0ms), 100ms) both;
+  animation: run-drop-light 400ms steps(8) round(down, var(--drop-at, 0ms), 50ms) both;
 }
 
-/* Mốc của vòng 3,6 giây rơi đúng vào nhịp 100 ms: hiện trong bốn nấc, tắt trong bốn nấc. */
+/* Mốc của vòng 3,6 giây rơi đúng vào nhịp: hiện trong tám nấc (400 ms), tắt trong tám nấc. */
 @keyframes run-wave-light {
   0% {
     opacity: 0;
@@ -116,7 +116,7 @@
 
 [data-run-light] .run-wave {
   animation-name: run-wave-light;
-  animation-timing-function: steps(4);
+  animation-timing-function: steps(8);
 }
 
 @keyframes run-sweep-light {
@@ -133,7 +133,7 @@
 
 [data-run-light] .run-sweep {
   opacity: 0;
-  animation: run-sweep-light 900ms steps(9);
+  animation: run-sweep-light 900ms steps(18);
 }
 
 /* Cao của sân khấu theo khung nhìn: hộp không cuộn ở 1.366 × 768, và trên điện thoại vẫn thấy bước đang chạy. */
