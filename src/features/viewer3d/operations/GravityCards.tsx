@@ -6,19 +6,14 @@ import { cn } from '@/lib/utils'
 import { IndicatorCard } from '../overlays/IndicatorCard'
 import { GLASS_PANEL, MUTED } from '../panels/scene-ui'
 import type { CargoAtStep } from './cargo-at-step'
+import { gravityLines } from './gravity-lines'
 import { cargoCenterOfMass } from './operations-model'
 
-/** Ba số của G theo chữ: cách vách trước (X), lệch ngang so với giữa thùng (|Y − W/2|), cao trên sàn (Z). */
 function useGravityLines(cargo: CargoAtStep, vehicle: VehicleConfig) {
   const t = useT()
   const format = useFormat()
   const mass = useMemo(() => cargoCenterOfMass(cargo.placements), [cargo.placements])
-  if (!mass) return null
-  return [
-    t('plannerPhysics.gravity.fromFront', { value: format.length(mass.position.x) }),
-    t('plannerPhysics.gravity.lateral', { value: format.length(Math.abs(mass.position.y - vehicle.innerWidthCm / 2)) }),
-    t('plannerPhysics.gravity.height', { value: format.length(mass.position.z) }),
-  ]
+  return gravityLines(mass, vehicle, t, format)
 }
 
 function AtStep({ cargo }: { cargo: CargoAtStep }) {
@@ -40,6 +35,7 @@ export function GravityPanel({ cargo, vehicle }: { cargo: CargoAtStep; vehicle: 
     {lines ? <ul className="m-0 flex list-none flex-col gap-1 p-0 font-mono tabular-nums text-sky-text">
       {lines.map((line) => <li key={line}>{line}</li>)}
     </ul> : <p className={MUTED}>{t('plannerPhysics.gravity.empty')}</p>}
+    <p className={MUTED}>{t('planMetrics.referenceNote')}</p>
   </IndicatorCard>
 }
 

@@ -2,6 +2,7 @@ import { CircleAlert, PackageOpen } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
+import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { OptimizationJob } from './load-plans-backend-api'
 import { BackendRunProgress, type RunInputs } from './BackendRunProgress'
@@ -38,6 +39,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
 }) {
   const t = useT()
   const format = useFormat()
+  usePreloadPlanner()
   const status = job?.status ?? 'PENDING'
   const failed = status === 'NO_SOLUTION' || status === 'FAILED' || status === 'TIMEOUT' || status === 'CANCELLED'
   const finished = job?.finished === true

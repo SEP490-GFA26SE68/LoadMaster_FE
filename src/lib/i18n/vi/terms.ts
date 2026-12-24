@@ -19,7 +19,7 @@ export const terms = {
     body: 'LoadMaster là phần mềm chạy trên trình duyệt, giúp doanh nghiệp vận tải vừa và nhỏ lập kế hoạch chuyến hàng và xếp hàng lên xe. Dịch vụ gồm:',
     items: {
       plan: 'lập yêu cầu giao, lập chuyến và tối ưu thứ tự điểm giao;',
-      optimize: 'tối ưu xếp hàng 3D: mỗi lần chạy cho ba phương án để điều phối viên xem, chỉnh tay và duyệt;',
+      optimize: 'tối ưu xếp hàng 3D: mỗi lần chạy cho tối đa ba phương án để điều phối viên xem, chỉnh tay và duyệt;',
       operate: 'kho xếp hàng và tài xế giao hàng theo phương án đã duyệt, đối chiếu từng kiện bằng mã QR;',
       monitor: 'giám sát chuyến đang chạy, báo cáo chuyến, bảng điều khiển và bảng lương tài xế.',
     },

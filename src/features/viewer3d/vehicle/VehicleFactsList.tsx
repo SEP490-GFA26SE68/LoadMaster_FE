@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { WheelArchHint } from '@/components/WheelArchHint'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { MUTED } from '../panels/scene-ui'
@@ -6,7 +7,7 @@ import type { VehicleFacts } from './vehicle-facts'
 
 /**
  * Bảng số của xe trên nền tối đặc (bảng thông số xe của Planner, mục "Xe của chuyến" của hộp Hiển thị trên điện thoại): kiểu thân xe
- * (chỉ khi loại xe đã khai), lòng thùng, cửa sau, khoảng hở, tải trọng, trục, vật cản — chỉ số xe đã khai; số nào không khai thì bỏ dòng
+ * (chỉ khi loại xe đã khai), lòng thùng, cửa sau, khoảng hở, tải trọng, trục, vật cản — chỉ số xe đã khai; xe van chưa khai hốc bánh thì có thêm câu nhắc; số nào không khai thì bỏ dòng
  * hoặc ghi "Chưa khai".
  */
 export function VehicleFactsList({ facts, className }: { facts: VehicleFacts; className?: string }) {
@@ -14,10 +15,13 @@ export function VehicleFactsList({ facts, className }: { facts: VehicleFacts; cl
   const format = useFormat()
   const { interior, door, axles } = facts
   const limit = (kg: number | undefined) => (kg === undefined ? <Muted>{t('viewer.vehicleCard.limitMissing')}</Muted> : format.weight(kg))
-  return (
+  return <>
     <dl className={cn('grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-body-lg xl:gap-y-1.5 xl:text-small', className)}>
       {facts.bodyStyle === undefined ? null : (
-        <Row label={t('viewer.vehicleCard.bodyStyle')}><span className="font-sans">{t(`common.vehicleBodyStyles.${facts.bodyStyle}`)}</span></Row>
+        <Row label={t('viewer.vehicleCard.bodyStyle')}>
+          <span className="font-sans">{t(`common.vehicleBodyStyles.${facts.bodyStyle}`)}</span>
+          <Muted> · {t('viewer.vehicle.illustration')}</Muted>
+        </Row>
       )}
       <Row label={t('viewer.vehicleCard.interior')}>
         {format.dimensions(interior.lengthCm, interior.widthCm, interior.heightCm)} · {format.volumeM3(interior.volumeCm3)}
@@ -40,7 +44,8 @@ export function VehicleFactsList({ facts, className }: { facts: VehicleFacts; cl
         )}
       </Row>
     </dl>
-  )
+    <WheelArchHint bodyStyle={facts.bodyStyle} obstacles={facts.obstacles} tone="dark" className="text-body-lg xl:text-small" />
+  </>
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {

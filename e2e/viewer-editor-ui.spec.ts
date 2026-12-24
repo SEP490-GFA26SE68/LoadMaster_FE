@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type { Vector3Tuple } from 'three'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
 import {
-  cameraPreset, enterEdit, metrics, proxyPoint, renderCameraChange, sceneSnapshot, SOURCE_MODULES, waitIdle, type ViewerMetrics,
+  cameraPreset, enterEdit, metrics, proxyPoint, renderCameraChange, sceneSnapshot, SOURCE_MODULES, visibleCargo, waitIdle, type ViewerMetrics,
 } from './viewer-helpers'
 
 const EDITOR_ROUTE = `${PLANNER_ROUTE}?debug&packages=1000&quality=low`
@@ -130,10 +130,10 @@ test('edit mode keeps a fixed mesh budget from 132 to 1,000 packages', async ({ 
       Number(viewMetrics.renderedFrames))
     await waitIdle(page)
     const editMetrics = await metrics(page), scene = await sceneSnapshot(page)
-    const cargo = scene.instances.filter((mesh) => mesh.name.startsWith('cargo-'))
     expect(Number(editMetrics.drawCalls)).toBeLessThan(100)
-    expect(cargo.length).toBe(2)
-    expect(cargo.every((mesh) => mesh.count === count)).toBeTruthy()
+    expect(scene.instances.filter((mesh) => mesh.name.startsWith('cargo-')).length).toBe(3)
+    // Kiện đang chọn (kiện của bước cuối) do một khối riêng vẽ để kéo được, nên lưới kiện bớt đúng nó
+    expect(await visibleCargo(page)).toStrictEqual({ 'cargo-opaque': count - 1, 'cargo-dim': 0, 'cargo-hull': 0 })
     expect(scene.instances.find((mesh) => mesh.name === 'snap-surfaces')?.count).toBe(3)
     expect(scene.instances.find((mesh) => mesh.name === 'overlap-regions')?.count).toBe(4)
     expect(scene.meshes).toBeLessThan(50)

@@ -25,7 +25,7 @@ export function LoadingStepPage({ tripId }: { tripId: string }) {
   if (query.isError) {
     return <WarehouseEmpty tripId={tripId} mascot="error" title={t('warehouse.loadErrorTitle')} description={dataErrorMessage(query.error, t)} />
   }
-  const { trip, revisions } = query.data
+  const { trip, revisions, packaging } = query.data
   const session = warehouseSession(trip, revisions)
   switch (session.kind) {
     case 'no-plan':
@@ -53,7 +53,7 @@ export function LoadingStepPage({ tripId }: { tripId: string }) {
     case 'loading':
       return loadingStep(trip, session.plan) === 'staging'
         ? <StagingStepPage trip={trip} plan={session.plan} />
-        : <LoadingSessionView trip={trip} plan={session.plan} />
+        : <LoadingSessionView trip={trip} plan={session.plan} packaging={packaging} />
     case 'finished':
       return <LoadingFinished trip={trip} plan={session.plan} />
   }

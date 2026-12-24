@@ -49,7 +49,6 @@ export const serverPlans = {
     candidate: 'Phương án {label}',
     unlabeled: 'Phương án #{id}',
     approved: 'Đã duyệt',
-    fewer: { one: 'Ít hơn phương án {label} {count} kiện', other: 'Ít hơn phương án {label} {count} kiện' },
     approvedBy: 'Duyệt bởi {name}',
     volume: 'Thể tích',
     payload: 'Tải trọng',
@@ -62,7 +61,7 @@ export const serverPlans = {
   },
   setup: {
     title: 'Tối ưu xếp hàng',
-    description: 'Một lần chạy ra ba phương án A · B · C theo ba mục tiêu và trừ credit một lần, theo giá của máy chủ. Máy chủ chọn thuật toán theo gói cước của công ty.',
+    description: 'Một lần chạy cho tối đa ba phương án (Gọn nhất, Gom theo điểm giao, Vững nhất) và trừ credit một lần, theo giá của máy chủ. Máy chủ chọn thuật toán theo gói cước của công ty.',
     run: 'Chạy tối ưu',
     locked: 'Chuyến đã sang pha vận hành: không chạy tối ưu xếp hàng được nữa.',
     noStops: 'Chuyến chưa có điểm giao: đưa yêu cầu giao vào chuyến trước.',
@@ -70,7 +69,7 @@ export const serverPlans = {
     pins: {
       title: 'Giữ kiện đã ghim',
       switch: { one: 'Giữ nguyên chỗ {count} kiện đã ghim', other: 'Giữ nguyên chỗ {count} kiện đã ghim' },
-      on: 'Phương án mở từ Planner có {count} kiện đã ghim. Máy chủ giữ đúng vị trí và hướng của chúng trong cả ba phương án A · B · C, chỉ xếp các kiện còn lại quanh chúng. Vẫn tính là một lần chạy; bộ ghim không đứng vững thì máy chủ từ chối trước khi chạy, không trừ credit.',
+      on: 'Phương án mở từ Planner có {count} kiện đã ghim. Máy chủ giữ đúng vị trí và hướng của chúng trong mọi phương án, chỉ xếp các kiện còn lại quanh chúng. Vẫn tính là một lần chạy; bộ ghim không đứng vững thì máy chủ từ chối trước khi chạy, không trừ credit.',
       off: 'Chạy bình thường: mọi kiện được xếp lại từ đầu.',
       none: 'Phương án mở từ Planner không còn kiện nào đã ghim: lần chạy là bình thường.',
     },
@@ -85,7 +84,7 @@ export const serverPlans = {
     pinned: { one: 'Giữ {count} kiện đã ghim', other: 'Giữ {count} kiện đã ghim' },
     status: {
       PENDING: 'Đang chờ dịch vụ tối ưu nhận việc',
-      RUNNING: 'Dịch vụ tối ưu đang xếp ba phương án',
+      RUNNING: 'Dịch vụ tối ưu đang xếp hàng',
       COMPLETED: 'Đã có phương án',
       PARTIAL: 'Đã có phương án — còn kiện chưa xếp được',
       NO_SOLUTION: 'Không tìm được phương án nào cho hàng của chuyến.',
@@ -145,17 +144,9 @@ export const serverPlans = {
   },
   compare: {
     title: 'So sánh phương án',
-    description: 'Ba phương án của cùng một lần chạy, mỗi phương án theo một mục tiêu. Duyệt trong Planner.',
+    description: 'Các phương án của cùng một lần chạy, đặt cạnh nhau theo từng chỉ số. Duyệt trong Planner.',
     empty: 'Lần chạy này chưa có phương án nào.',
-    best: 'Tốt nhất',
     metrics: {
-      volume: 'Thể tích',
-      payload: 'Tải trọng',
-      frontAxle: 'Tải trục trước',
-      rearAxle: 'Tải trục sau',
-      cog: 'Trọng tâm hàng',
-      rehandling: 'Kiện dỡ-xếp lại',
-      unplaced: 'Kiện chưa xếp',
       computation: 'Thời gian tính',
       planAlgorithm: 'Thuật toán tạo phương án',
     },
@@ -167,59 +158,14 @@ export const serverPlans = {
       unknown: 'Chưa ghi rõ ràng buộc chặn kiện này.',
     },
   },
-  /**
-   * Điểm J của từng phương án ở So sánh theo lần chạy (từ vựng thuật toán được phép) và phần "Tính thế nào?" của nó. Tên hồ sơ, tên khoản
-   * dịch theo mã, không theo chữ máy chủ gửi; khoản lạ bị bỏ, hồ sơ lạ hiện nguyên mã.
-   */
-  score: {
-    label: 'Điểm phương án',
-    profile: 'theo hồ sơ {name}',
-    subject: 'Điểm phương án {label}',
-    noBest: 'Mỗi phương án được chấm theo hồ sơ ưu tiên của chính nó (A theo hồ sơ A…), nên điểm của các phương án không so trực tiếp được và không có "Tốt nhất".',
-    assumedWeights: 'Trọng số là số tạm, chưa chốt.',
-    alternative: {
-      tag: 'Cách xếp kế tiếp',
-      text: 'Theo hồ sơ {name}, cách xếp của phương án {label} đạt {best} điểm, cao hơn thẻ này. Thẻ này là cách xếp khác tốt nhất kế tiếp.',
-    },
-    formula: {
-      label: 'Công thức',
-      text: 'J = 100 × (w_vol × U_vol + w_n × U_n − Σ wₖ × Sₖ), mỗi Sₖ chặn trong khoảng 0–1.',
-    },
-    volume: { label: 'Thể tích (U_vol)', text: 'Lấp đầy {ratio} × trọng số {weight} → cộng {points} điểm.' },
-    count: { label: 'Số kiện (U_n)', text: 'Kiện xếp được {ratio} × trọng số {weight} → cộng {points} điểm.' },
-    component: '{code} · {name}',
-    penalty: 'Giá trị {value} × trọng số {weight} → trừ {points} điểm.',
-    notComputed: {
-      axle: 'Không tính: xe chưa khai đủ dữ liệu trục.',
-      pending: 'Không tính: dịch vụ tối ưu chưa tính khoản này.',
-      other: 'Không tính: máy chủ không tính khoản này cho phương án này.',
-    },
-    profiles: { default: 'Mặc định', A: 'Chở nhiều', B: 'An toàn tải', C: 'Dỡ nhanh' },
-    components: {
-      S1: 'Dỡ-xếp lại',
-      S2: 'Lệch trọng tâm ngang',
-      S3: 'Mất cân bằng hai trục',
-      S4: 'Trọng tâm cao',
-      S5: 'Kiện cùng nhóm bị tách',
-      S6: 'Ưu tiên vị trí',
-      S7: 'Nguy cơ lật khi phanh / cua',
-      S8: 'Khe hở dọc thùng',
-    },
-  },
   /** "Vì sao đặt ở đây" của thẻ kiện đang chọn trong Planner (phương án máy chủ): lý do đặt theo mã và số đo của chỗ xếp. */
   why: {
     title: 'Vì sao đặt ở đây',
     reasons: {
       PINNED: 'Kiện đã ghim nên giữ nguyên chỗ',
-      MUST_LOAD: 'Kiện bắt buộc xếp nên được xếp trước',
-      ZONE_STOP: 'Trong vùng của điểm {stop}',
-      OUT_OF_ZONE_NO_SPACE: 'Ngoài vùng của điểm mình — vùng đã hết chỗ',
       BOTTOM_HIGH_CAPACITY: 'Kiện chịu tải tốt nên đặt dưới cùng',
       HEAVY_LOW: 'Kiện nặng nên đặt thấp',
     },
-    pressure: 'Áp lực đè {pressure} kg/m²',
-    capacity: 'sức chịu {capacity} kg/m²',
-    noTopLoad: 'không nhận tải trên mặt',
     support: 'Được đỡ {value}',
     door: 'Cách cửa {distance}',
   },
@@ -241,7 +187,7 @@ export const serverPlans = {
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
-      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ',
+      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
       // Lumo Ultimate chạy thì SA và Lumo-R1 / R1.1 không chạy; chúng chỉ chạy khi Lumo Ultimate không chạy được
       EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)',
     },
@@ -264,5 +210,6 @@ export const serverPlans = {
     approvedEdits: 'Đã duyệt bản chỉnh',
     editsBlocked: { one: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.', other: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.' },
     staleReason: 'Phương án đã lỗi thời: tối ưu lại rồi mới duyệt được.',
+    incompleteReason: { one: 'Phương án còn {count} kiện chưa xếp nên chưa duyệt được.', other: 'Phương án còn {count} kiện chưa xếp nên chưa duyệt được.' },
   },
 } as const

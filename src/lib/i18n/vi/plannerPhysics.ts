@@ -42,8 +42,6 @@ export const plannerPhysics = {
   estimateTag: 'Ước tính',
   /** Thời gian dỡ ước tính từng điểm giao ở hộp Chi tiết */
   unloadTime: {
-    title: 'Thời gian dỡ ước tính',
-    stop: 'Điểm {number} · {name}',
     value: '≈ {duration}',
     moved: { one: 'Dời {count} kiện chắn lối', other: 'Dời {count} kiện chắn lối' },
     total: 'Cả chuyến ≈ {duration}',

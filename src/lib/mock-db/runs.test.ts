@@ -16,7 +16,7 @@ test('optimization run history: the main trip keeps a failed run and the run beh
     { id: 'RUN-001', status: 'FAILED', algorithm: 'EP_DBLF', plans: undefined, failureCode: 'SERVICE_UNAVAILABLE' },
     {
       id: 'RUN-002', status: 'COMPLETED', algorithm: 'EP_DBLF', failureCode: undefined,
-      plans: [['MAX_VOLUME', 'REV-001-A'], ['AXLE_BALANCE', 'REV-001-B'], ['MIN_REHANDLING', 'REV-001']],
+      plans: [['GON_NHAT', 'REV-001-A'], ['GOM_DIEM_GIAO', 'REV-001'], ['VUNG_NHAT', 'REV-001-C']],
     },
   ])
   const failed = await db.recordFailedRun('TRIP-2026-0914', { failureCode: 'REQUEST_REJECTED' })
@@ -28,7 +28,7 @@ test('optimization run history: the main trip keeps a failed run and the run beh
   const [run] = await db.listOptimizationRuns(trip.id)
   expect(run).toMatchObject({
     status: 'COMPLETED', jobId: twoCartonResult().jobId,
-    plans: [{ objective: 'MAX_VOLUME', revisionId: revision.id, placedCount: twoCartonResult().metrics.placedCount }],
+    plans: [{ objective: 'GON_NHAT', label: 'A', revisionId: revision.id, placedCount: twoCartonResult().metrics.placedCount }],
   })
   expect(revision.runId).toBe(run?.id)
   expect(twoCartonRequest().packages).toHaveLength(revision.request.packages.length)
@@ -44,9 +44,9 @@ test('one job saves three immutable candidate revisions A, B, C under one run, w
 
   const { run, revisions } = await db.saveOptimizationRun({ tripId: trip.id, request, jobId: job.jobId, plans: job.plans })
   expect(revisions.map(({ id, runId, run: settings, jobId, approvedAt }) => ({ id, runId, settings, jobId, approvedAt }))).toStrictEqual([
-    { id: 'REV-028', runId: 'RUN-016', settings: { objective: 'MAX_VOLUME', algorithm: 'EP_DBLF' }, jobId: `${job.jobId}-A`, approvedAt: undefined },
-    { id: 'REV-029', runId: 'RUN-016', settings: { objective: 'AXLE_BALANCE', algorithm: 'EP_DBLF' }, jobId: `${job.jobId}-B`, approvedAt: undefined },
-    { id: 'REV-030', runId: 'RUN-016', settings: { objective: 'MIN_REHANDLING', algorithm: 'EP_DBLF' }, jobId: `${job.jobId}-C`, approvedAt: undefined },
+    { id: 'REV-028', runId: 'RUN-016', settings: { objective: 'GON_NHAT', label: 'A', algorithm: 'EP_DBLF' }, jobId: `${job.jobId}-A`, approvedAt: undefined },
+    { id: 'REV-029', runId: 'RUN-016', settings: { objective: 'GOM_DIEM_GIAO', label: 'B', algorithm: 'EP_DBLF' }, jobId: `${job.jobId}-B`, approvedAt: undefined },
+    { id: 'REV-030', runId: 'RUN-016', settings: { objective: 'VUNG_NHAT', label: 'C', algorithm: 'EP_DBLF' }, jobId: `${job.jobId}-C`, approvedAt: undefined },
   ])
   expect(run).toMatchObject({ id: 'RUN-016', tripId: trip.id, status: 'COMPLETED', algorithm: 'EP_DBLF', by: 'US-0001', jobId: job.jobId })
   expect(run.plans?.map(({ objective, revisionId }) => [objective, revisionId])).toStrictEqual(PLAN_OBJECTIVES.map((objective, index) => [objective, `REV-0${28 + index}`]))
@@ -58,7 +58,7 @@ test('one job saves three immutable candidate revisions A, B, C under one run, w
 
   // Duyệt một ứng viên: bản đã duyệt giữ lần chạy và mục tiêu của bản nguồn
   const approved = await db.approveRevision('REV-029', [])
-  expect(approved).toMatchObject({ id: 'REV-031', runId: 'RUN-016', run: { objective: 'AXLE_BALANCE' }, sourceRevisionId: 'REV-029' })
+  expect(approved).toMatchObject({ id: 'REV-031', runId: 'RUN-016', run: { objective: 'GOM_DIEM_GIAO', label: 'B' }, sourceRevisionId: 'REV-029' })
 })
 
 test('the load is only optimized on a Planned trip: a draft is rejected ROUTE_NOT_PLANNED, a trip at the warehouse TRIP_LOCKED; nothing is saved', async () => {

@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { Link } from 'react-router'
 import type { ConstraintIssue } from '@/domain/constraints'
 import type { VehicleConfig } from '@/domain/models'
+import type { LoosePackage } from '@/domain/plan-metrics'
 import { formatIssue, useFormat, useT } from '@/lib/i18n'
 import { solverConstraintMessage } from '@/features/optimization/solver-constraints'
 import { cn } from '@/lib/utils'
@@ -18,7 +19,7 @@ import { DARK_FIELD, DARK_SUBCARD, GLASS_PRESSED, MUTED, StopMark } from './scen
  * thao tác đó chưa được nối nên không hiện cursor kéo lẫn câu gợi ý. `section` (trợ lý của Planner bản máy chủ mở một khối): cuộn tới khối đó
  * khi mở danh sách và mỗi lần khối đổi.
  */
-export function PackageListPanel({ unplaced, pinned, placements, vehicle, selectedId, onSelect, stops, issues, tripId, section }: {
+export function PackageListPanel({ unplaced, pinned, placements, vehicle, selectedId, onSelect, stops, issues, loose, tripId, section }: {
   unplaced: readonly SceneUnplaced[]
   pinned: readonly ScenePlacement[]
   placements: readonly ScenePlacement[]
@@ -27,6 +28,7 @@ export function PackageListPanel({ unplaced, pinned, placements, vehicle, select
   onSelect: (id: string) => void
   stops: readonly SceneStop[]
   issues: readonly ConstraintIssue[]
+  loose?: ReadonlyMap<string, LoosePackage>
   /** Mở kiện gốc trong Chi tiết chuyến (`?kien=`, LM-046) */
   tripId: string
   section?: LeftTab
@@ -118,7 +120,7 @@ export function PackageListPanel({ unplaced, pinned, placements, vehicle, select
 
       <div data-list-section="placed" className={cn('flex min-h-96 flex-1 flex-col', DARK_SUBCARD)}>
         <SectionHeader title={t('viewer.plan.filters.placedTab')} count={placements.length} note={t('viewer.packageList.byLoadingOrder')} className="px-3 pt-2.5" />
-        <PlacedPackageList placements={placements} stops={stops} issues={issues} selectedId={selectedId} onSelect={onSelect} />
+        <PlacedPackageList placements={placements} stops={stops} issues={issues} loose={loose} selectedId={selectedId} onSelect={onSelect} />
       </div>
     </section>
   )

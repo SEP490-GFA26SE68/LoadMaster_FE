@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import type { VehicleConfig } from '@/domain/models'
+import type { VehicleConfig, VehicleObstacle } from '@/domain/models'
 import { SPEC_TRUCK_6M } from '@/domain/fixtures/spec-samples'
 import { I18nProvider } from '@/lib/i18n'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
@@ -83,7 +83,21 @@ test('a body style declared on the vehicle type is the first row; a shape chosen
   await user.click(card)
   const panel = within(screen.getByRole('dialog', { name: 'Xe của chuyến' }))
   const [first] = panel.getAllByRole('term')
-  expect(`${first?.textContent}: ${first?.nextElementSibling?.textContent}`).toBe('Kiểu thân xe: Van mini mũi bằng')
+  expect(`${first?.textContent}: ${first?.nextElementSibling?.textContent}`).toBe('Kiểu thân xe: Van mini mũi bằng · Hình minh hoạ')
+})
+
+test('a van without declared wheel arches asks for them; declared arches or a truck body say nothing', async () => {
+  const hint = /Xe van thật có hốc bánh lấn vào khoang/
+  const bare = { ...HD210, obstacles: [] }
+  const { unmount } = render(<I18nProvider><VehicleSection vehicle={bare} bodyStyle='VAN_MID' /></I18nProvider>)
+  expect(screen.getByText(hint)).toBeInTheDocument()
+  unmount()
+  const arch: VehicleObstacle = { id: 'ARCH-R', type: 'WHEEL_ARCH', xCm: 300, yCm: 0, zCm: 0, lengthCm: 80, widthCm: 20, heightCm: 25, loadBearing: false }
+  const arched = render(<I18nProvider><VehicleSection vehicle={{ ...bare, obstacles: [arch] }} bodyStyle='VAN_MID' /></I18nProvider>)
+  expect(screen.queryByText(hint)).toBeNull()
+  arched.unmount()
+  render(<I18nProvider><VehicleSection vehicle={bare} bodyStyle='TRUCK_BOX' /></I18nProvider>)
+  expect(screen.queryByText(hint)).toBeNull()
 })
 
 test('the inspector section shows the declared body style, and no row without one', () => {

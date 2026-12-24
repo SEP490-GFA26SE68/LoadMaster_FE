@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n'
 import { stopColor, stopForeground } from '@/lib/stops'
 import { cn } from '@/lib/utils'
 import type { TripStatus } from '@/types/trip'
-import { CARGO, TRUCK_VIEW, TRUCK_ZONES, truckBoxes } from './journey-model'
+import { CARGO, TRUCK_VIEW, TRUCK_SECTIONS, truckBoxes } from './journey-model'
 
 const BOXES = truckBoxes()
 const FLOOR = CARGO.y + CARGO.height
@@ -38,9 +38,9 @@ function Cab() {
 
 /**
  * Hình thùng xe nhìn ngang của "Một chuyến hàng" (trang trí, `aria-hidden` — chữ của từng chặng đã nói điều hình vẽ): cabin bên trái,
- * cửa sau bên phải, bốn vùng theo điểm giao (số trên màu định danh, điểm 4 sâu nhất) và các kiện của từng vùng. Khung nét đứt là chỗ của
- * kiện trong phương án; CSS đọc tiến độ cuộn `--p` của phần để cho kiện lên xe ở chặng kho (vùng sâu nhất trước, trượt vào từ cửa) và
- * xuống xe ở chặng điểm giao (vùng sát cửa trước), cho vạch đường chạy khi xe lăn bánh và mở cửa sau ở chặng kho, chặng điểm giao.
+ * cửa sau bên phải, bốn đoạn theo điểm giao (số trên màu định danh, điểm 4 sâu nhất) và các kiện của từng đoạn. Khung nét đứt là chỗ của
+ * kiện trong phương án; CSS đọc tiến độ cuộn `--p` của phần để cho kiện lên xe ở chặng kho (đoạn sâu nhất trước, trượt vào từ cửa) và
+ * xuống xe ở chặng điểm giao (đoạn sát cửa trước), cho vạch đường chạy khi xe lăn bánh và mở cửa sau ở chặng kho, chặng điểm giao.
  */
 export function JourneyTruck({ className }: { className?: string }) {
   const t = useT()
@@ -62,7 +62,7 @@ export function JourneyTruck({ className }: { className?: string }) {
         <rect x={20} y={FLOOR + 8} width={BODY.right - 20} height={12} rx={3} className="fill-n-700" />
         <Cab />
         <rect x={BODY.x} y={BODY.y} width={BODY.right - BODY.x} height={FLOOR + 8 - BODY.y} rx={8} className="fill-bg stroke-n-300" strokeWidth={2} />
-        {TRUCK_ZONES.map(({ stop, x, width }) => (
+        {TRUCK_SECTIONS.map(({ stop, x, width }) => (
           <g key={stop}>
             <rect x={x} y={CARGO.y} width={width} height={CARGO.height} rx={3} className="fill-surface" />
             <circle cx={x + width / 2} cy={14} r={11} fill={stopColor(stop)} />

@@ -13,7 +13,7 @@ test('a package left out for a constraint shows the reason and the sentence of e
     {
       id: 'PKG-009-01', packageId: 'PKG-009', name: 'Bao xi măng 50 kg', stop: 2, lengthCm: 80, widthCm: 50, heightCm: 15, weightKg: 50,
       reasonCode: 'CONSTRAINT_VIOLATED', message: 'CONSTRAINT_VIOLATED',
-      violatedConstraints: [{ code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'rear', loadKg: 6240.5, limitKg: 6000, overKg: 240.5 } }],
+      violatedConstraints: [{ code: 'AXLE_OVERLOAD', severity: 'warning', params: { group: 'rear', loadKg: 6240.5, limitKg: 6000, overKg: 240.5 } }],
     },
     { id: 'PKG-010-01', packageId: 'PKG-010', name: 'Thùng sơn 18 lít', stop: 1, lengthCm: 30, widthCm: 30, heightCm: 40, weightKg: 22, reasonCode: 'NO_SPACE', message: 'NO_SPACE' },
   ]

@@ -141,8 +141,8 @@ export const assistant = {
     planLine: '{name}: {price} mỗi tháng, {credits}',
     unlimited: 'không giới hạn credit',
     objectives: {
-      one: 'Mỗi lần chạy tối ưu cho ra {count} phương án để so sánh:',
-      other: 'Mỗi lần chạy tối ưu cho ra {count} phương án để so sánh:',
+      one: 'Mỗi lần chạy tối ưu cho ra tối đa {count} phương án để so sánh:',
+      other: 'Mỗi lần chạy tối ưu cho ra tối đa {count} phương án để so sánh:',
     },
     restRule: 'Giờ đến dự kiến đã gồm nghỉ bắt buộc {rest} phút sau mỗi {drive} giờ lái liên tục.',
     roleLine: '{role}: {device}',
@@ -314,7 +314,6 @@ export const assistant = {
       VOLUME_PERCENT: 'Thể tích dùng',
       PLACED: 'Kiện đã xếp',
       UNPLACED: 'Kiện chưa xếp',
-      REHANDLING: 'Kiện dỡ-xếp lại',
       DRIVER: 'Tài xế',
       DEPARTURE: 'Xuất phát',
     },

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
-import { enterEdit, selectPlacement, SOURCE_MODULES } from './viewer-helpers'
+import { closeInspector, enterEdit, openInspector, selectPlacement, showWholePlan, SOURCE_MODULES, stopRow } from './viewer-helpers'
 
 /**
  * Planner gọn (LM-094, D-51): từ 1.366 px thanh trên là hàng điều khiển duy nhất; bản đã duyệt không có nút Duyệt mà có
@@ -30,14 +30,23 @@ function headerOverflow(page: Page) {
   })
 }
 
-/** Một hàng: điều khiển mô phỏng nằm trong thanh trên, thanh công cụ riêng ẩn, không gì tràn. */
+/** Mã chuyến, mã phương án đang nhìn thấy ở khối tiêu đề, theo thứ tự đọc (`innerText` bỏ phần `display: none`). */
+const titleCodes = (page: Page) => header(page).locator('h1').locator('..')
+  .evaluate((node) => (node as HTMLElement).innerText.match(/(TRIP|REV)-[\w-]+/g) ?? [])
+
+/** Các ô chọn điểm giao đang nhìn thấy (thanh trên, thanh công cụ, hộp Chi tiết). */
+const stopSelects = (page: Page) => page.getByRole('combobox', { name: 'Tập trung điểm giao', exact: true }).filter({ visible: true })
+
+/** Một hàng: điều khiển mô phỏng nằm trong thanh trên, thanh công cụ riêng ẩn, không gì tràn; điểm giao chọn ở danh sách góc trái khung. */
 async function expectOneRow(page: Page, width: number) {
   await page.setViewportSize({ width, height: width === 1366 ? 768 : 1000 })
   await expect(page.locator('[data-workspace-toolbar]')).toBeHidden()
   await expect(header(page).getByRole('combobox', { name: 'Góc nhìn', exact: true })).toBeVisible()
-  await expect(header(page).getByRole('combobox', { name: 'Tập trung điểm giao', exact: true })).toBeVisible()
+  await expect(stopSelects(page)).toHaveCount(0)
+  await expect(stopRow(page, 1)).toBeVisible()
   expect((await header(page).boundingBox())!.height).toBe(56)
   expect(await headerOverflow(page), `header at ${width} px`).toStrictEqual([])
+  expect(await titleCodes(page), `mỗi mã ghi đúng một lần ở ${width} px`).toStrictEqual([expect.stringMatching(/^TRIP-/), expect.stringMatching(/^REV-/)])
 }
 
 /** Kiện trên cùng (không kiện nào đè lên) của bản seed đã duyệt, gần cửa trước — ứng viên dời 1 cm hợp lệ. */
@@ -72,6 +81,66 @@ async function nudgeOnePackage(page: Page) {
   throw new Error('no package of the seed plan could move by 1 cm')
 }
 
+test('every width has exactly one place to pick a stop; pressing the picked stop again shows every stop', async ({ page, login, browserErrors }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await login(PLANNER_ROUTE, 'dispatcher')
+  await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
+  await showWholePlan(page)
+  const rows = page.locator('[data-hud-stops]').getByRole('button', { name: /^Tập trung điểm \d+ — / })
+  for (const width of [1280, 1365, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(rows.filter({ visible: true }), `${width} px`).toHaveCount(4)
+    await expect(stopSelects(page), `${width} px`).toHaveCount(0)
+  }
+  // Tên điểm trong danh sách không bị cắt
+  expect(await rows.evaluateAll((items) => items.filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => item.textContent))).toStrictEqual([])
+
+  await stopRow(page, 2).click()
+  await expect(stopRow(page, 2)).toHaveAttribute('aria-pressed', 'true')
+  await expect(rows.and(page.locator('[aria-pressed="true"]'))).toHaveCount(1)
+  await stopRow(page, 2).click()
+  await expect(rows.and(page.locator('[aria-pressed="true"]'))).toHaveCount(0)
+
+  // Hẹp hơn thì danh sách không hiện: ô chọn ở thanh công cụ, dưới 768 px ở hộp Chi tiết
+  for (const width of [1279, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(stopSelects(page), `${width} px`).toHaveCount(1)
+    await expect(rows.filter({ visible: true }), `${width} px`).toHaveCount(0)
+  }
+  await page.setViewportSize({ width: 700, height: 900 })
+  await expect(stopSelects(page)).toHaveCount(0)
+  await openInspector(page, 'operations')
+  await expect(stopSelects(page)).toHaveCount(1)
+  await closeInspector(page)
+  expect(browserErrors).toStrictEqual([])
+})
+
+for (const lang of ['vi', 'en'] as const) {
+  test(`the camera select shows its whole label for every view at 1.366 px (${lang})`, async ({ page, login, browserErrors }) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await login(PLANNER_ROUTE, 'dispatcher')
+    // `?lang=en` đọc lúc tải trang; phiên đăng nhập nằm trong sessionStorage
+    if (lang === 'en') await page.goto(`${PLANNER_ROUTE}?lang=en`)
+    await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
+    await showWholePlan(page)
+    const camera = header(page).getByRole('combobox')
+    await expect(camera).toHaveCount(1)
+    const labels: string[] = []
+    for (let i = 0; i < 6; i++) {
+      await camera.click()
+      const option = page.getByRole('option').nth(i)
+      const label = (await option.textContent())!
+      await option.click()
+      await expect(camera).toHaveText(label)
+      labels.push(label)
+      expect(await camera.evaluate((el) => [...el.querySelectorAll('span')].filter((s) => s.scrollWidth > s.clientWidth).map((s) => s.textContent)), label).toStrictEqual([])
+    }
+    expect(new Set(labels).size).toBe(6)
+    expect(await headerOverflow(page)).toStrictEqual([])
+    expect(browserErrors).toStrictEqual([])
+  })
+}
+
 test('an approved plan shows when it was approved; one edited package turns it into "Duyệt bản chỉnh"', async ({ page, login, browserErrors }, testInfo) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await login(PLANNER_ROUTE, 'dispatcher')
@@ -80,9 +149,9 @@ test('an approved plan shows when it was approved; one edited package turns it i
   await expect(header(page)).toContainText(APPROVED_AT)
   await expect(button(page, 'Duyệt phương án')).toHaveCount(0)
   await expect(button(page, 'Duyệt bản chỉnh')).toHaveCount(0)
-  // Bản đã duyệt của seed dựng từ phương án C của lần chạy RUN-002 (FE-5b-06): nhãn một chữ cái ở tiêu đề, nút So sánh mở đúng ba
+  // Bản đã duyệt của seed dựng từ phương án B của lần chạy RUN-002 (FE-5b-06): nhãn một chữ cái ở tiêu đề, nút So sánh mở đúng ba
   // phương án của lần chạy đó — hàng vẫn một dòng ở mọi bề rộng đo bên dưới
-  await expect(header(page).locator('[data-candidate-label]')).toHaveText('Phương án CC')
+  await expect(header(page).locator('[data-candidate-label]')).toHaveText('Phương án BB')
   await expect(header(page).getByRole('link', { name: 'So sánh phương án', exact: true })).toHaveAttribute('href', '/chuyen/TRIP-2026-0914/so-sanh?lan-chay=RUN-002')
   await expectOneRow(page, 1366)
   await attachScreenshot(page, testInfo, 'planner-approved-1366')
@@ -112,7 +181,7 @@ test('an approved plan shows when it was approved; one edited package turns it i
   await page.waitForURL(/\/phuong-an\?revision=REV-/)
   // Bản vừa duyệt mang chỉnh tay: nhãn "Đã chỉnh tay" cùng "Đã duyệt lúc …", vẫn một hàng ở 1.366 px
   await expect(header(page)).toContainText('Đã chỉnh tay')
-  // Bản chỉnh tay không còn nguyên là phương án C: không kèm chữ cái, nút So sánh vẫn mở lần chạy của nó
+  // Bản chỉnh tay không còn nguyên là phương án B: không kèm chữ cái, nút So sánh vẫn mở lần chạy của nó
   await expect(header(page).locator('[data-candidate-label]')).toHaveCount(0)
   await expect(header(page).getByRole('link', { name: 'So sánh phương án', exact: true })).toHaveAttribute('href', '/chuyen/TRIP-2026-0914/so-sanh?lan-chay=RUN-002')
   await expect(header(page)).toContainText(APPROVED_AT)

@@ -4,7 +4,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { Input } from '@/components/ui/Input'
 import { Switch } from '@/components/ui/Switch'
 import { fieldLabelClass } from '@/components/ui/field-styles'
-import { PLAN_LABELS, PLAN_OBJECTIVES } from '@/domain/models'
+import { PLAN_OBJECTIVES } from '@/domain/models'
 import { useT } from '@/lib/i18n'
 import { DEFAULT_RUN_ALGORITHM } from '@/lib/mock-db'
 import type { SetupValues } from './optimization-request'
@@ -37,8 +37,8 @@ export function SetupRequirementFields({ form }: Form) {
 }
 
 /**
- * Ba phương án mỗi lần chạy (FE-5b-05, D-77) — thay ô chọn mục tiêu của LM-104: người dùng không chọn mục tiêu nữa, một lần chạy tạo
- * đủ ba. Danh sách chỉ đọc cùng khung viền với nhóm chọn cũ: ô nhãn A · B · C, tên mục tiêu, câu giải thích dồn phải.
+ * Các loại phương án một lần chạy tạo ra (FE-5b-05, D-77): người dùng không chọn mục tiêu. Danh sách chỉ đọc: tên phương án và câu giải
+ * thích dồn phải. Không có chữ cái A · B · C ở đây — nhãn là thứ tự trong lần chạy, và lần chạy có thể ra ít hơn ba phương án.
  */
 export function SetupCandidateList() {
   const t = useT()
@@ -46,13 +46,7 @@ export function SetupCandidateList() {
     <ul aria-label={t('optimization.candidatesTitle')} className="m-0 flex list-none flex-col overflow-hidden rounded-md border border-border p-0">
       {PLAN_OBJECTIVES.map((objective) => (
         <li key={objective} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-line-soft px-3.5 py-2 first:border-t-0">
-          <span aria-hidden className="grid size-5.5 flex-none place-items-center rounded-[7px] bg-n-100 font-display text-caption font-bold text-ink-2">
-            {PLAN_LABELS[objective]}
-          </span>
-          <span className="text-body font-semibold text-ink-strong">
-            <span className="sr-only">{t('optimization.candidateLabel', { label: PLAN_LABELS[objective] })}: </span>
-            {t(`runs.objectives.${objective}`)}
-          </span>
+          <span className="text-body font-semibold text-ink-strong">{t(`runs.objectives.${objective}`)}</span>
           <span className="ml-auto text-right text-fine text-ink-3">{t(`optimization.objectiveHints.${objective}`)}</span>
         </li>
       ))}

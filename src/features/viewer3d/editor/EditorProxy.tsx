@@ -1,18 +1,23 @@
-import { Edges, type CameraControls } from '@react-three/drei'
+import { Edges } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useRef, type ComponentRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Plane, Raycaster, Vector2, Vector3, type Group, type MeshStandardMaterial } from 'three'
 import { useT } from '@/lib/i18n'
 import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
-import { roundCm } from '@/domain/geometry'
-import { boxCenter, boxSize, fromScene, toScene } from '../scene/units'
+import { holdCamera, type SceneControls } from '../scene/camera-motion'
+import { LINE_PROGRAM } from '../scene/line-program'
+import { boxCenter, boxSize, toScene } from '../scene/units'
+import { axisDirection, draggedPosition } from './drag-math'
 import { snapPosition } from './snapping'
 import { PLANE_AXES, type ManualEditor } from './useManualEditor'
 import type { Axis, GeometryResult } from './geometry'
 import { EditorAxisHandles } from './EditorAxisHandles'
 import { EditorSpatialFeedback } from './EditorSpatialFeedback'
+import { RejectFlash } from './RejectFlash'
+import { useReturnSlide } from './useReturnSlide'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { SceneCallout } from '../scene/SceneCallout'
 import { SceneTag, type SceneTagTone } from '../scene/SceneTag'
 
@@ -46,8 +51,11 @@ export function EditorProxy({ placement, state, editor }: {
     return readToken(tone === 'bad' ? '--danger' : tone === 'warn' ? '--warning' : '--success')
   }
 
+  const { innerWidthCm } = state.sceneModel.vehicle
+  const reducedMotion = usePrefersReducedMotion()
+  const slide = useReturnSlide(group, reducedMotion)
   useLayoutEffect(() => {
-    group.current?.position.set(...boxCenter(placement))
+    slide.settle(boxCenter(placement, innerWidthCm))
     material.current?.color.set(colorFor(editor.inspect(placement)))
     invalidate()
   })
@@ -65,8 +73,7 @@ export function EditorProxy({ placement, state, editor }: {
    * kiện (không dừng lan truyền) để kéo trên mặt phẳng như cũ.
    */
   function handleGrabAxis(axis: Axis, event: ThreeEvent<PointerEvent>) {
-    const direction = axis === 'x' ? new Vector3(1, 0, 0) : axis === 'y' ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0)
-    if (Math.abs(event.ray.direction.dot(direction)) > 0.85) return
+    if (Math.abs(event.ray.direction.dot(axisDirection(axis))) > 0.85) return
     handlePointerDown(event, axis)
   }
 
@@ -75,11 +82,11 @@ export function EditorProxy({ placement, state, editor }: {
     if (placement.pinned || event.button !== 0 || cancel.current) return
     const object = group.current
     if (!object) return
+    slide.stop()
     const canvas = gl.domElement
-    const controls = get().controls as ComponentRef<typeof CameraControls> | null
+    const controls = get().controls as SceneControls | null
     const pointerId = event.pointerId
-    // Trục cm → hướng cảnh: x dọc thùng, y cm là z cảnh, z cm là y cảnh
-    const direction = axis === 'x' ? new Vector3(1, 0, 0) : axis === 'y' ? new Vector3(0, 0, 1) : axis === 'z' ? new Vector3(0, 1, 0) : null
+    const direction = axis ? axisDirection(axis) : null
     const normal = direction
       ? direction.clone().cross(event.ray.direction).cross(direction).normalize()
       : editor.plane === 'xy' ? new Vector3(0, 1, 0) : editor.plane === 'xz' ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0)
@@ -96,7 +103,11 @@ export function EditorProxy({ placement, state, editor }: {
     let moved = false
     const previousEnabled = controls?.enabled
     const previousEventsEnabled = get().events.enabled
-    if (controls) controls.enabled = false
+    if (controls) {
+      controls.enabled = false
+      // Vị trí của kiện tính từ con trỏ qua camera: camera còn lướt (vừa đổi góc nhìn) thì kiện trôi dù tay đứng yên
+      holdCamera(controls)
+    }
     setEvents({ enabled: false })
     canvas.setPointerCapture(pointerId)
     canvas.style.setProperty('cursor', 'grabbing')
@@ -126,11 +137,7 @@ export function EditorProxy({ placement, state, editor }: {
       const delta = hit.clone().sub(initialHit)
       // Theo trục: chỉ giữ phần dời dọc trục, hai trục kia đứng yên
       if (direction) { const along = delta.dot(direction); delta.copy(direction).multiplyScalar(along) }
-      const requested = {
-        x: roundCm(placement.position.x + fromScene(delta.x)),
-        y: roundCm(placement.position.y + fromScene(delta.z)),
-        z: roundCm(placement.position.z + fromScene(delta.y)),
-      }
+      const requested = draggedPosition(placement.position, delta)
       const axes = axis ? [axis] : PLANE_AXES[editor.plane]
       const snapped = editor.snapping ? snapPosition(placement, requested, state.placements, state.sceneModel.vehicle, axes, home)
         : { position: requested, sources: [], targets: [] }
@@ -140,7 +147,7 @@ export function EditorProxy({ placement, state, editor }: {
       if (same && candidate !== placement) return
       candidate = { ...placement, position: snapped.position }
       const result = editor.inspect(candidate)
-      object!.position.set(...boxCenter(candidate))
+      object!.position.set(...boxCenter(candidate, innerWidthCm))
       material.current?.color.set(colorFor(result))
       editor.preview.publish({ id: placement.id, position: candidate.position, result, sources: snapped.sources, targets: snapped.targets, dragging: true })
       invalidate()
@@ -172,7 +179,9 @@ export function EditorProxy({ placement, state, editor }: {
       canvas.style.removeProperty('cursor')
       const accepted = commit && moved && editor.commitMove(placement.id, candidate.position)
       if (!accepted) {
-        object!.position.set(...boxCenter(placement))
+        // Thả sai chỗ thì trượt về chỗ cũ để mắt theo được; huỷ cú kéo (Esc) hay chưa dời gì thì đứng ngay ở đó
+        if (commit && moved) slide.slideTo(boxCenter(placement, innerWidthCm))
+        else object!.position.set(...boxCenter(placement, innerWidthCm))
         material.current?.color.set(colorFor(editor.inspect(placement)))
       }
       if (!commit || !moved) editor.preview.publish(null, true)
@@ -195,12 +204,13 @@ export function EditorProxy({ placement, state, editor }: {
   return (
     <>
     <EditorSpatialFeedback placement={placement} state={state} editor={editor} />
-    <group ref={group} name="editor-proxy" position={boxCenter(placement)}>
+    <RejectFlash store={editor.preview} placements={state.placements} innerWidthCm={innerWidthCm} reducedMotion={reducedMotion} />
+    <group ref={group} name="editor-proxy" position={boxCenter(placement, innerWidthCm)}>
       <EditorAxisHandles size={boxSize(placement)} disabled={placement.pinned} onGrab={handleGrabAxis} />
       <mesh scale={boxSize(placement)} onPointerDown={(event) => handlePointerDown(event)} onClick={(e) => e.stopPropagation()}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial ref={material} transparent opacity={0.85} roughness={0.8} />
-        <Edges color={readToken('--bg')} raycast={() => null} />
+        <Edges color={readToken('--bg')} raycast={() => null} {...LINE_PROGRAM} />
       </mesh>
       <SceneCallout position={[0, toScene(placement.heightCm) / 2, 0]} offset={[-130, -96]} width={190} anchor>
         {LABEL_TONES.map((tone) => <span key={tone} ref={(el) => { labels.current[tone] = el }} className="inline-block" style={{ display: 'none' }}>
