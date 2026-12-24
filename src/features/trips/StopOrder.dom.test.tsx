@@ -127,6 +127,23 @@ test('tối ưu tuyến là tuỳ chọn; xong rồi vẫn tự sắp lại và 
   expect(stopItems()[1]).not.toHaveTextContent('Dự kiến đến 08:49 31/12')
 })
 
+test('bấm Tối ưu tuyến khi chuyến đang có phương án xếp hàng: hỏi một lần rồi mới chạy, huỷ thì không đổi gì', async () => {
+  const user = renderTrip('TRIP-012')
+  await screen.findByRole('region', { name: 'Thứ tự điểm giao' }, SLOW)
+  const optimizedAt = (await getMockDb().getTrip('TRIP-012')).routePlan?.optimizedAt
+  await user.click(screen.getByRole('button', { name: 'Tối ưu tuyến' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Tối ưu tuyến có thể đổi thứ tự giao' })
+  expect(dialog).toHaveTextContent('phương án xếp hàng')
+  await user.click(within(dialog).getByRole('button', { name: 'Giữ thứ tự đang có' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), SLOW)
+  expect((await getMockDb().getTrip('TRIP-012')).routePlan?.optimizedAt).toBe(optimizedAt)
+
+  await user.click(screen.getByRole('button', { name: 'Tối ưu tuyến' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Vẫn tối ưu tuyến' }))
+  await waitFor(async () => expect((await getMockDb().getTrip('TRIP-012')).routePlan?.optimizedAt).not.toBe(optimizedAt), SLOW)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), SLOW)
+})
+
 test('đổi thứ tự khi chuyến đang có phương án xếp hàng: hỏi đúng một lần, huỷ thì không ghi, đồng ý thì phương án lỗi thời', async () => {
   const user = renderTrip('TRIP-2026-0914')
   await screen.findByRole('region', { name: 'Thứ tự điểm giao' }, SLOW)
@@ -151,6 +168,25 @@ test('đổi thứ tự khi chuyến đang có phương án xếp hàng: hỏi �
   expect(await savedNames('TRIP-2026-0914')).toStrictEqual([before[1], before[0], ...before.slice(2)])
   await waitFor(() => expect(within(screen.getByRole('banner')).getByText('Lỗi thời — cần tối ưu lại')).toBeInTheDocument(), SLOW)
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('bấm Tối ưu tuyến khi đang có thứ tự tự sắp chưa lưu: hỏi trước khi bỏ bản đó', async () => {
+  const trip = await newTrip('Tối ưu khi đang sắp', [A, B, C])
+  const user = renderTrip(trip.id)
+  await user.click(await button('Đưa Điểm A ra sau'))
+  await user.click(screen.getByRole('button', { name: 'Tối ưu tuyến' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Tối ưu tuyến có thể đổi thứ tự giao' })
+  expect(dialog).toHaveTextContent('Thứ tự bạn đang sắp chưa chốt nên sẽ mất.')
+  await user.click(within(dialog).getByRole('button', { name: 'Giữ thứ tự đang có' }))
+  // Giữ thì bản đang sắp còn nguyên và chưa có gì được lưu
+  expect(stopNames()).toStrictEqual(['Điểm B', 'Điểm A', 'Điểm C'])
+  expect(await savedNames(trip.id)).toStrictEqual(['Điểm A', 'Điểm B', 'Điểm C'])
+
+  await user.click(screen.getByRole('button', { name: 'Tối ưu tuyến' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Vẫn tối ưu tuyến' }))
+  await waitFor(async () => expect(await savedNames(trip.id)).toStrictEqual(['Điểm B', 'Điểm C', 'Điểm A']), SLOW)
+  await waitFor(() => expect(stopNames()).toStrictEqual(['Điểm B', 'Điểm C', 'Điểm A']), SLOW)
+  expect(panel().queryByText('Chưa lưu')).toBeNull()
 })
 
 test('điểm chưa có toạ độ: vẫn chốt được, màn nói đúng điểm nào và không vẽ giờ đến hay quãng đường', async () => {
