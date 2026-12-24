@@ -61,21 +61,27 @@ export const nearness = (box: IsoBounds, view: readonly [number, number, number]
 /**
  * Xa trước, gần sau. Sắp theo tổng toạ độ là sai khi một kiện dài đứng cạnh kiện nhỏ, nên xếp theo quan hệ "đứng sau" của từng cặp:
  * `a` đứng sau `b` khi `a` hết trước chỗ `b` bắt đầu trên một trục, và không trục nào ngược lại (có trục ngược lại thì hai kiện không
- * che nhau từ góc nhìn này). Thuần.
+ * che nhau từ góc nhìn này). Kiện đứng sau bắt đầu trước chỗ kiện kia kết thúc trên cả ba trục, nên độ gần của nó hơn kiện kia không
+ * quá bề dày một kiện: chỉ hỏi các kiện trong khoảng đó. Thuần.
  */
 export function paintOrder<Item extends { readonly box: IsoBounds }>(items: readonly Item[], view: readonly [number, number, number]): Item[] {
   const waiting: (Item | null)[] = [...items].sort((a, b) => nearness(a.box, view) - nearness(b.box, view))
+  const near = waiting.map((item) => (item ? nearness(item.box, view) : 0))
+  const thickest = items.reduce((most, { box }) => Math.max(most, view[0] * box.length + view[1] * box.width + view[2] * box.height), 0)
   const ordered: Item[] = []
-  const visit = (index: number) => {
+  /** Mọi kiện trước `from` đã vẽ. */
+  const visit = (index: number, from: number) => {
     const current = waiting[index]
     if (!current) return
     waiting[index] = null
-    waiting.forEach((other, at) => {
-      if (other !== null && behind(other.box, current.box)) visit(at)
-    })
+    const reach = (near[index] ?? 0) + thickest
+    for (let at = from; at < waiting.length && (near[at] ?? 0) < reach; at += 1) {
+      const other = waiting[at]
+      if (other && behind(other.box, current.box)) visit(at, from)
+    }
     ordered.push(current)
   }
-  waiting.forEach((_, index) => visit(index))
+  waiting.forEach((_, index) => visit(index, index))
   return ordered
 }
 

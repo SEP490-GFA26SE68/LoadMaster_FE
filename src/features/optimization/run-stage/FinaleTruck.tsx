@@ -30,9 +30,9 @@ export const FinaleTruck = memo(function FinaleTruck({ thumbnail, label, startMs
 const FinaleCargo = memo(function FinaleCargo({ thumbnail, spanMs }: { thumbnail: RevisionThumbnail; spanMs: number }) {
   const waves = useMemo(() => finaleWaves(thumbnail), [thumbnail])
   const last = Math.max(1, waves.length - 1)
-  return waves.map((faces, index) => (
-    <g key={index} className="run-finale-drop" style={{ '--drop-at': `${Math.round((index / last) * spanMs)}ms` } as CSSProperties}>
-      {faces.map(faceShape)}
+  return waves.map((paths, index) => (
+    <g key={index} className="run-finale-drop" stroke="rgba(0,0,0,.3)" strokeWidth={0.5} strokeLinejoin="round" style={{ '--drop-at': `${Math.round((index / last) * spanMs)}ms` } as CSSProperties}>
+      {paths.map(({ d, fill }, at) => <path key={at} d={d} fill={fill} />)}
     </g>
   ))
 })

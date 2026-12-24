@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { IsoBounds } from '@/lib/isometric'
+import { mulberry32 } from '@/test/random-plans'
 import { openFaces, paintOrder } from './box-visibility'
 
 const box = (x: number, y: number, z: number, length = 1, width = 1, height = 1): IsoBounds => ({ x, y, z, length, width, height })
@@ -41,4 +42,38 @@ describe('paintOrder', () => {
     const small = { name: 'nhỏ', box: box(4, 0, 0) }
     expect(paintOrder([long, small], [1, 1, 1]).map(({ name }) => name)).toEqual(['nhỏ', 'dài'])
   })
+
+  // Thùng cắt đôi liên tiếp theo mặt phẳng: kiện dài ngắn lẫn lộn, và quan hệ trước sau không bao giờ thành vòng nên thứ tự đúng luôn có
+  test.each([1, 2, 3, 4, 5, 6])('thùng cắt ngẫu nhiên số %i: không kiện nào vẽ sau kiện đứng trước nó', (seed) => {
+    const random = mulberry32(seed)
+    const pieces = shuffled(cut(box(0, 0, 0, 12, 2.4, 2.4), 7, random), random)
+    const drawn = paintOrder(pieces.map((piece) => ({ box: piece })), [1, 0.7, 0.4]).map(({ box: piece }) => piece)
+
+    expect(drawn).toHaveLength(pieces.length)
+    const wrong = drawn.flatMap((front, at) => drawn.slice(at + 1).filter((later) => standsBehind(later, front)))
+    expect(wrong).toEqual([])
+  })
 })
+
+const AXES = [['x', 'length'], ['y', 'width'], ['z', 'height']] as const
+
+/** Cắt một khối thành hai theo trục ngẫu nhiên, rồi cắt tiếp từng nửa. */
+function cut(piece: IsoBounds, depth: number, random: () => number): IsoBounds[] {
+  const [start, size] = AXES[Math.floor(random() * AXES.length)] ?? AXES[0]
+  if (depth === 0 || piece[size] < 0.2) return [piece]
+  const first = piece[size] * (0.2 + 0.6 * random())
+  return [
+    ...cut({ ...piece, [size]: first }, depth - 1, random),
+    ...cut({ ...piece, [start]: piece[start] + first, [size]: piece[size] - first }, depth - 1, random),
+  ]
+}
+
+function shuffled<Item>(items: Item[], random: () => number): Item[] {
+  return items.map((item) => ({ item, at: random() })).sort((a, b) => a.at - b.at).map(({ item }) => item)
+}
+
+/** `a` hết trước chỗ `b` bắt đầu trên một trục, và không trục nào ngược lại. */
+function standsBehind(a: IsoBounds, b: IsoBounds) {
+  const endsBefore = (one: IsoBounds, two: IsoBounds) => AXES.some(([start, size]) => one[start] + one[size] <= two[start] + 1e-6)
+  return endsBefore(a, b) && !endsBefore(b, a)
+}

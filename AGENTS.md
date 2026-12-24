@@ -2061,8 +2061,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   dải là vùng `role="status"`, đồng hồ đứng ngoài vùng đó. Trạng thái của lần
   chạy ở `BackendSetupRun`, không ở màn: một lần đọc job không vẽ lại các thẻ đứng sau hộp, và đọc lại chuyến lỗi không gỡ hộp hay cảnh kết đang mở. **Cảnh kết**
   (`RunFinale`, `useRunCompletion`): lần chạy xong trước mắt người xem thì các thẻ phương án nền tối hiện lần lượt, hình dựng từ chỗ xếp thật
-  (`finaleWaves`: bỏ mặt bị kiện khác che kín, tối đa 320 mặt mỗi thẻ, kiện rơi thành 12 lượt — mỗi lượt một phần tử chuyển động chứ không phải
-  mỗi mặt; thùng, tên và số có ngay, kiện của từng thẻ chỉ dựng khi tới lượt thẻ đó để không khung nào phải dựng cả ba thẻ); nút chính "Xem các phương án" có ngay và nhận focus, hết cảnh thì mở So sánh `?lan-chay=`; giảm chuyển động hay tab ẩn thì mở thẳng; đóng hộp lúc đó thì ở lại màn.
+  (`finaleWaves`: **mọi kiện của phương án**, không trần số kiện; kiện rơi thành tối đa 12 lượt, mỗi lượt một phần tử chuyển động; trong một lượt
+  các mặt cùng màu gộp thành ít `<path>` mà không mặt nào đè sai mặt khác — `facePaths`, có test so từng điểm hình với cách vẽ từng mặt; thùng, tên và số có ngay, kiện của từng thẻ chỉ dựng khi tới lượt thẻ đó để không khung nào phải dựng cả ba thẻ); nút chính "Xem các phương án" có ngay và nhận focus, hết cảnh thì mở So sánh `?lan-chay=`; giảm chuyển động hay tab ẩn thì mở thẳng; đóng hộp lúc đó thì ở lại màn.
   **Không ra phương án** (`runFailed`: `NO_SOLUTION`, `FAILED`, `TIMEOUT`, `CANCELLED`): hộp ở lại nói lý do, không cảnh kết, không tự sang So sánh —
   dù máy chủ có lưu một phương án rỗng cho `NO_SOLUTION`. Hình thu còn một dải 96 px với số cuối cùng đọc được, riêng `NO_SOLUTION` nhường chỗ cho
   lý do. Dòng "Lần chạy này không trừ credit." chỉ khi `creditStatus` là `REFUNDED`; `REFUND_PENDING` thì nói đang hoàn (`runRefund`).
