@@ -30,7 +30,7 @@ async function pretendCard(page: Page, name: string) {
 
 for (const { machine, card, spin, sweep, fade, bar, cargo } of [
   { machine: 'có card đồ hoạ', card: CARD, spin: 'linear', sweep: 'linear', fade: 'cubic-bezier(0.05, 0.7, 0.1, 1)', bar: '0.5s', cargo: 'contents' },
-  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(18)', fade: 'steps(6)', bar: '0s', cargo: 'auto' },
+  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(14)', fade: 'steps(4)', bar: '0s', cargo: 'auto' },
 ]) {
   test(`máy ${machine}: vòng quay, vệt quét, đường kết quả và thanh tìm kiếm chuyển động ${spin === 'linear' ? 'liền' : 'từng nấc'}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })

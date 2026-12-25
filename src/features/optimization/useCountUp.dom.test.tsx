@@ -51,11 +51,11 @@ test('số đếm chỉ chạm vào trang khi con số đổi, không ghi lại 
   expect(writes).toBeLessThanOrEqual(7)
 })
 
-test('máy không có card đồ hoạ: số đi mười nấc rồi dừng đúng ở số mới', async () => {
+test('máy không có card đồ hoạ: số đi tám nấc rồi dừng đúng ở số mới', async () => {
   const inLightDialog = (value: number) => <div data-run-light><Counter value={value} /></div>
   const { rerender } = render(inLightDialog(1000))
   rerender(inLightDialog(1400))
   const { writes, text } = await countDuring(1000 / 60)
   expect(text).toBe('1400 kiện')
-  expect(writes).toBe(10)
+  expect(writes).toBe(8)
 })

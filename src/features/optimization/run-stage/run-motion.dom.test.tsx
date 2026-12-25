@@ -42,11 +42,11 @@ test('kiện mới rơi vào chỗ sau đúng mốc của nó', () => {
 test('máy không có card đồ hoạ: mọi chuyển động đi từng nấc và cùng đổi ở một nhịp', () => {
   const sliding = lightBox()
   slideFrom(sliding, { x: 40, y: 0 })
-  expect(sliding.animate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: 500, delay: 0, easing: 'steps(10)' }))
+  expect(sliding.animate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: expect.closeTo(533.33, 1), delay: 0, easing: 'steps(8)' }))
 
   const falling = lightBox()
   dropIn(falling, 40)
-  expect(falling.animate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: 400, delay: 0, easing: 'steps(8)' }))
+  expect(falling.animate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: 400, delay: 0, easing: 'steps(6)' }))
 
   // Bắt đầu ở nhịp 1.200 ms của trang chứ không ở 1.234,5: kiện rơi, khung trượt gọi lệch nhau vài ms vẫn đổi trong cùng khung hình.
   for (const element of [sliding, falling]) expect(element.animate.mock.results[0]!.value).toEqual({ startTime: 1200 })

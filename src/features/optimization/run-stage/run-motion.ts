@@ -1,4 +1,4 @@
-import { BEAT_MS, onBeat, runsLight } from '../run-beat'
+import { beatsOf, msOf, onBeat, runsLight } from '../run-beat'
 import { DROP_MS } from './run-truck-boxes'
 
 /** Thời lượng (ms) của sân khấu chạy tối ưu — cùng số với `run-stage.css`. */
@@ -40,7 +40,7 @@ function play(element: Element, frames: Keyframe[], timing: Timing): void {
     element.animate(frames, timing)
     return
   }
-  const beats = Math.round(timing.duration / BEAT_MS)
-  const animation = element.animate(frames, { ...timing, duration: beats * BEAT_MS, delay: onBeat(timing.delay), easing: `steps(${beats})` })
+  const beats = Math.round(beatsOf(timing.duration))
+  const animation = element.animate(frames, { ...timing, duration: msOf(beats), delay: onBeat(timing.delay), easing: `steps(${beats})` })
   animation.startTime = onBeat(Number(document.timeline.currentTime))
 }
