@@ -208,6 +208,23 @@ test('mất mạng lúc tính lại giờ đến: thứ tự vẫn là đã ch�
   expect(server.sent(CONFIRM)).toHaveLength(1)
 })
 
+test('mất mạng lúc tính lại giờ đến và đọc lại chuyến cũng lỗi: nói là chưa biết; đọc lại được rồi mới nói vẫn chưa có giờ đến', async () => {
+  const server = fakeTripServer({ status: 'PLANNED', confirm: () => {
+    server.state.unreadable = true
+    throw new TypeError('Failed to fetch')
+  } })
+  const user = openTrip()
+  await user.click(await button('Tính lại giờ đến'))
+  expect(await panel().findByText(/chưa biết đã có giờ đến hay chưa/, {}, SLOW)).toHaveTextContent(LOST)
+  expect(panel().queryByText(/đọc lại chuyến thì/)).toBeNull()
+
+  server.state.unreadable = false
+  await user.click(await button('Đọc lại chuyến'))
+  expect(await panel().findByText(/đọc lại chuyến thì vẫn chưa có giờ đến/, {}, SLOW)).toBeInTheDocument()
+  expect(panel().queryByText(/chưa biết/)).toBeNull()
+  expect(server.sent(CONFIRM)).toHaveLength(1)
+})
+
 /** Câu trả lời của máy chủ khi thứ tự không đổi mà phương án xếp hàng vẫn thành lỗi thời (chuyến đã đổi điểm từ trước). */
 const STALED = (routeAvailable: boolean) => ({ body: envelope({
   tripId: 5, status: 'PLANNED', orderChanged: false, loadPlansMarkedStale: true, routeAvailable, warnings: routeAvailable ? [] : ['ROUTE_SERVICE_UNAVAILABLE'],

@@ -54,8 +54,10 @@ export function useStopOrder({ tripId, savedIds, confirmed, loadPlans, canEdit }
     setAsking(false)
   }
 
-  // Chuyến đọc lại mang đúng thứ tự vừa gửi: lệnh đã chạy xong. Ghi nhớ, vì sau đó người khác vẫn có thể đổi thứ tự lần nữa
-  if (unanswered && !unanswered.landed && unanswered.reading !== 'now' && confirmed && sameOrder(unanswered.ids, savedIds)) {
+  // Chuyến đọc lại mang đúng thứ tự vừa gửi: lệnh đã chạy xong. Ghi nhớ, vì sau đó người khác vẫn có thể đổi thứ tự lần nữa. "Tính lại
+  // giờ đến" gửi đúng thứ tự đang lưu nên lúc nào cũng trùng: chỉ kết luận khi lần đọc lại thành công
+  const readable = unanswered && (unanswered.reading === 'done' || (unanswered.reading === 'failed' && !unanswered.recalculate))
+  if (readable && !unanswered.landed && confirmed && sameOrder(unanswered.ids, savedIds)) {
     setUnanswered({ ...unanswered, landed: true })
     setDraft(null)
     setMoved(null)

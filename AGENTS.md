@@ -1927,7 +1927,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   hay không chỉ đọc cờ `loadPlansMarkedStale`, không suy từ `orderChanged`. **Không nhận được trả lời** (mất mạng, hết giờ chờ, 502 / 503 / 504 không kèm mã —
   `isUnansweredApiError`) không phải là thất bại: màn đọc lại chuyến rồi nói đúng điều đọc được (đã chốt, chưa chốt, không còn chốt được, hay chưa biết — `StopOrderDoubt`), có nút
   "Đọc lại chuyến", và **không tự gửi lại lệnh**. Chỉ nói đã chốt khi chuyến đọc lại là Đã lập kế hoạch với đúng thứ tự vừa gửi: chuyến đã sang kho hay đã huỷ
-  thì thứ tự trùng cũng không nói vậy. Đã chốt một thứ tự khác khi chuyến đang có phương án xếp hàng thì nói luôn phương án đó đã lỗi thời, kể cả khi danh sách
+  thì thứ tự trùng cũng không nói vậy. "Tính lại giờ đến" gửi đúng thứ tự đang lưu nên chỉ nói đã có hay vẫn chưa có giờ đến khi lần đọc lại thành công; đọc lại lỗi thì nói chưa biết. Đã chốt một thứ tự khác khi chuyến đang có phương án xếp hàng thì nói luôn phương án đó đã lỗi thời, kể cả khi danh sách
   phương án chưa đọc lại được. Chưa đọc được danh sách phương án (`useLoadPlanState` là `unknown`) thì coi như có và hỏi trước khi chốt, cả chuyến Nháp. Đọc lại chuyến lỗi tạm thời thì Chi tiết chuyến giữ thông tin của lần đọc trước kèm một dòng nói vậy. "Tối ưu tuyến" chỉ sinh
   đề xuất A · B · C; thẻ "Phương án tuyến" và trang So sánh tuyến chỉ hiện các đề xuất có nhãn đó (`proposalsOf`, `route-proposals.ts`) — tuyến máy chủ
   tính cho thứ tự tự chốt, hay bản đổi đường khi xe đang chạy, không phải một lần tối ưu. Duyệt một đề xuất (`ApproveRoutePlanButton`, ở cả hai màn; nút chỉ
