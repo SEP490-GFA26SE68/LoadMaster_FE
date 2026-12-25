@@ -147,7 +147,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
       {editor.mode === 'edit' ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> :
         driving ? null : <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editor.mode === 'edit' ? 'flex-col xl:flex-row' : ''}`}>
-        <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
+        <div ref={stageRef} data-planner-stage className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
           <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} drive={drive}
             onPerfSample={showPerf ? perfStore.publish : undefined} />
 

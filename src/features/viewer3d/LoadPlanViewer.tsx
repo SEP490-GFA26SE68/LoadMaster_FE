@@ -7,6 +7,7 @@ import type { PerformanceFlags } from './usePerformanceFlags'
 import type { PerfSample } from './scene/PerfProbe'
 import type { ManualEditor } from './editor/useManualEditor'
 import type { OperationsState } from './operations/useOperations'
+import { HudKeepOut } from './operations/HudKeepOut'
 import type { Insets } from './scene/frame-fit'
 import { useFirstFrameLimit } from './useFirstFrameLimit'
 import { ViewerSkeleton } from './ViewerSkeleton'
@@ -78,6 +79,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
     world={view.world} driving={driving} cue={drawn && !whole && state.cue !== skippedCue ? state.cue : null} unloadMotion={!whole && operations.kind === 'unloading' ? { cursor: operations.unload.cursor,
       placement: operations.unload.ordered[operations.unload.cursor - 1], durationMs: UNLOAD_MOTION_MS } : undefined}>
     {view.body}
+    <HudKeepOut />
     {editing ? <EditorCameraSettle /> : null}
     {editing ? <EditorFloorGrid vehicle={vehicle} /> : null}
     {editing && state.selected ? <EditorProxy key={`${state.selected.id}:${editor.plane}`} placement={state.selected} state={state} editor={editor} /> : null}
