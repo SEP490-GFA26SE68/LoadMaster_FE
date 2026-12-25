@@ -27,7 +27,7 @@ function resultLine(card: ActionCard, run: ProposalRun, t: TFunction): string {
   if (phase === 'unknown') return t('assistant.card.unknown')
   if (phase === 'long' || phase === 'pending' || phase === 'storage') return t(`assistant.card.run.${phase}`)
   if (result === undefined || resultUnknown(result.error)) return t('assistant.card.unknown')
-  if (result.error instanceof JobEndedError) return t('assistant.card.failed', { message: t(getBackendJobStatusKey(result.error.status)) })
+  if (result.error instanceof JobEndedError) return t('assistant.card.failed', { message: t(getBackendJobStatusKey(result.error.status, result.error.failureCode)) })
   return t('assistant.card.failed', { message: dataErrorMessage(result.error, t) })
 }
 
