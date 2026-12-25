@@ -14,7 +14,7 @@ import { useDriverStopTimesQuery, useDriverTripMonitoringQuery } from './useDriv
  *
  * Điểm chưa hoàn tất có thêm dòng giờ dưới tên (`stopListTimings`, cùng luật với thẻ liên hệ của màn điểm giao): "Dự kiến HH:mm" — chuyến Đang
  * vận chuyển tính từ vị trí xe, đọc lại theo nhịp kho trả; chuyến xếp xong theo tuyến đã tối ưu — hoặc "Đã đến HH:mm", kèm mức hạn bằng chữ khi
- * điểm có hạn. Dưới danh sách một dòng nguồn kèm MOCK RESULT. Chuyến chưa tối ưu tuyến thì không có giờ nào.
+ * điểm có hạn. Dưới danh sách một dòng nguồn kèm MOCK RESULT. Chuyến không có tuyến thì chỉ còn giờ đã đến thật.
  */
 export function MyTripStops({ row }: { row: Pick<MyTripRow, 'id' | 'status' | 'stops' | 'schedule'> }) {
   const delivering = row.status === 'IN_TRANSIT'

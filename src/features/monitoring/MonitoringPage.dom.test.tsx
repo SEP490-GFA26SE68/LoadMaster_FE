@@ -6,6 +6,7 @@ import { Toaster } from 'sonner'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { I18nProvider } from '@/lib/i18n'
+import { getMockDb } from '@/lib/mock-db'
 import { signedInAs } from '@/test/signed-in'
 import type { Role } from '@/types/user'
 import { MonitoringPage } from './MonitoringPage'
@@ -45,6 +46,20 @@ function renderPage(role: Role, route = '/giam-sat') {
 const panel = () => within(screen.getByRole('region', { name: 'Giám sát chuyến TRIP-009' }))
 /** Sau một hộp thoại: phần còn lại của màn chỉ đọc được lại khi hộp đã đóng. */
 const panelAfterDialog = async () => within(await screen.findByRole('region', { name: 'Giám sát chuyến TRIP-009' }, SLOW))
+
+test('a stop already delivered keeps the deadline it had: the column never says it had none', async () => {
+  const db = getMockDb()
+  const listTrips = db.listTrips.bind(db)
+  const spy = vi.spyOn(db, 'listTrips').mockImplementation(async () => (await listTrips()).map((trip) => (
+    trip.id === 'TRIP-009' ? { ...trip, stops: trip.stops.map((stop, index) => (index === 0 ? { ...stop, deadline: '2026-09-14T03:00:00.000Z' } : stop)) } : trip
+  )))
+  renderPage('dispatcher')
+  await screen.findByRole('region', { name: 'Giám sát chuyến TRIP-009' }, SLOW)
+  const rows = within(await panel().findByRole('table', { name: 'Giờ đến từng điểm' }, SLOW)).getAllByRole('row').slice(1)
+  expect(rows[0]).toHaveTextContent(/Đã giao xong lúc 07:35.*10:00/)
+  expect(rows[0]).not.toHaveTextContent('Không có hạn')
+  spy.mockRestore()
+})
 
 test('the dispatcher watches the trip in transit, reports an incident, takes another route and sends it to the manager, who finds it in the tab', async () => {
   const user = userEvent.setup()

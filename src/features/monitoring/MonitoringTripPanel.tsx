@@ -99,6 +99,7 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
                   const eta = etaOf.get(stop.id)
                   const done = doneWithoutTime(stop, live)
                   const level = eta ? deadlineLevel(eta) : null
+                  const deadline = eta?.deadline ?? stop.deadline
                   return (
                     <tr key={stop.id} className="border-b border-line-soft last:border-b-0">
                       <th scope="row" className="py-2.5 pr-3 text-left font-medium text-ink-1">
@@ -118,7 +119,7 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
                               ? t('monitoring.list.noEta')
                               : eta.arrived ? t('monitoring.panel.stops.arrived', { time: format.time(eta.eta) }) : moment(eta.eta)}
                       </td>
-                      <td className="px-3 py-2.5 text-ink-1 tabular-nums">{eta?.deadline !== undefined ? moment(eta.deadline) : eta === undefined && caps.backend ? '—' : t('monitoring.panel.stops.noDeadline')}</td>
+                      <td className="px-3 py-2.5 text-ink-1 tabular-nums">{deadline !== undefined ? moment(deadline) : eta === undefined && caps.backend ? '—' : t('monitoring.panel.stops.noDeadline')}</td>
                       <td className="py-2.5 pl-3">{stop.completedAt === undefined && !done && level !== null ? <DeadlineChip status={level} /> : null}</td>
                     </tr>
                   )

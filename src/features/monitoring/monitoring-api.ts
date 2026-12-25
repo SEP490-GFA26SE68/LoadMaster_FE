@@ -112,6 +112,8 @@ export type MonitoringStop = {
   readonly lng?: number
   readonly arrivedAt?: string
   readonly completedAt?: string
+  /** Hạn giao của khách. Chỉ kho mẫu có ở đây — điểm đã giao xong không còn trong `stops` của giám sát; máy chủ không trả thì vắng. */
+  readonly deadline?: string
 }
 
 /** Phần ít đổi của một chuyến Đang vận chuyển: tên, xe, tài xế, kho xuất phát và các điểm giao theo thứ tự đi. */
@@ -156,6 +158,7 @@ export async function fetchMonitoringBoard(): Promise<MonitoringBoard> {
           ...(stop.lat === undefined || stop.lng === undefined ? {} : { lat: stop.lat, lng: stop.lng }),
           ...(progress?.arrivedAt === undefined ? {} : { arrivedAt: progress.arrivedAt }),
           ...(progress?.completedAt === undefined ? {} : { completedAt: progress.completedAt }),
+          ...(stop.deadline === undefined ? {} : { deadline: stop.deadline }),
         }
       }),
     })),
