@@ -364,6 +364,8 @@ export async function enterEdit(page: Page) {
   const button = page.getByRole('button', { name: 'Chỉnh sửa', exact: true })
   if (await button.count()) await button.click()
   else await page.getByRole('button', { name: 'Chỉnh sửa kiện', exact: true }).click()
+  // Giao diện Chỉnh sửa là gói tải riêng: màn đổi chế độ khi gói về, không phải ngay lúc bấm
+  await page.locator('[data-editor-status]').waitFor({ state: 'attached' })
 }
 
 /**
