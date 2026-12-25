@@ -14,7 +14,7 @@ import { vanRibs } from './van-ribs'
 import type { VanShape } from './van-shape'
 import { vanSurface, type VanSurface } from './van-surface'
 import { VanLiftgate, VanSwingLeaf } from './VanDoors'
-import { useVehicleEnv } from './vehicle-env-context'
+import { VehiclePaint } from './VehiclePaint'
 import type { DoorOpening } from './vehicle-spec-marks'
 
 const NO_RAYCAST = () => null
@@ -54,7 +54,6 @@ export function VanBody({ box, shape, materials, detail, reducedMotion, door, do
   preview: boolean
 }) {
   const { length: L, width: W, height: H } = box
-  const env = useVehicleEnv()
   const surface = useMemo(() => vanSurface(shape, W, H), [shape, W, H])
   const shell = useMemo(() => shellGeometry(surface, { length: L, width: W, height: H }, materials, detail), [surface, L, W, H, materials, detail])
   const ghost = useMemo(() => tintGeometry(vanGhost(surface, L, detail), materials.vanPaint), [surface, L, detail, materials])
@@ -70,7 +69,7 @@ export function VanBody({ box, shape, materials, detail, reducedMotion, door, do
   const doorProps = { length: L, door, rear: VAN_LOOKS[shape.style].rear, materials, detail, reducedMotion: still, closed: doorsClosed }
   return <>
     <mesh name="van-shell" geometry={shell} receiveShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.45} metalness={0.12} {...env(0.35)} />
+      <VehiclePaint roughness={0.45} metalness={0.12} reflect={0.35} />
     </mesh>
     <mesh name="van-ghost" geometry={ghost} raycast={NO_RAYCAST}>
       <RimMaterial range={preview ? GHOST.preview : GHOST.cargo} roughness={0.4} metalness={0.1} reflect={0.5} />

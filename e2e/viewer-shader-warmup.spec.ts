@@ -12,7 +12,7 @@ import {
 test.use({ collectConsoleErrors: true })
 
 /** Trần số shader của cảnh lúc đứng yên, theo bậc hình. */
-const MAX_PROGRAMS = { high: 22, balanced: 18, low: 12 } as const
+const MAX_PROGRAMS = { high: 22, balanced: 18, low: 10 } as const
 
 type DrawLog = { links: number; linksBeforeFirstDraw: number }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })

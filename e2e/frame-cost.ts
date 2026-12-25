@@ -68,5 +68,5 @@ export const most = (frames: readonly FrameCost[], key: keyof FrameCost) => Math
 export const SCENE_BUDGET = {
   high: { drawCalls: 45, triangles: 160_000, programs: 22 },
   balanced: { drawCalls: 35, triangles: 110_000, programs: 18 },
-  low: { drawCalls: 24, triangles: 45_000, programs: 12 },
+  low: { drawCalls: 24, triangles: 45_000, programs: 11 },
 } as const

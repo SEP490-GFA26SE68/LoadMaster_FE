@@ -5,7 +5,7 @@ import type { VehicleDetail } from '../usePerformanceFlags'
 import type { SceneMaterials } from './materials'
 import type { TruckLayout } from './truck-layout'
 import { useDisposeOnChange } from './useDisposeOnChange'
-import { useVehicleEnv } from './vehicle-env-context'
+import { VehiclePaint } from './VehiclePaint'
 import { vehicleWheel, wheelMatrix } from './vehicle-wheel'
 
 /** Quãng xe đã đi về phía đầu xe (m), hoạt ảnh ghi thẳng vào `value` rồi xin khung hình — không qua state React. */
@@ -41,11 +41,10 @@ export function VehicleWheels({ layout, materials, shadows, detail, travel }: {
     placeWheels(wheels.current, layout, travel?.value ?? 0)
     wheels.current.computeBoundingSphere()
   }, [layout, wheel, travel])
-  const env = useVehicleEnv()
   return <>
     {/* Số bánh đổi theo cấu hình trục: đổi key để dựng lại InstancedMesh đúng sức chứa. */}
     <instancedMesh key={`${layout.wheels.length}:${detail}`} name="vehicle-wheels" ref={wheels} args={[wheel, undefined, layout.wheels.length]} castShadow={shadows}>
-      <meshStandardMaterial vertexColors roughness={0.78} metalness={0.12} {...env(0.35)} />
+      <VehiclePaint roughness={0.78} metalness={0.12} reflect={0.35} />
     </instancedMesh>
     {travel ? <RollingWheels wheels={wheels} layout={layout} travel={travel} /> : null}
   </>

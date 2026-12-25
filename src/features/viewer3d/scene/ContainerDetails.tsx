@@ -8,6 +8,7 @@ import { DoorFollower } from './DoorFollower'
 import type { SceneMaterials } from './materials'
 import { TintedBox } from './TintedBox'
 import { useDisposeOnChange } from './useDisposeOnChange'
+import { VehiclePaint } from './VehiclePaint'
 
 const DOOR_OPEN_RAD = (110 * Math.PI) / 180
 
@@ -51,7 +52,7 @@ export function ContainerDoor({ length, height, width, hingeZ, side, materials, 
     <TintedBox position={[thickness / 2, height / 2, side * width / 4]} size={[thickness, height, width / 2]}
       color={variant === 'reefer' ? materials.insulated : materials.panel} roughness={0.82} />
     {hardware ? <mesh geometry={hardware}>
-      <meshStandardMaterial vertexColors roughness={0.5} metalness={0.4} />
+      <VehiclePaint roughness={0.5} metalness={0.4} />
     </mesh> : null}
   </animated.group>
 }

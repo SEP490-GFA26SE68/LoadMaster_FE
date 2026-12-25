@@ -6,7 +6,7 @@ import { DOOR_AJAR, DOOR_SWING_MS, doorSwing, leafDelay } from './door-swing'
 import { DoorFollower } from './DoorFollower'
 import type { SceneMaterials } from './materials'
 import { useDisposeOnChange } from './useDisposeOnChange'
-import { useVehicleEnv } from './vehicle-env-context'
+import { VehiclePaint } from './VehiclePaint'
 import { vanLiftgate, vanSwingLeaf } from './van-doors'
 import type { VanRearLook } from './van-looks'
 import { LIFTGATE_OPEN_RAD } from './van-shape'
@@ -34,7 +34,6 @@ function useDoorAngle(from: number, to: number, immediate: boolean, delay = 0) {
  */
 export function VanLiftgate({ length, door, rear, materials, detail, reducedMotion, closed }: DoorProps) {
   const spring = useDoorAngle(LIFTGATE_OPEN_RAD * DOOR_AJAR, closed ? 0 : LIFTGATE_OPEN_RAD, reducedMotion)
-  const env = useVehicleEnv()
   const { width, height, jamb } = door
   const geometry = useMemo(() => vanLiftgate({ width, height, jamb }, rear, materials, detail), [width, height, jamb, rear, materials, detail])
   useDisposeOnChange(geometry)
@@ -42,7 +41,7 @@ export function VanLiftgate({ length, door, rear, materials, detail, reducedMoti
   return <animated.group ref={gate} position={[length, height, 0]} rotation-z={spring.angle}>
     <DoorFollower door={gate} axis="z" open={LIFTGATE_OPEN_RAD} closed={closed} />
     <mesh name="van-liftgate" geometry={geometry} castShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.36} metalness={0.18} {...env(0.55)} side={closed ? DoubleSide : FrontSide} />
+      <VehiclePaint roughness={0.36} metalness={0.18} reflect={0.55} side={closed ? DoubleSide : FrontSide} />
     </mesh>
   </animated.group>
 }
@@ -52,7 +51,6 @@ export function VanSwingLeaf({ length, boxWidth, door, rear, side, materials, de
   boxWidth: number; side: 1 | -1
 }) {
   const spring = useDoorAngle(side * LEAF_OPEN_RAD * DOOR_AJAR, closed ? 0 : side * LEAF_OPEN_RAD, reducedMotion, leafDelay(side))
-  const env = useVehicleEnv()
   const { width, height, jamb } = door
   const geometry = useMemo(() => vanSwingLeaf({ width, height }, rear, side, materials, detail), [width, height, rear, side, materials, detail])
   useDisposeOnChange(geometry)
@@ -61,7 +59,7 @@ export function VanSwingLeaf({ length, boxWidth, door, rear, side, materials, de
     <DoorFollower door={leaf} axis="y" open={side * LEAF_OPEN_RAD} closed={closed} delay={leafDelay(side)} />
     {/* Không đổ bóng, như cánh thùng kín: bóng cánh mở vắt chéo lên hàng */}
     <mesh name="van-door-leaf" geometry={geometry} raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.36} metalness={0.18} {...env(0.55)} />
+      <VehiclePaint roughness={0.36} metalness={0.18} reflect={0.55} />
     </mesh>
   </animated.group>
 }

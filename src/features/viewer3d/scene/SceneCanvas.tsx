@@ -104,7 +104,7 @@ export function SceneCanvas({
   </>
   // Cây cảnh đi qua kênh (`SceneChannel`): phần tử `<Canvas>` chỉ đổi theo thiết lập của khung, không theo bước phát lại hay kiện
   // đang chọn — R3F không cấu hình lại root (và không `setSize`) mỗi lần khung 3D vẽ lại
-  const scene = <SceneRigContext value={rig ?? null}><VehicleEnvironment enabled={environmentUrl !== undefined && flags.environment} url={environmentUrl}>
+  const scene = <SceneRigContext value={rig ?? null}><VehicleEnvironment enabled={environmentUrl !== undefined && flags.environment} url={environmentUrl} matte={flags.matteVehicle}>
     <SceneLighting shadows={flags.shadows} />
     {/* Trang giới thiệu có kịch bản xe riêng (nhóm `vehicleRef`, DepartMotion): không đổi cỡ mượt, cây cảnh giữ như trước */}
     {landing ? <group position={[-cx, -cy, -cz]}>
