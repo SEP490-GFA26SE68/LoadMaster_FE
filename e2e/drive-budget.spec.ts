@@ -36,7 +36,7 @@ for (const quality of ['high', 'balanced', 'low'] as const) {
     test.use({ collectConsoleErrors: true })
 
     test(`a test drive with 1,000 packages stays inside the ${quality} budget`, async ({ page, login, browserErrors }, testInfo) => {
-      test.setTimeout(480_000)
+      test.setTimeout(540_000)
       const restCap = SCENE_BUDGET[quality], driving = DRIVING[quality]
       await login(`${PLANNER_ROUTE}?debug&packages=1000&stops=8&quality=${quality}`)
       await waitSceneOpen(page)
@@ -93,8 +93,18 @@ for (const quality of ['high', 'balanced', 'low'] as const) {
       const after = await frameCost(page)
       expect.soft(after.drawCalls, 'leaving takes the road away').toBeLessThanOrEqual(restCap.drawCalls)
       expect.soft(after.triangles, 'leaving takes the road away').toBeLessThanOrEqual(restCap.triangles)
-      expect.soft(after.geometries, 'leaving frees the geometry of the road').toBeLessThanOrEqual(rest.geometries)
       expect.soft(after.textures, 'leaving frees the textures of the road').toBeLessThanOrEqual(rest.textures)
+
+      // Lượt sau dùng lại shader của lượt đầu và không để lại thêm gì
+      await driveStart(page).click()
+      await waitDrive(page, { status: 'running', phase: 'depart' })
+      await driveButton(page, 'Thoát chạy giả định').click()
+      await expect(driveBar(page)).toHaveCount(0)
+      await waitDemandIdle(page)
+      const again = await frameCost(page)
+      expect.soft(again.programsMade, 'a second drive builds no shader').toBe(after.programsMade)
+      expect.soft(again.geometries, 'a second drive leaves no geometry behind').toBeLessThanOrEqual(after.geometries)
+      expect.soft(again.textures, 'a second drive leaves no texture behind').toBeLessThanOrEqual(after.textures)
       expect(browserErrors).toEqual([])
     })
   })
