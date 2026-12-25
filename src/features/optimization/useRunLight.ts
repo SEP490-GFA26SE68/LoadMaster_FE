@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { canCreateWebGL, usesSoftwareRenderer } from '@/features/viewer3d/software-renderer'
-import { whenIdle } from './when-idle'
+import { whenIdle } from '@/lib/when-idle'
 
 /**
  * Máy không có card đồ hoạ (hay trình duyệt không dựng được WebGL): hộp chạy tối ưu cho chuyển động đi từng nấc (`data-run-light`,

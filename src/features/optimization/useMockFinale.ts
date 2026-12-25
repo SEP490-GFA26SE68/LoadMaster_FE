@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useT } from '@/lib/i18n'
+import { whenIdle } from '@/lib/when-idle'
 import { comparisonPageChunk } from './comparison-page-chunk'
 import { mockFinaleCards } from './mock-finale'
 import type { RunOutcome } from './optimization-api'
 import type { RunDialogFinale } from './OptimizationRunDialog'
 import { finaleCards, type FinaleCard } from './run-stage/run-finale'
 import { useFinaleExit, useFinaleMotion } from './run-stage/useFinale'
-import { whenIdle } from './when-idle'
 
 type SavedRun = { readonly runId: string; readonly compareTo: string; readonly cards: readonly FinaleCard[]; readonly unplaced: number }
 

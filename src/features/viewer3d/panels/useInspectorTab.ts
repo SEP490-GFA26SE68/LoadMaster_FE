@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useT } from '@/lib/i18n'
 import { savesData } from '@/lib/saves-data'
-import { whenIdle } from '@/lib/when-idle'
+import { whenSettled } from '@/lib/when-idle'
 import { inspectorChunk } from './inspector-chunk'
 import type { InspectorTab } from './WorkspaceToolbar'
 
@@ -17,7 +17,7 @@ export function useInspectorTab(idle: boolean) {
   const turn = useRef(0)
   useEffect(() => () => { turn.current += 1 }, [])
   useEffect(() => {
-    if (idle && !savesData()) return whenIdle(inspectorChunk.preload)
+    if (idle && !savesData()) return whenSettled(inspectorChunk.preload)
   }, [idle])
   const open = useCallback((next: InspectorTab | null) => {
     const mine = ++turn.current

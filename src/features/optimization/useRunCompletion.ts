@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 import type { VehicleConfig } from '@/domain/models'
+import { whenIdle } from '@/lib/when-idle'
 import { runFailed } from './backend-job-status'
 import { comparisonPageChunk } from './comparison-page-chunk'
 import { jobPlansOf } from './load-plans-backend-api'
@@ -10,7 +11,6 @@ import { useFinaleExit, useFinaleMotion } from './run-stage/useFinale'
 import { serverFinaleCards } from './server-finale'
 import type { RunSnapshot } from './useBackendOptimizationAction'
 import { jobPlansKey } from './useLoadPlansQuery'
-import { whenIdle } from './when-idle'
 
 const NO_CARDS: readonly FinaleCard[] = []
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { useT } from '@/lib/i18n'
 import { savesData } from '@/lib/saves-data'
-import { whenIdle } from '@/lib/when-idle'
+import { whenSettled } from '@/lib/when-idle'
 import { editorChunk } from './editor-chunk'
 
 type Mode = 'view' | 'edit'
@@ -30,6 +30,6 @@ export function useEditorMode(change: (mode: Mode) => void, driving: boolean): (
 /** Phương án chỉnh được: khung hình đầu vẽ xong và trình duyệt rảnh thì tải sẵn gói Chỉnh sửa, để bấm nút là vào ngay. */
 export function usePreloadEditor(wanted: boolean): void {
   useEffect(() => {
-    if (wanted && !savesData()) return whenIdle(editorChunk.preload)
+    if (wanted && !savesData()) return whenSettled(editorChunk.preload)
   }, [wanted])
 }

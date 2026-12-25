@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import type { ChunkLoader } from '@/lib/chunk-loader'
 import { useT } from '@/lib/i18n'
 import { savesData } from '@/lib/saves-data'
-import { whenIdle } from './when-idle'
+import { whenIdle } from '@/lib/when-idle'
 
 /**
  * Hộp chạy của màn; `Dialog` là `null` tới khi gói của nó về (`run-dialog-chunk`). Có lần chạy để hiện hay sắp có (`wanted`) thì tải ngay;

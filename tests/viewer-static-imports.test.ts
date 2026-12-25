@@ -41,6 +41,10 @@ describe('three.js stays behind lazy chunks', () => {
   it.each([
     'src/features/viewer3d/ViewerPage.tsx',
     'src/features/viewer3d/ViewerSession.tsx',
+    'src/features/optimization/BackendOptimizationSetupPage.tsx',
+    'src/features/optimization/OptimizationSetupPage.tsx',
+    'src/features/optimization/BackendRunDialog.tsx',
+    'src/features/trips/BackendRunComparisonPage.tsx',
     'src/features/marketing/LandingPage.tsx',
     'src/features/driver/DriverStopPage.tsx',
     'src/features/warehouse/WarehousePage.tsx',

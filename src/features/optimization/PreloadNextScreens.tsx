@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { savesData } from '@/lib/saves-data'
+import { whenIdle } from '@/lib/when-idle'
 import { comparisonPageChunk } from './comparison-page-chunk'
-import { whenIdle } from './when-idle'
 
 /**
  * Tải sẵn hai màn mở sau lần chạy — So sánh trước, rồi Planner kèm khung 3D — lúc màn Thiết lập tối ưu đang nghỉ. Là component để gỡ
