@@ -1,5 +1,5 @@
 import { SlidersHorizontal, TriangleAlert } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/Button'
@@ -30,7 +30,8 @@ import { PlannerNoticeBar, PlannerNoticeLink } from './PlannerNoticeBar'
 import { ChangeVehicleHost } from './PlannerDialogHosts'
 import { PlannerSimulationControls } from './PlannerSimulationControls'
 import { SceneInspector } from './panels/SceneInspector'
-import { WorkspaceToolbar, type InspectorTab } from './panels/WorkspaceToolbar'
+import { useInspectorTab } from './panels/useInspectorTab'
+import { WorkspaceToolbar } from './panels/WorkspaceToolbar'
 import { PlannerTimeline } from './PlannerTimeline'
 import { useBackendPlanQuery } from './useBackendPlanQuery'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
@@ -126,8 +127,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   useApprovedHere(plan.approved, state.showApproved)
   const editor = useManualEditor(state)
   const operations = useOperations(state)
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
-  const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
+  const { tab: inspectorTab, open: setInspectorTab, close: handleCloseInspector } = useInspectorTab(!state.awaitingScene)
   const { mode: drive, start: driveStart, close: exitDrive } = usePlannerDrive({ state, operations, editor, still: flags.reducedMotion, closeInspector: handleCloseInspector })
   const driving = drive.run !== null
   const driveSource = useMemo<DriveRouteSource>(() => ({ kind: 'server', tripId: source.tripId, stops }), [source.tripId, stops])
@@ -152,7 +152,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   // Chỉnh tay và Duyệt bản chỉnh: chuyến Đã lập kế hoạch, phương án chưa lỗi thời (máy chủ: `PLAN_TRIP_NOT_PLANNED`, `PLAN_STALE`)
   const editable = pinnable && !stale
   // Hộp thông tin không modal nên "Chỉnh sửa" bấm được lúc nó đang mở: đóng hộp để về chế độ Xem nó không tự hiện lại
-  const handleEdit = useMemo(() => editable ? () => { setInspectorTab(null); handleModeChange('edit') } : undefined, [editable, handleModeChange])
+  const handleEdit = useMemo(() => editable ? () => { handleCloseInspector(); handleModeChange('edit') } : undefined, [editable, handleCloseInspector, handleModeChange])
   usePreloadEditor(editable && !state.awaitingScene)
   const canChangeVehicle = phaseLock === null && source.status === 'PLANNED' && can('trips.edit')
   // State mở của hộp Đổi xe nằm ở chính hộp thoại: mở / đóng không vẽ lại phiên và khung 3D

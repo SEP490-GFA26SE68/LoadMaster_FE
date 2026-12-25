@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useCan } from '@/features/auth/useCan'
 import { tripStatus, type TripPhase } from '@/lib/mock-db'
@@ -22,7 +22,8 @@ import { ApprovePlanHost, ChangeVehicleHost } from './PlannerDialogHosts'
 import { PlannerNotices } from './PlannerNotices'
 import { PlannerSimulationControls } from './PlannerSimulationControls'
 import { SceneInspector } from './panels/SceneInspector'
-import { WorkspaceToolbar, type InspectorTab } from './panels/WorkspaceToolbar'
+import { useInspectorTab } from './panels/useInspectorTab'
+import { WorkspaceToolbar } from './panels/WorkspaceToolbar'
 import type { ViewerSceneModel } from './scene-input'
 import { PlannerTimeline } from './PlannerTimeline'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
@@ -68,8 +69,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const editor = useManualEditor(state)
   const operations = useOperations(state)
   const approval = useViewerApproval(plan, state)
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
-  const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
+  const { tab: inspectorTab, open: setInspectorTab, close: handleCloseInspector } = useInspectorTab(!state.awaitingScene)
   const { mode: drive, start: driveStart, close: exitDrive } = usePlannerDrive({ state, operations, editor, still: flags.reducedMotion, closeInspector: handleCloseInspector })
   const driving = drive.run !== null
   const driveSource = useMemo<DriveRouteSource>(() => ({ kind: 'store', trip: source?.trip }), [source?.trip])
@@ -93,7 +93,7 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const access = useMemo(() => plannerAccess({ phase, canApprove, approvedAt, hasEdits }), [phase, canApprove, approvedAt, hasEdits])
   const editable = access.lock === null
   // Hộp thông tin không modal nên "Chỉnh sửa" bấm được lúc nó đang mở: đóng hộp để về chế độ Xem nó không tự hiện lại
-  const handleEdit = useMemo(() => editable ? () => { setInspectorTab(null); handleModeChange('edit') } : undefined, [editable, handleModeChange])
+  const handleEdit = useMemo(() => editable ? () => { handleCloseInspector(); handleModeChange('edit') } : undefined, [editable, handleCloseInspector, handleModeChange])
   usePreloadEditor(editable && !state.awaitingScene)
   const colorContext = useMemo(() => createColorContext(plan), [plan])
   const perfStore = useMemo(() => createPerfStore(), [])

@@ -1653,7 +1653,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   Chỉnh sửa, không Duyệt, một dòng lý do (`viewer.lock`). Hộp thông tin chỉ mở từ nút "Chi tiết / Hiển thị" ở góc khung 3D và thẻ kiện
   (`panels/InspectorShell`): từ 1.280 px là hộp **không modal** ở mép phải vùng khung 3D — thanh trên, khung 3D, thanh bước và hàng góc bấm
   được ngay từ lần đầu, bấm ra ngoài không đóng; đóng bằng "Đóng", Esc hoặc bấm lại nút, con trỏ về nút đã mở; vào Chỉnh sửa là đóng. Hẹp hơn
-  là tờ modal từ đáy. Hộp mở thì hàng góc dưới phải lùi sang trái hết bề rộng hộp (`--dur-md`, giảm chuyển động thì nhảy thẳng); chữ trên hàng
+  là tờ modal từ đáy. Hộp là gói tải lười (`inspector-chunk.ts`, tải sẵn lúc rảnh): tab chỉ mở qua `useInspectorTab`, gói chưa về thì chờ rồi
+  mới mở, tải hỏng thì toast; panel chỉ có trong hộp thì import từ `InspectorDialog`, không từ phần luôn hiện. Hộp mở thì hàng góc dưới phải lùi sang trái hết bề rộng hộp (`--dur-md`, giảm chuyển động thì nhảy thẳng); chữ trên hàng
   theo bề rộng của chính hàng (container `corner`): hết chỗ thì ẩn chữ của nút phụ trước, rồi chữ của nhóm kiện ghim, rồi tên xe.
   Chỉ **điều phối viên** có `plans.approve` (FE-0-07, D-80): chỉnh tay và Duyệt trong Planner
   (`plannerAccess({ canApprove })`). Đã dời / xoay kiện thì nút chính là "Duyệt bản chỉnh": `approveRevision` của kho áp patch của draft và tạo

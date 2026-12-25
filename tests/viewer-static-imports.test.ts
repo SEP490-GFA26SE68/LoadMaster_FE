@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 
 /**
  * Three.js chỉ được tới theo gói lười. Một `import` giá trị lọt vào nhánh nhập tĩnh của màn là cả lõi Three.js (185 kB gzip) phải tải và chạy
@@ -50,4 +50,13 @@ describe('three.js stays behind lazy chunks', () => {
     const three = [...graph.keys()].filter((id) => /^npm:(three|@react-three\/|@react-spring\/three)/.test(id))
     expect(three.map((id) => pathTo(graph, id))).toEqual([])
   })
+})
+
+/** Phần chỉ hiện sau một cú bấm không nằm trong gói đầu của Planner. */
+test('the inspector dialog and the editor stay behind their own chunks', () => {
+  for (const entry of ['src/features/viewer3d/ViewerSession.tsx', 'src/features/viewer3d/BackendPlannerSession.tsx']) {
+    const graph = staticImports(entry)
+    const eager = [...graph.keys()].filter((id) => /InspectorDialog|OperationsPanel|PackageListPanel|PlanMetricsPanel|editor-kit/.test(id))
+    expect(eager.map((id) => pathTo(graph, id))).toEqual([])
+  }
 })

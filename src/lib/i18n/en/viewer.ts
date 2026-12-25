@@ -282,6 +282,7 @@ export const viewer = {
   },
   inspector: {
     title: 'Plan details',
+    loadFailed: 'Could not open the plan details. Check your connection and try again.',
     close: 'Close',
     description: 'Package, operations and display layers. Close to return to the model.',
     tabsLabel: 'Simulation details',
