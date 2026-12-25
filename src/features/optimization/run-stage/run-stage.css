@@ -83,8 +83,13 @@
   transition: none;
 }
 
-/* Kính của thanh điều hướng và nút trên dải trời nằm dưới lớp phủ: hộp đổi ở gần là cả vùng kính bị làm nhoè lại, 3–4 ms mỗi nấc. */
-body:has([data-run-light]) :is(.glass-nav, .glass-follow, [class*='backdrop-blur']) {
+/*
+ * Kính của thanh điều hướng và nút trên dải trời nằm dưới lớp phủ: hộp đổi ở gần là cả vùng kính bị làm nhoè lại, 3–4 ms mỗi nấc.
+ * Chọn đúng theo tên class: thêm `[class*=…]` vào đây thì mỗi lần hộp đổi, mọi phần tử có class của trang đều phải tính lại kiểu.
+ */
+body:has([data-run-light]) .glass-nav,
+body:has([data-run-light]) .glass-follow,
+body:has([data-run-light]) .bg-sky-glass {
   backdrop-filter: none;
 }
 

@@ -1417,10 +1417,11 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   lúc màn rảnh, trước khi bấm chạy) thì hộp mang `data-run-light`: mọi chuyển động của hộp đi từng nấc, mười lăm nấc mỗi giây, và số đang đếm,
   kiện rơi, khung trượt cùng đổi ở một nhịp chung của trang (`run-beat.ts`, `run-stage.css`) — ở máy đó mỗi khung hình là một lần bộ xử lý tô lại
   mọi vùng đang đổi. Ở máy đó nhóm `run-one-layer` không gộp lớp (gộp thì mỗi nấc tô lại cả nhóm) và kính của màn nằm dưới hộp tắt trong lúc hộp
-  mở. Từ 768 px hộp chạy không cắt theo góc bo (`md:overflow-visible`, chân hộp tự bo góc) ở mọi máy: cắt thì mỗi khung vẽ lại cả hộp qua một mặt
-  riêng. Hình và số giữ nguyên; máy có card không đổi gì khác.
+  mở; luật tắt kính chọn đúng tên class, không `[class*=…]` — chọn theo thuộc tính class sau `body:has(…)` thì mỗi lần hộp đổi cả trang phải tính
+  lại kiểu, ở mọi máy. Từ 768 px hộp chạy không cắt theo góc bo (`md:overflow-visible`, chân hộp tự bo góc) ở mọi máy: cắt thì mỗi khung vẽ lại cả
+  hộp qua một mặt riêng. Hình và số giữ nguyên; máy có card không đổi gì khác.
   Thêm chuyển động vào hộp thì thêm bản từng nấc của nó.
-  `e2e/optimization-run-smooth.spec.ts` đếm số lớp và đọc nhịp ở hai loại máy.
+  `e2e/optimization-run-smooth.spec.ts` đếm số lớp, số phần tử phải tính lại kiểu và đọc nhịp ở hai loại máy.
   **Thân hộp chạy** (`RunBody`) dựng sau vỏ hộp một nhịp ở lượt vẽ nền: dựng cả hộp trong lượt mở là một tác vụ dài. Chỗ giữ cao đúng bằng
   thân sắp vào — đổi chiều cao thân (`BackendRunProgress`, `MockRunProgress`) thì đo lại chỗ giữ, không thì hộp nhảy. Cảnh kết đi cùng lối
   (`RunBody key="finale"`, `FINALE_HEIGHT`): lượt vẽ đầu chỉ gỡ thân cũ, ba thẻ vào ở lượt nền kế tiếp; nút "Xem các phương án" nhận con trỏ kèm
