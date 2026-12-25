@@ -447,6 +447,7 @@ export const viewer = {
     modeGroup: 'Interaction mode',
     view: 'View',
     edit: 'Edit',
+    loadFailed: 'Could not open the editor. Check your connection and try again.',
     undo: 'Undo',
     redo: 'Redo',
     panelLabel: 'Edit package',

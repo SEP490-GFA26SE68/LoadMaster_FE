@@ -17,9 +17,7 @@ import { SceneCanvas } from './scene/SceneCanvas'
 import { createSceneRig } from './scene/scene-rig'
 import { IDLE_DRIVE, type DriveMode } from './drive/useDrive'
 import { useDriveView } from './drive/useDriveView'
-import { EditorCameraSettle } from './editor/EditorCameraSettle'
-import { EditorProxy } from './editor/EditorProxy'
-import { EditorFloorGrid } from './editor/EditorGuides'
+import { EditorSceneSlot } from './editor/EditorSceneSlot'
 
 /** Hình một kiện rời thùng khi dỡ: cố định trong khoảng 400–700 ms của mục 8, không theo hệ số thời gian thật. */
 const UNLOAD_MOTION_MS = 700
@@ -80,9 +78,7 @@ export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample,
       placement: operations.unload.ordered[operations.unload.cursor - 1], durationMs: UNLOAD_MOTION_MS } : undefined}>
     {view.body}
     <HudKeepOut />
-    {editing ? <EditorCameraSettle /> : null}
-    {editing ? <EditorFloorGrid vehicle={vehicle} /> : null}
-    {editing && state.selected ? <EditorProxy key={`${state.selected.id}:${editor.plane}`} placement={state.selected} state={state} editor={editor} /> : null}
+    {editing ? <EditorSceneSlot state={state} editor={editor} /> : null}
     {drawn ? null : <FirstFrame onFrame={handleFirstFrame} />}
   </SceneCanvas>
   {drawn ? null : <ViewerSkeleton packageCount={state.sceneModel.placements.length} stopCount={state.sceneModel.stops.length} />}

@@ -80,6 +80,7 @@ test('bản đã duyệt: số của phương án, nhãn MOCK RESULT', async () 
 test('dời một kiện rồi bấm Xem và chạy: số theo cách xếp đang vẽ, nhãn Ước tính', async () => {
   const user = await openPlanner()
   await user.click(button('Chỉnh sửa'))
+  await screen.findByRole('button', { name: '10 cm' }, LOAD)
   act(() => canvas.select!(EDITED))
   await user.click(button('10 cm'))
   await user.click(button('Tăng X'))

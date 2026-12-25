@@ -487,6 +487,7 @@ export const viewer = {
     modeGroup: 'Chế độ thao tác',
     view: 'Xem',
     edit: 'Chỉnh sửa',
+    loadFailed: 'Chưa mở được phần chỉnh sửa. Kiểm tra mạng rồi bấm lại.',
     undo: 'Hoàn tác',
     redo: 'Làm lại',
     panelLabel: 'Chỉnh sửa kiện',
