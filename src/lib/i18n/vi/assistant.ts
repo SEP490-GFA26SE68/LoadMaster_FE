@@ -288,6 +288,11 @@ export const assistant = {
     /** Thẻ chạy tối ưu 3D: nút kèm số credit của lần chạy (máy chủ không nói số credit thì nút chỉ có `confirm.RUN_OPTIMIZATION`), dòng số dư, và nút mở màn Thiết lập tối ưu. */
     runCredit: { one: 'Chạy tối ưu · {count} credit', other: 'Chạy tối ưu · {count} credit' },
     balance: { one: 'Số dư: {count} credit', other: 'Số dư: {count} credit' },
+    /** Thẻ duyệt tuyến: chưa biết tuyến có đổi thứ tự điểm giao không. Đọc được rồi thì dùng câu của `stopOrder.dialog`. */
+    order: {
+      reading: 'Đang đọc thứ tự điểm giao của chuyến…',
+      unread: 'Chưa đọc được thứ tự điểm giao của tuyến này. Tuyến có thể đổi thứ tự giao: xem ở Chi tiết chuyến trước khi xác nhận.',
+    },
     viewProgress: 'Xem tiến độ',
     /**
      * Thẻ chạy tối ưu 3D: việc chạy đang ở đâu hay vì sao nó kết thúc mà chưa biết kết quả (`RunProgress`). `attached`: thẻ theo một lần chạy đã có, không tạo lần mới nên không tính thêm credit;

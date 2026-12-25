@@ -252,6 +252,11 @@ export const assistant = {
     credit: { one: 'This run uses {count} credit.', other: 'This run uses {count} credits.' },
     runCredit: { one: 'Run optimization · {count} credit', other: 'Run optimization · {count} credits' },
     balance: { one: 'Balance: {count} credit', other: 'Balance: {count} credits' },
+    /** Thẻ duyệt tuyến: chưa biết tuyến có đổi thứ tự điểm giao không. Đọc được rồi thì dùng câu của `stopOrder.dialog`. */
+    order: {
+      reading: 'Reading the trip’s stop order…',
+      unread: 'The stop order of this route could not be read. The route may change the delivery order: check the trip detail before confirming.',
+    },
     viewProgress: 'View progress',
     run: {
       attached: 'This trip already has an optimization that has not finished. The card follows that one, creates no new run and uses no more credits.',

@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react'
+import { useId } from 'react'
 import { useLocation } from 'react-router'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { can } from '@/features/auth/permissions'
@@ -11,6 +12,7 @@ import { ACTION_KEY, CARD_PERMISSIONS, clipText, type ActionCard } from './cards
 import { CardDetails } from './cards/CardDetails'
 import { CardButtons, CardFrame, CardProgressLink, CardStatus, CardTripLink } from './cards/CardFrame'
 import { JobEndedError } from './cards/run-optimization'
+import { RouteOrderPreview, useRouteOrder } from './cards/RouteOrderPreview'
 import { onSetupScreen } from './cards/setup-screen'
 import { useConfirmCard } from './cards/useConfirmCard'
 
@@ -39,7 +41,7 @@ function resultLine(card: ActionCard, run: ProposalRun, t: TFunction): string {
  * sửa hay có bản chỉnh chưa duyệt và thẻ làm phương án xếp hàng lỗi thời: khi đó không gửi gì, vùng `status` nói lý do và nói lại ở mỗi lần bấm. Kết quả hiện ở vùng `status`: đang chạy, đã xong,
  * hay lý do lỗi bằng câu của app (`dataErrorMessage`, không bao giờ chữ thô của máy chủ). Mất mạng, hết giờ chờ, 502 / 503 / 504 không kèm mã nghiệp vụ — và việc chạy bị cắt giữa chừng — là kết quả **chưa biết**: thẻ nói thẳng điều đó và dặn kiểm tra
  * chuyến trước khi bấm lại. Xong mà màn chưa tự mở chuyến thì có nút "Mở chuyến". Thẻ chạy tối ưu 3D ở **màn Thiết lập tối ưu của chính chuyến đó** không có nút Xác nhận, chỉ một dòng chỉ về nút của màn (tránh tính credit hai
- * lần). Việc chạy xem `useConfirmCard`.
+ * lần). Thẻ duyệt tuyến đặt thứ tự điểm giao đang có cạnh thứ tự mới (`RouteOrderPreview`), nút Xác nhận mờ tới khi đọc xong. Việc chạy xem `useConfirmCard`.
  */
 export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate, onLeave, onAct }: {
   entryId: number
@@ -63,6 +65,8 @@ export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate
   const { status, progress } = run
   const result = run.results[ACTION_KEY]
   const waiting = status === 'open' || status === 'running'
+  const orderNote = useId()
+  const order = useRouteOrder(card, allowed && waiting)
   const succeeded = status === 'done' && result?.ok === true
   // Thẻ chạy tối ưu 3D: nút nói số credit của lần chạy (không có số thì chỉ "Chạy tối ưu"), dòng dưới nó là số dư; có việc theo dõi (job) thì thẻ chỉ lối tới màn Thiết lập tối ưu
   const optimization = card.type === 'RUN_OPTIMIZATION'
@@ -74,6 +78,7 @@ export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate
   return (
     <CardFrame title={t(`assistant.card.title.${card.type}`, { trip: card.tripCode })} tripName={card.tripName} preparedAt={preparedAt} status={status}>
       {waiting ? <CardDetails details={card.details} /> : null}
+      {order === null ? null : <RouteOrderPreview order={order} id={orderNote} />}
       {waiting && card.warning !== null ? (
         <p className={cn('m-0 mt-2 flex items-start gap-2 text-small text-ink-1', CHAT_TOUCH)}>
           <TriangleAlert aria-hidden className="mt-0.5 size-4 flex-none text-amber-700" />
@@ -97,7 +102,9 @@ export function AssistantActionCard({ entryId, card, run, preparedAt, onNavigate
       {status === 'open' && !allowed ? <p className={cn('m-0 mt-2 text-small text-ink-3', CHAT_TOUCH)}>{t('assistant.card.noPermission')}</p> : null}
       {status === 'open' && allowed && onSetup ? <p className={cn('m-0 mt-2 text-small text-ink-3', CHAT_TOUCH)}>{t('assistant.card.run.onSetup')}</p> : null}
       {status === 'open' ? (
-        <CardButtons confirmLabel={confirmLabel} canConfirm={allowed && !onSetup} onConfirm={confirm} onDismiss={dismiss} onAct={onAct} />
+        <CardButtons confirmLabel={confirmLabel} canConfirm={allowed && !onSetup}
+          confirmDisabled={order?.state === 'reading' || order?.state === 'outdated'} confirmNote={order === null ? undefined : orderNote}
+          onConfirm={confirm} onDismiss={dismiss} onAct={onAct} />
       ) : null}
       <CardStatus status={status} running={t(`assistant.card.running.${card.type}`)}>
         {/* `key` đổi theo số lần bấm bị chặn: bấm lại khi vẫn bị chặn thì chữ y hệt, nên mỗi lần bấm là một phần tử mới để vùng `status` có thay đổi cho trình đọc màn hình (chưa thử với trình đọc thật) */}

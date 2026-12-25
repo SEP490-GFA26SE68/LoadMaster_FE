@@ -106,6 +106,7 @@ const EDITS_PENDING = 'Khung 3D đang ở chế độ Chỉnh sửa hoặc có b
 const UNKNOWN = 'Mất kết nối hoặc máy chủ phản hồi quá lâu, nên app chưa biết lệnh đã được thực hiện hay chưa. Kiểm tra chuyến trước khi bấm lại.'
 const NO_PERMISSION = 'Tài khoản của bạn không có quyền thực hiện việc này, nên thẻ chỉ để xem.'
 const DISMISS = { name: 'Bỏ qua' }
+const READING = 'Đang đọc thứ tự điểm giao của chuyến…'
 
 /** Planner bản máy chủ đang mở (đăng ký với cầu nối của trợ lý), có hay không bản chỉnh chưa duyệt. */
 const planner = (state: { mode?: 'view' | 'edit'; hasEdits?: boolean; loadPlanId?: number }): ViewerHandle => ({
@@ -146,9 +147,15 @@ type Options = {
   timeout?: boolean
   /** Bỏ mã thẻ (`id`) như máy chủ cũ: thẻ vẫn chạy, không báo kết cục. */
   noCardId?: boolean
+  /** Thứ tự điểm của đề xuất tuyến 91 (điểm của chuyến là 1 → 2 → 3); `null`: máy chủ không đọc được các đề xuất. */
+  proposed?: readonly number[] | null
 }
 
-async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/chuyen', card = {}, hold = false, refused, offline = false, timeout = false, noCardId = false }: Options = {}) {
+/** Hai lượt đọc của thẻ duyệt tuyến để đặt thứ tự đang có cạnh thứ tự mới. */
+const READS = ['/api/trips/14/detail', '/api/trips/14/route-plans']
+const STOPS = ['Siêu thị Dĩ An', 'Kho Thủ Đức', 'Cửa hàng Biên Hoà']
+
+async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/chuyen', card = {}, hold = false, refused, offline = false, timeout = false, noCardId = false, proposed = [1, 2, 3] }: Options = {}) {
   const proposal = { ...(noCardId ? {} : { id: 'k-1' }), tripId: 14, tripCode: TRIP, tripName: '', backToDraft: false, creditCost: null, creditBalance: null, nextSteps: [], ...CARDS[type], ...card }
   const ok = (path: string) => {
     if (path === '/api/load-plans/7/approve') return { body: envelope({ id: 7, tripId: 14, approved: true }) }
@@ -167,6 +174,15 @@ async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/
       body: envelope({ jobUuid: 'route-job-1', status: 'COMPLETED', runId: 'run-1', failureCode: null, nextAttemptAt: null, attemptCount: 0 }),
     },
     [`POST ${OUTCOME}`]: { body: envelope(null) },
+    'GET /api/trips/14/detail': {
+      body: envelope({
+        trip: { id: 14, tripCode: TRIP, status: 'PLANNED' },
+        stops: STOPS.map((stopName, index) => ({ id: index + 1, tripId: 14, stopSequence: index + 1, stopName, address: `Đường ${index + 1}`, latitude: null, longitude: null, status: 'PENDING' })),
+      }),
+    },
+    'GET /api/trips/14/route-plans': proposed === null
+      ? { status: 503, body: {} }
+      : { body: { success: true, page: 0, size: 100, totalElements: 1, totalPages: 1, last: true, data: [{ id: 91, tripId: 14, planVersion: 1, totalDistanceMeters: 1000, totalDurationSeconds: 600, isActive: false, runId: 'run-1', candidateLabel: 'B', objective: 'SHORTEST', approved: false, orderedStops: proposed, deadlineMissedCount: 0, createdAt: '2027-01-04T09:00:00' }] } },
   })
   // Lời gọi việc của thẻ theo lúc chúng tới máy chủ giả; giữ tới `release` nếu cần
   const sent: string[] = []
@@ -210,6 +226,8 @@ async function askForCard({ type = 'APPROVE_ROUTE', role = 'dispatcher', at = '/
   const dialog = await screen.findByRole('dialog', { name: 'Lumo' }, PANEL)
   await user.type(within(dialog).getByRole('textbox', { name: 'Câu hỏi của bạn' }), `Làm việc này cho chuyến ${TRIP}{Enter}`)
   await within(dialog).findByText('Mình đã soạn thẻ, bạn kiểm rồi bấm Xác nhận nhé.', {}, ANSWER)
+  // Thẻ duyệt tuyến đọc thứ tự điểm trước rồi nút mới bấm được
+  await waitFor(() => expect(within(dialog).queryByText(READING)).not.toBeInTheDocument(), ANSWER)
   return {
     user, router, calls, sent, client, release,
     /** Thẻ trong khung chat (đọc lại mỗi lần: khung đóng rồi mở thì dựng lại). */
@@ -246,7 +264,56 @@ test.each(TYPES)('a %s card shows its title, its detail lines and the two button
 
   await quiet()
   expect(sent).toStrictEqual([])
-  expect(calls.map((call) => call.path)).toStrictEqual(['/api/assistant/messages'])
+  // Thẻ duyệt tuyến chỉ đọc thêm thứ tự điểm; không thẻ nào ghi gì
+  expect(calls.filter((call) => call.method !== 'GET').map((call) => call.path)).toStrictEqual(['/api/assistant/messages'])
+  expect(calls.filter((call) => call.method === 'GET').map((call) => call.path).sort()).toStrictEqual(type === 'APPROVE_ROUTE' ? READS : [])
+})
+
+test('an APPROVE_ROUTE card whose route changes the stop order shows the order now beside the new one before anything is sent', async () => {
+  const { user, card, sent, confirm } = await askForCard({ proposed: [2, 1, 3] })
+
+  const table = within(card().getByRole('table', { name: 'So thứ tự cũ và mới' }))
+  expect(table.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toStrictEqual([
+    [STOPS[0], `${STOPS[1]}Đổi chỗ, trước là điểm 2`],
+    [STOPS[1], `${STOPS[0]}Đổi chỗ, trước là điểm 1`],
+    [STOPS[2], STOPS[2]],
+  ])
+  expect(card().getByText('Duyệt tuyến này là chuyến giao theo thứ tự mới bên dưới.')).toBeInTheDocument()
+  expect(sent).toStrictEqual([])
+
+  await user.click(card().getByRole('button', confirm()))
+  expect(await card().findByText(DONE.APPROVE_ROUTE, {}, ANSWER)).toBeInTheDocument()
+  expect(sent).toStrictEqual([ACTIONS.APPROVE_ROUTE])
+  expect(card().queryByRole('table')).not.toBeInTheDocument()
+})
+
+test('an APPROVE_ROUTE card whose route keeps the stop order says so, without a table', async () => {
+  const { card, confirm } = await askForCard()
+
+  expect(card().getByText('Thứ tự điểm giao giữ nguyên.')).toBeInTheDocument()
+  expect(card().queryByRole('table')).not.toBeInTheDocument()
+  expect(card().getByRole('button', confirm())).toBeEnabled()
+})
+
+test.each([
+  ['the proposals cannot be read', { proposed: null }],
+  ['the proposal is no longer listed', { card: { target: { routePlanId: 92 } } }],
+])('an APPROVE_ROUTE card says it does not know the new order when %s, and leaves the choice to the person', async (_case, options) => {
+  const { card, confirm } = await askForCard(options)
+
+  expect(card().getByText('Chưa đọc được thứ tự điểm giao của tuyến này. Tuyến có thể đổi thứ tự giao: xem ở Chi tiết chuyến trước khi xác nhận.')).toBeInTheDocument()
+  expect(card().queryByText('Thứ tự điểm giao giữ nguyên.')).not.toBeInTheDocument()
+  expect(card().getByRole('button', confirm())).toBeEnabled()
+})
+
+test('an APPROVE_ROUTE card for a proposal made before the stops changed cannot be confirmed and says why', async () => {
+  const { card, sent, confirm } = await askForCard({ proposed: [1, 2] })
+
+  const button = card().getByRole('button', confirm())
+  expect(button).toBeDisabled()
+  expect(button).toHaveAccessibleDescription(/Điểm giao của chuyến đã thay đổi sau lần tối ưu này nên không duyệt được nữa/)
+  expect(card().getByRole('button', DISMISS)).toBeEnabled()
+  expect(sent).toStrictEqual([])
 })
 
 test.each(TYPES)('Xác nhận on a %s card makes exactly one call, to the endpoint of that job, says it is done and opens the trip', async (type) => {

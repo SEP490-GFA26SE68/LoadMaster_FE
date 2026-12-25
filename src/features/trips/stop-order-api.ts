@@ -8,7 +8,10 @@ import { isoFromBackendOrNull } from '@/lib/backend-time'
 import { getMockDb, type StopOrderWarning } from '@/lib/mock-db'
 
 const ON_BACKEND = usesBackend('trips')
-/** Máy chủ tự chờ dịch vụ bản đồ tới 10 giây trước khi lưu thứ tự không kèm tuyến, nên lâu hơn giới hạn mặc định của app. */
+/**
+ * Lệnh này có thể chờ khoá của chuyến (đo ở máy chủ: khoảng 8 giây) rồi chờ dịch vụ bản đồ tới 10 giây, tổng chừng 18 giây — quá giới hạn mặc
+ * định 15 giây của app. Hết 30 giây vẫn chưa có trả lời thì màn đọc lại chuyến (`useStopOrder`), không coi là thất bại.
+ */
 const CONFIRM_TIMEOUT_MS = 30_000
 
 /** Vì sao chưa có giờ đến; `OTHER` là lý do máy chủ mới thêm mà app chưa có câu riêng — màn nói một câu chung. */
