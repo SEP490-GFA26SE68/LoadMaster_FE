@@ -16,6 +16,8 @@ export function useJustApproved(): boolean {
   useEffect(() => {
     if (cleared.current) return
     cleared.current = true
+    // Người dùng đã sang màn khác trong lúc phiên này đang dựng (địa chỉ đổi trước khi React vẽ lại): thay địa chỉ lúc này là kéo họ quay về
+    if (window.location.pathname !== pathname || window.location.search !== search) return
     void navigate({ pathname, search, hash }, { replace: true, state: null })
   }, [hash, navigate, pathname, search])
   return justApproved
