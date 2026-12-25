@@ -9,7 +9,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { LiveRerouteProposal } from './exceptions-api'
 import { MissingStopsBanner } from './MissingStopsBanner'
-import { missingStops } from './missing-stops'
+import { isMissingCoordinates, missingStops } from './missing-stops'
 import type { MonitoringTrip } from './monitoring-api'
 import { useConfirmRerouteMutation, useRequestRerouteMutation } from './useMonitoringQuery'
 
@@ -41,7 +41,6 @@ function RerouteBody({ trip, onDone }: { trip: MonitoringTrip; onDone: () => voi
   const { mutate: search, data: proposal, error, isPending } = useRequestRerouteMutation(tripId)
   const confirm = useConfirmRerouteMutation(tripId)
   const [chosen, setChosen] = useState<number | null>(null)
-  const unlocated = missingStops(error)
   const stopName = (stopNumber: number) => trip.stops.find((stop) => stop.number === stopNumber)?.name ?? ''
 
   // Tìm tuyến một lần khi hộp mở
@@ -57,7 +56,9 @@ function RerouteBody({ trip, onDone }: { trip: MonitoringTrip; onDone: () => voi
         toast.success(t('monitoring.reroute.done', { id: tripId, route: t(`monitoring.reroute.routes.${option.route}`) }))
         onDone()
       },
-      onError: (failure) => toast.error(dataErrorMessage(failure, t)),
+      onError: (failure) => (isMissingCoordinates(failure)
+        ? toast.error(t('monitoring.reroute.missingCoordinates.title'), { description: t('monitoring.reroute.missingCoordinates.note') })
+        : toast.error(dataErrorMessage(failure, t))),
     })
   }
 
@@ -71,12 +72,12 @@ function RerouteBody({ trip, onDone }: { trip: MonitoringTrip; onDone: () => voi
           : t('monitoring.reroute.note')}
       />
       <div className="flex flex-col gap-3 px-7 py-5 max-sm:px-5">
-        {unlocated ? (
+        {isMissingCoordinates(error) ? (
           <MissingStopsBanner
             title={t('monitoring.reroute.missingCoordinates.title')}
             note={t('monitoring.reroute.missingCoordinates.note')}
             trip={trip}
-            stopIds={unlocated}
+            stopIds={missingStops(error) ?? []}
           />
         ) : error ? (
           <Banner tone="warning">{dataErrorMessage(error, t)}</Banner>

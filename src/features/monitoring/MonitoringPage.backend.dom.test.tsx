@@ -44,6 +44,9 @@ const OLD_ROUTE = encodePolyline([{ lat: 10.93, lng: 106.88 }, { lat: 10.95, lng
 const NEW_ROUTE = encodePolyline([{ lat: 10.93, lng: 106.88 }, { lat: 10.9, lng: 106.77 }, { lat: 10.95, lng: 106.82 }])
 let routePolyline = OLD_ROUTE
 let calls: FakeCall[] = []
+/** Lời từ chối `MISSING_STOP_COORDINATES` không kèm điểm nào. */
+const UNNAMED = { status: 400, body: { success: false, code: 'MISSING_STOP_COORDINATES', message: 'Điểm {stopNumbers} chưa có toạ độ' } }
+let unnamed: 'propose' | 'confirm' | null = null
 
 const tripABoard = {
   tripId: TRIP, name: TRIP, vehicleName: 'Hino 500 · 51C-284.19', driverName: 'Trần Văn Hùng', depot: { name: 'Kho Long Bình', lat: 10.93, lng: 106.88 },
@@ -69,6 +72,7 @@ beforeEach(() => {
   withoutRoute = false
   firstDelivered = false
   otherException = null
+  unnamed = null
   routePolyline = OLD_ROUTE
   connectApiAuth(() => Promise.resolve('token-1'))
   calls = stubBackend({
@@ -127,7 +131,7 @@ beforeEach(() => {
       return { body: envelope({ ...EXCEPTION, status, escalation: { reason: 'NO_ROUTE', at: '2026-10-18T09:15:00', by: '4' } }) }
     },
     [`POST /api/trips/${TRIP_B}/reroute`]: { status: 400, body: { success: false, code: 'MISSING_STOP_COORDINATES', message: 'x', errors: { stopIds: [10] } } },
-    [`POST /api/trips/${TRIP}/reroute`]: {
+    [`POST /api/trips/${TRIP}/reroute`]: () => (unnamed === 'propose' ? UNNAMED : {
       body: envelope({
         tripId: TRIP,
         requestedAt: '2026-10-18T09:15:00',
@@ -139,8 +143,9 @@ beforeEach(() => {
           { index: 1, route: 'HIGHWAY', distanceKm: 18.0, durationMinutes: 16, extraMs: 0, eta: '2026-10-18T10:00:00' },
         ],
       }),
-    },
+    }),
     [`POST /api/trips/${TRIP}/reroute/1/confirm`]: () => {
+      if (unnamed === 'confirm') return UNNAMED
       routePolyline = NEW_ROUTE
       return {
         body: envelope({
@@ -315,6 +320,31 @@ test('điểm kế tiếp chưa có toạ độ: danh sách nói chưa có giờ
   expect(missing.map((item) => item.textContent)).toEqual(['điểm 2 · Điểm chưa có toạ độ'])
   expect(dialog.getByText('Chưa tìm được tuyến khác: điểm kế tiếp chưa có toạ độ')).toBeInTheDocument()
   expect(dialog.queryByText(/tối ưu tuyến/)).toBeNull()
+})
+
+test('tìm tuyến khác bị từ chối vì toạ độ mà không kèm điểm nào: vẫn nói đúng việc tìm tuyến khác', async () => {
+  unnamed = 'propose'
+  const user = userEvent.setup()
+  renderPage('dispatcher')
+  const panel = within(await screen.findByRole('region', { name: `Giám sát chuyến ${TRIP}` }, SLOW))
+  await user.click(await panel.findByRole('button', { name: 'Tìm tuyến khác' }))
+  const dialog = within(await screen.findByRole('dialog', { name: `Tìm tuyến khác cho chuyến ${TRIP}` }))
+  expect(await dialog.findByText('Chưa tìm được tuyến khác: điểm kế tiếp chưa có toạ độ', {}, SLOW)).toBeInTheDocument()
+  expect(dialog.queryByRole('list', { name: 'Điểm chưa có toạ độ' })).toBeNull()
+  expect(dialog.queryByText(/tối ưu tuyến|\{/)).toBeNull()
+})
+
+test('chọn tuyến khác bị từ chối vì toạ độ: toast nói đúng việc tìm tuyến khác, không nói tối ưu tuyến', async () => {
+  unnamed = 'confirm'
+  const user = userEvent.setup()
+  renderPage('dispatcher')
+  const panel = within(await screen.findByRole('region', { name: `Giám sát chuyến ${TRIP}` }, SLOW))
+  await user.click(await panel.findByRole('button', { name: 'Tìm tuyến khác' }))
+  const dialog = within(await screen.findByRole('dialog', { name: `Tìm tuyến khác cho chuyến ${TRIP}` }))
+  await user.click(await dialog.findByRole('radio', { name: /^Cao tốc/ }, SLOW))
+  await user.click(dialog.getByRole('button', { name: 'Chọn tuyến này' }))
+  expect(await screen.findByText('Chưa tìm được tuyến khác: điểm kế tiếp chưa có toạ độ', {}, SLOW)).toBeInTheDocument()
+  expect(screen.queryByText(/tối ưu tuyến được/)).toBeNull()
 })
 
 test('tab "Sự cố cần xử lý": điểm chưa có giờ đến vẫn hiện kèm hạn của nó', async () => {
