@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { StopOrderDialog } from './StopOrderDialog'
+import { StopOrderDoubt } from './StopOrderDoubt'
 import type { StopOrder } from './useStopOrder'
 
 const WAYS = ['keep', 'arrange', 'optimize'] as const
@@ -104,6 +105,7 @@ export function StopOrderPanel({ order, stops, confirmed, canEdit, route, routeN
       <p role="status" className="sr-only">
         {moved ? t('stopOrder.moved', { name: names.get(moved.id) ?? '', number: moved.number, total: stops.length }) : null}
       </p>
+      {order.doubt ? <StopOrderDoubt doubt={order.doubt} routed={notice === null} /> : null}
       {order.error ? <p role="alert" className="text-small text-danger">{order.outdated ? t('stopOrder.invalid') : dataErrorMessage(order.error, t)}</p> : null}
       {optimize.error ? <p role="alert" className="text-small text-danger">{dataErrorMessage(optimize.error, t)}</p> : null}
 

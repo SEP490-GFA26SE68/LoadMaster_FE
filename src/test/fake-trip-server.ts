@@ -44,7 +44,7 @@ const arrivalAt = (index: number) => `2027-01-05T${String(8 + Math.floor((index 
 export function fakeTripServer({
   status = 'DRAFT', stops = THREE_STOPS, depotLocated = true, loadPlan = false, maps = true, routed = false, proposals = [], proposed = false, confirm,
 }: Options = {}, more: FakeRoutes = {}) {
-  const state = { status: status as string, order: stops.map(({ id }) => id), routed, loadPlan, proposed, approved: null as number | null }
+  const state = { status: status as string, order: stops.map(({ id }) => id), routed, loadPlan, proposed, approved: null as number | null, unreadable: false }
   const byId = new Map(stops.map((stop) => [stop.id, stop]))
   const located = () => depotLocated && stops.every((stop) => stop.located !== false)
 
@@ -86,7 +86,7 @@ export function fakeTripServer({
   })
   const routes: FakeRoutes = {
     'GET /api/trips/5': () => ({ body: envelope(trip()) }),
-    'GET /api/trips/5/detail': () => ({ body: envelope({
+    'GET /api/trips/5/detail': () => (state.unreadable ? { status: 503, body: {} } : { body: envelope({
       trip: trip(),
       stops: state.order.map((id, index) => {
         const stop = byId.get(id)!

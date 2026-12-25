@@ -269,6 +269,7 @@ export const trips = {
     runOptimization: 'Run optimization',
     openPlan: 'View 3D plan',
     loading: 'Loading trip',
+    outdated: 'The trip could not be read again. What you see is from the previous read.',
     notFound: 'Trip {id} not found',
     runDate: 'Runs',
     departsAt: ', leaves at',

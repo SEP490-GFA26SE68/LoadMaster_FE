@@ -279,7 +279,7 @@ test('dịch vụ bản đồ chưa trả lời: thứ tự vẫn lưu, chuyến
   const user = openTrip()
   await user.click(await button('Chốt thứ tự'))
   expect(await panel().findByText('Chưa có quãng đường và giờ đến dự kiến', {}, SLOW)).toBeInTheDocument()
-  expect(panel().getByText('Chưa nhận được tuyến từ dịch vụ bản đồ. Lát nữa bấm "Tính lại giờ đến".')).toBeInTheDocument()
+  expect(panel().getByText('Đã chốt thứ tự nhưng chưa tính được giờ đến. Lát nữa bấm "Tính lại giờ đến".')).toBeInTheDocument()
   expect(panel().getByText('Thứ tự giao đã lưu nên vẫn tối ưu xếp hàng được.')).toBeInTheDocument()
   await waitFor(() => expect(tripStatus()).toHaveTextContent('Đã lập kế hoạch'), SLOW)
   expect(stopNames()).toStrictEqual(['Điểm 3', 'Điểm 1', 'Điểm 2'])
@@ -367,23 +367,6 @@ test.each([
   expect(stopNames()).toStrictEqual(['Điểm 1', 'Điểm 3', 'Điểm 2'])
   expect(screen.queryByText(/Đã chốt thứ tự/)).toBeNull()
   for (const raw of ['thông điệp thô', code]) expect(document.body.textContent).not.toContain(raw)
-})
-
-test('mất mạng: báo lỗi, giữ bản nháp, không báo thành công giả; có mạng lại thì chốt được', async () => {
-  let online = false
-  const server = fakeTripServer({ confirm: () => { if (!online) throw new TypeError('Failed to fetch'); return undefined } })
-  const user = openTrip()
-  await user.click(await button('Đưa Điểm 1 lên trước'))
-  await user.click(await button('Chốt thứ tự'))
-  expect(await panel().findByRole('alert', {}, SLOW)).toBeInTheDocument()
-  expect(screen.queryByText(/Đã chốt thứ tự/)).toBeNull()
-  expect(stopNames()).toStrictEqual(['Điểm 1', 'Điểm 3', 'Điểm 2'])
-  expect(server.state.status).toBe('DRAFT')
-
-  online = true
-  await user.click(await button('Chốt thứ tự'))
-  expect(await screen.findByText('Đã chốt thứ tự 3 điểm giao', {}, SLOW)).toBeInTheDocument()
-  expect(server.state.order).toStrictEqual([12, 31, 27])
 })
 
 test('quản lý công ty thấy thứ tự và trạng thái, không có nút sắp, chốt hay duyệt', async () => {

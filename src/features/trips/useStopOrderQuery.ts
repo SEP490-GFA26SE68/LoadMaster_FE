@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmStopOrder, type StopOrderOutcome } from './stop-order-api'
-import type { BackendTripDetail } from './trips-backend-api'
+import { fetchBackendTripDetail, type BackendTripDetail } from './trips-backend-api'
 
 /**
  * Chi tiết chuyến của máy chủ theo thứ tự vừa chốt. Ghi ngay vào cache trước khi đọc lại: lần đọc lại lỗi thì màn vẫn hiện đúng thứ tự
@@ -44,4 +44,16 @@ export function useConfirmStopOrderMutation(tripId: string) {
     // Không chờ lần đọc lại: lỗi phải hiện ngay
     onError: () => void client.invalidateQueries({ queryKey: ['trips', tripId] }),
   })
+}
+
+/**
+ * Đọc lại chuyến của máy chủ khi lệnh chốt không có câu trả lời. Xong là cache đã có bản vừa đọc; đọc không được thì ném lỗi. Lượt đọc
+ * đang chạy thì chờ chung lượt đó. Mất mạng hẳn thì chờ tới khi có mạng rồi mới đọc.
+ */
+export function useReadTripAgain(tripId: string) {
+  const client = useQueryClient()
+  return async () => {
+    void client.invalidateQueries({ queryKey: ['trips', tripId] }, { cancelRefetch: false })
+    await client.fetchQuery({ queryKey: ['trips', tripId, 'backend-detail'], queryFn: () => fetchBackendTripDetail(tripId) })
+  }
 }

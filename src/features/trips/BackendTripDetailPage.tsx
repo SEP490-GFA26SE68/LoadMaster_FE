@@ -8,6 +8,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
 import { tripLabelsPath } from '@/features/package-pool/backend/packages-list'
 import { BackendLoadPlansCard } from '@/features/optimization/BackendLoadPlansCard'
+import { isTransientApiError } from '@/lib/api-client'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { BackendRequirementAssignDialog } from './BackendRequirementAssignDialog'
 import { backendDateTimeText } from './backend-date-text'
@@ -81,7 +82,9 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
     )
   }
 
-  if (query.isError || !query.data) {
+  // Lượt đọc lại hỏng tạm thời (mất mạng, máy chủ 5xx) không xoá chuyến đang xem, nhất là bản nháp thứ tự điểm giao đang sắp dở
+  const outdated = query.isError && query.data !== undefined && isTransientApiError(query.error)
+  if (!query.data || (query.isError && !outdated)) {
     return (
       <div className="flex flex-col items-start gap-3 px-shell py-8">
         <p role="alert" className="text-body text-danger">
@@ -116,6 +119,8 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
 
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-shell pt-6 pb-8">
         <div className="flex flex-col gap-4">
+
+          {outdated ? <Banner tone="warning">{t('trips.detail.outdated')}</Banner> : null}
 
           {optimizer.pending ? (
             <Banner tone={optimizer.retrying ? 'warning' : 'info'} role={optimizer.retrying ? 'alert' : 'status'}>

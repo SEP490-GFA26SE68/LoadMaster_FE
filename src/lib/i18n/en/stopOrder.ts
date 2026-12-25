@@ -29,6 +29,21 @@ export const stopOrder = {
   recalculated: 'Estimated arrivals recalculated',
   stillNoRoute: 'Arrivals are still not available. The stop order is unchanged.',
   invalid: 'The stops of this trip just changed, so the order was not confirmed. The trip has been reloaded: check the order, then confirm again.',
+  doubt: {
+    readAgain: 'Read the trip again',
+    confirm: {
+      reading: 'The server has not answered. Reading the trip again to see whether this order was confirmed.',
+      saved: 'The server did not answer, but the trip, read again, shows this order as confirmed.',
+      notSaved: 'The server did not answer, and the trip, read again, does not show this order as confirmed. The request may still be running: wait a moment and read it again; if nothing has changed, press "Confirm order" once more.',
+      unknown: 'The server did not answer and the trip could not be read again, so it is not known whether this order was confirmed. Read the trip again before confirming once more.',
+    },
+    recalculate: {
+      reading: 'The server has not answered. Reading the trip again to see whether it has arrivals now.',
+      saved: 'Expected arrivals have been recalculated.',
+      notSaved: 'The server did not answer, and the trip, read again, still has no arrivals. The request may still be running: wait a moment and read it again. The delivery order is unchanged.',
+      unknown: 'The server did not answer and the trip could not be read again, so it is not known whether it has arrivals now. The delivery order is unchanged.',
+    },
+  },
   noRoute: {
     title: 'No distance or estimated arrivals yet',
     missing: {
@@ -38,7 +53,7 @@ export const stopOrder = {
     missingView: { one: 'Stop without coordinates: {names}.', other: 'Stops without coordinates: {names}.' },
     depot: 'The departure depot has no coordinates. Pick the depot again when editing the trip, then press "Recalculate arrivals".',
     depotView: 'The departure depot has no coordinates.',
-    service: 'No route has come back from the map service yet. Press "Recalculate arrivals" in a moment.',
+    service: 'The order is confirmed, but arrivals could not be calculated yet. Press "Recalculate arrivals" in a moment.',
     other: 'No route could be calculated for this order. Press "Recalculate arrivals" to try again.',
     saved: 'The stop order is saved, so loading can still be optimized.',
     openRequirements: 'Open delivery requirements',

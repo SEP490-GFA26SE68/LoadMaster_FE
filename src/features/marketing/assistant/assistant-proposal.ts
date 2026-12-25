@@ -1,4 +1,4 @@
-import { isApiError } from '@/lib/api-client'
+import { isApiError, isUnansweredApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 import type { ActionProposalDto, CardOutcomeDto } from './assistant-dto'
 import {
@@ -254,7 +254,7 @@ export function stopsRun(error: unknown): boolean {
  * chết giữa chừng; `ApiError` mang mã `SERVER_ERROR` theo HTTP). Mã nghiệp vụ thì máy chủ đã trả lời — một lời từ chối rõ ràng; 500 không kèm mã là máy chủ nói nó lỗi.
  */
 export function resultUnknown(error: unknown): boolean {
-  return stopsRun(error) || (isApiError(error) && error.code === 'SERVER_ERROR' && (error.status === 502 || error.status === 503 || error.status === 504))
+  return isUnansweredApiError(error)
 }
 
 /**

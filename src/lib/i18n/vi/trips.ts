@@ -288,6 +288,8 @@ export const trips = {
     runOptimization: 'Chạy tối ưu',
     openPlan: 'Xem phương án 3D',
     loading: 'Đang tải chuyến',
+    /** Lượt đọc lại hỏng vì mạng hay máy chủ: màn giữ dữ liệu của lần đọc trước. */
+    outdated: 'Chưa đọc lại được chuyến. Thông tin trên màn là của lần đọc trước.',
     notFound: 'Không tìm thấy chuyến {id}',
     /** Dòng dưới tiêu đề: ngày chạy · xe · tài xế. */
     runDate: 'Ngày chạy',

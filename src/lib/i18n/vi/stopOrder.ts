@@ -33,6 +33,22 @@ export const stopOrder = {
   stillNoRoute: 'Chưa tính được giờ đến. Thứ tự giao vẫn giữ nguyên.',
   /** Điểm giao của chuyến đổi trong lúc đang sắp (người khác thêm hoặc bớt). */
   invalid: 'Danh sách điểm giao của chuyến vừa thay đổi nên chưa chốt được. Màn đã đọc lại chuyến: xem lại thứ tự rồi chốt lại.',
+  /** Lệnh đã gửi mà không có câu trả lời (hết giờ chờ, mất mạng): nói điều đọc lại được ở chuyến. */
+  doubt: {
+    readAgain: 'Đọc lại chuyến',
+    confirm: {
+      reading: 'Chưa nhận được trả lời của máy chủ. Đang đọc lại chuyến để biết thứ tự này đã được chốt hay chưa.',
+      saved: 'Chưa nhận được trả lời của máy chủ, nhưng đọc lại chuyến thì thứ tự này đã được chốt.',
+      notSaved: 'Chưa nhận được trả lời của máy chủ, và đọc lại chuyến thì thứ tự này chưa được chốt. Lệnh có thể còn đang chạy: đợi một lát rồi đọc lại, vẫn chưa thì bấm "Chốt thứ tự" lần nữa.',
+      unknown: 'Chưa nhận được trả lời của máy chủ và chưa đọc lại được chuyến, nên chưa biết thứ tự này đã được chốt hay chưa. Đọc lại chuyến trước khi chốt lần nữa.',
+    },
+    recalculate: {
+      reading: 'Chưa nhận được trả lời của máy chủ. Đang đọc lại chuyến để xem đã có giờ đến hay chưa.',
+      saved: 'Đã tính lại giờ đến dự kiến.',
+      notSaved: 'Chưa nhận được trả lời của máy chủ, và đọc lại chuyến thì vẫn chưa có giờ đến. Lệnh có thể còn đang chạy: đợi một lát rồi đọc lại. Thứ tự giao vẫn giữ nguyên.',
+      unknown: 'Chưa nhận được trả lời của máy chủ và chưa đọc lại được chuyến, nên chưa biết đã có giờ đến hay chưa. Thứ tự giao vẫn giữ nguyên.',
+    },
+  },
   noRoute: {
     title: 'Chưa có quãng đường và giờ đến dự kiến',
     missing: {
@@ -42,7 +58,8 @@ export const stopOrder = {
     missingView: { one: 'Điểm chưa có toạ độ: {names}.', other: 'Điểm chưa có toạ độ: {names}.' },
     depot: 'Kho xuất phát chưa có toạ độ. Chọn lại kho ở màn sửa chuyến rồi bấm "Tính lại giờ đến".',
     depotView: 'Kho xuất phát chưa có toạ độ.',
-    service: 'Chưa nhận được tuyến từ dịch vụ bản đồ. Lát nữa bấm "Tính lại giờ đến".',
+    /** Không nói vì sao: máy chủ dùng cùng một mã khi bản đồ lỗi, khi thiếu giờ xuất phát và khi chuyến vừa bị người khác sửa. */
+    service: 'Đã chốt thứ tự nhưng chưa tính được giờ đến. Lát nữa bấm "Tính lại giờ đến".',
     other: 'Chưa tính được tuyến cho thứ tự này. Bấm "Tính lại giờ đến" để thử lại.',
     saved: 'Thứ tự giao đã lưu nên vẫn tối ưu xếp hàng được.',
     openRequirements: 'Mở Yêu cầu giao',
