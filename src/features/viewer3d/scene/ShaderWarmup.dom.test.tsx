@@ -36,7 +36,8 @@ vi.mock('@react-three/fiber', async () => {
 })
 
 /** Card giả: rảnh ngay, trừ khi bài test giữ câu trả lời lại. */
-const card = vi.hoisted(() => ({ busy: false, release: () => {} }))
+const card = vi.hoisted(() => ({ busy: false, software: false, release: () => {} }))
+vi.mock('../software-renderer', () => ({ usesSoftwareRenderer: () => card.software }))
 vi.mock('./gpu-settled', () => ({
   whenGpuSettled: (_gl: unknown, alive: () => boolean, onSettled: () => void) => {
     card.release = () => { if (alive()) onSettled() }
@@ -69,6 +70,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   r3f.draws = 0
   card.busy = false
+  card.software = false
   framed.length = 0
   r3f.host.style.visibility = ''
   r3f.state.gl.compileAsync.mockReset()
@@ -119,6 +121,18 @@ test('shaders are ready but the card is still drawing the page: the first frame 
   frame()
   expect(r3f.draws).toBe(0)
   act(() => card.release())
+  frame()
+  expect(r3f.draws).toBe(1)
+})
+
+test('without a graphics card there is nothing to wait for: the first frame follows the compile', async () => {
+  card.busy = true
+  card.software = true
+  const compile = deferred()
+  r3f.state.gl.compileAsync.mockReturnValue(compile.promise)
+  render(<AfterWarmup><Camera /></AfterWarmup>)
+  frame()
+  await act(async () => { compile.resolve(); await compile.promise })
   frame()
   expect(r3f.draws).toBe(1)
 })
