@@ -25,7 +25,8 @@ export function serverPlanThumbnail(plan: LoadPlan, vehicle: VehicleConfig | und
       || !inside(item.z, item.heightCm, vehicle.innerHeightCm)) return null
     boxes.push({
       x: item.x / CM_PER_M,
-      y: item.y / CM_PER_M,
+      // Trục ngang của hình đếm từ vách phải, như khung 3D và `revisionThumbnail`
+      y: (vehicle.innerWidthCm - item.y - item.widthCm) / CM_PER_M,
       z: item.z / CM_PER_M,
       length: item.lengthCm / CM_PER_M,
       width: item.widthCm / CM_PER_M,

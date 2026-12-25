@@ -22,7 +22,7 @@ export type Preflight =
 /**
  * Kiểm request trước khi xếp:
  * - sai schema LM-010 (kể cả quy tắc chưa có mã ràng buộc và `settings`) → không chạy, `FAILED`, không có instance;
- * - còn `error` của `validateRequest` ngoài lỗi riêng từng kiện (xe, vật cản, riêng kiện `mustLoad` vượt tải, trùng mã) → `FAILED`;
+ * - còn `error` của `validateRequest` ngoài lỗi riêng từng kiện (xe, vật cản, trùng mã) → `FAILED`;
  * - `DOOR_TOO_SMALL`, `NO_ALLOWED_ORIENTATION` của một kiện → mọi instance của kiện đó chưa xếp với lý do tương ứng;
  * - bộ kiện ghim (FE-BL-02) không đứng vững một mình (`pinnedIssues`) → `FAILED`: mock không sửa ngầm bộ ghim.
  */

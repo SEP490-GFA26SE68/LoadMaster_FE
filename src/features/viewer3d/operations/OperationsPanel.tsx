@@ -1,29 +1,18 @@
-import { useMemo } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import type { ScenePlacement } from '@/features/viewer3d/scene-input'
-import type { LoadPlanViewerState } from '../useLoadPlanViewer'
+import { placementById } from '../placement-index'
 import { AxleLoadPanel } from '../overlays/AxleLoadPanel'
-import { DeadlinePanel, RehandlingPanel } from '../overlays/PlanIndicators'
-import { UnloadTimePanel } from '../overlays/UnloadTimePanel'
-import { DARK_FIELD, DARK_SUBCARD, GLASS_PANEL, GLASS_PRESSED, MUTED } from '../panels/scene-ui'
-import { stopOrderConsistent } from './operations-model'
+import { RestraintPanel, StopMetricsPanel } from '../overlays/PlanIndicators'
+import { StopTimesPanel } from '../overlays/StopTimesPanel'
+import { DARK_FIELD, DARK_SUBCARD, MUTED } from '../panels/scene-ui'
 import { BlockerPanel } from './BlockerPanel'
 import { GravityPanel } from './GravityCards'
-import type { OperationsState } from './useOperations'
-
-type PanelProps = {
-  state: LoadPlanViewerState; operations: OperationsState; onSelect: (p: ScenePlacement) => void
-  /** Chọn kiện chắn rồi vào Chỉnh sửa; vắng khi không được chỉnh phương án. */
-  onEdit?: (p: ScenePlacement) => void
-}
+import { BlockerToggle, OrderSummary, UnloadingTitle, type PanelProps } from './UnloadingPanel'
 
 /**
  * Tab "Vận hành" của hộp thông tin: điểm giao đang mô phỏng, thứ tự xếp/dỡ, kiện chắn lối dỡ, rồi các chỉ số của phương án đang xem
- * (FE-5b-07, Spec vật lý 10.2–10.3): tải trục trước / sau và trọng tâm hàng G của hàng ở bước đang xem, số lần dỡ-xếp lại, mức hạn và
- * thời gian dỡ ước tính của từng điểm giao.
+ * (Spec vật lý 10.2–10.3): bảng giờ đến, mức hạn và thời gian dỡ của từng điểm giao, chỗ nằm trên thùng của hàng từng điểm, cảnh báo ổn
+ * định khi phanh và vào cua, rồi hai số tham khảo — tải trục và trọng tâm hàng G của hàng ở bước đang xem.
  */
 export function OperationsPanel({ state, operations, onSelect, onEdit }: PanelProps) {
   const t = useT()
@@ -44,77 +33,22 @@ export function OperationsPanel({ state, operations, onSelect, onEdit }: PanelPr
     </div>
     {operations.kind === 'loading' ? <p className={MUTED}>{t('viewer.operations.loadingLegend')}</p> : null}
     <div className={cn('p-3', DARK_SUBCARD)}>
-      <p className="mb-2 font-semibold text-sky-text">{operations.kind === 'unloading' ? unloadingTitle(operations, t) : t('viewer.operations.loadingOrder')}</p>
+      <p className="mb-2 font-semibold text-sky-text">{operations.kind === 'unloading' ? <UnloadingTitle operations={operations} /> : t('viewer.operations.loadingOrder')}</p>
       <OrderSummary state={state} operations={operations} onSelect={onSelect} />
     </div>
     <BlockerToggle operations={operations} />
-    {operations.inspectBlockers ? <BlockerPanel tone="dark" target={state.placements.find((p) => p.id === operations.semantics.inspectionId)}
+    {operations.inspectBlockers ? <BlockerPanel tone="dark" target={placementById(state.placements, operations.semantics.inspectionId)}
       lifo={operations.semantics.lifo} onSelect={onSelect} onEdit={onEdit} /> : null}
     {operations.kind === 'unloading' ? <p className={MUTED}>{t('viewer.operations.blockers.corridor')}</p> : null}
+    {/* Giờ đến của tuyến do máy chủ tính thì không mang MOCK RESULT; thời gian dỡ luôn là ước tính của Planner */}
+    <StopTimesPanel stops={state.sceneModel.stops} timing={state.timing} mock={mock} />
+    <StopMetricsPanel plan={state.planMetrics} stops={state.sceneModel.stops} isMockResult={mock} />
+    <RestraintPanel plan={state.planMetrics} isMockResult={mock} />
     {/* Tải trục là ước lượng tính ở FE trên hàng ở bước đang xem (`cargo`, cùng tập với dấu G). Phương án của máy chủ có số tải trục
-        của cả phương án ở tab Chỉ số nên chỉ có panel này khi đang dừng giữa lượt, nhãn "Ước tính".
-        Dỡ-xếp lại đếm trên vùng của phương án: máy chủ trả vùng thì đếm như mock (cùng luật với máy chủ), không thì không có panel.
-        Mức hạn đọc giờ đến dự kiến của tuyến: máy chủ tính thì không mang MOCK RESULT */}
+        của cả phương án ở tab Chỉ số nên chỉ có panel này khi đang dừng giữa lượt, nhãn "Ước tính". */}
     {mock || cargo.at
       ? <AxleLoadPanel vehicle={state.sceneModel.vehicle} placements={cargo.placements} at={cargo.at} tag={mock ? 'mock' : 'estimate'} />
       : null}
     <GravityPanel cargo={cargo} vehicle={state.sceneModel.vehicle} />
-    {mock || state.sceneModel.zones.length > 0
-      ? <RehandlingPanel zones={state.sceneModel.zones} placements={state.placements} isMockResult={mock} />
-      : null}
-    <DeadlinePanel stops={state.sceneModel.stops} mock={mock} />
-    <UnloadTimePanel stops={state.sceneModel.stops} timing={state.timing} />
   </div>
-}
-
-/**
- * Panel dỡ hàng nổi bên phải khung 3D từ 1.280 px (V2.3 Planner3DDoHang `.ops`): thứ tự dỡ, kiện chắn lối dỡ theo kiểm LIFO, ghi chú
- * hành lang và nút ẩn/hiện kiện chắn. Câu "đã tạm dừng" chỉ nằm ở HUD bên trái để không nói hai lần.
- */
-export function UnloadingPanel({ state, operations, onSelect, onEdit }: PanelProps) {
-  const t = useT()
-  const stop = state.sceneModel.stops.find((p) => p.number === operations.focusStop)
-  return <section aria-label={t('viewer.operations.panelLabel')} className={cn('flex min-h-0 flex-col overflow-y-auto text-body xl:text-small', GLASS_PANEL)}>
-    <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-2.5">
-      <h2 className="font-display text-body font-[650] text-sky-text">{unloadingTitle(operations, t)}</h2>
-      {stop ? <span className={MUTED}>{t('viewer.operations.stopOf', { number: stop.number, total: state.sceneModel.stops.length })}</span> : null}
-    </div>
-    <div className="flex flex-col gap-3 px-3 pb-3.5">
-      <OrderSummary state={state} operations={operations} onSelect={onSelect} />
-      {operations.inspectBlockers ? <BlockerPanel tone="dark" target={state.placements.find((p) => p.id === operations.semantics.inspectionId)}
-        lifo={operations.semantics.lifo} onSelect={onSelect} onEdit={onEdit} /> : null}
-      <p className={cn('px-1', MUTED)}>{t('viewer.operations.blockers.corridor')}</p>
-      <BlockerToggle operations={operations} />
-    </div>
-  </section>
-}
-
-function unloadingTitle(operations: OperationsState, t: ReturnType<typeof useT>) {
-  return operations.unload.fromResult ? t('viewer.operations.unloadingOrder') : t('viewer.operations.suggestedUnloadingOrder')
-}
-
-/** Kiện hiện tại (bấm để chọn) và kế tiếp, chấm màu như nhãn neo; rồi câu kiểm thứ tự điểm giao. */
-function OrderSummary({ state, operations, onSelect }: Omit<PanelProps, 'onEdit'>) {
-  const t = useT()
-  const { current, next } = operations
-  const consistent = useMemo(() => stopOrderConsistent(state.placements), [state.placements])
-  const row = 'flex min-h-14 w-full items-center gap-2.5 rounded-md border border-glass-dark-border bg-sky-glass/60 px-2.5 text-left xl:min-h-8.5'
-  return <div className="flex flex-col gap-1">
-    {state.sceneModel.ordersRecomputed ? <p className={cn('mb-1', MUTED)}>{t('viewer.operations.ordersRecomputed')}</p> : null}
-    {current ? <button type="button" onClick={() => onSelect(current)} className={cn(row, 'hover:bg-sky-glass-hover focus-visible:outline-2 focus-visible:outline-primary')}>
-      <span aria-hidden className="size-2 flex-none rounded-full bg-highlight shadow-[0_0_8px_var(--highlight)]" />
-      {t('viewer.operations.current', { id: current.id, stop: current.stop })}
-    </button> : <p className="py-1">{t('viewer.operations.done')}</p>}
-    {next ? <p className={row}><span aria-hidden className="size-2 flex-none rounded-full bg-cyan-400" />{t('viewer.operations.next', { id: next.id, stop: next.stop })}</p> : null}
-    <p className={cn('mt-1.5 px-1', MUTED)}>{t(consistent ? 'viewer.operations.orderConsistent' : 'viewer.operations.orderInconsistent')}. {t('viewer.operations.orderScope')}</p>
-  </div>
-}
-
-function BlockerToggle({ operations }: Pick<PanelProps, 'operations'>) {
-  const t = useT()
-  return <Button variant="glass" aria-pressed={operations.inspectBlockers} onClick={() => operations.setInspectBlockers(!operations.inspectBlockers)}
-    className={cn('h-14 w-full text-body-lg xl:h-8 xl:text-small', GLASS_PRESSED)}>
-    {operations.inspectBlockers ? <EyeOff strokeWidth={1.5} /> : <Eye strokeWidth={1.5} />}
-    {t(operations.inspectBlockers ? 'viewer.operations.blockers.toggleHide' : 'viewer.operations.blockers.toggleShow')}
-  </Button>
 }

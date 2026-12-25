@@ -3,12 +3,12 @@ import type { landingTry as source } from '../vi/landingTry'
 
 /**
  * "Try it with your cargo" on the landing page (`#thu-ngay`, `features/marketing/try`): the visitor types a truck body and cartons, the
- * app's simulated optimizer runs right in the browser and returns three plans A · B · C. No MOCK RESULT label on public pages: the source
+ * app's simulated optimizer runs right in the browser and returns the plans A · B · C. No MOCK RESULT label on public pages: the source
  * sentence under the results says the figures come from the simulated optimizer.
  */
 export const landingTry = {
   title: 'Try it with your cargo',
-  lede: 'Type your truck body and cartons, then run: the optimizer works out three plans right in this browser — no account needed.',
+  lede: 'Type your truck body and cartons, then run: the optimizer works out up to three plans right in this browser — no account needed.',
   tabs: {
     label: 'Choose what to try',
     pack: 'Load your own truck',
@@ -16,7 +16,7 @@ export const landingTry = {
   },
   form: {
     label: 'Your truck and cargo',
-    run: 'Work out three plans',
+    run: 'Work out the plans',
     howSubject: 'the trial',
     privacy: 'The figures you type stay in this browser; nothing is sent to a server.',
     privacyWithDescribe: 'The figures in the form stay in this browser. Only the description above is sent, and only when you press “Fill it in for me”.',
@@ -99,34 +99,32 @@ export const landingTry = {
     totalQuantity: 'The trial loads at most {max} cartons per run',
   },
   results: {
-    title: 'Three plans from one run',
-    idle: 'Press “Work out three plans” to see the result for the figures above.',
+    title: 'Plans from this run',
+    idle: 'Press “Work out the plans” to see the result for the figures above.',
     plan: 'Plan {label}',
-    sameAs: 'Same as plan {label}',
-    placed: 'Loaded',
-    placedValue: '{placed} / {total}',
-    volume: 'Volume used',
-    balance: 'Centre of gravity off the middle',
-    rehandling: 'Cartons to move and reload',
     unplacedTitle: 'Not loaded',
     unplacedRow: 'Carton type {kind}: {count} — {reason}',
     doorTooSmall: 'Taller or wider than the cargo body',
     legend: 'Carton colour by delivery stop',
     stopName: 'Stop {number}',
-    balanceNote: 'The trial does not ask for axles, so there are no axle loads: plan B balances by moving the centre of gravity of the cargo to the middle of the body length.',
-    singleStopNote: 'Every carton goes to the same stop, so none has to be moved and reloaded — give the carton types different stops to compare this figure.',
-    source: 'Figures worked out in your browser by the LoadMaster simulated optimizer, in one run for all three plans.',
-    stale: 'The figures above changed after this run — press “Work out three plans” to run again.',
+    axleNote: 'The trial does not ask for axles, so axle loads are not checked.',
+    singleStopNote: 'Every carton goes to the same stop, so there is no overlap between stops to compare — give the carton types different stops to see this figure.',
+    fewer: {
+      one: 'This run gives {count} plan: the other goals pick the same layout.',
+      other: 'This run gives {count} plans: the remaining goal picks the same layout as one of them.',
+    },
+    source: 'Figures worked out in your browser by the LoadMaster simulated optimizer, in one run for every plan.',
+    stale: 'The figures above changed after this run — press “Work out the plans” to run again.',
   },
   running: {
     label: 'Steps of this run',
     read: 'Reading the truck body and {total} cartons',
     plan: 'Loading plan {label} — {objective}',
-    compare: 'Comparing the three plans',
+    compare: 'Comparing the plans',
   },
   announce: {
-    running: 'Working out three plans.',
-    done: 'Three plans ready for {total} cartons.',
+    running: 'Working out the plans.',
+    done: { one: '{count} plan ready for {total} cartons.', other: '{count} plans ready for {total} cartons.' },
   },
   failure: {
     invalid: 'The optimizer does not accept these figures:',

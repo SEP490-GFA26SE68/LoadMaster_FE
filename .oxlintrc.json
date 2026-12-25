@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["dist/**", "docs/**"],
+  "ignorePatterns": ["dist/**", "docs/**", "_to_delete/**"],
   "env": { "browser": true, "es2024": true },
   "plugins": ["react", "react-hooks", "typescript", "oxc"],
   "rules": {

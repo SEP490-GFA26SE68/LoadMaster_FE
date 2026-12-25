@@ -1,5 +1,6 @@
-import { PLAN_OBJECTIVES, type FragilityLevel, type OrientationCode, type PlanObjective } from '@/domain/models'
+import { PLAN_OBJECTIVES, type FragilityLevel, type OrientationCode, type PlanLabel, type PlanObjective } from '@/domain/models'
 import type { DeadlineStatus } from '@/domain/routing'
+import type { PackagingKind } from '@/types/packaging-kind'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 
 /**
@@ -43,7 +44,7 @@ export type CompanyOption = {
  * `package-type-limits.ts`, kho ghi lại mỗi lần lưu loại kiện.
  */
 export type PackageTypeLimits = {
-  /** Khối lượng tối đa xếp chồng lên trên, kg; 0 là không cho xếp chồng. */
+  /** Tải trên tối đa, kg; 0 là không đặt gì lên trên, `UNLIMITED_TOP_LOAD_KG` trở lên là không giới hạn. */
   maxStackWeightKg: number
   rotationAllowed: boolean
   fragile: boolean
@@ -65,7 +66,7 @@ export type PackageType = PackageTypeLimits & {
   stackable: boolean
   /** Số tầng tối đa khi xếp chồng cùng loại; vắng là không giới hạn. */
   maxStackCount?: number
-  /** Tải tối đa đặt lên trên, kg; 0 khi không xếp chồng được. */
+  /** Tải tối đa đặt lên trên, kg; 0 là không đặt gì lên trên, `UNLIMITED_TOP_LOAD_KG` trở lên là không giới hạn. */
   maxTopLoadKg: number
   /** ISO 8601 */
   createdAt: string
@@ -88,15 +89,17 @@ export type OptimizationAlgorithm = (typeof OPTIMIZATION_ALGORITHMS)[number]
 /** Thuật toán kho ghi cho lần chạy khi nơi gọi không nói. */
 export const DEFAULT_RUN_ALGORITHM: OptimizationAlgorithm = 'EP_DBLF'
 
-/** Mục tiêu và thuật toán của lần chạy đã tạo một revision; nhãn A · B · C suy từ mục tiêu (`PLAN_LABELS`). */
-export type RunSettings = { objective: OptimizationObjective; algorithm: OptimizationAlgorithm }
+/** Phương án (tên và nhãn A · B · C theo thứ tự trong lần chạy) và thuật toán của lần chạy đã tạo một revision. */
+export type RunSettings = { objective: OptimizationObjective; label: PlanLabel; algorithm: OptimizationAlgorithm }
 
 /** Mặc định khi nơi gọi lưu một kết quả lẻ mà không nói mục tiêu (`addRevision`). */
-export const DEFAULT_RUN_SETTINGS: RunSettings = { objective: 'MAX_VOLUME', algorithm: DEFAULT_RUN_ALGORITHM }
+export const DEFAULT_RUN_SETTINGS: RunSettings = { objective: 'GON_NHAT', label: 'A', algorithm: DEFAULT_RUN_ALGORITHM }
 
 /** Một phương án ứng viên của lần chạy: revision đã lưu và vài số của kết quả. */
 export type RunPlan = {
   objective: OptimizationObjective
+  /** Nhãn theo thứ tự của phương án trong lần chạy. */
+  label: PlanLabel
   revisionId: string
   jobId: string
   placedCount: number
@@ -173,6 +176,8 @@ export type TripLabel = {
   poolPackageId: string
   /** Mã của bên gửi (`Package.packageCode`): gõ mã này đối chiếu được kiện khi nó duy nhất trong chuyến (FE-6-03, D-83). */
   packageCode: string
+  /** Bao bì đã khai của kiện; vắng là chưa khai. */
+  packagingKind?: PackagingKind
 }
 
 /** Quét QR xác nhận một kiện (xếp hoặc dỡ). */

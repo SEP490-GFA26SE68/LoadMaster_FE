@@ -1,4 +1,4 @@
-import type { Page, TestInfo } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 import type { CameraControls } from '@react-three/drei'
 import type { ComponentRef } from 'react'
 import type { InstancedMesh, Mesh, Vector3Tuple } from 'three'
@@ -28,9 +28,24 @@ export type ViewerMetrics = Record<
   'fps' | 'frameTimeMs' | 'drawCalls' | 'triangles' | 'shadowPasses' | 'placementCount' | 'dpr' | 'qualityTier' | 'renderedFrames' | 'idle',
   string
 >
-export type VisibleCargo = { 'cargo-opaque': number; 'cargo-dim': number; 'cargo-hull'?: number }
+export type VisibleCargo = { 'cargo-opaque': number; 'cargo-dim': number; 'cargo-hull': number }
 
-export function sceneSnapshot(page: Page): Promise<SceneSnapshot> {
+/**
+ * Chờ khung 3D mở: trước khung hình đầu tiên cảnh dịch shader, giữ quyền vẽ (`internal.priority` lớn hơn 0) và chưa gắn camera
+ * (`ShaderWarmup`). Đọc tư thế camera hay coi cảnh là nghỉ trong quãng đó đều sai. Hỏi lại bằng `expect.poll`: `waitForFunction` với hàm
+ * `async` trả lời ngay ở lần hỏi đầu, kể cả khi kết quả là `false`.
+ */
+export async function waitSceneOpen(page: Page) {
+  await expect.poll(() => page.evaluate(async (url) => {
+    const { _roots } = (await import(url)) as R3FModule
+    const canvas = document.querySelector('canvas:not(.maplibregl-canvas)')
+    const s = canvas ? _roots.get(canvas)?.store.getState() : undefined
+    return Boolean(s?.controls) && s!.internal.priority === 0
+  }, R3F_DEPS), { message: 'the 3D scene opens', timeout: SCENE_WAIT_MS }).toBe(true)
+}
+
+export async function sceneSnapshot(page: Page): Promise<SceneSnapshot> {
+  await waitSceneOpen(page)
   return page.evaluate(async (url) => {
     const { _roots } = (await import(url)) as R3FModule
     const s = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState()
@@ -60,7 +75,7 @@ export function proxyPoint(page: Page, deltaCm: Vector3Tuple = [0, 0, 0]): Promi
     const position = proxy.getWorldPosition(proxy.position.clone())
     position.x += delta[0] / 100
     position.y += delta[2] / 100
-    position.z += delta[1] / 100
+    position.z -= delta[1] / 100
     position.project(s.camera)
     const r = canvas.getBoundingClientRect()
     return { x: r.x + (position.x + 1) * r.width / 2, y: r.y + (1 - position.y) * r.height / 2 }
@@ -132,7 +147,8 @@ export async function waitIdle(page: Page) {
 
 /**
  * Chờ demand loop dừng thật: canvas đã vẽ ít nhất một frame, R3F không còn nợ frame nào (`internal.frames === 0`) và renderer
- * không vẽ thêm frame nào suốt `quietMs`. Đọc thẳng R3F như `waitCameraSettled`: overlay lấy mẫu 500 ms một lần nên ngay sau thao
+ * không vẽ thêm frame nào suốt `quietMs`; quãng dịch shader (cảnh còn giữ quyền vẽ) không phải nghỉ. Đọc thẳng R3F như
+ * `waitCameraSettled`: overlay lấy mẫu 500 ms một lần nên ngay sau thao
  * tác nó còn giữ mẫu "nghỉ" cũ, và một nhịp chờ cố định thì máy chậm chưa kịp vẽ xong.
  *
  * Hỏi bằng `requestIdleCallback`: lượt hỏi lúc luồng chính rảnh mới được kết luận sau `quietMs`. Khi React còn đang dựng lại
@@ -152,7 +168,7 @@ export async function waitDemandIdle(page: Page, quietMs = 1_000) {
         const frame = s?.gl ? s.gl.info.render.frame : 0
         // Frame đầu vừa ra: tính giờ lại, phần chờ màn dựng xong không ăn vào phần chờ loop dừng
         if (frame > 0 && drawn === 0) since = now
-        if (!s || frame === 0 || s.internal.frames > 0 || frame !== drawn) quietSince = now
+        if (!s || frame === 0 || s.internal.frames > 0 || s.internal.priority > 0 || frame !== drawn) quietSince = now
         drawn = frame
         if (now - quietSince >= (deadline.didTimeout ? quietMs * 5 : quietMs)) resolve()
         else if (now - since > timeoutMs) reject(new Error(`${drawn ? 'demand loop did not stop' : 'the 3D canvas drew nothing'} within ${timeoutMs / 1000} s`))
@@ -179,6 +195,7 @@ export function drawnFrames(page: Page): Promise<number> {
  * và vị trí, hướng, đích camera không đổi qua ba animation frame liên tiếp.
  */
 export async function waitCameraSettled(page: Page) {
+  await waitSceneOpen(page)
   await page.evaluate(async ({ url, timeoutMs }) => {
     const { _roots } = (await import(url)) as R3FModule
     const store = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store
@@ -201,7 +218,8 @@ export async function waitCameraSettled(page: Page) {
 }
 
 /** Tư thế đích camera-controls đang hướng tới: vị trí rồi tâm nhìn. */
-function cameraGoal(page: Page): Promise<number[]> {
+async function cameraGoal(page: Page): Promise<number[]> {
+  await waitSceneOpen(page)
   return page.evaluate(async (url) => {
     const { _roots } = (await import(url)) as R3FModule
     const s = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState(), controls = s.controls as CameraControlsImpl
@@ -246,6 +264,7 @@ export function metrics(page: Page): Promise<ViewerMetrics> {
   return page.locator('[data-viewer-performance]').evaluate((el) => ({ ...el.dataset }) as ViewerMetrics)
 }
 
+/** Số kiện đang hiện ở từng lưới. `mesh.count` không nói điều đó: lưới vẽ tới chỗ cuối còn hiện, giữa dãy vẫn có chỗ ẩn (thu về 0). */
 export function visibleCargo(page: Page): Promise<VisibleCargo> {
   return page.evaluate(async (url) => {
     const { _roots } = (await import(url)) as R3FModule
@@ -298,9 +317,13 @@ export async function cameraPreset(page: Page, label: CameraPresetLabel) {
   await pickOption(page, 'Góc nhìn', label)
 }
 
-/** Tập trung một điểm giao bằng ô "Tập trung điểm giao" (dòng "Điểm N · <tên>"). */
+/** Nút của một điểm trong danh sách ở góc trái khung 3D (từ 1.280 px): "Tập trung điểm N — <tên>, <số kiện> kiện". */
+export const stopRow = (page: Page, stop: number) => page.locator('[data-hud-stops]').getByRole('button', { name: new RegExp(`^Tập trung điểm ${stop} — `) })
+
+/** Tập trung một điểm giao ở chỗ chọn của bề rộng đang đo: danh sách ở góc trái khung từ 1.280 px, hẹp hơn là ô "Tập trung điểm giao". */
 export async function focusStop(page: Page, stop: number) {
-  await pickOption(page, 'Tập trung điểm giao', new RegExp(`^Điểm ${stop} · `))
+  if (page.viewportSize()!.width >= 1280) await stopRow(page, stop).click()
+  else await pickOption(page, 'Tập trung điểm giao', new RegExp(`^Điểm ${stop} · `))
 }
 
 const INSPECTOR_TABS = { package: 'Kiện', operations: 'Vận hành', display: 'Hiển thị', packages: 'Danh sách', metrics: 'Chỉ số' } as const
@@ -341,6 +364,8 @@ export async function enterEdit(page: Page) {
   const button = page.getByRole('button', { name: 'Chỉnh sửa', exact: true })
   if (await button.count()) await button.click()
   else await page.getByRole('button', { name: 'Chỉnh sửa kiện', exact: true }).click()
+  // Giao diện Chỉnh sửa là gói tải riêng: màn đổi chế độ khi gói về, không phải ngay lúc bấm
+  await page.locator('[data-editor-status]').waitFor({ state: 'attached' })
 }
 
 /**

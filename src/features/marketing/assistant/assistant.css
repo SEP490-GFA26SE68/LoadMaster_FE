@@ -285,6 +285,11 @@
     --assistant-dock-bottom: 8.25rem;
     right: calc(0.75rem + 20.75rem + 0.75rem);
   }
+
+  /* Hộp "Chi tiết / Hiển thị" (26,25 rem) đang mở ở chỗ cột đó: khung chat đứng bên trái hộp */
+  body:has([data-inspector-box]) .assistant-panel[data-surface='app'][data-dock='planner'] {
+    right: calc(0.75rem + 26.25rem + 0.75rem);
+  }
 }
 
 /* Màn cảm ứng kho, tài xế (`TouchAssistant`, nút 56 px trên thanh dải trời `TouchTopBar`): từ 768 px (máy tính bảng ở kho) khung neo góc

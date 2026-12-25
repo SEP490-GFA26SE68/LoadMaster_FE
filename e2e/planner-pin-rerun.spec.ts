@@ -27,7 +27,7 @@ function placementsOf(page: Page, revisionIds: readonly string[]) {
   }, { url: MOCK_DB, tripId: TRIP_ID, ids: revisionIds, packageId: PINNED })
 }
 
-test('a pinned package is saved with the approved plan and keeps its place in all three plans of the next run', async ({ page, login, browserErrors }) => {
+test('a pinned package is saved with the approved plan and keeps its place in every plan of the next run', async ({ page, login, browserErrors }) => {
   test.setTimeout(3 * 60_000)
   await login(PLANNER_ROUTE, 'dispatcher')
   await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
@@ -59,12 +59,14 @@ test('a pinned package is saved with the approved plan and keeps its place in al
   await expect(page.getByRole('switch', { name: 'Giữ nguyên chỗ 1 kiện đã ghim' })).toBeChecked()
   await button(page, 'Tối ưu').click()
   await page.waitForURL(/\/so-sanh\?lan-chay=RUN-\d+/)
-  await expect(page.locator('[data-candidate]')).toHaveCount(3)
+  const candidates = page.locator('[data-candidate]')
+  await candidates.first().waitFor()
+  const plans = await candidates.count()
   await expect(page.locator('[data-run-pinned]')).toHaveText('Lần chạy này giữ nguyên chỗ 1 kiện đã ghim.')
 
-  // Ba revision mới của lần chạy: kiện ghim đúng chỗ và hướng đã duyệt, vẫn đánh dấu đã ghim
+  // Mọi revision mới của lần chạy (mỗi phương án một bản): kiện ghim đúng chỗ và hướng đã duyệt, vẫn đánh dấu đã ghim
   const all = await placementsOf(page, [])
-  const fresh = all.slice(-3)
+  const fresh = all.slice(-plans)
   expect(fresh.map(({ id }) => id)).not.toContain(approvedId)
   for (const revision of fresh) expect(revision, revision.id).toMatchObject({ at: approved?.at, pinned: true })
   expect(browserErrors).toStrictEqual([])

@@ -1,12 +1,11 @@
 import { StopDot } from '@/components/StopChip'
-import { PLAN_LABELS } from '@/domain/models'
 import { UNLOAD_STOP } from '@/features/viewer3d/landing/story-timeline'
 import { useFormat, useT } from '@/lib/i18n'
-import { DEFAULT_OBJECTIVE } from '../landing-plans'
+import { DEFAULT_PLAN } from '../landing-plans'
 import type { JourneySample } from './useJourneySample'
 
 const PAYSLIP_ROWS = ['baseSalary', 'kgAmount', 'handlingAmount'] as const
-const STOP_LABELS = ['count', 'moved', 'foreign', 'stray'] as const
+const STOP_LABELS = ['count', 'moved', 'span', 'farthest'] as const
 const GRID = 'm-0 grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4'
 const ITEM = 'flex min-w-0 flex-col justify-end gap-0.5'
 const LABEL = 'text-small text-ink-3 pointer-coarse:text-body-lg'
@@ -14,19 +13,21 @@ const VALUE = 'm-0 font-mono text-h2 leading-7 font-semibold text-ink-strong tab
 const BAR = 'block h-7 w-12 rounded-sm bg-n-100'
 
 /**
- * Chặng điểm giao: bốn số của điểm 1 trên phương án mặc định của lần chạy mẫu (phương án C, cùng phương án khung 3D ở đầu trang vẽ) —
- * số kiện của điểm, số kiện giao sau phải dời mới lấy được, và hai số nằm sai vùng (`FirstStopFacts`; phương án không chia vùng thì không
- * có hai ô này). Chưa có lần chạy: nhãn kèm vạch giữ chỗ (`aria-hidden`); câu vì sao chưa có số nằm ở bảng so của chặng điều phối.
+ * Chặng điểm giao: bốn số của điểm 1 trên phương án mặc định của lần chạy mẫu (phương án B, cùng phương án khung 3D ở đầu trang vẽ) —
+ * số kiện của điểm, số kiện giao sau phải dời mới lấy được, đoạn thùng mà hàng của điểm chiếm và kiện xa cửa sau nhất (`FirstStopFacts`). Chưa có lần chạy: nhãn kèm vạch giữ chỗ (`aria-hidden`); câu vì sao chưa có số nằm ở bảng so của chặng điều phối.
  */
 export function JourneyStop({ sample }: { sample: JourneySample }) {
   const t = useT()
   const format = useFormat()
-  const label = PLAN_LABELS[DEFAULT_OBJECTIVE]
+  const label = DEFAULT_PLAN
   const facts = sample.plans?.find((plan) => plan.id === label)?.firstStop
-  const values: Partial<Record<(typeof STOP_LABELS)[number], number>> = facts ? {
-    count: facts.count,
-    moved: facts.moved,
-    ...(facts.outOfZone ? { foreign: facts.outOfZone.foreign, stray: facts.outOfZone.stray } : {}),
+  const values: Partial<Record<(typeof STOP_LABELS)[number], string>> = facts ? {
+    count: format.integer(facts.count),
+    moved: format.integer(facts.moved),
+    ...(facts.span ? {
+      span: t('landingStage.stop.spanValue', { start: format.lengthValue(facts.span.startCm), end: format.length(facts.span.endCm) }),
+      farthest: format.length(facts.span.farthestCm),
+    } : {}),
   } : {}
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-bg p-4" data-journey-stop={facts ? 'ready' : 'pending'}>
@@ -41,7 +42,7 @@ export function JourneyStop({ sample }: { sample: JourneySample }) {
             return value === undefined ? null : (
               <div key={key} className={ITEM}>
                 <dt className={LABEL}>{t(`landingStage.stop.${key}`)}</dt>
-                <dd className={VALUE}>{format.integer(value)}</dd>
+                <dd className={VALUE}>{value}</dd>
               </div>
             )
           })}

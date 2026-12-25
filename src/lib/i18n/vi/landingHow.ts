@@ -5,8 +5,8 @@
  */
 export const landingHow = {
   source: 'Mọi số do bộ tối ưu mô phỏng của LoadMaster tính trên trình duyệt của bạn, từ đúng lần chạy này.',
-  placed: {
-    label: 'Xếp được',
+  packed: {
+    label: 'Kiện xếp được',
     text: 'Đếm kiện có chỗ trong thùng: {placed} trên {total} kiện của lần chạy.',
   },
   volume: {
@@ -17,21 +17,18 @@ export const landingHow = {
     label: 'Tải trọng đã dùng',
     text: 'Tổng khối lượng {placed} kiện đã xếp ({used}) ÷ tải trọng xe ({max}) = {value}.',
   },
-  axleGap: {
-    label: 'Chênh tải hai trục',
-    text: 'Mức dùng của mỗi nhóm trục = tải ÷ giới hạn. Trước: {frontLoad} ÷ {frontLimit} = {front}. Sau: {rearLoad} ÷ {rearLimit} = {rear}. Chênh nhau {value} điểm %.',
+  usedLength: {
+    label: 'Chiều dài dùng',
+    text: 'Từ vách trước tới mặt sau của kiện xa nhất ({used}) ÷ chiều dài thùng ({body}) = {value}. Càng ngắn hàng càng gọn, càng còn chỗ ở cửa sau.',
   },
-  rehandling: {
-    label: 'Kiện dỡ-xếp lại',
-    text: 'Sàn thùng chia thành vùng theo điểm giao, điểm giao đầu sát cửa. Kiện có tâm nằm trong vùng của điểm khác tính một lần dỡ-xếp lại: {value} trên {placed} kiện đã xếp.',
+  stopOverlap: {
+    label: 'Chồng lấn điểm giao',
+    text: 'Đo đoạn thùng mà hàng của từng điểm giao chiếm, tính từ vách trước: {spans}. Cộng phần mà hai điểm giao liền nhau nằm chung = {value}.',
+    span: 'điểm {number} từ {start} tới {end}',
   },
-  unplaced: {
-    label: 'Chưa xếp',
-    text: '{total} kiện của lần chạy − {placed} kiện đã xếp = {value}.',
-  },
-  balance: {
-    label: 'Trọng tâm lệch giữa thùng',
-    text: 'Trọng tâm hàng cách vách trước {center}; giữa chiều dài thùng là {middle}. Lệch nhau {value}.',
+  weightHeight: {
+    label: 'Chiều cao trọng lượng',
+    text: 'Khối lượng × độ cao đặt của từng kiện, cộng {placed} kiện đã xếp = {value}. Số nhỏ là hàng nặng nằm thấp.',
   },
   /** Tab Tải trục: mô hình đòn bẩy trên hai trục của xe mẫu. */
   axle: {

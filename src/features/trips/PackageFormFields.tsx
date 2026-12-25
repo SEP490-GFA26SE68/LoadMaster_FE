@@ -3,19 +3,19 @@ import { useWatch, type UseFormReturn } from 'react-hook-form'
 import { FieldLabel, FieldMessage } from '@/components/ui/field-styles'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Input } from '@/components/ui/Input'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Switch } from '@/components/ui/Switch'
 import { Textarea } from '@/components/ui/Textarea'
+import { isFragile } from '@/domain/cargo'
 import { ORIENTATION_CODES, isUpright } from '@/domain/geometry'
 import type { CargoPackage } from '@/domain/models'
 import { useT } from '@/lib/i18n'
 import { PackageClassSelect } from './PackageClassSelect'
 import { packageFieldError } from './package-form-errors'
 import { PackageStopSelect } from './PackageStopSelect'
+import { TopLoadField } from './TopLoadField'
 import type { StopRow } from './trip-summary'
 
-const FRAGILITY = ['NONE', 'LOW', 'MEDIUM', 'HIGH'] as const
-type NumericField = 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg' | 'quantity' | 'maxTopLoadKg' | 'maxStackCount' | 'minSupportRatio' | 'priority'
+type NumericField = 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg' | 'quantity'
 
 /** Dấu * của trường bắt buộc (V2.3 `.rq`), chỉ để nhìn: ô nhập mang `aria-required` thay cho nó. */
 const REQUIRED_MARK = <span aria-hidden className="text-small font-semibold text-danger"> *</span>
@@ -26,29 +26,31 @@ function required(label: string): ReactNode {
 }
 
 /**
- * Các trường của form kiện (LM-045, V2.3 `ChiTietChuyenKienDayDu`): tên; D/R/C; khối lượng, số lượng; hướng đặt; giữ thẳng đứng; mức
- * dễ vỡ dạng nhóm nút; xếp chồng và hai giới hạn; tỷ lệ đỡ đáy; điểm giao có mốc màu; loại hàng (FE-3b-07); độ ưu tiên, bắt buộc xếp; ghi chú. Quy tắc tự
- * đồng bộ D-25 nằm ở `PackageFormPanel`. Giá trị đọc bằng `useWatch`.
+ * Các trường của form kiện (LM-045, V2.3 `ChiTietChuyenKienDayDu`): tên; D/R/C; khối lượng, số lượng; hướng đặt; giữ thẳng đứng; hàng
+ * dễ vỡ; tải trên tối đa (để trống là không giới hạn); điểm giao có mốc màu; loại hàng (FE-3b-07); ghi chú. Đồng bộ giữa các ô nằm ở
+ * `PackageFormPanel`. Trường không có ô nhập (số tầng, tỷ lệ đỡ đáy, ưu tiên, bắt buộc xếp, nhóm) giữ giá trị kiện đang có.
  */
-export function PackageFormFields({ form, stops, onKeepUprightChange, onStackableChange }: {
+export function PackageFormFields({ form, stops, onKeepUprightChange, onFragileChange, onTopLoadChange }: {
   form: UseFormReturn<CargoPackage>
   stops: readonly StopRow[]
-  /** D-25: bật giữ thẳng đứng bỏ các hướng nằm nghiêng; tắt xếp chồng đưa tải trên về 0 (panel xử lý). */
+  /** D-25: bật giữ thẳng đứng bỏ các hướng nằm nghiêng (panel xử lý). */
   onKeepUprightChange: (checked: boolean) => void
-  onStackableChange: (checked: boolean) => void
+  /** Hàng dễ vỡ thì tải trên là 0; tải trên `null` là không giới hạn (panel đổi sang ba trường của Spec). */
+  onFragileChange: (checked: boolean) => void
+  onTopLoadChange: (kg: number | null) => void
 }) {
   const t = useT()
   const { control, register, setValue, formState: { errors } } = form
   const allowed = useWatch({ control, name: 'allowedOrientations' })
   const keepUpright = useWatch({ control, name: 'keepUpright' })
   const fragility = useWatch({ control, name: 'fragilityLevel' })
-  const stackable = useWatch({ control, name: 'stackable' })
-  const mustLoad = useWatch({ control, name: 'mustLoad' })
+  const maxTopLoadKg = useWatch({ control, name: 'maxTopLoadKg' })
+  const fragile = isFragile({ fragilityLevel: fragility })
 
   const baseId = useId()
 
   const numeric = (field: NumericField, label: string, suffix: string, step: string,
-    options: { disabled?: boolean; isRequired?: boolean; hint?: string } = {}) => {
+    options: { isRequired?: boolean } = {}) => {
     const input = (
     <Input
       id={`${baseId}-${field}`}
@@ -58,9 +60,7 @@ export function PackageFormFields({ form, stops, onKeepUprightChange, onStackabl
       suffix={suffix || undefined}
       type="number"
       step={step}
-      hint={options.hint}
       error={packageFieldError(errors[field]?.message, t)}
-      disabled={options.disabled}
       // V2.3: số trong form canh trái như ô chữ; vẫn mono cho số đo (AGENTS mục 4)
       className="text-left"
       {...register(field, { valueAsNumber: true })}
@@ -120,40 +120,20 @@ export function PackageFormFields({ form, stops, onKeepUprightChange, onStackabl
       <Switch label={t('trips.form.keepUpright')} checked={keepUpright} onCheckedChange={onKeepUprightChange} />
 
       <div className="flex flex-col gap-1.5">
-        <span aria-hidden className="text-small font-semibold text-ink-2">{t('trips.form.fragility')}</span>
-        <SegmentedControl
-          ariaLabel={t('trips.form.fragility')}
-          floating={false}
-          className="w-full [&>button]:flex-1"
-          value={fragility}
-          onChange={(level) => setValue('fragilityLevel', level, { shouldValidate: true, shouldDirty: true })}
-          options={FRAGILITY.map((level) => ({ value: level, label: t(`trips.form.fragilityLevels.${level}`) }))}
-        />
+        <Switch label={t('sourcing.form.fragile')} checked={fragile} onCheckedChange={onFragileChange} aria-describedby={`${baseId}-fragile-hint`} />
+        <p id={`${baseId}-fragile-hint`} className="m-0 text-fine text-ink-3">{t('sourcing.form.fragileHint')}</p>
       </div>
 
-      <Switch label={t('trips.form.stackable')} checked={stackable} onCheckedChange={onStackableChange} />
-
-      <div className="grid grid-cols-2 items-start gap-2.5">
-        {numeric('maxTopLoadKg', t('trips.form.maxTopLoad'), 'kg', '0.01', { disabled: !stackable })}
-        {numeric('maxStackCount', t('trips.form.maxStackCount'), '', '1', { disabled: !stackable })}
-      </div>
-
-      {numeric('minSupportRatio', t('trips.form.minSupportRatio'), '', '0.05', { hint: t('trips.form.minSupportRatioHint') })}
+      <TopLoadField
+        valueKg={maxTopLoadKg}
+        fragile={fragile}
+        error={packageFieldError(errors.maxTopLoadKg?.message, t)}
+        onChange={onTopLoadChange}
+      />
 
       <PackageStopSelect control={control} stops={stops} label={t('trips.form.deliveryStop')} />
 
       <PackageClassSelect control={control} label={t('trips.form.handlingClass')} hint={t('trips.form.handlingClassHint')} />
-
-      <div className="grid grid-cols-2 items-end gap-2.5">
-        {numeric('priority', t('trips.form.priority'), '', '1')}
-        <div className="flex h-10 items-center">
-          <Switch
-            label={t('trips.form.mustLoad')}
-            checked={mustLoad}
-            onCheckedChange={(checked) => setValue('mustLoad', checked, { shouldDirty: true })}
-          />
-        </div>
-      </div>
 
       <Textarea
         label={<>{t('trips.form.notes')} <span className="font-normal text-ink-3">{t('trips.form.optional')}</span></>}

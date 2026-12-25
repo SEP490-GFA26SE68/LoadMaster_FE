@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
+import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { useT } from '@/lib/i18n'
 import { plannerPath } from '@/lib/planner-path'
 import { BackendRouteComparePage } from './BackendRouteComparePage'
@@ -27,6 +28,7 @@ const RUN_PARAM = 'lan-chay'
  * máy chủ (`BackendRunComparisonPage`).
  */
 export function PlanComparisonPage() {
+  usePreloadPlanner()
   const [searchParams] = useSearchParams()
   if (TRIPS_CAPABILITIES.backend && searchParams.get('tuyen')) return <BackendRouteComparePage />
   return TRIPS_CAPABILITIES.backend ? <BackendRunComparisonPage /> : <StorePlanComparisonPage />
@@ -106,7 +108,7 @@ function Comparison({ tripId, cards, canRun }: { tripId: string; cards: readonly
   const t = useT()
   const [chosenId, setChosenId] = useState<string>()
   const best = useMemo(() => bestValues(cards), [cards])
-  const selected = cards.find((card) => card.id === chosenId) ?? cards.find((card) => card.id === defaultRevisionId(cards))
+  const selected = cards.find((card) => card.id === chosenId) ?? cards.find((card) => card.id === defaultRevisionId(cards.map((item) => item.revision)))
 
   const footer = (
     <div className="sticky -bottom-6 z-20 flex flex-wrap items-center gap-2.5 rounded-b-lg border-t border-border bg-surface px-5 py-3.5">

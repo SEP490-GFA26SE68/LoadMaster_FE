@@ -13,7 +13,8 @@ import { useUnloadPlayback } from './operations/useUnloadPlayback'
 import { BlockerPanel } from './operations/BlockerPanel'
 import { placementMeasurements } from './operations/placement-measurements'
 import { createPerfStore, DebugOverlay } from './DebugOverlay'
-import { benchmarkCountFromSearch, createBenchmarkInput } from './benchmark.mock'
+import { createBenchmarkInput } from './benchmark.mock'
+import { benchmarkCountFromSearch } from './benchmark-url'
 import { debugQualityTier } from './viewer-options'
 import { DARK_SCOPE } from './panels/scene-ui'
 import { Timeline } from './Timeline'
@@ -36,7 +37,7 @@ export function DriverCargoViewer({ model: source, stopNumber, doneIds, vehicleB
   const model = useMemo(() => {
     if (!count) return source
     const input = createBenchmarkInput(count)
-    return adaptResult({ trip: input.trip, revision: input })
+    return adaptResult({ trip: input.trip, revision: input, packaging: input.packaging })
   }, [count, source])
   const available = useMemo(() => model.placements.filter((p) => p.stop === stopNumber && !doneIds.has(p.id)),
     [model, stopNumber, doneIds])
