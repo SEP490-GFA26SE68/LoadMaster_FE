@@ -48,7 +48,8 @@ export function TripRouteCard({ tripId, trip, eta, vehicleName, stops, hasLivePl
   const location = inTransit ? (monitoring?.location ?? null) : null
   // Xe chưa rời kho: giờ đến dự kiến của tuyến. Đang chạy: giờ đến tính từ vị trí xe. Đã giao xong: sơ đồ chỉ còn tiến độ giao thật
   const etas = useMemo(
-    () => new Map((departed ? (inTransit ? monitoring?.stops ?? [] : []) : eta?.stops ?? []).map((stop) => [stop.stopId, stop])),
+    () => new Map((departed ? (inTransit ? monitoring?.stops ?? [] : []) : eta?.stops ?? [])
+      .flatMap((stop) => (stop.eta === undefined ? [] : [[stop.stopId, { ...stop, eta: stop.eta }] as const]))),
     [departed, inTransit, monitoring, eta],
   )
   const mapStops = useMemo(

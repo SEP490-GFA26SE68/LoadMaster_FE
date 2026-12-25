@@ -1,16 +1,17 @@
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
-import type { DeadlineStatus } from '@/domain/routing'
 import { useT } from '@/lib/i18n'
 import type { LocationSource, TripExceptionStatus } from '@/lib/mock-db'
+import type { DeadlineLevel } from './monitoring-view'
 
 /** Chip dùng chung của màn Giám sát (FE-6-10 → FE-6-12): mức hạn, nguồn vị trí, trạng thái sự cố. */
 
-const DEADLINE_TONE: Readonly<Record<DeadlineStatus, BadgeTone>> = { OK: 'success', AT_RISK: 'warning', MISSED: 'danger' }
+const DEADLINE_TONE: Readonly<Record<Exclude<DeadlineLevel, 'UNKNOWN'>, BadgeTone>> = { OK: 'success', AT_RISK: 'warning', MISSED: 'danger' }
 
-/** Mức hạn của một điểm (hoặc mức xấu nhất của chuyến); `null` là không điểm nào có hạn. Màu luôn đi kèm chữ. */
-export function DeadlineChip({ status }: { status: DeadlineStatus | null | undefined }) {
+/** Mức hạn của một điểm (hoặc mức xấu nhất của chuyến); `null` là không điểm nào có hạn, `UNKNOWN` là có hạn mà chưa biết kịp hay không. Màu luôn đi kèm chữ. */
+export function DeadlineChip({ status }: { status: DeadlineLevel | null }) {
   const t = useT()
-  if (status === null || status === undefined) return <Badge tone="neutral">{t('monitoring.list.noDeadline')}</Badge>
+  if (status === null) return <Badge tone="neutral">{t('monitoring.list.noDeadline')}</Badge>
+  if (status === 'UNKNOWN') return <Badge tone="neutral" dot="ring">{t('monitoring.list.deadlineUnknown')}</Badge>
   return <Badge tone={DEADLINE_TONE[status]} dot={status === 'OK' ? 'solid' : 'halo'}>{t(`common.deadlineStatuses.${status}`)}</Badge>
 }
 

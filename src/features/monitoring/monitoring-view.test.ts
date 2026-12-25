@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest'
-import type { TripException, TripLiveStop, TripMonitoring } from '@/lib/mock-db'
-import type { MonitoringBoard, MonitoringTrip } from './monitoring-api'
+import type { TripException, TripLiveStop } from '@/lib/mock-db'
+import type { LiveMonitoring, LiveStop, MonitoringBoard, MonitoringTrip } from './monitoring-api'
 import { monitoringEvents, publish, publishFleet, subscribe } from './monitoring-events'
-import { doneWithoutTime, escalationRows, matchesFilter, MONITORING_EXCEPTION_PAGE_SIZE, MONITORING_HISTORY_PAGE_SIZE, pageIndexOfTrip, pagedTrips, selectedTripId, tripSummary, worstDeadline } from './monitoring-view'
+import { deadlineLevel, doneWithoutTime, escalationRows, matchesFilter, MONITORING_EXCEPTION_PAGE_SIZE, MONITORING_HISTORY_PAGE_SIZE, pageIndexOfTrip, pagedTrips, selectedTripId, tripSummary, worstDeadline } from './monitoring-view'
 
 const trip = (tripId: string, stops: string[]): MonitoringTrip => ({
   tripId, name: `Tuyến ${tripId}`, vehicleName: 'Thaco Ollin 720 · 61C-339.05', driverName: 'Ngô Văn Bảo',
@@ -13,7 +13,9 @@ const stop = (number: number, extra: Partial<TripLiveStop> = {}): TripLiveStop =
 const exception = (id: string, status: TripException['status'], reportedAt: string): TripException => ({
   id, tripId: 'TRIP-A', type: 'TRAFFIC', description: 'Kẹt xe ở ngã tư Vũng Tàu', delayMinutes: 20, status, reportedAt, reportedBy: 'US-0001',
 })
-const live = (tripId: string, stops: TripLiveStop[], exceptions: TripException[] = []): TripMonitoring => ({
+/** Điểm chưa có toạ độ: máy chủ không tính được giờ đến. */
+const noEta = (number: number, extra: Partial<LiveStop> = {}): LiveStop => ({ stopId: `STOP-0${number}`, number, ...extra })
+const live = (tripId: string, stops: LiveStop[], exceptions: TripException[] = []): LiveMonitoring => ({
   tripId, location: null, stops, alerts: [], exceptions, refreshMs: 30_000, isMockResult: true,
 })
 
@@ -28,6 +30,20 @@ test('the worst deadline level of the open stops; stops without a deadline do no
   expect(worstDeadline([stop(1, { deadlineStatus: 'OK' }), stop(2, { deadlineStatus: 'AT_RISK' })])).toBe('AT_RISK')
 })
 
+test('a deadline without an arrival time is its own level: neither "no deadline" nor "on time"', () => {
+  const deadline = '2026-09-14T03:10:00.000Z'
+  expect(deadlineLevel(noEta(1))).toBeNull()
+  expect(deadlineLevel(noEta(1, { deadline }))).toBe('UNKNOWN')
+  expect(deadlineLevel(noEta(1, { deadline, deadlineStatus: 'MISSED' }))).toBe('MISSED')
+  expect(deadlineLevel(stop(1, { deadline, deadlineStatus: 'OK' }))).toBe('OK')
+  // Cả chuyến: một điểm chưa biết thì không nói chuyến kịp hạn; nguy cơ trễ thật vẫn đứng trên
+  expect(worstDeadline([stop(1, { deadlineStatus: 'OK' }), noEta(2, { deadline })])).toBe('UNKNOWN')
+  expect(worstDeadline([noEta(2, { deadline }), stop(1, { deadlineStatus: 'AT_RISK' })])).toBe('AT_RISK')
+  const summary = tripSummary(A, live('TRIP-A', [noEta(2, { deadline })]))
+  expect(summary).toStrictEqual({ next: { stopId: 'STOP-02', number: 2, deadline, name: 'Nhà sách Phương Nam' }, worst: 'UNKNOWN', activeExceptions: 0, lateRisk: false })
+  expect(tripSummary(A, live('TRIP-A', [noEta(2, { deadline, deadlineStatus: 'MISSED' })])).lateRisk).toBe(true)
+})
+
 test('a row summarises the next stop, the worst level and the incidents still to handle', () => {
   expect(tripSummary(A, undefined)).toStrictEqual({ next: null, worst: null, activeExceptions: 0, lateRisk: false })
   const summary = tripSummary(A, live('TRIP-A', [stop(2, { arrived: true }), stop(3, { deadline: '2026-09-14T03:10:00.000Z', deadlineStatus: 'AT_RISK' })], [
@@ -40,17 +56,21 @@ test('a row summarises the next stop, the worst level and the incidents still to
   expect(tripSummary(B, live('TRIP-B', [stop(1, { deadlineStatus: 'OK' })])).lateRisk).toBe(false)
 })
 
-test('a stop missing from the arrival times counts as delivered only when the vehicle has a position and the stop has coordinates', () => {
+test('a stop missing from the arrival times counts as delivered only when the server times the trip and the vehicle has a position', () => {
   const stopOf = (number: number, extra: Partial<MonitoringTrip['stops'][number]> = {}) => ({ id: `STOP-0${number}`, number, name: `Điểm ${number}`, lat: 10.95, lng: 106.82, ...extra })
-  const running: TripMonitoring = {
-    ...live('TRIP-A', [stop(2)]),
+  const running: LiveMonitoring = {
+    ...live('TRIP-A', [stop(2), noEta(3)]),
+    isMockResult: false,
     location: { lat: 10.92, lng: 106.8, speedKmh: 40, heading: 270, recordedAt: '2026-09-14T01:00:00.000Z', source: 'GPS' },
   }
   expect(doneWithoutTime(stopOf(1), running)).toBe(true)
   expect(doneWithoutTime(stopOf(2), running)).toBe(false)
-  // Chưa có toạ độ thì không bao giờ có giờ đến: vắng mặt không nói lên điều gì
-  expect(doneWithoutTime(stopOf(1, { lat: undefined, lng: undefined }), running)).toBe(false)
-  expect(doneWithoutTime(stopOf(1), live('TRIP-A', []))).toBe(false)
+  // Máy chủ liệt kê cả điểm chưa có toạ độ (không kèm giờ đến), nên vắng mặt luôn là đã giao
+  expect(doneWithoutTime(stopOf(3, { lat: undefined, lng: undefined }), running)).toBe(false)
+  expect(doneWithoutTime(stopOf(1, { lat: undefined, lng: undefined }), running)).toBe(true)
+  expect(doneWithoutTime(stopOf(1), { ...live('TRIP-A', []), isMockResult: false })).toBe(false)
+  // Kho mẫu luôn ghi giờ hoàn tất: thiếu giờ nghĩa là chưa giao
+  expect(doneWithoutTime(stopOf(1), { ...running, isMockResult: true })).toBe(false)
   expect(doneWithoutTime(stopOf(1), undefined)).toBe(false)
   expect(doneWithoutTime(stopOf(1, { completedAt: '2026-09-14T00:50:00.000Z' }), running)).toBe(false)
 })

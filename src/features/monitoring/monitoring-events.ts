@@ -1,5 +1,5 @@
-import type { EtaRiskAlert, LocationPoint, TripException, TripLiveStop } from '@/lib/mock-db'
-import type { LiveMonitoring } from './monitoring-api'
+import type { EtaRiskAlert, LocationPoint, TripException } from '@/lib/mock-db'
+import type { LiveMonitoring, LiveStop } from './monitoring-api'
 
 /**
  * Kênh cập nhật của giám sát khi chưa có WebSocket (FE-6-10, D-86): sự kiện **trong bộ nhớ** của tab đang mở, thay cho WebSocket
@@ -10,7 +10,7 @@ import type { LiveMonitoring } from './monitoring-api'
  */
 export type TripMonitoringEvent =
   | { type: 'LocationUpdate'; tripId: string; location: LocationPoint }
-  | { type: 'EtaUpdate'; tripId: string; stops: TripLiveStop[] }
+  | { type: 'EtaUpdate'; tripId: string; stops: readonly LiveStop[] }
   | { type: 'EtaRiskAlert'; tripId: string; alert: EtaRiskAlert }
   /** Không có ở kênh của backend: sự cố cấp chuyến mới hoặc đổi trạng thái (FE-6-11). */
   | { type: 'ExceptionUpdate'; tripId: string; exception: TripException }

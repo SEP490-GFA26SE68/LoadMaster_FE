@@ -31,8 +31,15 @@ let status = 'OPEN'
 let reorderBlocked = false
 /** Hai chuyến đang chạy: bản đồ chỉ xe của chuyến đang chọn. */
 let withOtherTrip = false
-/** Chuyến B chạy theo thứ tự đã chốt mà không có tuyến: hạn là hạn giao của khách, điểm thứ hai chưa có toạ độ nên máy chủ không tính giờ đến. */
+/**
+ * Chuyến B chạy theo thứ tự đã chốt mà không có tuyến: hạn là hạn giao của khách. Hai điểm sau chưa có toạ độ nên máy chủ liệt kê chúng mà
+ * **không có trường `eta`**: hạn của điểm 2 chưa tới (không có mức hạn), hạn của điểm 3 đã qua (`MISSED`).
+ */
 let withoutRoute = false
+/** Chuyến B đã giao điểm 1: điểm kế tiếp là điểm chưa có toạ độ. */
+let firstDelivered = false
+/** Trạng thái sự cố của chuyến B; `null` là không có sự cố. */
+let otherException: string | null = null
 const OLD_ROUTE = encodePolyline([{ lat: 10.93, lng: 106.88 }, { lat: 10.95, lng: 106.82 }])
 const NEW_ROUTE = encodePolyline([{ lat: 10.93, lng: 106.88 }, { lat: 10.9, lng: 106.77 }, { lat: 10.95, lng: 106.82 }])
 let routePolyline = OLD_ROUTE
@@ -49,13 +56,19 @@ const tripBBoard = {
   tripId: TRIP_B, name: TRIP_B, vehicleName: 'Isuzu 51C-111.11', driverName: 'Phạm Văn An', depot: { name: 'Kho 2', lat: 10.78, lng: 106.7 },
   stops: [{ id: 9, number: 1, name: 'Điểm B', lat: 10.79, lng: 106.71 }],
 }
-const tripBWithoutRoute = { ...tripBBoard, stops: [...tripBBoard.stops, { id: 10, number: 2, name: 'Điểm chưa có toạ độ', lat: null, lng: null }] }
+const tripBWithoutRoute = { ...tripBBoard, stops: [...tripBBoard.stops, { id: 10, number: 2, name: 'Điểm chưa có toạ độ', lat: null, lng: null }, { id: 12, number: 3, name: 'Điểm quá hạn', lat: null, lng: null }] }
+const TIMELESS_STOPS = [
+  { stopId: '10', number: 2, deadline: '2026-10-18T11:00:00' },
+  { stopId: '12', number: 3, deadline: '2026-10-18T09:00:00', deadlineStatus: 'MISSED' },
+]
 
 beforeEach(() => {
   status = 'OPEN'
   reorderBlocked = false
   withOtherTrip = false
   withoutRoute = false
+  firstDelivered = false
+  otherException = null
   routePolyline = OLD_ROUTE
   connectApiAuth(() => Promise.resolve('token-1'))
   calls = stubBackend({
@@ -80,10 +93,13 @@ beforeEach(() => {
         ...(withOtherTrip ? [{
           tripId: TRIP_B,
           location: { lat: 10.78, lng: 106.69, speedKmh: 32, heading: 90, recordedAt: '2026-10-18T09:06:00', source: 'GPS' },
-          stops: [{ stopId: 9, number: 1, eta: '2026-10-18T10:20:00', ...(withoutRoute ? { deadline: '2026-10-18T10:05:00', deadlineStatus: 'MISSED' } : { deadlineStatus: 'OK' }) }],
+          stops: [
+            ...(firstDelivered ? [] : [{ stopId: 9, number: 1, eta: '2026-10-18T10:20:00', ...(withoutRoute ? { deadline: '2026-10-18T10:05:00', deadlineStatus: 'MISSED' } : { deadlineStatus: 'OK' }) }]),
+            ...(withoutRoute ? TIMELESS_STOPS : []),
+          ],
           ...(withoutRoute ? { routeLegs: [] } : {}),
           alerts: [],
-          exceptions: [],
+          exceptions: otherException ? [{ ...EXCEPTION, id: '32', tripId: TRIP_B, description: 'Hỏng xe', status: otherException }] : [],
           refreshMs: 30000,
           isMockResult: false,
         }] : []),
@@ -110,6 +126,7 @@ beforeEach(() => {
       status = 'ESCALATED'
       return { body: envelope({ ...EXCEPTION, status, escalation: { reason: 'NO_ROUTE', at: '2026-10-18T09:15:00', by: '4' } }) }
     },
+    [`POST /api/trips/${TRIP_B}/reroute`]: { status: 400, body: { success: false, code: 'MISSING_STOP_COORDINATES', message: 'x', errors: { stopIds: [10] } } },
     [`POST /api/trips/${TRIP}/reroute`]: {
       body: envelope({
         tripId: TRIP,
@@ -169,7 +186,7 @@ test('điều phối viên xem chuyến của backend: không liên kết chuy�
   await waitFor(() => expect(rows[0]).toHaveTextContent('Đã giao xong'))
   expect(rows[1]).toHaveTextContent('10:00')
   expect(rows[1]).toHaveTextContent('Kịp hạn')
-  expect(panel.getByText(/^Hạn ở đây là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách\./)).toBeInTheDocument()
+  expect(panel.getByText('Hạn là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách. Điểm chưa có toạ độ thì chưa có giờ đến dự kiến.')).toBeInTheDocument()
   expect(screen.queryAllByText('MOCK RESULT')).toHaveLength(0)
 
   expect(await panel.findByRole('button', { name: 'Tìm tuyến khác' })).toBeInTheDocument()
@@ -261,18 +278,58 @@ test('chuyến đang chạy mà không có tuyến: so với hạn giao của kh
   await user.click(within(await screen.findByRole('list', { name: 'Chuyến đang vận chuyển' }, SLOW)).getByRole('button', { name: new RegExp(TRIP_B) }))
   const panel = within(await screen.findByRole('region', { name: `Giám sát chuyến ${TRIP_B}` }, SLOW))
   const rows = within(panel.getByRole('table', { name: 'Giờ đến từng điểm' })).getAllByRole('row').slice(1)
-  expect(rows).toHaveLength(2)
-  expect(rows[0]).toHaveTextContent('10:20')
+  expect(rows).toHaveLength(3)
+  await waitFor(() => expect(rows[0]).toHaveTextContent('10:20'))
   expect(rows[0]).toHaveTextContent('10:05')
   expect(rows[0]).toHaveTextContent('Trễ hạn dự kiến')
-  expect(rows[1]).toHaveTextContent('Chưa có')
-  expect(rows[1]).not.toHaveTextContent('Đã giao xong')
-  expect(panel.getByText(/Điểm chưa có giờ đến dự kiến thì hạn chưa hiện ở đây\.$/)).toBeInTheDocument()
+  // Có hạn mà chưa có giờ đến: nói rõ, không "Không có hạn", không "Kịp hạn", không coi là đã giao
+  expect(rows[1]).toHaveTextContent(/Chưa có giờ đến dự kiến11:00 18\/10Chưa biết có kịp hạn$/)
+  // Hạn đã qua: vẫn là trễ dù không có giờ đến
+  expect(rows[2]).toHaveTextContent(/Chưa có giờ đến dự kiến09:00 18\/10Trễ hạn dự kiến$/)
 
   // Kho xuất phát của chuyến → điểm duy nhất có toạ độ; 404 `ROUTE_PLAN_NOT_FOUND` là chuyện thường, không phải lỗi
   await waitFor(() => expect(calls.some((call) => call.path === `/api/trips/${TRIP_B}/route-plans/active`)).toBe(true))
   await waitFor(() => expect(document.querySelector('[data-route-line]')?.getAttribute('points')?.split(' ')).toHaveLength(2), SLOW)
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('điểm kế tiếp chưa có toạ độ: danh sách nói chưa có giờ đến; hộp tuyến khác nêu đúng điểm máy chủ từ chối', async () => {
+  withOtherTrip = true
+  withoutRoute = true
+  firstDelivered = true
+  otherException = 'OPEN'
+  const user = userEvent.setup()
+  renderPage('dispatcher')
+  const row = within(await screen.findByRole('list', { name: 'Chuyến đang vận chuyển' }, SLOW)).getByRole('button', { name: new RegExp(TRIP_B) })
+  await waitFor(() => expect(row).toHaveTextContent('Chưa có giờ đến dự kiến'))
+  expect(row).toHaveTextContent('Điểm chưa có toạ độ')
+  expect(row).toHaveTextContent('Trễ hạn dự kiến')
+  await user.click(row)
+
+  const panel = within(await screen.findByRole('region', { name: `Giám sát chuyến ${TRIP_B}` }, SLOW))
+  expect(within(panel.getByRole('table', { name: 'Giờ đến từng điểm' })).getAllByRole('row')[1]).toHaveTextContent('Đã giao xong')
+  expect(within(panel.getByRole('table', { name: 'Giờ đến từng điểm' })).getAllByRole('row')[1]).not.toHaveTextContent('Không có hạn')
+  await user.click(await panel.findByRole('button', { name: 'Tìm tuyến khác' }))
+  const dialog = within(await screen.findByRole('dialog', { name: `Tìm tuyến khác cho chuyến ${TRIP_B}` }))
+  const missing = within(await dialog.findByRole('list', { name: 'Điểm chưa có toạ độ' }, SLOW)).getAllByRole('listitem')
+  expect(missing.map((item) => item.textContent)).toEqual(['điểm 2 · Điểm chưa có toạ độ'])
+  expect(dialog.getByText('Chưa tìm được tuyến khác: điểm kế tiếp chưa có toạ độ')).toBeInTheDocument()
+  expect(dialog.queryByText(/tối ưu tuyến/)).toBeNull()
+})
+
+test('tab "Sự cố cần xử lý": điểm chưa có giờ đến vẫn hiện kèm hạn của nó', async () => {
+  withOtherTrip = true
+  withoutRoute = true
+  otherException = 'ESCALATED'
+  const user = userEvent.setup()
+  renderPage('companyManager')
+  expect(await screen.findByRole('region', { name: `Giám sát chuyến ${TRIP}` }, SLOW)).toBeInTheDocument()
+  await user.click(screen.getByRole('tab', { name: /Sự cố cần xử lý/ }))
+  const list = within(await screen.findByRole('list', { name: 'Sự cố cần xử lý' }, SLOW))
+  const stops = list.getAllByText(/^Điểm \d · /).map((name) => name.closest('li')?.textContent)
+  expect(stops).toHaveLength(3)
+  expect(stops[1]).toMatch(/Chưa có giờ đến dự kiến.*11:00 18\/10.*Chưa biết có kịp hạn$/)
+  expect(stops[2]).toMatch(/Chưa có giờ đến dự kiến.*09:00 18\/10.*Trễ hạn dự kiến$/)
 })
 
 test('chọn tuyến khác: confirm xong bản đồ vẽ polyline mới từ routeLegs của GET monitoring', async () => {

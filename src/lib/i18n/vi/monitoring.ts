@@ -48,7 +48,11 @@ export const monitoring = {
     noStop: 'Chưa có giờ đến: xe chưa có vị trí',
     eta: 'Dự kiến đến {time}',
     arrived: 'Đã đến {time}',
+    /** Điểm chưa có toạ độ: máy chủ liệt kê điểm nhưng không tính được giờ đến. */
+    noEta: 'Chưa có giờ đến dự kiến',
     noDeadline: 'Không có hạn',
+    /** Có hạn mà chưa có giờ đến để so: không nói "Không có hạn", cũng không nói "Kịp hạn". */
+    deadlineUnknown: 'Chưa biết có kịp hạn',
     incidents: { one: '{count} sự cố', other: '{count} sự cố' },
     pagination: 'Trang danh sách chuyến',
   },
@@ -61,7 +65,6 @@ export const monitoring = {
       arrived: 'Đã đến lúc {time}',
       completed: 'Đã giao xong lúc {time}',
       noDeadline: 'Không có hạn',
-      noEta: 'Chưa có',
     },
     history: {
       title: 'Lịch sử vị trí',
@@ -160,6 +163,10 @@ export const monitoring = {
     close: 'Đóng',
     confirm: 'Chọn tuyến này',
     done: 'Chuyến {id} đi {route}',
+    missingCoordinates: {
+      title: 'Chưa tìm được tuyến khác: điểm kế tiếp chưa có toạ độ',
+      note: 'Bổ sung toạ độ cho điểm này rồi tìm lại.',
+    },
     current: 'Tuyến đã chọn lúc {time}: {route} · {km} km · {minutes} phút tới điểm {number}',
   },
   /** Tab "Sự cố cần xử lý" của quản lý công ty: sự cố đã chuyển lên. */
@@ -205,7 +212,7 @@ export const monitoring = {
   backend: {
     basis: 'Giờ đến do máy chủ tính từ vị trí xe mới nhất theo từng chặng tới các điểm chưa giao, chưa cộng thời gian dừng ở mỗi điểm.',
     noPosition: 'Máy chủ chưa nhận vị trí nào của chuyến {id}.',
-    deadlineNote: 'Hạn ở đây là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách. Điểm chưa có giờ đến dự kiến thì hạn chưa hiện ở đây.',
+    deadlineNote: 'Hạn là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách. Điểm chưa có toạ độ thì chưa có giờ đến dự kiến.',
     completed: 'Đã giao xong',
     reportDescription: 'Máy chủ ghi lại sự cố kèm số phút dự kiến chậm.',
     /** Hộp "Sự cố trên đường" của tài xế khi nhóm `driver` nối backend. */
