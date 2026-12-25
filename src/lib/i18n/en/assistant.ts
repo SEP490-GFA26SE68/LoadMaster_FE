@@ -101,7 +101,7 @@ export const assistant = {
     routes: {
       chip: 'Does it optimize routes?',
       answer:
-        'Yes. Dispatchers order the delivery stops with the route optimization button and see each stop’s estimated arrival against its deadline. While the truck is on the road, the monitoring screen shows it on a map, updates arrival times and warns about stops at risk of being late.',
+        'Yes, and it is optional: dispatchers keep the order as entered, rearrange the stops themselves, or ask route optimization for suggestions. When arrival times can be estimated, each stop is compared with its deadline. While the truck is on the road, the monitoring screen shows it on a map, updates arrival times and warns about stops at risk of being late.',
     },
     tenancy: {
       chip: 'Is my company’s data kept separate?',

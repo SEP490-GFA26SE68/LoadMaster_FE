@@ -161,7 +161,7 @@ export const viewer = {
     title: 'Mức hạn',
     eta: 'Dự kiến đến {time} {date}',
     noDeadline: 'Không có hạn',
-    noRoute: 'Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.',
+    noRoute: 'Chuyến chưa có giờ đến dự kiến nên chưa so được với hạn giao.',
     stop: 'Điểm {number} · {name}',
   },
   orientation: {

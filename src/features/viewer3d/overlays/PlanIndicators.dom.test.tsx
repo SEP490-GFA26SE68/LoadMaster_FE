@@ -92,9 +92,10 @@ test('each stop shows its expected arrival and deadline status from the optimise
   expect(panel.getByText('MOCK RESULT')).toBeInTheDocument()
 })
 
-test('a trip whose route is not optimised has no arrival times, only the reason', () => {
+// Chuyến đã chốt thứ tự điểm giao có thể không có giờ đến (chưa tối ưu tuyến, điểm thiếu toạ độ): câu không đổ cho việc chưa tối ưu tuyến
+test('a trip without arrival times says only that, and not that its route must be optimised', () => {
   const panel = renderDeadlines([{ number: 1, name: 'Co.opmart Bình Dương', packageCount: 2, deadline: '2026-09-14T03:00:00.000Z' }])
-  expect(panel.getByText('Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.')).toBeInTheDocument()
+  expect(panel.getByText('Chuyến chưa có giờ đến dự kiến nên chưa so được với hạn giao.')).toBeInTheDocument()
   expect(panel.queryByText('MOCK RESULT')).not.toBeInTheDocument()
   expect(panel.queryByRole('list')).not.toBeInTheDocument()
 })

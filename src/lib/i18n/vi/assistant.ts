@@ -114,7 +114,7 @@ export const assistant = {
     routes: {
       chip: 'Có tối ưu tuyến đường không?',
       answer:
-        'Có. Điều phối viên sắp thứ tự điểm giao bằng nút tối ưu tuyến và thấy giờ đến dự kiến của từng điểm so với hạn giao. Khi xe chạy, màn giám sát hiện vị trí xe trên bản đồ, tính lại giờ đến và cảnh báo điểm có nguy cơ trễ hạn.',
+        'Có, và đây là việc tuỳ chọn: điều phối viên giữ thứ tự đã nhập, tự sắp lại các điểm giao, hoặc nhờ tối ưu tuyến đề xuất. Khi tính được giờ đến dự kiến, mỗi điểm được so với hạn giao. Khi xe chạy, màn giám sát hiện vị trí xe trên bản đồ, tính lại giờ đến và cảnh báo điểm có nguy cơ trễ hạn.',
     },
     tenancy: {
       chip: 'Dữ liệu công ty tôi có tách riêng không?',
