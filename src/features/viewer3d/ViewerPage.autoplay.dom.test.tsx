@@ -31,6 +31,8 @@ vi.mock('./scene/SceneCanvas', () => ({
 vi.mock('./landing/frame-watch', () => ({
   FirstFrame: ({ onFrame }: { onFrame: () => void }) => { stage.drawFirstFrame = onFrame; return null },
 }))
+// Đọc camera của khung 3D mỗi khung hình: không có Canvas thật thì không chạy được
+vi.mock('./operations/HudKeepOut', () => ({ HudKeepOut: () => null }))
 vi.mock('./software-renderer', () => ({
   usesSoftwareRenderer: () => false, usesIntegratedGpu: () => false, canCreateWebGL: () => stage.webgl,
 }))

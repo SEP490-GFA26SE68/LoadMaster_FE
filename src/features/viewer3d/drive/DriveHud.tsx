@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useSyncExternalStore } from 'react'
+import { createElement, useEffect, useReducer, useSyncExternalStore } from 'react'
 import { DrivePanel } from './DrivePanel'
 import { DriveStatus } from './DriveStatus'
 import type { DriveLeg, DriveRun } from './drive-types'
@@ -33,6 +33,6 @@ export function DriveHud({ run, legs, source, estimated, stale }: {
   const figures = { run, legs, route: useDriveRouteQuery(source, stops), estimated, mockRoute: estimated && source.kind === 'store' }
   return <>
     <DriveStatus run={run} />
-    {finished && Summary ? <Summary {...figures} stale={stale} /> : <DrivePanel {...figures} />}
+    {finished && Summary ? createElement(Summary, { ...figures, stale }) : <DrivePanel {...figures} />}
   </>
 }
