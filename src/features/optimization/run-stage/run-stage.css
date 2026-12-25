@@ -74,6 +74,11 @@
   animation-timing-function: steps(8);
 }
 
+/* Một lớp chung thì mỗi nấc phải tô lại cả nhóm; để trình duyệt tự chia thì mỗi kiện tô một lần rồi chỉ dời chỗ. */
+[data-run-light] .run-one-layer {
+  will-change: auto;
+}
+
 [data-run-light] .transition-transform {
   transition: none;
 }

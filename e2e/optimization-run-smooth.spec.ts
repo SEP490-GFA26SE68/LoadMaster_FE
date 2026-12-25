@@ -2,9 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { bestLayout, openRunScreen, simulatedJob } from './optimization-run-fixture'
 
 /**
- * Hộp chạy tối ưu phải nhẹ với phần đồ hoạ của trình duyệt: hàng trăm kiện rơi cùng lúc mà mỗi kiện một lớp thì khung đó dài gấp mấy lần.
- * Máy chủ giả ở `optimization-run-fixture.ts`.
+ * Hộp chạy tối ưu phải nhẹ với phần đồ hoạ của trình duyệt: ở máy có card, hàng trăm kiện rơi cùng lúc mà mỗi kiện một lớp thì khung đó dài
+ * gấp mấy lần. Máy chủ giả ở `optimization-run-fixture.ts`.
  */
+
+const CARD = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)'
 
 /** Số lớp đồ hoạ nhiều nhất của trang từ lúc gọi tới lúc đọc. Kiện rơi chưa tới nửa giây nên phải nghe từng lần trình duyệt báo. */
 async function countLayers(page: Page): Promise<{ reset: () => void; most: () => number }> {
@@ -26,9 +28,9 @@ async function pretendCard(page: Page, name: string) {
   }, name)
 }
 
-for (const { machine, card, spin, sweep, fade, bar } of [
-  { machine: 'có card đồ hoạ', card: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', spin: 'linear', sweep: 'linear', fade: 'cubic-bezier(0.05, 0.7, 0.1, 1)', bar: '0.5s' },
-  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(18)', fade: 'steps(6)', bar: '0s' },
+for (const { machine, card, spin, sweep, fade, bar, cargo } of [
+  { machine: 'có card đồ hoạ', card: CARD, spin: 'linear', sweep: 'linear', fade: 'cubic-bezier(0.05, 0.7, 0.1, 1)', bar: '0.5s', cargo: 'contents' },
+  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(18)', fade: 'steps(6)', bar: '0s', cargo: 'auto' },
 ]) {
   test(`máy ${machine}: vòng quay, vệt quét, đường kết quả và thanh tìm kiếm chuyển động ${spin === 'linear' ? 'liền' : 'từng nấc'}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -41,6 +43,8 @@ for (const { machine, card, spin, sweep, fade, bar } of [
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('[data-server-step] .animate-spin')).toHaveCSS('animation-timing-function', spin)
     await expect(dialog.locator('[data-run-search-bar]')).toHaveCSS('transition-duration', bar)
+    // Gộp hàng rơi vào một lớp chỉ lợi cho card: bộ xử lý phải tô lại cả lớp ở từng nấc
+    await expect(dialog.locator('.run-one-layer')).toHaveCSS('will-change', cargo)
     ms = 16_000
     await expect(dialog.locator('[data-run-sweep]')).toHaveCSS('animation-timing-function', sweep)
     await expect(dialog.locator('[data-run-trace] path')).toHaveCSS('animation-timing-function', fade)
@@ -49,6 +53,7 @@ for (const { machine, card, spin, sweep, fade, bar } of [
 
 test('kiện thật, khối mẫu và ba thẻ cảnh kết rơi vào chỗ trong một lớp đồ hoạ, không phải mỗi kiện một lớp', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await pretendCard(page, CARD)
   let answer = simulatedJob(500)
   const server = await openRunScreen(page, () => answer)
   const layers = await countLayers(page)
