@@ -61,7 +61,7 @@ export function OptimizationRunDialog({ progress, context, onCancel, finale = nu
   const handleClose = finale === null ? onCancel : finale.onClose
   return (
     <Dialog open onOpenChange={(open) => { if (!open) handleClose() }}>
-      <DialogContent sheet data-run-light={light || undefined} className="w-240 md:max-h-[calc(100dvh-3rem)]">
+      <DialogContent sheet data-run-light={light || undefined} className="w-240 md:max-h-[calc(100dvh-3rem)] md:overflow-visible">
         <DialogHeader icon={PackageOpen} tone="info" title={t(finale === null ? 'optimization.running.title' : 'serverPlans.job.finishedTitle')} className={RUN_HEADER}>
           {finale === null ? <RunClock running serverElapsedMs={null} limitSec={Number.isFinite(timeLimitSeconds) ? timeLimitSeconds : null} /> : null}
         </DialogHeader>
@@ -75,7 +75,7 @@ export function OptimizationRunDialog({ progress, context, onCancel, finale = nu
             ? <RunBody className="h-146 lg:[@media(max-height:719px)]:h-89"><MockRunProgress stage={progress?.stage ?? 'reserve'} view={view} size={context.vehicleSize ?? null} details={details} /></RunBody>
             : <RunBody key="finale" className={FINALE_HEIGHT}><RunFinale cards={finale.cards} /></RunBody>}
         </div>
-        <DialogFooter className="flex-wrap max-md:sticky max-md:bottom-0 max-md:z-1 max-md:px-5">
+        <DialogFooter className="flex-wrap max-md:sticky max-md:bottom-0 max-md:z-1 max-md:px-5 md:rounded-b-xl">
           {finale === null ? (
             <>
               <span className="mr-auto text-small text-ink-3">{t('optimization.running.note')}</span>

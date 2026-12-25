@@ -28,11 +28,11 @@ async function pretendCard(page: Page, name: string) {
   }, name)
 }
 
-for (const { machine, card, spin, sweep, fade, bar, cargo } of [
-  { machine: 'có card đồ hoạ', card: CARD, spin: 'linear', sweep: 'linear', fade: 'cubic-bezier(0.05, 0.7, 0.1, 1)', bar: '0.5s', cargo: 'contents' },
-  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(14)', fade: 'steps(4)', bar: '0s', cargo: 'auto' },
+for (const { machine, card, spin, sweep, fade, bar, cargo, glass } of [
+  { machine: 'có card đồ hoạ', card: CARD, spin: 'linear', sweep: 'linear', fade: 'cubic-bezier(0.05, 0.7, 0.1, 1)', bar: '0.5s', cargo: 'contents', glass: 'blur(16px)' },
+  { machine: 'không có card đồ hoạ', card: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))', spin: 'steps(8)', sweep: 'steps(14)', fade: 'steps(4)', bar: '0s', cargo: 'auto', glass: 'none' },
 ]) {
-  test(`máy ${machine}: vòng quay, vệt quét, đường kết quả và thanh tìm kiếm chuyển động ${spin === 'linear' ? 'liền' : 'từng nấc'}`, async ({ page }) => {
+  test(`máy ${machine}: hộp chuyển động ${spin === 'linear' ? 'liền' : 'từng nấc'}, kính của màn phía dưới ${glass === 'none' ? 'tắt' : 'giữ nguyên'}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await pretendCard(page, card)
     let ms = 14_000
@@ -45,6 +45,11 @@ for (const { machine, card, spin, sweep, fade, bar, cargo } of [
     await expect(dialog.locator('[data-run-search-bar]')).toHaveCSS('transition-duration', bar)
     // Gộp hàng rơi vào một lớp chỉ lợi cho card: bộ xử lý phải tô lại cả lớp ở từng nấc
     await expect(dialog.locator('.run-one-layer')).toHaveCSS('will-change', cargo)
+    // Hộp cắt theo góc bo, hay kính nằm dưới nó, thì mỗi nấc phải vẽ lại cả hộp: chân hộp tự bo góc, kính tắt khi bộ xử lý phải vẽ
+    await expect(dialog).toHaveCSS('overflow-y', 'visible')
+    const corner = await dialog.evaluate((node) => getComputedStyle(node).borderBottomLeftRadius)
+    await expect(dialog.locator('> div').last()).toHaveCSS('border-bottom-left-radius', corner)
+    await expect(page.locator('a[aria-label^="Quay lại"]')).toHaveCSS('backdrop-filter', glass)
     ms = 16_000
     await expect(dialog.locator('[data-run-sweep]')).toHaveCSS('animation-timing-function', sweep)
     await expect(dialog.locator('[data-run-trace] path')).toHaveCSS('animation-timing-function', fade)

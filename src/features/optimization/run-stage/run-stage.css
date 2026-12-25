@@ -83,6 +83,11 @@
   transition: none;
 }
 
+/* Kính của thanh điều hướng và nút trên dải trời nằm dưới lớp phủ: hộp đổi ở gần là cả vùng kính bị làm nhoè lại, 3–4 ms mỗi nấc. */
+body:has([data-run-light]) :is(.glass-nav, .glass-follow, [class*='backdrop-blur']) {
+  backdrop-filter: none;
+}
+
 [data-run-light] .run-fade {
   animation-duration: calc(4s / 15);
   animation-timing-function: steps(4);

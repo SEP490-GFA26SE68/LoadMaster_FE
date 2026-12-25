@@ -86,7 +86,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   const offline = connection === null ? null : t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sheet data-run-light={light || undefined} className={cn('md:max-h-[calc(100dvh-3rem)]', running || celebrating ? 'w-240' : 'w-160')} onCloseAutoFocus={(event) => returnToRunControls(event, controls?.current ?? null)}>
+      <DialogContent sheet data-run-light={light || undefined} className={cn('md:max-h-[calc(100dvh-3rem)] md:overflow-visible', running || celebrating ? 'w-240' : 'w-160')} onCloseAutoFocus={(event) => returnToRunControls(event, controls?.current ?? null)}>
         <DialogHeader icon={failed || error ? CircleAlert : PackageOpen} tone={failed || error ? 'danger' : 'info'} title={title} className={RUN_HEADER}>
           {running ? <RunClock running={status === 'RUNNING'} serverElapsedMs={job?.elapsedMs ?? null} limitSec={job?.timeLimitSec ?? null} /> : null}
         </DialogHeader>
@@ -124,7 +124,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
             <p className="text-small text-ink-2">{t('serverPlans.job.plans', { count: job.packedPlanCount })}</p>
           ) : null}
         </div>
-        <DialogFooter className="max-md:sticky max-md:bottom-0 max-md:z-1 max-md:flex-wrap max-md:px-5">
+        <DialogFooter className="max-md:sticky max-md:bottom-0 max-md:z-1 max-md:flex-wrap max-md:px-5 md:rounded-b-xl">
           <RunNote jobId={jobId} job={job} />
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             {finished || error ? t('serverPlans.job.close') : t('serverPlans.job.keepWaiting')}
