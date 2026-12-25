@@ -3033,6 +3033,8 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
 
 Mọi màn trong `app/App.tsx` đều `lazy()`, riêng Planner nạp bằng `useChunk` (mục 7 "Tải khung 3D sớm"). Nhờ đó Three.js chỉ tải khi mở màn 3D, thư viện biểu đồ
 chỉ tải khi mở màn cần nó, và máy tính bảng ở kho không gánh code của dispatcher.
+`tests/viewer-static-imports.test.ts` canh Three.js không lọt vào nhánh nhập tĩnh của vỏ Planner, trang giới thiệu, kho, tài xế: hình học mà vỏ màn cần (`truck-layout`,
+`reefer-box`, `frame-fit`) không import `three`, mảnh vẽ để ở tệp khác.
 `src/domain` khai không tác dụng phụ với bộ đóng gói (`vite.config.ts`) để Web Worker chỉ mang đúng hàm nó gọi: file trong đó không chạy gì lúc import ngoài khai báo.
 Thêm màn mới thì thêm theo đúng lối này. Từ điển `en` cũng là chunk riêng (mục 6). Kho mẫu (`lib/mock-db`) vẫn nằm trong
 bundle đầu: `AuthProvider` và mọi `-api.ts` gọi nó đồng bộ. Nhưng **khách chưa đăng nhập không dựng kho** khi mở trang (dựng seed là việc
