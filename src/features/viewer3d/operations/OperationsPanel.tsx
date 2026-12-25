@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
+import { placementById } from '../placement-index'
 import { AxleLoadPanel } from '../overlays/AxleLoadPanel'
 import { RestraintPanel, StopMetricsPanel } from '../overlays/PlanIndicators'
 import { StopTimesPanel } from '../overlays/StopTimesPanel'
@@ -48,7 +49,7 @@ export function OperationsPanel({ state, operations, onSelect, onEdit }: PanelPr
       <OrderSummary state={state} operations={operations} onSelect={onSelect} />
     </div>
     <BlockerToggle operations={operations} />
-    {operations.inspectBlockers ? <BlockerPanel tone="dark" target={state.placements.find((p) => p.id === operations.semantics.inspectionId)}
+    {operations.inspectBlockers ? <BlockerPanel tone="dark" target={placementById(state.placements, operations.semantics.inspectionId)}
       lifo={operations.semantics.lifo} onSelect={onSelect} onEdit={onEdit} /> : null}
     {operations.kind === 'unloading' ? <p className={MUTED}>{t('viewer.operations.blockers.corridor')}</p> : null}
     {/* Giờ đến của tuyến do máy chủ tính thì không mang MOCK RESULT; thời gian dỡ luôn là ước tính của Planner */}
@@ -78,7 +79,7 @@ export function UnloadingPanel({ state, operations, onSelect, onEdit }: PanelPro
     </div>
     <div className="flex flex-col gap-3 px-3 pb-3.5">
       <OrderSummary state={state} operations={operations} onSelect={onSelect} />
-      {operations.inspectBlockers ? <BlockerPanel tone="dark" target={state.placements.find((p) => p.id === operations.semantics.inspectionId)}
+      {operations.inspectBlockers ? <BlockerPanel tone="dark" target={placementById(state.placements, operations.semantics.inspectionId)}
         lifo={operations.semantics.lifo} onSelect={onSelect} onEdit={onEdit} /> : null}
       <p className={cn('px-1', MUTED)}>{t('viewer.operations.blockers.corridor')}</p>
       <BlockerToggle operations={operations} />

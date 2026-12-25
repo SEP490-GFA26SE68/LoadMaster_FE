@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { ScenePlacement } from '../scene-types'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
+import { placementById } from '../placement-index'
 import { cargoAtStep } from './cargo-at-step'
 import { playbackDelayMs } from './handling-schedule'
 import { deriveSceneSemantics } from './scene-semantics'
@@ -53,8 +54,8 @@ export function useOperations(state: LoadPlanViewerState) {
   const cargo = useMemo(() => cargoAtStep(state.placements, {
     kind, step: state.step, totalSteps: state.totalSteps, unloadedIds: unload.unloadedIds, unloadTotal: ordered.length,
   }), [state.placements, kind, state.step, state.totalSteps, unload.unloadedIds, ordered.length])
-  const current = state.placements.find((p) => p.id === semantics.currentId)
-  const next = state.placements.find((p) => p.id === semantics.nextId)
+  const current = placementById(state.placements, semantics.currentId)
+  const next = placementById(state.placements, semantics.nextId)
   const togglePlaying = kind === 'loading' ? state.togglePlaying : unload.toggle
   const stepForward = kind === 'loading' ? state.stepForward : unload.advance
   const stepBackwardUnload = useCallback(() => setCursor(cursor - 1), [setCursor, cursor])

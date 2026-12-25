@@ -4,6 +4,7 @@ import { CargoMassDescription, CargoMassMarker } from '../operations/CargoMassMa
 import { UnloadMotion } from '../operations/UnloadMotion'
 import { ExtractionCorridor } from '../operations/ExtractionCorridor'
 import { createColorContext } from '../colors'
+import { placementById } from '../placement-index'
 import { useCanvasReload } from './useCanvasReload'
 import { CAMERA_POSITION, CANVAS_STYLE, GL_OPTIONS, NO_SCROLL_RESIZE, REST_SAMPLE, SPEC_VIEW_LIFT, STATIC_CANVAS_STYLE } from './canvas-options'
 import { useSceneParts } from './useSceneParts'
@@ -45,9 +46,12 @@ export function SceneCanvas({
   const colorContext = useMemo(() => createColorContext({ placements: modelPlacements }), [modelPlacements])
   const camera = useMemo(() => ({ fov, near: 0.1, far: 160, position: CAMERA_POSITION }), [fov])
   const [cx, cy, cz] = containerCenter(model.vehicle)
-  const visibleSelection = placements.find((p) => p.id === selectedId && p.id !== hiddenId && semantics?.appearanceById.get(p.id)?.visibility !== 'hidden')
-  const selected = visibleSelection ?? placements.find((p) => p.id === semantics?.currentId && p.id !== hiddenId && semantics?.appearanceById.get(p.id)?.visibility !== 'hidden')
-  const inspected = placements.find((p) => p.id === semantics?.inspectionId)
+  // Kiện đang hiện trong cảnh: không phải kiện proxy đang kéo, không bị ẩn ở bước này
+  const shown = (id: string | null | undefined) => id === hiddenId || (id != null && semantics?.appearanceById.get(id)?.visibility === 'hidden')
+    ? undefined : placementById(placements, id)
+  const visibleSelection = shown(selectedId)
+  const selected = visibleSelection ?? shown(semantics?.currentId)
+  const inspected = placementById(placements, semantics?.inspectionId)
   const { onPerformanceSample } = flags
   const [obstacleId, setObstacleId] = useState<string | null>(null)
   const controlled = highlightedObstacleId !== undefined
