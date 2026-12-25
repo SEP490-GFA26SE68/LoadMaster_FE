@@ -1,7 +1,7 @@
 import type { Object3D } from 'three'
 import type { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { expect, test } from './fixtures'
-import { R3F_DEPS, showWholePlan, waitDemandIdle, type R3FModule } from './viewer-helpers'
+import { R3F_DEPS, waitDemandIdle, waitSceneOpen, type R3FModule } from './viewer-helpers'
 
 /**
  * Viền của kiện đang chọn hiện dần rồi đứng ở **đủ đậm**. Độ đậm phải nằm ở vật liệu: chỉ ghi lên vật thể thì mắt không thấy gì đổi và
@@ -10,7 +10,7 @@ import { R3F_DEPS, showWholePlan, waitDemandIdle, type R3FModule } from './viewe
 test('the outline of the selected package settles at full strength', async ({ page, login }) => {
   test.setTimeout(120_000)
   await login('/chuyen/TRIP-2026-0914/phuong-an?debug&packages=132&quality=low')
-  await showWholePlan(page)
+  await waitSceneOpen(page)
   const outlines = () => page.evaluate(async (url) => {
     const { _roots } = (await import(url)) as R3FModule
     const { scene } = _roots.get(document.querySelector('canvas:not(.maplibregl-canvas)')!)!.store.getState()
