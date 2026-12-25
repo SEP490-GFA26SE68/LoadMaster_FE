@@ -355,6 +355,20 @@ test('kho đã bắt đầu soạn hàng ở nơi khác: từ chối 409 bằng 
   expect(stopNames()).toStrictEqual(['Điểm 3', 'Điểm 1', 'Điểm 2'])
 })
 
+test.each([
+  ['không có quyền chốt', 403, 'UNAUTHORIZED', 'Bạn không có quyền thực hiện thao tác này.'],
+  ['chuyến không còn, hoặc của công ty khác', 404, 'TRIP_NOT_FOUND', 'Không tìm thấy chuyến.'],
+])('%s: câu của app, bản nháp giữ nguyên, không mã hay chữ thô của máy chủ', async (_case, status, code, sentence) => {
+  fakeTripServer({ confirm: () => ({ status, body: { success: false, code, message: 'thông điệp thô' } }) })
+  const user = openTrip()
+  await user.click(await button('Đưa Điểm 1 lên trước'))
+  await user.click(await button('Chốt thứ tự'))
+  expect(await panel().findByRole('alert', {}, SLOW)).toHaveTextContent(sentence)
+  expect(stopNames()).toStrictEqual(['Điểm 1', 'Điểm 3', 'Điểm 2'])
+  expect(screen.queryByText(/Đã chốt thứ tự/)).toBeNull()
+  for (const raw of ['thông điệp thô', code]) expect(document.body.textContent).not.toContain(raw)
+})
+
 test('mất mạng: báo lỗi, giữ bản nháp, không báo thành công giả; có mạng lại thì chốt được', async () => {
   let online = false
   const server = fakeTripServer({ confirm: () => { if (!online) throw new TypeError('Failed to fetch'); return undefined } })
