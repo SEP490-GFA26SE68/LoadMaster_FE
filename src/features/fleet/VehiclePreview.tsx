@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useWatch, type Control } from 'react-hook-form'
 import { useT } from '@/lib/i18n'
+import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 import { EMPTY_PREVIEW, nextFacts, nextPreview, previewFacts, previewVehicle } from './vehicle-preview'
 import type { VehicleFormValues } from './vehicle-form'
 import { VehiclePreviewReadout } from './VehiclePreviewReadout'
@@ -23,10 +24,13 @@ const HAS_WEBGL = typeof WebGLRenderingContext !== 'undefined'
  */
 export function VehiclePreview({
   control,
+  bodyStyle,
   highlightedObstacleId,
   onHighlightObstacle,
 }: {
   control: Control<VehicleFormValues>
+  /** Kiểu thân của loại xe đang gắn; vắng thì khung 3D tự chọn dáng theo kích thước. */
+  bodyStyle?: VehicleBodyStyle
   highlightedObstacleId: string | null
   onHighlightObstacle: (id: string | null) => void
 }) {
@@ -64,6 +68,7 @@ export function VehiclePreview({
           >
             <VehiclePreviewViewer
               vehicle={vehicle}
+              vehicleBodyStyle={bodyStyle}
               frameVehicle={frame}
               highlightedObstacleId={highlightedObstacleId}
               onObstacleSelect={onHighlightObstacle}

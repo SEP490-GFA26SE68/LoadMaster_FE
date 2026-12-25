@@ -223,6 +223,9 @@
   /* trọng tâm hàng G trên canvas tối của Planner (Spec vật lý 10.3) — cyan rất nhạt (= --cyan-100): không trùng tám màu điểm giao,
      --highlight của kiện hiện tại hay xám của vật cản */
   --cog-marker: #cbf7f9;
+  /* viền kiện dễ đổ, dễ trượt lúc "Chạy giả định" (chỉ trên canvas tối, luôn kèm chữ): nhạt hơn --danger vì --red-500 lẫn vào cam
+     và xanh lá của điểm giao với người mù màu; khoảng cách tới tám màu điểm giao có test canh (viewer-restraint-mark) */
+  --restraint-mark: var(--red-200);
 
   /* màu định danh điểm giao Okabe–Ito, an toàn cho người mù màu; chữ trên mốc luôn tối */
   --stop-1: #e69f00;
@@ -642,15 +645,8 @@
   }
 }
 
-/* Hình của hộp thoại chạy tối ưu (`RunFigure`): một khối hạ xuống chỗ của nó khi phần việc của nó xong */
-@keyframes lm-box-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-
-/* Chế độ không xác định của `RunFigure`: một dải khối chạy từ vách trước ra cửa sau rồi lặp lại — không nói mức đầy nào */
+/* Thùng xe của hộp chạy tối ưu khi chưa có số nào (`run-stage/run-stage.css`): một dải khối chạy từ vách trước ra cửa sau rồi lặp
+   lại — không nói mức đầy nào */
 @keyframes lm-run-wave {
   0% {
     opacity: 0;

@@ -20,6 +20,7 @@ import { warehouse } from './vi/warehouse'
 import { viewer } from './vi/viewer'
 import { plannerRecovery } from './vi/plannerRecovery'
 import { plannerPhysics } from './vi/plannerPhysics'
+import { plannerDrive } from './vi/plannerDrive'
 import { fields } from './vi/fields'
 import { admin } from './vi/admin'
 import { designSystem } from './vi/designSystem'
@@ -37,6 +38,7 @@ import { requirements } from './vi/requirements'
 import { readiness } from './vi/readiness'
 import { vehicleTypes } from './vi/vehicleTypes'
 import { tripReport } from './vi/tripReport'
+import { planMetrics } from './vi/planMetrics'
 import { runs } from './vi/runs'
 import { lookup } from './vi/lookup'
 import { map } from './vi/map'
@@ -80,6 +82,7 @@ import { guestRegistration } from './vi/guestRegistration'
 import { physicalData } from './vi/physicalData'
 import { packingSuggestion } from './vi/packingSuggestion'
 import { capacityCheck } from './vi/capacityCheck'
+import { vehicleSuggest } from './vi/vehicleSuggest'
 import { assistant } from './vi/assistant'
 
 /**
@@ -113,6 +116,7 @@ export const vi = {
   viewer,
   plannerRecovery,
   plannerPhysics,
+  plannerDrive,
   fields,
   admin,
   designSystem,
@@ -130,6 +134,7 @@ export const vi = {
   readiness,
   vehicleTypes,
   tripReport,
+  planMetrics,
   runs,
   lookup,
   map,
@@ -174,6 +179,7 @@ export const vi = {
   physicalData,
   packingSuggestion,
   capacityCheck,
+  vehicleSuggest,
 
   assistant,
 } as const

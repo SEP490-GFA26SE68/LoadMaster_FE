@@ -34,7 +34,7 @@ test.describe('sample plan at 1440 × 900', () => {
     await page.goto(SHARED)
     await expect(page.locator(STAGE)).toHaveAttribute('data-stage', 'ready', { timeout: READY_MS })
     await expect(page).toHaveTitle('Phương án mẫu · LoadMaster')
-    await expect(page.getByRole('button', { name: 'Phương án B — Cân bằng tải trục', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Phương án B — Gom theo điểm giao', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('button', { name: 'Dỡ hàng', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('button', { name: 'Điểm 2 · Cửa hàng tiện lợi', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('region', { name: 'Ở điểm 2 · Cửa hàng tiện lợi', exact: true })).toBeVisible()
@@ -67,7 +67,7 @@ test.describe('sample plan at 1440 × 900', () => {
   test('"Toàn màn hình" on the landing 3D view opens the sample page on the same plan', async ({ page }) => {
     await page.goto('/gioi-thieu')
     await page.getByRole('link', { name: 'Mở phương án mẫu toàn màn hình', exact: true }).click()
-    await expect(page).toHaveURL(/\/phuong-an-mau\?phuong-an=c&che-do=xep$/)
+    await expect(page).toHaveURL(/\/phuong-an-mau\?phuong-an=b&che-do=xep$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Phương án mẫu', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Xếp hàng', exact: true })).toHaveAttribute('aria-pressed', 'true')
   })

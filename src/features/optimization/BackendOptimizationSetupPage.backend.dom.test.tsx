@@ -2,11 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /**
  * Thiết lập tối ưu bản máy chủ mở từ "Chạy lại giữ ghim" của Planner (`?giu-ghim=<mã phương án>`): thẻ "Giữ kiện đã ghim" bật sẵn, lần chạy
@@ -25,13 +26,15 @@ const placement = (id: number, pinned: boolean) => ({
 })
 
 const PLAN = {
-  id: 12, tripId: 42, jobUuid: 'job-1', objective: 'MAX_VOLUME', candidateLabel: 'A', algorithmName: 'EP_DBLF', computationMs: 800,
-  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: 0,
+  id: 12, tripId: 42, jobUuid: 'job-1', objective: 'GON_NHAT', candidateLabel: 'A', algorithmName: 'EP_DBLF', computationMs: 800,
+  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null,
   placements: [placement(1, true), placement(2, true), placement(3, false)], unplaced: [],
 }
 
 let calls: ReturnType<typeof stubBackend>['calls']
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => {
   sessionStorage.clear()
   connectApiAuth(() => Promise.resolve('token-1'))

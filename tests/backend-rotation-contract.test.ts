@@ -24,7 +24,7 @@ describe('persisted backend rotation contract', () => {
   it.each(cases)('keeps packed dimensions for rotation %i (%s) without rotating twice', (code, orientation, x, y, z) => {
     const row: BackendPackagePlacement = {
       id: 123, package_id: '1', step_sequence: 1, pos_x: 100, pos_y: 60, pos_z: 0,
-      dim_x: x, dim_y: y, dim_z: z, rotation_type: code, stopZoneId: 10, stopZoneName: 'Test',
+      dim_x: x, dim_y: y, dim_z: z, rotation_type: code, stopId: 10, stopName: 'Test',
     }
     const stop = { id: 10, stopSequence: 1 } as TripStopApiResponse
     const scene = adaptBackendScenePlacement(row, cargo, [stop])
@@ -33,7 +33,7 @@ describe('persisted backend rotation contract', () => {
     expect(scene.position).toEqual({ x: 100, y: 60, z: 0 })
     expect(row).toEqual({
       id: 123, package_id: '1', step_sequence: 1, pos_x: 100, pos_y: 60, pos_z: 0,
-      dim_x: x, dim_y: y, dim_z: z, rotation_type: code, stopZoneId: 10, stopZoneName: 'Test',
+      dim_x: x, dim_y: y, dim_z: z, rotation_type: code, stopId: 10, stopName: 'Test',
     })
   })
 

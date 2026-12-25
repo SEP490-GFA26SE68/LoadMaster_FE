@@ -103,8 +103,6 @@ export const warehouse = {
   card: {
     title: 'Package to load',
     stop: 'Stop {number} · {name}',
-    zone: 'Zone {name} — {place}',
-    zonePlace: { door: 'at the door', middle: 'mid-cargo', front: 'at the front wall', whole: 'whole cargo space' },
   },
   viewerLoading: 'Building the cargo space view',
   confirmed: 'Loaded {id}',

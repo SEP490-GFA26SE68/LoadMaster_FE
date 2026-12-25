@@ -3,13 +3,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { PlanComparisonPage } from '@/features/trips/PlanComparisonPage'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /**
  * Thuật toán thật của từng phương án khi nhóm `trips` nối backend: màn So sánh có thẻ lần chạy "Thuật toán của gói" (hạng của job) và mỗi
@@ -25,15 +26,17 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), warning: vi.fn(), success: v
 
 const plan = (id: number, label: string | null, objective: string, algorithmName: string, runAlgorithm: string | null) => ({
   id, tripId: 42, jobUuid: 'job-1', objective, candidateLabel: label, algorithmName, runAlgorithm, computationMs: null,
-  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: 0, placements: [], unplaced: [],
+  volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, placements: [], unplaced: [],
 })
 
 const RUN = [
-  plan(1, 'A', 'MAX_VOLUME', 'GA', 'EP_DBLF_GA_AI'),
-  plan(2, 'B', 'AXLE_BALANCE', 'LUMO_R2', 'EP_DBLF_GA_AI'),
-  plan(3, 'C', 'MIN_REHANDLING', 'NEW_ENGINE_X', 'EP_DBLF_GA_AI'),
+  plan(1, 'A', 'GON_NHAT', 'GA', 'EP_DBLF_GA_AI'),
+  plan(2, 'B', 'GOM_DIEM_GIAO', 'LUMO_R2', 'EP_DBLF_GA_AI'),
+  plan(3, 'C', 'VUNG_NHAT', 'NEW_ENGINE_X', 'EP_DBLF_GA_AI'),
 ]
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => {
   sessionStorage.clear()
   connectApiAuth(() => Promise.resolve('token-1'))
@@ -74,13 +77,13 @@ test('So sánh: thẻ lần chạy ghi hạng của gói, mỗi thẻ ghi thuậ
 
 test('So sánh: phương án cũ không có thuật toán riêng đọc theo hạng của lần chạy; máy chủ cũ không trả hạng thì không có thẻ lần chạy', async () => {
   stubBackend({ 'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([
-    plan(1, 'A', 'MAX_VOLUME', 'EP_DBLF_GA', null), plan(2, 'B', 'AXLE_BALANCE', 'EP_LUMO_R1_1', null),
+    plan(1, 'A', 'GON_NHAT', 'EP_DBLF_GA', null), plan(2, 'B', 'GOM_DIEM_GIAO', 'EP_LUMO_R1_1', null),
   ]) } })
   renderAt('/chuyen/TRIP-42/so-sanh?lan-chay=job-1', '/chuyen/:tripId/so-sanh', <PlanComparisonPage />)
 
   const headings = await screen.findAllByRole('heading', { level: 2 })
   expect(document.querySelector('[data-run-card]')).toBeNull()
-  expect(within(cardOf(headings[0]!)).getByText('EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ')).toBeInTheDocument()
+  expect(within(cardOf(headings[0]!)).getByText('EP-DBLF + Heuristic-4 + SA')).toBeInTheDocument()
   expect(within(cardOf(headings[1]!)).getByText('EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt')).toBeInTheDocument()
 })
 
@@ -110,13 +113,13 @@ test('hộp chạy của Thiết lập tối ưu ghi hạng của gói máy ch�
 
   await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
   const dialog = await screen.findByRole('dialog')
-  expect(await within(dialog).findByText('EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ')).toBeInTheDocument()
+  expect(await within(dialog).findByText('EP-DBLF + Heuristic-4 + SA')).toBeInTheDocument()
   expect(within(dialog).getByText('Thuật toán của gói')).toBeInTheDocument()
 })
 
 test('Lumo Ultimate (mã LUMO_ULTIMATE của gói ULTIMATE) có tên đọc được, không hiện nguyên mã', async () => {
   stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [
-    plan(1, 'A', 'MAX_VOLUME', 'LUMO_ULTIMATE', 'EP_DBLF_GA_AI'),
+    plan(1, 'A', 'GON_NHAT', 'LUMO_ULTIMATE', 'EP_DBLF_GA_AI'),
   ] }) } })
   renderAt('/x', '/x', <BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms />)
 

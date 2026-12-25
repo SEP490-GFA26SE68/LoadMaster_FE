@@ -2,10 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import { backendRunDialogChunk } from '@/features/optimization/run-dialog-chunk'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeRoutes } from '@/test/fake-backend'
+import { installMatchMedia } from '@/test/match-media'
 import type { Role } from '@/types/user'
 import { PlanComparisonPage } from './PlanComparisonPage'
 
@@ -29,7 +31,7 @@ const button = () => screen.queryByRole('button', { name: /^Chạy lại tối �
 
 const plan = (id: number, label: string, job: string, extra: object = {}) => ({
   id, tripId: 42, jobUuid: job, vehicleId: null, objective: null, candidateLabel: label, algorithmName: 'EP_DBLF', computationMs: 500,
-  volumeUtilization: '0.6', weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: null,
+  volumeUtilization: '0.6', weightUtilization: null, approved: false, approvedByName: null,
   placements: [{ id: id * 10, packageId: 100 + id, packageCode: `PK-${id}`, posX: '0', posY: '0', posZ: '0', packedLength: '100', packedWidth: '100', packedHeight: '100', stopSequence: 1, weightKg: '20' }],
   unplaced: [], ...extra,
 })
@@ -77,6 +79,8 @@ function renderComparison(entry = '/chuyen/42/so-sanh?lan-chay=job-1') {
 
 const posts = (calls: readonly { method: string; path: string }[]) => calls.filter((call) => call.method === 'POST' && call.path === '/api/trips/42/optimize-loading')
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => {
   sessionStorage.clear()
   identity.role = 'dispatcher'
@@ -124,10 +128,81 @@ test('xác nhận rồi gửi đúng một lần { rerun: true } kèm Idempotenc
   expect(await screen.findByText('Chạy lại với hạt giống mới')).toBeInTheDocument()
 })
 
+test('mở So sánh chưa tải gói hộp chạy; bấm "Chạy lại tối ưu" thì tải trong lúc đang hỏi xác nhận', async () => {
+  vi.spyOn(backendRunDialogChunk, 'ready').mockReturnValue(null)
+  const load = vi.spyOn(backendRunDialogChunk, 'load')
+  stubBackend(routes())
+  renderComparison()
+  const rerun = await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' })
+  await new Promise((resolve) => { setTimeout(resolve, 800) })
+  expect(load).not.toHaveBeenCalled()
+  await userEvent.click(rerun)
+  expect(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).toBeInTheDocument()
+  expect(load).toHaveBeenCalledTimes(1)
+})
+
+test('chạy lại xong: cảnh kết trong hộp chạy, rồi So sánh của lần chạy mới hiện ra và hộp đóng', async () => {
+  const media = installMatchMedia({})
+  const { calls } = stubBackend(routes())
+  const user = userEvent.setup()
+  renderComparison()
+  await user.click(await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).getByRole('button', { name: 'Chạy lại' }))
+
+  expect(await screen.findByRole('link', { name: 'Xem các phương án' })).toHaveFocus()
+  expect(screen.getByTestId('location')).toHaveTextContent('lan-chay=job-1')
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/chuyen/TRIP-42/so-sanh?lan-chay=job-2'), { timeout: 4000 })
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(await screen.findByText('Chạy lại với hạt giống mới')).toBeInTheDocument()
+  expect(posts(calls)).toHaveLength(1)
+  media.restore()
+})
+
+test('đóng hộp khi lần chạy lại còn chạy: còn dải và nút mở lại; xong thì ở lại màn, có lối sang So sánh của lần chạy mới', async () => {
+  let done = false
+  const state = () => (done ? { status: 'COMPLETED', packedPlanCount: 3 } : { status: 'RUNNING', elapsedMs: 9_000 })
+  stubBackend(routes({ 'GET /api/trips/optimization-jobs/job-2': () => ({ body: envelope({ jobId: 'job-2', rerun: true, ...state() }) }) }))
+  const user = userEvent.setup()
+  renderComparison()
+  await user.click(await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).getByRole('button', { name: 'Chạy lại' }))
+  await user.click(await screen.findByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Mở lại hộp chạy' })).toHaveFocus())
+  await user.keyboard('{Enter}')
+  await user.click(await screen.findByRole('button', { name: 'Đóng — vẫn chạy tiếp' }))
+
+  done = true
+  const link = await screen.findByRole('link', { name: 'Xem các phương án' }, { timeout: 6000 })
+  expect(link).toHaveAttribute('href', '/chuyen/TRIP-42/so-sanh?lan-chay=job-2')
+  expect(screen.getByText('Lần chạy gần nhất đã xong.')).toBeInTheDocument()
+  expect(screen.getByTestId('location')).toHaveTextContent('lan-chay=job-1')
+})
+
+test('chạy lại mà không có lời giải: hộp ở lại nói lý do và chuyện credit, màn vẫn là So sánh của lần đang xem', async () => {
+  const media = installMatchMedia({})
+  stubBackend(routes({
+    'GET /api/trips/optimization-jobs/job-2': { body: envelope({ jobId: 'job-2', status: 'NO_SOLUTION', rerun: true, packedPlanCount: 0, creditStatus: 'REFUNDED' }) },
+    // Máy chủ vẫn lưu một phương án rỗng cho lần chạy không có lời giải
+    'GET /api/trips/optimization-jobs/job-2/plans': { body: envelope([plan(7, 'A', 'job-2', { candidateLabel: null, placements: [], unplaced: [{ packageId: 107, packageCode: 'PK-7', reason: 'NO_SPACE' }] })]) },
+  }))
+  const user = userEvent.setup()
+  renderComparison()
+  await user.click(await screen.findByRole('button', { name: 'Chạy lại tối ưu · 1 credit' }))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Chạy lại tối ưu?' })).getByRole('button', { name: 'Chạy lại' }))
+
+  const dialog = await screen.findByRole('dialog', { name: 'Lần chạy không ra phương án' })
+  await waitFor(() => expect(dialog.querySelector('[data-no-solution-reasons]')).not.toBeNull())
+  expect(within(dialog).getByText('Lần chạy này không trừ credit.')).toBeInTheDocument()
+  await new Promise((resolve) => setTimeout(resolve, 2500))
+  expect(screen.getByTestId('location')).toHaveTextContent('/chuyen/42/so-sanh?lan-chay=job-1')
+  expect(dialog).toBeInTheDocument()
+  media.restore()
+})
+
 test('máy chủ chưa có giá chạy lại: không có nút', async () => {
   stubBackend(routes({ 'GET /api/credits/pricing': pricing({}) }))
   renderComparison()
-  await screen.findAllByRole('link', { name: 'Mở trong Planner' })
+  await screen.findAllByRole('link', { name: /trong Planner$/ })
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(button()).not.toBeInTheDocument()
@@ -142,7 +217,7 @@ test.each<[string, Role | 'dispatcher', FakeRoutes]>([
   identity.role = role
   const { calls } = stubBackend(routes(overrides))
   renderComparison()
-  await screen.findAllByRole('link', { name: 'Mở trong Planner' })
+  await screen.findAllByRole('link', { name: /trong Planner$/ })
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(button()).not.toBeInTheDocument()
   if (role === 'companyManager') expect(calls.some((call) => call.path === '/api/credits/pricing')).toBe(false)

@@ -37,10 +37,9 @@ function animationFrames(page: Page, kind: 'loading' | 'unloading'): Promise<Ani
     const samples: AnimationSample[] = [], matrix = store.getState().camera.matrixWorld.clone()
     let slot = -1
     if (kind === 'loading') {
-      // GPU slot = vị trí mã kiện trong danh sách mã đã sắp (instance-layout); kiện vào ở bước 2 của seed.
+      // Chỗ trong lưới kiện đi theo bước xếp (instance-layout): kiện vào ở bước 2 của seed đứng ngay sau các kiện của bước trước nó.
       const { seedScene } = (await import(scene)) as typeof import('@/test/scene')
-      const placements = (await seedScene()).placements
-      slot = placements.map((p) => p.id).sort().indexOf(placements.find((p) => p.step === 2)!.id)
+      slot = (await seedScene()).placements.filter((p) => p.step < 2).length
     }
     document.querySelector<HTMLButtonElement>('button[aria-label="Tiến một bước"]')!.click()
     const started = performance.now()

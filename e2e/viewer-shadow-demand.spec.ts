@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
+import type { InstancedMesh } from 'three'
 import { attachJson, expect, PLANNER_ROUTE, test } from './fixtures'
-import { drawnFrames, metrics, waitCameraSettled, waitDemandIdle, waitIdle } from './viewer-helpers'
+import { drawnFrames, metrics, R3F_DEPS, waitCameraSettled, waitDemandIdle, waitIdle, type R3FModule } from './viewer-helpers'
 
 /**
  * Bóng đổ theo yêu cầu (`ShadowOnDemand`, chỉ tier high có bóng): xoay camera hay rê chuột vẽ nhiều khung mà shadow map không vẽ lại
@@ -57,4 +58,45 @@ test('orbit and hover reuse the shadow map; moving cargo redraws it', async ({ p
 
   await attachJson(testInfo, 'shadow-passes', { opened, orbited, framesDuringOrbit: frames, stepped, final: await metrics(page) })
   expect(browserErrors).toStrictEqual([])
+})
+
+/**
+ * three đẩy dữ liệu instance của một vật lên card một lần cho mỗi số khung, và lượt bóng đã dùng số khung của lần vẽ sau: khung kế
+ * không có lượt bóng (trong quãng chờ 83 ms) từng vẽ kiện ở chỗ cũ. Vẽ bằng chính renderer của màn, ba lần liền trong một lượt mã, giờ
+ * đứng yên để quãng chờ không trôi trên máy chậm.
+ */
+test('the frame right after a shadow pass draws the cargo where it is now', async ({ page, login }) => {
+  await login(ROUTE, 'dispatcher')
+  await restingMetrics(page)
+  const drawn = await page.evaluate(async (url) => {
+    const { _roots } = (await import(url)) as R3FModule
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas:not(.maplibregl-canvas)')!
+    const { gl, scene, camera } = _roots.get(canvas)!.store.getState()
+    const cargo = scene.getObjectByName('cargo-opaque') as InstancedMesh
+    const nowhere = camera.matrixWorld.clone().makeScale(0, 0, 0)
+    const hide = (from: number, to: number) => {
+      for (let i = from; i < to; i++) cargo.setMatrixAt(i, nowhere)
+      cargo.instanceMatrix.needsUpdate = true
+    }
+    const draw = () => {
+      gl.render(scene, camera)
+      return { calls: gl.info.render.calls, image: canvas.toDataURL() }
+    }
+    const later = performance.now() + 1_000
+    performance.now = () => later
+    try {
+      hide(0, 1)
+      const shadowed = draw()
+      hide(1, cargo.count)
+      return [shadowed, draw(), draw()]
+    } finally {
+      // Hàm gốc nằm ở prototype: bỏ bản ghi đè là đồng hồ chạy lại
+      delete (performance as { now?: unknown }).now
+    }
+  }, R3F_DEPS)
+  const [shadowed, next, again] = drawn.map((frame) => frame.calls)
+  expect(shadowed, 'only the first of the three frames redraws the shadow map').toBeGreaterThan(next!)
+  expect(again).toBe(next)
+  expect(drawn[1]!.image === drawn[0]!.image, 'the cargo is gone from the very next frame').toBe(false)
+  expect(drawn[1]!.image === drawn[2]!.image, 'and that frame is already the final one').toBe(true)
 })

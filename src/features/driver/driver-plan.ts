@@ -2,13 +2,15 @@ import { lt } from '@/domain/geometry'
 import type { ScenePlacement, ViewerSceneModel } from '@/features/viewer3d/scene-input'
 import { unloadSequence } from '@/features/viewer3d/operations/unloading'
 import type { DeliveryStop } from '@/lib/mock-db'
+import type { CargoTraits } from '@/types/cargo-traits'
 
 /** Vùng dọc thùng theo tâm kiện: một phần ba sát vách trước, giữa, một phần ba gần cửa sau. */
 export type DeliveryArea = 'front' | 'middle' | 'door'
 /** Lớp theo chiều cao: trên sàn, tâm thấp hơn nửa chiều cao thùng, còn lại. */
 export type DeliveryLayer = 'floor' | 'lower' | 'upper'
 
-export type DeliveryItem = {
+/** Kiện phải dỡ; loại hàng và bao bì (`CargoTraits`) chỉ có khi phương án nói. */
+export type DeliveryItem = Pick<CargoTraits, 'handlingClass' | 'packagingKind'> & {
   /** `packageInstanceId` */
   readonly id: string
   readonly packageId: string
@@ -63,6 +65,8 @@ export function stopDeliveries(stops: readonly DeliveryStop[], model: Pick<Viewe
       unloadingOrder: p.unloadingOrder,
       area: areaOf(p, innerLengthCm),
       layer: layerOf(p, innerHeightCm),
+      ...(p.handlingClass === undefined ? {} : { handlingClass: p.handlingClass }),
+      ...(p.packaging === undefined ? {} : { packagingKind: p.packaging }),
     }))
     return { number, name: stop.name, address: stop.address, phone: stop.phone, contactName: stop.contactName, items }
   })

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { TripLockBanner } from '@/components/TripLockBanner'
@@ -15,9 +15,11 @@ import { MockDbError } from '@/lib/mock-db'
 import { OptimizationServiceError } from '@/services/optimization'
 import { OptimizationErrorDialog, type OptimizationFailure } from './OptimizationErrorDialog'
 import type { OptimizationCredit } from './optimization-api'
-import { OptimizationRunDialog } from './OptimizationRunDialog'
 import { OptimizationSetupHero } from './OptimizationSetupHero'
+import { mockRunDialogChunk } from './run-dialog-chunk'
+import { vehicleSizeOf } from './run-inputs'
 import { buildOptimizationRequest, DEFAULT_SETUP, groupRequestIssues, METHODS, type SetupValues } from './optimization-request'
+import { PreloadNextScreens } from './PreloadNextScreens'
 import { RequestIssueList } from './RequestIssueList'
 import { RunHistoryCard } from './RunHistoryCard'
 import { SetupPinsCard } from './SetupPinsCard'
@@ -27,7 +29,10 @@ import { SetupContextPanels } from './SetupContextPanels'
 import { SetupCreditPanel } from './SetupCreditPanel'
 import { SetupLimitsPanel } from './SetupLimitsPanel'
 import { SetupAdvancedFields, SetupCandidateList, SetupRequirementFields } from './SetupSettingsFields'
+import { useMockFinale } from './useMockFinale'
 import { useOptimizationCreditQuery, useOptimizationRun, useOptimizationSetupQuery } from './useOptimizationSetup'
+import { useRunDialog } from './useRunDialog'
+import { useRunLight } from './useRunLight'
 
 import { TRIPS_CAPABILITIES } from '@/features/trips/trips-capabilities'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
@@ -43,12 +48,15 @@ import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
 function MockOptimizationSetupPage() {
   const { tripId = '' } = useParams()
   const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
   const t = useT()
   const format = useFormat()
   // `?giu-ghim=<mã revision>`: mở từ Planner để chạy lại giữ kiện đã ghim của phương án đó (FE-BL-02)
   const query = useOptimizationSetupQuery(tripId, searchParams.get('giu-ghim') ?? undefined)
   const run = useOptimizationRun(tripId)
+  const { finale, celebrate } = useMockFinale(tripId)
+  const running = run.isPending || finale !== null
+  const { Dialog } = useRunDialog(mockRunDialogChunk, { wanted: running, preload: true })
+  const light = useRunLight()
   const creditQuery = useOptimizationCreditQuery()
   const [failure, setFailure] = useState<OptimizationFailure | null>(null)
   const [keepPins, setKeepPins] = useState(true)
@@ -114,11 +122,7 @@ function MockOptimizationSetupPage() {
           })
           return
         }
-        // Kết quả một phần: không phương án nào xếp hết — báo số kiện chưa xếp của phương án xếp được nhiều nhất
-        const unplaced = Math.min(...outcome.revisions.map((revision) => revision.result.unplacedPackages.length))
-        if (unplaced > 0) toast.warning(t('optimization.partial', { count: unplaced }))
-        else toast.success(t('optimization.done'))
-        void navigate(`/chuyen/${tripId}/so-sanh?lan-chay=${encodeURIComponent(outcome.run.id)}`)
+        celebrate(outcome)
       },
       onError: (error) => {
         if (error instanceof DOMException && error.name === 'AbortError') {
@@ -185,11 +189,14 @@ function MockOptimizationSetupPage() {
         </div>
       )}
 
-      {run.isPending && setup ? (
-        <OptimizationRunDialog
+      {running || Dialog === null ? null : <PreloadNextScreens />}
+      {running && Dialog !== null && setup ? (
+        <Dialog
           progress={run.progress}
-          context={{ tripId, vehicleName: setup.vehicle.name, total: checklist?.dimensions.instances ?? 0, values, credit: runCredit }}
+          context={{ tripId, vehicleName: setup.vehicle.name, vehicleSize: vehicleSizeOf(setup.vehicle), total: checklist?.dimensions.instances ?? 0, values, credit: runCredit }}
           onCancel={run.cancel}
+          finale={finale}
+          light={light}
         />
       ) : null}
       {failure ? <OptimizationErrorDialog failure={failure} onClose={() => setFailure(null)} onRetry={() => void handleRun()} /> : null}

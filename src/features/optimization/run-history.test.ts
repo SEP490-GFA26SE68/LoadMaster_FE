@@ -12,16 +12,16 @@ async function historyOf(db: MockDb, tripId: string) {
   return buildRunHistory({ trip, runs, revisions, userNames: new Map(users.map((user) => [user.id, user.fullName])) })
 }
 
-test('the main trip lists its runs newest first: plan C (REV-001) approved, the failed run without settings from a revision', async () => {
+test('the main trip lists its runs newest first: plan B (REV-001) approved, the failed run without settings from a revision', async () => {
   const rows = await historyOf(createMockDb(), 'TRIP-2026-0914')
   expect(rows.map(({ id, status, approval, timeLimitSeconds, runnerName }) => ({ id, status, approval, timeLimitSeconds, runnerName }))).toStrictEqual([
     { id: 'RUN-002', status: 'COMPLETED', approval: 'approved', timeLimitSeconds: 30, runnerName: 'Nguyễn Thanh Tùng' },
     { id: 'RUN-001', status: 'FAILED', approval: null, timeLimitSeconds: null, runnerName: 'Nguyễn Thanh Tùng' },
   ])
   expect(rows[0]?.plans.map(({ label, objective, revisionId, approved }) => [label, objective, revisionId, approved])).toStrictEqual([
-    ['A', 'MAX_VOLUME', 'REV-001-A', false],
-    ['B', 'AXLE_BALANCE', 'REV-001-B', false],
-    ['C', 'MIN_REHANDLING', 'REV-001', true],
+    ['A', 'GON_NHAT', 'REV-001-A', false],
+    ['B', 'GOM_DIEM_GIAO', 'REV-001', true],
+    ['C', 'VUNG_NHAT', 'REV-001-C', false],
   ])
   expect(rows[1]).toMatchObject({ randomSeed: null, plans: [], failureCode: 'SERVICE_UNAVAILABLE' })
 })

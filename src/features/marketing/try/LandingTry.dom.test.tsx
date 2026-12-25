@@ -12,8 +12,8 @@ import { TRY_BUILD, TRY_STEP_STARTS, TRY_THINK_MS, tryBuildTimeline } from './tr
 
 /**
  * "Thử với hàng của bạn" (AGENTS mục 1): jsdom không có Web Worker nên bộ tối ưu mô phỏng chạy trên luồng gọi, kết quả về ngay. Form mở với
- * xe 3,5 tấn (520 × 200 × 200 cm) và hai loại thùng cho hai điểm giao (80 + 20 = 100 kiện, 1.800 kg), nên lần chạy đầu xếp hết
- * 100 / 100 ở cả ba phương án và có đủ hàng dỡ-xếp lại, chú giải màu điểm giao. Phần có hai tab: "Xếp thử xe của bạn" (mở sẵn) và "Tải trục".
+ * xe 3,5 tấn (520 × 200 × 200 cm) và hai loại thùng cho hai điểm giao (84 + 20 = 104 kiện, 1.860 kg), nên lần chạy đầu xếp hết
+ * 104 / 104 ở mọi phương án và có chú giải màu điểm giao. Phần có hai tab: "Xếp thử xe của bạn" (mở sẵn) và "Tải trục".
  */
 window.matchMedia ??= (query: string) => ({
   matches: false, media: query, onchange: null,
@@ -64,37 +64,36 @@ async function retype(user: ReturnType<typeof userEvent.setup>, input: HTMLEleme
 test('the visitor runs the optimiser in the browser and gets three plans side by side, without a MOCK RESULT tag', async () => {
   const user = userEvent.setup()
   const section = renderTry()
-  const runButton = section.getByRole('button', { name: 'Tính ba phương án' })
+  const runButton = section.getByRole('button', { name: 'Tính phương án' })
   // Nút phụ: nút chính duy nhất của trang ở phần mở đầu
   expect(runButton.className).not.toMatch(/from-primary-fill/)
-  expect(section.getByText('Bấm “Tính ba phương án” để xem kết quả với số đang nhập.')).toBeInTheDocument()
+  expect(section.getByText('Bấm “Tính phương án” để xem kết quả với số đang nhập.')).toBeInTheDocument()
   // Kho mẫu: không có ô "Mô tả hàng bằng lời" (chỉ có khi trợ lý AI chạy trên máy chủ)
   expect(section.queryByRole('textbox', { name: 'Mô tả hàng bằng lời' })).not.toBeInTheDocument()
   expect(section.queryByRole('button', { name: 'Điền giúp tôi' })).not.toBeInTheDocument()
 
   await user.click(runButton)
 
-  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  expect(await section.findByText('Đã tính xong 3 phương án cho 104 kiện.')).toBeInTheDocument()
   const plans = ['A', 'B', 'C'].map((label) => within(section.getByRole('group', { name: `Phương án ${label}` })))
   expect(plans.map((plan) => plan.getByRole('heading', { level: 4 }).textContent)).toEqual([
-    'APhương án A:Tối đa thể tích',
-    'BPhương án B:Cân bằng tải trục',
-    'CPhương án C:Ít dỡ-xếp lại',
+    'APhương án A:Gọn nhất',
+    'BPhương án B:Gom theo điểm giao',
+    'CPhương án C:Vững nhất',
   ])
   for (const plan of plans) {
     // Số "xếp được" chỉ hiện một lần trên thẻ (hàng số), không lặp lại bằng chữ nhỏ đè trên hình
-    expect(plan.getByText('100 / 100')).toBeInTheDocument()
-    expect(plan.getByRole('img', { name: /: 100 \/ 100 kiện đã xếp$/ })).toBeInTheDocument()
-    // Hai điểm giao: có hàng dỡ-xếp lại
-    expect(plan.getByText('Kiện dỡ-xếp lại')).toBeInTheDocument()
+    expect(plan.getByText('104 / 104')).toBeInTheDocument()
+    expect(plan.getByRole('img', { name: /: 104 \/ 104 kiện đã xếp$/ })).toBeInTheDocument()
+    // Mỗi phương án tốt nhất ở đúng chỉ số của mục tiêu nó: mỗi thẻ một nhãn xám "Tốt nhất"
+    expect(plan.getByText('Tốt nhất')).toBeInTheDocument()
   }
-  // Phương án B đưa trọng tâm về giữa thùng, phương án C ít kiện dỡ-xếp lại nhất: mỗi thẻ đúng một nhãn xám "Tốt nhất"
-  expect(plans[1]?.getByText('Tốt nhất')).toBeInTheDocument()
-  expect(plans[2]?.getByText('Tốt nhất')).toBeInTheDocument()
-  expect(plans[0]?.queryByText('Tốt nhất')).not.toBeInTheDocument()
+  // Hai điểm giao: có hàng chồng lấn, phương án gom theo điểm giao không chồng lấn đoạn nào
+  expect(plans.map((plan) => plan.getByText('Chồng lấn điểm giao').nextElementSibling?.textContent)).toEqual(['80 cm', '0 cmTốt nhất', '80 cm'])
+  expect(plans.map((plan) => plan.getByText('Chiều dài dùng').nextElementSibling?.textContent)).toEqual(['400 cm · 76,9%Tốt nhất', '460 cm · 88,5%', '480 cm · 92,3%'])
   expect(section.queryByText('MOCK RESULT')).not.toBeInTheDocument()
   expect(section.getByText(/Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính/)).toBeInTheDocument()
-  expect(section.getByText(/không hỏi trục xe nên không tính tải trục/)).toBeInTheDocument()
+  expect(section.getByText(/không hỏi trục xe nên không kiểm tải trục/)).toBeInTheDocument()
   // Chú giải màu của hai điểm giao; câu "một điểm giao" không có
   expect(section.getByText('Màu kiện theo điểm giao')).toBeInTheDocument()
   for (const stop of ['Điểm 1', 'Điểm 2']) expect(section.getByText(stop, { selector: 'li' })).toBeInTheDocument()
@@ -124,12 +123,12 @@ function renderWithMotion() {
 }
 
 /**
- * Bấm "Tính ba phương án" bằng `fireEvent`: `userEvent` và `findBy…` của Testing Library chờ một `setTimeout(0)` mà chúng chỉ tự đẩy với
+ * Bấm "Tính phương án" bằng `fireEvent`: `userEvent` và `findBy…` của Testing Library chờ một `setTimeout(0)` mà chúng chỉ tự đẩy với
  * đồng hồ giả của Jest — với đồng hồ giả của Vitest chúng treo. Validate của form là bất đồng bộ: `advance` đẩy tiếp.
  */
 function run(section: Section) {
   act(() => {
-    fireEvent.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+    fireEvent.click(section.getByRole('button', { name: 'Tính phương án' }))
   })
 }
 
@@ -147,20 +146,20 @@ test('with motion on, the run takes three seconds and the results column walks t
   // Bước đầu: đọc thùng xe và kiện; chưa có số nào dù bộ tối ưu đã xong
   const steps = within(section.getByRole('list', { name: 'Các bước của lần tính' })).getAllByRole('listitem')
   expect(steps.map((item) => item.textContent?.replace(/:.*$/, ''))).toEqual([
-    'Đọc thùng xe và 100 kiện',
-    'Xếp phương án A — Tối đa thể tích',
-    'Xếp phương án B — Cân bằng tải trục',
-    'Xếp phương án C — Ít dỡ-xếp lại',
-    'So sánh ba phương án',
+    'Đọc thùng xe và 104 kiện',
+    'Xếp phương án A — Gọn nhất',
+    'Xếp phương án B — Gom theo điểm giao',
+    'Xếp phương án C — Vững nhất',
+    'So sánh các phương án',
   ])
   expect(stepStates(section)).toEqual(['current', 'pending', 'pending', 'pending', 'pending'])
-  expect(section.getByText('Đang tính ba phương án.')).toBeInTheDocument()
+  expect(section.getByText('Đang tính các phương án.')).toBeInTheDocument()
   expect(section.queryByRole('group', { name: 'Phương án A' })).not.toBeInTheDocument()
 
   // Đang xếp phương án B: thẻ A đã xong, thẻ B có viền đang làm
   await advance(TRY_STEP_STARTS[2]! - 50)
   expect(stepStates(section)).toEqual(['done', 'done', 'current', 'pending', 'pending'])
-  const placeholders = [...section.getByText('Ba phương án của lần chạy').closest('[data-try-state]')!.querySelectorAll('[data-stage]')]
+  const placeholders = [...section.getByText('Các phương án của lần chạy').closest('[data-try-state]')!.querySelectorAll('[data-stage]')]
   expect(placeholders.map((card) => card.getAttribute('data-stage'))).toEqual(['done', 'current', 'pending'])
 
   // Bước cuối: so sánh
@@ -170,7 +169,7 @@ test('with motion on, the run takes three seconds and the results column walks t
 
   // Hết 3 giây: ba phương án hiện, danh sách bước biến mất
   await advance(TRY_THINK_MS - TRY_STEP_STARTS[4]! + 50)
-  expect(section.getByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  expect(section.getByText('Đã tính xong 3 phương án cho 104 kiện.')).toBeInTheDocument()
   expect(section.getByRole('group', { name: 'Phương án A' })).toBeInTheDocument()
   expect(section.queryByRole('list', { name: 'Các bước của lần tính' })).not.toBeInTheDocument()
 })
@@ -187,7 +186,7 @@ test('pressing the run button again during the three seconds starts over from th
   expect(stepStates(section)).toEqual(['current', 'pending', 'pending', 'pending', 'pending'])
   // Lần cũ bị huỷ: không báo lỗi, chỉ lần mới về sau 3 giây tính từ lần bấm sau
   await advance(TRY_THINK_MS)
-  expect(section.getByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  expect(section.getByText('Đã tính xong 3 phương án cho 104 kiện.')).toBeInTheDocument()
   expect(section.queryByRole('alert')).not.toBeInTheDocument()
 })
 
@@ -203,20 +202,20 @@ test('with motion on, the three plans build up one after another: cartons drop i
   await advance(TRY_THINK_MS + 50)
 
   // Số có đủ ngay khi thẻ hiện: vùng status đọc "đã tính xong" không chờ nhịp dựng
-  expect(section.getByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  expect(section.getByText('Đã tính xong 3 phương án cho 104 kiện.')).toBeInTheDocument()
   const cards = ['A', 'B', 'C'].map((label) => section.getByRole('group', { name: `Phương án ${label}` }))
   for (const [index, card] of cards.entries()) {
     const timeline = tryBuildTimeline(index, cards.length)
-    // 100 kiện, ba mặt mỗi kiện; vỏ thùng không rơi. Thẻ sau bắt đầu trễ hơn thẻ trước, kiện cuối rơi sau kiện đầu đúng một quãng
+    // 104 kiện, ba mặt mỗi kiện; vỏ thùng không rơi. Thẻ sau bắt đầu trễ hơn thẻ trước, kiện cuối rơi sau kiện đầu đúng một quãng
     const drops = dropTimes(card)
-    expect(drops).toHaveLength(300)
+    expect(drops).toHaveLength(312)
     expect(Math.min(...drops)).toBe(timeline.startMs)
     expect(Math.max(...drops)).toBe(timeline.startMs + TRY_BUILD.fillMs)
     expect(card.querySelectorAll('polygon:not(.try-drop)').length).toBeGreaterThan(0)
     // Hình vẫn có tên truy cập với số cuối
-    expect(within(card).getByRole('img', { name: /: 100 \/ 100 kiện đã xếp$/ })).toBeInTheDocument()
+    expect(within(card).getByRole('img', { name: /: 104 \/ 104 kiện đã xếp$/ })).toBeInTheDocument()
     // Số lăn: trình đọc màn hình chỉ nhận số cuối, dải số lăn ẩn khỏi cây truy cập
-    const placed = within(card).getByText('100 / 100')
+    const placed = within(card).getByText('104 / 104')
     expect(placed).toHaveClass('sr-only')
     expect(placed.nextElementSibling).toHaveAttribute('aria-hidden', 'true')
     // Vạch mảnh dưới hình chạy theo quãng kiện rơi
@@ -244,20 +243,20 @@ test('when the visitor asks for reduced motion the plans appear finished at once
   const user = userEvent.setup()
   const section = renderTry('vi', { motion: true })
 
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
 
-  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  expect(await section.findByText('Đã tính xong 3 phương án cho 104 kiện.')).toBeInTheDocument()
   const card = section.getByRole('group', { name: 'Phương án A' })
   expect(card.querySelectorAll('.try-drop, .try-build-bar, .try-pop, .reveal-odo')).toHaveLength(0)
-  expect(within(card).getByText('100 / 100')).not.toHaveClass('sr-only')
+  expect(within(card).getByText('104 / 104')).not.toHaveClass('sr-only')
 })
 
-/** Bỏ loại kiện 2: còn 80 thùng 60 × 40 × 40 cm, 15 kg, một điểm giao. */
+/** Bỏ loại kiện 2: còn 84 thùng 60 × 40 × 40 cm, 15 kg, một điểm giao. */
 async function keepFirstCartonType(user: ReturnType<typeof userEvent.setup>, section: Section) {
   await user.click(section.getByRole('button', { name: 'Bỏ loại kiện 2' }))
 }
 
-test('with one carton type left there is one stop: no rehandling row, no legend, and the note says why', async () => {
+test('with one carton type left there is one stop: no overlap row, no legend, and the notes say why', async () => {
   const user = userEvent.setup()
   const section = renderTry()
   // Bỏ một loại kiện: con trỏ về nút "Thêm loại kiện"
@@ -267,12 +266,15 @@ test('with one carton type left there is one stop: no rehandling row, no legend,
   // Loại cuối cùng không có nút bỏ
   expect(section.queryByRole('button', { name: /^Bỏ loại kiện/ })).not.toBeInTheDocument()
 
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
 
-  expect(await section.findByText('Đã tính xong ba phương án cho 80 kiện.')).toBeInTheDocument()
-  expect(within(section.getByRole('group', { name: 'Phương án C' })).queryByText('Kiện dỡ-xếp lại')).not.toBeInTheDocument()
+  expect(await section.findByText('Đã tính xong 2 phương án cho 84 kiện.')).toBeInTheDocument()
+  expect(section.queryByText('Chồng lấn điểm giao')).not.toBeInTheDocument()
   expect(section.queryByText('Màu kiện theo điểm giao')).not.toBeInTheDocument()
-  expect(section.getByText(/Mọi kiện cùng một điểm giao nên không kiện nào phải dỡ-xếp lại/)).toBeInTheDocument()
+  expect(section.getByText(/Mọi kiện cùng một điểm giao nên không có chồng lấn/)).toBeInTheDocument()
+  // Gom theo điểm giao chọn trùng cách xếp: hai thẻ, và màn nói vì sao không có thẻ thứ ba
+  expect(section.getAllByRole('heading', { level: 4 })).toHaveLength(2)
+  expect(section.getByText(/Lần chạy này ra 2 phương án/)).toBeInTheDocument()
 })
 
 test('a fourth carton type takes the focus and is the last one: the add button goes away until a type is removed', async () => {
@@ -295,14 +297,13 @@ test('cartons the truck cannot take are listed per carton type with the translat
   const section = renderTry()
   await keepFirstCartonType(user, section)
   await retype(user, field(section, 'Thùng xe', 'Tải trọng (kg)'), '300')
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
 
-  // 300 kg cho 80 thùng 15 kg: 20 thùng lên xe, 60 thùng ở lại
-  expect(await section.findByText('Đã tính xong ba phương án cho 80 kiện.')).toBeInTheDocument()
-  for (const label of ['A', 'B', 'C']) {
-    const plan = within(section.getByRole('group', { name: `Phương án ${label}` }))
-    expect(plan.getByText('20 / 80')).toBeInTheDocument()
-    expect(plan.getByText('Loại kiện 1: 60 kiện — Vượt tải trọng tối đa của xe')).toBeInTheDocument()
+  // 300 kg cho 84 thùng 15 kg: 20 thùng lên xe, 64 thùng ở lại
+  expect(await section.findByText(/^Đã tính xong \d phương án cho 84 kiện\.$/)).toBeInTheDocument()
+  for (const card of section.getAllByRole('group', { name: /^Phương án [ABC]$/ })) {
+    expect(within(card).getByText('20 / 84')).toBeInTheDocument()
+    expect(within(card).getByText('Loại kiện 1: 64 kiện — Vượt tải trọng tối đa của xe')).toBeInTheDocument()
   }
 })
 
@@ -311,9 +312,9 @@ test('a carton bigger than the body cross-section reads as too tall or wide, not
   const section = renderTry()
   // Lòng thùng mặc định 200 × 200 cm: thùng 250 cm mọi chiều không vào được hướng nào
   for (const name of ['Dài (cm)', 'Rộng (cm)', 'Cao (cm)']) await retype(user, field(section, 'Loại kiện 2', name), '250')
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
 
-  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  expect(await section.findByText(/^Đã tính xong \d phương án cho 104 kiện\.$/)).toBeInTheDocument()
   const plan = within(section.getByRole('group', { name: 'Phương án A' }))
   expect(plan.getByText('Loại kiện 2: 20 kiện — Cao hoặc rộng hơn lòng thùng')).toBeInTheDocument()
   expect(plan.queryByText(/lọt cửa/)).not.toBeInTheDocument()
@@ -324,12 +325,12 @@ test('a wrong field blocks the run and says why, in the field', async () => {
   const section = renderTry()
   const width = field(section, 'Thùng xe', 'Rộng (cm)')
   await retype(user, width, '400')
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
 
   expect(await section.findByText('Từ 100 đến 260')).toBeInTheDocument()
   expect(width).toHaveAttribute('aria-invalid', 'true')
   // Không chạy: cột kết quả vẫn ở trạng thái chờ
-  expect(section.getByText('Bấm “Tính ba phương án” để xem kết quả với số đang nhập.')).toBeInTheDocument()
+  expect(section.getByText('Bấm “Tính phương án” để xem kết quả với số đang nhập.')).toBeInTheDocument()
   expect(section.queryByRole('group', { name: 'Phương án A' })).not.toBeInTheDocument()
 })
 
@@ -341,7 +342,7 @@ test('the trial loads at most 1,000 cartons in total: the cap shows on the quant
   const last = field(section, 'Loại kiện 2', 'Số kiện')
   await retype(user, last, '401')
   expect(section.getByText('Tổng 1.001 / 1.000 kiện')).toBeInTheDocument()
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
 
   expect(await section.findByText('Bản thử xếp tối đa 1.000 kiện mỗi lần')).toBeInTheDocument()
   expect(last).toHaveAttribute('aria-invalid', 'true')
@@ -357,33 +358,33 @@ test('the trial loads at most 1,000 cartons in total: the cap shows on the quant
 test('in English the section, figures and numbers follow the selected language', async () => {
   const user = userEvent.setup()
   const section = renderTry('en')
-  await user.click(await section.findByRole('button', { name: 'Work out three plans' }))
+  await user.click(await section.findByRole('button', { name: 'Work out the plans' }))
 
-  expect(await section.findByText('Three plans ready for 100 cartons.')).toBeInTheDocument()
+  expect(await section.findByText('3 plans ready for 104 cartons.')).toBeInTheDocument()
   const plan = within(section.getByRole('group', { name: 'Plan A' }))
-  expect(plan.getByText('Volume used')).toBeInTheDocument()
-  // 12.48 m³ / 20.8 m³
-  expect(plan.getByText('60.0%')).toBeInTheDocument()
+  // 400 / 520 cm
+  expect(plan.getByText('Length used').nextElementSibling).toHaveTextContent('400 cm · 76.9%')
   expect(section.queryByText('MOCK RESULT')).not.toBeInTheDocument()
 })
 
 test('"How is this worked out?" on a plan card spells the formula with the numbers of that very run', async () => {
   const user = userEvent.setup()
   const section = renderTry()
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
-  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
+  expect(await section.findByText('Đã tính xong 3 phương án cho 104 kiện.')).toBeInTheDocument()
 
   const plan = within(section.getByRole('group', { name: 'Phương án C' }))
   const toggle = plan.getByRole('button', { name: 'Tính thế nào? — Phương án C' })
   expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  expect(plan.queryByText(/thể tích lòng thùng/)).not.toBeInTheDocument()
+  expect(plan.queryByText(/chiều dài thùng/)).not.toBeInTheDocument()
   await user.click(toggle)
 
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  // 80 × 0,096 m³ + 20 × 0,24 m³ = 12,48 m³ trên 5,2 × 2 × 2 = 20,8 m³
-  expect(plan.getByText('Tổng thể tích 100 kiện đã xếp (12,5 m³) ÷ thể tích lòng thùng (20,8 m³) = 60,0%.')).toBeInTheDocument()
-  expect(plan.getByText('Đếm kiện có chỗ trong thùng: 100 trên 100 kiện của lần chạy.')).toBeInTheDocument()
-  expect(plan.getByText(/Kiện có tâm nằm trong vùng của điểm khác tính một lần dỡ-xếp lại: 0 trên 100 kiện đã xếp\./)).toBeInTheDocument()
+  // 480 ÷ 520 = 92,3 %
+  expect(plan.getByText(/mặt sau của kiện xa nhất \(480 cm\) ÷ chiều dài thùng \(520 cm\) = 92,3%\./)).toBeInTheDocument()
+  expect(plan.getByText('Đếm kiện có chỗ trong thùng: 104 trên 104 kiện của lần chạy.')).toBeInTheDocument()
+  expect(plan.getByText(/hai điểm giao liền nhau nằm chung = 80 cm\./)).toBeInTheDocument()
+  expect(plan.getByText(/cộng 104 kiện đã xếp = 100\.200 kg·cm\./)).toBeInTheDocument()
   expect(plan.queryByText(/mock|\bAI\b/i)).not.toBeInTheDocument()
 })
 
@@ -394,8 +395,8 @@ test('the section has two tabs; the axle tab is only built when opened, and the 
   expect(tabs.getByRole('tab', { name: 'Xếp thử xe của bạn' })).toHaveAttribute('aria-selected', 'true')
   expect(section.queryByRole('slider')).not.toBeInTheDocument()
   await retype(user, field(section, 'Thùng xe', 'Dài (cm)'), '540')
-  await user.click(section.getByRole('button', { name: 'Tính ba phương án' }))
-  expect(await section.findByText('Đã tính xong ba phương án cho 100 kiện.')).toBeInTheDocument()
+  await user.click(section.getByRole('button', { name: 'Tính phương án' }))
+  expect(await section.findByText('Đã tính xong 3 phương án cho 104 kiện.')).toBeInTheDocument()
 
   await user.click(tabs.getByRole('tab', { name: 'Tải trục' }))
   expect(section.getAllByRole('slider')).toHaveLength(2)

@@ -5,9 +5,8 @@ import { cargoPackageSchema, orientationCodeSchema } from './package'
 import { vehicleConfigSchema } from './vehicle'
 
 /**
- * `stopZoneId` (FE-5b-02, ngoài type Spec): mã vùng theo điểm giao mà kiện đang nằm (`stopZones[].id` của kết quả); vắng khi kết quả
- * không chia vùng. `pinned` (FE-BL-02, ngoài type Spec): kiện đã ghim vị trí, có mặt chỉ khi `true` — ghim lưu cùng phương án nên sống
- * qua Duyệt và mở lại.
+ * `pinned` (FE-BL-02, ngoài type Spec): kiện đã ghim vị trí, có mặt chỉ khi `true` — ghim lưu cùng phương án nên sống qua Duyệt và mở
+ * lại.
  */
 export const packagePlacementSchema = objectOf({
   packageInstanceId: text(),
@@ -22,7 +21,6 @@ export const packagePlacementSchema = objectOf({
   unloadingOrder: finiteNumber(),
   supportRatio: ratio('placement.supportRatio.range'),
   constraintWarnings: listOf(text()),
-  stopZoneId: text().optional(),
   pinned: flag().optional(),
 })
 
@@ -42,12 +40,6 @@ export const optimizationRequestSchema = objectOf({
   }),
   pinnedPlacements: listOf(packagePlacementSchema).optional(),
 })
-
-/**
- * Vùng theo điểm giao trên trục X của thùng (FE-5b-02, D-79; hàm thuần ở `@/domain/zones`). `stopId` là số điểm giao
- * (`CargoPackage.deliveryStop`) — request của Spec không mang mã điểm nào khác.
- */
-const stopZoneSchema = objectOf({ id: text(), stopId: finiteNumber(), startXCm: finiteNumber(), endXCm: finiteNumber() })
 
 /**
  * Ràng buộc đã chặn một kiện chưa xếp (`CONSTRAINT_VIOLATED`, FE-5b-04): issue của `@/domain/constraints` (mã + tham số) để UI dịch
@@ -78,8 +70,7 @@ const unplacedPackageSchema = objectOf({
 
 /**
  * Metric là giá trị dẫn xuất: schema chỉ đòi số hữu hạn; tính đúng thuộc LM-021, kiểm tra thuộc LM-024. `frontAxleLoadKg` /
- * `rearAxleLoadKg` (FE-5b-03, ngoài type Spec) chỉ có khi tính được tải trục. `stopZones` và `rehandlingCount` (FE-5b-02, ngoài
- * type Spec): các vùng theo điểm giao của lần tối ưu và số kiện nằm ngoài vùng của điểm mình; vắng khi kết quả không chia vùng.
+ * `rearAxleLoadKg` (FE-5b-03, ngoài type Spec) chỉ có khi tính được tải trục.
  */
 export const optimizationResultSchema = objectOf({
   jobId: text(),
@@ -88,7 +79,6 @@ export const optimizationResultSchema = objectOf({
   isMockResult: flag(),
   placements: listOf(packagePlacementSchema),
   unplacedPackages: listOf(unplacedPackageSchema),
-  stopZones: listOf(stopZoneSchema).optional(),
   metrics: objectOf({
     totalVehicleVolumeCm3: finiteNumber(),
     usedVolumeCm3: finiteNumber(),
@@ -101,7 +91,6 @@ export const optimizationResultSchema = objectOf({
     centerOfGravityCm: objectOf({ x: finiteNumber(), y: finiteNumber(), z: finiteNumber() }).optional(),
     frontAxleLoadKg: finiteNumber().optional(),
     rearAxleLoadKg: finiteNumber().optional(),
-    rehandlingCount: finiteNumber().optional(),
     runtimeMs: finiteNumber(),
   }),
 })

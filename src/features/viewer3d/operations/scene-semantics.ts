@@ -1,9 +1,11 @@
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import { placementAtStep, placementById } from '../placement-index'
 import { createLifoIndex, type LifoBlockage, type LifoIndex } from './unloading'
 
 export type CargoAppearance = {
   visibility: 'opaque' | 'dim' | 'hidden'
-  tone: 'normal' | 'muted' | 'current' | 'blocker'
+  /** `restraint`: kiện dễ đổ hoặc dễ trượt trong khúc cua, cú phanh của "Chạy giả định" (viền riêng, màu kiện giữ nguyên). */
+  tone: 'normal' | 'muted' | 'current' | 'blocker' | 'restraint'
   state: 'loaded' | 'current' | 'next' | 'future' | 'removed'
 }
 export type SceneSemantics = {
@@ -33,7 +35,7 @@ export type OperationsInput = {
 
 /** Shared semantic state for planner/warehouse/driver, with no Three.js or role-specific branches. */
 export function deriveSceneSemantics(placements: readonly ScenePlacement[], input: OperationsInput): SceneSemantics {
-  const currentId = input.kind === 'loading' ? placements.find((p) => p.step === input.step)?.id ?? null : input.currentId ?? null
+  const currentId = input.kind === 'loading' ? placementAtStep(placements, input.step)?.id ?? null : input.currentId ?? null
   // Kiện kế tiếp: bước nhỏ nhất sau bước đang xem (trùng bước thì kiện đứng trước) — một lượt quét, không chép và sắp cả nghìn kiện mỗi bước
   let next: ScenePlacement | undefined
   if (input.kind === 'loading') for (const p of placements) if (p.step > input.step && (!next || p.step < next.step)) next = p
@@ -51,7 +53,8 @@ export function deriveSceneSemantics(placements: readonly ScenePlacement[], inpu
     appearanceById.set(p.id, { visibility, tone, state: removed ? 'removed' : current ? 'current' : next ? 'next'
       : input.kind === 'loading' && p.step < input.step ? 'loaded' : 'future' })
   }
-  const target = placements.find((p) => p.id === input.inspectId && appearanceById.get(p.id)?.visibility !== 'hidden')
+  const inspected = placementById(placements, input.inspectId)
+  const target = inspected && appearanceById.get(inspected.id)?.visibility !== 'hidden' ? inspected : undefined
   // Kiện đang ẩn (đã dỡ, chưa xếp, điểm trước) được coi như không còn trên xe
   const hiddenIds = target ? new Set([...appearanceById].filter(([, a]) => a.visibility === 'hidden').map(([id]) => id)) : undefined
   const lifo = target ? (input.lifo ?? createLifoIndex(placements)).blockage(target, hiddenIds) : null

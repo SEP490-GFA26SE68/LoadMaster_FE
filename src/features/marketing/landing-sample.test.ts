@@ -1,70 +1,85 @@
 import { expect, test } from 'vitest'
-import { bestCandidates } from '@/lib/candidate-metrics'
+import { expandPackages } from '@/domain/cargo'
+import { bestPlanMetrics } from '@/lib/plan-metric-rows'
 import { runMockCandidates } from '@/services/optimization'
-import { DEFAULT_OBJECTIVE, firstStopFacts, landingPlans } from './landing-plans'
-import { LANDING_REQUEST, LANDING_STOP_COUNT } from './landing-sample.mock'
+import { DEFAULT_PLAN, firstStopFacts, landingPlans } from './landing-plans'
+import { LANDING_PACKAGING, LANDING_REQUEST, LANDING_STOP_COUNT } from './landing-sample.mock'
 
 const run = runMockCandidates(LANDING_REQUEST, { clock: () => 0 })
 const plans = landingPlans(LANDING_REQUEST, run.plans)
 const total = LANDING_REQUEST.packages.reduce((sum, line) => sum + line.quantity, 0)
-const resultOf = (objective: string) => run.plans.find((plan) => plan.objective === objective)!.result
 
 /**
  * Khung 3D của trang giới thiệu hiện số của lần chạy thật trên trình duyệt: một lần chạy, ba phương án A · B · C. Test giữ cho chuyến
- * mẫu luôn xếp hết ở cả ba phương án, đủ bốn vùng theo điểm giao, và cho phương án C (vẽ khi mở trang) mọi kiện nằm đúng vùng. Đổi bộ tối
- * ưu mà chuyến mẫu không còn như vậy thì trang phải đổi theo.
+ * mẫu luôn xếp hết ở cả ba phương án, và cho phương án B (vẽ khi mở trang) là phương án gom theo điểm giao, hàng các điểm không nằm
+ * chung đoạn thùng nào. Đổi bộ tối ưu mà chuyến mẫu không còn như vậy thì trang phải đổi theo.
  */
-test('one run gives three plans that each pack every package into one zone per stop', () => {
+test('one run gives three plans that each pack every package; the plan drawn first keeps the stops apart', () => {
   expect(total).toBe(366)
-  expect(plans.map((plan) => plan.id)).toEqual(['A', 'B', 'C'])
+  expect(plans.map((plan) => [plan.id, plan.objective])).toEqual([['A', 'GON_NHAT'], ['B', 'GOM_DIEM_GIAO'], ['C', 'VUNG_NHAT']])
   for (const { result } of run.plans) {
     expect(result.status).toBe('COMPLETED')
     expect(result.isMockResult).toBe(true)
     expect(result.metrics.placedCount).toBe(total)
     expect(result.unplacedPackages).toEqual([])
-    expect(result.stopZones?.map((zone) => zone.stopId)).toEqual([1, 2, 3, 4])
   }
-  // Khung 3D vẽ C khi mở trang, cạnh câu "hàng của điểm cuối nằm sâu nhất": mọi kiện nằm đúng vùng của điểm giao mình
-  const shown = plans.find((plan) => plan.objective === DEFAULT_OBJECTIVE)!
-  expect(shown.id).toBe('C')
-  expect(shown.rehandlingCount).toBe(0)
+  const shown = plans.find((plan) => plan.id === DEFAULT_PLAN)
+  expect(shown?.objective).toBe('GOM_DIEM_GIAO')
+  expect(shown?.metrics?.stopOverlapCm).toBe(0)
+  // Câu "hàng của điểm cuối nằm sâu nhất": đoạn thùng của điểm sau kết thúc trước đoạn của điểm trước
+  expect(shown?.metrics?.stops.map((stop) => stop.stop)).toEqual([1, 2, 3, 4])
+  const starts = shown?.metrics?.stops.map((stop) => stop.startXCm) ?? []
+  expect([...starts].sort((a, b) => b - a)).toEqual(starts)
   expect(new Set(LANDING_REQUEST.packages.map((line) => line.deliveryStop)).size).toBe(LANDING_STOP_COUNT)
   // Mã kiện có thể lọt vào DOM qua nhãn của khung 3D: không chữ có dấu (bản tiếng Anh)
   for (const line of LANDING_REQUEST.packages) expect(line.name).toMatch(/^[\x20-\x7e]+$/)
 })
 
 /**
- * Bộ chọn hiện đúng những gì lần chạy cho ra: ba cách xếp khác nhau, tải trục tính được (xe mẫu khai hai trục) và "Tốt nhất" chỉ ở chỉ
- * số mà các phương án khác nhau. Số ở đây là của bộ tối ưu mô phỏng hiện tại; đổi bộ tối ưu thì cập nhật cùng lúc với trang.
+ * Bộ chọn hiện đúng những gì lần chạy cho ra: ba cách xếp khác nhau, mỗi phương án tốt nhất ở chỉ số của mục tiêu nó, và "Tốt nhất" chỉ ở
+ * chỉ số mà các phương án khác nhau. Số ở đây là của bộ tối ưu mô phỏng hiện tại; đổi bộ tối ưu thì cập nhật cùng lúc với trang.
  */
-test('the three plans really differ: B balances the axles best, C needs no rehandling; volume and unplaced tie', () => {
+test('the three plans really differ: each is the best at its own goal; packages placed tie', () => {
   const layouts = new Set(run.plans.map(({ result }) => JSON.stringify(result.placements.map((p) => [p.packageInstanceId, p.xCm, p.yCm, p.zCm]))))
   expect(layouts.size).toBe(3)
-  for (const plan of plans) expect(plan.axles.status).toBe('computed')
-  const best = bestCandidates(plans)
-  expect([...(best.axleGap ?? [])]).toEqual(['B'])
-  expect([...(best.rehandling ?? [])]).toEqual(['C'])
-  expect(best.volume).toBeUndefined()
-  expect(best.unplaced).toBeUndefined()
+  expect(plans.map(({ metrics }) => [metrics?.usedLengthCm, metrics?.stopOverlapCm, metrics?.weightHeightKgCm])).toEqual([
+    [560, 180, 421_920], [580, 0, 421_920], [580, 140, 399_720],
+  ])
+  const best = bestPlanMetrics(plans)
+  expect([...(best.usedLength ?? [])]).toEqual(['A'])
+  expect([...(best.stopOverlap ?? [])]).toEqual(['B'])
+  expect([...(best.weightHeight ?? [])]).toEqual(['C'])
+  expect(best.packed).toBeUndefined()
 })
 
-test('stop 1 facts are read from each plan: 96 boxes, none in the way; only C keeps other stops out of the stop-1 zone', () => {
+/**
+ * Mặt kiện ở hai khung 3D công khai vẽ theo bao bì đã khai. Bao bì đứng ngoài request như ở kho mẫu: chỉ đổi hình, không đổi mã job hay
+ * kết quả của lần chạy mẫu.
+ */
+test('every package of the sample trip declares its packaging, outside the request', () => {
+  const ids = expandPackages(LANDING_REQUEST.packages).instances.map((instance) => instance.packageInstanceId)
+  expect(Object.keys(LANDING_PACKAGING).sort()).toEqual([...ids].sort())
+  // Bốn dòng hàng, không cùng một mặt
+  expect(new Set(Object.values(LANDING_PACKAGING)).size).toBeGreaterThanOrEqual(3)
+  for (const line of LANDING_REQUEST.packages) expect(Object.keys(line).filter((key) => key.startsWith('packaging'))).toEqual([])
+})
+
+test('stop 1 facts are read from each plan: 96 boxes, the stretch they take up and how far the farthest one is from the door', () => {
   const facts = Object.fromEntries(plans.map((plan) => [plan.id, plan.firstStop]))
-  expect(facts.A).toEqual({ count: 96, moved: 0, outOfZone: { foreign: 16, stray: 0 } })
-  expect(facts.B).toEqual({ count: 96, moved: 0, outOfZone: { foreign: 48, stray: 0 } })
-  expect(facts.C).toEqual({ count: 96, moved: 0, outOfZone: { foreign: 0, stray: 0 } })
-  expect(firstStopFacts(LANDING_REQUEST, { ...resultOf('MIN_REHANDLING'), stopZones: undefined }).outOfZone).toBeNull()
+  expect(facts.A).toMatchObject({ count: 96, span: { startCm: 380, endCm: 560, farthestCm: 220 } })
+  expect(facts.B).toEqual({ count: 96, moved: 0, span: { startCm: 400, endCm: 580, farthestCm: 200 } })
+  expect(facts.C).toMatchObject({ count: 96, span: { startCm: 340, endCm: 580, farthestCm: 260 } })
 })
 
-test('a stop-1 box moved deep into the truck is out of its zone, and the later-stop boxes between it and the door must be moved', () => {
-  const c = resultOf('MIN_REHANDLING')
-  const target = c.placements.find((p) => p.packageInstanceId.startsWith('SKU-A'))!
-  const deep = c.placements.find((p) => p.packageInstanceId.startsWith('SKU-D') && p.xCm === 0 && p.zCm === 0)!
+test('a stop-1 box moved deep into the truck stretches the span to the front wall, and the later-stop boxes in its way must be moved', () => {
+  const { result } = plans.find((plan) => plan.id === DEFAULT_PLAN)!
+  const target = result.placements.find((p) => p.packageInstanceId.startsWith('SKU-A'))!
+  const deep = result.placements.find((p) => p.packageInstanceId.startsWith('SKU-D') && p.xCm === 0 && p.zCm === 0)!
   // Đổi chỗ một kiện của điểm 1 với một kiện sát vách trước của điểm 4 (cùng đáy 40 × 30 không vừa — chỉ hoán vị toạ độ góc)
-  const swapped = c.placements.map((p) => p === target ? { ...p, xCm: deep.xCm, yCm: deep.yCm, zCm: deep.zCm }
+  const swapped = result.placements.map((p) => p === target ? { ...p, xCm: deep.xCm, yCm: deep.yCm, zCm: deep.zCm }
     : p === deep ? { ...p, xCm: target.xCm, yCm: target.yCm, zCm: target.zCm } : p)
-  const facts = firstStopFacts(LANDING_REQUEST, { ...c, placements: swapped })
-  expect(facts.outOfZone).toEqual({ foreign: 1, stray: 1 })
+  const facts = firstStopFacts(LANDING_REQUEST, { ...result, placements: swapped })
+  expect(facts.span).toMatchObject({ startCm: 0, farthestCm: 600 })
   expect(facts.moved).toBeGreaterThan(0)
 })
 
