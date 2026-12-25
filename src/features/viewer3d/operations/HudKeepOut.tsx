@@ -1,7 +1,8 @@
 import { useThree } from '@react-three/fiber'
 import { useLayoutEffect } from 'react'
+import type { ScreenRect } from '../scene/callout-layout'
 import { keepCalloutsOut } from '../scene/callout-registry'
-import { calloutKeepOut } from './callout-keep-out'
+import { calloutKeepOut, sameKeepOut } from './callout-keep-out'
 
 /** Thứ nổi trên khung 3D của Planner: phần tử con trực tiếp của khung hay của hàng chứa nó, và hộp thật bên trong. */
 const FLOATING = '[data-hud-stops], [data-hud-corner] > *, [data-hud-package-bar], [data-drive-body], [data-drive-panel-row], [data-drive-summary]'
@@ -10,7 +11,7 @@ const COLUMN = '[data-scene-inspector] > *, [data-inspector-box]'
 
 /**
  * Giữ nhãn neo trên kiện khỏi đè lên HUD của Planner. Đo hộp của HUD bằng `ResizeObserver` (sau khi trình duyệt đã xếp chỗ, không đọc
- * layout mỗi khung hình) và tìm lại phần tử khi HUD thêm hay bớt một khối; hộp đổi thì vẽ lại một khung để nhãn về chỗ mới. Đặt trong
+ * layout mỗi khung hình) và tìm lại phần tử khi HUD thêm hay bớt một khối; hộp đổi thì vẽ lại một khung để nhãn về chỗ mới, không đổi thì không xin khung nào. Đặt trong
  * cảnh của Planner; không vẽ gì. Khung không nằm trong `[data-planner-stage]` thì không làm gì.
  */
 export function HudKeepOut() {
@@ -21,10 +22,13 @@ export function HudKeepOut() {
     const stage = canvas.closest('[data-planner-stage]')
     if (!stage || typeof ResizeObserver === 'undefined') return
     const row = stage.parentElement ?? stage
-    let floating: Element[] = []
+    let floating: Element[] = [], known: readonly ScreenRect[] = []
     const measure = () => {
       if (floating.some((element) => !element.isConnected)) return find()
-      keepCalloutsOut(scene, calloutKeepOut(canvas.getBoundingClientRect(), floating.map((element) => element.getBoundingClientRect())))
+      const rects = calloutKeepOut(canvas.getBoundingClientRect(), floating.map((element) => element.getBoundingClientRect()))
+      if (sameKeepOut(known, rects)) return
+      known = rects
+      keepCalloutsOut(scene, rects)
       invalidate()
     }
     const sizes = new ResizeObserver(measure)

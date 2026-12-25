@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calloutKeepOut } from '@/features/viewer3d/operations/callout-keep-out'
+import { calloutKeepOut, sameKeepOut } from '@/features/viewer3d/operations/callout-keep-out'
 import { placeCallout, type ScreenRect } from '@/features/viewer3d/scene/callout-layout'
 
 // Số đo thật ở 1.366 × 768: khung 3D dưới thanh trên 72 px, bảng điểm giao 296 × 403 px, thẻ kiện nổi bên phải
@@ -19,6 +19,15 @@ describe('vùng HUD mà nhãn neo phải tránh', () => {
     const outside = { left: 1400, top: 100, right: 1700, bottom: 300 }
     const sticking = { left: 1300, top: 600, right: 1500, bottom: 800 }
     expect(calloutKeepOut(stage, [hidden, outside, sticking])).toEqual([{ x: 1333, y: 573, width: 66, height: 90 }])
+  })
+
+  it('đo lại mà không hộp nào đổi thì là cùng một vùng: khung đang nghỉ không phải vẽ lại', () => {
+    const before = calloutKeepOut(stage, [stops, card])
+    expect(sameKeepOut(before, calloutKeepOut(stage, [stops, card]))).toBe(true)
+    expect(sameKeepOut([], [])).toBe(true)
+    expect(sameKeepOut(before, calloutKeepOut(stage, [stops]))).toBe(false)
+    expect(sameKeepOut(before, calloutKeepOut(stage, [stops, { ...card, bottom: 501 }]))).toBe(false)
+    expect(sameKeepOut(before, calloutKeepOut(stage, [{ ...stops, left: 11, right: 307 }, card]))).toBe(false)
   })
 
   it('nhãn "Hiện tại" của kiện sát cabin không đè lên bảng điểm giao hay thẻ kiện', () => {

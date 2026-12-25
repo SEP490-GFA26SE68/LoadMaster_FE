@@ -15,3 +15,11 @@ export function calloutKeepOut(stage: Box, boxes: readonly Box[]): ScreenRect[] 
   }
   return rects
 }
+
+/** Hai lần đo cho cùng một vùng — HUD báo mà không hộp nào đổi thì khung đang nghỉ không cần vẽ lại. */
+export function sameKeepOut(before: readonly ScreenRect[], after: readonly ScreenRect[]): boolean {
+  return before.length === after.length && before.every((rect, index) => {
+    const other = after[index]!
+    return rect.x === other.x && rect.y === other.y && rect.width === other.width && rect.height === other.height
+  })
+}
