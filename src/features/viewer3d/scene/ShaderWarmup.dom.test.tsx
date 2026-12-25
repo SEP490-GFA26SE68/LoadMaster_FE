@@ -13,7 +13,7 @@ const r3f = vi.hoisted(() => {
     draws: 0,
     held: () => subscribers.some((entry) => entry.priority > 0),
     state: {
-      gl: { compileAsync: vi.fn<() => Promise<unknown>>() },
+      gl: { compileAsync: vi.fn<() => Promise<unknown>>(), getContext: () => ({}) },
       scene: { name: 'scene' },
       camera: { name: 'camera' },
       events: { connected: host },
@@ -34,6 +34,15 @@ vi.mock('@react-three/fiber', async () => {
     },
   }
 })
+
+/** Card giả: rảnh ngay, trừ khi bài test giữ câu trả lời lại. */
+const card = vi.hoisted(() => ({ busy: false, release: () => {} }))
+vi.mock('./gpu-settled', () => ({
+  whenGpuSettled: (_gl: unknown, alive: () => boolean, onSettled: () => void) => {
+    card.release = () => { if (alive()) onSettled() }
+    if (!card.busy) card.release()
+  },
+}))
 
 const { AfterWarmup, SHADER_WARMUP_TIMEOUT_MS } = await import('./ShaderWarmup')
 
@@ -59,6 +68,7 @@ function deferred() {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   r3f.draws = 0
+  card.busy = false
   framed.length = 0
   r3f.host.style.visibility = ''
   r3f.state.gl.compileAsync.mockReset()
@@ -97,6 +107,34 @@ test('no frame is drawn until every shader is compiled, and the camera is framed
   expect(r3f.state.invalidate).toHaveBeenCalled()
   frame()
   expect(r3f.draws).toBe(1)
+})
+
+test('shaders are ready but the card is still drawing the page: the first frame waits, without blocking', async () => {
+  card.busy = true
+  const compile = deferred()
+  r3f.state.gl.compileAsync.mockReturnValue(compile.promise)
+  render(<AfterWarmup><Camera /></AfterWarmup>)
+  frame()
+  await act(async () => { compile.resolve(); await compile.promise })
+  frame()
+  expect(r3f.draws).toBe(0)
+  act(() => card.release())
+  frame()
+  expect(r3f.draws).toBe(1)
+})
+
+test('a card that stays busy cannot hold the first frame past the limit', async () => {
+  card.busy = true
+  const compile = deferred()
+  r3f.state.gl.compileAsync.mockReturnValue(compile.promise)
+  render(<AfterWarmup><Camera /></AfterWarmup>)
+  frame()
+  await act(async () => { compile.resolve(); await compile.promise })
+  act(() => vi.advanceTimersByTime(SHADER_WARMUP_TIMEOUT_MS))
+  frame()
+  expect(r3f.draws).toBe(1)
+  act(() => card.release())
+  expect(framed).toEqual([true])
 })
 
 test('a compile that never settles still lets the first frame through after the limit, once', async () => {
