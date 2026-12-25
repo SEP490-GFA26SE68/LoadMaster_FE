@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import { gt, vehicleBoundaryExcess, type Box, type VehicleInterior } from '@/domain/geometry'
 import { obstacleToBox } from './box-adapters'
+import { MAX_COG_OFFSET_RATIO_CEILING } from './cog-offset'
 import { finiteNumber, flag, listOf, nonNegative, objectOf, oneOf, positive, text } from './fields'
 import { report, rule } from './issue-codes'
 
@@ -38,13 +39,6 @@ const vehicleAxleSchema = objectOf({
 })
 
 const dimensionCm = positive('vehicle.dimension.positive')
-
-/**
- * Độ lệch trọng tâm hàng tối đa so với giữa thùng, tính bằng tỷ lệ chiều dài (dọc) và chiều rộng (ngang) lòng thùng (D-79). Xe không
- * khai — không gắn loại xe — dùng mặc định này. Trọng tâm không thể lệch quá nửa thùng nên tỷ lệ nằm trong (0, 0,5].
- */
-export const DEFAULT_MAX_COG_OFFSET_RATIO = 0.15
-export const MAX_COG_OFFSET_RATIO_CEILING = 0.5
 
 const cogOffsetRatio = finiteNumber().refine(
   (value) => gt(value, 0) && !gt(value, MAX_COG_OFFSET_RATIO_CEILING),

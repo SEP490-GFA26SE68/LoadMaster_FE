@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useCan } from '@/features/auth/useCan'
 import { tripStatus, type TripPhase } from '@/lib/mock-db'
@@ -12,9 +12,8 @@ import { useDialogOpener } from './dialog-opener'
 import { DriveDock, DriveOverlay } from './drive/DriveSlots'
 import type { DriveRouteSource } from './drive/useDriveRouteQuery'
 import { usePlannerDrive } from './drive/usePlannerDrive'
-import { EditorGestureHud } from './editor/EditorGestureHud'
-import { EditorPanel } from './editor/EditorPanel'
-import { EditorToolbar } from './editor/EditorToolbar'
+import { EditorGestureSlot, EditorPanelSlot, EditorToolbarSlot } from './editor/EditorSlots'
+import { usePreloadEditor } from './editor/useEditorMode'
 import { useManualEditor } from './editor/useManualEditor'
 import { SceneHud } from './operations/SceneHud'
 import { useOperations } from './operations/useOperations'
@@ -23,7 +22,8 @@ import { ApprovePlanHost, ChangeVehicleHost } from './PlannerDialogHosts'
 import { PlannerNotices } from './PlannerNotices'
 import { PlannerSimulationControls } from './PlannerSimulationControls'
 import { SceneInspector } from './panels/SceneInspector'
-import { WorkspaceToolbar, type InspectorTab } from './panels/WorkspaceToolbar'
+import { useInspectorTab } from './panels/useInspectorTab'
+import { WorkspaceToolbar } from './panels/WorkspaceToolbar'
 import type { ViewerSceneModel } from './scene-input'
 import { PlannerTimeline } from './PlannerTimeline'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
@@ -69,14 +69,13 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const editor = useManualEditor(state)
   const operations = useOperations(state)
   const approval = useViewerApproval(plan, state)
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
-  const handleCloseInspector = useCallback(() => setInspectorTab(null), [])
+  const { tab: inspectorTab, open: setInspectorTab, close: handleCloseInspector } = useInspectorTab(!state.awaitingScene)
   const { mode: drive, start: driveStart, close: exitDrive } = usePlannerDrive({ state, operations, editor, still: flags.reducedMotion, closeInspector: handleCloseInspector })
   const driving = drive.run !== null
   const driveSource = useMemo<DriveRouteSource>(() => ({ kind: 'store', trip: source?.trip }), [source?.trip])
   const [stageRef, frameInsets] = useHudInsets(drive.hud ?? (editor.mode === 'view' ? 'planner' : 'none'), inspectorTab !== null)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
-    usePlannerSessionControls(state, operations, editor, { stops: plan.stops, reducedMotion: flags.reducedMotion })
+    usePlannerSessionControls(state, operations, editor, { stops: plan.stops, reducedMotion: flags.reducedMotion, driving })
   // Dời, xoay hoặc ghim kiện là chỉnh sửa cần Duyệt để lưu (ghim lưu cùng phương án, FE-BL-02); chỉ dời / xoay mới là "chỉnh tay"
   const poseEdits = (approval.approval?.patches.length ?? 0) > 0
   const hasEdits = poseEdits || (approval.approval?.pinsChanged ?? false)
@@ -94,7 +93,8 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const access = useMemo(() => plannerAccess({ phase, canApprove, approvedAt, hasEdits }), [phase, canApprove, approvedAt, hasEdits])
   const editable = access.lock === null
   // Hộp thông tin không modal nên "Chỉnh sửa" bấm được lúc nó đang mở: đóng hộp để về chế độ Xem nó không tự hiện lại
-  const handleEdit = useMemo(() => editable ? () => { setInspectorTab(null); handleModeChange('edit') } : undefined, [editable, handleModeChange])
+  const handleEdit = useMemo(() => editable ? () => { handleCloseInspector(); handleModeChange('edit') } : undefined, [editable, handleCloseInspector, handleModeChange])
+  usePreloadEditor(editable && !state.awaitingScene)
   const colorContext = useMemo(() => createColorContext(plan), [plan])
   const perfStore = useMemo(() => createPerfStore(), [])
   // State mở của hộp Duyệt và hộp Đổi xe nằm ở chính hộp thoại: mở / đóng không vẽ lại phiên và khung 3D
@@ -144,10 +144,10 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
       </ViewerHeader>
       <PlannerNotices model={plan} source={source} lock={access.lock}
         rerunTo={can('optimization.run') && (phase ?? 'planning') === 'planning' ? `/chuyen/${tripId}/toi-uu` : undefined} />
-      {editor.mode === 'edit' ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> :
+      {editor.mode === 'edit' ? <EditorToolbarSlot state={state} editor={editor} onModeChange={handleModeChange} /> :
         driving ? null : <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editor.mode === 'edit' ? 'flex-col xl:flex-row' : ''}`}>
-        <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
+        <div ref={stageRef} data-planner-stage className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
           <PlannerViewer state={state} flags={flags} editor={editor} operations={operations} vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} drive={drive}
             onPerfSample={showPerf ? perfStore.publish : undefined} />
 
@@ -156,10 +156,10 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined} onRerunPinned={handleRerunPinned}
             onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} drive={driveStart} vehicleBodyStyle={vehicleBodyStyle} /> : null}
           {debugOverlay}
-          {editor.mode === 'edit' && state.selected ? <EditorGestureHud placement={state.selected} editor={editor} /> : null}
+          {editing ? <EditorGestureSlot placement={state.selected} editor={editor} /> : null}
         </div>
 
-        {editor.mode === 'edit' ? <EditorPanel state={state} editor={editor} /> : driving ? null :
+        {editor.mode === 'edit' ? <EditorPanelSlot state={state} editor={editor} /> : driving ? null :
           <SceneInspector state={state} operations={operations} tripId={tripId} colorContext={colorContext} issues={planIssues}
             onEdit={handleEdit} onFocus={editor.focusSelected} onSelect={handleSelect}
             tab={inspectorTab} onTab={setInspectorTab} onClose={handleCloseInspector} vehicleBodyStyle={vehicleBodyStyle} marksDrawn={flags.decoration} />}

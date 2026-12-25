@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { BoxGeometry } from 'three'
 import { tintGeometry } from './tint-geometry'
 import { useDisposeOnChange } from './useDisposeOnChange'
+import { VehiclePaint } from './VehiclePaint'
 
 /**
  * Hộp một màu của thân xe, màu nằm ở đỉnh. Vật liệu `color` thẳng là một chương trình shader riêng; tô ở đỉnh thì hộp dùng chung
@@ -14,6 +15,6 @@ export function TintedBox({ size: [x, y, z], color, roughness, ...mesh }: {
   const geometry = useMemo(() => tintGeometry(new BoxGeometry(x, y, z), color), [x, y, z, color])
   useDisposeOnChange(geometry)
   return <mesh {...mesh} geometry={geometry}>
-    <meshStandardMaterial vertexColors roughness={roughness} />
+    <VehiclePaint roughness={roughness} />
   </mesh>
 }

@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { FrontSide, Vector2, type WebGLProgramParametersWithUniforms } from 'three'
-import { useVehicleEnv } from './vehicle-env-context'
+import { matteShade, useVehicleEnv, VehicleMatteContext } from './vehicle-env-context'
 
 /** Độ đậm của một mặt trong suốt: [chính giữa mặt, viền dáng — nơi mặt nhìn nghiêng]. */
 export type RimRange = readonly [number, number]
@@ -25,6 +25,7 @@ function rimShader([center, edge]: RimRange) {
 /**
  * Vật liệu mặt trong suốt của xe: vỏ mờ quanh lòng thùng và kính. Hai mức đậm là uniform nên mọi mặt như vậy dùng **chung một chương
  * trình đổ bóng**; màu đỉnh có kênh thứ tư thì nhân thêm vào độ đậm. Không ghi độ sâu (hàng, ghế luôn thấy qua nó), mặt đơn, không đổ bóng.
+ * Tier thấp là Lambert như phần sơn (`VehiclePaint`).
  */
 export function RimMaterial({ range, roughness, metalness, reflect }: {
   range: RimRange; roughness: number; metalness: number
@@ -34,6 +35,9 @@ export function RimMaterial({ range, roughness, metalness, reflect }: {
   const [center, edge] = range
   const rim = useMemo(() => rimShader([center, edge]), [center, edge])
   const env = useVehicleEnv()
+  const matte = useContext(VehicleMatteContext)
+  const shade = useMemo(() => matteShade(metalness), [metalness])
+  if (matte) return <meshLambertMaterial key={`${center}-${edge}`} vertexColors color={shade} transparent depthWrite={false} side={FrontSide} {...rim} />
   return <meshStandardMaterial key={`${center}-${edge}`} vertexColors transparent depthWrite={false} side={FrontSide}
     roughness={roughness} metalness={metalness} {...env(reflect)} {...rim} />
 }

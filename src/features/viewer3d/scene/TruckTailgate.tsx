@@ -8,7 +8,7 @@ import { DOOR_AJAR, DOOR_SWING_MS, doorSwing } from './door-swing'
 import { DoorFollower } from './DoorFollower'
 import type { SceneMaterials } from './materials'
 import { useDisposeOnChange } from './useDisposeOnChange'
-import { useVehicleEnv } from './vehicle-env-context'
+import { VehiclePaint } from './VehiclePaint'
 
 const NO_RAYCAST = () => null
 
@@ -22,7 +22,6 @@ export function TruckTailgate({ length, height, width, jamb, materials, detail, 
   materials: SceneMaterials; detail: boolean; reducedMotion: boolean; closed: boolean
 }) {
   const invalidate = useThree((state) => state.invalidate)
-  const env = useVehicleEnv()
   const spring = useSpring({ from: { angle: -Math.PI * DOOR_AJAR }, angle: closed ? 0 : -Math.PI,
     immediate: reducedMotion, config: { duration: DOOR_SWING_MS, easing: (t) => doorSwing(t) }, onChange: () => invalidate() })
   const geometry = useMemo(() => piecesGeometry(tailgatePieces(height, width, jamb, detail), bodyToneColors(materials), 8),
@@ -32,7 +31,7 @@ export function TruckTailgate({ length, height, width, jamb, materials, detail, 
   return <animated.group ref={gate} name="truck-tailgate" position={[length + TAILGATE_THICKNESS, 0, 0]} rotation-z={spring.angle}>
     <DoorFollower door={gate} axis="z" open={-Math.PI} closed={closed} />
     <mesh geometry={geometry} castShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.7} metalness={0.16} {...env(0.4)} />
+      <VehiclePaint roughness={0.7} metalness={0.16} reflect={0.4} />
     </mesh>
   </animated.group>
 }

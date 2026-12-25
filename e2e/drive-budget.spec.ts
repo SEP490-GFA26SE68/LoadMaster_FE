@@ -1,23 +1,22 @@
 import { attachJson, expect, PLANNER_ROUTE, test } from './fixtures'
-import { driveBar, driveButton, driveStart, frameCost, readDrive, recordDrive, ROLLING_PHASES, waitDrive, type DriveFrame } from './drive-helpers'
+import { driveBar, driveButton, driveStart, readDrive, recordDrive, ROLLING_PHASES, waitDrive, type DriveFrame } from './drive-helpers'
+import { frameCost, most, SCENE_BUDGET } from './frame-cost'
 import { waitDemandIdle, waitSceneOpen } from './viewer-helpers'
 
 /**
  * Ngân sách của cảnh 1.000 kiện, tám điểm giao: lúc nghỉ và lúc xe đang chạy giả định, ở ba mức chất lượng. Chỉ giữ thứ đếm được (lượt vẽ, tam giác,
  * shader, lượt bóng, số lần danh sách kiện đổi): máy CI vẽ bằng phần mềm nên mili giây ở đó không nói gì về máy người dùng.
  */
-const BUDGET = {
-  high: { rest: { drawCalls: 45, triangles: 160_000, programs: 22 }, driving: { drawCalls: 55, triangles: 170_000 } },
-  balanced: { rest: { drawCalls: 35, triangles: 110_000, programs: 18 }, driving: { drawCalls: 45, triangles: 120_000 } },
-  low: { rest: { drawCalls: 24, triangles: 45_000, programs: 12 }, driving: { drawCalls: 29, triangles: 50_000 } },
+const DRIVING = {
+  high: { drawCalls: 55, triangles: 170_000 },
+  balanced: { drawCalls: 45, triangles: 120_000 },
+  low: { drawCalls: 29, triangles: 50_000 },
 } as const
 
 /** Shader chuyến chạy được thêm vào, dựng xong trước khi xe lăn bánh */
 const EXTRA_PROGRAMS = 5
 /** Danh sách kiện đổi nhiều nhất một lần mỗi chừng này mili giây thật, kể cả khi chạy ×4 */
 const CARGO_CHANGE_MS = 120
-
-const most = (frames: readonly DriveFrame[], key: 'drawCalls' | 'triangles' | 'programs') => Math.max(...frames.map((frame) => frame[key]))
 
 /** Các chuỗi khung liền nhau lúc xe lăn bánh. */
 function rollingRuns(frames: readonly DriveFrame[]): DriveFrame[][] {
@@ -37,8 +36,8 @@ for (const quality of ['high', 'balanced', 'low'] as const) {
     test.use({ collectConsoleErrors: true })
 
     test(`a test drive with 1,000 packages stays inside the ${quality} budget`, async ({ page, login, browserErrors }, testInfo) => {
-      test.setTimeout(480_000)
-      const { rest: restCap, driving } = BUDGET[quality]
+      test.setTimeout(540_000)
+      const restCap = SCENE_BUDGET[quality], driving = DRIVING[quality]
       await login(`${PLANNER_ROUTE}?debug&packages=1000&stops=8&quality=${quality}`)
       await waitSceneOpen(page)
       await waitDemandIdle(page)
@@ -94,6 +93,18 @@ for (const quality of ['high', 'balanced', 'low'] as const) {
       const after = await frameCost(page)
       expect.soft(after.drawCalls, 'leaving takes the road away').toBeLessThanOrEqual(restCap.drawCalls)
       expect.soft(after.triangles, 'leaving takes the road away').toBeLessThanOrEqual(restCap.triangles)
+      expect.soft(after.textures, 'leaving frees the textures of the road').toBeLessThanOrEqual(rest.textures)
+
+      // Lượt sau dùng lại shader của lượt đầu và không để lại thêm gì
+      await driveStart(page).click()
+      await waitDrive(page, { status: 'running', phase: 'depart' })
+      await driveButton(page, 'Thoát chạy giả định').click()
+      await expect(driveBar(page)).toHaveCount(0)
+      await waitDemandIdle(page)
+      const again = await frameCost(page)
+      expect.soft(again.programsMade, 'a second drive builds no shader').toBe(after.programsMade)
+      expect.soft(again.geometries, 'a second drive leaves no geometry behind').toBeLessThanOrEqual(after.geometries)
+      expect.soft(again.textures, 'a second drive leaves no texture behind').toBeLessThanOrEqual(after.textures)
       expect(browserErrors).toEqual([])
     })
   })

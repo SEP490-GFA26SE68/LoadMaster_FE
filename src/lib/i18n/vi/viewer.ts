@@ -303,6 +303,7 @@ export const viewer = {
   },
   inspector: {
     title: 'Thông tin phương án',
+    loadFailed: 'Chưa mở được thông tin phương án. Kiểm tra mạng rồi bấm lại.',
     close: 'Đóng',
     description: 'Thông tin kiện, vận hành và lớp hiển thị. Đóng để trở lại mô hình.',
     tabsLabel: 'Thông tin mô phỏng',
@@ -487,6 +488,7 @@ export const viewer = {
     modeGroup: 'Chế độ thao tác',
     view: 'Xem',
     edit: 'Chỉnh sửa',
+    loadFailed: 'Chưa mở được phần chỉnh sửa. Kiểm tra mạng rồi bấm lại.',
     undo: 'Hoàn tác',
     redo: 'Làm lại',
     panelLabel: 'Chỉnh sửa kiện',

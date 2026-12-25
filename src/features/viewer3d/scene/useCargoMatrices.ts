@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { DynamicDrawUsage, type InstancedMesh } from 'three'
 import { freeFallDropM } from '@/domain/handling'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import { placementAtStep } from '../placement-index'
 import type { AnimationQuality } from '../usePerformanceFlags'
 import { cargoBounds, drawInstances, HULL_PADDING, hullPadding, writeCargoMatrix } from './cargo-buffers'
 import type { CargoInterior } from './cargo-entry'
@@ -150,7 +151,7 @@ export function useCargoMatrices({
     // Restore the interrupted box before starting another. Scrubs never leave
     // a floating instance, even when 10× playback interrupts the spring.
     if (step === previousStep.current + 1 && !reducedMotion && animationQuality !== 'none') {
-      const placement = placements.find((p) => p.step === step)
+      const placement = placementAtStep(placements, step)
       if (placement && placement.id !== hiddenId && (!semantics || semantics.appearanceById.get(placement.id)?.visibility === 'opaque')) {
         const motion = stepMotionFor(placement.id, animationQuality, entry)
         animation.current = motion

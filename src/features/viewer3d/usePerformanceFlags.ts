@@ -23,6 +23,8 @@ export type PerformanceFlags = {
   vehicleDetail: VehicleDetail
   /** Ảnh phản chiếu studio trên vật liệu của xe (`VehicleEnvironment`, chỉ Planner bật). */
   environment: boolean
+  /** Xe vẽ bằng Lambert, không ánh kim (`VehiclePaint`, `RimMaterial`) */
+  matteVehicle: boolean
   animationQuality: AnimationQuality
   postprocessing: false
   reducedMotion: boolean
@@ -45,6 +47,7 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     decoration: true,
     vehicleDetail: 'full',
     environment: true,
+    matteVehicle: false,
     animationQuality: 'full',
     postprocessing: false,
     dpr: [1, 2],
@@ -57,6 +60,7 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     vehicleDetail: 'full',
     // Phản chiếu làm mỗi khung đắt thêm hơn 40% khi vẽ bằng phần mềm (1.000 kiện): chỉ tier high có
     environment: false,
+    matteVehicle: false,
     animationQuality: 'reduced',
     postprocessing: false,
     dpr: [1, 1.5],
@@ -69,6 +73,7 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     // Xe bản gọn: thêm vài draw call / vài trăm tam giác, đổi lại không bao giờ "mất xe" khi máy chậm
     vehicleDetail: 'simple',
     environment: false,
+    matteVehicle: true,
     animationQuality: 'none',
     postprocessing: false,
     // DPR lúc chuyển động; cảnh nghỉ thì `RestDpr` vẽ lại một khung nét (`restDprOf`). DOM labels stay sharp at native resolution.

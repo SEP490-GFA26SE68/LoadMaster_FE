@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n'
 import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
+import { placementById } from '../placement-index'
 import { holdCamera, type SceneControls } from '../scene/camera-motion'
 import { LINE_PROGRAM } from '../scene/line-program'
 import { boxCenter, boxSize, toScene } from '../scene/units'
@@ -62,7 +63,7 @@ export function EditorProxy({ placement, state, editor }: {
   useEffect(() => () => { cancel.current?.() }, [])
 
   // Vị trí gốc của kiện trong phương án: kéo về gần thì hút đúng chỗ cũ (LM-108)
-  const home = state.sceneModel.placements.find((item) => item.id === placement.id)?.position
+  const home = placementById(state.sceneModel.placements, placement.id)?.position
 
   /**
    * Bắt đầu kéo. `axis` vắng: kéo thân kiện trên mặt phẳng kéo đang chọn. Có `axis` (nắm mũi tên, LM-108): kiện chỉ chạy theo trục đó —

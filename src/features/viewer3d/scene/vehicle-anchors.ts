@@ -1,7 +1,7 @@
 import type { Vec3 } from './body-pieces'
 import { boardHeight } from './body-pieces'
 import type { Range } from './cab-shape'
-import { reeferFans } from './reefer-unit'
+import { reeferFans } from './reefer-box'
 import { cabLamps, rearLamps, type LampPair, type LampSpot } from './truck-lamps'
 import type { TruckLayout } from './truck-layout'
 import { vanHeadSpots, vanTailSpots } from './van-lamps'

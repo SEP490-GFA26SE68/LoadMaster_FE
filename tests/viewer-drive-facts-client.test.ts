@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { BenchmarkCount, BenchmarkStopCount } from '@/features/viewer3d/benchmark.mock'
+import type { BenchmarkCount, BenchmarkStopCount } from '@/features/viewer3d/benchmark-url'
 import { benchmarkScene } from '@/test/scene'
 import { driveCargo } from '@/features/viewer3d/drive/drive-cargo'
 import { driveStops, legFacts } from '@/features/viewer3d/drive/drive-facts'

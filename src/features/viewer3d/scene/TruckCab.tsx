@@ -12,7 +12,7 @@ import { useDisposeOnChange } from './useDisposeOnChange'
 import { useVehicleLook } from './useVehicleLook'
 import { vanDetails, vanSimpleDetails } from './van-details'
 import { VanCab } from './VanCab'
-import { useVehicleEnv } from './vehicle-env-context'
+import { VehiclePaint } from './VehiclePaint'
 
 /**
  * Xe minh hoạ quanh thùng theo hạng (`truckLayout` → `vehicleClassOf`: van, tải nhẹ, tải trung, tải nặng): vỏ cabin mặt cong và kính
@@ -35,13 +35,12 @@ export function TruckCab({ vehicle, materials, shadows, detail: level = 'full', 
   }, [simple, L, W, H, layout, painted])
   const plate = simple ? null : splitVehicleName(vehicle.name).plate
   useDisposeOnChange(detail)
-  const env = useVehicleEnv()
   return <group name="vehicle-decoration">
     {layout.van
       ? <VanCab layout={layout} length={L} width={W} height={H} materials={painted} shadows={shadows} simple={simple} />
       : <TruckCabin layout={layout} materials={painted} shadows={shadows} simple={simple} />}
     <mesh name="vehicle-details" geometry={detail} castShadow={shadows}>
-      <meshStandardMaterial vertexColors roughness={0.5} metalness={0.35} {...env(0.6)} />
+      <VehiclePaint roughness={0.5} metalness={0.35} reflect={0.6} />
     </mesh>
     {plate ? <LicensePlate plate={plate} layout={layout} length={L} width={W} materials={materials} /> : null}
   </group>

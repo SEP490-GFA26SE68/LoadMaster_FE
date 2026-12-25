@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
+import { usesSoftwareRenderer } from '../software-renderer'
+import { whenGpuSettled } from './gpu-settled'
 
 /** Quá mốc này thì vẽ luôn dù shader chưa dịch xong: khung đầu đứng như trước, nhưng không bao giờ là khung trống. */
 export const SHADER_WARMUP_TIMEOUT_MS = 1_500
@@ -27,7 +29,9 @@ function RenderHold() {
 
 /**
  * Dịch mọi shader của cảnh trước khung hình đầu tiên. Shader chỉ dịch song song với giao diện khi trong lúc đó **không có lần vẽ
- * nào** — vẽ là bắt trình duyệt chờ dịch xong —, nên thành phần này giữ quyền vẽ tới khi `compileAsync` báo xong, hỏng hay quá hạn.
+ * nào** — vẽ là bắt trình duyệt chờ dịch xong —, nên thành phần này giữ quyền vẽ tới khi `compileAsync` báo xong **và card đã rảnh**
+ * (`whenGpuSettled`: lần đầu mở app card còn đang vẽ giao diện của trang), hỏng hay quá hạn. Máy vẽ bằng bộ xử lý không có card nào để
+ * chờ: ở đó câu trả lời luôn chậm và khung đầu chỉ trễ thêm tới hết hạn.
  *
  * Dịch ở khung đầu tiên của vòng lặp chứ không ở effect: lúc đó ảnh phản chiếu, màu từng kiện và số đèn đã vào cảnh, đúng khoá shader sẽ vẽ.
  * `onSent`: mọi shader đã giao cho trình duyệt, chưa dịch xong.
@@ -56,7 +60,13 @@ export function ShaderWarmup({ onReady, onSent, timeoutMs = SHADER_WARMUP_TIMEOU
     stage.current = 'compiling'
     const { gl, scene, camera } = get()
     try {
-      gl.compileAsync(scene, camera).then(finish, finish)
+      gl.compileAsync(scene, camera).then(
+        () => {
+          if (usesSoftwareRenderer()) finish()
+          else whenGpuSettled(gl.getContext() as WebGL2RenderingContext, () => stage.current === 'compiling', finish)
+        },
+        finish,
+      )
       onSent?.()
     } catch {
       // Mất ngữ cảnh giữa lúc dịch: `ContextLossWatch` lo phần báo, ở đây chỉ thôi giữ

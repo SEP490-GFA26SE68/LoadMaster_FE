@@ -11,7 +11,7 @@ import { truckBodyExterior } from './truck-body-exterior'
 import { truckBodyShell } from './truck-body-shells'
 import { truckGhostMesh } from './truck-ghost'
 import { useDisposeOnChange } from './useDisposeOnChange'
-import { useVehicleEnv } from './vehicle-env-context'
+import { VehiclePaint } from './VehiclePaint'
 
 const NO_RAYCAST = () => null
 const rgb = (hex: string): Rgb => { const c = new Color(hex); return [c.r, c.g, c.b] }
@@ -64,13 +64,12 @@ export function TruckBody({ box, body, materials, detail, edgeOpacity, preview }
   useDisposeOnChange(exterior)
   useDisposeOnChange(ghost)
   useDisposeOnChange(edges)
-  const env = useVehicleEnv()
   return <group name="truck-body" userData={{ body }}>
     <mesh name="container-shell" geometry={shell} receiveShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.9} metalness={0.05} />
+      <VehiclePaint roughness={0.9} metalness={0.05} />
     </mesh>
     <mesh name="container-frame" geometry={exterior} raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.55} metalness={0.35} {...env(0.6)} />
+      <VehiclePaint roughness={0.55} metalness={0.35} reflect={0.6} />
     </mesh>
     <mesh name="truck-ghost" geometry={ghost} raycast={NO_RAYCAST}>
       <RimMaterial range={preview ? look.preview : look.cargo} roughness={look.roughness} metalness={look.metalness} reflect={look.reflect} />

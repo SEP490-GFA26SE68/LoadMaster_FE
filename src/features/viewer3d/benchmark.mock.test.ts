@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { HANDLING_CLASSES } from '@/domain/models'
 import { PACKAGING_KINDS } from '@/types/packaging-kind'
-import { BENCHMARK_COUNTS, createBenchmarkInput } from './benchmark.mock'
+import { createBenchmarkInput } from './benchmark.mock'
+import { BENCHMARK_COUNTS } from './benchmark-url'
 import { adaptResult } from './scene-input'
 
 test.each(BENCHMARK_COUNTS)('fixture %i kiện có đủ các loại bao bì, kiện chưa khai và năm loại hàng, ở mọi điểm giao', (count) => {

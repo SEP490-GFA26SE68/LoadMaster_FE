@@ -1,4 +1,5 @@
 import { startTransition, useCallback, useEffect, useMemo } from 'react'
+import { useEditorMode } from './editor/useEditorMode'
 import type { ManualEditor } from './editor/useManualEditor'
 import type { OperationsState } from './operations/useOperations'
 import type { SimulationControlsProps } from './panels/WorkspaceToolbar'
@@ -13,15 +14,16 @@ import type { LoadPlanViewerState } from './useLoadPlanViewer'
  * kiện bọc `memo` nên chỉ vẽ lại khi giá trị chúng đọc thật sự đổi (repo không có React Compiler, nên giữ tham chiếu bằng tay ở đây).
  */
 export function usePlannerSessionControls(state: LoadPlanViewerState, operations: OperationsState, editor: ManualEditor,
-  { stops, reducedMotion }: { stops: readonly SceneStop[]; reducedMotion: boolean }) {
+  { stops, reducedMotion, driving }: { stops: readonly SceneStop[]; reducedMotion: boolean; driving: boolean }) {
   const { stop, setFollow, pauseFollow, setKind, setFocusStop, kind, focusStop, follow, current } = operations
   const { togglePlaying, stepForward, stepBackward, goToStart } = operations
   const { stopSpin, cameraPreset, setCameraPreset, spinning, toggleSpin, select } = state
   const { setMode, mode, followPlacement, focusPlacement, focusSelected, resetFocus } = editor
   const hasFocus = editor.focus !== null
 
-  const handleModeChange = useCallback((next: 'view' | 'edit') => { stop(); setFollow('off'); stopSpin(); setMode(next) },
+  const changeMode = useCallback((next: 'view' | 'edit') => { stop(); setFollow('off'); stopSpin(); setMode(next) },
     [stop, setFollow, stopSpin, setMode])
+  const handleModeChange = useEditorMode(changeMode, driving)
   // Theo bước đổi điểm tập trung mỗi bước: hàm chỉ đổi khi có / hết điểm tập trung, không theo từng kiện
   const handleResetFocus = useMemo(() => hasFocus ? () => { setFollow('off'); resetFocus() } : undefined, [hasFocus, setFollow, resetFocus])
   const handleFocus = useCallback((p?: ScenePlacement) => { pauseFollow(); if (p) focusPlacement(p); else focusSelected() },
