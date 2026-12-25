@@ -112,7 +112,7 @@ export function StopOrderPanel({ order, stops, confirmed, canEdit, route, routeN
       <StopOrderDialog
         open={order.asking}
         title={t('stopOrder.dialog.changeTitle')}
-        description={t('stopOrder.dialog.changeBody')}
+        description={t(order.plansUnknown ? 'stopOrder.dialog.changeUnknownBody' : 'stopOrder.dialog.changeBody')}
         before={order.savedIds}
         after={order.ids}
         names={names}

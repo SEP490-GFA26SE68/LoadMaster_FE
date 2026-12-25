@@ -4,6 +4,7 @@ import { isApiError, isUnansweredApiError } from '@/lib/api-client'
 import { useT } from '@/lib/i18n'
 import { MockDbError } from '@/lib/mock-db'
 import { mergeDraft, moveStop, sameOrder } from './stop-order-draft'
+import { mayHaveLivePlan, type LoadPlanState } from './useLoadPlanState'
 import { useConfirmStopOrderMutation, useReadTripAgain } from './useStopOrderQuery'
 
 const codeOf = (error: unknown) => (isApiError(error) || error instanceof MockDbError ? error.code : null)
@@ -13,7 +14,10 @@ type Unanswered = {
   /** Thứ tự đã gửi. */
   ids: readonly string[]
   recalculate: boolean
-  hadPlan: boolean
+  /** Thứ tự gửi đi khác thứ tự đang lưu lúc đó. */
+  reordered: boolean
+  /** Phương án xếp hàng của chuyến lúc gửi. */
+  plans: LoadPlanState
   reading: 'now' | 'done' | 'failed'
   /** Đã đọc thấy chuyến mang đúng thứ tự này. */
   landed: boolean
@@ -27,12 +31,12 @@ type Unanswered = {
  * Lệnh chốt không có câu trả lời (hết giờ chờ, mất mạng) có thể đã chạy xong ở máy chủ: màn đọc lại chuyến và nói đúng điều đọc được
  * (`doubt`), không báo là lỗi và không bao giờ tự gửi lại.
  */
-export function useStopOrder({ tripId, savedIds, confirmed, hasLivePlan, canEdit }: {
+export function useStopOrder({ tripId, savedIds, confirmed, loadPlans, canEdit }: {
   tripId: string
   savedIds: readonly string[]
-  /** Thứ tự đang lưu đã chốt. */
+  /** Chuyến đang Đã lập kế hoạch với thứ tự đã chốt. Chuyến đã sang kho hay đã huỷ thì không: thứ tự trùng cũng chưa chắc do lệnh vừa gửi. */
   confirmed: boolean
-  hasLivePlan: boolean
+  loadPlans: LoadPlanState
   canEdit: boolean
 }) {
   const t = useT()
@@ -106,10 +110,24 @@ export function useStopOrder({ tripId, savedIds, confirmed, hasLivePlan, canEdit
       },
       onError: (error) => {
         setAsking(false)
-        if (isUnansweredApiError(error)) void readAgain({ ids, recalculate, hadPlan: hasLivePlan, reading: 'now', landed: false })
+        if (isUnansweredApiError(error)) void readAgain({ ids, recalculate, reordered: changed, plans: loadPlans, reading: 'now', landed: false })
       },
     })
   }
+
+  /** Điều đọc được sau lệnh không có câu trả lời. Chuyến không còn sửa được thì chỉ nói vậy, không nói đã chốt và không mời chốt lại. */
+  const doubtState = (sent: Unanswered): 'reading' | 'saved' | 'closed' | 'unknown' | 'notSaved' => {
+    if (sent.reading === 'now') return 'reading'
+    if (sent.landed) return 'saved'
+    if (!canEdit) return 'closed'
+    return sent.reading === 'failed' ? 'unknown' : 'notSaved'
+  }
+  /**
+   * Phương án xếp hàng có lỗi thời vì lệnh đó không: đọc thấy mọi phương án đã lỗi thời, hoặc thứ tự mới đã được lưu khi chuyến đang có
+   * phương án dùng được — máy chủ luôn làm nó lỗi thời, kể cả khi danh sách phương án chưa đọc lại được.
+   */
+  const staledPlans = (sent: Unanswered) =>
+    (mayHaveLivePlan(sent.plans) && loadPlans === 'stale') || (sent.landed && sent.reordered && sent.plans === 'live')
 
   return {
     /** Mã điểm theo thứ tự đang hiện: bản nháp nếu có, không thì thứ tự đã lưu. */
@@ -121,19 +139,20 @@ export function useStopOrder({ tripId, savedIds, confirmed, hasLivePlan, canEdit
     arrange,
     move,
     reset,
-    submit: () => (changed && hasLivePlan ? setAsking(true) : send()),
+    submit: () => (changed && mayHaveLivePlan(loadPlans) ? setAsking(true) : send()),
     recalculate: () => send({ recalculate: true }),
     asking,
+    /** Chưa đọc được phương án xếp hàng của chuyến: câu hỏi không nói chắc là có. */
+    plansUnknown: loadPlans === 'unknown',
     cancel: () => setAsking(false),
     accept: () => send(),
     pending: mutation.isPending,
     /** Lời từ chối của máy chủ; lệnh không có câu trả lời thì nằm ở `doubt`, không phải lỗi. */
     error: isUnansweredApiError(mutation.error) ? null : mutation.error,
     doubt: unanswered && {
-      state: unanswered.reading === 'now' ? 'reading' as const : unanswered.landed ? 'saved' as const : unanswered.reading === 'failed' ? 'unknown' as const : 'notSaved' as const,
+      state: doubtState(unanswered),
       recalculate: unanswered.recalculate,
-      /** Phương án xếp hàng dùng được lúc gửi nay đã lỗi thời. */
-      plansStale: unanswered.hadPlan && !hasLivePlan,
+      plansStale: staledPlans(unanswered),
       readAgain: () => void readAgain(unanswered),
     },
     /** Danh sách điểm giao của chuyến vừa đổi ở nơi khác: lệnh chốt bị từ chối, màn đã đọc lại chuyến. */

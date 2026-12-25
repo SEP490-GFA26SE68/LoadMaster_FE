@@ -18,7 +18,7 @@ import { serverStopRows } from './server-stop-rows'
 import type { BackendTripDetail } from './trips-backend-api'
 import { runsOf } from './BackendRoutePlansCard'
 import { useBackendRoutePlanLegsQuery, useBackendRoutePlansQuery, useBackendTripIdQuery } from './useBackendTripQuery'
-import { useHasLivePlan } from './useHasLivePlan'
+import { mayHaveLivePlan, useLoadPlanState } from './useLoadPlanState'
 import { useBackendTripDetailQuery } from './useTripsQuery'
 
 /**
@@ -38,7 +38,7 @@ export function BackendRouteComparePage() {
   const tripId = resolved.data ?? ''
   const query = useBackendRoutePlansQuery(tripId)
   const detail = useBackendTripDetailQuery(tripId)
-  const hasLivePlan = useHasLivePlan(tripId, detail.data?.trip.status)
+  const hasLivePlan = mayHaveLivePlan(useLoadPlanState(tripId))
   const runs = runsOf(query.data ?? [])
   const run = runs.find((item) => item.runId === runId) ?? runs[0]
   const loading = resolved.isPending || query.isPending

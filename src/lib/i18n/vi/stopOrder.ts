@@ -36,6 +36,7 @@ export const stopOrder = {
   /** Lệnh đã gửi mà không có câu trả lời (hết giờ chờ, mất mạng): nói điều đọc lại được ở chuyến. */
   doubt: {
     readAgain: 'Đọc lại chuyến',
+    closed: 'Chưa nhận được trả lời của máy chủ. Đọc lại thì chuyến không còn sửa được vì kho đã bắt đầu soạn hàng. Thứ tự trên màn là thứ tự đang lưu.',
     confirm: {
       reading: 'Chưa nhận được trả lời của máy chủ. Đang đọc lại chuyến để biết thứ tự này đã được chốt hay chưa.',
       saved: 'Chưa nhận được trả lời của máy chủ, nhưng đọc lại chuyến thì thứ tự này đã được chốt.',
@@ -75,6 +76,7 @@ export const stopOrder = {
   dialog: {
     changeTitle: 'Đổi thứ tự điểm giao?',
     changeBody: 'Chuyến đang có phương án xếp hàng theo thứ tự cũ. Chốt thứ tự mới thì phương án đó lỗi thời: phải tối ưu xếp hàng lại rồi duyệt lại.',
+    changeUnknownBody: 'Màn chưa đọc được phương án xếp hàng của chuyến. Nếu đã có phương án theo thứ tự cũ thì chốt thứ tự mới làm phương án đó lỗi thời: phải tối ưu xếp hàng lại rồi duyệt lại.',
     approveTitle: 'Tuyến {label} đổi thứ tự điểm giao',
     approveBody: 'Duyệt tuyến này là chuyến giao theo thứ tự mới bên dưới.',
     approveStale: 'Phương án xếp hàng đang có sẽ lỗi thời: phải tối ưu xếp hàng lại rồi duyệt lại.',

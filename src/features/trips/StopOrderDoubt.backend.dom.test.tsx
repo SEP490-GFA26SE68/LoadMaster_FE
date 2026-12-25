@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { toast, Toaster } from 'sonner'
@@ -118,6 +118,83 @@ test('đọc lại chuyến cũng lỗi: nói là chưa biết; "Đọc lại ch
   await user.click(await button('Đọc lại chuyến'))
   expect(await panel().findByText(/đọc lại chuyến thì thứ tự này đã được chốt/, {}, SLOW)).toBeInTheDocument()
   expect(await panel().findByText(/Phương án xếp hàng cũ đã lỗi thời/, {}, SLOW)).toBeInTheDocument()
+  expect(server.sent(CONFIRM)).toHaveLength(1)
+})
+
+test('đã lưu mà danh sách phương án đọc lại lỗi: nói đã chốt thì nói luôn phương án cũ đã lỗi thời', async () => {
+  const server = fakeTripServer({ status: 'PLANNED', routed: true, loadPlan: true, confirm: () => {
+    server.state.order = [12, 31, 27]
+    server.state.loadPlan = false
+    server.state.plansUnreadable = true
+    throw new TypeError('Failed to fetch')
+  } })
+  const user = openTrip()
+  await user.click(await button('Đưa Điểm 1 lên trước'))
+  await user.click(await button('Chốt thứ tự'))
+  await user.click(await screen.findByRole('button', { name: 'Chốt thứ tự mới' }))
+  expect(await panel().findByText(/đọc lại chuyến thì thứ tự này đã được chốt/, {}, SLOW)).toBeInTheDocument()
+  expect(panel().getByText(/Phương án xếp hàng cũ đã lỗi thời/)).toBeInTheDocument()
+})
+
+test('chưa đọc được danh sách phương án lúc gửi, đọc lại thì chuyến không có phương án nào: không nói phương án lỗi thời', async () => {
+  const server = fakeTripServer({ status: 'PLANNED', confirm: () => {
+    server.state.order = [12, 31, 27]
+    server.state.plansUnreadable = false
+    throw new TypeError('Failed to fetch')
+  } })
+  server.state.plansUnreadable = true
+  const user = openTrip()
+  await user.click(await button('Đưa Điểm 1 lên trước'))
+  await user.click(await button('Chốt thứ tự'))
+  await user.click(await screen.findByRole('button', { name: 'Chốt thứ tự mới' }))
+  expect(await panel().findByText(/đọc lại chuyến thì thứ tự này đã được chốt/, {}, SLOW)).toBeInTheDocument()
+  await waitFor(() => expect(server.calls.filter((call) => call.path === '/api/trips/5/load-plans').length).toBeGreaterThan(1), SLOW)
+  expect(panel().queryByText(/Phương án xếp hàng cũ đã lỗi thời/)).toBeNull()
+})
+
+test.each([
+  ['trùng thứ tự vừa gửi', [12, 31, 27], ['Điểm 1', 'Điểm 3', 'Điểm 2']],
+  ['vẫn là thứ tự cũ', [31, 12, 27], ['Điểm 3', 'Điểm 1', 'Điểm 2']],
+])('kho vừa bắt đầu soạn hàng, thứ tự đọc lại %s: không nói đã chốt, không bảo bấm chốt lần nữa', async (_, order, names) => {
+  const server = fakeTripServer({ confirm: () => {
+    server.state.order = order
+    server.state.status = 'LOADING'
+    throw new TypeError('Failed to fetch')
+  } })
+  const user = openTrip()
+  await user.click(await button('Đưa Điểm 1 lên trước'))
+  await user.click(await button('Chốt thứ tự'))
+  expect(await panel().findByText(/không còn sửa được vì kho đã bắt đầu soạn hàng/, {}, SLOW)).toHaveTextContent(LOST)
+  expect(panel().queryByText(/thứ tự này đã được chốt|bấm "Chốt thứ tự"/)).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Chốt thứ tự' })).toBeNull()
+  expect(stopNames()).toStrictEqual(names)
+  expect(server.sent(CONFIRM)).toHaveLength(1)
+})
+
+test('chuyến vừa bị huỷ mà thứ tự đọc lại trùng: không chỗ nào nói đã chốt', async () => {
+  const server = fakeTripServer({ confirm: () => {
+    server.state.order = [12, 31, 27]
+    server.state.status = 'CANCELLED'
+    throw new TypeError('Failed to fetch')
+  } })
+  const user = openTrip()
+  await user.click(await button('Đưa Điểm 1 lên trước'))
+  await user.click(await button('Chốt thứ tự'))
+  expect((await screen.findAllByText('Đã huỷ', {}, SLOW)).length).toBeGreaterThan(0)
+  expect(screen.queryByText(/đã được chốt|Đã chốt/)).toBeNull()
+  expect(server.sent(CONFIRM)).toHaveLength(1)
+})
+
+test('chuyến Nháp mà chưa đọc được danh sách phương án: coi như có phương án, hỏi trước khi chốt thứ tự mới', async () => {
+  const server = fakeTripServer()
+  server.state.plansUnreadable = true
+  const user = openTrip()
+  await user.click(await button('Đưa Điểm 1 lên trước'))
+  await user.click(await button('Chốt thứ tự'))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Đổi thứ tự điểm giao?' }, SLOW))
+  expect(server.sent(CONFIRM)).toHaveLength(0)
+  await user.click(dialog.getByRole('button', { name: 'Chốt thứ tự mới' }))
+  expect(await screen.findByText('Đã chốt thứ tự 3 điểm giao', {}, SLOW)).toBeInTheDocument()
   expect(server.sent(CONFIRM)).toHaveLength(1)
 })
 

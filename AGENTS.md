@@ -1925,8 +1925,10 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`NoRouteNotice`; tải lại trang thì suy từ điểm và kho xuất phát chưa có toạ độ), "Tính lại giờ đến" gửi lại đúng thứ tự đang lưu. Máy chủ từ chối 400
   `STOP_ORDER_INVALID` (điểm giao vừa đổi ở nơi khác, câu `stopOrder.invalid`) hay 409 `TRIP_NOT_EDITABLE` thì màn đọc lại chuyến. Phương án xếp hàng có lỗi thời
   hay không chỉ đọc cờ `loadPlansMarkedStale`, không suy từ `orderChanged`. **Không nhận được trả lời** (mất mạng, hết giờ chờ, 502 / 503 / 504 không kèm mã —
-  `isUnansweredApiError`) không phải là thất bại: màn đọc lại chuyến rồi nói đúng điều đọc được (đã chốt, chưa chốt, hay chưa biết — `StopOrderDoubt`), có nút
-  "Đọc lại chuyến", và **không tự gửi lại lệnh**. Đọc lại chuyến lỗi tạm thời thì Chi tiết chuyến giữ thông tin của lần đọc trước kèm một dòng nói vậy. "Tối ưu tuyến" chỉ sinh
+  `isUnansweredApiError`) không phải là thất bại: màn đọc lại chuyến rồi nói đúng điều đọc được (đã chốt, chưa chốt, không còn chốt được, hay chưa biết — `StopOrderDoubt`), có nút
+  "Đọc lại chuyến", và **không tự gửi lại lệnh**. Chỉ nói đã chốt khi chuyến đọc lại là Đã lập kế hoạch với đúng thứ tự vừa gửi: chuyến đã sang kho hay đã huỷ
+  thì thứ tự trùng cũng không nói vậy. Đã chốt một thứ tự khác khi chuyến đang có phương án xếp hàng thì nói luôn phương án đó đã lỗi thời, kể cả khi danh sách
+  phương án chưa đọc lại được. Chưa đọc được danh sách phương án (`useLoadPlanState` là `unknown`) thì coi như có và hỏi trước khi chốt, cả chuyến Nháp. Đọc lại chuyến lỗi tạm thời thì Chi tiết chuyến giữ thông tin của lần đọc trước kèm một dòng nói vậy. "Tối ưu tuyến" chỉ sinh
   đề xuất A · B · C; thẻ "Phương án tuyến" và trang So sánh tuyến chỉ hiện các đề xuất có nhãn đó (`proposalsOf`, `route-proposals.ts`) — tuyến máy chủ
   tính cho thứ tự tự chốt, hay bản đổi đường khi xe đang chạy, không phải một lần tối ưu. Duyệt một đề xuất (`ApproveRoutePlanButton`, ở cả hai màn; nút chỉ
   có khi chuyến còn sửa được) gọi `POST /api/route-plans/{id}/approve`. Máy chủ luôn làm phương án xếp hàng lỗi thời khi duyệt tuyến nên app hỏi đúng một lần

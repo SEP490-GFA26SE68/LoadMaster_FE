@@ -44,7 +44,7 @@ const arrivalAt = (index: number) => `2027-01-05T${String(8 + Math.floor((index 
 export function fakeTripServer({
   status = 'DRAFT', stops = THREE_STOPS, depotLocated = true, loadPlan = false, maps = true, routed = false, proposals = [], proposed = false, confirm,
 }: Options = {}, more: FakeRoutes = {}) {
-  const state = { status: status as string, order: stops.map(({ id }) => id), routed, loadPlan, proposed, approved: null as number | null, unreadable: false }
+  const state = { status: status as string, order: stops.map(({ id }) => id), routed, loadPlan, proposed, approved: null as number | null, unreadable: false, plansUnreadable: false }
   const byId = new Map(stops.map((stop) => [stop.id, stop]))
   const located = () => depotLocated && stops.every((stop) => stop.located !== false)
 
@@ -113,7 +113,7 @@ export function fakeTripServer({
         deadlineMissedCount: 0, createdAt: '2027-01-04T09:00:00',
       }))),
     ]) }),
-    'GET /api/trips/5/load-plans': () => ({ body: envelope({ tripId: 5, approvedPlanId: null, plans: !loadPlan ? [] : [{
+    'GET /api/trips/5/load-plans': () => (state.plansUnreadable ? { status: 503, body: {} } : { body: envelope({ tripId: 5, approvedPlanId: null, plans: !loadPlan ? [] : [{
       id: 12, tripId: 5, jobUuid: 'job-1', objective: 'GON_NHAT', candidateLabel: 'A', algorithmName: 'EP_DBLF', computationMs: 800,
       volumeUtilization: '0.5', weightUtilization: null, approved: false, approvedByName: null, stale: !state.loadPlan, placements: [], unplaced: [],
     }] }) }),

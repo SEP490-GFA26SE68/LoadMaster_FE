@@ -31,6 +31,7 @@ export const stopOrder = {
   invalid: 'The stops of this trip just changed, so the order was not confirmed. The trip has been reloaded: check the order, then confirm again.',
   doubt: {
     readAgain: 'Read the trip again',
+    closed: 'The server did not answer. Read again, the trip can no longer be edited because the warehouse has started picking. The order on screen is the saved one.',
     confirm: {
       reading: 'The server has not answered. Reading the trip again to see whether this order was confirmed.',
       saved: 'The server did not answer, but the trip, read again, shows this order as confirmed.',
@@ -68,6 +69,7 @@ export const stopOrder = {
   dialog: {
     changeTitle: 'Change the stop order?',
     changeBody: 'This trip has load plans built for the current order. Confirming the new order makes them out of date: optimize loading again, then approve again.',
+    changeUnknownBody: 'The load plans of this trip could not be read. If there are plans built for the current order, confirming the new order makes them out of date: optimize loading again, then approve again.',
     approveTitle: 'Route {label} changes the stop order',
     approveBody: 'Approving this route makes the trip deliver in the new order below.',
     approveStale: 'The current load plans will be out of date: optimize loading again, then approve again.',

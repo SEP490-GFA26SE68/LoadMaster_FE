@@ -26,7 +26,7 @@ import { SERVER_SHORTAGES } from './shortage-backend-api'
 import { RealTripDetailHeader } from './TripDetailHeader'
 import { isLiveTripStatus } from './live-trip-refresh'
 import { useBackendTripIdQuery } from './useBackendTripQuery'
-import { useHasLivePlan } from './useHasLivePlan'
+import { mayHaveLivePlan, useLoadPlanState } from './useLoadPlanState'
 import { useServerRouteOptimizer } from './useServerRouteOptimizer'
 import { useBackendTripDetailQuery } from './useTripsQuery'
 
@@ -68,7 +68,7 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
   const [assigning, setAssigning] = useState(false)
   const optimizer = useServerRouteOptimizer(tripId)
   const query = useBackendTripDetailQuery(tripId)
-  const hasLivePlan = useHasLivePlan(tripId, query.data?.trip.status)
+  const loadPlans = useLoadPlanState(tripId)
 
   if (query.isPending) {
     return (
@@ -165,13 +165,13 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
           {/* Gợi ý xe theo hàng hiện có (Review 3 giai đoạn 5): chuyến Nháp / Đã lập kế hoạch đã có điểm giao */}
           {canRemoveRequirement && stops.length > 0 ? <TripVehicleSuggestionCard tripId={tripId} /> : null}
 
-          <BackendTripRouteSection tripId={tripId} detail={query.data} hasLivePlan={hasLivePlan} optimizer={optimizer} canEdit={canEditOrder} />
+          <BackendTripRouteSection tripId={tripId} detail={query.data} loadPlans={loadPlans} optimizer={optimizer} canEdit={canEditOrder} />
 
           <BackendLoadPlansCard
             tripId={tripId}
             tripCode={trip.tripCode}
             action={canOptimizeLoading ? (
-              <Button type="button" variant={trip.status === 'PLANNED' && !hasLivePlan ? 'primary' : 'secondary'} size="sm" asChild>
+              <Button type="button" variant={trip.status === 'PLANNED' && !mayHaveLivePlan(loadPlans) ? 'primary' : 'secondary'} size="sm" asChild>
                 <Link to={`/chuyen/${encodeURIComponent(trip.tripCode)}/toi-uu`}>
                   <PackageOpen className="size-4" />
                   {t('trips.loadingOptimization.run')}
