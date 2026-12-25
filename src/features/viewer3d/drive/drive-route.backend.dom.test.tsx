@@ -79,7 +79,7 @@ test('mở Planner và rê tới nút không đọc tuyến; bấm nút đọc �
   expect(calls).toEqual([])
 
   await user.click(start)
-  await waitFor(async () => expect(await panel()).toHaveTextContent('12,4 km · thời gian chạy 25 phút'))
+  await waitFor(async () => expect(await panel()).toHaveTextContent('12,4 km · thời gian chạy 25 phút'), { timeout: 8000 })
   act(() => {
     const second = run!.controls.timeline.spans.find(({ stopIndex, phase }) => stopIndex === 1 && phase === 'cruise')!
     run!.controls.ready()
@@ -96,6 +96,6 @@ test.each([
 ] satisfies [string, FakeReply, string][])('%s: một câu lý do, không có số km nào', async (_name, route, reason) => {
   const { user, start } = open(route)
   await user.click(start)
-  await waitFor(async () => expect(await panel()).toHaveTextContent(reason))
+  await waitFor(async () => expect(await panel()).toHaveTextContent(reason), { timeout: 8000 })
   expect(await panel()).not.toHaveTextContent(' km')
 })

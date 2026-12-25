@@ -15,6 +15,7 @@ import { situationCounts } from './drive-panel-facts'
 import { mockRouteLegs } from './drive-route'
 import { createDriveRun } from './drive-run'
 import type { DriveLeg, DriveRun } from './drive-types'
+import { driveSummaryChunk } from './summary-chunk'
 import type { DriveRouteSource } from './useDriveRouteQuery'
 
 /** Bảng số và bảng tổng kết của "Chạy giả định": số trên màn là số của hàm thuần, thứ không có nguồn là một câu lý do. */
@@ -30,6 +31,7 @@ let legs: DriveLeg[]
 beforeAll(async () => {
   trip = await createMockDb().getTrip(TRIP)
   planned = await approvedScene(TRIP)
+  await driveSummaryChunk.load()
 })
 
 type Setup = { model?: ViewerSceneModel; source?: DriveRouteSource; estimated?: boolean; stale?: boolean; ready?: number }
