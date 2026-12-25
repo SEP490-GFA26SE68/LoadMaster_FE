@@ -1,17 +1,17 @@
-import { useMemo } from 'react'
+import { createElement, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/Button'
 import { TRIPS_CAPABILITIES } from '@/features/trips/trips-capabilities'
 import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQuery'
 import { useT } from '@/lib/i18n'
-import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
-import {
-  benchmarkBodyStyleFromSearch, benchmarkCountFromSearch, benchmarkStopCountFromSearch, createBenchmarkInput, type BenchmarkCount,
-  type BenchmarkStopCount,
-} from './benchmark.mock'
-import { benchmarkObstacleCountFromSearch, withBenchmarkObstacles, type BenchmarkObstacleCount } from './benchmark-obstacles.mock'
+import { useChunk } from '@/lib/useChunk'
+import type { BenchmarkSessionProps } from './BenchmarkSession'
 import { BackendResultSession } from './BackendPlannerSession'
+import { benchmarkSessionChunk } from './benchmark-session-chunk'
+import {
+  benchmarkBodyStyleFromSearch, benchmarkCountFromSearch, benchmarkObstacleCountFromSearch, benchmarkStopCountFromSearch,
+} from './benchmark-url'
 import { preloadLoadPlanViewer } from './load-plan-viewer-chunk'
 import { PlannerErrorBoundary } from './PlannerErrorBoundary'
 import { adaptResult } from './scene-input'
@@ -38,23 +38,15 @@ export function ViewerPage() {
   // Lỗi lúc vẽ chỉ làm hỏng phiên đang xem: đổi chuyến hay phương án (`?revision=`) là thử vẽ lại
   return <PlannerErrorBoundary key={`${tripId}:${searchParams.get('revision') ?? ''}`} tripId={tripId}>
     {count
-      ? <BenchmarkSession count={count} obstacles={obstacles} stops={stops} body={body} />
+      ? <LazyBenchmarkSession count={count} obstacles={obstacles} stops={stops} body={body} />
       : TRIPS_CAPABILITIES.backend ? <BackendResultSession /> : <ResultSession />}
   </PlannerErrorBoundary>
 }
 
-/**
- * `?debug&packages=N[&obstacles=0|1|20][&stops=1|4|8][&body=TRUCK_…]`: fixture renderer, không đọc kho; `stops` thêm vùng theo điểm
- * giao (FE-5b-07), `body` vẽ xe với kiểu thân xe tải đó.
- */
-function BenchmarkSession({ count, obstacles, stops, body }: {
-  count: BenchmarkCount; obstacles: BenchmarkObstacleCount; stops?: BenchmarkStopCount; body?: VehicleBodyStyle
-}) {
-  const model = useMemo(() => {
-    const input = withBenchmarkObstacles(createBenchmarkInput(count, stops), obstacles)
-    return adaptResult({ trip: input.trip, revision: input, packaging: input.packaging })
-  }, [count, obstacles, stops])
-  return <ViewerSession key={`${model.tripId}:${obstacles}`} model={model} vehicleBodyStyle={body} autoPlay={false} />
+/** Fixture đo là gói riêng: người dùng không bao giờ tải nó. */
+function LazyBenchmarkSession(props: BenchmarkSessionProps) {
+  const Session = useChunk(benchmarkSessionChunk)
+  return Session ? createElement(Session, props) : <div className="relative h-dvh bg-canvas-1"><ViewerSkeleton packageCount={props.count} stopCount={0} /></div>
 }
 
 /** Phương án đã lưu của chuyến: revision đã duyệt mới nhất, hoặc `?revision=<jobId>`. */

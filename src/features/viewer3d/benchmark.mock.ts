@@ -5,10 +5,7 @@ import {
 } from '@/domain/models'
 import type { DeliveryStop } from '@/lib/mock-db'
 import { PACKAGING_KINDS, type PackagingKind } from '@/types/packaging-kind'
-import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
-
-export const BENCHMARK_COUNTS = [132, 300, 500, 1000] as const
-export type BenchmarkCount = (typeof BENCHMARK_COUNTS)[number]
+import type { BenchmarkCount, BenchmarkStopCount } from './benchmark-url'
 
 const GRID: Record<BenchmarkCount, readonly [number, number, number]> = {
   132: [11, 4, 3],
@@ -23,35 +20,7 @@ const STOP_NAMES = [
 /** Fixture mặc định có 4 điểm giao — các phép đo có từ trước giữ nguyên thứ chúng đo. */
 const DEFAULT_STOPS = 4
 
-/** `?debug&packages=N&stops=1|4|8` (FE-5b-07): fixture có chừng đó điểm giao, để đo draw call không tăng theo số điểm giao. */
-export const BENCHMARK_STOP_COUNTS = [1, 4, 8] as const
-export type BenchmarkStopCount = (typeof BENCHMARK_STOP_COUNTS)[number]
-
-export function benchmarkStopCountFromSearch(search: string): BenchmarkStopCount | undefined {
-  const params = new URLSearchParams(search)
-  if (!params.has('debug') || !params.has('stops')) return undefined
-  const count = Number(params.get('stops'))
-  return BENCHMARK_STOP_COUNTS.find((allowed) => allowed === count)
-}
-
-/**
- * `?debug&packages=N&body=<kiểu thân>` (bốn kiểu xe tải, bốn kiểu van): vẽ xe của fixture với kiểu thân đó, để đo draw call của từng
- * thân. Chỉ đổi hình xe minh hoạ (prop `vehicleBodyStyle`), không vào request hay kết quả.
- */
-export function benchmarkBodyStyleFromSearch(search: string): VehicleBodyStyle | undefined {
-  const params = new URLSearchParams(search)
-  if (!params.has('debug')) return undefined
-  return parseVehicleBodyStyle(params.get('body'))
-}
 const SIZES = [[0.86, 0.84, 0.8], [0.7, 0.94, 0.9], [0.92, 0.75, 0.72]] as const
-
-/** Chỉ kích hoạt trong debug; không thay dữ liệu nghiệp vụ. */
-export function benchmarkCountFromSearch(search: string): BenchmarkCount | undefined {
-  const params = new URLSearchParams(search)
-  if (!params.has('debug')) return undefined
-  const count = Number(params.get('packages'))
-  return BENCHMARK_COUNTS.find((allowed) => allowed === count)
-}
 
 export type BenchmarkInput = {
   readonly trip: { readonly id: string; readonly stops: readonly DeliveryStop[] }

@@ -1,4 +1,5 @@
-import { createBenchmarkInput, type BenchmarkCount, type BenchmarkStopCount } from '@/features/viewer3d/benchmark.mock'
+import { createBenchmarkInput } from '@/features/viewer3d/benchmark.mock'
+import type { BenchmarkCount, BenchmarkStopCount } from '@/features/viewer3d/benchmark-url'
 import { adaptResult, type ScenePlacement, type ViewerSceneModel } from '@/features/viewer3d/scene-input'
 import { createMockDb } from '@/lib/mock-db'
 
