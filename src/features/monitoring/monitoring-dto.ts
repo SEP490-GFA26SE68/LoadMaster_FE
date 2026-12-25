@@ -1,7 +1,7 @@
 import type { DeadlineStatus } from '@/domain/routing'
 import { isoFromBackend } from '@/lib/backend-time'
-import { LOCATION_SOURCES, type EtaRiskAlert, type LocationPoint, type RouteLegGeometry, type TripLiveStop } from '@/lib/mock-db'
-import type { LiveMonitoring, MonitoringBoard, MonitoringStop, MonitoringTrip } from './monitoring-api'
+import { LOCATION_SOURCES, type EtaRiskAlert, type LocationPoint, type RouteLegGeometry } from '@/lib/mock-db'
+import type { LiveMonitoring, LiveStop, MonitoringBoard, MonitoringStop, MonitoringTrip } from './monitoring-api'
 import { exceptionOf, pick, rerouteOf, type TripExceptionDto, type TripRerouteDto } from './monitoring-exception-dto'
 
 /**
@@ -46,7 +46,8 @@ export type MonitoringBoardDto = {
 type LiveStopDto = {
   readonly stopId: string | number
   readonly number: number
-  readonly eta: string
+  /** Vắng khi điểm chưa có toạ độ; mức hạn của điểm đó chỉ có (`MISSED`) khi hạn đã qua. */
+  readonly eta?: string | null
   readonly deadline?: string | null
   readonly deadlineStatus?: string | null
   readonly arrived?: boolean | null
@@ -116,8 +117,8 @@ function stopOf(dto: BoardStopDto): MonitoringStop {
 }
 
 /**
- * Kho xuất phát. Thiếu toạ độ trong tuyến, backend lấy điểm giao đầu tiên làm kho, rồi rơi về toạ độ 0, 0: cả hai trường hợp đều coi như
- * không có kho, để bản đồ không vẽ kho ngoài biển hay chồng lên điểm 1.
+ * Kho xuất phát. Máy chủ cũ thiếu toạ độ kho thì lấy điểm giao đầu tiên, rồi rơi về toạ độ 0, 0: cả hai trường hợp đều coi như không có kho,
+ * để bản đồ không vẽ kho ngoài biển hay chồng lên điểm 1.
  */
 function depotOf(dto: BoardTripDto, stops: readonly MonitoringStop[]): MonitoringTrip['depot'] {
   const depot = dto.depot
@@ -147,14 +148,15 @@ export function boardOf(dto: MonitoringBoardDto | null): MonitoringBoard {
 
 /**
  * Giờ đến của một điểm chưa hoàn tất. Cờ `arrived` của backend không có nghĩa "xe đã tới": backend đặt điểm kế tiếp thành ARRIVED ngay
- * khi tài xế hoàn tất điểm trước, và `eta` của điểm đó vẫn tính từ vị trí xe — nên mọi điểm đọc là giờ đến dự kiến.
+ * khi tài xế hoàn tất điểm trước, và `eta` của điểm đó vẫn tính từ vị trí xe — nên mọi điểm đọc là giờ đến dự kiến. Điểm chưa có toạ độ không có
+ * `eta`.
  */
-function liveStopOf(dto: LiveStopDto): TripLiveStop {
+function liveStopOf(dto: LiveStopDto): LiveStop {
   const deadlineStatus = pick(DEADLINE_STATUSES, dto.deadlineStatus)
   return {
     stopId: String(dto.stopId),
     number: dto.number,
-    eta: isoFromBackend(dto.eta),
+    ...(dto.eta ? { eta: isoFromBackend(dto.eta) } : {}),
     ...(dto.deadline ? { deadline: isoFromBackend(dto.deadline) } : {}),
     ...(deadlineStatus ? { deadlineStatus } : {}),
   }

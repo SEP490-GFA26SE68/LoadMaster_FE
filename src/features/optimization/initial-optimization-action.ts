@@ -52,15 +52,18 @@ export function clearOptimizationAction(scope: OptimizationActionScope, key: str
   }
 }
 
+/** Từ chối 409 mà máy chủ chưa tạo job, chưa trừ credit. */
+const NOTHING_CREATED: readonly string[] = ['PLAN_TRIP_NOT_PLANNED', 'OPTIMIZATION_RERUN_NOT_AVAILABLE']
+
 /**
  * Máy chủ từ chối dứt khoát lần tạo và không giữ gì cho khoá này — hết credit (402: việc nhận lần chạy hoàn tác, không có job), có kiện
  * mang Hướng đặt sai (400 `PACKAGE_ORIENTATION_INVALID`: kiểm trước khi giữ job hay trừ credit), hàng bắt buộc xếp vượt sức chở
- * của xe (400 `MUST_LOAD_EXCEEDS_VEHICLE`, cũng không job, không credit) hay chạy lại
- * không còn được (409 `OPTIMIZATION_RERUN_NOT_AVAILABLE`). Gửi lại đúng khoá đó chỉ nhận lại cùng lời từ chối, nên nơi gọi bỏ hành động
+ * của xe (400 `MUST_LOAD_EXCEEDS_VEHICLE`, cũng không job, không credit), chuyến chưa ở Đã lập kế hoạch (409 `PLAN_TRIP_NOT_PLANNED`: máy chủ
+ * tra khoá cũ trước, rồi kiểm trạng thái trước khi tạo job hay trừ credit) hay chạy lại không còn được (409 `OPTIMIZATION_RERUN_NOT_AVAILABLE`). Gửi lại đúng khoá đó chỉ nhận lại cùng lời từ chối, nên nơi gọi bỏ hành động
  * (`clearOptimizationAction`) và nói lý do. Mất mạng, hết giờ, 5xx hay 409 khác thì không phải: kết quả chưa biết, giữ khoá.
  */
 export function isDefinitiveRejection(error: unknown): boolean {
-  return isOrientationRejection(error) || isCapacityRejection(error) || (isApiError(error) && (error.status === 402 || error.code === 'OPTIMIZATION_RERUN_NOT_AVAILABLE'))
+  return isOrientationRejection(error) || isCapacityRejection(error) || (isApiError(error) && (error.status === 402 || NOTHING_CREATED.includes(error.code)))
 }
 
 const JOB_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

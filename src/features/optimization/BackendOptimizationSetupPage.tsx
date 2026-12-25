@@ -15,7 +15,6 @@ import { BackendRunDialog } from './BackendRunDialog'
 import { runInputsOf } from './run-inputs'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
 import { BackendInitialActionPanel } from './BackendInitialActionPanel'
-import { issuesOf } from './capacity-check'
 import { CapacityCard } from './CapacityCard'
 import { useCapacityCheckQuery } from './useCapacityCheckQuery'
 import type { OptimizationJob } from './load-plan-dto'
@@ -50,14 +49,13 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
  * credit một lần chạy, ba phương án), hộp thoại đọc lại trạng thái job tới khi xong, rồi mở màn So sánh của lần chạy đó. Bên dưới là các lần chạy
  * trước của chuyến. Không chọn mục tiêu hay thuật toán (D-77): máy chủ chọn theo gói. `tripId` là mã số của máy chủ. Mở từ "Chạy lại giữ
  * ghim" của Planner (`?giu-ghim=<mã phương án>`) thì có thẻ "Giữ kiện đã ghim": bật sẵn, lần chạy gửi `keepPinsFromPlanId` của phương án đó.
- * Thẻ "Sức chở" (`GET …/capacity-check`) so hàng với xe; issue chặn làm nút chạy mờ kèm lý do và cách sửa.
+ * Thẻ "Sức chở" (`GET …/capacity-check`) so hàng với xe; hàng vượt xe chỉ là cảnh báo, nút chạy vẫn bật.
  */
 function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const t = useT()
   const navigate = useNavigate()
   const client = useQueryClient()
   const reasonId = useId()
-  const capacityReasonId = useId()
   const detail = useBackendTripDetailQuery(tripId)
   const capacity = useCapacityCheckQuery(tripId)
   // Mã trên URL (mã chuyến hay mã số): đường dẫn về chuyến khi chưa đọc được mã chuyến
@@ -102,11 +100,15 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
 
   const { trip, stops } = detail.data
   const editable = trip.status === 'DRAFT' || trip.status === 'PLANNED'
-  const blocked = !editable ? t('serverPlans.setup.locked') : stops.length === 0 ? t('serverPlans.setup.noStops') : null
+  // Chuyến còn Nháp là chưa chốt thứ tự điểm giao: máy chủ cũng chỉ nhận chuyến Đã lập kế hoạch
+  const blocked = !editable
+    ? t('serverPlans.setup.locked')
+    : stops.length === 0
+      ? t('serverPlans.setup.noStops')
+      : trip.status === 'DRAFT'
+        ? t('optimization.check.routeMissing')
+        : null
   const tripPath = `/chuyen/${encodeURIComponent(trip.tripCode)}`
-  // Hàng bắt buộc xếp vượt sức chở của xe: máy chủ sẽ từ chối, nên nút mờ kèm lý do ở thẻ "Sức chở"
-  const capacityBlocked = capacity.data && issuesOf(capacity.data, 'BLOCKING').length > 0 ? t('capacityCheck.blocked') : null
-  const describedBy = blocked ? reasonId : capacityBlocked ? capacityReasonId : undefined
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -118,13 +120,13 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
         <div className="flex flex-col gap-4">
-          <BackendInitialActionPanel tripId={tripId} disabledReason={blocked ?? capacityBlocked} describedBy={describedBy} keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined} onJobChange={onJobChange} />
+          <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={blocked ? reasonId : undefined} keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined} onJobChange={onJobChange} />
           {blocked ? (
             <Banner tone="warning" action={<Button variant="secondary" size="sm" asChild><Link to={tripPath}>{t('serverPlans.setup.backToTrip')}</Link></Button>}>
               <span id={reasonId}>{blocked}</span>
             </Banner>
           ) : null}
-          {capacity.data ? <CapacityCard check={capacity.data} reasonId={capacityReasonId} /> : null}
+          {capacity.data ? <CapacityCard check={capacity.data} /> : null}
           {keepFrom !== null && plans.data !== undefined ? <BackendPinsCard count={pinnedCount} keep={keepPins} onKeepChange={setKeepPins} /> : null}
           <BackendLoadPlansCard tripId={tripId} tripCode={trip.tripCode} showAlgorithms />
         </div>

@@ -1,39 +1,45 @@
-import { Columns2, Route } from 'lucide-react'
+import { Columns2 } from 'lucide-react'
+import { useId } from 'react'
 import { Link } from 'react-router'
-import { toast } from 'sonner'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
-import type { BackendRoutePlanSummary } from './trips-backend-api'
+import { ApproveRoutePlanButton } from './ApproveRoutePlanButton'
+import { isOutdatedRun, type RouteProposal } from './route-proposals'
+import type { TripStopApiResponse } from './trips-backend-api'
 import { useBackendRoutePlansQuery } from './useBackendTripQuery'
-import { useApproveBackendRoutePlanMutation } from './useTripsQuery'
 
-type Run = { readonly runId: string | null; readonly plans: readonly BackendRoutePlanSummary[] }
+type Run = { readonly runId: string | null; readonly plans: readonly RouteProposal[] }
 
-export function runsOf(plans: readonly BackendRoutePlanSummary[]): Run[] {
-  const runs: { runId: string | null; plans: BackendRoutePlanSummary[] }[] = []
+/** Thứ cần để duyệt một đề xuất: quyền, thứ tự đang lưu để so, và chuyến có đang giữ phương án xếp hàng còn hiệu lực không. */
+type ApprovalProps = {
+  readonly tripId: string
+  readonly canApprove: boolean
+  readonly stops: readonly TripStopApiResponse[]
+  readonly hasLivePlan: boolean
+  readonly onApproved?: () => void
+}
+
+export function runsOf(plans: readonly RouteProposal[]): Run[] {
+  const runs: { runId: string | null; plans: RouteProposal[] }[] = []
   for (const plan of plans) {
     const run = plan.runId === null ? undefined : runs.find((item) => item.runId === plan.runId)
     if (run) run.plans.push(plan)
     else runs.push({ runId: plan.runId, plans: [plan] })
   }
-  const rank = (plan: BackendRoutePlanSummary) => (plan.candidateLabel === null ? 3 : 'ABC'.indexOf(plan.candidateLabel))
+  const rank = (plan: RouteProposal) => 'ABC'.indexOf(plan.candidateLabel)
   return runs.reverse().map((run) => ({ runId: run.runId, plans: run.plans.toSorted((a, b) => rank(a) - rank(b)) }))
 }
 
 /**
- * Thẻ "Phương án tuyến" (`GET /api/trips/{id}/route-plans`): mỗi lần tối ưu một nhóm A · B · C.
- * A/B cùng thứ tự điểm; C có thể đổi theo hạn. Duyệt một phương án mới áp lên chuyến.
+ * Thẻ "Phương án tuyến": mỗi lần tối ưu một nhóm đề xuất A · B · C (tuyến của thứ tự tự chốt không nằm ở đây — `proposalsOf`). Chưa duyệt đề
+ * xuất nào thì thứ tự điểm giao của chuyến giữ nguyên; việc hỏi trước khi duyệt nằm ở `ApproveRoutePlanButton`.
  */
-export function BackendRoutePlansCard({ tripId, tripCode, canApprove }: {
-  tripId: string
-  tripCode: string
-  canApprove: boolean
-}) {
+export function BackendRoutePlansCard({ tripCode, ...approval }: ApprovalProps & { tripCode: string }) {
   const t = useT()
-  const query = useBackendRoutePlansQuery(tripId)
+  const query = useBackendRoutePlansQuery(approval.tripId)
   const runs = runsOf(query.data ?? [])
   return (
     <Card>
@@ -43,22 +49,19 @@ export function BackendRoutePlansCard({ tripId, tripCode, canApprove }: {
       <div className="flex flex-col gap-4 px-5 pb-5">
         {query.isPending ? <Spinner /> : null}
         {query.isError ? <p role="alert" className="text-small text-danger">{dataErrorMessage(query.error, t)}</p> : null}
-        {query.isSuccess && runs.length === 0 ? <p className="text-small text-ink-3">{t('trips.routePlans.empty')}</p> : null}
+        {query.isSuccess && runs.length === 0 ? <p className="text-small text-ink-3">{t(approval.canApprove ? 'trips.routePlans.empty' : 'trips.routePlans.emptyView')}</p> : null}
         {runs.map((run) => (
-          <RunSection key={run.runId ?? run.plans[0]?.id} run={run} tripId={tripId} tripCode={tripCode} canApprove={canApprove} />
+          <RunSection key={run.runId ?? run.plans[0]?.id} run={run} tripCode={tripCode} {...approval} />
         ))}
       </div>
     </Card>
   )
 }
 
-function RunSection({ run, tripId, tripCode, canApprove }: {
-  run: Run
-  tripId: string
-  tripCode: string
-  canApprove: boolean
-}) {
+function RunSection({ run, tripCode, ...approval }: ApprovalProps & { run: Run; tripCode: string }) {
   const t = useT()
+  const noteId = useId()
+  const outdated = approval.canApprove && isOutdatedRun(run.plans, approval.stops)
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -71,26 +74,19 @@ function RunSection({ run, tripId, tripCode, canApprove }: {
           </Button>
         ) : null}
       </div>
+      {outdated ? <p id={noteId} className="m-0 text-small text-ink-3">{t('trips.routePlans.outdated')}</p> : null}
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {run.plans.map((plan) => (
-          <PlanRow key={plan.id} plan={plan} tripId={tripId} canApprove={canApprove} />
+          <PlanRow key={plan.id} plan={plan} blockedBy={outdated ? noteId : undefined} {...approval} />
         ))}
       </ul>
     </section>
   )
 }
 
-function PlanRow({ plan, tripId, canApprove }: {
-  plan: BackendRoutePlanSummary
-  tripId: string
-  canApprove: boolean
-}) {
+function PlanRow({ plan, canApprove, ...approval }: ApprovalProps & { plan: RouteProposal; blockedBy: string | undefined }) {
   const t = useT()
   const format = useFormat()
-  const approve = useApproveBackendRoutePlanMutation(tripId)
-  const name = plan.candidateLabel
-    ? t('trips.routePlans.candidate', { label: plan.candidateLabel })
-    : t('trips.routePlans.unlabeled', { id: plan.id })
   const km = plan.totalDistanceMeters == null ? null : plan.totalDistanceMeters / 1000
   const minutes = plan.totalDurationSeconds == null ? null : Math.round(plan.totalDurationSeconds / 60)
   const objectiveKey = plan.objective === 'SHORTEST' || plan.objective === 'AVOID_CONGESTION' || plan.objective === 'DEADLINE_FIRST'
@@ -101,7 +97,7 @@ function PlanRow({ plan, tripId, canApprove }: {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex min-w-40 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-2 font-medium text-ink-1">
-          {name}
+          {t('trips.routePlans.candidate', { label: plan.candidateLabel })}
           {plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('trips.routePlans.approved')}</Badge> : null}
         </span>
         {objectiveKey ? <span className="text-small text-ink-3">{t(`trips.routePlans.objectives.${objectiveKey}`)}</span> : null}
@@ -122,20 +118,7 @@ function PlanRow({ plan, tripId, canApprove }: {
           <dd className="text-warning">{t('trips.routePlans.missed', { count: plan.deadlineMissedCount ?? 0 })}</dd>
         ) : null}
       </dl>
-      {canApprove && !plan.approved && plan.candidateLabel ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={approve.isPending}
-          disabled={approve.isPending}
-          onClick={() => approve.mutate(plan.id, {
-            onSuccess: () => toast.success(t('trips.routePlans.approvedToast', { label: plan.candidateLabel ?? '' })),
-            onError: (error) => toast.error(dataErrorMessage(error, t)),
-          })}
-        >
-          <Route className="size-4" aria-hidden />{t('trips.routePlans.approve')}
-        </Button>
-      ) : null}
+      {canApprove ? <ApproveRoutePlanButton plan={plan} variant="secondary" size="sm" {...approval} /> : null}
       </div>
     </li>
   )

@@ -80,21 +80,30 @@ export function latestApproved<R extends Pick<Revision, 'approvedAt'>>(revisions
 }
 
 /**
+ * Phương án mở sẵn của một chuyến (Planner và màn So sánh khi không nêu mã): bản đã duyệt mới nhất; chưa duyệt bản nào thì phương án đầu
+ * tiên — A, Gọn nhất — của lần chạy mới nhất.
+ */
+export function openingRevision<R extends Pick<Revision, 'approvedAt' | 'runId'>>(revisions: readonly R[]): R | undefined {
+  const last = revisions.at(-1)
+  return latestApproved(revisions) ?? (last?.runId === undefined ? last : revisions.find((revision) => revision.runId === last.runId))
+}
+
+/**
  * Trạng thái hiển thị của chuyến (D-81, FE-0-05): sáu trạng thái của backend, suy từ pha kho lưu. `loading` và `loaded` là Đang xếp
  * hàng, `delivering` là Đang vận chuyển, `completed` là Đã giao, `cancelled` là Đã huỷ.
  *
- * Pha `planning` (FE-4b-09, PRD v2 mục 7.1): chuyến **đã tối ưu tuyến** (`routePlan`) là Đã lập kế hoạch, chưa thì Nháp — thêm hoặc
- * bớt điểm giao sau khi tối ưu làm kho bỏ `routePlan`, chuyến về Nháp. Phương án 3D chờ duyệt, đã duyệt hay lỗi thời nằm ở dòng phụ
- * (`tripSubStatus`), không quyết định trạng thái.
+ * Pha `planning` (PRD v2 mục 7.1): chuyến **đã chốt thứ tự điểm giao** (`stopOrder`: giữ thứ tự đã nhập, tự sắp lại hoặc tối ưu tuyến) là
+ * Đã lập kế hoạch, chưa thì Nháp — thêm hoặc bớt điểm giao sau khi chốt thì chuyến về Nháp. Có tính được tuyến hay không, phương án 3D chờ
+ * duyệt, đã duyệt hay lỗi thời (`tripSubStatus`) đều không quyết định trạng thái.
  */
-export function tripStatus(trip: Pick<Trip, 'phase' | 'routePlan'>): TripStatus {
+export function tripStatus(trip: Pick<Trip, 'phase' | 'stopOrder'>): TripStatus {
   switch (trip.phase) {
     case 'cancelled': return 'CANCELLED'
     case 'completed': return 'DELIVERED'
     case 'delivering': return 'IN_TRANSIT'
     case 'loaded':
     case 'loading': return 'LOADING'
-    case 'planning': return trip.routePlan ? 'PLANNED' : 'DRAFT'
+    case 'planning': return trip.stopOrder ? 'PLANNED' : 'DRAFT'
   }
 }
 

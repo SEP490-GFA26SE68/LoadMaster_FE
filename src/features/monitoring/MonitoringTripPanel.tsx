@@ -14,7 +14,7 @@ import { LiveLocationBar } from './LiveLocationBar'
 import { LocationHistory } from './LocationHistory'
 import type { LiveMonitoring, MonitoringTrip } from './monitoring-api'
 import { DeadlineChip } from './monitoring-chips'
-import { doneWithoutTime, fixedStopCount } from './monitoring-view'
+import { deadlineLevel, doneWithoutTime, fixedStopCount } from './monitoring-view'
 import { ReorderStopsDialog } from './ReorderStopsDialog'
 import { ReportExceptionDialog } from './ReportExceptionDialog'
 import { RerouteDialog } from './RerouteDialog'
@@ -41,7 +41,6 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
   useTripChannel(trip.tripId)
   const etaOf = new Map((live?.stops ?? []).map((stop) => [stop.stopId, stop]))
   const reroute = live?.reroute
-  const stopName = (stopNumber: number) => trip.stops.find((stop) => stop.number === stopNumber)?.name ?? ''
   // Đổi thứ tự cần ít nhất hai điểm chưa giao và chưa tới (FE-BL-03); không thì nút mờ kèm lý do
   const canReorder = trip.stops.length - fixedStopCount(trip.stops) >= 2
   const reorderable = caps.reorderStops && can('routes.optimize')
@@ -98,7 +97,9 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
               <tbody>
                 {trip.stops.map((stop) => {
                   const eta = etaOf.get(stop.id)
-                  const done = caps.backend && doneWithoutTime(stop, live)
+                  const done = doneWithoutTime(stop, live)
+                  const level = eta ? deadlineLevel(eta) : null
+                  const deadline = eta?.deadline ?? stop.deadline
                   return (
                     <tr key={stop.id} className="border-b border-line-soft last:border-b-0">
                       <th scope="row" className="py-2.5 pr-3 text-left font-medium text-ink-1">
@@ -114,12 +115,12 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
                           ? t('monitoring.panel.stops.completed', { time: format.time(stop.completedAt) })
                           : done
                             ? t('monitoring.backend.completed')
-                            : eta === undefined
-                              ? t('monitoring.panel.stops.noEta')
+                            : eta?.eta === undefined
+                              ? t('monitoring.list.noEta')
                               : eta.arrived ? t('monitoring.panel.stops.arrived', { time: format.time(eta.eta) }) : moment(eta.eta)}
                       </td>
-                      <td className="px-3 py-2.5 text-ink-1 tabular-nums">{eta?.deadline === undefined ? t('monitoring.panel.stops.noDeadline') : moment(eta.deadline)}</td>
-                      <td className="py-2.5 pl-3">{stop.completedAt === undefined && !done && eta?.deadlineStatus !== undefined ? <DeadlineChip status={eta.deadlineStatus} /> : null}</td>
+                      <td className="px-3 py-2.5 text-ink-1 tabular-nums">{deadline !== undefined ? moment(deadline) : eta === undefined && caps.backend ? '—' : t('monitoring.panel.stops.noDeadline')}</td>
+                      <td className="py-2.5 pl-3">{stop.completedAt === undefined && !done && level !== null ? <DeadlineChip status={level} /> : null}</td>
                     </tr>
                   )
                 })}
@@ -158,7 +159,7 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
       {caps.manualConfirm ? <ManualConfirmCard tripId={trip.tripId} /> : caps.backend && SERVER_MANUAL_CONFIRMS ? <ManualConfirmCard tripId={trip.tripId} server /> : null}
       <ReportExceptionDialog tripId={trip.tripId} open={reporting} onOpenChange={setReporting} />
       {caps.reorderStops ? <ReorderStopsDialog trip={trip} open={reordering} onOpenChange={setReordering} /> : null}
-      <RerouteDialog tripId={trip.tripId} stopName={stopName} open={rerouting} onOpenChange={setRerouting} />
+      <RerouteDialog trip={trip} open={rerouting} onOpenChange={setRerouting} />
     </section>
   )
 })

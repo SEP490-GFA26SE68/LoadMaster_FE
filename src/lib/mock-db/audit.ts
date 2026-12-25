@@ -21,9 +21,10 @@ export const AUDIT_ACTIONS = [
   // Kiện kho kiện đưa thẳng vào chuyến (FE-4b-05)
   'trip.packagesAdded',
   'trip.packageRemoved',
-  // Vượt luật phân tách hàng (FE-4b-06), tối ưu tuyến (FE-4b-09)
+  // Vượt luật phân tách hàng (FE-4b-06), tối ưu tuyến (FE-4b-09), chốt thứ tự điểm giao không qua tối ưu tuyến
   'trip.segregationOverridden',
   'trip.routeOptimized',
+  'trip.stopOrderConfirmed',
   // Đổi xe của chuyến Đã lập kế hoạch (FE-5b-08)
   'trip.vehicleChanged',
   // Điều phối viên chọn tuyến thay thế khi có sự cố (FE-6-11, sự kiện `TRIP_REROUTED` của backend)

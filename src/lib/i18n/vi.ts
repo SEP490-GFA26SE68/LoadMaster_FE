@@ -35,8 +35,10 @@ import { qr } from './vi/qr'
 import { sourcing } from './vi/sourcing'
 import { requirements } from './vi/requirements'
 import { readiness } from './vi/readiness'
+import { stopOrder } from './vi/stopOrder'
 import { vehicleTypes } from './vi/vehicleTypes'
 import { tripReport } from './vi/tripReport'
+import { planMetrics } from './vi/planMetrics'
 import { runs } from './vi/runs'
 import { lookup } from './vi/lookup'
 import { map } from './vi/map'
@@ -80,6 +82,7 @@ import { guestRegistration } from './vi/guestRegistration'
 import { physicalData } from './vi/physicalData'
 import { packingSuggestion } from './vi/packingSuggestion'
 import { capacityCheck } from './vi/capacityCheck'
+import { vehicleSuggest } from './vi/vehicleSuggest'
 import { assistant } from './vi/assistant'
 
 /**
@@ -128,8 +131,10 @@ export const vi = {
   sourcing,
   requirements,
   readiness,
+  stopOrder,
   vehicleTypes,
   tripReport,
+  planMetrics,
   runs,
   lookup,
   map,
@@ -174,6 +179,7 @@ export const vi = {
   physicalData,
   packingSuggestion,
   capacityCheck,
+  vehicleSuggest,
 
   assistant,
 } as const

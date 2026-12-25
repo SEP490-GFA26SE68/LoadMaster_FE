@@ -12,7 +12,7 @@
  *   chưa có ở BE: setDriverGps (đồng hồ mô phỏng chỉ có ở FE)
  */
 import { usesBackend } from '@/lib/backend-config'
-import { getMockDb, type DriverLocationInput, type LocationPoint, type StopReorderWarning, type TripMonitoring } from '@/lib/mock-db'
+import { getMockDb, type DriverLocationInput, type LocationPoint, type StopReorderWarning, type TripLiveStop, type TripMonitoring } from '@/lib/mock-db'
 import * as backend from './monitoring-backend-api'
 import { publish, publishFleet, subscribe, type TripMonitoringEvent } from './monitoring-events'
 
@@ -20,8 +20,14 @@ const ON_BACKEND = usesBackend('monitoring')
 /** Chi tiết chuyến đọc giám sát theo mã chuyến của chính nó: chỉ hỏi máy chủ khi chuyến cũng là của máy chủ. */
 const TRIP_ON_BACKEND = ON_BACKEND && usesBackend('trips')
 
+/**
+ * Một điểm chưa hoàn tất như màn đọc. `eta` vắng khi điểm chưa có toạ độ: máy chủ vẫn liệt kê điểm đó, kèm hạn, và báo `MISSED` khi hạn đã
+ * qua; kho mẫu luôn có giờ đến.
+ */
+export type LiveStop = Omit<TripLiveStop, 'eta'> & { readonly eta?: string }
+
 /** Giám sát một chuyến như màn đọc: kho mẫu luôn là kết quả mock; backend tính giờ đến từ vị trí GPS (`isMockResult: false`). */
-export type LiveMonitoring = Omit<TripMonitoring, 'isMockResult'> & { readonly isMockResult: boolean }
+export type LiveMonitoring = Omit<TripMonitoring, 'isMockResult' | 'stops'> & { readonly isMockResult: boolean; readonly stops: readonly LiveStop[] }
 
 /**
  * Lớp gọi API của giám sát (FE-6-08 → FE-6-10): vị trí xe và ETA trực tiếp của chuyến Đang vận chuyển. Kho mẫu: vị trí là xe mô phỏng
@@ -106,6 +112,8 @@ export type MonitoringStop = {
   readonly lng?: number
   readonly arrivedAt?: string
   readonly completedAt?: string
+  /** Hạn giao của khách. Chỉ kho mẫu có ở đây — điểm đã giao xong không còn trong `stops` của giám sát; máy chủ không trả thì vắng. */
+  readonly deadline?: string
 }
 
 /** Phần ít đổi của một chuyến Đang vận chuyển: tên, xe, tài xế, kho xuất phát và các điểm giao theo thứ tự đi. */
@@ -150,6 +158,7 @@ export async function fetchMonitoringBoard(): Promise<MonitoringBoard> {
           ...(stop.lat === undefined || stop.lng === undefined ? {} : { lat: stop.lat, lng: stop.lng }),
           ...(progress?.arrivedAt === undefined ? {} : { arrivedAt: progress.arrivedAt }),
           ...(progress?.completedAt === undefined ? {} : { completedAt: progress.completedAt }),
+          ...(stop.deadline === undefined ? {} : { deadline: stop.deadline }),
         }
       }),
     })),

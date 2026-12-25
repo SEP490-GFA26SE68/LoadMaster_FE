@@ -11,7 +11,12 @@ import { VehicleStatusBadge } from '@/features/fleet/VehicleStatusBadge'
 import { dataErrorMessage, useFormat, useT, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { VehicleChoice } from './trip-vehicle-api'
+import { TRIPS_CAPABILITIES } from './trips-capabilities'
 import { useChangeTripVehicleMutation, useVehicleChoicesQuery } from './useTripVehicleQuery'
+import { useTripVehicleSuggestionsQuery } from './useVehicleSuggestionsQuery'
+import type { VehicleSuggestions } from './vehicle-suggestion'
+import { cargoRefusalOf } from './vehicle-suggestions-api'
+import { CargoRefusal, SuggestionCargoLine, SuggestionVerdictBanner, VehicleSuggestionRows } from './VehicleSuggestionParts'
 
 /** Mã dòng kiện không lọt xe liệt kê nguyên; nhiều hơn thì "… và N dòng khác". */
 const LISTED_PACKAGES = 3
@@ -52,6 +57,8 @@ function blockedReasons(choice: VehicleChoice, t: TFunction, format: Format): st
  * xe không sẵn sàng hoặc không chở được hàng (kích thước, thể tích, tải trọng, trục — `vehicleFit`) bị khoá kèm lý do ngay tại dòng,
  * cảnh báo loại hàng hiện nhưng không khoá. Kho kiểm lại khi đổi; kho từ chối thì câu lỗi hiện trong hộp thoại. Đổi xong phương án
  * hiện tại lỗi thời — hộp thoại nói trước điều đó.
+ * Bản máy chủ có gợi ý xe (Review 3 giai đoạn 5) đọc `GET /api/trips/{id}/vehicle-suggestions` thay `vehicle-choices`: cùng thứ tự và lý do
+ * với màn lập chuyến, xe nhỏ nhất xếp đủ mang nhãn "Nhỏ nhất xếp đủ"; máy chủ cũ (chưa có gợi ý dạng mới) thì vẫn là `vehicle-choices`.
  */
 export function ChangeVehicleDialog({ tripId, open, onOpenChange, returnFocusTo }: {
   tripId: string
@@ -63,11 +70,18 @@ export function ChangeVehicleDialog({ tripId, open, onOpenChange, returnFocusTo 
   const format = useFormat()
   const listId = useId()
   const [picked, setPicked] = useState('')
-  const query = useVehicleChoicesQuery(tripId, open)
+  const suggestionsQuery = useTripVehicleSuggestionsQuery(tripId, open && TRIPS_CAPABILITIES.backend)
+  const suggestions = suggestionsQuery.data ?? null
+  // Kho mẫu, hay máy chủ chưa có gợi ý dạng mới: danh sách xe kèm `vehicleFit` như trước
+  const fallback = !TRIPS_CAPABILITIES.backend || (suggestionsQuery.isSuccess && suggestions === null)
+  const query = useVehicleChoicesQuery(tripId, open && fallback)
   const change = useChangeTripVehicleMutation(tripId)
-  const choices = query.data?.choices ?? []
+  const choices = fallback ? query.data?.choices ?? [] : []
   // Xe đã chọn có thể hết chọn được sau khi danh sách đọc lại (xe vừa vào bảo dưỡng)
-  const selected = choices.find((choice) => choice.vehicle.id === picked && choice.selectable)
+  const selectedId = suggestions
+    ? suggestions.vehicles.find((item) => item.vehicle.id === picked && item.selectable && !item.current)?.vehicle.id
+    : choices.find((choice) => choice.vehicle.id === picked && choice.selectable)?.vehicle.id
+  const refusal = change.isError ? cargoRefusalOf(change.error) : null
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -78,12 +92,14 @@ export function ChangeVehicleDialog({ tripId, open, onOpenChange, returnFocusTo 
   }
 
   function handleSubmit() {
-    if (!selected) return
-    change.mutate(selected.vehicle.id, {
+    if (!selectedId) return
+    change.mutate(selectedId, {
       onSuccess: () => {
         toast.success(t('trips.vehicleChange.done', { id: tripId }))
         handleOpenChange(false)
       },
+      // Máy chủ từ chối xe (hàng vừa đổi, xe vừa bận): đọc lại danh sách để lý do trên dòng xe đúng với máy chủ
+      onError: () => void (suggestions ? suggestionsQuery.refetch() : query.refetch()),
     })
   }
 
@@ -99,7 +115,15 @@ export function ChangeVehicleDialog({ tripId, open, onOpenChange, returnFocusTo 
       >
         <DialogHeader icon={Truck} title={t('trips.vehicleChange.title', { id: tripId })} description={t('trips.vehicleChange.description')} />
         <div className="flex flex-col gap-3 px-7 pt-4 pb-5">
-          {query.data ? (
+          {suggestions ? (
+            <SuggestionsBody suggestions={suggestions} picked={selectedId ?? ''} onPick={setPicked} idPrefix={listId} />
+          ) : !fallback ? (
+            suggestionsQuery.isError ? (
+              <p role="alert" className="text-small text-danger">{t('trips.vehicleChange.loadError')}</p>
+            ) : (
+              <p role="status" className="flex items-center gap-2 text-small text-ink-2"><Spinner />{t('vehicleSuggest.card.loading')}</p>
+            )
+          ) : query.data ? (
             <>
               <p className="text-small text-ink-2 tabular-nums">
                 {t('trips.vehicleChange.cargo', {
@@ -108,7 +132,7 @@ export function ChangeVehicleDialog({ tripId, open, onOpenChange, returnFocusTo 
                   volume: format.volumeM3(query.data.cargo.totalCm3),
                 })}
               </p>
-              <RadioGroup aria-label={t('trips.vehicleChange.vehicles')} value={selected ? picked : ''} onValueChange={setPicked}
+              <RadioGroup aria-label={t('trips.vehicleChange.vehicles')} value={selectedId ?? ''} onValueChange={setPicked}
                 className="max-h-[46dvh] gap-2 overflow-y-auto pr-1">
                 {choices.map((choice) => <ChoiceRow key={choice.vehicle.id} id={`${listId}-${choice.vehicle.id}`} choice={choice} />)}
               </RadioGroup>
@@ -119,16 +143,39 @@ export function ChangeVehicleDialog({ tripId, open, onOpenChange, returnFocusTo 
           ) : (
             <p role="status" className="flex items-center gap-2 text-small text-ink-2"><Spinner />{t('trips.vehicleChange.loading')}</p>
           )}
-          {change.isError ? <p role="alert" className="text-caption text-danger">{dataErrorMessage(change.error, t)}</p> : null}
+          {refusal ? <CargoRefusal reasons={refusal} />
+            : change.isError ? <p role="alert" className="text-caption text-danger">{dataErrorMessage(change.error, t)}</p> : null}
         </div>
         <DialogFooter>
           <Button type="button" variant="secondary" onClick={() => handleOpenChange(false)}>{t('trips.vehicleChange.cancel')}</Button>
-          <Button type="button" variant="primary" disabled={!selected} loading={change.isPending} onClick={handleSubmit}>
+          <Button type="button" variant="primary" disabled={!selectedId} loading={change.isPending} onClick={handleSubmit}>
             <Truck strokeWidth={1.5} />{t('trips.vehicleChange.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Gợi ý xe của máy chủ: kết luận, hàng của chuyến, rồi danh sách xe — xe đang dùng không chọn lại được. */
+function SuggestionsBody({ suggestions, picked, onPick, idPrefix }: {
+  suggestions: VehicleSuggestions
+  picked: string
+  onPick: (vehicleId: string) => void
+  idPrefix: string
+}) {
+  const t = useT()
+  const anySelectable = suggestions.vehicles.some((item) => item.selectable && !item.current)
+  return (
+    <>
+      <SuggestionVerdictBanner verdict={suggestions.verdict} />
+      <SuggestionCargoLine cargo={suggestions.cargo} />
+      <div className="max-h-[46dvh] overflow-y-auto pr-1">
+        <VehicleSuggestionRows suggestions={suggestions} value={picked} onChange={onPick} label={t('trips.vehicleChange.vehicles')}
+          idPrefix={idPrefix} blockCurrent />
+      </div>
+      {anySelectable ? null : <p className="text-small text-ink-2">{t('trips.vehicleChange.noneSelectable')}</p>}
+    </>
   )
 }
 

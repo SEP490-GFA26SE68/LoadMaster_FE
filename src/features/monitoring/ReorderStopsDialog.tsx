@@ -8,6 +8,8 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '
 import { isApiError } from '@/lib/api-client'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { isMockDbError, type MockDbErrorParams } from '@/lib/mock-db'
+import { MissingStopsBanner } from './MissingStopsBanner'
+import { missingStops } from './missing-stops'
 import type { MonitoringStop, MonitoringTrip } from './monitoring-api'
 import { fixedStopCount } from './monitoring-view'
 import { useReorderStopsMutation } from './useMonitoringQuery'
@@ -112,15 +114,12 @@ function ReorderBody({ trip, onDone }: { trip: MonitoringTrip; onDone: () => voi
             <p className="m-0 mt-1.5 text-small">{t('monitoring.reorder.blocked.unchanged')}</p>
           </Banner>
         ) : unlocated ? (
-          <Banner tone="danger">
-            <p className="m-0 font-semibold">{t('monitoring.reorder.missingCoordinates.title')}</p>
-            <ul aria-label={t('monitoring.reorder.missingCoordinates.list')} className="m-0 mt-1.5 flex list-disc flex-col gap-0.5 pl-5 text-small">
-              {unlocated.map((stopId) => (
-                <li key={stopId}>{t('monitoring.reorder.blocked.item', { number: numberOf(stopId), name: nameOf(stopId) })}</li>
-              ))}
-            </ul>
-            <p className="m-0 mt-1.5 text-small">{t('monitoring.reorder.blocked.unchanged')}</p>
-          </Banner>
+          <MissingStopsBanner
+            title={t('monitoring.reorder.missingCoordinates.title')}
+            note={t('monitoring.reorder.blocked.unchanged')}
+            trip={trip}
+            stopIds={unlocated}
+          />
         ) : failure ? (
           <Banner tone="warning">{dataErrorMessage(failure, t)}</Banner>
         ) : null}
@@ -138,17 +137,6 @@ function ReorderBody({ trip, onDone }: { trip: MonitoringTrip; onDone: () => voi
 }
 
 type BlockedCargo = MockDbErrorParams['STOP_ORDER_BLOCKS_CARGO']
-
-/**
- * Điểm chưa có toạ độ khi kho mẫu hoặc máy chủ từ chối `MISSING_STOP_COORDINATES` — máy chủ trả `errors.stopIds` là mã số điểm, cùng mã với
- * điểm của bảng; lỗi khác hoặc không kèm điểm là `null`.
- */
-function missingStops(failure: unknown): string[] | null {
-  if (isMockDbError(failure) && failure.code === 'MISSING_STOP_COORDINATES') return (failure.params as MockDbErrorParams['MISSING_STOP_COORDINATES']).stopIds
-  if (!isApiError(failure) || failure.code !== 'MISSING_STOP_COORDINATES') return null
-  const { stopIds } = failure.params
-  return Array.isArray(stopIds) && stopIds.length > 0 ? stopIds.map(String) : null
-}
 
 /** Kiện bị che kín theo thứ tự mới — `packages` và `stopIds` song song — từ lỗi của kho mẫu hoặc của máy chủ; lỗi khác là `null`. */
 function blockedCargo(failure: unknown): Pick<BlockedCargo, 'packages' | 'stopIds'> | null {

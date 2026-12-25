@@ -8,7 +8,7 @@ export const audit = {
   actions: {
     auth: { signedIn: 'Đăng nhập', signedOut: 'Đăng xuất', signInFailed: 'Đăng nhập không thành công' },
     vehicle: { created: 'Thêm xe', updated: 'Sửa cấu hình xe', deleted: 'Xoá xe', retired: 'Cho xe ngừng sử dụng', maintenanceOn: 'Đưa xe vào bảo dưỡng', maintenanceOff: 'Kết thúc bảo dưỡng xe' },
-    trip: { created: 'Tạo chuyến', updated: 'Sửa chuyến', cancelled: 'Huỷ chuyến', packagesAdded: 'Đưa kiện kho kiện vào chuyến', packageRemoved: 'Bỏ kiện khỏi chuyến', segregationOverridden: 'Cho chở chung kiện khác loại hàng', routeOptimized: 'Tối ưu tuyến', vehicleChanged: 'Đổi xe của chuyến', rerouted: 'Chọn tuyến thay thế', stopsReordered: 'Đổi thứ tự điểm giao khi xe đang chạy' },
+    trip: { created: 'Tạo chuyến', updated: 'Sửa chuyến', cancelled: 'Huỷ chuyến', packagesAdded: 'Đưa kiện kho kiện vào chuyến', packageRemoved: 'Bỏ kiện khỏi chuyến', segregationOverridden: 'Cho chở chung kiện khác loại hàng', routeOptimized: 'Tối ưu tuyến', stopOrderConfirmed: 'Chốt thứ tự điểm giao', vehicleChanged: 'Đổi xe của chuyến', rerouted: 'Chọn tuyến thay thế', stopsReordered: 'Đổi thứ tự điểm giao khi xe đang chạy' },
     optimization: { saved: 'Lưu kết quả tối ưu', failed: 'Lần chạy tối ưu không ra kết quả' },
     revision: { approved: 'Duyệt phương án' },
     loading: {
@@ -239,9 +239,6 @@ export const audit = {
       weightKg: 'Khối lượng',
       quantity: 'Số lượng',
       deliveryStop: 'Điểm giao',
-      fragilityLevel: 'Mức dễ vỡ',
-      maxTopLoadKg: 'Tải tối đa bên trên',
-      priority: 'Ưu tiên',
     },
   },
 } as const

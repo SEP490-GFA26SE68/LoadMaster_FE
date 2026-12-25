@@ -114,7 +114,7 @@ export const assistant = {
     routes: {
       chip: 'Có tối ưu tuyến đường không?',
       answer:
-        'Có. Điều phối viên sắp thứ tự điểm giao bằng nút tối ưu tuyến và thấy giờ đến dự kiến của từng điểm so với hạn giao. Khi xe chạy, màn giám sát hiện vị trí xe trên bản đồ, tính lại giờ đến và cảnh báo điểm có nguy cơ trễ hạn.',
+        'Có, và đây là việc tuỳ chọn: điều phối viên giữ thứ tự đã nhập, tự sắp lại các điểm giao, hoặc nhờ tối ưu tuyến đề xuất. Khi tính được giờ đến dự kiến, mỗi điểm được so với hạn giao. Khi xe chạy, màn giám sát hiện vị trí xe trên bản đồ, tính lại giờ đến và cảnh báo điểm có nguy cơ trễ hạn.',
     },
     tenancy: {
       chip: 'Dữ liệu công ty tôi có tách riêng không?',
@@ -141,8 +141,8 @@ export const assistant = {
     planLine: '{name}: {price} mỗi tháng, {credits}',
     unlimited: 'không giới hạn credit',
     objectives: {
-      one: 'Mỗi lần chạy tối ưu cho ra {count} phương án để so sánh:',
-      other: 'Mỗi lần chạy tối ưu cho ra {count} phương án để so sánh:',
+      one: 'Mỗi lần chạy tối ưu cho ra tối đa {count} phương án để so sánh:',
+      other: 'Mỗi lần chạy tối ưu cho ra tối đa {count} phương án để so sánh:',
     },
     restRule: 'Giờ đến dự kiến đã gồm nghỉ bắt buộc {rest} phút sau mỗi {drive} giờ lái liên tục.',
     roleLine: '{role}: {device}',
@@ -214,8 +214,8 @@ export const assistant = {
    */
   proposal: {
     title: { one: 'Đưa {count} yêu cầu giao vào chuyến {trip}', other: 'Đưa {count} yêu cầu giao vào chuyến {trip}' },
-    backToDraft: 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.',
-    mayBackToDraft: 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.',
+    backToDraft: 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ thứ tự điểm giao đã chốt và tuyến đang có, làm phương án xếp hàng thành lỗi thời (phải chốt lại thứ tự, tối ưu và duyệt lại) và đưa chuyến về Nháp.',
+    mayBackToDraft: 'Nếu chuyến đã chốt thứ tự điểm giao hay có phương án xếp hàng, thêm yêu cầu sẽ bỏ thứ tự đã chốt và tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.',
     preparedAt: 'Soạn lúc {time}',
     editsPending: 'Khung 3D đang ở chế độ Chỉnh sửa hoặc có bản chỉnh chưa duyệt. Duyệt hoặc hoàn tác bản chỉnh, bấm Xem, rồi bấm lại.',
     lineName: '{customer} ({destination})',
@@ -288,6 +288,11 @@ export const assistant = {
     /** Thẻ chạy tối ưu 3D: nút kèm số credit của lần chạy (máy chủ không nói số credit thì nút chỉ có `confirm.RUN_OPTIMIZATION`), dòng số dư, và nút mở màn Thiết lập tối ưu. */
     runCredit: { one: 'Chạy tối ưu · {count} credit', other: 'Chạy tối ưu · {count} credit' },
     balance: { one: 'Số dư: {count} credit', other: 'Số dư: {count} credit' },
+    /** Thẻ duyệt tuyến: chưa biết tuyến có đổi thứ tự điểm giao không. Đọc được rồi thì dùng câu của `stopOrder.dialog`. */
+    order: {
+      reading: 'Đang đọc thứ tự điểm giao của chuyến…',
+      unread: 'Chưa đọc được thứ tự điểm giao của tuyến này. Tuyến có thể đổi thứ tự giao: xem ở Chi tiết chuyến trước khi xác nhận.',
+    },
     viewProgress: 'Xem tiến độ',
     /**
      * Thẻ chạy tối ưu 3D: việc chạy đang ở đâu hay vì sao nó kết thúc mà chưa biết kết quả (`RunProgress`). `attached`: thẻ theo một lần chạy đã có, không tạo lần mới nên không tính thêm credit;
@@ -314,7 +319,6 @@ export const assistant = {
       VOLUME_PERCENT: 'Thể tích dùng',
       PLACED: 'Kiện đã xếp',
       UNPLACED: 'Kiện chưa xếp',
-      REHANDLING: 'Kiện dỡ-xếp lại',
       DRIVER: 'Tài xế',
       DEPARTURE: 'Xuất phát',
     },

@@ -313,6 +313,14 @@ test.each(['NO_SOLUTION', 'FAILED', 'TIMEOUT', 'CANCELLED'])('a job that ends %s
   expect(where(router)).toBe('/chuyen')
 })
 
+test('a job stopped because the stop order changed says that reason, not a bare failure', async () => {
+  const { user, card } = await ask({ routes: { [`GET ${JOB_PATH}`]: { body: envelope({ jobId: JOB, status: 'FAILED', failureCode: 'STOP_ORDER_CHANGED' }) } } })
+
+  await user.click(card().getByRole('button', press()))
+
+  expect(await card().findByText(/Đã dừng vì thứ tự điểm giao vừa đổi\. Lần chạy này không trừ credit\./, {}, ANSWER)).toBeInTheDocument()
+})
+
 test('a create call the API rejects (not enough credit) reports FAILED with its code and says it in the words of the app, with no job read', async () => {
   const { user, card, calls, jobReads } = await ask({ create: { status: 402, body: { success: false, code: 'INSUFFICIENT_CREDITS', message: 'NullPointerException at CreditService.java:12' } } })
 

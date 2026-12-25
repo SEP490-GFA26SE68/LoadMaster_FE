@@ -107,7 +107,7 @@ export function refreshLiveEta(ctx: DbContext, trip: Trip) {
  * điểm vị trí mô phỏng từ điểm đã ghi gần nhất tới giờ hiện tại của kho — một điểm mỗi 30 giây mô phỏng kể từ lúc xuất phát, mỗi điểm
  * tính như lúc đó (`trip-tracking.ts`) nên kết quả không phụ thuộc lúc nào có người đọc. Sau mỗi điểm vị trí, ETA của các điểm chưa
  * hoàn tất tính lại từ vị trí; mức hạn của một điểm **xấu đi** (kịp hạn → sát hạn → trễ hạn dự kiến) thì kho ghi một sự kiện
- * `delivery.etaRisk` của hệ thống — một lần cho mỗi lần chuyển. Mức hạn khởi đầu là mức của tuyến đã tối ưu: điểm đã trễ hạn từ lúc
+ * `delivery.etaRisk` của hệ thống — một lần cho mỗi lần chuyển. Mức hạn khởi đầu là mức của tuyến đã lưu: điểm đã trễ hạn từ lúc
  * lập kế hoạch không báo lại.
  */
 export function trackingMethods(ctx: DbContext): TrackingDb {

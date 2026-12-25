@@ -7,7 +7,7 @@ import { getMockDb, type OptimizationRun, type Revision, type Trip, type TripEta
 /**
  * Dữ liệu của màn so sánh ba phương án ứng viên của một lần chạy (FE-5b-06). `run` là `null` khi chuyến không có lần chạy mang mã đó.
  * `revisions` là mọi revision của chuyến — thẻ cần biết phương án nào đã có bản duyệt. `eta` là giờ đến dự kiến và mức hạn của từng điểm
- * (`null` khi chuyến chưa tối ưu tuyến): ba phương án cùng một tuyến nên màn hiện một lần.
+ * (`null` khi chuyến chưa có tuyến): ba phương án cùng một tuyến nên màn hiện một lần.
  */
 export type RunComparison = {
   readonly trip: Trip

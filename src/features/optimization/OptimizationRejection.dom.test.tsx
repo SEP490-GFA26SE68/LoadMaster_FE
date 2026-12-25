@@ -88,6 +88,15 @@ test('"Check status again" is offered only while the job has not finished', asyn
   expect(screen.queryByRole('button', { name: 'Kiểm tra lại trạng thái' })).not.toBeInTheDocument()
 })
 
+test('a run stopped because the stop order changed says so and lets the user run again', async () => {
+  saveOptimizationAction(scope, { key: crypto.randomUUID(), request: { tripId: '7' }, jobId })
+  vi.mocked(fetchBackendOptimizationJob).mockResolvedValue({ jobId, status: 'FAILED', failureCode: 'STOP_ORDER_CHANGED', creditStatus: 'REFUNDED' })
+  mount()
+  expect(await screen.findByText('Đã dừng vì thứ tự điểm giao vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo thứ tự mới.')).toBeInTheDocument()
+  expect(screen.queryByText('Thất bại')).not.toBeInTheDocument()
+  expect(runButton()).toBeEnabled()
+})
+
 test('a run that failed on an unreadable orientation tells the user to check "Hướng đặt" in the Package pool', async () => {
   saveOptimizationAction(scope, { key: crypto.randomUUID(), request: { tripId: '7' }, jobId })
   vi.mocked(fetchBackendOptimizationJob).mockResolvedValue({ jobId, status: 'FAILED', failureCode: 'PACKING_PROFILE_ORIENTATION_INVALID' })

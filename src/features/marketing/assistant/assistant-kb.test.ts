@@ -46,6 +46,13 @@ describe('assistant knowledge base', () => {
     expect(sentences(t('assistant.topics.start.answerSelf'))).toBeLessThanOrEqual(3)
   })
 
+  test('the routes answer names the three ways to order the stops and says route optimization is optional', () => {
+    const vi = createTranslator('vi')('assistant.topics.routes.answer')
+    for (const words of ['giữ thứ tự đã nhập', 'tự sắp', 'tối ưu tuyến', 'tuỳ chọn']) expect(vi).toContain(words)
+    const en = createTranslator('en')('assistant.topics.routes.answer')
+    for (const words of ['keep the order', 'rearrange', 'route optimization', 'optional']) expect(en).toContain(words)
+  })
+
   test('the line under the input says Lumo answers from LoadMaster documents, not as a sales person', () => {
     expect(createTranslator('vi')('assistant.panel.disclaimer', { name: 'Lumo' })).toBe(
       'Lumo trả lời từ tài liệu của LoadMaster — không phải nhân viên tư vấn.',

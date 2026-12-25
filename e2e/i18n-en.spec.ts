@@ -80,7 +80,7 @@ async function check(page: Page, testInfo: TestInfo, name: string, allowed: stri
   expect(layout.clipped, `${name}: clipped labels`).toStrictEqual([])
 }
 
-/** Chuyến tiếng Anh dựng từ kiện của chuyến mẫu, cùng xe; điểm giao có toạ độ và tuyến đã tối ưu để chạy tối ưu xếp hàng được (FE-5b-05). */
+/** Chuyến tiếng Anh dựng từ kiện của chuyến mẫu, cùng xe; điểm giao có toạ độ và tối ưu tuyến xong (nên đã chốt thứ tự) để chạy tối ưu xếp hàng được. */
 async function createEnglishTrip(page: Page): Promise<string> {
   return page.evaluate(async ({ url, seedId }) => {
     const { getMockDb } = (await import(url)) as typeof import('@/lib/mock-db')
@@ -139,12 +139,12 @@ for (const viewport of VIEWPORTS) {
     const optimize = page.getByRole('button', { name: 'Optimize', exact: true })
     await expect(optimize).toBeEnabled()
     await optimize.click()
-    // Chạy xong mở màn so sánh ba phương án của lần chạy; từ đó mở phương án C trong Planner
+    // Chạy xong mở màn so sánh các phương án của lần chạy; từ đó mở phương án A trong Planner
     await page.waitForURL(/\/so-sanh\?lan-chay=RUN-\d+$/, { timeout: 60_000 })
-    await expect(page.locator('[data-candidate]')).toHaveCount(3)
+    await expect(page.locator('[data-candidate]').first()).toBeVisible()
     await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 })
     await check(page, testInfo, `${viewport.name}-plan-candidates`, allowed, { layout: !phone })
-    await page.getByRole('link', { name: 'Open plan C in the Planner', exact: true }).click()
+    await page.getByRole('link', { name: 'Open plan A in the Planner', exact: true }).click()
     await page.waitForURL(/\/phuong-an\?revision=REV-\d+$/, { timeout: 60_000 })
     await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
     await settleScene(page)

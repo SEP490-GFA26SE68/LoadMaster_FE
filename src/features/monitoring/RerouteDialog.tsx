@@ -8,6 +8,9 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { LiveRerouteProposal } from './exceptions-api'
+import { MissingStopsBanner } from './MissingStopsBanner'
+import { isMissingCoordinates, missingStops } from './missing-stops'
+import type { MonitoringTrip } from './monitoring-api'
 import { useConfirmRerouteMutation, useRequestRerouteMutation } from './useMonitoringQuery'
 
 /**
@@ -15,10 +18,8 @@ import { useConfirmRerouteMutation, useRequestRerouteMutation } from './useMonit
  * đó. Nhãn **MOCK RESULT** chỉ khi nguồn báo `isMockResult` (kho mẫu / Goong không trả đường thay). Confirm lưu polyline đã chọn, tính lại
  * các điểm sau, bản đồ Giám sát vẽ lại; thứ tự điểm giao không đổi. Mỗi lần mở là một lần tìm mới.
  */
-export function RerouteDialog({ tripId, stopName, open, onOpenChange }: {
-  tripId: string
-  /** Tên điểm giao theo số điểm (1-based) của chuyến. */
-  stopName: (stopNumber: number) => string
+export function RerouteDialog({ trip, open, onOpenChange }: {
+  trip: MonitoringTrip
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -26,19 +27,21 @@ export function RerouteDialog({ tripId, stopName, open, onOpenChange }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open ? (
         <DialogContent className="w-[min(36rem,calc(100vw-3rem))]">
-          <RerouteBody tripId={tripId} stopName={stopName} onDone={() => onOpenChange(false)} />
+          <RerouteBody trip={trip} onDone={() => onOpenChange(false)} />
         </DialogContent>
       ) : null}
     </Dialog>
   )
 }
 
-function RerouteBody({ tripId, stopName, onDone }: { tripId: string; stopName: (stopNumber: number) => string; onDone: () => void }) {
+function RerouteBody({ trip, onDone }: { trip: MonitoringTrip; onDone: () => void }) {
+  const { tripId } = trip
   const t = useT()
   const format = useFormat()
   const { mutate: search, data: proposal, error, isPending } = useRequestRerouteMutation(tripId)
   const confirm = useConfirmRerouteMutation(tripId)
   const [chosen, setChosen] = useState<number | null>(null)
+  const stopName = (stopNumber: number) => trip.stops.find((stop) => stop.number === stopNumber)?.name ?? ''
 
   // Tìm tuyến một lần khi hộp mở
   useEffect(() => {
@@ -53,7 +56,9 @@ function RerouteBody({ tripId, stopName, onDone }: { tripId: string; stopName: (
         toast.success(t('monitoring.reroute.done', { id: tripId, route: t(`monitoring.reroute.routes.${option.route}`) }))
         onDone()
       },
-      onError: (failure) => toast.error(dataErrorMessage(failure, t)),
+      onError: (failure) => (isMissingCoordinates(failure)
+        ? toast.error(t('monitoring.reroute.missingCoordinates.title'), { description: t('monitoring.reroute.missingCoordinates.note') })
+        : toast.error(dataErrorMessage(failure, t))),
     })
   }
 
@@ -67,7 +72,14 @@ function RerouteBody({ tripId, stopName, onDone }: { tripId: string; stopName: (
           : t('monitoring.reroute.note')}
       />
       <div className="flex flex-col gap-3 px-7 py-5 max-sm:px-5">
-        {error ? (
+        {isMissingCoordinates(error) ? (
+          <MissingStopsBanner
+            title={t('monitoring.reroute.missingCoordinates.title')}
+            note={t('monitoring.reroute.missingCoordinates.note')}
+            trip={trip}
+            stopIds={missingStops(error) ?? []}
+          />
+        ) : error ? (
           <Banner tone="warning">{dataErrorMessage(error, t)}</Banner>
         ) : isPending || !proposal ? (
           <div role="status" aria-label={t('monitoring.reroute.loading')} className="flex justify-center py-8"><Spinner /></div>

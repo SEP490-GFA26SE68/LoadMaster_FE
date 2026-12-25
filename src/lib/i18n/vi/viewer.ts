@@ -44,8 +44,7 @@ export const viewer = {
     blockedReason: 'Chưa duyệt được: {reasons}.',
     blockedBy: {
       stale: 'kết quả lỗi thời',
-      mustLoad: { one: '{count} dòng kiện bắt buộc chưa xếp đủ', other: '{count} dòng kiện bắt buộc chưa xếp đủ' },
-      axle: 'tải trục vượt giới hạn',
+      unplaced: { one: 'còn {count} kiện chưa xếp', other: 'còn {count} kiện chưa xếp' },
       errors: { one: '{count} lỗi ràng buộc', other: '{count} lỗi ràng buộc' },
     },
     blockedStale: 'Chưa duyệt được: kết quả lỗi thời.',
@@ -64,7 +63,6 @@ export const viewer = {
       unplacedCount: 'Kiện chưa xếp',
       frontAxleLoad: 'Tải trục trước',
       rearAxleLoad: 'Tải trục sau',
-      rehandlingCount: 'Số lần dỡ-xếp lại',
       centerOfGravity: 'Trọng tâm (X, Y, Z)',
       runtime: 'Thời gian chạy',
       runtimeValue: '{ms} ms',
@@ -89,8 +87,9 @@ export const viewer = {
       noManual: 'Không có chỉnh tay.',
       ordersRecomputed: 'Thứ tự xếp và dỡ sẽ được tính lại khi duyệt.',
       stale: 'Kết quả lỗi thời — chạy tối ưu lại trước khi duyệt.',
+      unplaced: { one: 'Còn {count} kiện chưa xếp — phương án phải xếp hết kiện mới duyệt được.', other: 'Còn {count} kiện chưa xếp — phương án phải xếp hết kiện mới duyệt được.' },
       /**
-       * Mức hạn của các điểm giao theo tuyến đã tối ưu (FE-5b-08, D-80): điểm sát hạn chỉ hiện; điểm trễ hạn dự kiến phải xác nhận
+       * Mức hạn của các điểm giao theo tuyến của thứ tự đã chốt (FE-5b-08, D-80): điểm sát hạn chỉ hiện; điểm trễ hạn dự kiến phải xác nhận
        * ở bước `late` rồi mới duyệt.
        */
       deadlinesOk: 'Mọi điểm giao có hạn đều kịp hạn.',
@@ -99,7 +98,7 @@ export const viewer = {
       stopTimes: 'Dự kiến đến {etaTime} {etaDate} · hạn {deadlineTime} {deadlineDate}',
       late: {
         title: 'Duyệt dù có điểm trễ hạn?',
-        description: 'Theo tuyến đã tối ưu, xe tới các điểm giao dưới đây sau hạn. Duyệt thì kho và tài xế làm theo phương án này.',
+        description: 'Theo thứ tự giao đã chốt, xe tới các điểm giao dưới đây sau hạn. Duyệt thì kho và tài xế làm theo phương án này.',
         list: 'Điểm giao trễ hạn dự kiến',
         back: 'Quay lại',
         confirm: 'Vẫn duyệt',
@@ -157,27 +156,12 @@ export const viewer = {
       AXLES_COINCIDE: 'Chưa tính được: các trục của xe đang khai cùng một vị trí.',
     },
   },
-  /** Vùng theo điểm giao của phương án (FE-5b-07): dải vùng trên sàn, vùng của kiện, dấu kiện nằm ngoài vùng. */
-  zones: {
-    zoneOf: 'Vùng điểm {number}',
-    outOfZone: 'Ngoài vùng',
-    outOfZoneOf: 'Nằm ngoài vùng của điểm {stop} — tính một lần dỡ-xếp lại.',
-    onlyOutOfZone: 'Chỉ kiện nằm ngoài vùng',
-  },
-  /** Số lần dỡ-xếp lại ở hộp Chi tiết: kiện nằm ngoài vùng của điểm giao mình, tính trên bản đang xem (kể cả đang chỉnh tay). */
-  rehandling: {
-    title: 'Dỡ-xếp lại',
-    count: { one: '{count} kiện nằm ngoài vùng của điểm giao mình', other: '{count} kiện nằm ngoài vùng của điểm giao mình' },
-    none: 'Không kiện nào nằm ngoài vùng của điểm giao mình.',
-    hint: 'Thùng chia vùng theo tỷ lệ thể tích hàng của từng điểm giao. Kiện có tâm nằm trong vùng của điểm khác phải dỡ ra rồi xếp lại dọc đường; trong mô hình các kiện đó có viền trắng dày.',
-    noZones: 'Phương án này không chia vùng theo điểm giao nên không tính được số lần dỡ-xếp lại.',
-  },
-  /** Mức hạn của từng điểm giao theo tuyến đã tối ưu của chuyến, ở hộp Chi tiết. */
+  /** Mức hạn của từng điểm giao theo tuyến của chuyến, ở hộp Chi tiết. */
   deadlines: {
     title: 'Mức hạn',
     eta: 'Dự kiến đến {time} {date}',
     noDeadline: 'Không có hạn',
-    noRoute: 'Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.',
+    noRoute: 'Chuyến chưa có giờ đến dự kiến nên chưa so được với hạn giao.',
     stop: 'Điểm {number} · {name}',
   },
   orientation: {
@@ -310,9 +294,6 @@ export const viewer = {
     layers: 'Lớp hiển thị',
     showMass: 'Hiện trọng tâm hàng (G)',
     hideMass: 'Ẩn trọng tâm hàng (G)',
-    showZones: 'Hiện dải vùng điểm giao',
-    hideZones: 'Ẩn dải vùng điểm giao',
-    zonesHint: 'Dải vùng nằm trên sàn thùng theo màu điểm giao, kèm tên điểm và tỷ lệ thể tích; hàng có thể che dải. Kiện nằm ngoài vùng của điểm mình có viền trắng dày.',
     colorMode: 'Chế độ tô màu',
     shortcuts: 'Space: phát/dừng · ←/→: từng bước · Esc: thoát tập trung. Kéo mô hình để xoay, chụm hai ngón để phóng to.',
   },
@@ -367,7 +348,6 @@ export const viewer = {
     above: 'phía trên: {id} ({weight})',
     pinned: 'Đã ghim vị trí',
     notPinned: 'Chưa ghim',
-    zone: 'Vùng điểm giao',
   },
   packageList: {
     label: 'Danh sách kiện',

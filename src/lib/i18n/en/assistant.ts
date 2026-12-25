@@ -101,7 +101,7 @@ export const assistant = {
     routes: {
       chip: 'Does it optimize routes?',
       answer:
-        'Yes. Dispatchers order the delivery stops with the route optimization button and see each stop’s estimated arrival against its deadline. While the truck is on the road, the monitoring screen shows it on a map, updates arrival times and warns about stops at risk of being late.',
+        'Yes, and it is optional: dispatchers keep the order as entered, rearrange the stops themselves, or ask route optimization for suggestions. When arrival times can be estimated, each stop is compared with its deadline. While the truck is on the road, the monitoring screen shows it on a map, updates arrival times and warns about stops at risk of being late.',
     },
     tenancy: {
       chip: 'Is my company’s data kept separate?',
@@ -127,8 +127,8 @@ export const assistant = {
     planLine: '{name}: {price} a month, {credits}',
     unlimited: 'unlimited credits',
     objectives: {
-      one: 'Each optimization run produces {count} plan to compare:',
-      other: 'Each optimization run produces {count} plans to compare:',
+      one: 'Each optimization run produces up to {count} plan to compare:',
+      other: 'Each optimization run produces up to {count} plans to compare:',
     },
     restRule: 'Estimated arrivals include a mandatory {rest}-minute break after every {drive} hours of continuous driving.',
     roleLine: '{role}: {device}',
@@ -184,9 +184,9 @@ export const assistant = {
   proposal: {
     title: { one: 'Add {count} delivery requirement to trip {trip}', other: 'Add {count} delivery requirements to trip {trip}' },
     backToDraft:
-      'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
+      'The trip is Planned. Adding delivery requirements discards the confirmed stop order and the route, makes the load plan outdated (confirm the order, optimize and approve again) and moves the trip back to Draft.',
     mayBackToDraft:
-      'If the trip already has an optimized route or a load plan, adding delivery requirements discards the route, makes the plan outdated and moves the trip back to Draft.',
+      'If the stop order is already confirmed or the trip has a load plan, adding delivery requirements discards the confirmed order and the route, makes the plan outdated and moves the trip back to Draft.',
     preparedAt: 'Prepared at {time}',
     editsPending: 'The 3D view is in Edit mode or has unapproved edits. Approve or undo the edits, press View, then press again.',
     lineName: '{customer} ({destination})',
@@ -252,6 +252,11 @@ export const assistant = {
     credit: { one: 'This run uses {count} credit.', other: 'This run uses {count} credits.' },
     runCredit: { one: 'Run optimization · {count} credit', other: 'Run optimization · {count} credits' },
     balance: { one: 'Balance: {count} credit', other: 'Balance: {count} credits' },
+    /** Thẻ duyệt tuyến: chưa biết tuyến có đổi thứ tự điểm giao không. Đọc được rồi thì dùng câu của `stopOrder.dialog`. */
+    order: {
+      reading: 'Reading the trip’s stop order…',
+      unread: 'The stop order of this route could not be read. The route may change the delivery order: check the trip detail before confirming.',
+    },
     viewProgress: 'View progress',
     run: {
       attached: 'This trip already has an optimization that has not finished. The card follows that one, creates no new run and uses no more credits.',
@@ -273,7 +278,6 @@ export const assistant = {
       VOLUME_PERCENT: 'Volume used',
       PLACED: 'Packages placed',
       UNPLACED: 'Packages not placed',
-      REHANDLING: 'Re-handled packages',
       DRIVER: 'Driver',
       DEPARTURE: 'Departure',
     },

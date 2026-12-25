@@ -17,15 +17,15 @@ export const optimization = {
   lowCenterHint: 'The center of mass of the loaded cargo, not of the whole vehicle.',
   advancedTitle: 'Advanced settings',
   advancedHint: 'Algorithm, time limit and random seed.',
-  candidatesTitle: 'Three plans per run',
-  candidatesHint: 'One run produces all three plans to compare, then one is approved.',
+  candidatesTitle: 'Up to three plans per run',
+  candidatesHint: 'One run gives different plans to compare, then one is approved. When two kinds share a layout, only one plan is kept.',
   candidateLabel: 'Plan {label}',
   objectiveHints: {
-    MAX_VOLUME: 'Packs the cargo tight against the front wall, using the least box length.',
-    AXLE_BALANCE: 'Places the cargo so both axle groups carry the same share of their limit.',
-    MIN_REHANDLING: 'Loads by the zone of each stop, so the least cargo has to be moved to unload.',
+    GON_NHAT: 'Packs the cargo tight against the front wall, using the least cargo length.',
+    GOM_DIEM_GIAO: 'Keeps the packages of each stop together, with the least overlap between stops.',
+    VUNG_NHAT: 'Places heavy cargo as low as possible.',
   },
-  algorithmNote: 'All three plans run with this algorithm. Demo build: the plans come from the simulated optimizer and carry MOCK RESULT.',
+  algorithmNote: 'Every plan runs with this algorithm. Demo build: the plans come from the simulated optimizer and carry MOCK RESULT.',
   history: {
     description: 'Every run of this trip, including runs without a result.',
   },
@@ -82,6 +82,7 @@ export const optimization = {
       "RUNNING": "Running",
       "COMPLETED": "Completed",
       "FAILED": "Failed",
+      "STOP_ORDER_CHANGED": "Stopped because the stop order changed. This run costs no credits. Run again to pack for the new order.",
       "CANCELLED": "Cancelled",
       "UNKNOWN": "Unknown"
     }
@@ -92,8 +93,8 @@ export const optimization = {
     title: 'Keep pinned packages',
     switch: { one: 'Keep {count} pinned package in place', other: 'Keep {count} pinned packages in place' },
     on: {
-      plan: 'Plan {revision} has {count} pinned packages. This run keeps their exact position and orientation and the mock packs only the other packages around them. Still three plans A · B · C, still counted as one run.',
-      loaded: 'The warehouse had loaded {count} packages before it met the damaged one. This run keeps their place and orientation and packs only the other packages around them — they do not have to be unloaded. Still three plans A · B · C, still counted as one run.',
+      plan: 'Plan {revision} has {count} pinned packages. This run keeps their exact position and orientation and the mock packs only the other packages around them. Still counted as one run.',
+      loaded: 'The warehouse had loaded {count} packages before it met the damaged one. This run keeps their place and orientation and packs only the other packages around them — they do not have to be unloaded. Still counted as one run.',
     },
     off: 'Normal run: every package is packed again from scratch.',
     blocked: {
@@ -115,7 +116,7 @@ export const optimization = {
     expiredBasic: 'The plan has expired, so only the Basic tier (EP-DBLF + Heuristic-4) applies. The credit balance can still be used.',
     tiers: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
-      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA over 3 profiles',
+      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
       EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate',
     },
     tierNote: 'The system picks the algorithm within your plan tier. The demo runs EP + DBLF (mock) for every tier.',
@@ -136,7 +137,7 @@ export const optimization = {
   },
   afterTitle: 'After the run',
   afterSteps: {
-    view: 'Compare the three plans, open one in the Planner',
+    view: 'Compare the plans, open one in the Planner',
     check: 'Check unplaced packages and warnings',
     approve: 'Approve it so the warehouse can load',
   },
@@ -159,7 +160,7 @@ export const optimization = {
   seedInteger: 'Enter a whole number, 0 or more.',
   summaryTitle: 'Checks before optimizing',
   summaryClear: 'No errors — ready to optimize.',
-  groups: { route: 'Route', vehicle: 'Vehicle', packages: 'Packages', payload: 'Payload' },
+  groups: { route: 'Stop order', vehicle: 'Vehicle', packages: 'Packages', payload: 'Payload' },
   blocked: 'There are errors: fix the items marked in red to optimize.',
   blockedHint: {
     one: 'Cannot run yet: {count} error to fix in {places}.',
@@ -167,9 +168,10 @@ export const optimization = {
   },
   check: {
     warnings: 'There are warnings — you can still optimize.',
-    route: 'The route is optimized',
+    route: 'Stop order confirmed',
     routeDetail: { one: '{count} stop in the confirmed order', other: '{count} stops in the confirmed order' },
-    routeMissing: 'The trip is still a draft. Optimize the route on the trip page to fix the stop order before loading.',
+    routeMissing:
+      'Stop order not confirmed: the trip is still a draft. Confirm it on the trip page before loading — keep the current order, rearrange it or optimize the route.',
     routeFix: 'Go to the trip page',
     vehicle: 'Cargo space, door and obstacles are valid',
     vehicleDetail: '{vehicle} · door {door} is not larger than the cargo space',
@@ -177,14 +179,8 @@ export const optimization = {
     dimensionsDetail: '{lines} package lines · {count} packages, no duplicate IDs',
     door: 'Every package fits through the rear door',
     doorDetail: 'Largest package: {name} {size}',
-    optional: {
-      one: '{count} package is optional',
-      other: '{count} packages are optional',
-    },
-    optionalMore: 'and {count} more lines',
-    viewPackage: 'View package',
     payload: 'Within vehicle payload',
-    payloadDetail: '{total} / {max} · must-load cargo alone {mustLoad}',
+    payloadDetail: '{total} / {max}',
     changeVehicle: 'Change vehicle',
     error: 'Error',
     warning: 'Warning',
@@ -197,7 +193,7 @@ export const optimization = {
     stagesLabel: 'Steps of this run',
     stages: {
       reserve: 'Reserve credit',
-      pack: 'Pack three plans',
+      pack: 'Pack the plans',
       save: 'Save results',
     },
     stageStates: {
@@ -234,5 +230,5 @@ export const optimization = {
     one: 'Partial result: {count} package not placed.',
     other: 'Partial result: {count} packages not placed.',
   },
-  done: 'All three plans are ready; opening the comparison.',
+  done: 'Optimization finished; opening the comparison.',
 } satisfies Dictionary<typeof source>

@@ -72,16 +72,23 @@ export function reorderStops<S extends DeliveryStop, P extends CargoPackage>(
   }
 }
 
+/** `stopIds` gồm đúng các điểm giao của chuyến, mỗi điểm một lần, và chuyến có ít nhất một điểm. */
+export function isFullStopOrder(stops: readonly DeliveryStop[], stopIds: readonly string[]): boolean {
+  const given = new Set(stopIds)
+  return stops.length > 0 && stopIds.length === stops.length && stops.every((stop) => given.has(stop.id))
+}
+
 /**
- * Giữ `routePlan` khớp chuyến sau một lần ghi (PRD v2 mục 7.1): **thêm hoặc bớt điểm giao** sau khi đã tối ưu tuyến — hoặc một điểm
- * mất toạ độ — thì bỏ tuyến, chuyến về Nháp; đổi thứ tự điểm, giờ xuất phát, kho đi, toạ độ hay hạn thì tính lại giờ đến và mức hạn,
- * chuyến vẫn Đã lập kế hoạch. Chuyến chưa tối ưu tuyến thì trả lại nguyên.
+ * Giữ thứ tự đã chốt và tuyến khớp chuyến sau một lần ghi (PRD v2 mục 7.1). **Thêm hoặc bớt điểm giao** thì bỏ cả hai, chuyến về Nháp.
+ * Tập điểm không đổi thì chuyến vẫn Đã lập kế hoạch: đổi thứ tự điểm, giờ xuất phát, kho đi, toạ độ hay hạn thì tính lại giờ đến và mức
+ * hạn; còn điểm chưa có toạ độ thì không có tuyến, bổ sung đủ toạ độ thì có lại. Chuyến chưa chốt thứ tự thì trả lại nguyên.
  */
 export function withFreshRoute(trip: Trip): Trip {
-  const { routePlan, ...rest } = trip
-  if (!routePlan) return trip
-  const planned = new Set(routePlan.stops.map((stop) => stop.stopId))
-  const sameStops = planned.size === trip.stops.length && trip.stops.every((stop) => planned.has(stop.id))
-  if (!sameStops || stopsWithoutCoordinates(trip.stops).length > 0) return rest
-  return { ...rest, routePlan: routePlanOf(trip, routePlan) }
+  const { stopOrder, routePlan, ...rest } = trip
+  if (!stopOrder) return trip
+  if (!isFullStopOrder(trip.stops, stopOrder.stopIds)) return rest
+  const order = { ...stopOrder, stopIds: trip.stops.map((stop) => stop.id) }
+  if (stopsWithoutCoordinates(trip.stops).length > 0) return { ...rest, stopOrder: order }
+  const meta = routePlan ?? { optimizedAt: stopOrder.confirmedAt, optimizedBy: stopOrder.confirmedBy }
+  return { ...rest, stopOrder: order, routePlan: routePlanOf(trip, meta) }
 }

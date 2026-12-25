@@ -40,7 +40,9 @@ export const monitoring = {
     noStop: 'No arrival time yet: the vehicle has no position',
     eta: 'Expected at {time}',
     arrived: 'Arrived {time}',
+    noEta: 'No estimated arrival yet',
     noDeadline: 'No deadline',
+    deadlineUnknown: 'On-time status unknown',
     incidents: { one: '{count} incident', other: '{count} incidents' },
     pagination: 'Trip list pages',
   },
@@ -53,7 +55,6 @@ export const monitoring = {
       arrived: 'Arrived at {time}',
       completed: 'Delivered at {time}',
       noDeadline: 'No deadline',
-      noEta: 'None yet',
     },
     history: {
       title: 'Position history',
@@ -148,6 +149,10 @@ export const monitoring = {
     close: 'Close',
     confirm: 'Take this route',
     done: 'Trip {id} takes: {route}',
+    missingCoordinates: {
+      title: 'No other route found yet: the next stop has no coordinates',
+      note: 'Add coordinates to this stop, then search again.',
+    },
     current: 'Route chosen at {time}: {route} · {km} km · {minutes} min to stop {number}',
   },
   escalations: {
@@ -190,7 +195,7 @@ export const monitoring = {
   backend: {
     basis: 'Arrival times are calculated by the server from the latest vehicle position, leg by leg to the stops not yet delivered, without dwell time at each stop.',
     noPosition: 'The server has not received any position for trip {id} yet.',
-    deadlineNote: 'The deadline here is the planned arrival time of the route — the server does not return the delivery requirement deadline yet.',
+    deadlineNote: 'The deadline is the planned arrival time of the route; for a trip without a route it is the customer deadline. A stop without coordinates has no estimated arrival yet.',
     completed: 'Delivered',
     reportDescription: 'The server records the incident with the expected delay in minutes.',
     driverReportDescription: 'The server records the incident with the expected delay in minutes; the dispatcher sees it on the Monitoring screen.',

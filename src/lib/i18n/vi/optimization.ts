@@ -17,17 +17,17 @@ export const optimization = {
   lowCenterHint: 'Tâm khối lượng của hàng đã xếp, không phải của cả xe.',
   advancedTitle: 'Thiết lập nâng cao',
   advancedHint: 'Thuật toán, thời gian giới hạn và random seed.',
-  /** Ba phương án ứng viên mỗi lần chạy (FE-5b-05, D-77): một dòng giải thích cho từng mục tiêu; tên nằm ở nhánh `runs`. */
-  candidatesTitle: 'Ba phương án mỗi lần chạy',
-  candidatesHint: 'Một lần chạy tạo đủ ba phương án để so sánh rồi chọn một bản duyệt.',
+  /** Các phương án của một lần chạy: một dòng giải thích cho từng loại phương án; tên nằm ở nhánh `runs`. */
+  candidatesTitle: 'Tối đa ba phương án mỗi lần chạy',
+  candidatesHint: 'Một lần chạy cho các phương án khác nhau để so sánh rồi chọn một bản duyệt. Hai loại trùng một cách xếp thì chỉ còn một phương án.',
   candidateLabel: 'Phương án {label}',
   objectiveHints: {
-    MAX_VOLUME: 'Dồn hàng sát vách trong, dùng ít chiều dài thùng nhất.',
-    AXLE_BALANCE: 'Đặt khối hàng sao cho hai nhóm trục cùng mức tải.',
-    MIN_REHANDLING: 'Xếp theo vùng của từng điểm giao, ít phải dỡ ra xếp lại nhất.',
+    GON_NHAT: 'Dồn hàng sát vách trước, dùng ít chiều dài thùng nhất.',
+    GOM_DIEM_GIAO: 'Hàng của mỗi điểm giao nằm gần nhau, ít chồng lấn giữa các điểm nhất.',
+    VUNG_NHAT: 'Hàng nặng đặt thấp nhất có thể.',
   },
-  /** Thuật toán không chọn tay: mock chạy cùng một thuật toán cho cả ba phương án. */
-  algorithmNote: 'Cả ba phương án chạy cùng thuật toán này. Bản demo: phương án do bộ tối ưu mô phỏng tạo và mang nhãn MOCK RESULT.',
+  /** Thuật toán không chọn tay: mock chạy cùng một thuật toán cho mọi phương án. */
+  algorithmNote: 'Mọi phương án chạy cùng thuật toán này. Bản demo: phương án do bộ tối ưu mô phỏng tạo và mang nhãn MOCK RESULT.',
   history: {
     description: 'Mọi lần chạy của chuyến, kể cả lần không ra kết quả.',
   },
@@ -84,6 +84,7 @@ export const optimization = {
       "RUNNING": "Đang tính toán",
       "COMPLETED": "Hoàn thành",
       "FAILED": "Thất bại",
+      "STOP_ORDER_CHANGED": "Đã dừng vì thứ tự điểm giao vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo thứ tự mới.",
       "CANCELLED": "Đã hủy",
       "UNKNOWN": "Không xác định"
     }
@@ -98,8 +99,8 @@ export const optimization = {
     title: 'Giữ kiện đã ghim',
     switch: { one: 'Giữ nguyên chỗ {count} kiện đã ghim', other: 'Giữ nguyên chỗ {count} kiện đã ghim' },
     on: {
-      plan: 'Phương án {revision} có {count} kiện đã ghim. Lần chạy này giữ đúng vị trí và hướng của chúng, mock chỉ xếp các kiện còn lại quanh chúng. Vẫn ba phương án A · B · C, vẫn tính là một lần chạy.',
-      loaded: 'Kho đã xếp {count} kiện lên xe trước khi gặp kiện hỏng. Lần chạy này giữ nguyên chỗ và hướng của chúng, chỉ xếp các kiện còn lại quanh chúng — không phải dỡ chúng ra. Vẫn ba phương án A · B · C, vẫn tính là một lần chạy.',
+      plan: 'Phương án {revision} có {count} kiện đã ghim. Lần chạy này giữ đúng vị trí và hướng của chúng, mock chỉ xếp các kiện còn lại quanh chúng. Vẫn tính là một lần chạy.',
+      loaded: 'Kho đã xếp {count} kiện lên xe trước khi gặp kiện hỏng. Lần chạy này giữ nguyên chỗ và hướng của chúng, chỉ xếp các kiện còn lại quanh chúng — không phải dỡ chúng ra. Vẫn tính là một lần chạy.',
     },
     off: 'Chạy bình thường: mọi kiện được xếp lại từ đầu.',
     blocked: {
@@ -119,7 +120,7 @@ export const optimization = {
     /** Hạng thuật toán của gói theo thứ tự máy chủ chạy (`algorithm_tier_service.plan_algorithms_for`). */
     tiers: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
-      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ',
+      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
       EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate',
     },
     tierNote: 'Hệ thống tự chọn thuật toán trong hạng của gói. Bản demo chạy EP + DBLF (mock) cho mọi hạng.',
@@ -142,7 +143,7 @@ export const optimization = {
   afterTitle: 'Sau khi chạy',
   /** Ba bước "Sau khi chạy" (V2.3): bước cuối là điều phối viên duyệt trong Planner (FE-0-07). */
   afterSteps: {
-    view: 'So sánh ba phương án, mở một bản trong Planner',
+    view: 'So sánh các phương án, mở một bản trong Planner',
     check: 'Kiểm tra kiện chưa xếp và cảnh báo',
     approve: 'Duyệt để kho thực hiện',
   },
@@ -165,7 +166,7 @@ export const optimization = {
   seedInteger: 'Nhập số nguyên không âm.',
   summaryTitle: 'Kiểm tra trước khi tối ưu',
   summaryClear: 'Không có lỗi — có thể tối ưu.',
-  groups: { route: 'Tuyến', vehicle: 'Xe', packages: 'Kiện', payload: 'Tải trọng' },
+  groups: { route: 'Thứ tự giao', vehicle: 'Xe', packages: 'Kiện', payload: 'Tải trọng' },
   blocked: 'Còn lỗi: sửa các mục đánh dấu đỏ để tối ưu.',
   /** Lý do nút Tối ưu tắt, ngay trên nút ở dải trời (V2.3 `ThietLapToiUuLoi.jpg`); `places` là tên các nhóm có lỗi. */
   blockedHint: {
@@ -176,9 +177,10 @@ export const optimization = {
   check: {
     warnings: 'Có cảnh báo — vẫn tối ưu được.',
     /** Xếp 3D theo tuyến (FE-5b-05): chỉ chạy khi chuyến Đã lập kế hoạch. */
-    route: 'Chuyến đã tối ưu tuyến',
+    route: 'Đã chốt thứ tự điểm giao',
     routeDetail: { one: '{count} điểm giao theo thứ tự đã chốt', other: '{count} điểm giao theo thứ tự đã chốt' },
-    routeMissing: 'Chuyến còn Nháp. Tối ưu tuyến ở Chi tiết chuyến để chốt thứ tự điểm giao trước khi xếp hàng.',
+    routeMissing:
+      'Chưa chốt thứ tự điểm giao: chuyến còn Nháp. Chốt ở Chi tiết chuyến trước khi xếp hàng — giữ thứ tự đang có, tự sắp lại hoặc tối ưu tuyến.',
     routeFix: 'Tới Chi tiết chuyến',
     vehicle: 'Lòng thùng, cửa và vật cản hợp lệ',
     vehicleDetail: '{vehicle} · cửa {door} không lớn hơn lòng thùng',
@@ -186,14 +188,8 @@ export const optimization = {
     dimensionsDetail: '{lines} dòng kiện · {count} kiện, không trùng mã',
     door: 'Mọi kiện lọt qua cửa sau',
     doorDetail: 'Kiện lớn nhất: {name} {size}',
-    optional: {
-      one: '{count} kiện không bắt buộc xếp',
-      other: '{count} kiện không bắt buộc xếp',
-    },
-    optionalMore: 'và {count} dòng khác',
-    viewPackage: 'Xem kiện',
     payload: 'Trong tải trọng xe',
-    payloadDetail: '{total} / {max} · riêng kiện bắt buộc {mustLoad}',
+    payloadDetail: '{total} / {max}',
     changeVehicle: 'Đổi xe',
     error: 'Lỗi',
     warning: 'Cảnh báo',
@@ -201,14 +197,14 @@ export const optimization = {
   running: {
     title: 'Đang tối ưu phương án xếp hàng',
     progress: 'Đã xong {done} / {count} phương án',
-    /** Tiến trình của từng phương án: số kiện đã xét trong lượt xếp của mục tiêu đó. */
+    /** Tiến trình của từng phương án: số kiện đã xét trong lượt xếp của loại phương án đó. */
     planProgress: 'Đã xét {placed} / {total} kiện',
     planWaiting: 'Chờ',
     /** Các bước thật của lần chạy, theo thứ tự `runOptimization` làm. */
     stagesLabel: 'Các bước của lần chạy',
     stages: {
       reserve: 'Giữ credit',
-      pack: 'Xếp ba phương án',
+      pack: 'Xếp các phương án',
       save: 'Lưu kết quả',
     },
     stageStates: {
@@ -245,5 +241,5 @@ export const optimization = {
     one: 'Kết quả một phần: {count} kiện chưa xếp.',
     other: 'Kết quả một phần: {count} kiện chưa xếp.',
   },
-  done: 'Đã tối ưu xong ba phương án; đang mở màn so sánh.',
+  done: 'Đã tối ưu xong; đang mở màn so sánh.',
 } as const

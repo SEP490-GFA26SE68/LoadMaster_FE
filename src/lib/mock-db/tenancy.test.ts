@@ -194,7 +194,7 @@ const PROBES = {
   getRevision: { scope: 'operational', hidden: ({ db, other }) => db.getRevision(other.revision) },
   addRevision: onForeignTrip((db, tripId, { revision }) => db.addRevision({ tripId, request: revision.request, result: revision.result })),
   saveOptimizationRun: onForeignTrip((db, tripId, { revision }) =>
-    db.saveOptimizationRun({ tripId, request: revision.request, jobId: revision.jobId, plans: [{ objective: 'MAX_VOLUME', result: revision.result }] })),
+    db.saveOptimizationRun({ tripId, request: revision.request, jobId: revision.jobId, plans: [{ objective: 'GON_NHAT', result: revision.result }] })),
   approveRevision: { scope: 'operational', forbidden: { 'phương án của công ty kia': ({ db, other }) => db.approveRevision(other.revision, []) } },
   listOptimizationRuns: { scope: 'operational', hidden: ({ db, other }) => db.listOptimizationRuns(other.trip) },
   recordFailedRun: onForeignTrip((db, tripId) => db.recordFailedRun(tripId, { failureCode: 'SERVICE_UNAVAILABLE' })),
@@ -335,6 +335,7 @@ const PROBES = {
   getTripSegregation: { scope: 'operational', hidden: ({ db, other }) => db.getTripSegregation(other.trip) },
   overrideTripSegregation: onForeignTrip((db, tripId) => db.overrideTripSegregation(tripId, 'Khách gom chung một xe')),
   optimizeTripRoute: onForeignTrip((db, tripId) => db.optimizeTripRoute(tripId)),
+  confirmStopOrder: onForeignTrip((db, tripId) => db.confirmStopOrder(tripId, ['STOP-01'])),
   getTripEta: { scope: 'operational', hidden: ({ db, other }) => db.getTripEta(other.trip) },
   removeTripPackage: {
     scope: 'operational',

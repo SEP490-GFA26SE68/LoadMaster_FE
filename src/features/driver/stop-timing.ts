@@ -14,7 +14,7 @@ export type StopTiming = {
   /** Đã bấm "Đã đến": giờ đến thật, và có tới kịp hạn không — `null` khi điểm không có hạn. Cùng phép so của báo cáo chuyến. */
   readonly arrival: { readonly at: string; readonly onTime: boolean | null } | undefined
   /**
-   * Chưa đến: giờ đến dự kiến, nguồn của nó và mức hạn (chỉ khi điểm có hạn). Vắng khi chuyến chưa tối ưu tuyến — không có giờ đến nào
+   * Chưa đến: giờ đến dự kiến, nguồn của nó và mức hạn (chỉ khi điểm có hạn). Vắng khi chuyến không có tuyến — không có giờ đến nào
    * để nói. Đang vận chuyển thì tính từ vị trí xe khi kho đã có, không thì theo tuyến.
    */
   readonly expected: { readonly eta: string; readonly source: EtaSource; readonly status: DeadlineStatus | undefined } | undefined
@@ -52,7 +52,8 @@ export type StopListTimings = {
 /**
  * Giờ của từng điểm ở hai danh sách điểm của tài xế ("Chuyến của tôi", danh sách điểm ở màn điểm giao), cùng luật với thẻ liên hệ: mỗi điểm
  * chưa hoàn tất là `stopTiming` của nó — đã bấm "Đã đến" thì giờ đến thật, chưa thì giờ đến dự kiến (từ vị trí xe khi `live` có, không thì
- * theo tuyến). Điểm đã hoàn tất không có giờ. Chuyến chưa tối ưu tuyến thì không điểm nào có giờ, kể cả điểm đã đến: danh sách giữ như cũ.
+ * theo tuyến). Điểm đã hoàn tất không có giờ. Chuyến không có tuyến thì không điểm nào có giờ đến dự kiến, nhưng giờ tài xế đã đến thật
+ * vẫn còn.
  */
 export function stopListTimings(
   trip: Pick<Trip, 'stops' | 'routePlan' | 'delivery'>,
@@ -60,7 +61,6 @@ export function stopListTimings(
 ): StopListTimings {
   const byStop = new Map<number, StopTiming>()
   const sources: EtaSource[] = []
-  if (trip.routePlan === undefined) return { byStop, sources }
   trip.stops.forEach((_, index) => {
     const number = index + 1
     const progress = trip.delivery?.stops.find((entry) => entry.number === number)

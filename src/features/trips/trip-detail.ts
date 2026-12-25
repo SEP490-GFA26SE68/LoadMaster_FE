@@ -8,7 +8,7 @@ import {
   type Revision,
   type Trip,
 } from '@/lib/mock-db'
-import type { StopRow } from './trip-summary'
+import type { StopItem } from './trip-summary'
 
 /** Lần sửa làm bản duyệt lỗi thời, đọc từ nhật ký (V2.3, quyết định 2). */
 export type StaleEdit = {
@@ -84,7 +84,8 @@ export type RouteProgress = {
   readonly byStop: ReadonlyMap<number, { readonly unloaded: number; readonly issues: number }>
 }
 
-export function routeProgress(stops: readonly StopRow[], delivery: DeliveryProgress): RouteProgress {
+/** Chỉ gọi khi chuyến đã xuất phát: lúc đó thứ tự đã khoá và điểm nào cũng có số kiện của kho. */
+export function routeProgress(stops: readonly Pick<StopItem, 'number' | 'packageCount'>[], delivery: DeliveryProgress): RouteProgress {
   const byStop = new Map(stops.map((stop) => {
     const progress = delivery.stops.find((item) => item.number === stop.number)
     const issues = delivery.issues.filter((issue) => issue.stopNumber === stop.number).length
@@ -94,7 +95,7 @@ export function routeProgress(stops: readonly StopRow[], delivery: DeliveryProgr
     stops: { done: delivery.stops.filter((stop) => stop.completedAt !== undefined).length, total: stops.length },
     packages: {
       done: [...byStop.values()].reduce((sum, stop) => sum + stop.unloaded, 0),
-      total: stops.reduce((sum, stop) => sum + stop.packageCount, 0),
+      total: stops.reduce((sum, stop) => sum + (stop.packageCount ?? 0), 0),
     },
     issues: delivery.issues.length,
     departedAt: delivery.startedAt,

@@ -95,7 +95,7 @@ export type PackageInput = {
 /**
  * Thêm một điểm giao tay ở Chi tiết chuyến (FE-4b-04): form tạo chuyến không còn nhập điểm giao, kiện gõ tay cần một điểm giao trước.
  * Chờ hộp thoại đóng — điểm mới đã nằm trong kho. `place`: chữ tìm trong danh sách địa danh mẫu, khớp đúng một địa danh — điểm lấy
- * toạ độ của địa danh đó (cần cho tối ưu tuyến, FE-4b-09); vắng thì điểm chưa có toạ độ.
+ * toạ độ của địa danh đó (cần cho quãng đường, giờ đến và "Tối ưu tuyến"); vắng thì điểm chưa có toạ độ.
  */
 export async function addStop(page: Page, input: { name: string; phone?: string; place?: string }) {
   await page.getByRole('region', { name: 'Sơ đồ tuyến' }).getByRole('button', { name: 'Thêm điểm giao', exact: true }).click()
@@ -112,14 +112,46 @@ export async function addStop(page: Page, input: { name: string; phone?: string;
   await expect(dialog).toBeHidden()
 }
 
+/** Khối "Thứ tự điểm giao" ở đầu thẻ sơ đồ tuyến của Chi tiết chuyến: ba cách chọn thứ tự và nút chốt. */
+export function stopOrderPanel(page: Page): Locator {
+  return page.getByRole('region', { name: 'Thứ tự điểm giao', exact: true })
+}
+
 /**
- * Bấm "Tối ưu tuyến" ở Chi tiết chuyến và chờ kho ghi tuyến (FE-4b-09): chuyến Nháp thành Đã lập kế hoạch. Mọi điểm giao phải có toạ
- * độ (`addStop` với `place`).
+ * Bấm "Tối ưu tuyến" (tuỳ chọn) ở Chi tiết chuyến và chờ kho chốt thứ tự kèm quãng đường (FE-4b-09): chuyến Nháp thành Đã lập kế hoạch.
+ * Mọi điểm giao phải có toạ độ (`addStop` với `place`).
  */
 export async function optimizeRoute(page: Page) {
-  const route = page.getByRole('region', { name: 'Sơ đồ tuyến' })
-  await route.getByRole('button', { name: /^Tối ưu (lại )?tuyến$/ }).click()
-  await expect(route.getByText('Tuyến đã tối ưu', { exact: true })).toBeVisible()
+  const panel = stopOrderPanel(page)
+  await panel.getByRole('button', { name: 'Tối ưu tuyến', exact: true }).click()
+  await expect(panel.getByText('Đã chốt', { exact: true })).toBeVisible()
+  await expect(panel.getByText(/^[\d.,]+ km · /)).toBeVisible()
+}
+
+/** Bấm "Chốt thứ tự" (giữ thứ tự đang có, hoặc thứ tự vừa sắp) và chờ khối báo đã chốt. Chuyến chưa có phương án xếp hàng nên không hỏi. */
+export async function confirmStopOrder(page: Page) {
+  const panel = stopOrderPanel(page)
+  await panel.getByRole('button', { name: 'Chốt thứ tự', exact: true }).click()
+  await expect(panel.getByText('Đã chốt', { exact: true })).toBeVisible()
+}
+
+/**
+ * Dời điểm giao đang ở lượt `from` sang phải **một** chỗ bằng bàn phím: Space nhấc, mũi tên phải dời, Space thả. Không chờ theo giờ:
+ * dnd-kit gắn trình nghe phím và đo các chỗ thả **sau** lúc nhấc, nên trên máy CI chậm phím tới sớm là mất và thứ tự không đổi. Mỗi bước
+ * chờ đúng câu app đọc cho trình đọc màn hình; mũi tên chỉ bấm lại khi câu đó còn nói điểm ở chỗ cũ.
+ */
+export async function moveStopRight(page: Page, name: string, from: number, total: number) {
+  const said = (text: string) => page.getByRole('status').filter({ hasText: text })
+  const standingAt = (place: number) => said(`${name} đang ở điểm ${place} trên ${total}.`)
+  await page.getByRole('button', { name: `Kéo để đổi thứ tự ${name}`, exact: true }).focus()
+  await page.keyboard.press('Space')
+  await expect(standingAt(from)).toHaveCount(1)
+  await expect(async () => {
+    if ((await standingAt(from).count()) > 0) await page.keyboard.press('ArrowRight')
+    await expect(standingAt(from + 1)).toHaveCount(1, { timeout: 10_000 })
+  }).toPass({ timeout: 60_000 })
+  await page.keyboard.press('Space')
+  await expect(said(`Đã thả ${name} ở điểm ${from + 1} trên ${total}.`)).toHaveCount(1)
 }
 
 /** Mở panel "Kiện mới" ở Chi tiết chuyến, điền và lưu. Trả panel để test đọc thêm nếu cần. */
@@ -136,20 +168,19 @@ export async function addPackage(page: Page, input: PackageInput): Promise<Locat
   return panel
 }
 
-/** Bấm Tối ưu ở Thiết lập tối ưu và chờ màn So sánh của lần chạy mới mở ra với đủ ba thẻ phương án A · B · C (FE-5b-05, FE-5b-06). */
+/** Bấm Tối ưu ở Thiết lập tối ưu và chờ màn So sánh của lần chạy mới mở ra. Một lần chạy có từ một tới ba phương án, A luôn có. */
 export async function optimizeAndCompare(page: Page) {
   const optimize = page.getByRole('button', { name: 'Tối ưu', exact: true })
   await expect(optimize).toBeEnabled()
   await optimize.click()
   await page.waitForURL(/\/so-sanh\?lan-chay=RUN-\d+$/, { timeout: 60_000 })
-  await expect(page.locator('[data-candidate]')).toHaveCount(3)
+  await expect(page.locator('[data-candidate]').first()).toBeVisible()
 }
 
 /**
- * Bấm Tối ưu, rồi từ màn So sánh mở một phương án ứng viên trong Planner và chờ canvas. Mặc định phương án C (ít dỡ-xếp lại — xếp theo
- * vùng điểm giao, cách xếp của mock trước khi có ba phương án).
+ * Bấm Tối ưu, rồi từ màn So sánh mở một phương án ứng viên trong Planner và chờ canvas. Mặc định phương án A (lần chạy nào cũng có).
  */
-export async function optimizeAndOpenPlanner(page: Page, label: 'A' | 'B' | 'C' = 'C') {
+export async function optimizeAndOpenPlanner(page: Page, label: 'A' | 'B' | 'C' = 'A') {
   await optimizeAndCompare(page)
   await page.getByRole('link', { name: `Mở phương án ${label} trong Planner`, exact: true }).click()
   await page.waitForURL(/\/phuong-an\?revision=REV-\d+$/, { timeout: 60_000 })

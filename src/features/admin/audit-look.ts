@@ -68,6 +68,7 @@ const ACTION_TONE: Record<AuditAction, KpiTone> = {
   'trip.packageRemoved': 'amber',
   'trip.segregationOverridden': 'amber',
   'trip.routeOptimized': 'azure',
+  'trip.stopOrderConfirmed': 'azure',
   'trip.vehicleChanged': 'blue',
   'trip.rerouted': 'azure',
   'trip.stopsReordered': 'azure',
