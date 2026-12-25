@@ -171,17 +171,51 @@ test.each([
   expect(server.sent(CONFIRM)).toHaveLength(1)
 })
 
-test('chuyến vừa bị huỷ mà thứ tự đọc lại trùng: không chỗ nào nói đã chốt', async () => {
+/** Chuyến không còn khối thứ tự (đã huỷ, xe đã rời kho): câu nói vì sao nằm ngay dưới tiêu đề sơ đồ tuyến. */
+test.each([
+  ['vừa bị huỷ', 'CANCELLED', /chuyến đã bị huỷ, nên thứ tự điểm giao không còn sửa được/],
+  ['đã rời kho', 'IN_TRANSIT', /thứ tự điểm giao của chuyến không còn sửa được/],
+])('mất trả lời, đọc lại thì chuyến %s, thứ tự lại trùng: nói vì sao không sửa được nữa, không nói đã chốt', async (_, status, message) => {
   const server = fakeTripServer({ confirm: () => {
     server.state.order = [12, 31, 27]
-    server.state.status = 'CANCELLED'
+    server.state.status = status
     throw new TypeError('Failed to fetch')
   } })
   const user = openTrip()
   await user.click(await button('Đưa Điểm 1 lên trước'))
   await user.click(await button('Chốt thứ tự'))
-  expect((await screen.findAllByText('Đã huỷ', {}, SLOW)).length).toBeGreaterThan(0)
-  expect(screen.queryByText(/đã được chốt|Đã chốt/)).toBeNull()
+  expect(await route().findByText(message, {}, SLOW)).toHaveTextContent(LOST)
+  expect(screen.queryByText(/đã được chốt|Đã chốt|kho đã bắt đầu soạn/)).toBeNull()
+  expect(route().queryByRole('button', { name: /Đọc lại chuyến|Chốt thứ tự/ })).toBeNull()
+  expect(server.sent(CONFIRM)).toHaveLength(1)
+})
+
+test('mất trả lời, đọc lại thì người dùng không còn quyền sửa: nói không còn sửa được, không đổ cho kho', async () => {
+  const server = fakeTripServer({ confirm: () => {
+    role.current = 'companyManager'
+    server.state.order = [27, 31, 12]
+    throw new TypeError('Failed to fetch')
+  } })
+  const user = openTrip()
+  await user.click(await button('Đưa Điểm 1 lên trước'))
+  await user.click(await button('Chốt thứ tự'))
+  expect(await panel().findByText(/thứ tự điểm giao của chuyến không còn sửa được/, {}, SLOW)).toHaveTextContent(LOST)
+  expect(screen.queryByText(/kho đã bắt đầu soạn|đã được chốt/)).toBeNull()
+  expect(stopNames()).toStrictEqual(['Điểm 2', 'Điểm 3', 'Điểm 1'])
+  expect(server.sent(CONFIRM)).toHaveLength(1)
+})
+
+test.each([
+  ['vừa bị huỷ', 'CANCELLED', 'Chưa chốt được thứ tự: chuyến đã bị huỷ.'],
+  ['đã rời kho', 'IN_TRANSIT', 'Chuyến đã sang pha vận hành, không sửa được nữa.'],
+])('máy chủ từ chối vì chuyến %s: lý do vẫn hiện khi khối thứ tự không còn', async (_, status, message) => {
+  const server = fakeTripServer({ confirm: () => { server.state.status = status; return undefined } })
+  const user = openTrip()
+  await user.click(await button('Đưa Điểm 1 lên trước'))
+  await user.click(await button('Chốt thứ tự'))
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Thứ tự điểm giao' })).toBeNull(), SLOW)
+  expect(route().getByRole('alert')).toHaveTextContent(message)
+  expect(stopNames()).toStrictEqual(['Điểm 3', 'Điểm 1', 'Điểm 2'])
   expect(server.sent(CONFIRM)).toHaveLength(1)
 })
 

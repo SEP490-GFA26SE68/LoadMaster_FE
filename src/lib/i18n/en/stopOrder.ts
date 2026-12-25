@@ -29,9 +29,14 @@ export const stopOrder = {
   recalculated: 'Estimated arrivals recalculated',
   stillNoRoute: 'Arrivals are still not available. The stop order is unchanged.',
   invalid: 'The stops of this trip just changed, so the order was not confirmed. The trip has been reloaded: check the order, then confirm again.',
+  refusedCancelled: 'The order was not confirmed: the trip has been cancelled.',
   doubt: {
     readAgain: 'Read the trip again',
-    closed: 'The server did not answer. Read again, the trip can no longer be edited because the warehouse has started picking. The order on screen is the saved one.',
+    closed: {
+      warehouse: 'The server did not answer. Read again, the trip can no longer be edited because the warehouse has started picking. The order on screen is the saved one.',
+      cancelled: 'The server did not answer. Read again, the trip has been cancelled, so its delivery order can no longer be changed.',
+      other: 'The server did not answer. Read again, the delivery order of this trip can no longer be changed. The order on screen is the saved one.',
+    },
     confirm: {
       reading: 'The server has not answered. Reading the trip again to see whether this order was confirmed.',
       saved: 'The server did not answer, but the trip, read again, shows this order as confirmed.',

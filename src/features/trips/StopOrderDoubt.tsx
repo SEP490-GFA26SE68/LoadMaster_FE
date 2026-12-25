@@ -4,8 +4,8 @@ import { useT } from '@/lib/i18n'
 import type { StopOrder } from './useStopOrder'
 
 /**
- * Lệnh chốt không có câu trả lời: điều vừa đọc được từ chuyến — đã chốt, chưa chốt, không còn chốt được nữa (kho đã bắt đầu soạn), hay chưa biết. Nút chỉ **đọc** lại chuyến; gửi lại
- * lệnh luôn là việc của người bấm "Chốt thứ tự".
+ * Lệnh chốt không có câu trả lời: điều vừa đọc được từ chuyến — đã chốt, chưa chốt, không còn chốt được nữa (kèm lý do), hay chưa biết.
+ * Nút chỉ **đọc** lại chuyến; gửi lại lệnh luôn là việc của người bấm "Chốt thứ tự".
  */
 export function StopOrderDoubt({ doubt, routed }: {
   doubt: NonNullable<StopOrder['doubt']>
@@ -21,8 +21,8 @@ export function StopOrderDoubt({ doubt, routed }: {
       tone={settled ? 'info' : 'warning'}
       action={settled ? null : <Button variant="secondary" size="sm" onClick={doubt.readAgain}>{t('stopOrder.doubt.readAgain')}</Button>}
     >
-      <p>{t(arrived === 'closed' ? 'stopOrder.doubt.closed' : `stopOrder.doubt.${recalculate ? 'recalculate' : 'confirm'}.${arrived}`)}</p>
-      {doubt.plansStale ? <p>{t('stopOrder.plansStale')}</p> : null}
+      <p>{t(arrived === 'closed' ? `stopOrder.doubt.closed.${doubt.lock}` : `stopOrder.doubt.${recalculate ? 'recalculate' : 'confirm'}.${arrived}`)}</p>
+      {doubt.plansStale && arrived !== 'closed' ? <p>{t('stopOrder.plansStale')}</p> : null}
     </Banner>
   )
 }

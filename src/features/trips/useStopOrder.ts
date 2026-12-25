@@ -9,6 +9,9 @@ import { useConfirmStopOrderMutation, useReadTripAgain } from './useStopOrderQue
 
 const codeOf = (error: unknown) => (isApiError(error) || error instanceof MockDbError ? error.code : null)
 
+/** Vì sao trạng thái của chuyến không cho sửa thứ tự nữa: kho đã soạn hàng, chuyến đã huỷ, hay xe đã rời kho. */
+export type StopOrderLock = 'warehouse' | 'cancelled' | 'other'
+
 /** Lệnh chốt đã gửi mà không nhận được câu trả lời. */
 type Unanswered = {
   /** Thứ tự đã gửi. */
@@ -31,13 +34,15 @@ type Unanswered = {
  * Lệnh chốt không có câu trả lời (hết giờ chờ, mất mạng) có thể đã chạy xong ở máy chủ: màn đọc lại chuyến và nói đúng điều đọc được
  * (`doubt`), không báo là lỗi và không bao giờ tự gửi lại.
  */
-export function useStopOrder({ tripId, savedIds, confirmed, loadPlans, canEdit }: {
+export function useStopOrder({ tripId, savedIds, confirmed, loadPlans, canEdit, lock = null }: {
   tripId: string
   savedIds: readonly string[]
   /** Chuyến đang Đã lập kế hoạch với thứ tự đã chốt. Chuyến đã sang kho hay đã huỷ thì không: thứ tự trùng cũng chưa chắc do lệnh vừa gửi. */
   confirmed: boolean
   loadPlans: LoadPlanState
   canEdit: boolean
+  /** Theo trạng thái chuyến vừa đọc; `null` khi chuyến còn sửa được (người xem có thể vẫn không có quyền). */
+  lock?: StopOrderLock | null
 }) {
   const t = useT()
   const mutation = useConfirmStopOrderMutation(tripId)
@@ -117,12 +122,16 @@ export function useStopOrder({ tripId, savedIds, confirmed, loadPlans, canEdit }
     })
   }
 
-  /** Điều đọc được sau lệnh không có câu trả lời. Chuyến không còn sửa được thì chỉ nói vậy, không nói đã chốt và không mời chốt lại. */
+  /**
+   * Điều đọc được sau lệnh không có câu trả lời. Chuyến không còn sửa được — trạng thái đã đổi, hay người xem vừa mất quyền — thì chỉ nói
+   * vậy, không nói đã chốt và không mời chốt lại.
+   */
   const doubtState = (sent: Unanswered): 'reading' | 'saved' | 'closed' | 'unknown' | 'notSaved' => {
     if (sent.reading === 'now') return 'reading'
     if (sent.landed) return 'saved'
-    if (!canEdit) return 'closed'
-    return sent.reading === 'failed' ? 'unknown' : 'notSaved'
+    if (lock !== null) return 'closed'
+    if (sent.reading === 'failed') return 'unknown'
+    return canEdit ? 'notSaved' : 'closed'
   }
   /**
    * Phương án xếp hàng có lỗi thời vì lệnh đó không: đọc thấy mọi phương án đã lỗi thời, hoặc thứ tự mới đã được lưu khi chuyến đang có
@@ -153,10 +162,13 @@ export function useStopOrder({ tripId, savedIds, confirmed, loadPlans, canEdit }
     error: isUnansweredApiError(mutation.error) ? null : mutation.error,
     doubt: unanswered && {
       state: doubtState(unanswered),
+      lock: lock ?? 'other',
       recalculate: unanswered.recalculate,
       plansStale: staledPlans(unanswered),
       readAgain: () => void readAgain(unanswered),
     },
+    /** Lệnh chốt bị từ chối vì chuyến không còn sửa được: lý do phải còn trên màn cả khi khối thứ tự không còn. */
+    refusedBy: codeOf(mutation.error) === 'TRIP_NOT_EDITABLE' ? (lock ?? 'other') : null,
     /** Danh sách điểm giao của chuyến vừa đổi ở nơi khác: lệnh chốt bị từ chối, màn đã đọc lại chuyến. */
     outdated: codeOf(mutation.error) === 'STOP_ORDER_INVALID',
     /** Lý do chưa có tuyến của lần chốt vừa rồi; rỗng khi chưa chốt lần nào trên màn này. */

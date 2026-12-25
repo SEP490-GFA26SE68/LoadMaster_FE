@@ -8,6 +8,7 @@ import { serverRoutePath } from './server-route-path'
 import { serverStopEtas } from './server-stop-rows'
 import { ServerStopOrderPanel } from './ServerStopOrderPanel'
 import { arrangedRows } from './stop-order-draft'
+import { StopOrderClosing } from './StopOrderClosing'
 import type { StopItem } from './trip-summary'
 import type { BackendActiveRoutePlan, BackendTripDetail } from './trips-backend-api'
 import type { ServerRouteOptimizer } from './useServerRouteOptimizer'
@@ -15,7 +16,7 @@ import type { StopOrder } from './useStopOrder'
 
 /**
  * Thẻ sơ đồ tuyến của chuyến trên máy chủ: cùng khối ba cách chọn thứ tự và cùng hàng điểm giao với kho mẫu, dưới là bản đồ. Xe đã rời kho
- * hoặc chuyến đã huỷ thì chỉ còn thứ tự và bản đồ. Giờ đến, mức hạn, quãng đường chỉ có khi thứ tự **đang lưu** đã chốt và có tuyến: đang
+ * hoặc chuyến đã huỷ thì chỉ còn thứ tự và bản đồ, kèm lời báo nếu chuyện đó xảy ra ngay sau khi bấm chốt. Giờ đến, mức hạn, quãng đường chỉ có khi thứ tự **đang lưu** đã chốt và có tuyến: đang
  * sắp dở thì các số cũ không còn đúng với thứ tự trên màn nên ẩn, bản đồ nối thẳng theo thứ tự đang sắp.
  */
 export function BackendTripRouteCard({ detail: { trip, stops }, rows, order, routePlan, routePlanFailed = false, optimizer, canEdit }: {
@@ -51,7 +52,12 @@ export function BackendTripRouteCard({ detail: { trip, stops }, rows, order, rou
       departureTime={beforeDeparture && departure !== null ? format.time(departure) : undefined}
       planBar={beforeDeparture ? (
         <ServerStopOrderPanel confirmed={confirmed} routePlan={routePlan} stops={rows} depotMissing={!depot} late={late} order={order} optimizer={optimizer} canEdit={canEdit} />
-      ) : <CardHeader><CardTitle as="h2">{t('trips.route.title')}</CardTitle></CardHeader>}
+      ) : (
+        <>
+          <CardHeader><CardTitle as="h2">{t('trips.route.title')}</CardTitle></CardHeader>
+          <StopOrderClosing order={order} />
+        </>
+      )}
       map={(
         <div className="space-y-2">
           {routePlanFailed ? <p role="alert" className="px-1.5 text-small text-danger">{t('backendTripRoute.routePlanFailed')}</p> : null}

@@ -33,10 +33,17 @@ export const stopOrder = {
   stillNoRoute: 'Chưa tính được giờ đến. Thứ tự giao vẫn giữ nguyên.',
   /** Điểm giao của chuyến đổi trong lúc đang sắp (người khác thêm hoặc bớt). */
   invalid: 'Danh sách điểm giao của chuyến vừa thay đổi nên chưa chốt được. Màn đã đọc lại chuyến: xem lại thứ tự rồi chốt lại.',
+  /** Máy chủ từ chối lệnh chốt vì chuyến vừa bị huỷ. */
+  refusedCancelled: 'Chưa chốt được thứ tự: chuyến đã bị huỷ.',
   /** Lệnh đã gửi mà không có câu trả lời (hết giờ chờ, mất mạng): nói điều đọc lại được ở chuyến. */
   doubt: {
     readAgain: 'Đọc lại chuyến',
-    closed: 'Chưa nhận được trả lời của máy chủ. Đọc lại thì chuyến không còn sửa được vì kho đã bắt đầu soạn hàng. Thứ tự trên màn là thứ tự đang lưu.',
+    /** Đọc lại thì chuyến không còn sửa được: vì kho, vì đã huỷ, hoặc lý do khác (xe đã rời kho, người xem mất quyền). */
+    closed: {
+      warehouse: 'Chưa nhận được trả lời của máy chủ. Đọc lại thì chuyến không còn sửa được vì kho đã bắt đầu soạn hàng. Thứ tự trên màn là thứ tự đang lưu.',
+      cancelled: 'Chưa nhận được trả lời của máy chủ. Đọc lại thì chuyến đã bị huỷ, nên thứ tự điểm giao không còn sửa được.',
+      other: 'Chưa nhận được trả lời của máy chủ. Đọc lại thì thứ tự điểm giao của chuyến không còn sửa được. Thứ tự trên màn là thứ tự đang lưu.',
+    },
     confirm: {
       reading: 'Chưa nhận được trả lời của máy chủ. Đang đọc lại chuyến để biết thứ tự này đã được chốt hay chưa.',
       saved: 'Chưa nhận được trả lời của máy chủ, nhưng đọc lại chuyến thì thứ tự này đã được chốt.',
