@@ -223,6 +223,23 @@ test.each<[string, Role | 'dispatcher', FakeRoutes]>([
   if (role === 'companyManager') expect(calls.some((call) => call.path === '/api/credits/pricing')).toBe(false)
 })
 
+const staleRun = { 'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', 'job-1', { stale: true })]) } }
+
+test('phương án lỗi thời: câu báo kèm lối tới Thiết lập tối ưu, chỉ khi chạy lại được ở đó', async () => {
+  stubBackend(routes(staleRun))
+  renderComparison()
+  expect(await screen.findByRole('link', { name: 'Tới Thiết lập tối ưu' })).toHaveAttribute('href', '/chuyen/42/toi-uu')
+})
+
+test('phương án lỗi thời, người xem không chạy được tối ưu: không có lối đó', async () => {
+  identity.role = 'companyManager'
+  stubBackend(routes(staleRun))
+  renderComparison()
+  await screen.findByText('Phương án đã lỗi thời: tối ưu lại rồi mới duyệt được.')
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(screen.queryByRole('link', { name: 'Tới Thiết lập tối ưu' })).not.toBeInTheDocument()
+})
+
 test('hết credit cho lần chạy lại: nút mờ kèm lý do', async () => {
   stubBackend(routes({ 'GET /api/credits/balance': { body: envelope({ companyId: 1, balance: 0, isUnlimited: false }) } }))
   renderComparison()

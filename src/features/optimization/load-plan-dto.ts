@@ -161,6 +161,8 @@ export type LoadPlanDto = {
   readonly rearAxleLoad?: Decimal | null
   /** Bản duyệt dựng từ bản chỉnh tay (`POST /api/load-plans/{id}/approve-edits`). */
   readonly manuallyEdited?: boolean | null
+  /** Giờ tạo phương án; máy chủ cũ không trả. */
+  readonly createdAt?: string | null
   /** Hàng, xe hoặc điểm giao của chuyến đã đổi sau khi tối ưu: không duyệt được. */
   readonly stale?: boolean | null
   readonly placements?: readonly PlacementDto[] | null
@@ -278,6 +280,8 @@ export type LoadPlan = {
   readonly frontAxleLoadKg: number | null
   readonly rearAxleLoadKg: number | null
   readonly manuallyEdited: boolean
+  /** Vắng khi máy chủ không nói. */
+  readonly createdAt?: string
   readonly stale: boolean
   readonly placements: readonly LoadPlacement[]
   readonly unplaced: readonly LoadUnplaced[]
@@ -394,6 +398,7 @@ export function loadPlanOf(dto: LoadPlanDto): LoadPlan {
     frontAxleLoadKg: numberOf(dto.frontAxleLoad),
     rearAxleLoadKg: numberOf(dto.rearAxleLoad),
     manuallyEdited: dto.manuallyEdited === true,
+    ...(dto.createdAt ? { createdAt: isoFromBackend(dto.createdAt) } : {}),
     stale: dto.stale === true,
     placements: (dto.placements ?? []).map(placementOf),
     unplaced: (dto.unplaced ?? []).map(unplacedOf),

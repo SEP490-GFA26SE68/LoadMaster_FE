@@ -5,29 +5,15 @@ import type { CargoSummary } from './trip-summary'
 
 /**
  * Mục "Tóm tắt hàng hoá" ở cột phải Chi tiết chuyến (LM-044; V2.3 `ChiTietChuyen.jpg`): hai ô tải trọng và thể tích sử dụng — số
- * phần trăm lớn, "đã dùng / sức chứa" của xe, thước đo. Vượt tải trọng thì thước đo đỏ kèm một dòng cảnh báo. Mọi số tính từ kiện của
+ * phần trăm lớn, "đã dùng / sức chứa" của xe, thước đo; tổng khối lượng và thể tích (Spec §15) chỉ nói ở đây, một lần. Vượt tải trọng thì thước đo đỏ kèm một dòng cảnh báo. Mọi số tính từ kiện của
  * chuyến và thông số xe.
  */
 export function CargoSummaryCard({ summary, vehicle }: { summary: CargoSummary; vehicle: VehicleConfig }) {
   const t = useT()
   const format = useFormat()
   const capacityCm3 = vehicle.innerLengthCm * vehicle.innerWidthCm * vehicle.innerHeightCm
-  // Spec §15 "Tự tính tổng khối lượng và thể tích": tổng kiện, thể tích, khối lượng giữ trên đầu mục (bản mẫu V2.3 chỉ có hai ô %)
-  const totals = [
-    { label: t('trips.instances'), value: format.integer(summary.instances) },
-    { label: t('trips.volume'), value: format.volumeM3(summary.volumeCm3) },
-    { label: t('trips.weight'), value: format.weight(summary.weightKg) },
-  ]
   return (
     <div className="flex flex-col gap-3">
-      <dl className="m-0 grid grid-cols-3 gap-2">
-        {totals.map((item) => (
-          <div key={item.label} className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-fine text-ink-3">{item.label}</dt>
-            <dd className="m-0 font-display text-body-lg leading-5 font-[650] text-ink-strong tabular-nums">{item.value}</dd>
-          </div>
-        ))}
-      </dl>
       <div className="grid grid-cols-2 gap-3">
         <UsageTile
           label={t('trips.payloadUsage')}

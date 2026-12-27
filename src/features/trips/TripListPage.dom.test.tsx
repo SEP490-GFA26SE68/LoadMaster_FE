@@ -60,7 +60,8 @@ test('newest run date first, grouped by run date with a trip count, driver and l
   expect(rowTexts().find((text) => text.includes('14/09'))).toMatch(/Thứ Hai, 14\/09(\/2026)?4 chuyến$/)
   expect(first).toHaveTextContent('Chưa gán tài xế')
   expect(first).toHaveTextContent('Nháp')
-  expect(first).toHaveTextContent('2 điểm · ')
+  // Dòng phụ chỉ có số điểm; tên các điểm không vừa ô nên nằm ở tooltip
+  expect(within(first).getByText('2 điểm')).toHaveAttribute('title', expect.stringContaining('Tân An'))
   expect(screen.getByRole('row', { name: /TRIP-2026-0914/ })).toHaveTextContent(/Hyundai HD210\s*60C-446\.32/)
   expect(screen.getByRole('row', { name: /TRIP-009/ })).toHaveTextContent('Đang vận chuyển')
   // Dòng phụ dưới chip (FE-0-05): phương án đã duyệt / chờ duyệt / lỗi thời dưới Đã lập kế hoạch, tiến độ kho dưới Đang xếp hàng

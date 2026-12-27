@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, test } from 'vitest'
 import { AuthProvider } from '@/features/auth/AuthProvider'
@@ -40,34 +41,43 @@ function metric(key: string, label: string) {
   return { value: cell?.textContent, best: cell?.hasAttribute('data-best') }
 }
 
-test('the run of the seed trip: deadlines once on top, then cards A, B, C and one table of metrics with a neutral mark on the best value', async () => {
+test('the run of the seed trip: one answer on top, cards A, B, C with what each does best, one table of metrics, the deadlines once', async () => {
   const container = renderRun(TRIP, 'RUN-002')
   const a = await candidate('Phương án A — Gọn nhất')
   const b = await candidate('Phương án B — Gom theo điểm giao')
   const c = await candidate('Phương án C — Vững nhất')
 
-  // Dải trời: lần chạy và số phương án ứng viên
+  // Dải trời nói số phương án; không mã lần chạy, mã bản lưu hay seed nào nằm ngoài phần gập
   const hero = screen.getByRole('heading', { level: 1, name: 'So sánh phương án' }).closest('header') as HTMLElement
-  expect(await within(hero).findByText('Lần chạy RUN-002 · 3 phương án ứng viên', {}, SLOW)).toBeInTheDocument()
+  expect(await within(hero).findByText('3 phương án của một lần chạy', {}, SLOW)).toBeInTheDocument()
+  expect(container.textContent).not.toMatch(/RUN-\d|REV-\d|random seed|0 ms/i)
 
-  // Thẻ đầu: lần chạy, người chạy, tên thuật toán đã chạy và thiết lập chung; rồi mức hạn các điểm — một lần cho mọi phương án
-  const run = within(screen.getByRole('region', { name: 'Lần chạy RUN-002' }))
+  // Dải lần chạy: câu trả lời, ai chạy lúc nào; thuật toán và thiết lập nằm trong "Chi tiết lần chạy"
+  const run = within(screen.getByRole('region', { name: 'Kết quả lần chạy' }))
+  expect(run.getByRole('heading', { name: 'Cả 3 phương án xếp đủ 132 kiện' })).toBeInTheDocument()
   expect(run.getByText('08:30 14/09/2026 · Nguyễn Thanh Tùng')).toBeInTheDocument()
-  expect(run.getByText('EP + DBLF (mock) · random seed 20260914 · LIFO bật · trọng tâm thấp tắt · giới hạn 30 giây')).toBeInTheDocument()
-  const deadlines = within(run.getByRole('region', { name: 'Mức hạn các điểm giao' }))
+  const details = container.querySelector<HTMLElement>('[data-run-details]')
+  expect(details).not.toBeVisible()
+  await userEvent.click(run.getByRole('button', { name: 'Chi tiết lần chạy' }))
+  expect(details).toBeVisible()
+  const detail = (name: string) => details?.querySelector(`[data-run-row="${name}"] dd`)?.textContent
+  expect(['algorithm', 'lifo', 'lowCenter', 'timeLimit', 'seed'].map(detail)).toStrictEqual(['EP + DBLF (mock)', 'Bật', 'Tắt', '30 giây', '20260914'])
+
+  // Mức hạn các điểm giao: một lần cho mọi phương án, sau phần so sánh
+  const deadlines = within(screen.getByRole('region', { name: 'Mức hạn các điểm giao' }))
   expect(deadlines.getByText('MOCK RESULT')).toBeInTheDocument()
   const stops = deadlines.getAllByRole('listitem')
   expect(stops).toHaveLength(4)
   expect(stops[0]).toHaveTextContent(/^1Điểm 1 · .+Dự kiến đến \d{2}:\d{2} 14\/09Không có hạn$/)
-  expect(screen.getAllByRole('region', { name: 'Mức hạn các điểm giao' })).toHaveLength(1)
 
-  // Mỗi thẻ: MOCK RESULT, mã revision, ảnh thu nhỏ SVG, thời gian chạy
-  for (const [card, id] of [[a, 'REV-001-A'], [b, 'REV-001'], [c, 'REV-001-C']] as const) {
+  // Mỗi thẻ: MOCK RESULT, ảnh thu nhỏ SVG mang tên phương án, và phương án hơn ở đâu
+  for (const [card, label] of [[a, 'A'], [b, 'B'], [c, 'C']] as const) {
     expect(card.getByText('MOCK RESULT')).toBeInTheDocument()
-    expect(card.getByText(id)).toBeInTheDocument()
-    expect(card.getByRole('img', { name: `Sơ đồ xếp hàng của ${id}: 132 / 132 kiện đã xếp` })).toBeInTheDocument()
-    expect(card.getByText('Thời gian chạy').parentElement).toHaveTextContent('0 ms')
+    expect(card.getByRole('img', { name: `Sơ đồ xếp hàng của Phương án ${label}: 132 / 132 kiện đã xếp` })).toBeInTheDocument()
   }
+  expect(b.getByText('Hàng các điểm giao ít lẫn nhau nhất')).toBeInTheDocument()
+  expect(c.getByText('Hàng nặng nằm thấp nhất')).toBeInTheDocument()
+  expect(a.queryByText('Hàng nặng nằm thấp nhất')).toBeNull()
 
   // Bảng chỉ số: ba phương án cạnh nhau, số tính từ chính chỗ xếp; tốt nhất đánh dấu trung tính, bằng nhau thì không
   const row = (key: string) => ['A', 'B', 'C'].map((label) => metric(key, label))
@@ -86,7 +96,7 @@ test('the run of the seed trip: deadlines once on top, then cards A, B, C and on
   expect(b.getByRole('link', { name: 'Mở phương án B trong Planner' })).toHaveAttribute('href', `/chuyen/${TRIP}/phuong-an?revision=REV-001`)
   expect(c.getByRole('link', { name: 'Mở phương án C trong Planner' })).toHaveAttribute('href', `/chuyen/${TRIP}/phuong-an?revision=REV-001-C`)
   expect(b.getByText('Đã duyệt')).toBeInTheDocument()
-  expect(b.getByRole('link', { name: 'Mở bản đã duyệt REV-002' })).toHaveAttribute('href', `/chuyen/${TRIP}/phuong-an?revision=REV-002`)
+  expect(b.getByRole('link', { name: 'Mở bản đã duyệt' })).toHaveAttribute('href', `/chuyen/${TRIP}/phuong-an?revision=REV-002`)
   expect([a.queryByText('Đã duyệt'), c.queryByText('Đã duyệt')]).toStrictEqual([null, null])
   expect(container.querySelectorAll('a.text-on-primary, button.text-on-primary')).toHaveLength(0)
   expect(screen.getByRole('link', { name: 'Mọi phương án đã lưu' })).toHaveAttribute('href', `/chuyen/${TRIP}/so-sanh`)
@@ -100,7 +110,8 @@ test('a truck without axles says the axle loads are not checked; stale plans are
   const a = await candidate('Phương án A — Gọn nhất')
   expect(screen.getAllByRole('region', { name: /^Phương án / })).toHaveLength(2)
   expect(document.querySelector('[data-axle-not-checked]')).toHaveTextContent('Chưa kiểm tải trục')
-  expect(a.getByText('Lỗi thời')).toBeInTheDocument()
+  // Banner nói một lần cho cả lần chạy; thẻ không lặp lại
+  expect(a.queryByText('Lỗi thời')).toBeNull()
   expect(screen.getByRole('status')).toHaveTextContent('Kết quả đã lỗi thời: chuyến đã đổi xe, kiện hoặc thứ tự điểm giao sau lần chạy này.')
   expect(screen.queryByRole('link', { name: 'Chạy tối ưu lại' })).toBeNull()
 })

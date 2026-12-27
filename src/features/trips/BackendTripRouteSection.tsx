@@ -21,13 +21,15 @@ const lockOf = (status: BackendTripDetail['trip']['status']): StopOrderLock | nu
  * Hai thẻ tuyến của Chi tiết chuyến máy chủ — sơ đồ tuyến kèm khối thứ tự, và các đề xuất A · B · C — dùng chung một bản nháp thứ tự:
  * duyệt một đề xuất là đã chọn thứ tự khác, nên bản nháp đang sắp dở được bỏ.
  */
-export function BackendTripRouteSection({ tripId, detail, loadPlans, optimizer, canEdit }: {
+export function BackendTripRouteSection({ tripId, detail, loadPlans, optimizer, canEdit, canRemove, onAssign }: {
   /** Mã số của chuyến ở máy chủ. */
   tripId: string
   detail: Pick<BackendTripDetail, 'trip' | 'stops'>
   loadPlans: LoadPlanState
   optimizer: ServerRouteOptimizer
   canEdit: boolean
+  canRemove: boolean
+  onAssign?: () => void
 }) {
   const t = useT()
   const { data: routePlan, isError } = useBackendActiveRoutePlanQuery(tripId)
@@ -36,7 +38,7 @@ export function BackendTripRouteSection({ tripId, detail, loadPlans, optimizer, 
   const order = useStopOrder({ tripId, savedIds, confirmed: detail.trip.status === 'PLANNED', loadPlans, canEdit, lock: lockOf(detail.trip.status) })
   return (
     <>
-      <BackendTripRouteCard detail={detail} rows={rows} order={order} routePlan={routePlan} routePlanFailed={isError} optimizer={optimizer} canEdit={canEdit} />
+      <BackendTripRouteCard detail={detail} rows={rows} order={order} routePlan={routePlan} routePlanFailed={isError} optimizer={optimizer} canEdit={canEdit} canRemove={canRemove} onAssign={onAssign} />
       <BackendRoutePlansCard
         tripId={tripId}
         tripCode={detail.trip.tripCode}

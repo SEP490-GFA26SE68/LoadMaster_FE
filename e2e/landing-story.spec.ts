@@ -199,7 +199,7 @@ test.describe('landing story at 1440 × 900', () => {
     await stage.getByRole('button', { name: 'Phương án C — Vững nhất', exact: true }).click()
     await expect(stage).toHaveAttribute('data-plan', 'C')
     await expect(stage).toHaveAttribute('data-story-phase', 'ready')
-    await expect(figuresOf(stage)).toContainText(/Chiều cao trọng lượng\s*399\.720\s*kg·cm\s*Tốt nhất/)
+    await expect(figuresOf(stage)).toContainText(/Hàng nặng đặt cao\s*399\.720\s*kg·cm\s*Tốt nhất/)
     expect(browserErrors).toStrictEqual([])
   })
 

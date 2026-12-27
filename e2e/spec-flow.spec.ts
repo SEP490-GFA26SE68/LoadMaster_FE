@@ -67,7 +67,10 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(page.getByRole('row', { name: /Thùng sơn PKG-001 · 120 × 100 × 100 cm 200 kg 4/ })).toBeVisible()
     await expect(page.getByText('Đã lưu kiện PKG-001')).toBeVisible()
     // §15 "Tự tính tổng khối lượng và thể tích": 4 × 1,2 m³ và 4 × 200 kg
-    await expect(page.getByText(/Kiện\s*4\s*Thể tích\s*4,8 m³\s*Khối lượng\s*800 kg/)).toBeVisible()
+    const cargo = page.getByRole('complementary', { name: 'Tóm tắt hàng hoá' })
+    await expect(cargo).toContainText('4 kiện')
+    await expect(cargo.getByRole('group', { name: 'Thể tích sử dụng' })).toContainText('4,8 m³ /')
+    await expect(cargo.getByRole('group', { name: 'Tải trọng sử dụng' })).toContainText('800 kg /')
     await page.getByRole('row', { name: /PKG-001/ }).click()
     const editPanel = page.getByRole('complementary', { name: 'Kiện PKG-001' })
     await expect(editPanel.getByRole('spinbutton', { name: 'Dài', exact: true }).locator('xpath=..')).toContainText('cm')
@@ -78,7 +81,9 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(page.getByRole('row', { name: /Thùng sơn PKG-002 · 120 × 100 × 100 cm 200 kg 4/ })).toBeVisible()
     // V2.3: panel kiện chiếm cột phải thay cho Tóm tắt hàng hoá — đóng panel bản sao để đọc lại tổng
     await page.getByRole('complementary', { name: 'Kiện PKG-002' }).getByRole('button', { name: 'Đóng panel kiện', exact: true }).click()
-    await expect(page.getByText(/Kiện\s*8\s*Thể tích\s*9,6 m³\s*Khối lượng\s*1\.600 kg/)).toBeVisible()
+    await expect(cargo).toContainText('8 kiện')
+    await expect(cargo.getByRole('group', { name: 'Thể tích sử dụng' })).toContainText('9,6 m³ /')
+    await expect(cargo.getByRole('group', { name: 'Tải trọng sử dụng' })).toContainText('1.600 kg /')
     await expect(panel).toHaveCount(0)
 
     // Thiết lập tối ưu → Tối ưu → Planner
@@ -334,8 +339,8 @@ test('switching to English mid-flow keeps form input and formats numbers the Eng
   await stopDialog.getByRole('button', { name: 'Add stop', exact: true }).click()
   await expect(stopDialog).toBeHidden()
   await addPackageEn(page)
-  // Tổng thể tích ở mục Tóm tắt hàng hoá; ô tỷ lệ bên dưới có thêm "1.2 m³ / 40.6 m³"
-  await expect(page.getByText('1.2 m³', { exact: true })).toBeVisible()
+  // Tổng thể tích ở ô "Thể tích sử dụng" của mục Tóm tắt hàng hoá
+  await expect(page.getByText('1.2 m³ / 40.6 m³', { exact: true })).toBeVisible()
   // Dòng kiện, không lấy chữ đầu tiên khớp: sơ đồ tuyến cũng có "1 package · 1,234.5 kg"
   await expect(page.getByRole('row', { name: /Tủ đông .*1,234\.5 kg/ })).toBeVisible()
 })

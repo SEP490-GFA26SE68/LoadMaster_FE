@@ -26,8 +26,6 @@ export const trips = {
   /** Danh sách `/chuyen` (LM-088): cột, ô tìm và bộ lọc. */
   list: {
     statusColumn: 'Trạng thái',
-    routeOptimization: 'Tuyến đường',
-    routeOptimized: 'Đã có tuyến',
     routeNotOptimized: 'Chưa có tuyến',
     title: 'Chuyến hàng',
     create: 'Tạo chuyến',
@@ -262,11 +260,6 @@ export const trips = {
   },
   /** Vỏ màn Chi tiết chuyến: dải trời, menu thao tác, banner theo pha, cột phải (LM-088, V2.3 LM-103). */
   detail: {
-    deadlineStatus: 'Trạng thái hạn giao',
-    deadlineStatusValues: {
-      onTime: 'Dự kiến đúng hạn',
-      late: 'Có nguy cơ trễ hạn',
-    },
     stopStatus: {
       PENDING: 'Chờ giao',
       ARRIVED: 'Đã đến điểm giao',
@@ -275,15 +268,10 @@ export const trips = {
       SKIPPED: 'Đã bỏ qua',
     },
 
-    stopUnit: 'điểm giao',
-    deliveryStops: 'Danh sách điểm giao',
     stopCount: 'Điểm giao',
     noStops: 'Chuyến chưa có điểm giao',
     noStopsHint: 'Gán yêu cầu giao để tạo điểm giao cho chuyến.',
     unnamedStop: 'Điểm giao chưa đặt tên',
-    requirementId: 'Yêu cầu giao:',
-    plannedArrival: 'Đến dự kiến',
-    actualArrival: 'Đến thực tế',
 
     runOptimization: 'Chạy tối ưu',
     openPlan: 'Xem phương án 3D',
@@ -430,6 +418,8 @@ export const trips = {
     /** Hạn và ưu tiên của điểm giao: hạn sớm nhất, ưu tiên cao nhất của các yêu cầu giao ở điểm đó (FE-4b-04, D-73). */
     deadline: 'Hạn {time} {date}',
     deadlineA11y: 'hạn giao {time} {date}',
+    /** Hạn đứng ngay dưới giờ đến ở danh sách điểm giao; `time` kèm ngày khi khác ngày chạy. */
+    due: 'hạn {time}',
     priorityA11y: 'ưu tiên {priority}',
     stop: 'Điểm {number} / {total}: {name}, {packages}, {weight}',
     state: { done: 'Đã giao {time}', current: 'Đang giao', pending: 'Chưa giao' },
@@ -547,9 +537,6 @@ export const trips = {
     status: 'Trạng thái',
   },
   cargoSummary: 'Tóm tắt hàng hoá',
-  instances: 'Kiện',
-  volume: 'Thể tích',
-  weight: 'Khối lượng',
   volumeUsage: 'Thể tích sử dụng',
   payloadUsage: 'Tải trọng sử dụng',
   overPayload: 'Vượt tải trọng xe',
@@ -588,7 +575,7 @@ export const trips = {
   segregation: {
     title: 'Phân nhóm hàng',
     loading: 'Đang đọc loại hàng của chuyến',
-    empty: 'Chuyến chưa có kiện. Loại hàng của kiện đầu tiên đưa vào sẽ là loại hàng của cả chuyến.',
+    empty: 'Chuyến chưa có kiện.',
     locked: 'Loại hàng của chuyến',
     groups: 'Số kiện theo loại hàng',
     conflictBadge: '{count} kiện khác loại',
@@ -692,7 +679,6 @@ export const trips = {
   /** Kiện kho kiện đưa thẳng vào chuyến (FE-4b-05, D-68 đường 2): thẻ ở Chi tiết chuyến và hộp thoại chọn kiện. */
   pool: {
     title: 'Kiện đưa thẳng từ kho kiện',
-    empty: 'Chưa có kiện nào đưa thẳng từ kho kiện vào chuyến này.',
     add: 'Thêm kiện từ kho kiện',
     remove: 'Bỏ kiện {id} khỏi chuyến',
     removed: 'Đã bỏ kiện {id} khỏi chuyến; kiện về kho kiện.',
@@ -786,7 +772,6 @@ export const trips = {
       upright: 'Giữ đứng',
       noStack: 'Không xếp chồng',
       anyOrientation: 'Được xoay',
-      more: '+{count}',
     },
     shown: '{shown} / {total} dòng · {instances} kiện đang hiện',
     units: 'Đơn vị: cm / kg',
@@ -829,15 +814,14 @@ export const trips = {
     loading: 'Đang tải phương án…',
     errorTitle: 'Không tải được phương án của chuyến',
     backToTrips: 'Về danh sách chuyến',
-    best: 'Tốt nhất',
     createdAt: 'Tạo lúc {time} {date}',
-    status: { latest: 'Mới nhất', approved: 'Đã duyệt', stale: 'Lỗi thời' },
-    approvedFrom: 'Duyệt từ {id}',
-    approvedAs: 'Đã duyệt thành {ids}',
-    settings: 'Thiết lập',
-    results: 'Kết quả',
-    method: 'Phương pháp',
-    randomSeed: 'Random seed',
+    approvedAt: 'Duyệt lúc {time} {date}',
+    /** Tên truy cập của nút chọn một bản lưu, và câu "Đang chọn". */
+    pick: '{plan}, {when}',
+    pickHint: 'Chọn một phương án để mở trong 3D.',
+    status: { approved: 'Đã duyệt', stale: 'Lỗi thời' },
+    method: 'Thuật toán',
+    randomSeed: 'Số khởi tạo',
     noSeed: 'Không đặt',
     enforceLifo: 'Thứ tự dỡ LIFO',
     lowCenterOfGravity: 'Trọng tâm thấp',
@@ -845,49 +829,35 @@ export const trips = {
     off: 'Tắt',
     timeLimit: 'Thời gian giới hạn',
     seconds: '{value} giây',
-    volume: 'Tỷ lệ thể tích',
-    payload: 'Tỷ lệ tải trọng',
-    placed: 'Đã xếp',
-    unplaced: 'Chưa xếp',
-    packages: '{value} kiện',
-    runtime: 'Thời gian chạy',
     milliseconds: '{value} ms',
     thumbnail: 'Sơ đồ xếp hàng của {id}: {placed} / {total} kiện đã xếp',
     thumbnailCapped: 'Vẽ {drawn} / {placed} kiện',
-    /** Ma trận so sánh (V2): dòng là chỉ số, cột là bản lưu, chọn bản bằng nút radio ở đầu cột. */
-    matrixTitle: 'Đối chiếu bản lưu',
-    matrixHint: 'Chọn một bản ở đầu cột để mở trong 3D. Không đánh dấu tốt nhất khi mọi bản bằng nhau.',
-    metric: 'Chỉ số',
-    onlyDifferences: 'Chỉ hiện khác biệt',
-    noDifferences: 'Các bản giống nhau ở mọi chỉ số.',
-    preview: 'Hình phương án',
-    jobLabel: 'Mã lần chạy',
-    lineageTitle: 'Bản duyệt kế thừa kết quả chạy',
-    lineage: '{approved} được duyệt từ {source}.',
-    lineageSame: 'Hai bản có cùng chỉ số chất xếp; chỉ khác thời điểm và trạng thái duyệt.',
-    selectedLabel: 'Đang chọn: {id}',
+    /** Phần gập dưới bảng chỉ số: thuật toán và thiết lập của từng lần chạy. */
+    settingsToggle: 'Thiết lập đã chạy',
+    selectedLabel: 'Đang chọn: {plan}',
     runMore: 'Chạy thêm phương án',
-    open: 'Mở {id} trong 3D',
+    open: 'Mở trong 3D',
     emptyTitle: 'Chưa đủ phương án để so sánh',
     emptyDescription: {
-      one: 'Chuyến này mới có {count} phương án đã lưu. Chạy tối ưu thêm với thiết lập khác (phương pháp, seed, LIFO) để so sánh cạnh nhau.',
-      other: 'Chuyến này mới có {count} phương án đã lưu. Chạy tối ưu thêm với thiết lập khác (phương pháp, seed, LIFO) để so sánh cạnh nhau.',
+      one: 'Chuyến này mới có {count} phương án đã lưu. Chạy tối ưu thêm với thiết lập khác (thứ tự dỡ, trọng tâm, thời gian) để so sánh cạnh nhau.',
+      other: 'Chuyến này mới có {count} phương án đã lưu. Chạy tối ưu thêm với thiết lập khác (thứ tự dỡ, trọng tâm, thời gian) để so sánh cạnh nhau.',
     },
     emptyAction: 'Thiết lập tối ưu',
     openOnly: 'Mở phương án đã có',
-    /** Trạng thái rỗng có một bản (V2.3): mục liệt kê bản đã lưu dưới lời mời chạy thêm. */
+    /** Tiêu đề thẻ chọn, và mục liệt kê bản đã lưu dưới lời mời chạy thêm khi mới có một bản. */
     savedTitle: 'Phương án đã lưu',
-    /** Nhãn ứng viên của một bản lưu trong ma trận: bản do lần chạy ba phương án tạo ra (FE-5b-05). */
+    /** Tên của bản do lần chạy ba phương án tạo ra (FE-5b-05). */
     candidateTag: 'Phương án {label}',
+    /** Kết quả lưu lẻ, không thuộc lần chạy ba phương án: đánh số theo thứ tự lưu. */
+    savedPlan: 'Phương án lưu {number}',
+    approvedSame: 'Bản đã duyệt có cùng chỉ số với phương án gốc nên không có cột riêng.',
     /** So sánh ba phương án ứng viên của một lần chạy (FE-5b-06, D-77): `?lan-chay=<mã lần chạy>`. */
     candidates: {
-      subtitle: { one: 'Lần chạy {run} · {count} phương án ứng viên', other: 'Lần chạy {run} · {count} phương án ứng viên' },
-      runTitle: 'Lần chạy {run}',
+      subtitle: { one: '{count} phương án của một lần chạy', other: '{count} phương án của một lần chạy' },
+      runTitle: 'Kết quả lần chạy',
       runLine: '{time} {date} · {runner}',
       runLineNoRunner: '{time} {date}',
-      /** Thiết lập chung của các phương án; tên thuật toán là từ vựng thuật toán — chỉ màn so sánh và thiết lập nâng cao dùng. */
       pinned: { one: 'Lần chạy này giữ nguyên chỗ {count} kiện đã ghim.', other: 'Lần chạy này giữ nguyên chỗ {count} kiện đã ghim.' },
-      settings: '{algorithm} · random seed {seed} · LIFO {lifo} · trọng tâm thấp {lowCenter} · giới hạn {seconds} giây',
       deadlinesTitle: 'Mức hạn các điểm giao',
       deadlinesHint: 'Các phương án cùng một tuyến nên cùng giờ đến dự kiến và mức hạn.',
       stop: 'Điểm {number} · {name}',
@@ -897,11 +867,10 @@ export const trips = {
       noRoute: 'Chuyến chưa có tuyến nên chưa có giờ đến dự kiến.',
       /** Tên truy cập của thẻ; trên thẻ nhãn A · B · C là ô chữ lớn, tiêu đề là tên loại phương án. */
       card: 'Phương án {label} — {objective}',
-      runtime: 'Thời gian chạy',
       open: 'Mở trong Planner',
       openLabel: 'Mở phương án {label} trong Planner',
       approved: 'Đã duyệt',
-      openApproved: 'Mở bản đã duyệt {id}',
+      openApproved: 'Mở bản đã duyệt',
       stale: 'Kết quả đã lỗi thời: chuyến đã đổi xe, kiện hoặc thứ tự điểm giao sau lần chạy này. Chạy tối ưu lại trước khi duyệt.',
       runAgain: 'Chạy tối ưu lại',
       allRevisions: 'Mọi phương án đã lưu',
@@ -920,14 +889,13 @@ export const trips = {
   },
   /** Chi tiết chuyến của máy chủ (`BackendTripDetailPage`): thẻ thông tin vận hành. */
   server: {
-    operations: 'Thông tin vận hành',
+    operations: 'Hàng và xe',
+    packages: 'Số kiện',
     cancelReason: 'Chuyến đã huỷ. Lý do: {reason}',
     /** Chuyến huỷ lúc Đang vận chuyển: số kiện chưa giao thành Hoàn trả, máy chủ ghi lúc huỷ (`cancelReturnedCount`). */
     cancelReturned: { one: '{count} kiện chưa giao thành Hoàn trả.', other: '{count} kiện chưa giao thành Hoàn trả.' },
-    tripCode: 'Mã chuyến',
     vehicle: 'Xe vận chuyển',
     driver: 'Tài xế',
-    departure: 'Giờ xuất phát',
     depot: 'Kho xuất phát',
   },
 } as const

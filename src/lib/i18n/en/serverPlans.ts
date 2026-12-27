@@ -2,6 +2,18 @@ import type { Dictionary } from '../types'
 import type { serverPlans as source } from '../vi/serverPlans'
 
 export const serverPlans = {
+  headline: {
+    departs: 'Departs {time} from {depot}',
+    review: 'Review and approve',
+    reoptimize: 'Optimize again',
+  },
+  featured: {
+    choose: 'Choose a plan',
+    open3d: 'Open 3D',
+    open3dLabel: 'Open 3D for plan {label}',
+    placed: 'Placed',
+    placedOf: '{placed} / {total} packages',
+  },
   edit: {
     open: 'Edit trip',
     description: 'Changing the departure time or depot drops the route and returns the trip to Draft. Changing the vehicle voids the approved plan.',
@@ -42,12 +54,14 @@ export const serverPlans = {
   },
   plans: {
     title: 'Load plans',
+    history: 'Optimization runs',
     empty: 'The trip has no load plan yet.',
     run: 'Run {at}',
     candidate: 'Plan {label}',
     manual: 'Manually adjusted version',
     unlabeled: 'Plan {number}',
     approved: 'Approved',
+    stale: 'Outdated',
     alternative: 'Next-best packing',
     alternativeHint: 'The best packing for this goal is the same as another plan, so this is the next best one.',
     approvedBy: 'Approved by {name}',
@@ -56,14 +70,20 @@ export const serverPlans = {
     unplaced: { one: '{count} package not placed', other: '{count} packages not placed' },
     openPlanner: 'Open in Planner',
     compare: 'Compare',
-    toSetup: 'Optimize loading',
     runAlgorithm: 'Algorithm tier of the subscription: {name}',
-    planAlgorithm: 'Algorithm that made the plan: {name}',
   },
   setup: {
     title: 'Optimize loading',
-    description: 'One run gives up to three plans (Most compact, Grouped by stop, Most stable) and is charged only once. The algorithm follows your company’s subscription.',
-    run: 'Run optimization',
+    description: 'Check the cargo and the vehicle, then run. Each run is charged once.',
+    cargo: { title: 'Cargo and vehicle', packages: 'Packages', vehicle: 'Vehicle', stops: 'Stops in delivery order' },
+    history: {
+      title: 'Previous runs',
+      open: 'Open plan {label} in the Planner',
+      openEdited: 'Open the hand-edited version in the Planner',
+      edited: 'Edited by hand',
+      algorithms: 'Algorithms used',
+      algorithm: 'Plan {plans}: {name}',
+    },
     locked: 'The trip is already in operation: loading can no longer be optimized.',
     noStops: 'The trip has no delivery stops: add a delivery requirement first.',
     backToTrip: 'Back to trip details',
@@ -147,10 +167,6 @@ export const serverPlans = {
     title: 'Compare plans',
     description: 'The plans of one run, side by side on every metric. Approve in the Planner.',
     empty: 'This run has no plan yet.',
-    metrics: {
-      computation: 'Computation time',
-      planAlgorithm: 'Algorithm that made the plan',
-    },
     unplacedReasons: {
       heading: 'Why packing stopped short',
       leftover: 'The cargo bay still has room (used {volume} of volume, {payload} of payload) but {count} packages could not be placed:',
@@ -180,6 +196,8 @@ export const serverPlans = {
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (experimental)',
       LUMO_ULTIMATE: 'Advanced search of the Ultimate plan',
+      SA_V2: 'SA — simulated annealing, new packing core',
+      LUMO_ULTIMATE_V2: 'Lumo Ultimate, new packing core',
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',

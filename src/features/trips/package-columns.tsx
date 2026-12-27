@@ -12,17 +12,22 @@ import { PackageStopMarker } from './PackageStopMarker'
 const mono = 'font-mono text-caption text-ink-1'
 /** Tên điểm giao xuống tối đa hai dòng thay vì cắt bằng dấu ba chấm (LM-095). */
 const WRAP_2 = 'line-clamp-2 whitespace-normal leading-4.5'
-/** Hai chip đầu hiện trên một hàng, còn lại gom thành "+n". */
-const MAX_CHIPS = 2
 
 export type PackageRow = CargoPackage & { readonly errorCount: number; readonly warningCount: number; readonly stopName: string }
 
 /**
  * Cột bảng kiện (LM-044, V2.3 `ChiTietChuyenKien`): Kiện hàng (tên 600, tối đa hai dòng thay vì cắt — LM-095 / mã · D × R × C) · Khối lượng · Số lượng · Điểm giao (mốc +
- * tên) · Yêu cầu (chip đọc được ngay: dễ vỡ hổ phách, giữ đứng, không xếp chồng, được xoay) · Lỗi. Bề rộng cột theo bản mẫu.
+ * tên) · Yêu cầu (dễ vỡ là chip hổ phách; giữ đứng, không xếp chồng, được xoay là chữ thường) · Lỗi — chỉ khi `withIssues`,
+ * vì cả cột "Không lỗi" không nói được gì. Bề rộng cột theo bản mẫu.
  */
-export function createPackageColumns(t: TFunction, format: Formatter) {
+export function createPackageColumns(t: TFunction, format: Formatter, { withIssues }: { withIssues: boolean }) {
   const helper = createColumnHelper<BaseTableFeatures, PackageRow>()
+  const issues = helper.display({
+    id: 'issues',
+    header: t('trips.packages.columns.issues'),
+    meta: { width: '96px' } satisfies ColumnMeta,
+    cell: ({ row }) => <PackageIssueCell errorCount={row.original.errorCount} warningCount={row.original.warningCount} />,
+  })
   return helper.columns([
     helper.accessor('name', {
       header: t('trips.packages.columns.package'),
@@ -61,39 +66,25 @@ export function createPackageColumns(t: TFunction, format: Formatter) {
       id: 'requirements',
       header: t('trips.packages.columns.requirements'),
       meta: { width: '176px' } satisfies ColumnMeta,
-      cell: ({ row }) => <RequirementChips requirements={packageRequirements(row.original)} />,
+      cell: ({ row }) => <RequirementsCell requirements={packageRequirements(row.original)} />,
     }),
-    helper.display({
-      id: 'issues',
-      header: t('trips.packages.columns.issues'),
-      meta: { width: '96px' } satisfies ColumnMeta,
-      cell: ({ row }) => <PackageIssueCell errorCount={row.original.errorCount} warningCount={row.original.warningCount} />,
-    }),
+    ...(withIssues ? [issues] : []),
   ])
 }
 
-/** Chip yêu cầu V2.3 (`.req`): cao 22, bo 6, chữ 12/500; dễ vỡ nền hổ phách, còn lại xám. */
-function RequirementChips({ requirements }: { requirements: readonly PackageRequirement[] }) {
+/** Chỉ hàng dễ vỡ mang chip (hổ phách): đó là điều phải để ý khi xếp. Yêu cầu còn lại lặp ở hầu hết các dòng nên là chữ thường. */
+function RequirementsCell({ requirements }: { requirements: readonly PackageRequirement[] }) {
   const t = useT()
-  const shown = requirements.slice(0, MAX_CHIPS)
-  const hidden = requirements.slice(MAX_CHIPS)
+  const plain = requirements.filter((requirement) => requirement !== 'fragile')
   return (
-    <span className="flex items-center gap-1 overflow-hidden">
-      {shown.map((requirement) => (
-        <span
-          key={requirement}
-          className={cn(
-            'inline-flex h-5.5 flex-none items-center rounded-sm px-2 text-caption font-medium whitespace-nowrap',
-            requirement === 'fragile' ? 'bg-amber-50 text-amber-700' : 'bg-n-100 text-ink-2',
-          )}
-        >
-          {t(`trips.packages.req.${requirement}`)}
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 whitespace-normal">
+      {requirements.includes('fragile') ? (
+        <span className="inline-flex h-5.5 flex-none items-center rounded-sm bg-amber-50 px-2 text-caption font-medium whitespace-nowrap text-amber-700">
+          {t('trips.packages.req.fragile')}
         </span>
-      ))}
-      {hidden.length > 0 ? (
-        <span className="text-caption text-ink-3" title={hidden.map((requirement) => t(`trips.packages.req.${requirement}`)).join(', ')}>
-          {t('trips.packages.req.more', { count: hidden.length })}
-        </span>
+      ) : null}
+      {plain.length > 0 ? (
+        <span className="text-small text-text-2">{plain.map((requirement) => t(`trips.packages.req.${requirement}`)).join(' · ')}</span>
       ) : null}
     </span>
   )

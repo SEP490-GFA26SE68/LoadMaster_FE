@@ -11,11 +11,8 @@ import { plannerPath } from '@/lib/planner-path'
 import { dateOnly } from './trip-dates'
 import { TripActionsMenu } from './TripActionsMenu'
 import { TripDetailBanner } from './TripDetailBanner'
-import { BackendTripDetailStepper } from './BackendTripDetailStepper'
 import { TripDetailStepper } from './TripDetailStepper'
 import type { TripDetail } from './trips-api'
-import { backendDateTimeText } from './backend-date-text'
-import { useBackendTripHeaderQuery } from './useBackendTripQuery'
 
 /**
  * Dải trời của Chi tiết chuyến (V2.3 `ChiTietChuyen*.jpg`, LM-088, LM-103): đường dẫn "Chuyến hàng / mã", tên chuyến và chip trạng
@@ -65,8 +62,8 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
       ) : undefined}
       description={detail ? <TripMeta detail={detail} /> : undefined}
       actions={
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col items-end gap-2 max-lg:items-start">
+          <div className="flex items-center gap-2.5 max-lg:flex-wrap">
             {trip ? <TripActionsMenu trip={trip} canEdit={can('trips.edit')} /> : null}
             {run}
             {plan ? (
@@ -79,7 +76,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
             ) : null}
           </div>
           {hint ? (
-            <p id={hintId} className="m-0 flex items-center gap-1.5 text-fine whitespace-nowrap text-sky-text-3">
+            <p id={hintId} className="m-0 flex items-center gap-1.5 text-fine whitespace-nowrap text-sky-text-3 max-lg:whitespace-normal">
               <hint.icon aria-hidden className="size-3.5 flex-none" strokeWidth={1.75} />
               {hint.text}
             </p>
@@ -117,42 +114,5 @@ function TripMeta({ detail }: { detail: TripDetail }) {
       <span aria-hidden>·</span>
       <span>{trip.driverId === null ? t('trips.detail.noDriver') : <>{t('trips.detail.driver')} {value(driver?.fullName ?? trip.driverId)}</>}</span>
     </span>
-  )
-}
-
-export function RealTripDetailHeader({ tripId }: { tripId: string }) {
-  const t = useT()
-  const format = useFormat()
-
-  const query = useBackendTripHeaderQuery(tripId)
-
-  const trip = query.data
-
-  return (
-    <PageHero
-      crumbs={[
-        { label: t('trips.list.title'), to: '/chuyen' },
-        { label: trip?.tripCode ?? tripId, mono: true },
-      ]}
-      title={trip?.tripName ?? tripId}
-      description={
-        trip ? (
-          <span className="flex flex-wrap gap-x-3 gap-y-1">
-            <span>
-              {backendDateTimeText(trip.departureTime, format)}
-            </span>
-            <span>· {trip.vehicleName} — {trip.licensePlate}</span>
-            <span>· {trip.driverName ?? t('trips.detail.noDriver')}</span>
-            <span>· {trip.originName}</span>
-          </span>
-        ) : undefined
-      }
-     >
-    {trip ? (
-      <div className="px-5 pt-3 pb-5">
-        <BackendTripDetailStepper trip={trip} />
-      </div>
-    ) : null}
-  </PageHero>
   )
 }

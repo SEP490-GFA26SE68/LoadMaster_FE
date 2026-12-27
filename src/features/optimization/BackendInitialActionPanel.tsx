@@ -1,11 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Banner } from '@/components/Banner'
 import { useCurrentUser } from '@/features/auth/AuthProvider'
-import { dataErrorMessage, useT } from '@/lib/i18n'
+import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { getBackendJobStatusKey, runFailureKey } from './backend-job-status'
 import { OptimizationRejection, OrientationJobBanner } from './OptimizationRejection'
 import type { OptimizationActionScope } from './initial-optimization-action'
+import type { OptimizationCredit } from './optimization-api'
+import { runCreditCost } from './run-inputs'
 import { runSummary } from './run-summary'
 import { useBackendOptimizationAction, type RunSnapshot } from './useBackendOptimizationAction'
 import { solverConstraintMessage } from './solver-constraints'
@@ -17,6 +19,8 @@ type Props = {
   /** Phần tử nói lý do nút chạy bị mờ (`aria-describedby`). */
   describedBy?: string
   keepPinsFromPlanId?: string
+  /** Credit của công ty: giá trên nút, số dư ngay trên nút, cảnh báo khi không đủ. Chưa đọc được thì nút không ghi giá. */
+  credit?: OptimizationCredit
   /** Màn có dải tóm tắt (`RunBackgroundBar`) và thẻ phương án ngay dưới: thẻ này không in lại trạng thái mà dải đã nói, không liệt kê phương án. */
   summarized?: boolean
   /** Lần chạy của hành động hiện tại đổi: trạng thái, phương án, kết nối. */
@@ -32,8 +36,13 @@ export function BackendInitialActionPanel(props: Props) {
   return <ActionPanel key={JSON.stringify(scope)} {...props} scope={scope} />
 }
 
-function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, summarized = false, onRunChange }: Props & { scope: OptimizationActionScope }) {
+function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, credit, summarized = false, onRunChange }: Props & { scope: OptimizationActionScope }) {
   const t = useT()
+  const format = useFormat()
+  const creditId = useId()
+  const cost = runCreditCost(credit)
+  // Hết credit không khoá nút: máy chủ mới là nơi quyết (402). Màn nói trước, và nói đúng một câu
+  const creditNote = credit?.block ? t(`optimization.credit.blocked.${credit.block}`) : credit?.basicOnly ? t('optimization.credit.expiredBasic') : null
   const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes, run } = useBackendOptimizationAction(scope, Boolean(disabledReason))
   const connection = run?.connection ?? null
   const told = summarized && runSummary(run) !== null
@@ -46,10 +55,15 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, s
   }, [run, onRunChange])
 
   return <section className="flex flex-col gap-3" aria-label={t('optimization.title')}>
-    <div className="flex flex-wrap gap-3">
-      <Button disabled={!mayStart} loading={initial.isPending} aria-describedby={disabledReason ? describedBy : undefined}
+    {credit ? (
+      <p className="text-small text-ink-2 tabular-nums">
+        {credit.unlimited ? t('optimization.backend.unlimited') : t('optimization.backend.balance', { balance: format.integer(credit.balance) })}
+      </p>
+    ) : null}
+    <div className="flex flex-wrap gap-3 *:flex-1 *:whitespace-nowrap">
+      <Button disabled={!mayStart} loading={initial.isPending} aria-describedby={disabledReason ? describedBy : creditNote ? creditId : undefined}
         onClick={() => initial.handleStartNew(resolved, { keepPinsFromPlanId })}>
-        {t('optimization.backend.runNew')}
+        {cost === null ? t('optimization.backend.runNew') : t('optimization.backend.runNewCost', { count: cost })}
       </Button>
       {initial.action && !jobId && initial.notice !== 'storage' ? (
         <Button variant="secondary" disabled={initial.isPending} onClick={initial.handleRetry}>
@@ -61,6 +75,7 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, s
         {t('optimization.backend.action.checkStatus')}
       </Button> : null}
     </div>
+    {creditNote ? <Banner tone="warning"><span id={creditId}>{creditNote}</span></Banner> : null}
     {initial.notice && initial.notice !== 'rejected' ? <Banner tone="warning">{t(`optimization.backend.action.${initial.notice}`)}</Banner> : null}
     {initial.rejection ? <OptimizationRejection error={initial.rejection} /> : null}
     {initial.notice === 'rejected' || orientation ? <OrientationJobBanner /> : null}

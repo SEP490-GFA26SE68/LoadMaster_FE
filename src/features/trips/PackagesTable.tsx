@@ -71,7 +71,9 @@ export function PackagesTable({ packages, vehicle, stops, selectedId, onSelect, 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
   const visible = filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)
-  const columns = useMemo(() => createPackageColumns(t, format), [t, format])
+  // Không dòng nào có lỗi hay cảnh báo thì bảng không có cột Lỗi
+  const withIssues = rows.some((row) => row.errorCount > 0 || row.warningCount > 0)
+  const columns = useMemo(() => createPackageColumns(t, format, { withIssues }), [t, format, withIssues])
 
   if (packages.length === 0) {
     // Nút phụ: hành động chính của màn là "Chạy tối ưu" ở header (AGENTS mục 5, mỗi màn một nút primary)
@@ -115,6 +117,8 @@ export function PackagesTable({ packages, vehicle, stops, selectedId, onSelect, 
         onlyFragile={onlyFragile}
         onOnlyFragileChange={resetPage(setOnlyFragile)}
         onlyIssues={onlyIssues}
+        // Đang bật mà lỗi cuối vừa sửa xong thì chip còn đó để tắt
+        hasIssueFilter={onlyIssues || rows.some((row) => row.errorCount > 0)}
         onOnlyIssuesChange={resetPage(setOnlyIssues)}
       />
 

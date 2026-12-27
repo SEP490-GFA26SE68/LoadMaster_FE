@@ -3,6 +3,20 @@
  * ưu, thẻ "Phương án xếp hàng", màn So sánh theo lần chạy và nút Duyệt của Planner. Kết quả của máy chủ không mang MOCK RESULT.
  */
 export const serverPlans = {
+  /** Đầu màn Chi tiết chuyến: giờ và nơi xuất phát, nút việc kế tiếp. */
+  headline: {
+    departs: 'Xuất phát {time} từ {depot}',
+    review: 'Xem và duyệt',
+    reoptimize: 'Tối ưu lại',
+  },
+  /** Thẻ hình phương án đứng đầu Chi tiết chuyến. */
+  featured: {
+    choose: 'Chọn phương án',
+    open3d: 'Mở 3D',
+    open3dLabel: 'Mở 3D phương án {label}',
+    placed: 'Xếp được',
+    placedOf: '{placed} / {total} kiện',
+  },
   edit: {
     open: 'Sửa chuyến',
     description: 'Đổi giờ xuất phát hoặc kho xuất phát thì tuyến bị bỏ và chuyến về Nháp. Đổi xe thì phương án đã duyệt thôi hiệu lực.',
@@ -44,6 +58,8 @@ export const serverPlans = {
   },
   plans: {
     title: 'Phương án xếp hàng',
+    /** Tên thẻ ở cột phụ của Chi tiết chuyến: phương án đang dùng đã đứng đầu màn. */
+    history: 'Các lần tối ưu',
     empty: 'Chuyến chưa có phương án xếp nào.',
     /** `at` là thời điểm chạy, không đọc được giờ thì là số thứ tự của lần chạy. */
     run: 'Lần chạy {at}',
@@ -51,6 +67,7 @@ export const serverPlans = {
     manual: 'Bản đã chỉnh tay',
     unlabeled: 'Phương án {number}',
     approved: 'Đã duyệt',
+    stale: 'Lỗi thời',
     alternative: 'Cách xếp kế tiếp',
     alternativeHint: 'Cách tốt nhất theo tiêu chí này trùng với một phương án khác, nên đây là cách tốt kế tiếp.',
     approvedBy: 'Duyệt bởi {name}',
@@ -59,14 +76,21 @@ export const serverPlans = {
     unplaced: { one: '{count} kiện chưa xếp', other: '{count} kiện chưa xếp' },
     openPlanner: 'Mở trong Planner',
     compare: 'So sánh',
-    toSetup: 'Tối ưu xếp hàng',
     runAlgorithm: 'Thuật toán của gói: {name}',
-    planAlgorithm: 'Thuật toán tạo phương án: {name}',
   },
   setup: {
     title: 'Tối ưu xếp hàng',
-    description: 'Một lần chạy cho tối đa ba phương án (Gọn nhất, Gom theo điểm giao, Vững nhất) và chỉ trừ credit một lần. Thuật toán được chọn theo gói cước của công ty.',
-    run: 'Chạy tối ưu',
+    description: 'Kiểm lại hàng và xe, rồi chạy. Mỗi lần chạy trừ credit một lần.',
+    cargo: { title: 'Hàng và xe', packages: 'Số kiện', vehicle: 'Xe', stops: 'Điểm giao theo thứ tự đi' },
+    /** Các lần chạy đã có của chuyến; `algorithms` là phần gập cuối thẻ. */
+    history: {
+      title: 'Các lần chạy trước',
+      open: 'Mở phương án {label} trong Planner',
+      openEdited: 'Mở bản đã chỉnh tay trong Planner',
+      edited: 'Đã chỉnh tay',
+      algorithms: 'Thuật toán đã chạy',
+      algorithm: 'Phương án {plans}: {name}',
+    },
     locked: 'Chuyến đã sang pha vận hành: không chạy tối ưu xếp hàng được nữa.',
     noStops: 'Chuyến chưa có điểm giao: đưa yêu cầu giao vào chuyến trước.',
     backToTrip: 'Về Chi tiết chuyến',
@@ -150,10 +174,6 @@ export const serverPlans = {
     title: 'So sánh phương án',
     description: 'Các phương án của cùng một lần chạy, đặt cạnh nhau theo từng chỉ số. Duyệt trong Planner.',
     empty: 'Lần chạy này chưa có phương án nào.',
-    metrics: {
-      computation: 'Thời gian tính',
-      planAlgorithm: 'Thuật toán tạo phương án',
-    },
     unplacedReasons: {
       heading: 'Vì sao chưa xếp hết',
       leftover: 'Thùng còn chỗ (đã dùng {volume} thể tích, {payload} tải trọng) nhưng {count} kiện không vào được:',
@@ -187,8 +207,10 @@ export const serverPlans = {
       LUMO_R1: 'AI · Lumo-R1',
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (bản thử nghiệm)',
-      // Lõi tối ưu mới ghi cùng mã này mà không dùng AI hay kho lời giải: tên theo gói, không khẳng định điều màn không biết
+      // Máy chủ cũ ghi mã này cho cả lõi mới lẫn lõi cũ: tên theo gói, không khẳng định điều màn không biết
       LUMO_ULTIMATE: 'Tìm kiếm nâng cao của gói Ultimate',
+      SA_V2: 'SA — mô phỏng luyện kim, lõi xếp mới',
+      LUMO_ULTIMATE_V2: 'Lumo Ultimate, lõi xếp mới',
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',

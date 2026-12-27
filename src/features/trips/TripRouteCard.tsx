@@ -13,7 +13,7 @@ import { useTripRoutePathQuery } from './useRouteQuery'
 import { useStopOrder } from './useStopOrder'
 
 /**
- * Card sơ đồ tuyến của Chi tiết chuyến cùng dữ liệu của riêng nó: khối thứ tự điểm giao (ba cách, chốt), hàng điểm và bản đồ theo thứ
+ * Card sơ đồ tuyến của Chi tiết chuyến cùng dữ liệu của riêng nó: khối thứ tự điểm giao (ba cách, chốt), danh sách điểm và bản đồ theo thứ
  * tự **đang hiện** — bản nháp đang sắp thì chưa có giờ đến —, giờ đến dự kiến của tuyến (FE-4b-09) khi xe chưa rời kho,
  * và — khi chuyến **Đang vận chuyển** và người xem có quyền `monitoring.view` — vị trí xe trên bản đồ kèm giờ đến tính lại từ vị trí
  * (FE-6-08, FE-6-09). Truy vấn giám sát nằm ở đây chứ không ở trang: vị trí làm mới theo nhịp của kho, chỉ card này vẽ lại, bảng kiện
@@ -94,7 +94,7 @@ export function TripRouteCard({ tripId, trip, eta, vehicleName, stops, hasLivePl
           {location ? <LiveLocationBar location={location} isMockResult={monitoring?.isMockResult ?? false} /> : null}
           <RouteMap
             label={t('trips.routePlan.map', { id: tripId })}
-            className="h-64"
+            className="h-80 lg:h-auto lg:min-h-80 lg:flex-1"
             depot={{ name: trip.depot.name, lat: trip.depot.lat, lng: trip.depot.lng }}
             stops={shownMapStops}
             vehicle={vehicle}

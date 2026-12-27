@@ -5,7 +5,7 @@ import { Banner } from '@/components/Banner'
 import { HandlingClassChip } from '@/components/HandlingClassChip'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import type { CargoPackage } from '@/domain/models'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
@@ -33,6 +33,8 @@ export function SegregationCard({ tripId, packages, editable }: {
   const state = query.data
   const nameOf = new Map(packages.map((pkg) => [pkg.id, pkg.name]))
   const conflictCount = state?.conflicts.reduce((sum, conflict) => sum + conflict.count, 0) ?? 0
+  // Chưa có kiện, hoặc mọi kiện cùng một loại và xe chở được: không có gì phải xử lý nên thẻ còn đúng một dòng
+  const settled = state !== undefined && state.conflicts.length === 0 && state.overrideReason === undefined && state.vehicleWarnings.length === 0
   const unresolved = state !== undefined && state.conflicts.length > 0 && state.overrideReason === undefined
 
   function openOverride() {
@@ -47,8 +49,15 @@ export function SegregationCard({ tripId, packages, editable }: {
 
   return (
     <Card role="region" aria-labelledby={titleId} className="overflow-hidden">
-      <CardHeader>
+      <CardHeader className={settled ? 'border-b-0' : undefined}>
         <CardTitle id={titleId}>{t('trips.segregation.title')}</CardTitle>
+        {settled ? (
+          <CardMeta className="ml-auto">
+            {state.lockedClass === null ? t('trips.segregation.empty') : state.lockedClass === 'STANDARD'
+              ? t('common.handlingClasses.STANDARD')
+              : <HandlingClassChip handlingClass={state.lockedClass} />}
+          </CardMeta>
+        ) : null}
         {state && state.conflicts.length > 0 ? (
           <Badge tone="warning" dot={unresolved ? 'ring' : 'solid'} outlined={unresolved}>
             {t('trips.segregation.conflictBadge', { count: format.integer(conflictCount) })}
@@ -59,9 +68,7 @@ export function SegregationCard({ tripId, packages, editable }: {
         <div role="status" aria-label={t('trips.segregation.loading')} className="grid place-items-center py-6"><Spinner /></div>
       ) : query.isError || !state ? (
         <p role="alert" className="p-4.5 text-small text-danger">{dataErrorMessage(query.error, t)}</p>
-      ) : state.lockedClass === null ? (
-        <p className="p-4.5 text-small text-ink-3">{t('trips.segregation.empty')}</p>
-      ) : (
+      ) : settled || state.lockedClass === null ? null : (
         <div className="flex flex-col gap-3.5 px-4.5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-small text-ink-2">{t('trips.segregation.locked')}</span>

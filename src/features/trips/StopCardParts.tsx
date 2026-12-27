@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, Clock, Navigation, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Clock, Navigation, type LucideIcon } from 'lucide-react'
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import type { DeadlineStatus } from '@/domain/routing'
@@ -11,40 +11,20 @@ import type { StopEta, StopState } from './stop-state'
 import type { StopItem } from './trip-summary'
 
 /** Mức hạn của điểm theo giờ đến dự kiến (FE-4b-09, PRD v2 mục 7.3): kịp hạn xanh lá, sát hạn hổ phách, trễ hạn dự kiến đỏ — luôn kèm chữ. */
-const DEADLINE_TONE: Readonly<Record<DeadlineStatus, BadgeTone>> = { OK: 'success', AT_RISK: 'warning', MISSED: 'danger' }
+export const DEADLINE_TONE: Readonly<Record<DeadlineStatus, BadgeTone>> = { OK: 'success', AT_RISK: 'warning', MISSED: 'danger' }
 
 /**
  * Nút đưa một điểm lên trước hoặc ra sau một lượt giao. `data-move` + `data-stop`: điểm đổi chỗ thì React dời cả thẻ và nút mất tiêu
- * điểm, danh sách tìm lại đúng nút vừa bấm theo hai thuộc tính này.
+ * điểm, danh sách tìm lại đúng nút vừa bấm theo hai thuộc tính này (`SortableStops`).
  */
 export function MoveButton({ stopId, direction, label, disabled, onMove }: {
   stopId: string; direction: 'earlier' | 'later'; label: string; disabled: boolean; onMove: () => void
 }) {
-  const Icon = direction === 'earlier' ? ArrowLeft : ArrowRight
+  const Icon = direction === 'earlier' ? ArrowUp : ArrowDown
   return (
-    <Button variant="secondary" size="icon" data-stop={stopId} data-move={direction} aria-label={label} title={label} disabled={disabled} onClick={onMove}>
+    <Button variant="ghost" size="icon" data-stop={stopId} data-move={direction} aria-label={label} title={label} disabled={disabled} onClick={onMove}>
       <Icon strokeWidth={1.5} />
     </Button>
-  )
-}
-
-/** Mũi tên giữa hai điểm khi chưa giao. */
-export function StopArrow() {
-  return <ArrowRight aria-hidden className="mx-1 size-4 flex-none self-center text-n-600" strokeWidth={1.75} />
-}
-
-/** Đoạn đường tới một điểm khi đang giao: tới điểm đã giao liền xanh lá, tới điểm đang giao chuyển sang xanh lam, còn lại nét đứt. */
-export function StopLeg({ state }: { state: StopState }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'mx-4 mt-6 h-0.75 min-w-12 flex-1 rounded-full',
-        state.kind === 'done' && 'bg-green-500',
-        state.kind === 'current' && 'bg-linear-to-r from-green-500 to-azure-500',
-        state.kind === 'pending' && 'bg-[repeating-linear-gradient(90deg,var(--n-400)_0_5px,transparent_5px_10px)]',
-      )}
-    />
   )
 }
 

@@ -250,7 +250,6 @@ export const requirements = {
   },
   trip: {
     title: 'Delivery requirements of this trip',
-    empty: 'No delivery requirement is on this trip yet.',
     stop: 'Stop {number} · {name}',
     deadline: 'Due {time} {date}',
     note: 'Stops are generated from the address and coordinates of each requirement; requirements to the same stop share it, and the stop is due at the earliest deadline. Removing the last requirement of a generated stop removes the stop.',

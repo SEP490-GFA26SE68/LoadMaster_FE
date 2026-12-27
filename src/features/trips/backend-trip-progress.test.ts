@@ -35,3 +35,21 @@ test('chuyến huỷ: các mốc đã qua rồi tới mốc huỷ', () => {
   expect(read(backendTripProgress({ ...TRIP, status: 'CANCELLED', cancelledFromStatus: 'LOADING' }, undefined))).toEqual(['created done', 'optimized done', 'approved done', 'loading done', 'cancelled done'])
   expect(read(backendTripProgress({ ...TRIP, status: 'CANCELLED' }, plans(null)))).toEqual(['created done', 'cancelled done'])
 })
+
+test('mốc tối ưu mang giờ của lần chạy mới nhất; bản duyệt chỉnh tay không tính là một lần chạy', () => {
+  const run = (id: string, createdAt: string | undefined, manuallyEdited = false) => ({ id, stale: false, manuallyEdited, ...(createdAt === undefined ? {} : { createdAt }) })
+  const steps = backendTripProgress(TRIP, { approvedPlanId: '3', plans: [
+    run('1', '2026-12-26T02:00:00.000Z'), run('2', '2026-12-27T08:12:00.000Z'), run('3', '2026-12-27T09:00:00.000Z', true),
+  ] })
+  expect(steps[1]!.at).toBe('2026-12-27T08:12:00.000Z')
+  // Máy chủ cũ không trả ngày tạo: không có giờ, không đoán
+  expect(backendTripProgress(TRIP, { approvedPlanId: null, plans: [run('1', undefined)] })[1]).not.toHaveProperty('at')
+})
+
+test('máy chủ nói kho đã xếp xong hay chưa: có mốc xếp xong; máy chủ cũ không nói thì không có mốc đó', () => {
+  const loading = { ...TRIP, status: 'LOADING' } as const
+  expect(read(backendTripProgress(loading, undefined, true)).slice(3, 5)).toEqual(['loading done', 'loaded current'])
+  expect(read(backendTripProgress(loading, undefined, false)).slice(3, 5)).toEqual(['loading current', 'loaded pending'])
+  expect(read(backendTripProgress({ ...TRIP, status: 'IN_TRANSIT' }, undefined, true)).slice(3, 6)).toEqual(['loading done', 'loaded done', 'delivering current'])
+  expect(read(backendTripProgress(loading, undefined))).not.toContain('loaded pending')
+})

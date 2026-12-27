@@ -51,7 +51,7 @@ async function openPicker(user: ReturnType<typeof userEvent.setup>) {
 
 test('the picker offers only IMPORTED packages without a flag and outside every requirement; errors sit at the fields', async () => {
   const { user } = await renderTrip('Tuyến thử ô chọn kiện')
-  expect(await screen.findByText('Chưa có kiện nào đưa thẳng từ kho kiện vào chuyến này.', {}, SLOW)).toBeInTheDocument()
+  expect(await within(await screen.findByRole('region', { name: 'Kiện đưa thẳng từ kho kiện' }, SLOW)).findByText('0 kiện', {}, SLOW)).toBeInTheDocument()
   const { dialog, filter } = await openPicker(user)
   // Chuyến chưa có điểm tay nào: mặc định tạo điểm giao mới
   expect(dialog.getByRole('combobox', { name: 'Điểm giao' })).toHaveTextContent('Tạo điểm giao mới')
@@ -69,7 +69,7 @@ test('the picker offers only IMPORTED packages without a flag and outside every 
 
 test('the dispatcher adds IMPORTED packages to a new hand-added stop and sees them on the trip', async () => {
   const { user, trip, db } = await renderTrip('Tuyến thử kiện kho kiện')
-  await screen.findByText('Chưa có kiện nào đưa thẳng từ kho kiện vào chuyến này.', {}, SLOW)
+  await within(await screen.findByRole('region', { name: 'Kiện đưa thẳng từ kho kiện' }, SLOW)).findByText('0 kiện', {}, SLOW)
   const { dialog, filter } = await openPicker(user)
   await user.type(filter, 'PK-0064')
   await user.click(await dialog.findByRole('checkbox', { name: /^PK-0064/ }))

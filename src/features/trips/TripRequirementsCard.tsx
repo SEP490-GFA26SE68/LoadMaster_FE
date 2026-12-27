@@ -38,13 +38,22 @@ export function TripRequirementsCard({ trip, onAssign }: { trip: Trip; onAssign?
     })
   }
 
+  // Chưa có yêu cầu nào: thẻ còn đúng một dòng — số 0, lối xem danh sách và nút đưa vào
+  const empty = query.isSuccess && rows.length === 0
+  const listLink = can('requirements.view') ? (
+    <Link to="/yeu-cau-giao" className="rounded-sm text-small font-medium text-primary hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+      {t('requirements.trip.list')}
+    </Link>
+  ) : null
+
   return (
     <Card role="region" aria-labelledby={titleId}>
-      <CardHeader>
+      <CardHeader className={empty ? 'border-b-0' : undefined}>
         <CardTitle id={titleId}>{t('requirements.trip.title')}</CardTitle>
         {query.isSuccess ? <CardMeta>{t('requirements.count', { count: rows.length })}</CardMeta> : null}
         {onAssign ? (
-          <CardActions>
+          <CardActions className={empty ? 'gap-3.5' : undefined}>
+            {empty ? listLink : null}
             <Button variant="secondary" size="sm" onClick={onAssign}>
               <Link2 strokeWidth={1.5} />
               {t('requirements.trip.assign')}
@@ -56,9 +65,7 @@ export function TripRequirementsCard({ trip, onAssign }: { trip: Trip; onAssign?
         <div className="grid place-items-center py-5"><Spinner /></div>
       ) : query.isError ? (
         <p role="alert" className="p-4.5 text-small text-danger">{dataErrorMessage(query.error, t)}</p>
-      ) : rows.length === 0 ? (
-        <p className="p-4.5 text-small text-ink-3">{t('requirements.trip.empty')}</p>
-      ) : (
+      ) : empty ? null : (
         <ul className="flex flex-col divide-y divide-line-soft">
           {rows.map(({ requirement, status, stopNumber }) => {
             const stop = stopNumber === undefined ? undefined : trip.stops[stopNumber - 1]
@@ -104,14 +111,8 @@ export function TripRequirementsCard({ trip, onAssign }: { trip: Trip; onAssign?
           })}
         </ul>
       )}
-      {onAssign && query.isSuccess ? <p className="border-t border-line-soft px-4.5 py-2.5 text-note text-ink-3">{t('requirements.trip.note')}</p> : null}
-      {can('requirements.view') ? (
-        <div className="border-t border-line-soft px-4.5 py-2.5">
-          <Link to="/yeu-cau-giao" className="rounded-sm text-small font-medium text-primary hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            {t('requirements.trip.list')}
-          </Link>
-        </div>
-      ) : null}
+      {onAssign && query.isSuccess && !empty ? <p className="border-t border-line-soft px-4.5 py-2.5 text-note text-ink-3">{t('requirements.trip.note')}</p> : null}
+      {listLink && !empty ? <div className="border-t border-line-soft px-4.5 py-2.5">{listLink}</div> : null}
     </Card>
   )
 }

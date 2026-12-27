@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
@@ -97,14 +98,24 @@ test('thẻ theo tên phương án, ảnh từ chỗ xếp thật, bảng chỉ 
   expect(cell('minSupport', 'A').dataset.best).toBeUndefined()
   // Tải trục sau máy chủ không trả: chưa kiểm, không vẽ 0
   expect(document.querySelector('[data-metric="rearAxle"]')).toBeNull()
-  expect(document.querySelector('[data-reference]')).toHaveTextContent('Tham khảo')
+  expect(screen.getByRole('button', { name: 'Tham khảo: trọng tâm, tải trục' })).toHaveAttribute('aria-expanded', 'false')
   expect(document.querySelector('[data-restraint-note]')).toHaveTextContent(/0,3/)
 
   // Thời gian tính dễ đọc
-  expect(within(cardOf('1')).getByText('850 ms')).toBeInTheDocument()
   const runCard = document.querySelector<HTMLElement>('[data-run-card]')!
-  expect(await within(runCard).findByText('60,0 giây')).toBeInTheDocument()
-  expect(within(runCard).getByText('2 / 2')).toBeInTheDocument()
+  expect(within(runCard).getByText('Cả 3 phương án xếp đủ 2 kiện')).toBeInTheDocument()
+  // Thời gian tính của lần chạy và của từng phương án nằm trong phần gập, không lặp trên thẻ
+  const detail = await within(runCard).findByText('60,0 giây')
+  expect(detail).not.toBeVisible()
+  await userEvent.click(within(runCard).getByRole('button', { name: 'Chi tiết lần chạy' }))
+  expect(detail).toBeVisible()
+  expect(within(runCard).getByText('850 ms')).toBeVisible()
+  expect(within(cardOf('1')).queryByText('850 ms')).toBeNull()
+
+  // Mỗi thẻ nói phương án đó hơn ở đâu, để chọn mà không phải dò bảng; phương án không hơn ở đâu thì nói vậy
+  expect(within(cardOf('1')).getByRole('listitem')).toHaveTextContent('Dùng ít chiều dài thùng nhất')
+  expect(within(cardOf('2')).getByRole('listitem')).toHaveTextContent('Hàng các điểm giao ít lẫn nhau nhất')
+  expect(cardOf('3')).toHaveTextContent('Không hơn phương án khác ở chỉ số nào.')
 
   expect(screen.getAllByText('Mở trong Planner')).toHaveLength(3)
   expect(screen.getByRole('link', { name: 'Mở phương án B trong Planner' })).toHaveAttribute('href', '/chuyen/TRIP-42/phuong-an?revision=2')
@@ -144,6 +155,11 @@ test('một phương án thiếu kiện: nói vì sao, kiện nào, chưa duyệ
   expect(notice.dataset.planUnfit).toBe('CANNOT_FIT')
   expect(notice).toHaveTextContent('Xe này không chứa hết hàng của chuyến.')
   expect(notice).toHaveTextContent('1 kiện chưa xếp')
+  // Số kiện chưa xếp nói một lần trên thẻ; luật "không duyệt được" nói một lần cho cả lần chạy
+  expect(within(cardOf('1')).getAllByText(/1 kiện chưa xếp/)).toHaveLength(1)
+  expect(notice).not.toHaveTextContent('không duyệt được')
+  expect(document.querySelector('[data-run-card]')).toHaveTextContent('Xếp được 2 / 3 kiện')
+  expect(document.querySelector('[data-run-card]')).toHaveTextContent('Phương án thiếu kiện vẫn xem được nhưng không duyệt được.')
   expect(notice).toHaveTextContent('PK-303')
   expect(cardOf('1').querySelector('[data-unplaced-reasons]')).toBeNull()
   // Một phương án: không có gì để so nên không đánh dấu "Tốt nhất"
@@ -163,7 +179,7 @@ test('máy chủ cũ: không xe, không chỉ số, không job — nói không c
   expect(document.querySelector('[data-plan-metrics] [data-metric]')).toBeNull()
   expect(document.querySelector('[data-metrics-missing="A"]')).toHaveTextContent('Phương án này chưa có bảng chỉ số')
   // Thẻ lần chạy vẫn có số kiện xếp được của chính các phương án
-  expect(within(document.querySelector<HTMLElement>('[data-run-card]')!).getByText('1 / 1')).toBeInTheDocument()
+  expect(within(document.querySelector<HTMLElement>('[data-run-card]')!).getByText('Cả 2 phương án xếp đủ 1 kiện')).toBeInTheDocument()
 })
 
 test('phương án chưa xếp hết: nêu ràng buộc cụ thể, kể cả khi thùng còn chỗ', async () => {
@@ -236,4 +252,16 @@ test('phương án là cách xếp kế tiếp mang nhãn và một câu nói v�
   expect(within(cardOf('2')).getByText('Cách tốt nhất theo tiêu chí này trùng với một phương án khác, nên đây là cách tốt kế tiếp.')).toBeInTheDocument()
   expect(within(cardOf('1')).queryByText('Cách xếp kế tiếp')).not.toBeInTheDocument()
   expect(within(cardOf('3')).queryByText('Cách xếp kế tiếp')).not.toBeInTheDocument()
+})
+
+test('phương án lỗi thời: một câu trên các thẻ nói phải tối ưu lại', async () => {
+  stubBackend({
+    'GET /api/trips/optimization-jobs/job-1': { body: envelope({ jobId: 'job-1', status: 'COMPLETED' }) },
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([
+      plan(1, 'A', { planType: 'GON_NHAT', stale: true }), plan(2, 'B', { planType: 'GOM_DIEM_GIAO', stale: true }),
+    ]) },
+    'GET /api/vehicles/7/config': { body: envelope(VEHICLE) },
+  })
+  renderComparison()
+  expect(await screen.findByText('Phương án đã lỗi thời: tối ưu lại rồi mới duyệt được.')).toBeInTheDocument()
 })

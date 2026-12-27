@@ -1,54 +1,61 @@
 import { Box } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
+import { PlanLeads } from '@/components/plan-metrics/PlanLeads'
 import { PlanUnfitNotice } from '@/components/plan-metrics/PlanUnfitNotice'
 import { ThumbnailFrame } from '@/components/PlanThumbnail'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import type { VehicleConfig } from '@/domain/models'
-import { computationTime } from '@/features/optimization/computation-time'
 import type { LoadPlan } from '@/features/optimization/load-plans-backend-api'
-import { planAlgorithmLabel } from '@/features/optimization/server-algorithms'
 import { solverConstraintMessage, unplacedConstraintCounts } from '@/features/optimization/solver-constraints'
 import { useFormat, useT } from '@/lib/i18n'
-import { PlanCardHeading } from './PlanCardHeading'
+import type { PlanMetricKey } from '@/lib/plan-metric-rows'
+import { RunPlanCard } from './RunPlanCard'
 import { isIncompletePlan, planLabelText } from './run-plan-cards'
 import { serverPlanThumbnail } from './server-plan-thumbnail'
 
 /**
- * Thẻ một phương án ở So sánh theo lần chạy bản máy chủ: tên phương án và câu nói nó ưu tiên gì, ảnh cách xếp, lý do khi phương án thiếu
- * kiện, thời gian tính và thuật toán, nút mở Planner. Chỉ số của các phương án nằm chung ở bảng dưới các thẻ (`PlanMetricsTable`). Bốn hàng
- * đặt trên lưới con của hàng thẻ từ `lg` nên các thẻ thẳng nhau; hàng không có gì thì để trống.
+ * Thẻ một phương án ở So sánh theo lần chạy bản máy chủ: tên phương án và câu nói nó ưu tiên gì, ảnh cách xếp, phương án hơn ở đâu — hoặc vì
+ * sao thiếu kiện —, nút mở Planner. Thuật toán và thời gian tính nằm ở "Chi tiết lần chạy" (`BackendRunStrip`).
  */
-export function BackendRunPlanCard({ plan, vehicle, tripParam, codes }: {
+export function BackendRunPlanCard({ plan, vehicle, tripParam, codes, leads }: {
   plan: LoadPlan
   vehicle: VehicleConfig | undefined
   tripParam: string
   /** Mã số kiện → mã in trên nhãn. */
   codes: ReadonlyMap<string, string>
+  /** Chỗ phương án hơn các phương án khác (`planLeads`); `null` khi không có gì để nói. */
+  leads: readonly PlanMetricKey[] | null
 }) {
   const t = useT()
   const label = planLabelText(plan)
+  const explained = plan.unfit !== null || unplacedConstraintCounts(plan.unplaced).length > 0
   return (
-    <Card data-plan-card={plan.id} className="flex min-w-0 flex-col gap-3 p-5 lg:row-span-4 lg:grid lg:grid-rows-subgrid">
-      <PlanCardHeading label={label} objective={plan.planType}>
-        {plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('serverPlans.plans.approved')}</Badge> : null}
-        {isIncompletePlan(plan) ? <Badge shape="tag" tone="warning" outlined>{t('planMetrics.unfit.unplaced', { count: plan.unplaced.length })}</Badge> : null}
-        {plan.alternative ? <Badge shape="tag">{t('serverPlans.plans.alternative')}</Badge> : null}
-        {plan.alternative ? <p className="w-full text-small text-pretty text-ink-3">{t('serverPlans.plans.alternativeHint')}</p> : null}
-      </PlanCardHeading>
-      <PlanFigure plan={plan} vehicle={vehicle} label={label} />
-      <div className="flex flex-col gap-3">
-        <PlanFacts plan={plan} />
-        {plan.unfit ? <PlanUnfitNotice unfit={plan.unfit} unplacedCount={plan.unplaced.length} codes={codes} /> : <UnplacedReasons plan={plan} />}
-      </div>
-      <Button variant="secondary" className="mt-auto" asChild>
-        <Link to={`/chuyen/${encodeURIComponent(tripParam)}/phuong-an?revision=${encodeURIComponent(plan.id)}`} aria-label={t('trips.compare.candidates.openLabel', { label })}>
-          <Box className="size-4" aria-hidden />{t('serverPlans.plans.openPlanner')}
-        </Link>
-      </Button>
-    </Card>
+    <RunPlanCard
+      data-plan-card={plan.id}
+      label={label}
+      objective={plan.planType}
+      status={plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('serverPlans.plans.approved')}</Badge>
+        : isIncompletePlan(plan) && !explained ? <Badge shape="tag" tone="warning" outlined>{t('planMetrics.unfit.unplaced', { count: plan.unplaced.length })}</Badge> : null}
+      figure={<PlanFigure plan={plan} vehicle={vehicle} label={label} />}
+      action={(
+        <Button variant="secondary" asChild>
+          <Link to={`/chuyen/${encodeURIComponent(tripParam)}/phuong-an?revision=${encodeURIComponent(plan.id)}`} aria-label={t('trips.compare.candidates.openLabel', { label })}>
+            <Box className="size-4" aria-hidden />{t('serverPlans.plans.openPlanner')}
+          </Link>
+        </Button>
+      )}
+    >
+      {leads ? <PlanLeads leads={leads} /> : null}
+      {plan.alternative ? (
+        <div className="text-small text-pretty text-ink-2">
+          <p className="font-medium text-ink-1">{t('serverPlans.plans.alternative')}</p>
+          <p>{t('serverPlans.plans.alternativeHint')}</p>
+        </div>
+      ) : null}
+      {plan.unfit ? <PlanUnfitNotice unfit={plan.unfit} unplacedCount={plan.unplaced.length} codes={codes} /> : <UnplacedReasons plan={plan} />}
+    </RunPlanCard>
   )
 }
 
@@ -57,28 +64,16 @@ function PlanFigure({ plan, vehicle, label }: { plan: LoadPlan; vehicle: Vehicle
   const t = useT()
   const format = useFormat()
   const thumbnail = useMemo(() => serverPlanThumbnail(plan, vehicle), [plan, vehicle])
-  if (thumbnail === null) return <div />
+  if (thumbnail === null) return null
   const total = plan.placements.length + plan.unplaced.length
   return (
     <ThumbnailFrame
       thumbnail={thumbnail}
       totalCount={total}
-      className="h-[176px] overflow-hidden rounded-md"
+      counted={false}
+      className="h-52"
       label={t('serverRun.compare.thumbnail', { label, placed: format.integer(plan.placements.length), total: format.integer(total) })}
     />
-  )
-}
-
-/** Thời gian tính và thuật toán của phương án, khi máy chủ có trả. */
-function PlanFacts({ plan }: { plan: LoadPlan }) {
-  const t = useT()
-  const format = useFormat()
-  if (plan.computationMs === null && plan.algorithmName === null) return null
-  return (
-    <dl className="m-0 flex flex-col">
-      {plan.computationMs === null ? null : <Metric label={t('serverPlans.compare.metrics.computation')}>{computationTime(plan.computationMs, t, format)}</Metric>}
-      {plan.algorithmName === null ? null : <Metric label={t('serverPlans.compare.metrics.planAlgorithm')} text last>{planAlgorithmLabel(plan.algorithmName, t)}</Metric>}
-    </dl>
   )
 }
 
@@ -112,16 +107,6 @@ function UnplacedReasons({ plan }: { plan: LoadPlan }) {
           </li>
         ))}
       </ul>
-    </div>
-  )
-}
-
-/** Một dòng tên – giá trị. `text`: giá trị là chữ (tên thuật toán) — không mono, căn phải, xuống dòng được. `last`: không kẻ dưới. */
-export function Metric({ label, text = false, last = false, children }: { label: string; text?: boolean; last?: boolean; children: ReactNode }) {
-  return (
-    <div className={last ? 'flex items-center justify-between gap-3 py-2 text-small' : 'flex items-center justify-between gap-3 border-b border-line-soft py-2 text-small'}>
-      <dt className="shrink-0 text-ink-2">{label}</dt>
-      <dd className={text ? 'text-right text-ink-1' : 'font-mono tabular-nums text-ink-1'}>{children}</dd>
     </div>
   )
 }

@@ -24,6 +24,8 @@ export type RunHistoryRow = Omit<OptimizationRun, 'plans'> & {
    * lỗi thời, chuyến đã chốt).
    */
   readonly approval: RunApproval | null
+  /** Chuyến đổi xe, kiện hay thứ tự điểm sau lần chạy (D-31); lần chạy hỏng không có gì để lỗi thời. */
+  readonly stale: boolean
 }
 
 type Source = {
@@ -62,6 +64,7 @@ export function buildRunHistory(source: Source): RunHistoryRow[] {
         randomSeed: first?.request.settings.randomSeed ?? null,
         plans: rows,
         approval: rows.some(({ approved }) => approved) ? 'approved' : rows.some(({ revisionId }) => revisionId === pendingId) ? 'pending' : null,
+        stale: first !== undefined && isStale(first, source.trip),
       }
     })
     .toReversed()

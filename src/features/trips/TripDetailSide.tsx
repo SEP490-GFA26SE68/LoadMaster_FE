@@ -27,7 +27,10 @@ export function TripDetailSide({ trip, vehicle, driver, summary, editable }: {
       <TripDetailIssues trip={trip} />
       {delivered ? null : (
         <section className="flex flex-col gap-3 border-b border-line-soft px-4.5 py-4">
-          <h3 className="font-display text-body-lg leading-5 font-[650] text-ink-strong font-stretch-106%">{t('trips.cargoSummary')}</h3>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="font-display text-body-lg leading-5 font-[650] text-ink-strong font-stretch-106%">{t('trips.cargoSummary')}</h3>
+            <span className="text-small text-ink-3 tabular-nums">{t('common.packageCount', { count: summary.instances })}</span>
+          </div>
           <CargoSummaryCard summary={summary} vehicle={vehicle} />
           <FragileNote packages={trip.packages} />
         </section>

@@ -116,9 +116,10 @@ test('the manager reads the optimized route of the seed trip and its cargo group
   expect(route().getByText('MOCK RESULT')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Tối ưu.*tuyến/ })).toBeNull()
   expect(stopItems()).toHaveLength(4)
-  // seed: 132 kiện gõ tay, không ghi loại hàng → hàng thường khoá chuyến, không có kiện khác loại
+  // seed: 132 kiện gõ tay, không ghi loại hàng → hàng thường khoá chuyến, không có kiện khác loại, thẻ còn một dòng
   const groups = within(await screen.findByRole('region', { name: 'Phân nhóm hàng' }))
-  expect(await groups.findByRole('list', { name: 'Số kiện theo loại hàng' }, SLOW)).toHaveTextContent('Thường132 kiện')
+  expect(await groups.findByText('Thường', {}, SLOW)).toBeInTheDocument()
+  expect(groups.queryByRole('list')).toBeNull()
   expect(groups.queryByText('Dòng kiện khác loại hàng của chuyến')).toBeNull()
 })
 

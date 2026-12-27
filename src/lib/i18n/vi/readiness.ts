@@ -8,6 +8,8 @@ export const readiness = {
   ready: 'Sẵn sàng tối ưu',
   notReady: 'Chưa sẵn sàng tối ưu',
   loading: 'Đang kiểm tra chuyến',
+  /** Nút mở đủ các mục, kể cả mục đã đạt. */
+  showAll: { one: 'Xem đủ {count} mục kiểm tra', other: 'Xem đủ {count} mục kiểm tra' },
   readyNote: 'Chuyến đủ điều kiện chạy tối ưu. Xếp được hết hay không vẫn do lần tối ưu quyết định.',
   blocked: { one: '{count} mục đang chặn tối ưu. Sửa xong rồi chạy tối ưu.', other: '{count} mục đang chặn tối ưu. Sửa xong rồi chạy tối ưu.' },
   status: { pass: 'Đạt', warn: 'Cảnh báo', fail: 'Chưa đạt' },

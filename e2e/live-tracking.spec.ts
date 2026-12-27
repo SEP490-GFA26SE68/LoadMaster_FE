@@ -105,6 +105,9 @@ test('1.366 px, English: the seeded trip in transit shows its simulated vehicle 
   await expect(stops.nth(3)).toContainText('Expected')
   const region = page.getByRole('region', { name: 'Route map of TRIP-009', exact: true })
   await expect(region.locator('.maplibregl-marker').filter({ has: page.locator('svg.lucide-truck') })).toHaveCount(1)
+  // Dải tiến trình vừa khung ở 1.366 px, không phải cuộn ngang mới thấy mốc cuối
+  const steps = page.getByRole('list', { name: 'Progress', exact: true })
+  expect(await steps.evaluate((list) => list.scrollWidth - list.clientWidth)).toBeLessThanOrEqual(0)
   // Mốc số của điểm đã giao mang dấu tích nổi ra ngoài góc mốc (có từ LM-097): không phải chữ tràn
   expect((await overflowingText(page)).filter((found) => !/^SPAN "\d" /.test(found))).toStrictEqual([])
   expect(browserErrors).toStrictEqual([])

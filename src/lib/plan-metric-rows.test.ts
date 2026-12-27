@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { PlanMetrics } from '@/domain/plan-metrics'
 import { createFormatter } from '@/lib/format'
 import { createTranslator } from '@/lib/i18n'
-import { bestPlanMetrics, planMetricText, planMetricValue } from './plan-metric-rows'
+import { bestPlanMetrics, comparePlanMetrics, planLeads, planMetricText, planMetricValue } from './plan-metric-rows'
 
 const t = createTranslator('vi')
 const format = createFormatter('vi-VN')
@@ -57,5 +57,65 @@ describe('plan metric rows', () => {
     expect([...(gap.volumeFill ?? [])]).toEqual(['B'])
     expect(bestPlanMetrics([{ id: 'A', metrics: METRICS }, { id: 'B', metrics: null }])).toEqual({})
     expect(bestPlanMetrics([{ id: 'A', metrics: METRICS }])).toEqual({})
+  })
+})
+
+describe('comparePlanMetrics', () => {
+  test('metrics whose text differs come first, metrics that read the same are grouped apart and never have a winner', () => {
+    const rows = comparePlanMetrics([
+      { id: 'A', metrics: with_({ usedLengthCm: 400 }) },
+      { id: 'B', metrics: with_({ usedLengthCm: 450, volumeFill: 0.61001 }) },
+    ], t, format)
+    expect(rows.different).toStrictEqual(['usedLength'])
+    expect(rows.same).toContain('volumeFill')
+    expect(Object.keys(rows.best)).toStrictEqual(['usedLength'])
+    expect(rows.leads('A')).toStrictEqual(['usedLength'])
+    expect(rows.leads('B')).toStrictEqual([])
+  })
+
+  test('a figure missing on one plan is a difference; a plan without any metrics is not compared; one plan alone has nothing in common', () => {
+    const gap = comparePlanMetrics([{ id: 'A', metrics: METRICS }, { id: 'B', metrics: with_({ weightFill: null }) }], t, format)
+    expect(gap.different).toStrictEqual(['weightFill'])
+    const edited = comparePlanMetrics([{ id: 'A', metrics: METRICS }, { id: 'B', metrics: METRICS }, { id: 'C', metrics: null }], t, format)
+    expect(edited.different).toStrictEqual([])
+    const single = comparePlanMetrics([{ id: 'A', metrics: METRICS }], t, format)
+    expect(single.same).toStrictEqual([])
+    expect(single.different).toContain('usedLength')
+  })
+})
+
+describe('planLeads', () => {
+  const plans = (...rows: [string, Partial<PlanMetrics> | null][]) => rows.map(([id, patch]) => ({ id, metrics: patch === null ? null : with_(patch) }))
+  const leads = (list: ReturnType<typeof plans>) => list.map(({ id }) => planLeads(list, comparePlanMetrics(list, t, format), id))
+
+  test('a plan that reads the same as the best one is best too, even when the exact figures differ', () => {
+    // 91,04 % và 91,01 % cùng đọc là "91,0%": không được nói chỉ một trong hai hơn
+    const list = plans(['A', { volumeFill: 0.9104 }], ['B', { volumeFill: 0.9101 }], ['C', { volumeFill: 0.8 }])
+    const { best } = comparePlanMetrics(list, t, format)
+    expect([...(best.volumeFill ?? [])]).toStrictEqual(['A', 'B'])
+    expect(leads(list)).toStrictEqual([['volumeFill'], ['volumeFill'], []])
+  })
+
+  test('nothing can be ranked while one plan has no metrics: no plan is said to be better or worse', () => {
+    const list = plans(['A', { usedLengthCm: 400 }], ['B', { usedLengthCm: 450 }], ['C', null])
+    expect(comparePlanMetrics(list, t, format).different).toStrictEqual(['usedLength'])
+    expect(leads(list)).toStrictEqual([null, null, null])
+  })
+
+  test('a plan that packs fewer is never said to be better for being shorter or lighter', () => {
+    const list = plans(['A', { packedCount: 4 }], ['B', { packedCount: 3, usedLengthCm: 300 }])
+    expect(leads(list)).toStrictEqual([['packed'], null])
+  })
+
+  test('a plan that packs fewer is best only on the amount of cargo; alone at the top of another metric, nobody is best there', () => {
+    const list = plans(['A', { packedCount: 4, stopOverlapCm: 0 }], ['B', { packedCount: 3, usedLengthCm: 300, weightHeightKgCm: 9, stopOverlapCm: 0, volumeFill: 0.7 }], ['C', { packedCount: 4, stopOverlapCm: 5 }])
+    const { best, uneven } = comparePlanMetrics(list, t, format)
+    expect(uneven).toBe(true)
+    expect(Object.fromEntries(Object.entries(best).map(([key, ids]) => [key, [...ids]]))).toStrictEqual({ volumeFill: ['B'], packed: ['A', 'C'], stopOverlap: ['A'] })
+    expect(comparePlanMetrics(plans(['A', {}], ['B', { usedLengthCm: 300 }]), t, format).uneven).toBe(false)
+  })
+
+  test('plans that are equal on everything have nothing to say', () => {
+    expect(leads(plans(['A', {}], ['B', {}]))).toStrictEqual([null, null])
   })
 })

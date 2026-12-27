@@ -8,11 +8,9 @@ export const optimization = {
   vehicle: 'Vehicle for this trip',
   editVehicle: 'Edit vehicle configuration',
   editPackages: 'Edit packages',
-  inputTitle: 'Check the input',
-  stats: { packages: 'Packages', packagesUnit: '/ {lines} lines', weight: 'Weight', stops: 'Stops', route: '{first} → {last}' },
-  readout: { space: 'Cargo space', payload: 'Max payload', door: 'Door', obstacles: 'Obstacles' },
+  inputTitle: 'Cargo and vehicle',
+  cargo: { packages: 'Packages', value: '{count} / {lines} lines', vehicleSize: 'Cargo space {space} · door {door}', obstacles: { one: '{count} obstacle', other: '{count} obstacles' } },
   requirementsTitle: 'Loading requirements',
-  requirementsHint: 'Choose the requirements for this run.',
   lifoHint: 'Packages for earlier stops sit nearer the door so they come out first.',
   lowCenterHint: 'The center of mass of the loaded cargo, not of the whole vehicle.',
   advancedTitle: 'Advanced settings',
@@ -26,9 +24,6 @@ export const optimization = {
     VUNG_NHAT: 'Places heavy cargo as low as possible.',
   },
   algorithmNote: 'Every plan runs with this algorithm. Demo build: the plans come from the simulated optimizer and carry MOCK RESULT.',
-  history: {
-    description: 'Every run of this trip, including runs without a result.',
-  },
 
 
   "backend": {
@@ -53,7 +48,10 @@ export const optimization = {
       accountRequired: 'Sign in with a company account to run optimization.',
     },
 
-    "runNew": "Run New Loading Optimization",
+    runNew: 'Run optimization',
+    runNewCost: { one: 'Run optimization · {count} credit', other: 'Run optimization · {count} credits' },
+    balance: 'Balance {balance} credits',
+    unlimited: 'Unlimited credits',
     "running": "Optimizing cargo loading...",
     "plansFailed": "Unable to load optimization plans",
     "jobStatus": {
@@ -110,21 +108,6 @@ export const optimization = {
       SUBSCRIPTION_EXPIRED: 'The company has no plan — contact your company administrator',
     },
   },
-  limits: {
-    eyebrow: 'Before loading',
-    title: 'Two separate limits',
-    weight: 'Weight / vehicle payload',
-    volume: 'Cargo volume / cargo space',
-    detail: '{value} / {capacity}',
-    note: 'Free space does not guarantee every package fits — only the geometric result decides.',
-    over: '{value} over',
-  },
-  afterTitle: 'After the run',
-  afterSteps: {
-    view: 'Compare the plans, open one in the Planner',
-    check: 'Check unplaced packages and warnings',
-    approve: 'Approve it so the warehouse can load',
-  },
   method: 'Method',
   methods: {
     MOCK: 'Mock (deterministic shelf packing)',
@@ -151,6 +134,7 @@ export const optimization = {
     other: 'Cannot run yet: {count} errors to fix in {places}.',
   },
   check: {
+    passed: { one: '{count} check passed', other: '{count} checks passed' },
     warnings: 'There are warnings — you can still optimize.',
     route: 'Stop order confirmed',
     routeDetail: { one: '{count} stop in the confirmed order', other: '{count} stops in the confirmed order' },
@@ -164,7 +148,6 @@ export const optimization = {
     door: 'Every package fits through the rear door',
     doorDetail: 'Largest package: {name} {size}',
     payload: 'Within vehicle payload',
-    payloadDetail: '{total} / {max}',
     changeVehicle: 'Change vehicle',
     error: 'Error',
     warning: 'Warning',

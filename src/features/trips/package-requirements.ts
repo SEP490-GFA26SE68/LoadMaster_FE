@@ -2,7 +2,7 @@ import { isFragile, topLoadOf } from '@/domain/cargo'
 import { effectiveOrientations } from '@/domain/geometry'
 import type { CargoPackage } from '@/domain/models'
 
-/** Mã chip "Yêu cầu" của bảng kiện (V2) — UI dịch qua `trips.packages.req.<mã>`. */
+/** Mã ô "Yêu cầu" của bảng kiện (V2) — UI dịch qua `trips.packages.req.<mã>`. */
 export type PackageRequirement = 'fragile' | 'upright' | 'noStack' | 'anyOrientation'
 
 /** Tổng số hướng đặt của Spec (LWH … HWL). */

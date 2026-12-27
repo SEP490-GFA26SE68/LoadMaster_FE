@@ -1,7 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Trash2 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { MoveButton, StopBody } from './StopCardParts'
@@ -22,11 +21,9 @@ const iconButton = cn(
  *
  * Lệch có chủ ý khỏi mục 5 AGENTS.md: thẻ đang kéo dùng bóng `--e3` — lớp đang nhấc khỏi mặt phẳng.
  */
-export function StopCard({ stop, total, lead, state, eta, missingCoordinates = false, readOnly = true, selected = false, onSelect, onMove, onRemove, first = false, last = false, wide = false }: {
+export function StopCard({ stop, total, state, eta, missingCoordinates = false, readOnly = true, selected = false, onSelect, onMove, onRemove, first = false, last = false }: {
   stop: StopItem
   total: number
-  /** Mũi tên hoặc đoạn đường tới điểm này, nằm trong `<li>` để danh sách chỉ có kho và các điểm. */
-  lead?: ReactNode
   state?: StopState
   /** Giờ đến dự kiến và mức hạn của điểm: của tuyến theo thứ tự đã chốt, hoặc tính từ vị trí xe khi chuyến đang chạy (`arrived`: xe đã tới). */
   eta?: StopEta
@@ -41,8 +38,6 @@ export function StopCard({ stop, total, lead, state, eta, missingCoordinates = f
   onRemove?: () => void
   first?: boolean
   last?: boolean
-  /** Quá 6 điểm: mỗi điểm rộng cố định, khung cuộn ngang. */
-  wide?: boolean
 }) {
   const t = useT()
   const format = useFormat()
@@ -59,7 +54,7 @@ export function StopCard({ stop, total, lead, state, eta, missingCoordinates = f
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition: transition ?? undefined }}
-      className={cn('relative flex min-w-0 items-stretch', wide ? 'w-64 flex-none' : 'flex-1', isDragging ? 'z-2' : 'z-1')}
+      className={cn('relative', isDragging ? 'z-2' : 'z-1 border-b border-line-soft last:border-b-0')}
     >
       <span className="sr-only">
         {cargo ? t('trips.route.stop', { ...position, ...cargo }) : t('stopOrder.stop', position)}
@@ -71,12 +66,9 @@ export function StopCard({ stop, total, lead, state, eta, missingCoordinates = f
         {missingCoordinates ? `, ${t('trips.routePlan.missingCoordinates')}` : null}
         {state ? `, ${stateLabel(state, t, format)}` : null}
       </span>
-      {lead}
       <div
         className={cn(
-          'group relative flex min-w-0 items-start gap-1 rounded-md border py-2.5 pr-2.5 pl-2',
-          // Đang giao: điểm rộng theo nội dung (tối đa 340 px), đoạn đường giãn phần còn lại (`ChiTietChuyenDangGiao.jpg`)
-          state ? 'max-w-85 flex-[0_1_auto]' : 'flex-1',
+          'group flex min-w-0 items-start gap-1 rounded-md border py-2.5 pr-1 pl-2',
           isDragging ? 'border-primary bg-bg shadow-e3' : selected ? 'border-cyan-200 bg-cyan-50' : 'border-transparent',
         )}
       >
@@ -93,36 +85,36 @@ export function StopCard({ stop, total, lead, state, eta, missingCoordinates = f
             <GripVertical className="size-4" aria-hidden />
           </button>
         )}
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="min-w-0 flex-1">
           {onSelect ? (
             <button
               type="button"
               aria-pressed={selected}
               aria-label={t('trips.stops.filter', { number: stop.number, name: stop.name })}
               onClick={onSelect}
-              className="flex min-w-0 cursor-pointer items-start gap-2.5 rounded-sm text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="flex w-full min-w-0 cursor-pointer items-start gap-2.5 rounded-sm text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {body}
             </button>
           ) : (
             <div aria-hidden className="flex min-w-0 items-start gap-2.5">{body}</div>
           )}
-          {readOnly || !onMove ? null : (
-            <div className="flex gap-1.5 pl-9">
-              <MoveButton stopId={stop.id} direction="earlier" label={t('stopOrder.moveEarlier', { name: stop.name })} disabled={first} onMove={() => onMove(-1)} />
-              <MoveButton stopId={stop.id} direction="later" label={t('stopOrder.moveLater', { name: stop.name })} disabled={last} onMove={() => onMove(1)} />
-            </div>
-          )}
         </div>
+        {readOnly || !onMove ? null : (
+          <div className="flex flex-none">
+            <MoveButton stopId={stop.id} direction="earlier" label={t('stopOrder.moveEarlier', { name: stop.name })} disabled={first} onMove={() => onMove(-1)} />
+            <MoveButton stopId={stop.id} direction="later" label={t('stopOrder.moveLater', { name: stop.name })} disabled={last} onMove={() => onMove(1)} />
+          </div>
+        )}
         {readOnly || !onRemove ? null : (
-          // Nút xoá nổi ở góc, hiện khi rê chuột hoặc có tiêu điểm trong thẻ (màn điều phối chỉ hỗ trợ desktop; màn cảm ứng luôn hiện)
+          // Hiện khi rê chuột hoặc có tiêu điểm trong thẻ (màn điều phối chỉ hỗ trợ desktop; màn cảm ứng luôn hiện)
           <button
             type="button"
             aria-label={t('trips.stops.remove', { name: stop.name })}
             onClick={onRemove}
             className={cn(
               iconButton,
-              'absolute top-1.5 right-1.5 size-7 bg-surface shadow-e1 hover:bg-n-100',
+              'size-9 hover:bg-n-100',
               'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100',
             )}
           >
