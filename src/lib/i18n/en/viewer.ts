@@ -275,6 +275,8 @@ export const viewer = {
     layers: 'Display layers',
     showMass: 'Show cargo center of gravity (G)',
     hideMass: 'Hide cargo center of gravity (G)',
+    showDock: 'Show loading dock',
+    hideDock: 'Hide loading dock',
     colorMode: 'Color mode',
     shortcuts: 'Space: play/pause · ←/→: step · Esc: exit focus. Drag the model to rotate, pinch to zoom.',
   },

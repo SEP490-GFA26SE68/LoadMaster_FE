@@ -10,7 +10,9 @@ import { R3F_DEPS, waitCameraSettled, waitDemandIdle, waitIdle, type R3FModule }
 const BODIES = ['TRUCK_BOX', 'TRUCK_CANVAS', 'TRUCK_FLATBED', 'TRUCK_REEFER'] as const
 const TIERS = ['high', 'balanced', 'low'] as const
 // Tier low 16 = 15 của đợt 6 + biển số: Planner giữ xe bản đủ ở mọi tier (`vehicleDetail="full"`), biển số chỉ có ở bản đủ
-const BUDGET: Record<(typeof TIERS)[number], number> = { high: 21, balanced: 20, low: 16 }
+// Bến xếp hàng sau xe (`DockYard`, Planner bật sẵn) là đúng một draw call ở mọi tier: không thuộc thân xe nên cộng riêng
+const DOCK_CALLS = 1
+const BUDGET: Record<(typeof TIERS)[number], number> = { high: 21 + DOCK_CALLS, balanced: 20 + DOCK_CALLS, low: 16 + DOCK_CALLS }
 
 test.use({ collectConsoleErrors: true })
 

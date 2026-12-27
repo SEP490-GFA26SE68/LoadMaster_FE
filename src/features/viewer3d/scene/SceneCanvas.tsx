@@ -11,6 +11,7 @@ import { CargoMassDescription, CargoMassMarker } from '../operations/CargoMassMa
 import { UnloadMotion, type UnloadMotionStep } from '../operations/UnloadMotion'
 import { ExtractionCorridor } from '../operations/ExtractionCorridor'
 import { createColorContext } from '../colors'
+import { useCanvasReload } from './useCanvasReload'
 import { CameraRig } from './CameraRig'
 import { CargoInstances } from './CargoInstances'
 import { cargoStepQuality, type EntryMotion } from './cargo-step-motion'
@@ -21,6 +22,7 @@ import { Container } from './Container'
 import { TruckCab } from './TruckCab'
 import { VehicleEnvironment } from './VehicleEnvironment'
 import { VehicleFrame } from './VehicleFrame'
+import { DockYard } from './DockYard'
 import { GroundPlane } from './GroundPlane'
 import { groundFootprintOf } from './ground-footprint'
 import { sceneMaterials } from './materials'
@@ -72,6 +74,7 @@ export type SceneCanvasProps = {
    * định — kèm câu `sr-only` ngoài canvas. Chỉ Planner truyền (hàng trên xe ở bước đang xem); vắng là không vẽ.
    */
   centerOfGravity?: readonly ScenePlacement[]
+  dock?: boolean // bến xếp hàng minh hoạ (`DockYard`), chỉ Planner bật
   unloadMotion?: UnloadMotionStep
   onPerfSample?: (sample: PerfSample) => void
   /** Bấm vật cản để xem thông tin; Planner tắt ở chế độ chỉnh sửa để vật cản không nhận raycast (LM-033). */
@@ -139,7 +142,7 @@ const REST_SAMPLE = { frameTimeMs: null, idle: true } as const
 export function SceneCanvas({
   experience, model, vehicleBodyStyle, placements, flags, preset, focus, onUserControl, spinning = false, onSpinEnd, selectedId, onSelect, onFocus, warningSignal = 0,
   colorMode = 'diem-giao', sliceCm = model.vehicle.innerLengthCm, step, semantics, hiddenId, entryMs, vehicleDetail: vehicleDetailOverride,
-  animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, unloadMotion, onPerfSample, obstaclePicking = true,
+  animateLoading = true, entryMotion = false, decoration = true, xraySelection, centerOfGravity, dock = false, unloadMotion, onPerfSample, obstaclePicking = true,
   frameVehicle, fitRequest, highlightedObstacleId, onObstacleSelect, specView = false, frameInsets, interactive = true, frameZoom = 1,
   fov = 38, framePoints, vehicleRef, vehicleChildren, doorsClosed = false, children,
 }: SceneCanvasProps) {
@@ -172,11 +175,7 @@ export function SceneCanvas({
   const handleRest = useCallback(() => onPerformanceSample(REST_SAMPLE), [onPerformanceSample])
   const handleMissed = useCallback(() => handleSelect(null), [handleSelect])
   const [channel] = useState(createSceneChannel)
-  // Mất ngữ cảnh WebGL: lớp phủ có câu + nút dựng lại khung; ngữ cảnh tự về cũng dựng lại canvas (three không nạp lại hết bộ đệm)
-  const [contextLost, setContextLost] = useState(false)
-  const [canvasKey, setCanvasKey] = useState(0)
-  const handleContextLost = useCallback(() => setContextLost(true), [])
-  const handleReloadCanvas = useCallback(() => { setContextLost(false); setCanvasKey((key) => key + 1) }, [])
+  const { contextLost, canvasKey, handleContextLost, handleReloadCanvas } = useCanvasReload()
   const landing = experience === 'landing'
   // Chốt một lần lúc mở: đổi tier giữa chừng không được làm camera canh lại khung
   const [opening] = useState(() => experience === 'planner' && flags.animationQuality === 'full')
@@ -190,6 +189,7 @@ export function SceneCanvas({
     doorOpening={specView} edgeOpacity={specView ? 0.6 : undefined} doorsClosed={doorsClosed} />, [vehicle, vehicleBodyStyle, materials, detail, reducedMotion, specView, doorsClosed])
   const ground = useMemo(() => decoration && !landing ? <GroundPlane footprint={groundFootprintOf(vehicle, vehicleBodyStyle)}
     contact={shadows ? 'soft' : 'full'} /> : null, [decoration, landing, vehicle, vehicleBodyStyle, shadows])
+  const dockYard = useMemo(() => dock ? <DockYard vehicle={vehicle} bodyStyle={vehicleBodyStyle} /> : null, [dock, vehicle, vehicleBodyStyle])
   const cab = useMemo(() => decoration ? <TruckCab vehicle={vehicle} bodyStyle={vehicleBodyStyle} materials={materials} shadows={shadows}
     detail={vehicleDetail} /> : null, [decoration, vehicle, vehicleBodyStyle, materials, shadows, vehicleDetail])
   const obstacleParts = useMemo(() => <ObstacleInstances obstacles={vehicle.obstacles} picking={obstaclePicking} onSelect={handleObstacle}
@@ -202,7 +202,7 @@ export function SceneCanvas({
     frameInsets, focus, decoration, frameZoom, framePoints, landing, onUserControl, spinning, onSpinEnd])
   const otherParts = <>
     {/* Mặt đất + bóng tiếp xúc khi có xe; trang giới thiệu có sân kho riêng */}
-    {ground}
+    {ground}{dockYard}
     {cab}
     <CargoInstances placements={placements} colorMode={colorMode} colorContext={colorContext} sliceCm={sliceCm}
       step={step} selectedId={selected?.id ?? null} onSelect={handleSelect} onFocus={onFocus} outlines={flags.outlines} outlineColor={materials.outline}
