@@ -65,12 +65,12 @@ export const landingJourney = {
     credit: {
       value: { one: '{count} credit', other: '{count} credit' },
       label: 'mỗi lần chạy',
-      source: 'Hằng số của ứng dụng.',
+      source: 'Theo bảng giá hiện hành.',
     },
     speed: {
       value: '< {seconds} giây',
       label: 'cho {count} kiện',
-      source: 'Ngưỡng bài đo trên máy phát triển.',
+      source: 'Đo trên máy của đội LoadMaster.',
     },
   },
   verify: {

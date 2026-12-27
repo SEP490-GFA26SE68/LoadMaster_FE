@@ -17,7 +17,7 @@ test('a guest picks a plan on the pricing page and sends a request; customer sup
   await page.waitForURL(/\/bang-gia$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Bảng giá', exact: true })).toBeVisible()
   const pro = page.getByRole('group', { name: 'Gói Chuyên nghiệp', exact: true })
-  await expect(pro).toContainText('Giá trị tạm — chờ chốt')
+  await expect(page.getByText('là giá trị tạm, chờ chốt.')).toBeVisible()
   await pro.getByRole('link', { name: 'Liên hệ tư vấn Gói Chuyên nghiệp', exact: true }).click()
 
   // Form liên hệ cuộn vào khung nhìn, chọn sẵn loại yêu cầu và gói vừa bấm

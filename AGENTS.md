@@ -146,7 +146,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   xếp tay không xuể" (mục dưới)) · "Một chuyến hàng trên LoadMaster" `#cach-hoat-dong` (mục dưới) · "Một chuyến, bốn màn" `#vai-tro` (mục
   dưới) · "Thử với hàng của bạn" `#thu-ngay` (mục dưới) · Gói cước `#goi-cuoc` (cùng truy vấn
   với Bảng giá; gói mang cờ tạm được nói bằng **một câu** dưới tiêu đề kèm tên các gói đó — `landing.plans.provisional` —, không nhãn trên
-  từng thẻ như Bảng giá) · Hỏi đáp `#hoi-dap` (`marketing/faq/`: sáu chủ đề của trợ lý Lumo `FAQ_TOPICS` — câu hỏi là `chip`, câu trả lời và liên kết
+  từng thẻ, Bảng giá cũng vậy — câu nằm dưới lưới thẻ) · Hỏi đáp `#hoi-dap` (`marketing/faq/`: sáu chủ đề của trợ lý Lumo `FAQ_TOPICS` — câu hỏi là `chip`, câu trả lời và liên kết
   là `TopicAnswer` với cùng `useAssistantContext`, không chữ riêng; mỗi câu một `<details>` gốc, dòng câu hỏi 44 px, 56 px trên máy cảm
   ứng, mũi tên xoay bằng CSS và không quay khi giảm chuyển động) · dải liên hệ tối `.landing-closing` `#lien-he` · chân trang. Menu đầu
   trang bốn mục (`PUBLIC_LINKS`: Cách hoạt động, Thử ngay — tới `#thu-ngay`, neo ở module thuần `try/try-anchor.ts` —, Bảng giá, Liên hệ) —
@@ -1081,7 +1081,8 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
   lỗi ghi "—" kèm lý do, dòng khác không bị ảnh hưởng; nguồn không có dữ liệu thì không có dòng (`PROFILE_WORK_SOURCES`), không còn dòng nào thì
   không có thẻ. Chuyến của máy chủ chỉ đọc `totalElements` (`size=1`). Không đọc giám sát ở đây: mỗi lần đọc gọi dịch vụ chỉ đường.
 - **Màn lỗi** 404 / 403 / lỗi tải dùng
-  `ErrorScreen`: card trắng bo 18 giữa trang, Lumo, chip mã, "Về màn chính" là nút chính; ngoài khung ứng dụng có dải trời mang logo.
+  `ErrorScreen`: card trắng bo 18 giữa trang, Lumo, chip mã, "Về màn chính" là nút chính, "Tải lại trang" chỉ khi là lỗi (404 không có), 403 nói ai
+  giúp được theo vai trò (quản trị công ty · đội LoadMaster · quản trị hệ thống); ngoài khung ứng dụng có dải trời mang logo.
 
 ### Thanh tiêu đề màn
 

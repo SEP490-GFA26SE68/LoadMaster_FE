@@ -68,7 +68,9 @@ test('only the plans on sale are listed, each saying what it buys: runs per mont
   const pro = screen.getByRole('group', { name: 'Gói Chuyên nghiệp' })
   // Tên tiếng Việt không nói hạng: nhãn hạng đứng cạnh
   expect(within(pro).getByText('Pro')).toBeInTheDocument()
-  expect(within(pro).getByText('Giá trị tạm — chờ chốt')).toBeInTheDocument()
+  // Giá tạm nói bằng một câu dưới lưới, không nhãn lặp trên từng thẻ
+  expect(screen.queryByText('Giá trị tạm — chờ chốt')).not.toBeInTheDocument()
+  expect(screen.getByText('Giá và credit của Gói Chuyên nghiệp và Gói Toàn diện AI là giá trị tạm, chờ chốt.')).toBeInTheDocument()
   expect(pro).toHaveTextContent(/≈ 5\.000\s*lần tối ưu 3D mỗi tháng/)
   expect(pro).toHaveTextContent(/3\.500\.000\s₫\s*\/ tháng/)
   expect(within(pro).getByText(/^≈ 700\s₫ mỗi lần tối ưu$/)).toBeInTheDocument()
@@ -193,15 +195,13 @@ test('in English the plan names, tier names and figures follow the language', as
   expect(screen.getByRole('group', { name: 'Every plan includes' })).toBeInTheDocument()
 })
 
-test('a plan whose price is settled carries no provisional tag', async () => {
+test('a plan whose price is settled is left out of the provisional sentence', async () => {
   const plans = await getMockDb().listSubscriptionPlans()
   vi.spyOn(getMockDb(), 'listSubscriptionPlans').mockResolvedValueOnce(
     plans.map((plan) => (plan.id === 'PLAN-002' ? { ...plan, provisional: false } : plan)),
   )
   renderPricing()
-  const pro = await screen.findByRole('group', { name: 'Gói Chuyên nghiệp' }, SLOW)
-  expect(within(pro).queryByText('Giá trị tạm — chờ chốt')).not.toBeInTheDocument()
-  expect(within(screen.getByRole('group', { name: 'Gói Toàn diện AI' })).getByText('Giá trị tạm — chờ chốt')).toBeInTheDocument()
+  expect(await screen.findByText('Giá và credit của Gói Cơ bản và Gói Toàn diện AI là giá trị tạm, chờ chốt.', {}, SLOW)).toBeInTheDocument()
 })
 
 test('an unlimited plan says so instead of a run count or a price per run', async () => {

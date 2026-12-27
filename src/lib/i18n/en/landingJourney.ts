@@ -64,12 +64,12 @@ export const landingJourney = {
     credit: {
       value: { one: '{count} credit', other: '{count} credits' },
       label: 'per run',
-      source: 'A constant of the app.',
+      source: 'From the current price list.',
     },
     speed: {
       value: '< {seconds} s',
       label: 'for {count} packages',
-      source: 'Benchmark threshold, dev machine.',
+      source: 'Measured on the LoadMaster team’s machine.',
     },
   },
   verify: {
