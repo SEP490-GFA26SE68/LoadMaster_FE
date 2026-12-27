@@ -151,7 +151,7 @@ describe('Cảnh kho của màn đăng nhập', () => {
     play.mockImplementation(() => new Promise(() => {}))
     const { container, video, image } = renderScene()
     io.triggerAll()
-    const [first, last] = container.querySelectorAll('source')
+    const [first, last] = [...container.querySelectorAll('source')] as [HTMLSourceElement, HTMLSourceElement]
     fireEvent.error(first)
     expect(video()).not.toBeNull()
     fireEvent.error(last)
