@@ -16,12 +16,12 @@ vi.mock('@/lib/backend-config', () => ({
 
 /** Nút Duyệt của Planner bản máy chủ: phương án lỗi thời mờ kèm lý do; draft có chỉnh sửa thì nút chính là "Duyệt bản chỉnh". */
 const PLAN: LoadPlan = {
-  id: '12', tripId: '42', jobId: null, objective: null, label: null, algorithmName: null, runAlgorithm: null, computationMs: null, name: null,
+  id: '12', tripId: '42', jobId: null, planType: 'GON_NHAT', complete: null, metrics: null, unfit: null, label: null, algorithmName: null, runAlgorithm: null, computationMs: null, name: null,
   volumePercent: 60, payloadPercent: null, approved: true, approvedByName: 'Lê Minh Châu', centerOfGravityCm: null, frontAxleLoadKg: null,
-  rearAxleLoadKg: null, rehandlingCount: null, manuallyEdited: false, stale: false, stopZones: null, placements: [], unplaced: [],
+  rearAxleLoadKg: null, manuallyEdited: false, stale: false, placements: [], unplaced: [],
 }
 
-function renderActions(plan: LoadPlan, approve: 'ready' | 'draft' | 'stale' | null, edits?: BackendEditsAction) {
+function renderActions(plan: LoadPlan, approve: 'ready' | 'draft' | 'stale' | 'incomplete' | null, edits?: BackendEditsAction) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <I18nProvider>
@@ -40,6 +40,14 @@ test('phương án lỗi thời: nút Duyệt mờ, lý do nối vào nút', () 
   const button = screen.getByRole('button', { name: 'Duyệt phương án' })
   expect(button).toBeDisabled()
   expect(button).toHaveAccessibleDescription('Phương án đã lỗi thời: tối ưu lại rồi mới duyệt được.')
+})
+
+test('phương án thiếu kiện: nút Duyệt mờ, lý do nói số kiện chưa xếp', () => {
+  const unplaced = ['301', '302'].map((packageId) => ({ packageId, code: `PK-${packageId}`, reason: 'NO_SPACE', size: null, weightKg: null }))
+  renderActions({ ...PLAN, approved: false, complete: false, unplaced }, 'incomplete')
+  const button = screen.getByRole('button', { name: 'Duyệt phương án' })
+  expect(button).toBeDisabled()
+  expect(button).toHaveAccessibleDescription('Phương án còn 2 kiện chưa xếp nên chưa duyệt được.')
 })
 
 test('draft có chỉnh sửa trên bản đã duyệt: "Duyệt bản chỉnh" thay chip Đã duyệt, xác nhận gọi lệnh gửi bản chỉnh', async () => {

@@ -25,8 +25,8 @@ export type BackendPackagePlacement = {
   dim_y: number
   dim_z: number
   rotation_type: number
-  stopZoneId: number | null
-  stopZoneName: string | null
+  stopId: number | null
+  stopName: string | null
 }
 
 export type BackendUnplacedPackage = {
@@ -50,7 +50,6 @@ export type BackendLoadPlan = {
   cogZ: number | null
   frontAxleLoad: number | null
   rearAxleLoad: number | null
-  rehandlingCount: number
   placements: BackendPackagePlacement[]
   unplaced?: BackendUnplacedPackage[] | null
 }

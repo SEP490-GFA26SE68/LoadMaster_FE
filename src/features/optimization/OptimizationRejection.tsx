@@ -6,7 +6,7 @@ import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { can } from '@/features/auth/permissions'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
-import { capacityRejectionOf, isCapacityRejection, issuesOf } from './capacity-check'
+import { capacityRejectionOf, isCapacityRejection } from './capacity-check'
 import { CapacityFixes, CapacityIssueList } from './CapacityCard'
 import { isOrientationRejection, orientationRejectionOf } from './orientation-rejection'
 
@@ -94,7 +94,7 @@ export function OrientationJobBanner() {
   )
 }
 
-/** Lời từ chối `MUST_LOAD_EXCEEDS_VEHICLE`: không job, không credit; các issue chặn với số của máy chủ, rồi cách sửa. */
+/** Lời từ chối `MUST_LOAD_EXCEEDS_VEHICLE`: không job, không credit; các issue với số của máy chủ, rồi cách sửa. */
 function CapacityRejectionBanner({ error }: { error: unknown }) {
   const t = useT()
   const check = capacityRejectionOf(error)
@@ -105,7 +105,7 @@ function CapacityRejectionBanner({ error }: { error: unknown }) {
         <p className="font-medium">
           {check.vehicleName ? t('capacityCheck.rejection.title', { vehicle: check.vehicleName }) : t('capacityCheck.rejection.titleNoVehicle')}
         </p>
-        <CapacityIssueList check={check} codes={issuesOf(check, 'BLOCKING')} />
+        <CapacityIssueList check={check} />
         <CapacityFixes />
       </div>
     </Banner>

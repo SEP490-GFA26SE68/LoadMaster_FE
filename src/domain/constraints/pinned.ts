@@ -11,7 +11,7 @@ type PinnedInput = Pick<OptimizationRequest, 'vehicle' | 'packages' | 'settings'
  * quanh chúng, nên bộ ghim hỏng thì lần chạy không có nghĩa. Lý do từ chối là issue (mã + tham số) để UI dịch bằng `formatIssue`;
  * không sửa ngầm bộ ghim nào.
  * - kiện ghim không thuộc kiện nào của request, hoặc ghim hai lần: `PINNED_INSTANCE_UNKNOWN` / `DUPLICATE_INSTANCE_ID`;
- * - ra ngoài thùng, chồng lấn, đè vật cản, hướng đặt sai, xếp chồng quá giới hạn, tải trục: các lỗi của constraint engine chạy riêng
+ * - ra ngoài thùng, chồng lấn, đè vật cản, hướng đặt sai, xếp chồng quá giới hạn: các lỗi của constraint engine chạy riêng
  *   trên bộ ghim;
  * - lơ lửng: diện tích đáy được đỡ (bởi sàn, vật cản chịu tải hoặc kiện ghim khác) dưới mức kiện yêu cầu — `SUPPORT_BELOW_MIN`, vốn
  *   chỉ là cảnh báo ở phương án, ở đây là lỗi vì chỗ đỡ của kiện không được xếp lại;

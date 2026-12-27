@@ -158,15 +158,15 @@ export function sameInput(a: TryInput | null, b: TryInput | null): boolean {
 
 /**
  * Form mở ra với một xe tải 3,5 tấn thùng kín (lòng thùng 520 × 200 × 200 cm — cỡ xe Hino XZU720 trong đội xe mẫu Long Bình của ứng dụng) và hai
- * loại thùng carton cho hai điểm giao — 80 thùng 60 × 40 × 40 cm (15 kg) giao điểm 1, 20 thùng 80 × 60 × 50 cm (30 kg) giao điểm 2:
- * 100 kiện, 1.800 kg, 12,48 m³ trên 20,8 m³ của thùng (60 %). Bấm chạy được ngay, và lần chạy đầu đã có hàng của hai điểm giao để so ba
- * phương án (màu điểm giao, số kiện dỡ-xếp lại: A 24, B 4, C 0). Hai loại chứ không ba: form ngắn hơn một màn hình điện thoại; khách thêm
+ * loại thùng carton cho hai điểm giao — 84 thùng 60 × 40 × 40 cm (15 kg) giao điểm 1, 20 thùng 80 × 60 × 50 cm (30 kg) giao điểm 2:
+ * 104 kiện, 1.860 kg, 12,86 m³ trên 20,8 m³ của thùng (62 %). Bấm chạy được ngay, và lần chạy đầu đã có hàng của hai điểm giao để so và
+ * ra đủ ba phương án khác nhau (A ngắn nhất, B không chồng lấn điểm giao, C hàng nặng thấp nhất). Hai loại chứ không ba: form ngắn hơn một màn hình điện thoại; khách thêm
  * tới bốn loại bằng nút "Thêm loại kiện".
  */
 export const TRY_DEFAULTS: TryFormValues = {
   truck: { lengthCm: '520', widthCm: '200', heightCm: '200', payloadKg: '3500' },
   cartons: [
-    { lengthCm: '60', widthCm: '40', heightCm: '40', weightKg: '15', quantity: '80', stop: '1' },
+    { lengthCm: '60', widthCm: '40', heightCm: '40', weightKg: '15', quantity: '84', stop: '1' },
     { lengthCm: '80', widthCm: '60', heightCm: '50', weightKg: '30', quantity: '20', stop: '2' },
   ],
 }

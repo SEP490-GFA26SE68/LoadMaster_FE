@@ -93,7 +93,7 @@ function PlanRow({ plan, tripCode, showAlgorithm }: { plan: LoadPlan; tripCode: 
           {name}
           {plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('serverPlans.plans.approved')}</Badge> : null}
         </span>
-        {plan.objective ? <span className="text-small text-ink-3">{t(`runs.objectives.${plan.objective}`)}</span> : null}
+        {plan.planType ? <span className="text-small text-ink-3">{t(`runs.objectives.${plan.planType}`)}</span> : null}
         {plan.approved && plan.approvedByName ? <span className="text-small text-ink-3">{t('serverPlans.plans.approvedBy', { name: plan.approvedByName })}</span> : null}
         {showAlgorithm && plan.algorithmName ? (
           <span data-plan-algorithm className="text-small text-ink-3">{t('serverPlans.plans.planAlgorithm', { name: planAlgorithmLabel(plan.algorithmName, t) })}</span>

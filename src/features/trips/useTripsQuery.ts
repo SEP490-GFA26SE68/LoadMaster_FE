@@ -89,6 +89,8 @@ export function useCreateBackendTripMutation() {
     onSuccess: () => Promise.all([
       client.invalidateQueries({ queryKey: ['trips'] }),
       client.invalidateQueries({ queryKey: ['dashboard'] }),
+      // Yêu cầu giao đưa vào chuyến ngay khi tạo không còn chờ
+      client.invalidateQueries({ queryKey: ['requirements'] }),
     ]),
   })
 }

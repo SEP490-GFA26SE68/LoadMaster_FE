@@ -11,6 +11,7 @@ import { useRunDateText } from './trip-form-dates'
 import type { TripFormValues } from './trip-form.schema'
 import type { VehicleOption } from './trips-api'
 import { cargoSummary } from './trip-summary'
+import type { SuggestionCargo } from './vehicle-suggestion'
 
 type RowState = 'pass' | 'fail' | 'todo' | 'warn' | 'later' | 'lock'
 
@@ -29,12 +30,17 @@ const ROW: Record<RowState, { icon: LucideIcon; tone: string; strong: boolean }>
  * mà còn trống chưa tính là lỗi — trước khi bấm lưu, form mới mở không đỏ cả thẻ. Dòng có lỗi nêu ô và câu lỗi, kèm nút
  * "Tới ô cần sửa" đưa con trỏ tới đúng ô.
  */
-export function TripFormChecklist({ form, schema, selected, existing, locked }: {
+export function TripFormChecklist({ form, schema, selected, existing, locked, plan }: {
   form: UseFormReturn<TripFormValues>
   schema: z.ZodType
   selected: VehicleOption | undefined
   existing: Trip | undefined
   locked: boolean
+  /**
+   * Màn lập chuyến có gợi ý xe (bản máy chủ): dòng "Yêu cầu giao" thay dòng điểm giao, dòng hàng hoá nói hàng của các yêu cầu đã chọn theo
+   * số máy chủ trả (`cargo`, `null` khi chưa có gợi ý).
+   */
+  plan?: { readonly cargo: SuggestionCargo | null }
 }) {
   const t = useT()
   const format = useFormat()
@@ -82,8 +88,13 @@ export function TripFormChecklist({ form, schema, selected, existing, locked }: 
         title: values.destinationWarehouseId !== undefined ? t('tripWarehouse.endpoints') : t('trips.create.checklist.depot'),
         detail: groups.depot.state === 'pass' && depotName ? depotName : undefined,
       },
+    plan
+      ? {
+        key: 'stops', ...issueRow(groups.stops), title: t('vehicleSuggest.checklist.requirements'),
+        detail: groups.stops.state === 'pass' ? t('vehicleSuggest.checklist.requirementsPass', { count: values.requirementIds?.length ?? 0 }) : undefined,
+      }
     // Tạo chuyến: chưa có điểm giao — điểm tự sinh khi đưa yêu cầu giao vào chuyến (D-73)
-    !existing
+    : !existing
       ? { key: 'stops', state: 'later', title: t('trips.create.checklist.stopsLater') }
       : locked
         ? { key: 'stops', state: 'lock', title: t('trips.create.checklist.stops'), detail: t('trips.create.checklist.stopsLocked') }
@@ -91,9 +102,16 @@ export function TripFormChecklist({ form, schema, selected, existing, locked }: 
           key: 'stops', ...issueRow(groups.stops), title: t('trips.create.checklist.stops'),
           detail: groups.stops.state === 'pass' && lastStop ? t('trips.create.checklist.stopsPass', { count: stops.length, last: lastStop }) : undefined,
         },
-    locked
-      ? { key: 'cargo', state: 'lock', title: t('trips.create.checklist.cargo'), detail: t('trips.create.checklist.cargoLocked') }
-      : { key: 'cargo', state: 'later', title: t('trips.create.checklist.cargo') },
+    plan?.cargo
+      ? {
+        key: 'cargo', state: 'pass', title: t('vehicleSuggest.checklist.cargo'),
+        detail: t('vehicleSuggest.checklist.cargoPass', {
+          count: format.integer(plan.cargo.count), weight: format.weight(plan.cargo.totalKg), volume: format.volumeM3(plan.cargo.totalCm3),
+        }),
+      }
+      : locked
+        ? { key: 'cargo', state: 'lock', title: t('trips.create.checklist.cargo'), detail: t('trips.create.checklist.cargoLocked') }
+        : { key: 'cargo', state: 'later', title: plan ? t('vehicleSuggest.checklist.cargo') : t('trips.create.checklist.cargo') },
   ]
   const attention = checks.failCount > 0 || checks.todoCount > 0
 
@@ -123,7 +141,8 @@ export function TripFormChecklist({ form, schema, selected, existing, locked }: 
               <div className="min-w-0">
                 <p className={cn('text-body', spec.strong ? 'font-semibold text-ink-strong' : 'font-medium text-ink-2')}>{row.title}</p>
                 {row.issue ? (
-                  <IssueDetail issue={row.issue} state={row.state} t={t} onGo={(path) => form.setFocus(path as Path<TripFormValues>)} />
+                  <IssueDetail issue={row.issue} state={row.state} t={t} onGo={(path) => form.setFocus(path as Path<TripFormValues>)}
+                    canGo={!(plan && row.issue.path === 'vehicleId')} />
                 ) : row.detail ? (
                   <p className="mt-0.5 text-small leading-4.75 text-ink-3">{row.detail}</p>
                 ) : null}
@@ -143,7 +162,8 @@ function issueRow(group: { state: 'pass' | 'fail' | 'todo'; issue: FormIssue | n
   return { state: group.state as RowState, issue: group.issue }
 }
 
-function IssueDetail({ issue, state, t, onGo }: { issue: FormIssue; state: RowState; t: TFunction; onGo: (path: string) => void }) {
+/** `canGo`: ô có thể nhận con trỏ — xe của màn lập chuyến có gợi ý xe là một danh sách chọn, không phải ô của form. */
+function IssueDetail({ issue, state, t, onGo, canGo }: { issue: FormIssue; state: RowState; t: TFunction; onGo: (path: string) => void; canGo: boolean }) {
   const label = issueLabel(issue.path, t)
   return (
     <>
@@ -152,7 +172,8 @@ function IssueDetail({ issue, state, t, onGo }: { issue: FormIssue; state: RowSt
         {issue.message}
       </p>
       {/* Toạ độ kho là một nhóm hai ô của ô chọn toạ độ, không phải một ô form đưa con trỏ tới được */}
-      {issue.path !== 'stops' && issue.path !== 'depot.coordinates' ? (
+      {/* Danh sách yêu cầu giao không phải một ô nhập */}
+      {canGo && issue.path !== 'stops' && issue.path !== 'depot.coordinates' && issue.path !== 'requirementIds' ? (
         <button
           type="button"
           onClick={() => onGo(issue.path)}
@@ -176,6 +197,7 @@ function issueLabel(path: string, t: TFunction): string | null {
   if (path === 'depot.name') return t('trips.create.depotName')
   if (path === 'depot.address') return t('trips.create.depotAddress')
   if (path === 'depot.coordinates') return t('trips.create.depotCoordinates')
+  if (path === 'requirementIds') return t('vehicleSuggest.requirements.title')
   const stop = stopFieldOf(path)
   if (!stop || !Object.hasOwn(STOP_LABEL, stop.field)) return null
   return t(STOP_LABEL[stop.field as keyof typeof STOP_LABEL], { number: stop.number })

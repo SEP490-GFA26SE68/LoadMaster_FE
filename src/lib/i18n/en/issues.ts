@@ -14,7 +14,6 @@ export const issues = {
   },
   NO_ALLOWED_ORIENTATION: 'Package {packageId} has no allowed orientation.',
   PAYLOAD_EXCEEDED: 'Total cargo weight {totalKg} exceeds vehicle payload {maxPayloadKg}.',
-  MUST_LOAD_PAYLOAD_EXCEEDED: 'Must-load packages alone weigh {totalKg}, exceeding vehicle payload {maxPayloadKg}.',
   DOOR_TOO_SMALL: 'Package {packageId} cannot pass through the {door} door.',
   EXCEEDS_BOUNDARY: {
     x: {
@@ -49,7 +48,6 @@ export const issues = {
     front: 'Front axle load {loadKg} exceeds the {limitKg} limit by {overKg}.',
     rear: 'Rear axle load {loadKg} exceeds the {limitKg} limit by {overKg}.',
   },
-  MUST_LOAD_UNPLACED: 'Must-load package {packageId} was not placed.',
   LOADING_ORDER_INFEASIBLE: '{id} is loaded before the packages supporting it: {related}.',
   DUPLICATE_INSTANCE_ID: 'ID {id} is used by {occurrences} package lines: {related}.',
   ORIENTATION_MISMATCH: 'Placed dimensions of {id} do not match orientation {orientation}.',

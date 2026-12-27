@@ -1,56 +1,46 @@
-import { expandPackages } from '@/domain/cargo'
-import type { CargoPackage, UnplacedPackage } from '@/domain/models'
+import type { UnplacedPackage } from '@/domain/models'
 import type { DeadlineStatus } from '@/domain/routing'
 import type { ConstraintIssue } from './issues'
 
 export type ApprovalInput = {
   /** Issue hiện tại của phương án (thường là `evaluateAll().issues` của constraint engine). */
   readonly issues: readonly ConstraintIssue[]
-  readonly packages: readonly CargoPackage[]
-  readonly unplacedPackages: readonly UnplacedPackage[]
+  /** Kiện chưa xếp của kết quả: còn một kiện là phương án thiếu kiện, bất kể kiện nào. */
+  readonly unplacedPackages: readonly Pick<UnplacedPackage, 'packageInstanceId'>[]
   /** Revision lỗi thời — xe hoặc kiện đổi sau khi tối ưu (`isStale` của mock repository, LM-026). */
   readonly stale: boolean
 }
 
 export type ApprovalBlockers = {
   readonly canApprove: boolean
-  /** `error` và `blockApproval` của phương án, rồi `MUST_LOAD_UNPLACED` theo thứ tự kiện của request. */
+  /** Các issue mức `error` của phương án. */
   readonly issues: readonly ConstraintIssue[]
+  /** Số kiện chưa xếp lên xe. */
+  readonly unplacedCount: number
   readonly stale: boolean
 }
 
 /**
- * Lý do không được Duyệt (D-24, D-31): còn issue `error`/`blockApproval` — kể cả `AXLE_OVERLOAD` khi tải nhóm trục vượt giới hạn
- * (D-78) —, còn kiện `mustLoad` có instance chưa xếp (một `MUST_LOAD_UNPLACED` cho mỗi kiện gốc), hoặc revision lỗi thời. Cảnh báo
- * (trọng tâm lệch, tỷ lệ đỡ thấp…) không chặn.
+ * Lý do không được Duyệt: còn issue `error`, còn kiện chưa xếp (phương án thiếu kiện), hoặc revision lỗi thời. Cảnh báo (trọng tâm
+ * lệch, tải trục, tỷ lệ đỡ thấp, dễ đổ, dễ trượt…) không chặn.
  */
-export function approvalBlockers({ issues, packages, unplacedPackages, stale }: ApprovalInput): ApprovalBlockers {
-  const { packageIdByInstanceId } = expandPackages(packages)
-  const unplacedPackageIds = new Set(unplacedPackages.map(({ packageInstanceId }) => packageIdByInstanceId.get(packageInstanceId)))
-  const blocking = [
-    ...issues.filter(({ severity }) => severity !== 'warning'),
-    ...packages
-      .filter(({ id, mustLoad }) => mustLoad && unplacedPackageIds.has(id))
-      .map(({ id }): ConstraintIssue => ({ code: 'MUST_LOAD_UNPLACED', severity: 'blockApproval', params: { packageId: id } })),
-  ]
-  return { canApprove: blocking.length === 0 && !stale, issues: blocking, stale }
+export function approvalBlockers({ issues, unplacedPackages, stale }: ApprovalInput): ApprovalBlockers {
+  const blocking = issues.filter(({ severity }) => severity === 'error')
+  const unplacedCount = unplacedPackages.length
+  return { canApprove: blocking.length === 0 && unplacedCount === 0 && !stale, issues: blocking, unplacedCount, stale }
 }
 
 /** Số lý do chặn Duyệt theo từng loại (D-80) — nút Duyệt nói đúng loại lý do thay vì một con số chung. */
 export type BlockerSummary = {
   readonly stale: boolean
-  /** Số kiện gốc `mustLoad` còn instance chưa xếp. */
-  readonly mustLoadUnplaced: number
-  /** Số nhóm trục vượt giới hạn (trước, sau). */
-  readonly axleOverload: number
+  /** Số kiện chưa xếp lên xe. */
+  readonly unplaced: number
   /** Lỗi ràng buộc còn lại của phương án (chồng lấn, vượt biên, tải đè…). */
   readonly constraintErrors: number
 }
 
-export function blockerSummary({ issues, stale }: Pick<ApprovalBlockers, 'issues' | 'stale'>): BlockerSummary {
-  const mustLoadUnplaced = issues.filter(({ code }) => code === 'MUST_LOAD_UNPLACED').length
-  const axleOverload = issues.filter(({ code }) => code === 'AXLE_OVERLOAD').length
-  return { stale, mustLoadUnplaced, axleOverload, constraintErrors: issues.length - mustLoadUnplaced - axleOverload }
+export function blockerSummary({ issues, unplacedCount, stale }: Pick<ApprovalBlockers, 'issues' | 'unplacedCount' | 'stale'>): BlockerSummary {
+  return { stale, unplaced: unplacedCount, constraintErrors: issues.length }
 }
 
 export type DeadlineReview<Stop> = {

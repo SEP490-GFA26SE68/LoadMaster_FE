@@ -33,9 +33,9 @@ describe('a run that keeps pinned packages', () => {
   const packages = [cubes('A', 6, 1), cubes('B', 6, 2)]
   const pins = [floor('B-01', 0, 0), floor('B-02', 0, 100), floor('A-01', 100, 0)]
 
-  test('every candidate keeps each pinned package exactly where and how it was, marks it pinned, and packs the rest around it', () => {
+  test('every plan of the run keeps each pinned package exactly where and how it was, marks it pinned, and packs the rest around it', () => {
     const plans = run(requestOf(packages, pins))
-    expect(plans).toHaveLength(3)
+    expect(plans.length).toBeGreaterThan(0)
     for (const { result } of plans) {
       expect(result.status).toBe('COMPLETED')
       expect(result.unplacedPackages).toStrictEqual([])
@@ -78,7 +78,7 @@ describe('a pinned set that cannot stand on its own is refused before packing', 
     const request = requestOf(packages, [...pins])
     expect(pinnedIssues(request).map((issue) => issue.code)).toContain(code)
     // The service refuses it too, instead of silently repairing the set
-    expect(run(request).map(({ result }) => result.status)).toStrictEqual(['FAILED', 'FAILED', 'FAILED'])
+    expect(run(request).map(({ result }) => result.status)).toStrictEqual(['FAILED'])
   })
 
   test('pinned weight over the payload is refused with the totals', () => {
@@ -88,7 +88,7 @@ describe('a pinned set that cannot stand on its own is refused before packing', 
   })
 })
 
-test('an empty pin set gives the same three plans as no pin set, on the seed trip', async () => {
+test('an empty pin set gives the same plans as no pin set, on the seed trip', async () => {
   const db = createMockDb()
   const trip = await db.getTrip('TRIP-2026-0914')
   const base: OptimizationRequest = { vehicle: await db.getVehicle(trip.vehicleId), packages: trip.packages, settings: SETTINGS }

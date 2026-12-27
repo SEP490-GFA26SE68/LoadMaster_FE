@@ -9,7 +9,7 @@ import { nextDprPhase, targetDprOf, type DprPhase, type DprRange } from './rest-
  *
  * Canvas gọi `configure({ dpr })` mỗi lần nơi gọi vẽ lại và đặt DPR về khoảng của tier; lúc đang nghỉ, store đổi thì đặt lại mức
  * nghỉ ngay trong cùng lượt (khung kế vẽ ở mức nghỉ, không xin thêm khung). Kích thước CSS không đổi nên picking, nhãn DOM neo theo
- * kiện và `ZoneStrips` (đều tính theo `size` CSS px) giữ đúng chỗ.
+ * kiện và nhãn neo (đều tính theo `size` CSS px) giữ đúng chỗ.
  */
 export function RestDpr({ range }: { range: DprRange }) {
   const store = useStore()

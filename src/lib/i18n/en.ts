@@ -39,6 +39,7 @@ import { requirements } from './en/requirements'
 import { readiness } from './en/readiness'
 import { vehicleTypes } from './en/vehicleTypes'
 import { tripReport } from './en/tripReport'
+import { planMetrics } from './en/planMetrics'
 import { runs } from './en/runs'
 import { lookup } from './en/lookup'
 import { map } from './en/map'
@@ -82,6 +83,7 @@ import { guestRegistration } from './en/guestRegistration'
 import { physicalData } from './en/physicalData'
 import { packingSuggestion } from './en/packingSuggestion'
 import { capacityCheck } from './en/capacityCheck'
+import { vehicleSuggest } from './en/vehicleSuggest'
 import { assistant } from './en/assistant'
 
 /** Bản tiếng Anh: mỗi nhánh một file trong `en/`, kiểm thiếu/thừa key theo nhánh nguồn `vi/`. */
@@ -124,6 +126,7 @@ export const en = {
   readiness,
   vehicleTypes,
   tripReport,
+  planMetrics,
   runs,
   lookup,
   map,
@@ -168,6 +171,7 @@ export const en = {
   physicalData,
   packingSuggestion,
   capacityCheck,
+  vehicleSuggest,
 
   assistant,
 } satisfies Dictionary<typeof vi>

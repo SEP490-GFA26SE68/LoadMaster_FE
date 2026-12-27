@@ -1,11 +1,11 @@
 /**
  * Phần "Thử với hàng của bạn" của trang giới thiệu (`#thu-ngay`, `features/marketing/try`): khách nhập thùng xe và kiện hàng, bộ tối ưu
- * mô phỏng của ứng dụng chạy ngay trên trình duyệt và trả ba phương án A · B · C. Không nhãn MOCK RESULT trên trang công khai: câu nguồn
+ * mô phỏng của ứng dụng chạy ngay trên trình duyệt và trả các phương án A · B · C. Không nhãn MOCK RESULT trên trang công khai: câu nguồn
  * dưới kết quả nói số do bộ tối ưu mô phỏng tính.
  */
 export const landingTry = {
   title: 'Thử với hàng của bạn',
-  lede: 'Nhập thùng xe và kiện hàng của bạn rồi bấm chạy: bộ tối ưu tính ba phương án ngay trên trình duyệt này — không cần tài khoản.',
+  lede: 'Nhập thùng xe và kiện hàng của bạn rồi bấm chạy: bộ tối ưu tính tối đa ba phương án ngay trên trình duyệt này — không cần tài khoản.',
   tabs: {
     label: 'Chọn bản thử',
     pack: 'Xếp thử xe của bạn',
@@ -13,7 +13,7 @@ export const landingTry = {
   },
   form: {
     label: 'Thùng xe và kiện hàng của bạn',
-    run: 'Tính ba phương án',
+    run: 'Tính phương án',
     howSubject: 'bản thử',
     privacy: 'Số bạn nhập chỉ nằm trên trình duyệt này, không gửi lên máy chủ.',
     /** Khi có ô mô tả (trợ lý AI): số trong form vẫn ở lại trình duyệt, chỉ mô tả bằng lời được gửi đi. */
@@ -21,7 +21,7 @@ export const landingTry = {
   },
   /**
    * Ô "Mô tả hàng bằng lời" đầu tab xếp thử (`try/TryDescribe`), chỉ khi nhóm `assistant` nối máy chủ: khách gõ mô tả, máy chủ đọc ra số
-   * rồi app điền form — khách tự bấm "Tính ba phương án". `{run}` là chữ của nút đó (`form.run`).
+   * rồi app điền form — khách tự bấm "Tính phương án". `{run}` là chữ của nút đó (`form.run`).
    */
   describe: {
     label: 'Mô tả hàng bằng lời',
@@ -104,36 +104,35 @@ export const landingTry = {
     totalQuantity: 'Bản thử xếp tối đa {max} kiện mỗi lần',
   },
   results: {
-    title: 'Ba phương án của lần chạy',
-    idle: 'Bấm “Tính ba phương án” để xem kết quả với số đang nhập.',
+    title: 'Các phương án của lần chạy',
+    idle: 'Bấm “Tính phương án” để xem kết quả với số đang nhập.',
     plan: 'Phương án {label}',
-    sameAs: 'Giống hệt phương án {label}',
-    placed: 'Xếp được',
-    placedValue: '{placed} / {total}',
-    volume: 'Lấp đầy thể tích',
-    balance: 'Trọng tâm lệch giữa thùng',
-    rehandling: 'Kiện dỡ-xếp lại',
     unplacedTitle: 'Chưa xếp',
     unplacedRow: 'Loại kiện {kind}: {count} kiện — {reason}',
     /** Bản thử coi cửa sau là cả mặt cắt lòng thùng, nên "không lọt cửa" của bộ tối ưu nghĩa là kiện cao hoặc rộng hơn lòng thùng. */
     doorTooSmall: 'Cao hoặc rộng hơn lòng thùng',
     legend: 'Màu kiện theo điểm giao',
     stopName: 'Điểm {number}',
-    balanceNote: 'Bản thử không hỏi trục xe nên không tính tải trục: phương án B cân bằng bằng cách đưa trọng tâm hàng về giữa chiều dài thùng.',
-    singleStopNote: 'Mọi kiện cùng một điểm giao nên không kiện nào phải dỡ-xếp lại — chọn điểm giao khác nhau cho các loại kiện để so số này.',
-    source: 'Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính, một lần chạy cho cả ba phương án.',
-    stale: 'Số trong form đã đổi sau lần tính này — bấm “Tính ba phương án” để tính lại.',
+    axleNote: 'Bản thử không hỏi trục xe nên không kiểm tải trục.',
+    singleStopNote: 'Mọi kiện cùng một điểm giao nên không có chồng lấn giữa các điểm giao để so — chọn điểm giao khác nhau cho các loại kiện để xem số này.',
+    /** Mục tiêu nào chọn đúng cách xếp của mục tiêu trước thì lần chạy không lặp lại phương án đó. */
+    fewer: {
+      one: 'Lần chạy này ra {count} phương án: các mục tiêu còn lại chọn trùng cách xếp.',
+      other: 'Lần chạy này ra {count} phương án: các mục tiêu còn lại chọn trùng cách xếp.',
+    },
+    source: 'Số do bộ tối ưu mô phỏng của LoadMaster chạy trên trình duyệt của bạn tính, một lần chạy cho mọi phương án.',
+    stale: 'Số trong form đã đổi sau lần tính này — bấm “Tính phương án” để tính lại.',
   },
   /** Danh sách bước của pha "đang tính" (`TryResults`, `try-build.ts`). `{objective}` là mục tiêu của phương án (`runs.objectives`). */
   running: {
     label: 'Các bước của lần tính',
     read: 'Đọc thùng xe và {total} kiện',
     plan: 'Xếp phương án {label} — {objective}',
-    compare: 'So sánh ba phương án',
+    compare: 'So sánh các phương án',
   },
   announce: {
-    running: 'Đang tính ba phương án.',
-    done: 'Đã tính xong ba phương án cho {total} kiện.',
+    running: 'Đang tính các phương án.',
+    done: { one: 'Đã tính xong {count} phương án cho {total} kiện.', other: 'Đã tính xong {count} phương án cho {total} kiện.' },
   },
   failure: {
     invalid: 'Bộ tối ưu không nhận các số này:',

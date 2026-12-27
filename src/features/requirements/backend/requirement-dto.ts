@@ -9,6 +9,8 @@ import { isoFromBackend } from '@/lib/backend-time'
 export type DeliveryRequirementApi = {
   id: number
   companyId: number
+  /** Vùng làm việc của yêu cầu (`I`–`IV`, theo kho lúc lập); máy chủ cũ không trả. */
+  region?: string | null
   customerId: number | null
   customerName: string | null
   destination: string

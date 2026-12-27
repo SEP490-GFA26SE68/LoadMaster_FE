@@ -7,7 +7,7 @@ import type { ScenePlacement } from '../scene-input'
  */
 
 /** Gần vách trước / gần cửa sau trong khoảng này thì mô tả theo đầu thùng. */
-const END_ZONE_CM = 150
+const END_SPAN_CM = 150
 
 function footprintsOverlap(a: ScenePlacement, b: ScenePlacement): boolean {
   return (
@@ -61,8 +61,8 @@ export function describeWhere(p: ScenePlacement, all: readonly ScenePlacement[],
   const layer = layerOf(p, all)
   const centerY = p.position.y + p.widthCm / 2
   let side: PlacementSide
-  if (p.position.x < END_ZONE_CM) side = 'front'
-  else if (p.position.x + p.lengthCm > vehicle.innerLengthCm - END_ZONE_CM) side = 'rear'
+  if (p.position.x < END_SPAN_CM) side = 'front'
+  else if (p.position.x + p.lengthCm > vehicle.innerLengthCm - END_SPAN_CM) side = 'rear'
   else if (centerY < vehicle.innerWidthCm / 3) side = 'left'
   else if (centerY > (vehicle.innerWidthCm * 2) / 3) side = 'right'
   else side = 'middle'

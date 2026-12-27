@@ -17,16 +17,18 @@ export type BackendEditsAction = {
   readonly onConfirm: (done: () => void) => void
 }
 
+export type BackendApproveState = 'ready' | 'draft' | 'stale' | 'incomplete' | null
+
 /**
  * Bên phải thanh trên Planner bản máy chủ: "Đã duyệt" (kèm người duyệt — máy chủ chưa trả giờ duyệt) hoặc nút chính "Duyệt phương án",
  * và So sánh mở các phương án của lần chạy. `approve`: `ready` duyệt được, `draft` chuyến còn Nháp, `stale` phương án lỗi thời (máy chủ
- * từ chối `PLAN_STALE`) — hai trường hợp sau nút mờ kèm lý do ở tooltip và `aria-describedby` —, `null` không có nút (người xem không
+ * từ chối `PLAN_STALE`), `incomplete` phương án còn kiện chưa xếp (`PLAN_INCOMPLETE`) — ba trường hợp sau nút mờ kèm lý do ở tooltip và `aria-describedby` —, `null` không có nút (người xem không
  * duyệt được, hoặc chuyến đã sang pha vận hành — thanh khoá nói lý do). Có `edits` thì nút chính là "Duyệt bản chỉnh".
  */
 export const BackendPlannerActions = memo(function BackendPlannerActions({ tripCode, plan, approve, edits }: {
   tripCode: string
   plan: LoadPlan
-  approve: 'ready' | 'draft' | 'stale' | null
+  approve: BackendApproveState
   edits?: BackendEditsAction
 }) {
   const t = useT()
@@ -36,7 +38,8 @@ export const BackendPlannerActions = memo(function BackendPlannerActions({ tripC
   const compare = t('viewer.plan.compare')
   const reason = edits ? edits.blockedReason
     : approve === 'draft' ? t('serverPlans.planner.draftReason')
-      : approve === 'stale' ? t('serverPlans.planner.staleReason') : null
+      : approve === 'stale' ? t('serverPlans.planner.staleReason')
+        : approve === 'incomplete' ? t('serverPlans.planner.incompleteReason', { count: plan.unplaced.length }) : null
   const showApprove = edits !== undefined || (!plan.approved && approve !== null)
   const label = t(edits ? 'serverPlans.planner.approveEdits' : 'serverPlans.planner.approve')
   function handleConfirm() {

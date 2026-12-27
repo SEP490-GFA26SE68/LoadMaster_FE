@@ -34,19 +34,17 @@ type Props = {
   xraySelection?: boolean
   surfaceDetail?: boolean
   warningSignal?: number
-  /** Viền trắng dày quanh kiện nằm ngoài vùng của điểm giao mình (FE-5b-07); giữ cả ở tier `low`, nhường chỗ khi đang xem kiện chắn lối dỡ. */
-  zoneMarks?: boolean
   /** Lòng thùng: có thì bước phát lại ở chất lượng `full` đưa kiện vào từ cửa sau (`cargo-entry.ts`). */
   entry?: CargoInterior | null
   /** Thời lượng đường vào (ms) khi Planner đang phát; vắng là một bước 600 ms (`useCargoMatrices`). */
   entryMs?: number
 }
 
-/** Three cargo draws at most: solid, ghost, inverted hull (general outlines, unload blockers and out-of-zone marks share it). One selected outline. */
+/** Three cargo draws at most: solid, ghost, inverted hull (general outlines and unload blockers share it). One selected outline. */
 export function CargoInstances({
   placements, colorMode, colorContext, sliceCm, step, selectedId, onSelect, onFocus,
   outlines, outlineColor, reducedMotion, animationQuality = 'full', hiddenId, semantics, xraySelection = false, surfaceDetail = false, warningSignal = 0,
-  zoneMarks = false, entry = null, entryMs,
+  entry = null, entryMs,
 }: Props) {
   const opaque = useRef<InstancedMesh>(null)
   const dim = useRef<InstancedMesh>(null)
@@ -75,11 +73,10 @@ export function CargoInstances({
   const hover = layout.placementById.get(hoverId ?? '')
   const visible = (p: ScenePlacement | undefined) => p && p.id !== hiddenId && (!semantics || semantics.appearanceById.get(p.id)?.visibility !== 'hidden')
   // Đang xem kiện chắn lối dỡ thì viền cảnh báo chỉ nói về kiện chắn
-  const markZones = zoneMarks && !semantics?.inspectionId
-  const showHull = outlines || Boolean(semantics?.blockers.length) || (markZones && placements.some((p) => p.outOfZone))
+  const showHull = outlines || Boolean(semantics?.blockers.length)
 
-  useCargoMatrices({ meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, markZones, entry, entryMs })
-  useCargoColors(meshes, layout, colorMode, colorContext, outlineColor, showHull, semantics, markZones)
+  useCargoMatrices({ meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, entry, entryMs })
+  useCargoColors(meshes, layout, colorMode, colorContext, outlineColor, showHull, semantics)
 
   useEffect(() => () => {
     geometry.dispose()

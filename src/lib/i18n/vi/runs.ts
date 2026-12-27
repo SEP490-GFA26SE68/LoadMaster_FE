@@ -1,6 +1,6 @@
 /**
- * Lần chạy tối ưu (luồng 3 Review 1, LM-104; ba phương án ứng viên mỗi lần chạy, FE-5b-05): mục tiêu của từng phương án, thuật toán đã
- * chạy, trạng thái và lý do lần chạy không ra kết quả. Mã do kho lưu (`OPTIMIZATION_OBJECTIVES`, `OPTIMIZATION_ALGORITHMS`,
+ * Lần chạy tối ưu (luồng 3 Review 1, LM-104; một tới ba phương án mỗi lần chạy): tên của từng loại phương án, thuật toán đã
+ * chạy, trạng thái và lý do lần chạy không ra kết quả. Mã do kho lưu (`PLAN_OBJECTIVES`, `OPTIMIZATION_ALGORITHMS`,
  * `RUN_FAILURE_CODES`), key trùng mã. Dùng ở Thiết lập tối ưu (bảng "Lần chạy tối ưu"), So sánh phương án và nhật ký. Tên thuật toán là
  * từ vựng thuật toán — chỉ ở màn so sánh / thiết lập nâng cao; mock chạy dưới tên "EP + DBLF" nên luôn kèm chữ "(mock)".
  */
@@ -8,9 +8,9 @@ export const runs = {
   title: 'Lần chạy tối ưu',
   algorithm: 'Thuật toán',
   objectives: {
-    MAX_VOLUME: 'Tối đa thể tích',
-    AXLE_BALANCE: 'Cân bằng tải trục',
-    MIN_REHANDLING: 'Ít dỡ-xếp lại',
+    GON_NHAT: 'Gọn nhất',
+    GOM_DIEM_GIAO: 'Gom theo điểm giao',
+    VUNG_NHAT: 'Vững nhất',
   },
   algorithms: {
     EP_DBLF: 'EP + DBLF (mock)',
@@ -31,7 +31,7 @@ export const runs = {
     runner: 'Người chạy',
     choice: 'Thiết lập',
     status: 'Kết quả',
-    plan: 'Phương án A · B · C',
+    plan: 'Phương án',
     approval: 'Duyệt',
   },
   /** Cột "Duyệt": phương án của lần chạy đã duyệt, hoặc đang là bản chờ duyệt của chuyến. */

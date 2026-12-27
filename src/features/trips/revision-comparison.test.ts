@@ -51,8 +51,8 @@ test('thẻ lấy thiết lập và metrics của revision; bản duyệt và b�
   // kết quả lưu lẻ không phải ứng viên của lần chạy ba phương án
   expect([first.candidate, second.candidate, approved.candidate]).toStrictEqual([undefined, undefined, undefined])
   expect(approved.id).not.toBe(first.id)
-  expect(defaultRevisionId([first, second, approved])).toBe(approved.id)
-  expect(defaultRevisionId([first, second])).toBe(second.id)
+  expect(defaultRevisionId([first, second, approved].map((card) => card.revision))).toBe(approved.id)
+  expect(defaultRevisionId([first, second].map((card) => card.revision))).toBe(second.id)
   expect(defaultRevisionId([])).toBeUndefined()
 })
 
@@ -60,8 +60,14 @@ test('bản của lần chạy ba phương án mang nhãn A · B · C; bản duy
   const db = createMockDb()
   const cards = revisionCards(await db.getTrip('TRIP-2026-0914'), await db.listRevisions('TRIP-2026-0914'))
   expect(cards.map((card) => [card.id, card.candidate, card.approved])).toStrictEqual([
-    ['REV-001-A', 'A', false], ['REV-001-B', 'B', false], ['REV-001', 'C', false], ['REV-002', 'C', true],
+    ['REV-001-A', 'A', false], ['REV-001', 'B', false], ['REV-001-C', 'C', false], ['REV-002', 'B', true],
   ])
+})
+
+test('chưa duyệt bản nào thì mở sẵn phương án đầu của lần chạy mới nhất, không phải bản lưu sau cùng', async () => {
+  const revisions = await createMockDb().listRevisions('TRIP-012')
+  expect(revisions.map((revision) => revision.id)).toStrictEqual(['REV-025-A', 'REV-025', 'REV-025-C'])
+  expect(defaultRevisionId(revisions)).toBe('REV-025-A')
 })
 
 test('sửa kiện sau khi tối ưu: mọi thẻ lỗi thời', async () => {

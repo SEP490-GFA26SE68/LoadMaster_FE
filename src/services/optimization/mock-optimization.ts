@@ -1,7 +1,7 @@
 import type { OptimizationRequest, OptimizationResult } from '@/domain/models'
 import { completedResult, failedResult, mockJobId, packInput, planMockRun } from './mock-plan'
 import type { OptimizationProgress } from './OptimizationService'
-import { packShelves } from './shelf-packer'
+import { packWholeLane } from './shelf-packer'
 
 export type MockRunOptions = {
   /** Đồng hồ ms cho `runtimeMs`; test truyền đồng hồ giả để kết quả tất định. */
@@ -11,13 +11,11 @@ export type MockRunOptions = {
 
 /**
  * Mock optimization thuần (Spec mục 11, LM-024) — chạy được trong worker và trong test, cùng request + seed cho cùng kết quả.
- * Kiểm request (`preflight`), xếp kệ (`packShelves`), rồi dùng domain cho phần còn lại (`completedResult`). Luôn `isMockResult: true`,
- * `method: 'MOCK'`. Đây là **một** kết quả theo contract `optimize(request)` của Spec; lần chạy của app ra ba phương án ứng viên qua
- * `runMockCandidates` (FE-5b-05).
+ * Kiểm request (`preflight`), xếp một dải liền từ vách trong ra cửa (`packWholeLane`), rồi dùng domain cho phần còn lại
+ * (`completedResult`). Luôn `isMockResult: true`, `method: 'MOCK'`. Đây là **một** kết quả theo contract `optimize(request)` của Spec;
+ * lần chạy của app ra các phương án ứng viên qua `runMockCandidates`.
  *
- * Vùng theo điểm giao (FE-5b-02, D-79): thùng chia theo tỷ lệ thể tích của các kiện **còn xếp được** (đã qua kiểm request và dành
- * tải) của từng điểm. Khi `enforceLifo`, kiện xếp theo vùng, điểm cuối trước; không bật thì xếp theo thứ tự chọn như trước. Cả hai
- * trường hợp kết quả đều mang `stopZones`, `stopZoneId` của từng placement và `metrics.rehandlingCount`.
+ * Khi `enforceLifo`, kiện xếp theo thứ tự điểm giao, điểm cuối trước; không bật thì theo thứ tự chọn.
  */
 export function runMockOptimization(request: OptimizationRequest, { clock = () => performance.now(), onProgress }: MockRunOptions = {}): OptimizationResult {
   const startedAt = clock()
@@ -25,11 +23,6 @@ export function runMockOptimization(request: OptimizationRequest, { clock = () =
   const planned = planMockRun(request)
   if (!planned.ok) return failedResult(request, planned.instances, jobId, clock() - startedAt)
   const { plan } = planned
-  const { enforceLifo } = request.settings
-  const packed = packShelves({
-    ...packInput(plan, enforceLifo ? plan.lifo : plan.chosen),
-    zones: enforceLifo ? plan.zones : undefined,
-    onProgress,
-  })
+  const packed = packWholeLane({ ...packInput(plan, request.settings.enforceLifo ? plan.lifo : plan.chosen), onProgress })
   return completedResult(plan, packed, jobId, () => clock() - startedAt)
 }

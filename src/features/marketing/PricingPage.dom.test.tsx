@@ -118,7 +118,7 @@ test('"every plan includes" lists what the app does for every plan, once', async
   // Có khung riêng, tách khỏi ghi chú bên dưới
   expect(block).toHaveClass('rounded-lg', 'border', 'shadow-card')
   expect(within(block).getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
-    'Ba phương án A · B · C mỗi lần chạy tối ưu 3D, so sánh cạnh nhau',
+    'Tối đa ba phương án mỗi lần chạy tối ưu 3D, kèm bảng chỉ số để so sánh',
     'Tối ưu tuyến giao hàng, không tốn credit',
     'Planner 3D: xem từng bước xếp, chỉnh tay và duyệt phương án',
     'Ghim kiện ở Planner 3D, chạy lại vẫn giữ nguyên chỗ các kiện đã ghim',

@@ -1,15 +1,17 @@
-import { AlertCircle, CheckCircle2, Focus, Pencil, Pin, PinOff, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Focus, Pencil, Pin, PinOff, TriangleAlert, X } from 'lucide-react'
 import { memo, useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import type { ConstraintIssue } from '@/domain/constraints'
 import { effectiveOrientations, type OrientationRules } from '@/domain/geometry'
+import type { LoosePackage } from '@/domain/plan-metrics'
 import { formatIssue, useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import type { SceneStop, ScenePlacement, SceneZone } from '@/features/viewer3d/scene-input'
+import type { SceneStop, ScenePlacement } from '@/features/viewer3d/scene-input'
 import { findAbove, findBelow, layerOf } from './placement-relations'
 import { PlacementWhySection } from './PlacementWhySection'
 import { DARK_SUBCARD, GlassChip, GlassValue, MUTED, StopMark } from './scene-ui'
+import { StabilityLines } from './StabilityTags'
 
 /** Ghim / bỏ ghim kiện đang chọn. `disabledReason`: luật đang chặn — nút mờ, câu đứng dưới nút (mục 5). */
 export type PinAction = { readonly pending: boolean; readonly onToggle: (placement: ScenePlacement) => void; readonly disabledReason?: string }
@@ -21,8 +23,8 @@ export type SelectedPackageProps = {
   orientationRules?: OrientationRules
   totalSteps: number
   stops: readonly SceneStop[]
-  /** Vùng theo điểm giao của phương án (FE-5b-07); rỗng hoặc vắng thì thẻ không có ô Vùng. */
-  zones?: readonly SceneZone[]
+  /** Kiện dễ đổ, dễ trượt khi phanh và vào cua, theo mã kiện; vắng thì thẻ không nói gì về ổn định. */
+  loose?: ReadonlyMap<string, LoosePackage>
   tripId: string
   /** Lỗi/cảnh báo ràng buộc của phương án; thẻ lọc theo kiện đang chọn (LM-049) */
   issues?: readonly ConstraintIssue[]
@@ -42,8 +44,7 @@ export type SelectedPackageProps = {
 
 /**
  * Thẻ kiện đang chọn trên kính tối (V2.3 `.insp`): mã, tên, điểm giao, rồi các ô số — kích thước, khối lượng, kiện gốc, thứ tự
- * xếp/dỡ, hướng xoay, tỷ lệ đỡ đáy (%), vùng điểm giao kiện đang nằm (kèm câu báo khi nằm ngoài vùng của điểm mình, FE-5b-07), vị
- * trí —, "Vì sao đặt ở đây" khi dịch vụ tối ưu của máy chủ ghi lý do đặt (`PlacementWhySection`), và lỗi ràng buộc của riêng
+ * xếp/dỡ, hướng xoay, tỷ lệ đỡ đáy (%), vị trí —, cảnh báo dễ đổ / dễ trượt khi phanh và vào cua, "Vì sao đặt ở đây" khi dịch vụ tối ưu của máy chủ ghi lý do đặt (`PlacementWhySection`), và lỗi ràng buộc của riêng
  * kiện. Dùng hai nơi: nổi bên phải khung 3D từ 1.280 px và trong tab Kiện của hộp thông tin.
  */
 export const SelectedPackagePanel = memo(function SelectedPackagePanel({ placement, onClose, onPick, className, ...props }: SelectedPackageProps) {
@@ -60,14 +61,14 @@ export const SelectedPackagePanel = memo(function SelectedPackagePanel({ placeme
   )
 })
 
-function PackageDetails({ placement, placements, orientationRules, totalSteps, stops, zones = [], tripId, issues = [], onClose, onPick, onEdit, pin, onFocus }:
+function PackageDetails({ placement, placements, orientationRules, totalSteps, stops, loose, tripId, issues = [], onClose, onPick, onEdit, pin, onFocus }:
   Omit<SelectedPackageProps, 'placement' | 'className'> & { placement: ScenePlacement }) {
   const format = useFormat()
   const t = useT()
   const pinReasonId = useId()
   const cm = format.lengthValue
   const stopName = stops.find((s) => s.number === placement.stop)?.name ?? ''
-  const zone = zones.find(({ id }) => id === placement.zoneId)
+  const unstable = loose?.get(placement.id)
   const layer = layerOf(placement, placements)
   const below = findBelow(placement, placements)
   const above = findAbove(placement, placements)
@@ -124,17 +125,6 @@ function PackageDetails({ placement, placements, orientationRules, totalSteps, s
               <GlassValue value={format.percent(placement.supportRatio * 100)} />
             </Cell>
           ) : null}
-          {zone ? (
-            <Cell label={t('viewer.selected.zone')} wide>
-              <span className="flex flex-wrap items-center gap-2 text-body-lg font-semibold text-sky-text xl:text-body">
-                <StopMark stop={zone.stopId} decorative />{t('viewer.zones.zoneOf', { number: zone.stopId })}
-                {placement.outOfZone ? <GlassChip tone="warn" size="tag"><AlertCircle strokeWidth={1.5} aria-hidden />{t('viewer.zones.outOfZone')}</GlassChip> : null}
-              </span>
-              <span className={cn('mt-1 block text-body xl:text-caption', placement.outOfZone ? 'text-amber-200' : MUTED)}>
-                {placement.outOfZone ? t('viewer.zones.outOfZoneOf', { stop: placement.stop }) : zone.name}
-              </span>
-            </Cell>
-          ) : null}
           <Cell label={t('viewer.selected.position')} wide>
             <GlassValue value={`${cm(placement.position.x)} · ${cm(placement.position.y)} · ${cm(placement.position.z)}`} unit="cm" mono />
             <span className={cn('mt-1 block text-body xl:text-caption', MUTED)}>
@@ -143,6 +133,13 @@ function PackageDetails({ placement, placements, orientationRules, totalSteps, s
             </span>
           </Cell>
         </dl>
+
+        {unstable ? (
+          <section data-stability aria-label={t('planMetrics.restraint.title')} className="flex gap-2 px-4 pb-3 text-amber-200 xl:text-small">
+            <TriangleAlert className="mt-0.5 size-4 flex-none" strokeWidth={1.5} aria-hidden />
+            <ul className="m-0 flex list-none flex-col gap-1 p-0"><StabilityLines loose={unstable} /></ul>
+          </section>
+        ) : null}
 
         <PlacementWhySection why={placement.why} />
 

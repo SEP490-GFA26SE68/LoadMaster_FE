@@ -1,5 +1,5 @@
-import { PLAN_LABELS, type OptimizationRequest, type PlanLabel } from '@/domain/models'
-import { isStale, type Revision, type Trip } from '@/lib/mock-db'
+import type { OptimizationRequest, PlanLabel } from '@/domain/models'
+import { isStale, openingRevision, type Revision, type Trip } from '@/lib/mock-db'
 
 /**
  * Một thẻ của màn So sánh phương án (LM-051, D-37). Mọi số lấy thẳng từ `request.settings` và `result.metrics` của
@@ -65,17 +65,14 @@ export function revisionCards(trip: Pick<Trip, 'inputVersion'>, revisions: reado
       stale: isStale(revision, trip),
       sourceRevisionId: revision.sourceRevisionId,
       approvedAs: revisions.filter((item) => item.sourceRevisionId === revision.id).map((item) => item.id),
-      ...(revision.run && revision.runId !== undefined && plansOf(revision.runId) > 1 ? { candidate: PLAN_LABELS[revision.run.objective] } : {}),
+      ...(revision.run && revision.runId !== undefined && plansOf(revision.runId) > 1 ? { candidate: revision.run.label } : {}),
     }
   })
 }
 
-/**
- * Revision chọn sẵn khi mở màn, cùng quy tắc Planner dùng khi không có `?revision=`: bản đã duyệt mới nhất, rồi tới bản
- * mới nhất.
- */
-export function defaultRevisionId(cards: readonly RevisionCardModel[]): string | undefined {
-  return cards.findLast((card) => card.approved)?.id ?? cards.at(-1)?.id
+/** Revision chọn sẵn khi mở màn, cùng quy tắc Planner dùng khi không có `?revision=` (`openingRevision` của kho). */
+export function defaultRevisionId(revisions: readonly Revision[]): string | undefined {
+  return openingRevision(revisions)?.id
 }
 
 export type ComparedMetric = 'volumeUtilizationPercent' | 'placedCount' | 'unplacedCount' | 'runtimeMs'

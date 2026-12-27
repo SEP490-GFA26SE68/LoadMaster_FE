@@ -154,6 +154,25 @@ test('one call can wait longer than the client limit (the assistant waits for th
   await expect(client.post('/x', { body: {}, timeoutMs: 200 })).resolves.toBe('đã trả lời')
 })
 
+test('a call cancelled by its caller rethrows the abort reason, not a network error or a timeout', async () => {
+  const hang = ((_url: string, init: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+    })) as unknown as typeof fetch
+  const client = createApiClient({ baseUrl: 'http://api.test', accessToken: () => Promise.resolve(null), timeoutMs: 1_000, fetch: hang })
+  const controller = new AbortController()
+  const call = client.post('/x', { body: {}, signal: controller.signal })
+  const reason = new DOMException('đổi khoá', 'AbortError')
+  controller.abort(reason)
+  await expect(call).rejects.toBe(reason)
+
+  // Đã huỷ trước khi gửi: không gửi gì
+  const sent = vi.fn(hang)
+  const idle = createApiClient({ baseUrl: 'http://api.test', accessToken: () => Promise.resolve(null), fetch: sent as unknown as typeof fetch })
+  await expect(idle.get('/x', { signal: controller.signal })).rejects.toBe(reason)
+  expect(sent).not.toHaveBeenCalled()
+})
+
 test('getRaw returns the whole body, keeping the page numbers of a paged list', async () => {
   const page = { success: true, data: [{ id: 1 }], page: 0, totalPages: 3, last: false }
   const { client } = clientWith(respond(200, page))

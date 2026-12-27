@@ -194,6 +194,8 @@ export type BackendTripFrame = {
   readonly originWarehouseId: string
   readonly destinationWarehouseId: string
   readonly driverId?: string | null
+  /** Yêu cầu giao đưa vào chuyến ngay khi tạo, theo thứ tự giao; vắng là chuyến rỗng như trước. */
+  readonly requirementIds?: readonly string[]
 }
 
 type TripCreateApiResponse = {
@@ -363,8 +365,10 @@ export async function fetchTripVehicleConfig(
   return response.data
 }
 /**
- * Tạo chuyến (FE-4b-04): kho cấp mã chuyến. Chuyến mới chưa có điểm giao và kiện — điểm giao tự sinh khi đưa yêu cầu giao vào chuyến,
- * hoặc thêm tay ở Chi tiết chuyến (D-73).
+ * Tạo chuyến (FE-4b-04): kho cấp mã chuyến. Không có `requirementIds` thì chuyến mới chưa có điểm giao và kiện — điểm giao tự sinh khi đưa
+ * yêu cầu giao vào chuyến ở Chi tiết chuyến (D-73). Có `requirementIds` (luồng gợi ý xe, Review 3 giai đoạn 5) thì máy chủ, trong **một**
+ * giao dịch, kiểm xe chở được hàng của các yêu cầu đó (`VEHICLE_CANNOT_CARRY_CARGO`), tạo chuyến rồi đưa từng yêu cầu vào theo đúng thứ tự
+ * gửi — thứ tự đó là thứ tự điểm giao; lỗi ở bước nào thì không tạo gì.
  */
 // POST /api/trips
 export async function createBackendTrip({
@@ -374,9 +378,12 @@ export async function createBackendTrip({
   originWarehouseId,
   destinationWarehouseId,
   driverId = null,
+  requirementIds,
 }: BackendTripFrame): Promise<CreatedTrip> {
-
-
+  const requirementNumbers = requirementIds?.map(Number)
+  if (requirementNumbers?.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+    throw new Error('Invalid delivery requirement ID')
+  }
 
   const vehicleIdNumber = Number(vehicleId)
   const driverIdNumber = driverId ? Number(driverId) : null
@@ -441,6 +448,7 @@ export async function createBackendTrip({
         driverId: driverIdNumber,
         originWarehouseId: warehouseIdNumber,
         destinationWarehouseId: destinationId,
+        ...(requirementNumbers === undefined ? {} : { requirementIds: requirementNumbers }),
       }),
     },
   )

@@ -175,7 +175,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
   OPTIMIZATION_RERUN_NOT_AVAILABLE: 'Chưa chạy lại được: chuyến cần một lần chạy tối ưu thành công còn hiệu lực và phải đang Đã lập kế hoạch. Không trừ credit. Tải lại để xem trạng thái mới.',
   INSUFFICIENT_CREDITS: 'Không đủ credit — liên hệ quản trị công ty.',
   PACKAGE_ORIENTATION_INVALID: 'Hướng đặt của kiện không hợp lệ: để trống, hoặc ghi các số 0–5 (hay các tên LWH, WLH, LHW, WHL, HLW, HWL) ngăn bằng dấu phẩy. Sửa Hướng đặt của kiện ở Kho kiện.',
-  MUST_LOAD_EXCEEDS_VEHICLE: 'Hàng bắt buộc xếp vượt sức chở của xe: lần chạy không được tạo, không trừ credit. Chia hàng ra nhiều chuyến, đổi xe lớn hơn hoặc bỏ "Bắt buộc xếp" ở một số kiện.',
+  MUST_LOAD_EXCEEDS_VEHICLE: 'Hàng vượt sức chở của xe: lần chạy không được tạo, không trừ credit. Chia hàng ra nhiều chuyến hoặc đổi xe lớn hơn.',
   PINNED_SET_INVALID: 'Kiện đã ghim không đứng vững (ra ngoài thùng, chồng nhau, lơ lửng hoặc vượt tải): chưa chạy và không trừ credit. Bỏ ghim kiện đó ở Planner hoặc tắt giữ ghim.',
   TRIP_ALREADY_LOADING: 'Chuyến đã bắt đầu xếp hàng.',
   TRIP_NOT_READY_FOR_LOADING: 'Chỉ bắt đầu xếp được chuyến Đã lập kế hoạch.',
@@ -239,6 +239,7 @@ VEHICLE_PRESENCE_CONFLICT: "Trạng thái xe hoặc mã xác nhận xung đột.
 
   // Phương án: lỗi thời và duyệt bản chỉnh tay
   PLAN_STALE: 'Phương án đã lỗi thời vì xe hoặc kiện của chuyến đã đổi: tối ưu lại rồi mới duyệt được.',
+  PLAN_INCOMPLETE: 'Phương án còn kiện chưa xếp nên chưa duyệt được: đổi xe lớn hơn hoặc bớt kiện rồi tối ưu lại.',
   MANUAL_EDIT_INVALID: 'Bản chỉnh không hợp lệ: có kiện không thuộc phương án, hướng đặt không được phép, kiện đã ghim bị dời hoặc không có gì thay đổi.',
   MANUAL_EDIT_OUT_OF_BOUNDS: 'Có kiện nằm ra ngoài lòng thùng.',
   MANUAL_EDIT_OVERLAP: 'Có kiện chồng lên kiện khác hoặc lên vật cản.',

@@ -9,27 +9,17 @@ import { SelectField } from '@/components/ui/SelectField'
 import { useT } from '@/lib/i18n'
 
 import type { PackageFormValues } from './package-form-schema'
-import {
-  CONTENT_KINDS, PACKAGING_KINDS, suggestPackingRules, type PackingSuggestion, type SuggestedValues, type SuggestionField,
-} from './packing-suggestion'
+import { CONTENT_KINDS, PACKAGING_KINDS, suggestPackingRules, type PackingSuggestion, type SuggestionField } from './packing-suggestion'
 
 const schema = z.object({ packaging: z.enum(PACKAGING_KINDS), contents: z.enum(CONTENT_KINDS) })
 type ChoiceValues = z.infer<typeof schema>
 
-const FIELDS = [
-  'orientation', 'uprightOnly', 'fragilityLevel', 'stackable', 'topLoadCapacityKgM2', 'maxTopLoadKg', 'maxLayers', 'minSupportRatio',
-] as const satisfies readonly SuggestionField[]
-
-/** Giá trị gợi ý → giá trị của ô trong form kiện: `null` (để trống) là `undefined` như ô số trống. */
-function formValueOf<F extends SuggestionField>(values: SuggestedValues, field: F) {
-  const value = values[field]
-  return (value === null ? undefined : value) as PackageFormValues[F]
-}
+const FIELDS = ['orientation', 'uprightOnly', 'fragile', 'maxTopLoadKg'] as const satisfies readonly SuggestionField[]
 
 /**
  * Khối "Gợi ý quy tắc xếp hàng" của form kiện (máy chủ), chỉ khi kiện không gắn loại kiện: hai ô chọn bao bì và hàng bên trong (form riêng,
- * không gửi đi), nút phụ "Điền gợi ý" điền các ô quy tắc bằng `setValue` (đánh dấu đã sửa, kiểm lại) — không bao giờ lưu. Thiếu kích thước
- * hay khối lượng thì nút mờ kèm lý do ngay cạnh. `onFilled` nhận gợi ý để từng ô hiện lý do của nó.
+ * không gửi đi), nút phụ "Điền gợi ý" điền các ô quy tắc đang có trên form bằng `setValue` (đánh dấu đã sửa, kiểm lại) — không bao giờ lưu.
+ * Thiếu kích thước thì nút mờ kèm lý do ngay cạnh. `onFilled` nhận gợi ý để từng ô hiện lý do của nó.
  */
 export function PackingSuggestionPanel({ form, onFilled }: {
   form: UseFormReturn<PackageFormValues>
@@ -40,16 +30,14 @@ export function PackingSuggestionPanel({ form, onFilled }: {
   const [filled, setFilled] = useState(false)
   const choices = useForm<ChoiceValues>({ resolver: zodResolver(schema), defaultValues: { packaging: 'CARTON_3PLY', contents: 'STANDARD' } })
   const [packaging, contents] = useWatch({ control: choices.control, name: ['packaging', 'contents'] })
-  const [lengthCm, widthCm, heightCm, weightKg] = useWatch({ control: form.control, name: ['lengthCm', 'widthCm', 'heightCm', 'weightKg'] })
+  const [lengthCm, widthCm, heightCm] = useWatch({ control: form.control, name: ['lengthCm', 'widthCm', 'heightCm'] })
   const suggestion = suggestPackingRules({
-    packaging, contents, lengthCm: lengthCm ?? Number.NaN, widthCm: widthCm ?? Number.NaN, heightCm: heightCm ?? Number.NaN, weightKg,
+    packaging, contents, lengthCm: lengthCm ?? Number.NaN, widthCm: widthCm ?? Number.NaN, heightCm: heightCm ?? Number.NaN,
   })
 
   function handleFill() {
     if (!suggestion) return
-    for (const field of FIELDS) {
-      form.setValue(field, formValueOf(suggestion.values, field), { shouldDirty: true, shouldValidate: true })
-    }
+    for (const field of FIELDS) form.setValue(field, suggestion.values[field], { shouldDirty: true, shouldValidate: true })
     onFilled(suggestion)
     setFilled(true)
   }

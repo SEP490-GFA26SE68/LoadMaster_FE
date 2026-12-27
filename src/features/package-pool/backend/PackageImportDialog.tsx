@@ -24,7 +24,7 @@ import { useForm, useWatch } from 'react-hook-form'
 
 const IMPORT_FIELDS = [
   'packageCode', 'packageName', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'quantity', 'handlingClass', 'destination',
-  'packageTypeCode', 'orientation', 'priority', 'uprightOnly', 'packingGroup',
+  'packageTypeCode', 'orientation', 'uprightOnly',
 ] as const
 
 function isImportField(field: string): field is (typeof IMPORT_FIELDS)[number] {

@@ -5,6 +5,7 @@ import type { ViewerSceneModel } from '@/features/viewer3d/scene-input'
 import { resolveEffectiveScene, type PlacementPatch } from './viewer-draft'
 import { commitCommand, commitGravityMove, createDraftHistory, travelHistory, type CommandType } from './editor/draft-history'
 import { createPlannerTiming, playbackDelayMs, playbackEntryMs } from './operations/handling-schedule'
+import { planMetricsView } from './plan-metrics-view'
 
 /**
  * Toàn bộ state tương tác của màn xem phương án 3D.
@@ -65,6 +66,7 @@ export function useLoadPlanViewer(
   const effectiveScene = useMemo(() => resolveEffectiveScene(sceneModel, draft), [sceneModel, draft])
   const placements = effectiveScene.placements
   // Thời gian thật ước tính theo bản đang xem, kể cả bản đang chỉnh tay (quãng bê đổi theo chỗ đặt)
+  const planMetrics = useMemo(() => planMetricsView(sceneModel, placements), [sceneModel, placements])
   const timing = useMemo(() => createPlannerTiming(placements, innerLengthCm), [placements, innerLengthCm])
 
   const setStep = useCallback((next: number) => {
@@ -173,6 +175,8 @@ export function useLoadPlanViewer(
     timeScale,
     setTimeScale,
     timing,
+    /** Bảng chỉ số và cảnh báo ổn định của bản đang xem. */
+    planMetrics,
     selectedId,
     selected,
     select: setSelectedId,

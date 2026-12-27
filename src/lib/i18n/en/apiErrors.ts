@@ -165,7 +165,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   OPTIMIZATION_RERUN_NOT_AVAILABLE: 'Cannot rerun yet: the trip needs a successful optimization run that is still current, and it must be Planned. No credit was charged. Reload to see its current state.',
   INSUFFICIENT_CREDITS: 'Not enough credits — contact your company admin.',
   PACKAGE_ORIENTATION_INVALID: 'The package Allowed orientation is invalid: leave it empty, or list the numbers 0–5 (or the names LWH, WLH, LHW, WHL, HLW, HWL) separated by commas. Fix it in the Package pool.',
-  MUST_LOAD_EXCEEDS_VEHICLE: 'The must-load cargo exceeds what the vehicle can carry: no run was created and no credits were used. Split the cargo across trips, switch to a larger vehicle or turn off "Must load" on some packages.',
+  MUST_LOAD_EXCEEDS_VEHICLE: 'The cargo exceeds what the vehicle can carry: no run was created and no credits were used. Split the cargo across trips or switch to a larger vehicle.',
   PINNED_SET_INVALID: 'The pinned packages cannot stand on their own (outside the cargo box, overlapping, floating or overloaded): nothing ran and no credit was charged. Unpin that package in the Planner or turn off keeping pins.',
   TRIP_ALREADY_LOADING: 'Loading has already started for this trip.',
   TRIP_NOT_READY_FOR_LOADING: 'Only a Planned trip can start loading.',
@@ -224,6 +224,7 @@ VEHICLE_PRESENCE_CONFLICT: "Vehicle state or confirmation key conflict. Check th
   TRIP_NOT_LOADING: 'The trip is no longer Loading, so its loading session cannot be opened.',
 
   PLAN_STALE: 'The plan is outdated because the trip’s vehicle or packages changed: optimize again before approving.',
+  PLAN_INCOMPLETE: 'The plan still leaves packages off the truck, so it cannot be approved: use a larger vehicle or remove packages, then optimize again.',
   MANUAL_EDIT_INVALID: 'The edits are invalid: a package is not in the plan, an orientation is not allowed, a pinned package was moved, or nothing changed.',
   MANUAL_EDIT_OUT_OF_BOUNDS: 'A package lies outside the cargo space.',
   MANUAL_EDIT_OVERLAP: 'A package overlaps another package or an obstacle.',

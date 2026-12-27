@@ -29,7 +29,6 @@ function valueOf({ code, value }: CardDetail, t: TFunction, format: Formatter): 
     case 'PACKAGES':
     case 'PLACED':
     case 'UNPLACED':
-    case 'REHANDLING':
       return t('common.packageCount', { count: Number(value) })
     case 'DEPARTURE': {
       const iso = deadlineIso(value)

@@ -32,14 +32,13 @@ test('the validation summary gathers the vehicle, package, door and payload issu
   ])
 })
 
-test('errors come first and keep their order, so the must-load error rises above the payload warning (D-23)', () => {
-  // a 250 cm door in the 240 cm wide interior; 2 × 2,600 kg must-load machines and 2 × 60 kg optional cartons
+test('errors come first and keep their order, so the door error rises above the payload warning', () => {
+  // a 250 cm door in the 240 cm wide interior; 2 × 2,600 kg machines and 2 × 60 kg cartons
   const machines = cargo({ weightKg: 2600, quantity: 2 })
-  const cartons = cargo({ id: 'PKG-002', weightKg: 60, quantity: 2, mustLoad: false })
+  const cartons = cargo({ id: 'PKG-002', weightKg: 60, quantity: 2 })
   const request = { ...SPEC_REQUEST, vehicle: { ...SPEC_TRUCK_6M, doorWidthCm: 250 }, packages: [machines, cartons] }
   expect(validateRequest(request).map(({ code, severity }) => [code, severity])).toStrictEqual([
     ['DOOR_EXCEEDS_INNER', 'error'],
-    ['MUST_LOAD_PAYLOAD_EXCEEDED', 'error'],
     ['PAYLOAD_EXCEEDED', 'warning'],
   ])
 })

@@ -111,14 +111,14 @@ export function mapBackendRotation(
 
 /**
  * Xác định thứ tự điểm giao của một kiện.
- * stopZoneId là database ID, không phải stopSequence.
+ * `stopId` là mã điểm giao trong cơ sở dữ liệu, không phải `stopSequence`.
  */
 export function mapBackendPlacementStop(
   placement: BackendPackagePlacement,
   stops: readonly TripStopApiResponse[],
 ): number {
   const stop = stops.find(
-    (item) => item.id === placement.stopZoneId,
+    (item) => item.id === placement.stopId,
   )
 
   if (!stop) {
@@ -202,6 +202,5 @@ export function adaptBackendScenePlacement(
     pinned: cargoPackage.isPinned,
     supportRatio: 1,
     constraintWarnings: [],
-    outOfZone: false,
   }
 }

@@ -38,12 +38,11 @@ afterEach(() => {
 async function sceneFromServer() {
   stubBackend({
     'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [{
-      id: 501, tripId: 42, jobUuid: 'job-1', candidateLabel: 'A', candidateProfile: 'A', approved: false, placements: [
+      id: 501, tripId: 42, jobUuid: 'job-1', candidateLabel: 'A', approved: false, placements: [
         { ...BOX, id: 11, packageCode: 'PK-301', posX: '0', stepSequence: 1, stopId: 92, stopSequence: 2,
-          reasonCodes: ['ZONE_STOP_2', 'BOTTOM_HIGH_CAPACITY', 'NEW_CODE'],
-          stackPressureKgM2: '1200', topLoadCapacityKgM2: '800', supportRatio: '0.85', distanceToDoorCm: '300' },
+          reasonCodes: ['BOTTOM_HIGH_CAPACITY', 'NEW_CODE'], supportRatio: '0.85', distanceToDoorCm: '300' },
         { ...BOX, id: 12, packageId: 302, packageCode: 'PK-302', posX: '300', stepSequence: 2, stopId: 91, stopSequence: 1,
-          reasonCodes: ['HEAVY_LOW'], stackPressureKgM2: '0', topLoadCapacityKgM2: null },
+          reasonCodes: ['HEAVY_LOW'] },
         { ...BOX, id: 13, packageId: 303, packageCode: 'PK-303', posX: '100', stepSequence: 3, stopId: 91, stopSequence: 1 },
       ], unplaced: [],
     }] }) },
@@ -70,21 +69,18 @@ test('lý do theo mã thành câu thường, số đo theo ngôn ngữ; mã lạ
   const card = renderCard(scene.placementById.get('PK-301'))
   const why = whySection(card)
   expect(why.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-    'Trong vùng của điểm 2',
     'Kiện chịu tải tốt nên đặt dưới cùng',
-    'Áp lực đè 1.200 kg/m² · sức chịu 800 kg/m²',
     'Được đỡ 85,0%',
     'Cách cửa 300 cm',
   ])
   expect(card.queryByText('Tỷ lệ đỡ đáy')).not.toBeInTheDocument()
 })
 
-test('σ null nói kiện không nhận tải trên mặt; số vắng thì không có dòng', async () => {
+test('số đo máy chủ không trả thì không có dòng', async () => {
   const scene = await sceneFromServer()
   const why = whySection(renderCard(scene.placementById.get('PK-302')))
   expect(why.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
     'Kiện nặng nên đặt thấp',
-    'Áp lực đè 0 kg/m² · không nhận tải trên mặt',
   ])
 })
 

@@ -35,10 +35,10 @@ const placement = (id: string, code: string, x: number): LoadPlacement => ({
 })
 
 const PLAN: LoadPlan = {
-  id: '501', tripId: '42', jobId: 'job-1', objective: 'MAX_VOLUME', label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF', computationMs: null,
+  id: '501', tripId: '42', jobId: 'job-1', planType: 'GON_NHAT', complete: null, metrics: null, unfit: null, label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF', computationMs: null,
   name: null, volumePercent: null, payloadPercent: null, approved: true, approvedByName: null, centerOfGravityCm: null,
-  frontAxleLoadKg: null, rearAxleLoadKg: null, rehandlingCount: null, manuallyEdited: false, stale: false,
-  placements: [placement('11', 'PK-1', 0), placement('12', 'PK-2', 100)], unplaced: [], stopZones: null,
+  frontAxleLoadKg: null, rearAxleLoadKg: null, manuallyEdited: false, stale: false,
+  placements: [placement('11', 'PK-1', 0), placement('12', 'PK-2', 100)], unplaced: [],
 }
 
 const MODEL = backendPlanScene({ tripCode: 'TRIP-1', plan: PLAN, vehicle: VEHICLE, stops: [{ id: '91', sequence: 1, name: 'Cửa hàng Thủ Đức', deadline: null }] })

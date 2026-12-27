@@ -3,7 +3,6 @@ import { annotatePlacements, createPlacementLayout, createStackGraph, recomputeO
 import { gt, roundKg } from '@/domain/geometry'
 import { computeMetrics } from '@/domain/metrics'
 import type { OptimizationRequest, OptimizationResult, PackagePlacement, UnplacedPackage } from '@/domain/models'
-import { stopVolumes, stopZones, zonePlacements, type StopZone } from '@/domain/zones'
 import { preflight } from './mock-preflight'
 import type { Packed, PackInput } from './shelf-packer'
 import type { FixedCargo } from './shelf-walls'
@@ -86,8 +85,6 @@ export type MockPlan = {
   readonly lifo: readonly PackageInstance[]
   /** Lý do chưa xếp biết trước: kiểm request và dành tải. */
   readonly reasons: ReadonlyMap<string, ReasonCode>
-  /** Vùng theo điểm giao, chia theo thể tích các kiện còn xếp được (D-79). */
-  readonly zones: readonly StopZone[]
 }
 
 /** Kiểm request rồi dựng đầu vào của bộ xếp kệ; request không chạy được thì trả các instance để dựng kết quả `FAILED`. */
@@ -100,8 +97,6 @@ export function planMockRun(request: OptimizationRequest): { ok: true; plan: Moc
   const pinned = new Set(fixed.map(({ placement }) => placement.packageInstanceId))
   const chosen = selectionOrder(checked.instances.filter(({ packageInstanceId }) => !pinned.has(packageInstanceId)), request.settings.randomSeed ?? 0)
   const reasons = overPayload(chosen, checked.reasons, request.vehicle.maxPayloadKg, roundKg(fixed.reduce((sum, { weightKg }) => sum + weightKg, 0)))
-  // Vùng chia theo thể tích mọi kiện nằm trên xe, kể cả kiện ghim: chúng chiếm sàn của điểm giao của chúng
-  const onTruck = [...fixed.map(({ placement }) => byId.get(placement.packageInstanceId) as PackageInstance), ...chosen.filter(({ packageInstanceId }) => !reasons.has(packageInstanceId))]
   return {
     ok: true,
     plan: {
@@ -111,26 +106,19 @@ export function planMockRun(request: OptimizationRequest): { ok: true; plan: Moc
       chosen,
       lifo: lifoOrder(chosen),
       reasons,
-      zones: stopZones(request.vehicle, stopVolumes(onTruck)),
     },
   }
 }
 
-/** Đầu vào chung của mọi lượt xếp trên một `MockPlan`; nơi gọi thêm thứ tự kiện, vùng và báo tiến độ. */
+/** Đầu vào chung của mọi lượt xếp trên một `MockPlan`; nơi gọi thêm thứ tự kiện và báo tiến độ. */
 export function packInput(plan: MockPlan, instances: readonly PackageInstance[]): PackInput {
   const { vehicle, settings } = plan.request
   return { vehicle, instances, reasons: plan.reasons, lowCenterOfGravity: settings.prioritizeLowCenterOfGravity, fixed: plan.fixed }
 }
 
-/** Số kiện nằm ngoài vùng của điểm giao mình trong một lượt xếp (`zonePlacements`). */
-export function rehandlingOf(plan: MockPlan, packed: Packed): number {
-  const deliveryStops = new Map([...plan.instances].map(([id, instance]) => [id, instance.deliveryStop]))
-  return zonePlacements(plan.zones, packed.placements, deliveryStops).rehandlingCount
-}
-
 /**
  * Kết quả `COMPLETED` của một lượt xếp, phần còn lại do domain tính: thứ tự xếp/dỡ (LM-022), `supportRatio`/`constraintWarnings`
- * (engine LM-023), vùng của từng kiện và số lần dỡ-xếp lại (FE-5b-02), metrics (LM-021). Luôn `isMockResult: true`, `method: 'MOCK'`.
+ * (engine LM-023), metrics (LM-021). Luôn `isMockResult: true`, `method: 'MOCK'`.
  * `runtimeMs` được gọi khi mọi thứ khác đã tính xong.
  */
 export function completedResult(plan: MockPlan, packed: Packed, jobId: string, runtimeMs: () => number): OptimizationResult {
@@ -139,23 +127,21 @@ export function completedResult(plan: MockPlan, packed: Packed, jobId: string, r
   const graph = createStackGraph(createPlacementLayout(vehicle, packed.placements), plan.instances)
   const { orders } = recomputeOrders(graph, deliveryStops)
   const ordered = packed.placements.map((placement): PackagePlacement => ({ ...placement, ...orders.get(placement.packageInstanceId) }))
-  const zoned = zonePlacements(plan.zones, annotatePlacements({ vehicle, packages, placements: ordered, settings }), deliveryStops)
+  const placements = annotatePlacements({ vehicle, packages, placements: ordered, settings })
   return {
     jobId,
     status: 'COMPLETED',
     method: 'MOCK',
     isMockResult: true,
-    placements: zoned.placements,
+    placements,
     unplacedPackages: packed.unplaced,
-    stopZones: [...plan.zones],
     metrics: computeMetrics({
       vehicle,
-      placements: zoned.placements,
+      placements,
       weightByInstanceId: new Map([...plan.instances].map(([id, instance]) => [id, instance.weightKg])),
       unplacedCount: packed.unplaced.length,
       // Đọc đồng hồ sau cùng: thời gian chạy gồm cả phần domain tính ở trên
       runtimeMs: runtimeMs(),
-      rehandlingCount: zoned.rehandlingCount,
     }),
   }
 }

@@ -66,11 +66,11 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
-    // FE-5b-05: danh sách ba phương án, nhóm kiểm tra Tuyến và bảng lần chạy có ba dòng phương án mỗi lần chạy
+    // FE-5b-05: danh sách các loại phương án, nhóm kiểm tra Tuyến và bảng lần chạy có một dòng cho mỗi phương án
     name: 'optimization-setup',
     route: '/chuyen/TRIP-2026-0914/toi-uu',
     ready: async (page) => {
-      await expect(page.getByRole('list', { name: 'Ba phương án mỗi lần chạy', exact: true })).toBeVisible()
+      await expect(page.getByRole('list', { name: 'Tối đa ba phương án mỗi lần chạy', exact: true })).toBeVisible()
       await expect(page.locator('[data-run-history]').getByRole('row')).toHaveCount(3)
     },
   },

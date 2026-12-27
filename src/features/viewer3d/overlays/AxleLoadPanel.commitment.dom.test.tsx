@@ -26,9 +26,9 @@ const box = (step: number, stop: number, weightKg: number, x: number, y = 0): Lo
 })
 
 const PLAN: LoadPlan = {
-  id: '501', tripId: '42', jobId: 'job-1', objective: 'MAX_VOLUME', label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF',
+  id: '501', tripId: '42', jobId: 'job-1', planType: 'GON_NHAT', complete: null, metrics: null, unfit: null, label: 'A', algorithmName: 'EP_DBLF', runAlgorithm: 'EP_DBLF',
   computationMs: null, name: null, volumePercent: null, payloadPercent: null, approved: false, approvedByName: null, centerOfGravityCm: null,
-  frontAxleLoadKg: null, rearAxleLoadKg: null, rehandlingCount: null, manuallyEdited: false, stale: false, stopZones: null, unplaced: [],
+  frontAxleLoadKg: null, rearAxleLoadKg: null, manuallyEdited: false, stale: false, unplaced: [],
   placements: [box(1, 3, 200, 0), box(2, 3, 200, 0, 100), box(3, 2, 400, 100), box(4, 1, 400, 200), box(5, 1, 800, 300)],
 }
 

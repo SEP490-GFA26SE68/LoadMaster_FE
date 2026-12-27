@@ -6,7 +6,7 @@
  * - Trong mỗi thẻ, kiện rơi vào chỗ theo thứ tự xếp (vách trước → cửa sau, sàn → nóc) rải đều trên `fillMs`, mỗi kiện rơi `dropMs`; vạch
  *   mảnh dưới hình chạy theo đúng quãng đó rồi tắt.
  * - Các hàng số lăn tới số thật (`Odometer`), hàng sau trễ `figureStaggerMs`.
- * - Nhãn "Tốt nhất" của cả ba thẻ bật lên cùng lúc, sau khi số của thẻ cuối lăn xong; "Giống hệt phương án …" bật khi thẻ của nó dựng xong.
+ * - Nhãn "Tốt nhất" của cả ba thẻ bật lên cùng lúc, sau khi số của thẻ cuối lăn xong.
  *
  * Mỗi chuyển động tự xong trong 1,5 giây (AGENTS mục 8); cả lượt khoảng 2,7 giây, dưới mốc 5 giây của WCAG 2.2.2 nên không cần nút dừng.
  * Thuần.
@@ -50,7 +50,7 @@ export function tryStepAt(elapsedMs: number): number {
   return step
 }
 
-/** Số hàng số tối đa của một thẻ: xếp được, lấp đầy, trọng tâm lệch, dỡ-xếp lại. */
+/** Số hàng số tối đa của một thẻ (`TRY_METRICS`). */
 const ROWS = 4
 
 export type TryBuildTimeline = {
@@ -58,7 +58,7 @@ export type TryBuildTimeline = {
   readonly startMs: number
   /** Kiện cuối cùng của thẻ đã nằm yên. */
   readonly builtMs: number
-  /** Mốc bắt đầu lăn của hàng số thứ `row` (0 = "Xếp được"). */
+  /** Mốc bắt đầu lăn của hàng số thứ `row` (0 = "Kiện xếp được"). */
   readonly figureAt: (row: number) => number
   /** Nhãn "Tốt nhất": chung cho mọi thẻ của lần chạy. */
   readonly bestAt: number

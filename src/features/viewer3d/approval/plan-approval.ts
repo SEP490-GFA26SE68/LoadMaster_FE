@@ -22,7 +22,7 @@ export type PlanApproval = {
 
 /**
  * Kiểm Duyệt cho Planner (LM-050): dựng constraint engine trên request + result của revision, áp tư thế draft, rồi
- * `approvalBlockers` của domain — còn `error`/`blockApproval`, kiện `mustLoad` chưa xếp, hoặc revision lỗi thời (D-24, D-31).
+ * `approvalBlockers` của domain — còn `error`/`blockApproval`, còn kiện chưa xếp, hoặc revision lỗi thời.
  * Phương án không có đầu vào engine (fixture benchmark) thì không Duyệt được: trả `null`.
  */
 export function planApproval(
@@ -47,7 +47,6 @@ export function planApproval(
 
   const blockers = approvalBlockers({
     issues,
-    packages: model.engineInput.packages,
     unplacedPackages: model.unplaced.map(({ id, reasonCode = 'UNKNOWN', message }) => ({
       packageInstanceId: id,
       reasonCode,

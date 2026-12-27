@@ -119,10 +119,10 @@ test('xem trước file: máy chủ trả 400 không mã (file mẫu còn trốn
 })
 
 
-test('import preview retains all packing fields including zero, false and sigma strings', async () => {
+test('import preview passes the rows of the server through, zero and false included', async () => {
   const row={ rowIndex:2,packageCode:'SYNTHETIC',lengthCm:1,widthCm:1,heightCm:1,weightKg:1,quantity:2,
     destination:'Test',handlingClass:'STANDARD',orientation:'0,2',uprightOnly:false,stackable:true,maxTopLoadKg:0,
-    fragilityLevel:0,topLoadCapacityKgM2:'12.34',maxLayers:2,minSupportRatio:0,priority:0,mustLoad:false,packingGroup:'group-a' }
+    fragilityLevel:0 }
   const data={totalRows:1,validCount:1,validRows:[row],errors:[],warnings:[]}
   const backend=stubBackend({'POST /api/packages/import/preview':{body:envelope(data)}})
   const file=new File(['synthetic'],'test.csv',{type:'text/csv'})

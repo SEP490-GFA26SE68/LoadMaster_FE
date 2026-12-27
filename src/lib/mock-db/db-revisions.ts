@@ -1,5 +1,5 @@
 import { deadlineReview, pinnedIssues } from '@/domain/constraints'
-import type { OptimizationRequest, OptimizationResult, PlanObjective } from '@/domain/models'
+import { planLabelAt, type OptimizationRequest, type OptimizationResult, type PlanObjective } from '@/domain/models'
 import { runCredit } from './db-billing'
 import { found, nextId, put, type DbContext } from './db-context'
 import { MockDbError } from './errors'
@@ -31,8 +31,8 @@ function storeRun(ctx: DbContext, { trip, request, jobId, algorithm, plans }: Ru
   const { revisions, runs } = ctx.state
   const runId = nextId('RUN', runs.keys())
   const at = ctx.nowIso()
-  const saved = plans.map(({ objective, result }) => put(revisions, {
-    run: { objective, algorithm },
+  const saved = plans.map(({ objective, result }, index) => put(revisions, {
+    run: { objective, label: planLabelAt(index), algorithm },
     runId,
     id: nextId('REV', revisions.keys()),
     jobId: result.jobId,
@@ -48,7 +48,7 @@ function storeRun(ctx: DbContext, { trip, request, jobId, algorithm, plans }: Ru
     id: runId, tripId: trip.id, algorithm, status: 'COMPLETED', at, by: ctx.state.session.userId, jobId,
     ...(request.pinnedPlacements?.length ? { pinnedCount: request.pinnedPlacements.length } : {}),
     plans: saved.map((revision, index) => ({
-      objective: (plans[index] as RunInput['plans'][number]).objective, revisionId: revision.id, jobId: revision.jobId,
+      objective: (plans[index] as RunInput['plans'][number]).objective, label: planLabelAt(index), revisionId: revision.id, jobId: revision.jobId,
       placedCount: revision.result.metrics.placedCount, unplacedCount: revision.result.metrics.unplacedCount,
       volumeUtilizationPercent: revision.result.metrics.volumeUtilizationPercent,
     })),
@@ -119,6 +119,8 @@ export function revisionMethods(ctx: DbContext): RevisionMethods {
         if (source.result.status !== 'COMPLETED') throw new MockDbError('REVISION_NOT_COMPLETED', { revisionId })
         const result = approvedResult(source.request, source.result, patches, pinned)
         // Kho kiểm lại lý do chặn trên chính bản sẽ duyệt (D-80): `force` không gỡ được lý do nào ở đây
+        const left = result.unplacedPackages.length
+        if (left > 0) throw new MockDbError('PLAN_INCOMPLETE', { revisionId, count: left })
         const blocking = approvalIssues(source.request, result)
         if (blocking.length > 0) {
           throw new MockDbError('APPROVAL_BLOCKED', { revisionId, count: blocking.length, codes: [...new Set(blocking.map(({ code }) => code))] })

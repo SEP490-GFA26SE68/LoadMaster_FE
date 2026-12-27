@@ -71,13 +71,3 @@ export async function removeBackendRequirement(tripId: string, requirementId: st
 export async function removeAllBackendRequirements(tripId: string): Promise<void> {
   await api().delete<unknown>(`${tripPath(tripId)}/delivery-requirements`)
 }
-
-export type TripVehicleSuggestion = {
-  readonly current: { readonly name: string; readonly maxPayloadKg: number } | null
-  readonly smaller: { readonly name: string; readonly maxPayloadKg: number; readonly reason: string } | null
-  readonly larger: { readonly name: string; readonly maxPayloadKg: number; readonly reason: string } | null
-}
-
-export function fetchTripVehicleSuggestions(tripId: string): Promise<TripVehicleSuggestion> {
-  return api().get<TripVehicleSuggestion>(`${tripPath(tripId)}/vehicle-suggestions`)
-}

@@ -136,20 +136,19 @@ export async function addPackage(page: Page, input: PackageInput): Promise<Locat
   return panel
 }
 
-/** Bấm Tối ưu ở Thiết lập tối ưu và chờ màn So sánh của lần chạy mới mở ra với đủ ba thẻ phương án A · B · C (FE-5b-05, FE-5b-06). */
+/** Bấm Tối ưu ở Thiết lập tối ưu và chờ màn So sánh của lần chạy mới mở ra. Một lần chạy có từ một tới ba phương án, A luôn có. */
 export async function optimizeAndCompare(page: Page) {
   const optimize = page.getByRole('button', { name: 'Tối ưu', exact: true })
   await expect(optimize).toBeEnabled()
   await optimize.click()
   await page.waitForURL(/\/so-sanh\?lan-chay=RUN-\d+$/, { timeout: 60_000 })
-  await expect(page.locator('[data-candidate]')).toHaveCount(3)
+  await expect(page.locator('[data-candidate]').first()).toBeVisible()
 }
 
 /**
- * Bấm Tối ưu, rồi từ màn So sánh mở một phương án ứng viên trong Planner và chờ canvas. Mặc định phương án C (ít dỡ-xếp lại — xếp theo
- * vùng điểm giao, cách xếp của mock trước khi có ba phương án).
+ * Bấm Tối ưu, rồi từ màn So sánh mở một phương án ứng viên trong Planner và chờ canvas. Mặc định phương án A (lần chạy nào cũng có).
  */
-export async function optimizeAndOpenPlanner(page: Page, label: 'A' | 'B' | 'C' = 'C') {
+export async function optimizeAndOpenPlanner(page: Page, label: 'A' | 'B' | 'C' = 'A') {
   await optimizeAndCompare(page)
   await page.getByRole('link', { name: `Mở phương án ${label} trong Planner`, exact: true }).click()
   await page.waitForURL(/\/phuong-an\?revision=REV-\d+$/, { timeout: 60_000 })

@@ -89,7 +89,7 @@ export function axleLoads(vehicle: AxleVehicle, placements: readonly PackagePlac
 }
 
 /**
- * `AXLE_OVERLOAD` (lỗi — chặn Duyệt, D-78) cho từng nhóm trục có giới hạn mà tải vượt giới hạn qua EPSILON; đúng bằng giới hạn thì
+ * `AXLE_OVERLOAD` (cảnh báo: số tải trục chỉ để tham khảo, không chặn Duyệt) cho từng nhóm trục có giới hạn mà tải vượt giới hạn qua EPSILON; đúng bằng giới hạn thì
  * không báo. So sánh trên số chưa làm tròn, `params` làm tròn 0,01 kg để hiển thị. Không tính được tải trục thì không có issue.
  */
 export function checkAxleLoads(loads: AxleLoads): ConstraintIssue<'AXLE_OVERLOAD'>[] {
@@ -100,7 +100,7 @@ export function checkAxleLoads(loads: AxleLoads): ConstraintIssue<'AXLE_OVERLOAD
     if (limitKg === undefined || !gt(loadKg, limitKg)) return []
     return [{
       code: 'AXLE_OVERLOAD',
-      severity: 'error',
+      severity: 'warning',
       params: { group, loadKg: roundKg(loadKg), limitKg: roundKg(limitKg), overKg: roundKg(loadKg - limitKg) },
     }]
   })

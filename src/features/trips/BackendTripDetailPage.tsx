@@ -15,6 +15,7 @@ import { BackendRequirementAssignDialog } from './BackendRequirementAssignDialog
 import { backendDateTimeText } from './backend-date-text'
 import { BackendTripRouteCard } from './BackendTripRouteCard'
 import { BackendTripWriteActions, isEditableStatus, RemoveAllRequirementsButton, RemoveRequirementButton } from './BackendTripWriteActions'
+import { TripVehicleSuggestionCard } from './TripVehicleSuggestionCard'
 import { canHaveDeliveryProof } from './delivery-proof-api'
 import { DeliveryProofCard } from './DeliveryProofCard'
 import { SERVER_MANUAL_CONFIRMS } from './manual-confirm-backend-api'
@@ -239,6 +240,8 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
           {trip.driverId === null && (trip.status === 'DRAFT' || trip.status === 'PLANNED') ? <TripClaimsCard tripId={tripId} /> : null}
           {SERVER_SHORTAGES ? <MissingPackagesCard tripId={tripId} server live={live} /> : null}
           {canHaveDeliveryProof(trip.status) ? <DeliveryProofCard tripId={tripId} live={live} /> : null}
+          {/* Gợi ý xe theo hàng hiện có (Review 3 giai đoạn 5): chuyến Nháp / Đã lập kế hoạch đã có điểm giao */}
+          {canRemoveRequirement && stops.length > 0 ? <TripVehicleSuggestionCard tripId={tripId} /> : null}
 
           <BackendTripRouteCard
             trip={trip}

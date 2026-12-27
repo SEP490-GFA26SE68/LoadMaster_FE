@@ -28,7 +28,7 @@ export const landingJourney = {
   chapters: {
     plan: {
       title: 'Lập chuyến và chọn phương án',
-      text: 'Tối ưu thứ tự điểm rồi xếp hàng 3D: một lần chạy ra ba phương án để so và duyệt.',
+      text: 'Tối ưu thứ tự điểm rồi xếp hàng 3D: một lần chạy ra tối đa ba phương án để so và duyệt.',
     },
     load: {
       title: 'Soạn và xếp ở kho',

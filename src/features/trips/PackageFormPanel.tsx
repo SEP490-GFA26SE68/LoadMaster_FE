@@ -5,6 +5,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
+import { stackingOf } from '@/domain/cargo'
 import { checkDoorClearance } from '@/domain/constraints'
 import { isUpright } from '@/domain/geometry'
 import { cargoPackageSchema, type CargoPackage, type VehicleConfig } from '@/domain/models'
@@ -19,7 +20,7 @@ import type { StopRow } from './trip-summary'
 /**
  * Panel một kiện (LM-045, V2.3 `ChiTietChuyenKien`). Desktop: card cột phải, thân cuộn, chân nút dính; tablet/điện thoại: tấm dưới,
  * nút 56 px. Đầu panel là hình + số của kiện (theo giá trị đang nhập), rồi cảnh báo lỗi thời (D-31), rồi form.
- * Tự đồng bộ theo D-25 — `keepUpright` bỏ các hướng nằm nghiêng và khoá ô, `stackable` tắt đưa tải trên về 0 —
+ * Tự đồng bộ theo D-25 — `keepUpright` bỏ các hướng nằm nghiêng và khoá ô, "Hàng dễ vỡ" đưa tải trên về 0 và khoá ô —
  * còn `cargoPackageSchema` là nơi từ chối dữ liệu xung đột. Lỗi cửa (`DOOR_TOO_SMALL`) hiện ngay theo xe của chuyến.
  */
 export function PackageFormPanel({ value, vehicle, stops, onSave, onDelete, onDuplicate, onClose, readOnly = false, tripId }: {
@@ -56,10 +57,21 @@ export function PackageFormPanel({ value, vehicle, stops, onSave, onDelete, onDu
     setRemovedOrientations(current.length - upright.length)
   }
 
-  /** D-25: kiện không cho xếp chồng thì tải trên bằng 0 — schema từ chối số khác 0. */
-  function handleStackable(checked: boolean) {
-    setValue('stackable', checked, { shouldValidate: true, shouldDirty: true })
-    if (!checked) setValue('maxTopLoadKg', 0, { shouldValidate: true, shouldDirty: true })
+  function setStacking(fields: Partial<ReturnType<typeof stackingOf>>) {
+    for (const field of ['fragilityLevel', 'stackable', 'maxTopLoadKg'] as const) {
+      if (fields[field] !== undefined) setValue(field, fields[field], { shouldValidate: true, shouldDirty: true })
+    }
+  }
+
+  /** Bật: không đặt gì lên trên. Tắt: tải trên về "không giới hạn", người nhập gõ lại nếu có số. */
+  function handleFragile(checked: boolean) {
+    setStacking(stackingOf({ fragile: checked, topLoadKg: null }))
+  }
+
+  /** Chỉ đổi tải trên: mức dễ vỡ thấp của dữ liệu cũ giữ nguyên. */
+  function handleTopLoad(kg: number | null) {
+    const { stackable, maxTopLoadKg } = stackingOf({ fragile: false, topLoadKg: kg })
+    setStacking({ stackable, maxTopLoadKg })
   }
 
   const parsed = cargoPackageSchema.safeParse(draft)
@@ -104,7 +116,7 @@ export function PackageFormPanel({ value, vehicle, stops, onSave, onDelete, onDu
         {/* Người chỉ xem (quản lý, chuyến đã khoá) thấy phần xem kiện thay cho form */}
         {readOnly ? <PackagePreview pkg={value} /> : (
           <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
-            <PackageFormFields form={form} stops={stops} onKeepUprightChange={handleKeepUpright} onStackableChange={handleStackable} />
+            <PackageFormFields form={form} stops={stops} onKeepUprightChange={handleKeepUpright} onFragileChange={handleFragile} onTopLoadChange={handleTopLoad} />
           </fieldset>
         )}
       </form>

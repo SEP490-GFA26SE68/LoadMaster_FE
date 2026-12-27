@@ -44,11 +44,6 @@ const SAMPLE_ISSUES: { readonly [C in ConstraintCode]: ConstraintIssue<C> } = {
     severity: 'warning',
     params: { totalKg: 5320, maxPayloadKg: 5000, overKg: 320 },
   },
-  MUST_LOAD_PAYLOAD_EXCEEDED: {
-    code: 'MUST_LOAD_PAYLOAD_EXCEEDED',
-    severity: 'error',
-    params: { totalKg: 5150.5, maxPayloadKg: 5000, overKg: 150.5 },
-  },
   DOOR_TOO_SMALL: {
     code: 'DOOR_TOO_SMALL',
     severity: 'error',
@@ -98,8 +93,7 @@ const SAMPLE_ISSUES: { readonly [C in ConstraintCode]: ConstraintIssue<C> } = {
   COG_LATERAL: { code: 'COG_LATERAL', severity: 'warning', params: { offsetCm: 26.4, limitCm: 24 } },
   COG_LONGITUDINAL: { code: 'COG_LONGITUDINAL', severity: 'warning', params: { offsetCm: 112.5, limitCm: 90, toward: 'front' } },
   COG_HIGH: { code: 'COG_HIGH', severity: 'warning', params: { heightCm: 137.5, limitCm: 125 } },
-  AXLE_OVERLOAD: { code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'rear', loadKg: 6240.5, limitKg: 6000, overKg: 240.5 } },
-  MUST_LOAD_UNPLACED: { code: 'MUST_LOAD_UNPLACED', severity: 'blockApproval', params: { packageId: 'PKG-003' } },
+  AXLE_OVERLOAD: { code: 'AXLE_OVERLOAD', severity: 'warning', params: { group: 'rear', loadKg: 6240.5, limitKg: 6000, overKg: 240.5 } },
   LOADING_ORDER_INFEASIBLE: {
     code: 'LOADING_ORDER_INFEASIBLE',
     severity: 'error',
@@ -165,7 +159,7 @@ describe.each(LOCALES)('every constraint code has a finished sentence in %s', (l
       },
       { code: 'DOOR_EXCEEDS_INNER', severity: 'error', field: 'doorWidthCm', params: { axis: 'y', doorCm: 250, innerCm: 240 } },
       { code: 'COG_LONGITUDINAL', severity: 'warning', params: { offsetCm: 95, limitCm: 90, toward: 'rear' } },
-      { code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'front', loadKg: 3120, limitKg: 3000, overKg: 120 } },
+      { code: 'AXLE_OVERLOAD', severity: 'warning', params: { group: 'front', loadKg: 3120, limitKg: 3000, overKg: 120 } },
     ]
     expect(variants.map((issue) => messageOf(issue, locale))).toMatchSnapshot()
   })

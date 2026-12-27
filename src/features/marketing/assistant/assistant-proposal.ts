@@ -152,7 +152,6 @@ const DETAIL_FORMS: Readonly<Record<DetailCode, (value: string) => boolean>> = {
   VOLUME_PERCENT: isDecimal,
   PLACED: isWhole,
   UNPLACED: isWhole,
-  REHANDLING: isWhole,
   DRIVER: isText,
   DEPARTURE: (value) => deadlineIso(value) !== null,
 }

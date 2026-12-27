@@ -1,6 +1,8 @@
+import { isFragile, topLoadOf } from '@/domain/cargo'
 import { effectiveOrientations } from '@/domain/geometry'
 import type { CargoPackage } from '@/domain/models'
 import { useFormat, useT } from '@/lib/i18n'
+import { topLoadText } from '@/lib/top-load-text'
 
 /**
  * Thân panel kiện cho người chỉ xem (quản lý, chuyến đã khoá — D-41, D-45): hình, tổng khối lượng và thể tích đã ở đầu panel
@@ -14,12 +16,10 @@ export function PackagePreview({ pkg }: { pkg: CargoPackage }) {
     { label: t('trips.packages.preview.each'), value: format.weight(pkg.weightKg) },
   ]
   const requirements = [
-    t('trips.packages.preview.fragility', { level: t(`trips.form.fragilityLevels.${pkg.fragilityLevel}`) }),
+    ...(isFragile(pkg) ? [t('trips.packages.preview.fragile')] : []),
     ...(pkg.keepUpright ? [t('trips.packages.preview.upright')] : []),
     t('trips.packages.preview.orientations', { count: effectiveOrientations(pkg).length }),
-    pkg.stackable
-      ? t('trips.packages.preview.maxTopLoad', { weight: format.weight(pkg.maxTopLoadKg) })
-      : t('trips.packages.preview.noStack'),
+    t('trips.packages.preview.topLoad', { limit: topLoadText(topLoadOf(pkg), t, format) }),
   ]
 
   return (

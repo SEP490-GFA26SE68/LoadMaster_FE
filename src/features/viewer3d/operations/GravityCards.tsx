@@ -40,6 +40,7 @@ export function GravityPanel({ cargo, vehicle }: { cargo: CargoAtStep; vehicle: 
     {lines ? <ul className="m-0 flex list-none flex-col gap-1 p-0 font-mono tabular-nums text-sky-text">
       {lines.map((line) => <li key={line}>{line}</li>)}
     </ul> : <p className={MUTED}>{t('plannerPhysics.gravity.empty')}</p>}
+    <p className={MUTED}>{t('planMetrics.referenceNote')}</p>
   </IndicatorCard>
 }
 

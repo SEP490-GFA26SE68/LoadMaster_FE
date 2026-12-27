@@ -1,10 +1,10 @@
 /**
- * Cảnh báo dữ liệu đầu vào của một lần chạy tối ưu máy chủ (`dataWarnings` của `GET /api/trips/optimization-jobs/{jobId}`): kiện chưa có
- * sức chịu nén mặt trên σ, kiện chưa gắn loại kiện (bị cấm xoay). Không chặn lần chạy. Chỉ giữ mã màn có câu — mã lạ bị bỏ, không bao giờ
+ * Cảnh báo dữ liệu đầu vào của một lần chạy tối ưu máy chủ (`dataWarnings` của `GET /api/trips/optimization-jobs/{jobId}`): kiện chưa
+ * gắn loại kiện (bị cấm xoay). Không chặn lần chạy. Chỉ giữ mã màn có câu — mã lạ bị bỏ, không bao giờ
  * hiện mã thô. `packageIds` là mã số kiện của máy chủ.
  */
 
-export const DATA_WARNING_CODES = ['TOP_LOAD_CAPACITY_MISSING', 'PACKAGE_TYPE_MISSING'] as const
+export const DATA_WARNING_CODES = ['PACKAGE_TYPE_MISSING'] as const
 export type DataWarningCode = (typeof DATA_WARNING_CODES)[number]
 
 export type DataWarningDto = {

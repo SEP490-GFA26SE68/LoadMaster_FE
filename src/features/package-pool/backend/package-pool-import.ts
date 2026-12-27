@@ -21,8 +21,6 @@ export const IMPORT_COLUMNS = [
   'destination',
   'orientation',
   'upright_only',
-  'priority',
-  'group',
   'note',
   'handling_class',
   'package_type',
@@ -47,8 +45,6 @@ const HEADER_ALIASES: Readonly<
   destination: ['destination', 'diem den', 'diem giao', 'dia chi diem giao'],
   orientation: ['orientation', 'huong dat'],
   upright_only: ['upright only', 'giu thang dung'],
-  priority: ['priority', 'do uu tien'],
-  group: ['group', 'nhom'],
   note: ['note', 'ghi chu'],
   handling_class: ['handling class', 'loai hang'],
   package_type: [

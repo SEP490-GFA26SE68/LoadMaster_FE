@@ -124,7 +124,7 @@ test('with reduced motion the picture changes per leg, not per scroll step', () 
   expect(section).toHaveAttribute('data-chapter', '2')
 })
 
-test('with the sample run computed, the table compares A · B · C with a grey "Best" tag and the stop card counts stop 1 on plan C', async () => {
+test('with the sample run computed, the table compares A · B · C with a grey "Best" tag and the stop card counts stop 1 on plan B', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   // Chạy bộ tối ưu mẫu trước khi giả Web Worker (jsdom tính trên luồng gọi), rồi đặt kết quả vào đúng truy vấn của khung 3D
   client.setQueryData(['landing', 'sample-candidates'], await runLandingSample())
@@ -133,17 +133,18 @@ test('with the sample run computed, the table compares A · B · C with a grey "
 
   const table = screen.getByRole('table', { name: 'So sánh ba phương án của lần chạy mẫu' })
   expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toStrictEqual([
-    'Chỉ số', 'ATối đa thể tích', 'BCân bằng tải trục', 'CÍt dỡ-xếp lại',
+    'Chỉ số', 'AGọn nhất', 'BGom theo điểm giao', 'CVững nhất',
   ])
   expect(within(table).getAllByRole('rowheader').map((header) => header.textContent)).toStrictEqual([
-    'Lấp đầy', 'Chênh tải hai trục', 'Dỡ-xếp lại', 'Chưa xếp',
+    'Chiều dài dùng', 'Chồng lấn điểm giao', 'Chiều cao trọng lượng', 'Kiện xếp được',
   ])
-  const cells = (name: RegExp) => within(within(table).getByRole('row', { name })).getAllByRole('cell').map((cell) => cell.textContent)
-  // Cùng thể tích và cùng số kiện chưa xếp ở cả ba: không đánh dấu; B cân trục nhất, C không dỡ-xếp lại kiện nào
-  expect(cells(/^Chưa xếp/)).toStrictEqual(['0', '0', '0'])
-  expect(cells(/^Dỡ-xếp lại/)).toStrictEqual(['21', expect.any(String), '0Tốt nhất'])
-  expect(cells(/^Chênh tải hai trục/)[1]).toMatch(/Tốt nhất$/)
-  expect(within(table).getAllByText('Tốt nhất')).toHaveLength(2)
+  const cells = (name: RegExp) => within(within(table).getByRole('row', { name })).getAllByRole('cell').map((cell) => cell.textContent?.replaceAll('\u00a0', ' '))
+  // Cả ba xếp đủ: không đánh dấu; mỗi phương án tốt nhất ở chỉ số của mục tiêu nó
+  expect(cells(/^Kiện xếp được/)).toStrictEqual(['366 / 366', '366 / 366', '366 / 366'])
+  expect(cells(/^Chiều dài dùng/)).toStrictEqual(['560 cm · 93,3%Tốt nhất', '580 cm · 96,7%', '580 cm · 96,7%'])
+  expect(cells(/^Chồng lấn điểm giao/)).toStrictEqual(['180 cm', '0 cmTốt nhất', '140 cm'])
+  expect(cells(/^Chiều cao trọng lượng/)).toStrictEqual(['421.920 kg·cm', '421.920 kg·cm', '399.720 kg·cmTốt nhất'])
+  expect(within(table).getAllByText('Tốt nhất')).toHaveLength(3)
   expect(screen.getByText(/^Số của lần chạy mẫu 366 kiện/)).toHaveAttribute('data-journey-plans', 'ready')
 
   const stop = screen.getByText('Ở điểm 1 · Siêu thị').closest<HTMLElement>('[data-journey-stop]')
@@ -151,6 +152,6 @@ test('with the sample run computed, the table compares A · B · C with a grey "
   const card = within(stop as HTMLElement)
   expect(card.getAllByRole('term')[0]).toHaveTextContent('Kiện của điểm')
   expect(card.getAllByRole('definition')[0]).toHaveTextContent('96')
-  expect(card.getByText('Đếm trên phương án C của lần chạy mẫu.')).toBeInTheDocument()
+  expect(card.getByText('Đếm trên phương án B của lần chạy mẫu.')).toBeInTheDocument()
   expect(screen.queryByText(/MOCK/)).not.toBeInTheDocument()
 })

@@ -112,9 +112,6 @@ export const warehouse = {
   card: {
     title: 'Kiện cần xếp',
     stop: 'Điểm {number} · {name}',
-    /** Vùng theo điểm giao của kiện trong thùng (FE-6-05): tên điểm giao của vùng và chỗ của vùng. */
-    zone: 'Vùng {name} — {place}',
-    zonePlace: { door: 'sát cửa', middle: 'giữa thùng', front: 'sát vách trước', whole: 'cả thùng' },
   },
   viewerLoading: 'Đang dựng sơ đồ thùng xe',
   confirmed: 'Đã xếp {id}',

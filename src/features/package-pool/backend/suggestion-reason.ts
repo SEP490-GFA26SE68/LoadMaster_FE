@@ -11,36 +11,29 @@ export function suggestionReasonText(reason: SuggestionReason, t: TFunction, for
     case 'UPRIGHT':
     case 'ANY_ORIENTATION':
       return t(`packingSuggestion.reasons.${reason.code}`, { contents: t(`packingSuggestion.contentKinds.${reason.contents}`) })
-    case 'FRAGILITY':
-      return t('packingSuggestion.reasons.FRAGILITY', { contents: t(`packingSuggestion.contentKinds.${reason.contents}`), level: format.integer(reason.level) })
-    case 'STACKABLE':
-    case 'NOT_STACKABLE':
-    case 'SIGMA_FIXED':
-    case 'SIGMA_NONE':
+    case 'NOT_FRAGILE':
+      return t('packingSuggestion.reasons.NOT_FRAGILE', { contents: t(`packingSuggestion.contentKinds.${reason.contents}`) })
+    case 'FRAGILE':
+    case 'TOP_LOAD_FRAGILE':
+      return t(`packingSuggestion.reasons.${reason.code}`)
     case 'TOP_LOAD_NONE':
-      return t(`packingSuggestion.reasons.${reason.code}`, { packaging: t(`packingSuggestion.packagings.${reason.packaging}`) })
-    case 'SIGMA_MCKEE':
-      return t(reason.fragile ? 'packingSuggestion.reasons.SIGMA_MCKEE_FRAGILE' : 'packingSuggestion.reasons.SIGMA_MCKEE', {
-        packaging: t(`packingSuggestion.packagings.${reason.packaging}`),
+      return t('packingSuggestion.reasons.TOP_LOAD_NONE', { packaging: t(`packingSuggestion.packagings.${reason.packaging}`) })
+    case 'TOP_LOAD':
+      return t('packingSuggestion.reasons.TOP_LOAD', topLoadParams(reason, t, format))
+    case 'TOP_LOAD_CARTON':
+      return t('packingSuggestion.reasons.TOP_LOAD_CARTON', {
+        ...topLoadParams(reason, t, format),
         ect: format.integer(reason.ectNPerM),
         thickness: plain(format, reason.thicknessMm),
         safety: plain(format, reason.safetyFactor),
       })
-    case 'TOP_LOAD':
-      return t(reason.fragile ? 'packingSuggestion.reasons.TOP_LOAD_FRAGILE' : 'packingSuggestion.reasons.TOP_LOAD', {
-        packaging: t(`packingSuggestion.packagings.${reason.packaging}`),
-        dimensions: format.dimensions(reason.lengthCm, reason.widthCm, reason.heightCm),
-        load: format.weight(reason.maxTopLoadKg),
-      })
-    case 'LAYERS':
-      return t('packingSuggestion.reasons.LAYERS', {
-        load: format.weight(reason.maxTopLoadKg),
-        weight: format.weight(reason.weightKg),
-        layers: format.integer(reason.layers),
-      })
-    case 'LAYERS_NONE':
-      return t('packingSuggestion.reasons.LAYERS_NONE')
-    case 'SUPPORT_DEFAULT':
-      return t('packingSuggestion.reasons.SUPPORT_DEFAULT', { ratio: format.percent(reason.ratio * 100) })
+  }
+}
+
+function topLoadParams(reason: Extract<SuggestionReason, { code: 'TOP_LOAD' | 'TOP_LOAD_CARTON' }>, t: TFunction, format: Formatter) {
+  return {
+    packaging: t(`packingSuggestion.packagings.${reason.packaging}`),
+    dimensions: format.dimensions(reason.lengthCm, reason.widthCm, reason.heightCm),
+    load: format.weight(reason.maxTopLoadKg),
   }
 }

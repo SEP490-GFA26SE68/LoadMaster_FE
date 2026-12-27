@@ -2,7 +2,7 @@ import type { ConstraintEngineInput, ConstraintIssue } from '@/domain/constraint
 import type { OrientationCode, OrientationRules, PackageDimensions } from '@/domain/geometry'
 import type { FragilityLevel, OptimizationResult, UnplacedPackage, VehicleConfig } from '@/domain/models'
 import type { DeadlineStatus } from '@/domain/routing'
-import type { StopZone } from '@/domain/zones'
+import type { PlanMetrics } from '@/domain/plan-metrics'
 import type { PlacementWhy } from '@/features/optimization/load-plans-backend-api'
 import type { Packaging } from './viewer-types'
 
@@ -42,12 +42,8 @@ export type ScenePlacement = {
   /** Tỷ lệ đỡ đáy và mã cảnh báo do engine tính trên kết quả (Spec 7.6, LM-049); fixture không qua engine: 1 và rỗng. */
   readonly supportRatio: number
   readonly constraintWarnings: readonly string[]
-  /** Vùng theo điểm giao mà kiện đang nằm (vùng chứa tâm kiện theo X, FE-5b-07); vắng khi phương án không chia vùng. */
-  readonly zoneId?: string
-  /** Kiện nằm ngoài vùng của điểm giao mình — một lần dỡ-xếp lại. */
-  readonly outOfZone: boolean
   /**
-   * Lý do đặt và số đo của dịch vụ tối ưu (phương án máy chủ chấm điểm J); vắng ở nguồn khác, và bị bỏ khi bản chỉnh tay dời hay xoay
+   * Lý do đặt và số đo của dịch vụ tối ưu (phương án của máy chủ); vắng ở nguồn khác, và bị bỏ khi bản chỉnh tay dời hay xoay
    * kiện — lý do là của vị trí cũ.
    */
   readonly why?: PlacementWhy
@@ -85,8 +81,13 @@ export type SceneStop = {
   readonly deadlineStatus?: DeadlineStatus
 }
 
-/** Vùng theo điểm giao của phương án (FE-5b-02) kèm tên điểm và tỷ lệ thể tích hàng của điểm đó, %. `stopId` là số điểm giao. */
-export type SceneZone = StopZone & { readonly name: string; readonly sharePercent: number }
+/**
+ * Bảng chỉ số máy chủ đã tính cho phương án đã lưu. `metrics` là `null` thì `absence` nói vì sao: bản duyệt từ chỉnh tay, hoặc phương án
+ * có từ trước khi máy chủ tính chỉ số.
+ */
+export type SavedPlanMetrics =
+  | { readonly metrics: PlanMetrics; readonly absence: null }
+  | { readonly metrics: null; readonly absence: 'edited' | 'legacy' }
 
 /** Snapshot bất biến của một phương án cho engine; không nắm quyền sửa dữ liệu nguồn. */
 export type ViewerSceneModel = {
@@ -95,8 +96,6 @@ export type ViewerSceneModel = {
   /** Tỷ lệ lấp đầy thể tích, % */
   readonly fillRate: number
   readonly stops: readonly SceneStop[]
-  /** Theo thứ tự giao: vùng đầu sát cửa. Rỗng khi phương án không chia vùng. */
-  readonly zones: readonly SceneZone[]
   readonly placements: readonly ScenePlacement[]
   readonly unplaced: readonly SceneUnplaced[]
   readonly placementById: ReadonlyMap<string, ScenePlacement>
@@ -110,6 +109,8 @@ export type ViewerSceneModel = {
   readonly engineInput: ConstraintEngineInput | null
   /** `result.metrics` của kết quả (LM-049); `null` khi nguồn không có metrics. */
   readonly metrics: OptimizationResult['metrics'] | null
+  /** Bảng chỉ số do máy chủ tính; vắng ở kho mẫu — Planner tính tại chỗ từ cách xếp đang xem (`plan-metrics-view.ts`). */
+  readonly savedMetrics?: SavedPlanMetrics
   /** Revision nguồn (LM-049, LM-050); `null` với fixture benchmark. */
   readonly revision: {
     readonly id: string

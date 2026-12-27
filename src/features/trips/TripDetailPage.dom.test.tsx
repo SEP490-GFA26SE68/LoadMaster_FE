@@ -195,7 +195,7 @@ test('the right column warns about fragile cargo; selecting a package shows its 
   expect(panel.getByRole('img', { name: /Hình kiện 40 × 30 × 25 cm/ })).toBeInTheDocument()
   // 11 kiện × 13,5 kg
   expect(panel.getByText('148,5 kg')).toBeInTheDocument()
-  expect(panel.getByText('Mức dễ vỡ: Cao')).toBeInTheDocument()
+  expect(panel.getByText('Hàng dễ vỡ: không đặt gì lên trên')).toBeInTheDocument()
   // Quản lý chỉ xem: có phần xem kiện, không có form sửa
   expect(panel.queryByRole('textbox', { name: 'Tên kiện' })).not.toBeInTheDocument()
 })

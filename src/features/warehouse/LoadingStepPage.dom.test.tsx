@@ -300,13 +300,11 @@ test('no approved plan, a cancelled trip or an unknown trip: say why, with the w
   expect(screen.getByText('Không tìm thấy TRIP-KHONG-CO.')).toBeInTheDocument()
 }, 15_000)
 
-test('a warehouse worker continuing a trip a colleague started resumes at its first package without a result, with the zone of the package; exit goes to the trip list', async () => {
+test('a warehouse worker continuing a trip a colleague started resumes at its first package without a result; exit goes to the trip list', async () => {
   // TRIP-011 (seed): Đỗ Thị Hạnh đã soạn đủ và xếp 110 / 280 kiện; nhân viên kho demo Lê Văn Hải mở tiếp
   renderWarehouse('/kho?chuyen=TRIP-011')
   expect(await screen.findByText(/^Bước/, {}, LOAD)).toHaveTextContent('Bước 111 / 280')
   expect(screen.getByRole('link', { name: 'Thoát phiên xếp hàng' })).toHaveAttribute('href', '/kho')
-  // Kiện của bước 111 nằm ở vùng của điểm giao Lotte Mart Quận 7, một vùng giữa thùng (không sát cửa, không sát vách trước)
-  expect(document.querySelector('[data-part="zone"]')).toHaveTextContent('Vùng Lotte Mart Quận 7 — giữa thùng')
 })
 
 test('a trip cancelled while it was being loaded tells the warehouse to unload what is on the truck (FE-6-07)', async () => {

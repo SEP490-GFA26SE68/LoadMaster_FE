@@ -8,7 +8,7 @@ const LIFT_VAR = '--assistant-lift'
  * Chỗ của nút ở vị trí gốc, tính từ `right` / `bottom` đã tính của nó và cỡ khung nhìn — không đọc khung đang vẽ, vì nút nâng bằng
  * `transform` có chuyển động: đọc giữa chừng sẽ ra chỗ sai.
  */
-function baseZone(button: HTMLElement): Box {
+function baseBox(button: HTMLElement): Box {
   const style = getComputedStyle(button)
   const viewport = document.documentElement
   const bottom = viewport.clientHeight - Number.parseFloat(style.bottom)
@@ -32,7 +32,7 @@ export function useLauncherLift(ref: RefObject<HTMLElement | null>): void {
       const button = ref.current
       if (!button) return
       const avoid = [...document.querySelectorAll<HTMLElement>(AVOID_SELECTOR)].map((element) => element.getBoundingClientRect())
-      const next = launcherLift(baseZone(button), avoid)
+      const next = launcherLift(baseBox(button), avoid)
       if (next === lift) return
       lift = next
       root.style.setProperty(LIFT_VAR, `${lift}px`)

@@ -2,18 +2,17 @@ import { ArrowRight, ArrowUp, Package, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Card } from '@/components/ui/Card'
 import type { VehicleConfig } from '@/domain/models'
-import type { ScenePlacement, SceneStop, SceneZone } from '@/features/viewer3d/scene-input'
+import type { ScenePlacement, SceneStop } from '@/features/viewer3d/scene-input'
 import { useFormat, useT } from '@/lib/i18n'
 import { stopColor } from '@/lib/stops'
 import { cn } from '@/lib/utils'
-import { measureStep, nearestObstacle, stepNote, zonePlace } from './describe-step'
+import { measureStep, nearestObstacle, stepNote } from './describe-step'
 import { OrientationFigure } from './OrientationFigure'
 import { StopChip } from '@/components/StopChip'
 
 /**
- * Thẻ hướng dẫn xếp một kiện (V2.3 đợt 6, `KhoXepHang.jpg`): mã kiện, điểm giao (chip sáng, số trên màu điểm giao), vùng của kiện trong
- * thùng ("Vùng <điểm giao> — sát cửa", FE-6-05; phương án không chia vùng thì không có dòng này), vị trí và khối lượng cạnh nhau, hướng
- * đặt kèm hình minh hoạ, ghi chú, khoảng cách cm theo locale ba cột và vật cản gần nhất. Chữ tối thiểu 16px trên tablet (mục 10).
+ * Thẻ hướng dẫn xếp một kiện (V2.3 đợt 6, `KhoXepHang.jpg`): mã kiện, điểm giao (chip sáng, số trên màu điểm giao), vị trí
+ * và khối lượng cạnh nhau, hướng đặt kèm hình minh hoạ, ghi chú, khoảng cách cm theo locale ba cột và vật cản gần nhất. Chữ tối thiểu 16px trên tablet (mục 10).
  * Lệch có chủ ý: nhãn "Kiện cần xếp" trong design viết hoa — mục 5 cấm.
  */
 export function PackageInstructionCard({
@@ -21,19 +20,15 @@ export function PackageInstructionCard({
   placements,
   vehicle,
   stops,
-  zones = [],
 }: {
   placement: ScenePlacement
   placements: readonly ScenePlacement[]
   vehicle: VehicleConfig
   stops: readonly SceneStop[]
-  /** Vùng theo điểm giao của phương án (`ViewerSceneModel.zones`). */
-  zones?: readonly SceneZone[]
 }) {
   const t = useT()
   const format = useFormat()
   const stopName = stops.find((s) => s.number === placement.stop)?.name ?? ''
-  const zone = zonePlace(zones, placement.zoneId)
   const note = stepNote(placement, placements)
   const measured = measureStep(placement, placements, vehicle)
   const obstacle = nearestObstacle(placement, vehicle.obstacles)
@@ -52,11 +47,6 @@ export function PackageInstructionCard({
           <span className="text-body-lg font-medium text-ink-3">{t('warehouse.card.title')}</span>
           <h1 className="font-mono text-[32px] leading-10 font-semibold tracking-[-0.02em] text-ink-strong">{placement.id}</h1>
           <span className="text-body-lg text-ink-2">{placement.name}</span>
-          {zone ? (
-            <span data-part="zone" className="text-body-lg font-medium text-ink-strong">
-              {t('warehouse.card.zone', { name: zone.name, place: t(`warehouse.card.zonePlace.${zone.place}`) })}
-            </span>
-          ) : null}
         </div>
         <StopChip stop={placement.stop} label={t('warehouse.card.stop', { number: placement.stop, name: stopName })} className="max-w-full" />
       </div>

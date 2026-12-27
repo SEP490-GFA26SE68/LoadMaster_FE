@@ -2,9 +2,9 @@ import { createBenchmarkInput, type BenchmarkCount, type BenchmarkStopCount } fr
 import { adaptResult, type ScenePlacement, type ViewerSceneModel } from '@/features/viewer3d/scene-input'
 import { createMockDb } from '@/lib/mock-db'
 
-/** Scene cm của fixture benchmark, dựng đúng đường Planner dùng (`adaptResult`); `zonedStops` thêm vùng theo điểm giao (FE-5b-07). */
-export function benchmarkScene(count: BenchmarkCount, zonedStops?: BenchmarkStopCount): ViewerSceneModel {
-  const input = createBenchmarkInput(count, zonedStops)
+/** Scene cm của fixture benchmark, dựng đúng đường Planner dùng (`adaptResult`); `splitStops` chia hàng theo chừng đó điểm giao. */
+export function benchmarkScene(count: BenchmarkCount, splitStops?: BenchmarkStopCount): ViewerSceneModel {
+  const input = createBenchmarkInput(count, splitStops)
   return adaptResult({ trip: input.trip, revision: input })
 }
 

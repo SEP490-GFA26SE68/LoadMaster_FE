@@ -42,12 +42,6 @@ export type PackageImportRowApi = {
   stackable?: boolean | null
   maxTopLoadKg?: number | string | null
   fragilityLevel?: number | null
-  topLoadCapacityKgM2?: number | string | null
-  maxLayers?: number | null
-  minSupportRatio?: number | string | null
-  priority?: number | null
-  mustLoad?: boolean | null
-  packingGroup?: string | null
   handlingClass: string
   destination: string
 }

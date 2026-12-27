@@ -5,8 +5,10 @@ import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip'
+import { isFragile, topLoadOf } from '@/domain/cargo'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { PackageType } from '@/lib/mock-db'
+import { topLoadText } from '@/lib/top-load-text'
 
 /** Một dòng danh mục: loại kiện kèm số kiện của công ty đang dùng nó. */
 export type PackageTypeRow = PackageType & { readonly usage: number }
@@ -43,9 +45,8 @@ function WeightCell({ value }: { value: number }) {
 
 function FragilityCell({ row }: { row: PackageTypeRow }) {
   const t = useT()
-  const level = row.fragilityLevel
-  const tone = level === 'HIGH' ? 'danger' : level === 'MEDIUM' ? 'warning' : 'neutral'
-  return <Badge shape="tag" tone={tone}>{t(`trips.form.fragilityLevels.${level}`)}</Badge>
+  const fragile = isFragile(row)
+  return <Badge shape="tag" tone={fragile ? 'warning' : 'neutral'}>{t(fragile ? 'sourcing.packageTypes.fragile' : 'sourcing.packageTypes.notFragile')}</Badge>
 }
 
 function HandlingCell({ row }: { row: PackageTypeRow }) {
@@ -61,13 +62,7 @@ function HandlingCell({ row }: { row: PackageTypeRow }) {
 function StackCell({ row }: { row: PackageTypeRow }) {
   const t = useT()
   const format = useFormat()
-  if (!row.stackable) return <span className="text-ink-3">{t('sourcing.packageTypes.stackNone')}</span>
-  return (
-    <span className="flex min-w-0 flex-col whitespace-normal text-ink-1">
-      <span>{row.maxStackCount === undefined ? t('sourcing.packageTypes.stackUnlimited') : t('sourcing.packageTypes.stackMax', { count: row.maxStackCount })}</span>
-      <span className="text-caption text-ink-3">{t('sourcing.packageTypes.topLoad', { weight: format.weight(row.maxTopLoadKg) })}</span>
-    </span>
-  )
+  return <span className="whitespace-normal text-ink-1">{topLoadText(topLoadOf(row), t, format)}</span>
 }
 
 function UsageCell({ value }: { value: number }) {

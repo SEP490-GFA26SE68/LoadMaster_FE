@@ -30,14 +30,14 @@ async function horizontalOverflow(page: Page) {
 async function expectLauncherClear(page: Page, launcher: Locator) {
   await expect
     .poll(async () => {
-      const zone = await boxOf(launcher)
+      const button = await boxOf(launcher)
       const avoid = await page.locator('[data-assistant-avoid]').evaluateAll((elements) =>
         elements.map((element) => {
           const rect = element.getBoundingClientRect()
           return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
         }),
       )
-      return avoid.filter((box) => box.width > 0 && overlaps(zone, box)).length
+      return avoid.filter((box) => box.width > 0 && overlaps(button, box)).length
     })
     .toBe(0)
 }

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { loadInStore, loadingOrderOf, stageInStore, typeVerifyCode } from './operations-helpers'
-import { heightOf, MOCK_DB, navigateInApp, SEED_TRIP } from './spec-flow-helpers'
+import { loadInStore, loadingOrderOf, reopenSession, stageInStore, typeVerifyCode } from './operations-helpers'
+import { heightOf, MOCK_DB, SEED_TRIP } from './spec-flow-helpers'
 
 /**
  * LM-086, FE-6-02, FE-6-05: nhân viên kho chọn chuyến ở `/kho`, soạn hàng (không cần thứ tự, báo thiếu một kiện rồi tìm thấy lại), xếp
@@ -11,11 +11,7 @@ import { heightOf, MOCK_DB, navigateInApp, SEED_TRIP } from './spec-flow-helpers
  */
 test.use({ collectConsoleErrors: true })
 
-/** Rời phiên rồi mở lại: màn đọc lại tiến độ kho vừa ghi thẳng vào kho của trang. */
-async function reopen(page: Page) {
-  await navigateInApp(page, '/kho')
-  await navigateInApp(page, `/kho?chuyen=${SEED_TRIP}`)
-}
+const reopen = (page: Page) => reopenSession(page, `/kho?chuyen=${SEED_TRIP}`)
 
 test('tablet: stage in any order with a shortage found again, load in order by verification, leave a damaged package, resume and finish', { tag: '@tablet' }, async ({ page, login, browserErrors }) => {
   test.slow()

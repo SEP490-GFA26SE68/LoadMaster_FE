@@ -171,10 +171,11 @@ export type MockDbErrorParams = {
 
   // Luật duyệt và đổi xe (FE-5b-08, D-80)
   /**
-   * Duyệt phương án còn lý do chặn: lỗi ràng buộc, vượt tải trục, kiện bắt buộc chưa xếp. `count` là số lý do, `codes` là mã của
-   * chúng (không lặp, theo thứ tự gặp).
+   * Duyệt phương án còn lỗi ràng buộc. `count` là số lỗi, `codes` là mã của chúng (không lặp, theo thứ tự gặp).
    */
   APPROVAL_BLOCKED: { revisionId: string; count: number; codes: string[] }
+  /** Duyệt phương án còn kiện chưa xếp lên xe: `count` là số kiện đó. Cùng mã với máy chủ. */
+  PLAN_INCOMPLETE: { revisionId: string; count: number }
   /** Duyệt khi tuyến của chuyến có điểm trễ hạn dự kiến mà người duyệt chưa xác nhận (`force`). `stopNumbers`: số điểm, 1-based. */
   LATE_STOPS_UNCONFIRMED: { tripId: string; stopIds: string[]; stopNumbers: number[] }
   /**

@@ -11,8 +11,6 @@ const MESSAGES = {
   'package.allowedOrientations.empty': 'trips.form.errors.orientationsEmpty',
   'package.maxTopLoadKg.nonNegative': 'trips.form.errors.maxTopLoadNonNegative',
   'package.maxTopLoadKg.notStackable': 'trips.form.errors.maxTopLoadNotStackable',
-  'package.maxStackCount.integer': 'trips.form.errors.maxStackCountInteger',
-  'package.maxStackCount.min': 'trips.form.errors.maxStackCountMin',
   'package.minSupportRatio.range': 'trips.form.errors.minSupportRatioRange',
 } as const satisfies Partial<Record<ModelIssueCode, MessageKey>>
 

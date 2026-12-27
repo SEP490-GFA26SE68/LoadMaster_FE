@@ -1,16 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Layers, PackagePlus } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useForm, useWatch, type FieldErrors } from 'react-hook-form'
 
 import { useRequirementsQuery } from '@/features/requirements/backend/useRequirementsQuery'
 
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
-import { Input } from '@/components/ui/Input'
-import { SelectField } from '@/components/ui/SelectField'
-import { HANDLING_CLASSES } from '@/domain/models'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import {
@@ -19,12 +16,11 @@ import {
   packageFormDefaults,
   packageInputOf,
   type PackageFormValues,
-  type PackageNumberField,
 } from './package-form-schema'
 import type { CargoPackage, PackageSourceGroupUpdate } from './packages-api'
 import { packageErrorField, packageErrorMessage } from './package-error-field'
-import { PackageNumberInput, PackageRuleSections } from './PackageRuleSections'
-import { FleetFitWarning } from './FleetFitWarning'
+import { PackageBasicSection, PackageDimensionSection } from './PackageFormSections'
+import { PackageRuleSections } from './PackageRuleSections'
 import {
   useCreateCargoPackagesMutation,
   useUpdateCargoPackageMutation,
@@ -80,6 +76,7 @@ export function PackageFormDialog({
     })),
   ]
   const isSaving = create.isPending || update.isPending || updateBatch.isPending
+  const saveError = create.error ?? update.error ?? updateBatch.error
 
   const form = useForm<PackageFormValues>({
     resolver: zodResolver(schema),
@@ -93,16 +90,25 @@ export function PackageFormDialog({
     shouldFocusError: false,
   })
 
-  const { control, register, setValue, handleSubmit, formState: { errors, dirtyFields } } = form
+  const { control, setValue, handleSubmit, formState: { dirtyFields } } = form
   const formElement = useRef<HTMLFormElement>(null)
-  function focusFirstError() {
+  /** Lý do chưa lưu được mà không ô nào trên form mang: nói ra ở banner, không để nút Lưu im lặng. */
+  const [hiddenReasons, setHiddenReasons] = useState<string[]>([])
+  function showFirstError(reasons: string[]) {
     requestAnimationFrame(() => {
       const input = formElement.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
-      input?.focus()
-      input?.scrollIntoView?.({ block: 'nearest' })
+      if (!input) return setHiddenReasons([...new Set(reasons)])
+      input.focus()
+      input.scrollIntoView?.({ block: 'nearest' })
     })
   }
-
+  function rejectField(field: keyof PackageFormValues, type: 'manual' | 'server', message: string) {
+    form.setError(field, { type, message })
+    showFirstError([message])
+  }
+  function handleInvalid(invalid: FieldErrors<PackageFormValues>) {
+    showFirstError(Object.values(invalid).flatMap((error) => (typeof error?.message === 'string' ? [error.message] : [])))
+  }
 
   const selectedTypeId = useWatch({ control, name: 'packageTypeId' })
   const selectedRequirementId = useWatch({ control, name: 'deliveryRequirementId' })
@@ -130,19 +136,13 @@ export function PackageFormDialog({
     ...types.map((type) => ({ value: type.id, label: `${type.name} · ${type.typeCode ?? type.id}` })),
   ]
 
-  const numeric = (field: PackageNumberField, label: string, suffix = '', step = '1', disabled = false) => (
-    <PackageNumberInput form={form} field={field} label={label} suffix={suffix} step={step} disabled={disabled} />
-  )
-
   async function handleValid(values: PackageFormValues) {
     if (!isEditing && !values.deliveryRequirementId) {
-      form.setError('deliveryRequirementId', { type: 'manual', message: t('sourcing.server.form.requirementRequired') })
-      focusFirstError()
+      rejectField('deliveryRequirementId', 'manual', t('sourcing.server.form.requirementRequired'))
       return
     }
     if (hasPackageType && !selectedType) {
-      form.setError('packageTypeId', { type: 'manual', message: t('sourcing.server.form.packageTypeMissing') })
-      focusFirstError()
+      rejectField('packageTypeId', 'manual', t('sourcing.server.form.packageTypeMissing'))
       return
     }
 
@@ -164,10 +164,7 @@ export function PackageFormDialog({
       onDone(created)
     } catch (error) {
       const field = packageErrorField(error)
-      if (field) {
-        form.setError(field, { type: 'server', message: packageErrorMessage(error, t) })
-        focusFirstError()
-      }
+      if (field) rejectField(field, 'server', packageErrorMessage(error, t))
     }
   }
 
@@ -179,7 +176,14 @@ export function PackageFormDialog({
       }}
     >
       <DialogContent className="w-160">
-        <form ref={formElement} noValidate onSubmit={handleSubmit(handleValid, focusFirstError)}>
+        <form
+          ref={formElement}
+          noValidate
+          onSubmit={(event) => {
+            setHiddenReasons([])
+            void handleSubmit(handleValid, handleInvalid)(event)
+          }}
+        >
           <DialogHeader
             icon={editBatch ? Layers : PackagePlus}
             title={editBatch ? t('sourcing.form.editBatchTitle') : isEditing ? t('sourcing.form.editTitle') : t('sourcing.form.title')}
@@ -193,75 +197,24 @@ export function PackageFormDialog({
           />
 
           <div className="flex max-h-[64vh] flex-col gap-5 overflow-y-auto px-7 pt-5 pb-6">
-            <section className="flex flex-col gap-3">
-              <h3 className="font-semibold">{t('sourcing.form.basicInformation')}</h3>
+            <PackageBasicSection
+              form={form}
+              isEditing={isEditing}
+              lockedCodeCount={editBatch ? sourceGroupSize : undefined}
+              typeOptions={typeOptions}
+              typesError={typesQuery.error}
+              requirementOptions={requirementOptions}
+              requirementsPending={requirementsQuery.isPending}
+              requirementsError={requirementsQuery.error}
+            />
+            <PackageDimensionSection form={form} selectedType={selectedType} fixed={hasPackageType} />
 
-              {!isEditing && (
-                <div className="flex flex-col gap-2">
-                  <SelectField
-                    control={control}
-                    name="deliveryRequirementId"
-                    label={t('sourcing.server.form.requirement')}
-                    options={requirementOptions}
-                    disabled={requirementsQuery.isPending}
-                  />
-                  {requirementsQuery.error && <Banner tone="danger">{dataErrorMessage(requirementsQuery.error, t)}</Banner>}
-                </div>
-              )}
+            <PackageRuleSections form={form} selectedType={selectedType} />
 
-              <Input
-                label={t('sourcing.form.packageCode')}
-                placeholder={t('sourcing.form.packageCodePlaceholder')}
-                hint={t('sourcing.form.packageCodeHint')}
-                className="font-mono"
-                error={errors.packageCode?.message}
-                {...register('packageCode')}
-                disabled={editBatch}
-              />
-              {editBatch ? (
-                <p className="text-sm text-ink-3">{t('sourcing.form.packageCodeLockedHint', { count: sourceGroupSize })}</p>
-              ) : null}
-              <Input label={t('sourcing.form.packageName')} error={errors.packageName?.message} {...register('packageName')} />
-              {!isEditing && numeric('quantity', t('sourcing.form.quantity'))}
-              <SelectField control={control} name="packageTypeId" label={t('sourcing.form.packageType')} options={typeOptions} />
-              {errors.packageTypeId?.message && (
-                <p role="alert" className="text-fine text-danger">{errors.packageTypeId.message}</p>
-              )}
-              {typesQuery.error && <Banner tone="danger">{dataErrorMessage(typesQuery.error, t)}</Banner>}
-              <SelectField
-                control={control}
-                name="handlingClass"
-                label={t('sourcing.form.handlingClass')}
-                options={HANDLING_CLASSES.map((value) => ({ value, label: t(`common.handlingClasses.${value}`) }))}
-              />
-              <Input label={t('sourcing.form.destination')} required error={errors.destination?.message} {...register('destination')} />
-              <Input label={t('sourcing.form.note')} {...register('note')} />
-            </section>
-
-            <section className="flex flex-col gap-3">
-              <h3 className="font-semibold">{t('sourcing.form.dimensions')}</h3>
-              <div className="grid grid-cols-2 gap-3">
-                {numeric('lengthCm', t('trips.form.length'), 'cm', '0.01', hasPackageType)}
-                {numeric('widthCm', t('trips.form.width'), 'cm', '0.01', hasPackageType)}
-                {numeric('heightCm', t('trips.form.height'), 'cm', '0.01', hasPackageType)}
-                {numeric('weightKg', t('trips.form.weight'), 'kg', '0.01')}
-              </div>
-              {selectedType && (
-                <p className="text-sm text-ink-3">
-                  {t('sourcing.form.fixedDimensions')}:{' '}
-                  {selectedType.lengthCm} ×{' '}
-                  {selectedType.widthCm} ×{' '}
-                  {selectedType.heightCm} cm
-                </p>
-              )}
-              <FleetFitWarning control={control} />
-            </section>
-
-            <PackageRuleSections form={form} />
-
-            {(create.error ?? update.error ?? updateBatch.error)
-              && !packageErrorField(create.error ?? update.error ?? updateBatch.error)
-              && <Banner tone="danger">{dataErrorMessage(create.error ?? update.error ?? updateBatch.error, t)}</Banner>}
+            {saveError && !packageErrorField(saveError) && <Banner tone="danger">{dataErrorMessage(saveError, t)}</Banner>}
+            {hiddenReasons.length > 0 && (
+              <Banner tone="danger">{t('sourcing.form.saveBlocked', { reasons: format.list(hiddenReasons) })}</Banner>
+            )}
           </div>
 
           <DialogFooter>

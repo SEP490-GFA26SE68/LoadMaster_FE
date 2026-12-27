@@ -8,8 +8,8 @@ import type { landingHow as source } from '../vi/landingHow'
  */
 export const landingHow = {
   source: 'Every figure is worked out by LoadMaster’s simulated optimizer in your browser, from this very run.',
-  placed: {
-    label: 'Loaded',
+  packed: {
+    label: 'Packages placed',
     text: 'Count of packages that have a place in the body: {placed} of the {total} packages in the run.',
   },
   volume: {
@@ -20,21 +20,18 @@ export const landingHow = {
     label: 'Payload used',
     text: 'Total weight of the {placed} loaded packages ({used}) ÷ truck payload ({max}) = {value}.',
   },
-  axleGap: {
-    label: 'Axle load gap',
-    text: 'Usage of each axle group = load ÷ limit. Front: {frontLoad} ÷ {frontLimit} = {front}. Rear: {rearLoad} ÷ {rearLimit} = {rear}. They differ by {value} points.',
+  usedLength: {
+    label: 'Length used',
+    text: 'From the front wall to the back of the farthest package ({used}) ÷ length of the truck body ({body}) = {value}. Shorter means a tighter load and more room left at the rear door.',
   },
-  rehandling: {
-    label: 'Re-handled packages',
-    text: 'The floor is split into zones by delivery stop, first stop at the door. A package whose centre sits in another stop’s zone counts as one re-handling: {value} of the {placed} loaded packages.',
+  stopOverlap: {
+    label: 'Overlap between stops',
+    text: 'Measure the stretch of the body each stop’s cargo takes up, from the front wall: {spans}. Add up the parts two consecutive stops share = {value}.',
+    span: 'stop {number} from {start} to {end}',
   },
-  unplaced: {
-    label: 'Not loaded',
-    text: '{total} packages in the run − {placed} loaded = {value}.',
-  },
-  balance: {
-    label: 'Centre of gravity off mid-body',
-    text: 'The cargo’s centre of gravity is {center} from the front wall; mid-body is at {middle}. The offset is {value}.',
+  weightHeight: {
+    label: 'Weight height',
+    text: 'Weight × height of the base for each package, summed over the {placed} loaded packages = {value}. A small figure means the heavy cargo sits low.',
   },
   axle: {
     shareLabel: 'Cargo shared between the two axles',

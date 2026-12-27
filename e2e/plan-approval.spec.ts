@@ -45,8 +45,8 @@ test('approving the seed source revision creates a new approved revision and reo
   const operations = await openInspector(page, 'operations')
   const axleLoad = operations.getByRole('region', { name: 'Tải trục', exact: true })
   await expect(axleLoad).toContainText('MOCK RESULT')
-  await expect(axleLoad).toContainText('4.663,27 kg / 6.500 kg')
-  await expect(axleLoad).toContainText('6.880,73 kg / 10.000 kg')
+  await expect(axleLoad).toContainText('4.621,97 kg / 6.500 kg')
+  await expect(axleLoad).toContainText('6.922,03 kg / 10.000 kg')
   await expect(axleLoad).not.toContainText('Vượt')
   await closeInspector(page)
 
@@ -112,22 +112,20 @@ test('changing cargo after optimisation marks the plan stale and blocks approval
   await expect(page.getByRole('button', { name: 'Duyệt phương án', exact: true })).toHaveCount(0)
 })
 
-test('a plan with a must-load line left behind and an overloaded axle names both reasons, cannot be approved, and the store refuses it too (FE-5b-08)', async ({ page, login }) => {
+test('a plan that leaves a package behind cannot be approved and says why, an overloaded axle alone never blocks, and the store refuses it too', async ({ page, login }) => {
   await login('/doi-xe', 'dispatcher')
-  // Bản mới của TRIP-012 dựng từ bản seed: kiện xếp sau cùng thành "chưa xếp" và dòng của nó là bắt buộc; xe khai hai trục với giới
-  // hạn trục trước thấp hơn tải rỗng + hàng
+  // Bản mới của TRIP-012 dựng từ bản seed: kiện xếp sau cùng thành "chưa xếp"; xe khai hai trục với giới hạn trục trước
+  // thấp hơn tải rỗng + hàng — tải trục chỉ để tham khảo, không thành lý do chặn
   const revisionId = await page.evaluate(async (url) => {
     const { getMockDb } = (await import(url)) as typeof import('@/lib/mock-db')
     const db = getMockDb()
     const [source] = await db.listRevisions('TRIP-012')
     if (!source) throw new Error('TRIP-012 has no revision')
     const last = source.result.placements.toSorted((a, b) => b.loadingOrder - a.loadingOrder)[0]!
-    const lineId = last.packageInstanceId.slice(0, last.packageInstanceId.lastIndexOf('-'))
     const revision = await db.addRevision({
       tripId: 'TRIP-012',
       request: {
         ...source.request,
-        packages: source.request.packages.map((pkg) => (pkg.id === lineId ? { ...pkg, mustLoad: true } : pkg)),
         vehicle: {
           ...source.request.vehicle,
           axles: [
@@ -147,14 +145,14 @@ test('a plan with a must-load line left behind and an overloaded axle names both
   await navigateInApp(page, `/chuyen/TRIP-012/phuong-an?revision=${revisionId}`)
   await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
 
-  const reason = 'Chưa duyệt được: 1 dòng kiện bắt buộc chưa xếp đủ và tải trục vượt giới hạn.'
+  const reason = 'Chưa duyệt được: còn 1 kiện chưa xếp.'
   const approve = page.getByRole('button', { name: 'Duyệt phương án', exact: true })
   await expect(approve).toHaveAccessibleDescription(reason)
   await approve.hover()
   await expect(page.getByRole('tooltip')).toHaveText(reason)
   await approve.click()
   const dialog = page.getByRole('dialog', { name: 'Duyệt phương án này?' })
-  await expect(dialog.getByRole('alert').getByRole('listitem')).toHaveCount(2)
+  await expect(dialog.getByRole('alert').getByRole('listitem')).toHaveText(['Còn 1 kiện chưa xếp — phương án phải xếp hết kiện mới duyệt được.'])
   await expect(dialog.getByRole('button', { name: 'Duyệt', exact: true })).toBeDisabled()
 
   // Bỏ qua giao diện, gọi thẳng kho: vẫn bị từ chối, kể cả khi gửi `force`
@@ -167,7 +165,7 @@ test('a plan with a must-load line left behind and an overloaded axle names both
       return isMockDbError(error) ? `${error.code} ${JSON.stringify(error.params)}` : 'unknown'
     }
   }, { url: MOCK_DB, id: revisionId })
-  expect(refused).toBe(`APPROVAL_BLOCKED ${JSON.stringify({ revisionId, count: 2, codes: ['AXLE_OVERLOAD', 'MUST_LOAD_UNPLACED'] })}`)
+  expect(refused).toBe(`PLAN_INCOMPLETE ${JSON.stringify({ revisionId, count: 1 })}`)
 })
 
 test('a stop expected to miss its deadline must be confirmed before approval; a stop close to its deadline is only shown (FE-5b-08)', async ({ page, login }) => {

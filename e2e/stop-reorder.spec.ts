@@ -5,8 +5,8 @@ import { MOCK_DB, navigateInApp, switchUser } from './spec-flow-helpers'
 /**
  * FE-BL-03: điều phối viên đổi thứ tự các điểm chưa giao của chuyến đang chạy từ màn Giám sát, rồi tài xế thấy thứ tự mới — cả luồng trên
  * **một tab**, đổi người trong app (D-95), đồng hồ của kho tua nhanh 60 lần. Chuyến thử có ba điểm và ba kiện hình lập phương cạnh 40,
- * 100, 100 cm (kiện sát cửa nhỏ hơn mặt sau của kiện ở sau nó), nên đưa điểm cuối lên trước điểm 2 chỉ che một phần lối dỡ: kho cho đổi và
- * cảnh báo. Lời từ chối khi kiện bị che kín kiểm ở `ReorderStopsDialog.dom.test.tsx` và `reorder-stops.test.ts`.
+ * 100, 120 cm (hai kiện phía cửa hẹp hơn mặt sau của kiện điểm cuối), nên đưa điểm cuối lên trước điểm 2 chỉ che một phần lối dỡ: kho cho
+ * đổi và cảnh báo. Lời từ chối khi kiện bị che kín kiểm ở `ReorderStopsDialog.dom.test.tsx` và `reorder-stops.test.ts`.
  */
 test.use({ collectConsoleErrors: true })
 
@@ -27,7 +27,7 @@ async function runningTrip(page: Page): Promise<string> {
         { id: 'STOP-02', name: 'Bách Hoá Xanh Thủ Đức', address: 'Thủ Đức', lat: 10.8494, lng: 106.7537 },
         { id: 'STOP-03', name: 'Kho Thủ Dầu Một', address: 'Thủ Dầu Một', lat: 10.9804, lng: 106.6519 },
       ],
-      packages: [40, 100, 100].map((size, index) => ({ ...SPEC_CARTON_A, id: `PKG-00${index + 1}`, quantity: 1, deliveryStop: index + 1, lengthCm: size, widthCm: size, heightCm: size, weightKg: 20 })),
+      packages: [40, 100, 120].map((size, index) => ({ ...SPEC_CARTON_A, id: `PKG-00${index + 1}`, quantity: 1, deliveryStop: index + 1, lengthCm: size, widthCm: size, heightCm: size, weightKg: 20 })),
     })
     await db.optimizeTripRoute(created.id)
     const trip = await db.getTrip(created.id)

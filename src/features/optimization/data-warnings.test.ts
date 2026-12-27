@@ -2,18 +2,16 @@ import { expect, test } from 'vitest'
 
 import { dataWarningsOf, packageCodeIndex } from './data-warnings'
 
-test('giữ hai mã có câu, bỏ mã lạ và cảnh báo không có kiện, gộp mục trùng mã', () => {
+test('giữ mã có câu, bỏ mã lạ và cảnh báo không có kiện, gộp mục trùng mã', () => {
   expect(dataWarningsOf([
     { code: 'PACKAGE_TYPE_MISSING', packageIds: ['4'] },
     { code: 'FUTURE_WARNING', packageIds: ['1'] },
-    { code: 'TOP_LOAD_CAPACITY_MISSING', packageIds: ['3', 4] },
-    { code: 'TOP_LOAD_CAPACITY_MISSING', packageIds: ['4', '5', ' '] },
+    { code: 'PACKAGE_TYPE_MISSING', packageIds: ['3', 4, ' '] },
     { code: 'PACKAGE_TYPE_MISSING', packageIds: [] },
     { code: null, packageIds: ['9'] },
     {},
   ])).toEqual([
-    { code: 'TOP_LOAD_CAPACITY_MISSING', packageIds: ['3', '4', '5'] },
-    { code: 'PACKAGE_TYPE_MISSING', packageIds: ['4'] },
+    { code: 'PACKAGE_TYPE_MISSING', packageIds: ['4', '3'] },
   ])
 })
 

@@ -30,7 +30,7 @@ export const landingJourney = {
   chapters: {
     plan: {
       title: 'Plan the trip and pick a plan',
-      text: 'Optimize the stop order, then load in 3D: one run, three plans to approve.',
+      text: 'Optimize the stop order, then load in 3D: one run, up to three plans to approve.',
     },
     load: {
       title: 'Stage and load at the warehouse',
