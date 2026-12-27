@@ -12,11 +12,12 @@ import { boxCenter, boxSize } from './units'
 export function SelectionLabel({ placement, role = 'selected' }: { placement: ScenePlacement; role?: 'selected' | 'current' | 'next' }) {
   const t = useT()
   const [cx, cy, cz] = boxCenter(placement)
-  const [, height] = boxSize(placement)
+  const size = boxSize(placement)
 
   return (
     <SceneCallout
-      position={[cx, cy + height / 2, cz]}
+      position={[cx, cy + size[1] / 2, cz]}
+      subject={size}
       offset={role === 'next' ? [110, -24] : role === 'current' ? [-90, -80] : [0, -100]}
       width={role === 'next' ? 180 : 168}
       anchor={role !== 'next'}
