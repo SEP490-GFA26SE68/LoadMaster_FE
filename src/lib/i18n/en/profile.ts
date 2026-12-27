@@ -8,10 +8,9 @@ export const profile = {
     email: 'Email',
     depot: 'Depot',
     note: 'Your email, role and depot are changed by an administrator.',
-    phone: 'Phone number',
     username: 'Username',
     userType: 'Account type',
-    userTypes: { OFFICIAL: 'Full account', TRIAL: 'Trial' },
+    userTypes: { TRIAL: 'Trial' },
     serverNote: 'Your email and role are changed by an administrator.',
   },
   details: {
@@ -34,7 +33,7 @@ export const profile = {
     forgot: 'Forgot your password?',
   },
   company: { title: 'Company', status: 'Status', regionUnassigned: 'Not assigned', open: 'Open company information' },
-  preferences: { title: 'Preferences', language: 'Language', languageHint: 'Changes at once, without reloading.' },
+  preferences: { title: 'Preferences', language: 'Language' },
   permissions: {
     title: 'What you can do',
     count: { one: '{count} permission from your role', other: '{count} permissions from your role' },

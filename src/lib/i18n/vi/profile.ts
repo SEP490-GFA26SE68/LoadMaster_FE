@@ -7,10 +7,9 @@ export const profile = {
     email: 'Email',
     depot: 'Kho trực thuộc',
     note: 'Email, vai trò và kho trực thuộc do quản trị viên thay đổi.',
-    phone: 'Số điện thoại',
     username: 'Tên đăng nhập',
     userType: 'Loại tài khoản',
-    userTypes: { OFFICIAL: 'Chính thức', TRIAL: 'Dùng thử' },
+    userTypes: { TRIAL: 'Dùng thử' },
     // Đăng nhập bằng máy chủ
     serverNote: 'Email và vai trò do quản trị viên thay đổi.',
   },
@@ -34,7 +33,7 @@ export const profile = {
     forgot: 'Quên mật khẩu?',
   },
   company: { title: 'Công ty', status: 'Trạng thái', regionUnassigned: 'Chưa gán vùng', open: 'Mở Thông tin công ty' },
-  preferences: { title: 'Tuỳ chọn', language: 'Ngôn ngữ', languageHint: 'Đổi ngay, không phải tải lại trang.' },
+  preferences: { title: 'Tuỳ chọn', language: 'Ngôn ngữ' },
   permissions: {
     title: 'Quyền của bạn',
     count: { one: '{count} quyền theo vai trò', other: '{count} quyền theo vai trò' },
