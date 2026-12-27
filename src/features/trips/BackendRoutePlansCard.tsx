@@ -1,12 +1,15 @@
 import { Columns2 } from 'lucide-react'
 import { useId } from 'react'
 import { Link } from 'react-router'
+import { HistoryToggle } from '@/components/HistoryToggle'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { useRecentHistory } from '@/components/useRecentHistory'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { ApproveRoutePlanButton } from './ApproveRoutePlanButton'
+import { backendDateTimeText } from './backend-date-text'
 import { isOutdatedRun, type RouteProposal } from './route-proposals'
 import type { TripStopApiResponse } from './trips-backend-api'
 import { useBackendRoutePlansQuery } from './useBackendTripQuery'
@@ -41,6 +44,7 @@ export function BackendRoutePlansCard({ tripCode, ...approval }: ApprovalProps &
   const t = useT()
   const query = useBackendRoutePlansQuery(approval.tripId)
   const runs = runsOf(query.data ?? [])
+  const history = useRecentHistory(runs, (run) => run.plans.some((plan) => plan.approved))
   return (
     <Card>
       <CardHeader>
@@ -50,9 +54,10 @@ export function BackendRoutePlansCard({ tripCode, ...approval }: ApprovalProps &
         {query.isPending ? <Spinner /> : null}
         {query.isError ? <p role="alert" className="text-small text-danger">{dataErrorMessage(query.error, t)}</p> : null}
         {query.isSuccess && runs.length === 0 ? <p className="text-small text-ink-3">{t(approval.canApprove ? 'trips.routePlans.empty' : 'trips.routePlans.emptyView')}</p> : null}
-        {runs.map((run) => (
+        {history.shown.map((run) => (
           <RunSection key={run.runId ?? run.plans[0]?.id} run={run} tripCode={tripCode} {...approval} />
         ))}
+        <HistoryToggle hiddenCount={history.hiddenCount} expanded={history.expanded} onToggle={history.toggle} />
       </div>
     </Card>
   )
@@ -60,12 +65,13 @@ export function BackendRoutePlansCard({ tripCode, ...approval }: ApprovalProps &
 
 function RunSection({ run, tripCode, ...approval }: ApprovalProps & { run: Run; tripCode: string }) {
   const t = useT()
+  const format = useFormat()
   const noteId = useId()
   const outdated = approval.canApprove && isOutdatedRun(run.plans, approval.stops)
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-mono text-caption text-ink-2">{t('trips.routePlans.run', { id: run.runId?.slice(0, 8) ?? '—' })}</h3>
+        <h3 className="text-small font-semibold tabular-nums text-ink-1">{t('trips.routePlans.run', { at: backendDateTimeText(run.plans[0]?.createdAt, format) })}</h3>
         {run.runId && run.plans.length > 1 ? (
           <Button variant="ghost" size="sm" asChild>
             <Link to={`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?tuyen=${encodeURIComponent(run.runId)}`}>

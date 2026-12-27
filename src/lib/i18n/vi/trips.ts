@@ -338,17 +338,17 @@ export const trips = {
   /** Ba phương án tuyến A · B · C (`GET /api/trips/{id}/route-plans`, duyệt `POST /api/route-plans/{id}/approve`). */
   routePlans: {
     title: 'Phương án tuyến',
-    empty: 'Chưa có đề xuất tuyến nào. Muốn có ba đề xuất A · B · C thì bấm "Tối ưu tuyến" ở Chi tiết chuyến — không bắt buộc.',
+    empty: 'Chưa có đề xuất tuyến nào. Bấm "Tối ưu tuyến" của chuyến để có ba đề xuất A · B · C (không bắt buộc).',
     /** Người chỉ xem, hay chuyến đã sang kho: không có nút "Tối ưu tuyến" để chỉ tới. */
     emptyView: 'Chuyến này chưa có đề xuất tuyến nào.',
-    run: 'Lần tối ưu {id}',
+    run: 'Lần tối ưu {at}',
     candidate: 'Phương án {label}',
     approved: 'Đã duyệt',
     compare: 'So sánh',
     compareDescription: 'A và B cùng thứ tự điểm (hạn và ưu tiên). C được đổi thứ tự theo hạn; kiện Khẩn bắt buộc xếp khi tối ưu 3D.',
     approve: 'Duyệt phương án',
     approvedToast: 'Đã duyệt phương án tuyến {label}',
-    outdated: 'Điểm giao của chuyến đã thay đổi sau lần tối ưu này nên không duyệt được nữa. Muốn có đề xuất mới thì bấm "Tối ưu tuyến" ở Chi tiết chuyến.',
+    outdated: 'Điểm giao của chuyến đã thay đổi sau lần tối ưu này nên không duyệt được nữa. Muốn có đề xuất mới thì bấm "Tối ưu tuyến" của chuyến.',
     sameOrder: 'Cùng thứ tự điểm với A',
     reordered: 'Đổi thứ tự điểm theo hạn',
     distance: 'Quãng đường',

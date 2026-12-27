@@ -16,6 +16,8 @@ export const common = {
   yes: 'Yes',
   no: 'No',
   clearFilters: 'Clear filters',
+  showMoreRuns: { one: 'Show {count} more run', other: 'Show {count} more runs' },
+  showLess: 'Show less',
   planTiers: { BASIC: 'Basic', PRO: 'Pro', ULTIMATE: 'Ultimate' },
   provisionalPlan: 'Provisional value — pending',
   unlimitedCredits: 'Unlimited',

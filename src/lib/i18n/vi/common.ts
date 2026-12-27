@@ -16,6 +16,9 @@ export const common = {
   yes: 'Có',
   no: 'Không',
   clearFilters: 'Xóa bộ lọc',
+  /** Thẻ lịch sử thu gọn (`HistoryToggle`): lần chạy xếp hàng, lần tối ưu tuyến. */
+  showMoreRuns: { one: 'Xem thêm {count} lần', other: 'Xem thêm {count} lần' },
+  showLess: 'Thu gọn',
   /** Gói cước (FE-8-02, FE-8-03): hạng là tên gói, giống ở mọi ngôn ngữ; nhãn tạm và "không giới hạn" dùng ở màn nền tảng lẫn màn công ty. */
   planTiers: { BASIC: 'Basic', PRO: 'Pro', ULTIMATE: 'Ultimate' },
   provisionalPlan: 'Giá trị tạm — chờ chốt',

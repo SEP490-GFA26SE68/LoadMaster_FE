@@ -43,9 +43,10 @@ export const serverPlans = {
   plans: {
     title: 'Load plans',
     empty: 'The trip has no load plan yet.',
-    run: 'Run {id}',
+    run: 'Run {at}',
     candidate: 'Plan {label}',
-    unlabeled: 'Plan #{id}',
+    manual: 'Manually adjusted version',
+    unlabeled: 'Plan {number}',
     approved: 'Approved',
     alternative: 'Next-best packing',
     alternativeHint: 'The best packing for this goal is the same as another plan, so this is the next best one.',

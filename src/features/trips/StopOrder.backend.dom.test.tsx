@@ -187,7 +187,7 @@ test('đề xuất tính theo danh sách điểm giao cũ: nút duyệt mờ kè
   expect(approve).toHaveLength(2)
   for (const item of approve) {
     expect(item).toBeDisabled()
-    expect(item).toHaveAccessibleDescription('Điểm giao của chuyến đã thay đổi sau lần tối ưu này nên không duyệt được nữa. Muốn có đề xuất mới thì bấm "Tối ưu tuyến" ở Chi tiết chuyến.')
+    expect(item).toHaveAccessibleDescription('Điểm giao của chuyến đã thay đổi sau lần tối ưu này nên không duyệt được nữa. Muốn có đề xuất mới thì bấm "Tối ưu tuyến" của chuyến.')
   }
   // Một lần tối ưu nói một lần, không lặp ở từng đề xuất
   expect(screen.getAllByText(/đã thay đổi sau lần tối ưu này/)).toHaveLength(1)

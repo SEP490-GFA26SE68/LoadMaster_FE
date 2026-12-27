@@ -45,9 +45,11 @@ export const serverPlans = {
   plans: {
     title: 'Phương án xếp hàng',
     empty: 'Chuyến chưa có phương án xếp nào.',
-    run: 'Lần chạy {id}',
+    /** `at` là thời điểm chạy, không đọc được giờ thì là số thứ tự của lần chạy. */
+    run: 'Lần chạy {at}',
     candidate: 'Phương án {label}',
-    unlabeled: 'Phương án #{id}',
+    manual: 'Bản đã chỉnh tay',
+    unlabeled: 'Phương án {number}',
     approved: 'Đã duyệt',
     alternative: 'Cách xếp kế tiếp',
     alternativeHint: 'Cách tốt nhất theo tiêu chí này trùng với một phương án khác, nên đây là cách tốt kế tiếp.',

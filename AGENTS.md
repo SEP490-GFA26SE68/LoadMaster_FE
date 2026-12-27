@@ -1224,6 +1224,10 @@ Mỗi màn hình chỉ có **đúng một** hành động chính dùng nút prim
 
 Không phải thứ gì cũng cần card. Nhóm nội dung bằng khoảng trắng trước, viền sau, nền surface cuối cùng.
 
+**Lịch sử thu gọn**: danh sách lần chạy (phương án xếp hàng, tối ưu tuyến) hiện 3 lần mới nhất và lần đang có hiệu lực, phần còn lại sau nút "Xem
+thêm n lần" (`components/useRecentHistory` + `HistoryToggle`). Mỗi lần nói bằng thời điểm chạy — phương án của máy chủ đọc giờ ở job —, không có
+giờ thì số thứ tự; không bao giờ là mã băm của job.
+
 ### Bảng dữ liệu
 
 Bảng có trạng thái theo dòng — menu thao tác, hộp thoại mở từ dòng — **phải** truyền `getRowId` cho `DataTable` (LM-101). Mặc định của TanStack là
