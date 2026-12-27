@@ -151,8 +151,8 @@ export function packageColumns(t: TFunction, { selectable, panelOpen }: { select
     ...(selectable ? [helper.display({ id: 'select', header: selectHeader, meta: { width: '48px' } satisfies ColumnMeta, cell: selectCell })] : []),
     helper.accessor('packageCode', { id: 'code', header: label('code'), enableSorting: true, meta: { width: '178px' } satisfies ColumnMeta, cell: codeCell }),
     ...(panelOpen ? [] : [
-      helper.display({ id: 'dimensions', header: label('dimensions'), meta: { width: '156px' } satisfies ColumnMeta, cell: dimensionsCell }),
-      helper.accessor('weightKg', { id: 'weight', header: label('weight'), enableSorting: true, meta: { width: '110px', align: 'right' } satisfies ColumnMeta, cell: weightCell }),
+      helper.display({ id: 'dimensions', header: label('dimensions'), meta: { width: '172px' } satisfies ColumnMeta, cell: dimensionsCell }),
+      helper.accessor('weightKg', { id: 'weight', header: label('weight'), enableSorting: true, meta: { width: '128px', align: 'right' } satisfies ColumnMeta, cell: weightCell }),
     ]),
     helper.accessor('handlingClass', { header: label('handlingClass'), meta: { width: '132px' } satisfies ColumnMeta, cell: classCell }),
     helper.accessor('destination', { header: label('destination'), enableSorting: true, cell: destinationCell }),

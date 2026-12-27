@@ -131,7 +131,7 @@ export function packageTypeColumns(t: TFunction, canEdit: boolean) {
     helper.accessor('weightKg', {
       header: t('sourcing.packageTypes.columns.weight'),
       enableSorting: true,
-      meta: { align: 'right', width: '110px' } satisfies ColumnMeta,
+      meta: { align: 'right', width: '130px' } satisfies ColumnMeta,
       cell: weightCell,
     }),
 
@@ -141,7 +141,7 @@ export function packageTypeColumns(t: TFunction, canEdit: boolean) {
       header: t('sourcing.packageTypes.columns.usage'),
       enableSorting: true,
       sortDescFirst: true,
-      meta: { width: '150px' } satisfies ColumnMeta,
+      meta: { width: '180px' } satisfies ColumnMeta,
       cell: usageCell,
     }),
     ...(canEdit ? [helper.display({ id: 'actions', header: actionsHeader, meta: { width: '96px', align: 'right' } satisfies ColumnMeta, cell: actionsCell })] : []),

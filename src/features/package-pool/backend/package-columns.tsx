@@ -132,11 +132,11 @@ export function packageColumns(t: TFunction, { panelOpen }: { panelOpen: boolean
   return helper.columns([
     helper.accessor('packageCode', { id: 'code', header: t('sourcing.packages.columns.code'), enableSorting: true, meta: { width: '164px' } satisfies ColumnMeta, cell: codeCell }),
     helper.accessor('status', { header: t('sourcing.packages.columns.status'), meta: { width: '146px' } satisfies ColumnMeta, cell: statusCell }),
-    helper.display({ id: 'deliveryRequirement', header: t('sourcing.server.customerColumn'), meta: { width: '176px' } satisfies ColumnMeta, cell: customerCell }),
-    helper.display({ id: 'packageType', header: t('sourcing.server.typeColumn'), meta: { width: '164px' } satisfies ColumnMeta, cell: typeCell }),
+    helper.display({ id: 'deliveryRequirement', header: t('sourcing.server.customerColumn'), meta: { width: '168px' } satisfies ColumnMeta, cell: customerCell }),
+    helper.display({ id: 'packageType', header: t('sourcing.server.typeColumn'), meta: { width: '154px' } satisfies ColumnMeta, cell: typeCell }),
     ...(panelOpen ? [] : [
       helper.display({ id: 'dimensions', header: t('sourcing.packages.columns.dimensions'), meta: { width: '162px' } satisfies ColumnMeta, cell: dimensionsCell }),
-      helper.accessor('weightKg', { id: 'weight', header: t('sourcing.packages.columns.weight'), enableSorting: true, meta: { width: '110px', align: 'right' } satisfies ColumnMeta, cell: weightCell }),
+      helper.accessor('weightKg', { id: 'weight', header: t('sourcing.packages.columns.weight'), enableSorting: true, meta: { width: '128px', align: 'right' } satisfies ColumnMeta, cell: weightCell }),
     ]),
     helper.accessor('destination', { header: t('sourcing.packages.columns.destination'), enableSorting: true, cell: destinationCell }),
   ])
