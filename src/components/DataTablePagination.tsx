@@ -30,6 +30,14 @@ export function clampPageIndex(pageIndex: number, rowCount: number, pageSize: nu
 }
 
 /**
+ * Bảng có cần chân phân trang không: danh sách không quá cỡ trang nhỏ nhất thì nhìn là thấy hết. Đang lọc thì giữ lại, vì "x–y / n"
+ * lúc đó là số kết quả khớp (và là vùng `aria-live` đọc nó lên).
+ */
+export function needsPager(rowCount: number, pageSize: number, isFiltering: boolean): boolean {
+  return rowCount > (isFiltering ? 0 : Math.min(PAGE_SIZES[0], pageSize))
+}
+
+/**
  * Chân bảng: cỡ trang 25/50/100, "x–y / n", nút trước/sau 36px. Nút ở đầu/cuối dùng `aria-disabled` thay vì `disabled`
  * để tiêu điểm bàn phím không rơi mất khi vừa bấm tới trang cuối. `pageIndex` nhận vào đã kẹp trong số trang.
  */

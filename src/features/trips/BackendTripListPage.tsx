@@ -181,6 +181,7 @@ export function BackendTripListPage() {
                   totalRows={totalRows}
                   countsByDate={countsByDate}
                   today={todayInVietnam()}
+                  isFiltering={list.isFiltering}
                   onClearFilters={list.clearAll}
                   onRowClick={(trip) => void navigate(`/chuyen/${trip.id}`)}
                 />

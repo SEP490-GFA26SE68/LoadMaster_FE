@@ -139,6 +139,7 @@ function StoreTripListPage() {
                   pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
                   countsByDate={countsByDate}
                   today={todayInVietnam()}
+                  isFiltering={list.isFiltering}
                   onClearFilters={list.clearAll}
                   onRowClick={(trip) => void navigate(`/chuyen/${trip.id}`)}
                 />

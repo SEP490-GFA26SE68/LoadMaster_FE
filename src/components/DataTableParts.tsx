@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils'
 /**
  * Tiêu đề cột sắp xếp được: nút gốc (Enter/Space bấm được), `aria-sort` đặt ở `th` bao ngoài.
  * Nút cao 24px để vòng focus 2px cách 2px vẫn nằm trong hàng tiêu đề 32px, không bị khung `overflow-hidden` cắt.
- * Cột căn phải để mũi tên bên trái chữ, giữ mép chữ thẳng hàng với số bên dưới.
+ * Cột căn phải để mũi tên bên trái chữ, giữ mép chữ thẳng hàng với số bên dưới. Mũi tên mờ tới khi rê chuột, focus hoặc cột đang sắp;
+ * chữ kế thừa độ đậm của hàng tiêu đề, dòng cao 16px để `truncate` không xén dấu tiếng Việt.
  */
 export function SortHeader({ direction, align, onToggle, children }: {
   direction: false | 'asc' | 'desc'
@@ -23,15 +24,19 @@ export function SortHeader({ direction, align, onToggle, children }: {
       type="button"
       onClick={onToggle}
       className={cn(
-        '-mx-1 inline-flex h-6 max-w-full items-center gap-1 rounded-sm px-1 font-medium',
+        'group/sort -mx-1 inline-flex h-6 max-w-full items-center gap-1 rounded-sm px-1',
         'transition-colors duration-(--dur-fast) ease-standard hover:text-text',
         'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
         align === 'right' && 'flex-row-reverse',
         direction && 'text-text',
       )}
     >
-      <span className="truncate">{children}</span>
-      <Icon aria-hidden className="size-4 flex-none" strokeWidth={1.5} />
+      <span className="truncate leading-4">{children}</span>
+      <Icon
+        aria-hidden
+        className={cn('size-4 flex-none', !direction && 'opacity-40 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100')}
+        strokeWidth={1.5}
+      />
     </button>
   )
 }
