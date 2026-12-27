@@ -117,7 +117,8 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   expect(plan.queryByText('Giá trị tạm — chờ chốt')).toBeNull()
   expect(plan.queryByText('Tự gia hạn')).toBeNull()
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('1.200')).toBeInTheDocument()
-  expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('Chạy tối ưu lần đầu dùng 2 credit, mỗi lần chạy lại giữ kiện đã ghim dùng 1 credit.')).toBeInTheDocument()
+  // Máy chủ cũ không báo giá chạy lại: chỉ nói giá một lần chạy
+  expect(await within(screen.getByRole('group', { name: 'Số dư' })).findByText('Mỗi lần chạy tối ưu dùng 2 credit.')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Chọn gói' })).toBeNull()
 
   await waitFor(() => expect(rowsOf()).toHaveLength(2), SLOW)
@@ -414,4 +415,14 @@ test('a trial company on Pro plan can see and choose all plans including Basic t
     url: 'http://be.test/api/subscription/subscribe',
     body: { planId: 1, gateway: 'VNPAY' },
   })
+})
+
+test('giá một lần chạy và chạy lại trên ô số dư là số của bảng giá máy chủ', async () => {
+  serve(ACTIVE, 1200)
+  backend.routes['GET /api/credits/pricing'] = envelope({
+    tier: 'PRO', pricePerCreditVnd: 326, optimizationCost: 3, rerunOptimizationCost: 2, minTopUpCredits: 1, maxTopUpCredits: null, unlimited: false,
+    topUpAllowed: true, lowBalanceThreshold: 10,
+  })
+  renderBilling()
+  expect(await screen.findByText('Mỗi lần chạy tối ưu dùng 3 credit, chạy lại dùng 2 credit.', {}, SLOW)).toBeInTheDocument()
 })

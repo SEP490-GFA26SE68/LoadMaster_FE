@@ -64,6 +64,8 @@ test('shows the plan, the balance and both histories of the company', async () =
   // Kho mẫu có gia hạn thật nên vẫn ghi dòng "Tự gia hạn" (backend không có)
   expect(plan.getByText('Tự gia hạn')).toBeInTheDocument()
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('9.972')).toBeInTheDocument()
+  // Kho mẫu: chạy lại giữ kiện ghim cũng là một lần chạy, không có giá riêng
+  expect(await within(screen.getByRole('group', { name: 'Số dư' })).findByText('Mỗi lần chạy tối ưu dùng 2 credit.')).toBeInTheDocument()
   // Đang có gói còn hiệu lực: không có danh sách chọn gói
   expect(screen.queryByRole('region', { name: 'Chọn gói' })).toBeNull()
 

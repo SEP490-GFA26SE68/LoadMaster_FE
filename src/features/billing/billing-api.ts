@@ -70,7 +70,8 @@ export const BILLING_CAPABILITIES = {
 /**
  * Điều kiện nạp credit: giá một credit, hạng tính giá (`null`: theo gói trên màn), số credit nạp ít nhất, trần số dư (`null`: không
  * trần) và nạp được không. Kho mẫu: một giá, không trần, luôn nạp được. Backend: bảng giá của máy chủ theo hạng gói đang dùng (chưa có
- * gói tính như Basic); gói đã hết hạn thì không nạp được (`topUpAllowed`) — gia hạn trước.
+ * gói tính như Basic); gói đã hết hạn thì không nạp được (`topUpAllowed`) — gia hạn trước. `runCost`: credit một lần chạy tối ưu;
+ * `rerunCost`: credit một lần chạy lại, `null` khi nguồn không có giá riêng (kho mẫu, máy chủ cũ).
  */
 export type TopUpTerms = {
   readonly tier: PlanTier | null
@@ -78,6 +79,8 @@ export type TopUpTerms = {
   readonly minCredits: number
   readonly maxBalance: number | null
   readonly allowed: boolean
+  readonly runCost: number
+  readonly rerunCost: number | null
 }
 
 // GET /api/credits/pricing
@@ -85,10 +88,16 @@ export async function getTopUpTerms(): Promise<TopUpTerms> {
   if (!ON_BACKEND) {
     // Như máy chủ: chưa có gói thì nạp được, gói đã hết hạn thì không (gia hạn trước) — số dư vẫn dùng được ở hạng Cơ bản
     const current = await getMockDb().getCurrentSubscription()
-    return { tier: null, priceVnd: BILLING_CONSTANTS.creditPriceVnd, minCredits: 1, maxBalance: null, allowed: current?.subscription.status !== 'EXPIRED' }
+    return {
+      tier: null, priceVnd: BILLING_CONSTANTS.creditPriceVnd, minCredits: 1, maxBalance: null, allowed: current?.subscription.status !== 'EXPIRED',
+      runCost: BILLING_CONSTANTS.optimizationCost, rerunCost: null,
+    }
   }
   const pricing = await getCreditPricing()
-  return { tier: pricing.tier, priceVnd: pricing.priceVnd, minCredits: pricing.minTopUpCredits, maxBalance: null, allowed: pricing.topUpAllowed }
+  return {
+    tier: pricing.tier, priceVnd: pricing.priceVnd, minCredits: pricing.minTopUpCredits, maxBalance: null, allowed: pricing.topUpAllowed,
+    runCost: pricing.optimizationCost, rerunCost: pricing.rerunOptimizationCost,
+  }
 }
 
 /**

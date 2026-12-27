@@ -89,7 +89,8 @@ export const billing = {
   },
   credit: {
     balance: 'Số dư',
-    note: 'Chạy tối ưu lần đầu dùng {cost} credit, mỗi lần chạy lại giữ kiện đã ghim dùng {rerunCost} credit.',
+    note: 'Mỗi lần chạy tối ưu dùng {cost} credit.',
+    noteWithRerun: 'Mỗi lần chạy tối ưu dùng {cost} credit, chạy lại dùng {rerunCost} credit.',
     unlimitedNote: 'Gói không giới hạn nên số dư không bị trừ khi chạy tối ưu.',
   },
   /** Gói miễn phí: máy chủ kích hoạt ngay, không qua thanh toán. */
