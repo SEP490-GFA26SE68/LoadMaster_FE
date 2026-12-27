@@ -9,13 +9,13 @@ import type { CreditTransaction, CreditTransactionType } from '@/lib/mock-db'
 const helper = createColumnHelper<BaseTableFeatures, CreditTransaction>()
 const mono = 'font-mono text-caption text-ink-1 tabular-nums'
 
-/** Màu theo nghĩa: cấp và mua là credit vào (xanh lá / cyan), dùng là credit ra (trung tính), hoàn là credit quay lại (thông tin). */
-const TYPE_TONE: Record<CreditTransactionType, BadgeTone> = { MONTHLY_GRANT: 'cyan', PURCHASE: 'success', USAGE: 'neutral', REFUND: 'info' }
+/** Chip cho credit vào: cấp và mua (cyan / xanh lá), hoàn là credit quay lại (thông tin). Dùng là việc thường ngày nên chỉ có chữ. */
+const TYPE_TONE: Record<Exclude<CreditTransactionType, 'USAGE'>, BadgeTone> = { MONTHLY_GRANT: 'cyan', PURCHASE: 'success', REFUND: 'info' }
 
-/** Số có dấu: cấp, mua, hoàn là "+N"; dùng là "-N" (gói không giới hạn: 0). */
+/** Số có dấu: cấp, mua, hoàn là "+N"; dùng là "−N" (dấu trừ thật, cùng bề rộng với dấu cộng; gói không giới hạn: 0). */
 function signed(format: Formatter, amount: number): string {
   if (amount > 0) return `+${format.integer(amount)}`
-  return amount < 0 ? `-${format.integer(-amount)}` : format.integer(0)
+  return amount < 0 ? `−${format.integer(-amount)}` : format.integer(0)
 }
 
 function columnsOf(t: TFunction, format: Formatter) {
@@ -30,7 +30,11 @@ function columnsOf(t: TFunction, format: Formatter) {
       id: 'type',
       header: t('billing.ledger.columns.type'),
       meta: { width: '160px' } satisfies ColumnMeta,
-      cell: (info) => <Badge tone={TYPE_TONE[info.getValue()]}>{t(`billing.ledger.types.${info.getValue()}`)}</Badge>,
+      cell: (info) => {
+        const type = info.getValue()
+        if (type === 'USAGE') return <span className="text-text-2">{t('billing.ledger.types.USAGE')}</span>
+        return <Badge tone={TYPE_TONE[type]}>{t(`billing.ledger.types.${type}`)}</Badge>
+      },
     }),
     helper.accessor('amount', {
       id: 'amount',

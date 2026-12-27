@@ -142,15 +142,9 @@ export function ContactPanel({ row, onClose }: { row: ContactRow; onClose: () =>
         <div className="flex flex-col gap-4 px-4.5 py-4" aria-labelledby={`${headingId}-xu-ly`}>
           <h3 id={`${headingId}-xu-ly`} className="m-0 text-small font-semibold text-ink-2">{t('contacts.panel.handling')}</h3>
 
-          <div className="grid grid-cols-2 gap-3 rounded-lg border border-line-soft bg-surface p-3.5">
-            <div className="flex flex-col gap-1">
-              <span className="text-small text-ink-3">{t('contacts.panel.status')}</span>
-              <div><ContactStatusBadge status={contact.status} /></div>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-small text-ink-3">{t('contacts.panel.assignee')}</span>
-              <span className="text-body font-medium text-ink-1">{contact.assignedToName || t('contacts.panel.unassigned')}</span>
-            </div>
+          <div className="flex flex-col gap-1 rounded-lg border border-line-soft bg-surface p-3.5">
+            <span className="text-small text-ink-3">{t('contacts.panel.assignee')}</span>
+            <span className="text-body font-medium text-ink-1">{contact.assignedToName || t('contacts.panel.unassigned')}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

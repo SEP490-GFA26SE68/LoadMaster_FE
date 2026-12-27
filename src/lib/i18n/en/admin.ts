@@ -4,7 +4,6 @@ import type { admin as source } from '../vi/admin'
 export const admin = {
   employees: {
     title: 'Employees',
-    count: { one: '{count} employee', other: '{count} employees' },
     tabs: { accounts: 'Employees', permissions: 'Permission matrix' },
     summary: {
       total: 'Total employees',
@@ -38,13 +37,7 @@ export const admin = {
   users: {
     agreementPendingNotice: 'The company has not completed signing the trial service agreement. Please sign the agreement to create new employees.',
     title: 'Users',
-    count: { one: '{count} account', other: '{count} accounts' },
-    heroCount: {
-      roles: { one: '{count} role', other: '{count} roles' },
-      depots: { one: '{count} depot / branch', other: '{count} depots / branches' },
-      companies: { one: '{count} company', other: '{count} companies' },
-    },
-    ownerBadge: 'Company Owner (You)',
+    ownerBadge: 'You',
     neverSignedIn: 'Never signed in',
     noDepot: 'No warehouse or branch',
     platformAccount: 'Platform',

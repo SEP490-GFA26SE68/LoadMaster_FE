@@ -139,7 +139,8 @@ export function TicketThread({ ticket, viewerIsSupport, onReply, onUnlockTrial, 
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <TicketStatusBadge status={ticket.status} />
+          {/* Đội hỗ trợ đọc và đổi trạng thái ở ô chọn ngay trên cuộc trao đổi */}
+          {viewerIsSupport ? null : <TicketStatusBadge status={ticket.status} />}
           <TicketKindBadge kind={ticket.kind} />
           <span className="font-mono text-caption text-ink-3">{ticketLabel(ticket)}</span>
         </div>

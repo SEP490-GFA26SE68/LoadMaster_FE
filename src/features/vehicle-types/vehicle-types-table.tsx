@@ -2,11 +2,11 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { createContext, use } from 'react'
 import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
-import { Badge } from '@/components/ui/Badge'
 import { VehicleName } from '@/components/VehicleName'
 import { Button } from '@/components/ui/Button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/DropdownMenu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
+import { DEFAULT_MAX_COG_OFFSET_RATIO } from '@/domain/models'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { ratioToPercent } from './vehicle-type-form'
 import type { VehicleAssignmentRow, VehicleTypeRow } from './vehicle-types-api'
@@ -39,12 +39,7 @@ const mono = 'font-mono text-caption text-ink-1 tabular-nums'
 const NO_TYPE = 'none'
 
 function NameCell({ row }: { row: VehicleTypeRow }) {
-  return (
-    <span className="flex min-w-0 flex-col whitespace-normal">
-      <span className="line-clamp-2 font-medium text-ink-strong">{row.type.name}</span>
-      <span className="font-mono text-caption text-ink-3">{row.type.id}</span>
-    </span>
-  )
+  return <span className="line-clamp-2 min-w-0 whitespace-normal font-medium text-ink-strong">{row.type.name}</span>
 }
 
 function CargoCell({ row }: { row: VehicleTypeRow }) {
@@ -58,7 +53,8 @@ function PayloadCell({ row }: { row: VehicleTypeRow }) {
   return <span className={mono}>{format.weight(row.type.payloadKg)}</span>
 }
 
-/** Giới hạn tải trục trước / sau và độ lệch trọng tâm của loại (FE-5b-01); giới hạn trục chưa khai thì nói rõ, không để trống. */
+/** Giới hạn tải trục trước / sau của loại (FE-5b-01); giới hạn trục chưa khai thì nói rõ, không để trống. Độ lệch trọng tâm chỉ ghi khi
+ * khác mức mặc định. */
 function LimitsCell({ row }: { row: VehicleTypeRow }) {
   const t = useT()
   const format = useFormat()
@@ -67,7 +63,9 @@ function LimitsCell({ row }: { row: VehicleTypeRow }) {
   return (
     <span className="flex min-w-0 flex-col whitespace-normal text-caption text-ink-1">
       <span>{t('vehicleTypes.limits.axles', { front: limit(frontAxleLimitKg), rear: limit(rearAxleLimitKg) })}</span>
-      <span className="text-ink-3">{t('vehicleTypes.limits.cogOffset', { percent: format.percent(ratioToPercent(maxCogOffsetRatio)) })}</span>
+      {maxCogOffsetRatio === DEFAULT_MAX_COG_OFFSET_RATIO ? null : (
+        <span className="text-ink-3">{t('vehicleTypes.limits.cogOffset', { percent: format.percent(ratioToPercent(maxCogOffsetRatio)) })}</span>
+      )}
     </span>
   )
 }
@@ -76,8 +74,8 @@ function VehiclesCell({ row }: { row: VehicleTypeRow }) {
   const t = useT()
   if (row.vehicles.length === 0) return <span className="text-caption text-ink-3">{t('vehicleTypes.noVehicles')}</span>
   return (
-    <span className="flex flex-wrap gap-1.5 whitespace-normal">
-      {row.vehicles.map((vehicle) => <Badge key={vehicle.id} tone="cyan" title={vehicle.id}>{vehicle.name}</Badge>)}
+    <span className="line-clamp-2 whitespace-normal text-text-2" title={row.vehicles.map((vehicle) => vehicle.name).join(', ')}>
+      {row.vehicles.map((vehicle) => vehicle.name).join(', ')}
     </span>
   )
 }

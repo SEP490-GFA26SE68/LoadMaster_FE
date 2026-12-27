@@ -6,7 +6,6 @@
 export const admin = {
   employees: {
     title: 'Nhân viên',
-    count: { one: '{count} nhân viên', other: '{count} nhân viên' },
     tabs: { accounts: 'Nhân viên', permissions: 'Ma trận quyền' },
     summary: {
       total: 'Tổng nhân viên',
@@ -40,14 +39,7 @@ export const admin = {
   users: {
     agreementPendingNotice: 'Doanh nghiệp chưa hoàn tất ký thỏa thuận dịch vụ thử nghiệm. Vui lòng ký thỏa thuận để có thể thêm nhân viên mới.',
     title: 'Người dùng',
-    count: { one: '{count} tài khoản', other: '{count} tài khoản' },
-    /** Dòng số đếm dưới tiêu đề màn: đếm trên danh sách kho trả cho người xem, ghép các phần bằng dấu chấm giữa. */
-    heroCount: {
-      roles: { one: '{count} vai trò', other: '{count} vai trò' },
-      depots: { one: '{count} kho / chi nhánh', other: '{count} kho / chi nhánh' },
-      companies: { one: '{count} công ty', other: '{count} công ty' },
-    },
-    ownerBadge: 'Chủ công ty (Bạn)',
+    ownerBadge: 'Bạn',
     neverSignedIn: 'Chưa đăng nhập',
     /** Người dùng nền tảng không thuộc kho nào (FE-0-03): chữ thay cho ô kho ở bảng và panel chi tiết. */
     noDepot: 'Không thuộc kho nào',

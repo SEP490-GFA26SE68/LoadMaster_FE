@@ -16,7 +16,8 @@ import { ServerPlanStatusBadge } from './server-companies-table'
 
 export function CompanyAdminStatusBadge({ status }: { status: CompanyAdminStatus }) {
   const t = useT()
-  return <Badge tone={status === 'ACTIVE' ? 'success' : 'neutral'} dot="solid">{t(`platform.companyAdmins.status.${status}`)}</Badge>
+  if (status === 'ACTIVE') return <span className="text-text-2">{t('platform.companyAdmins.status.ACTIVE')}</span>
+  return <Badge dot="solid">{t(`platform.companyAdmins.status.${status}`)}</Badge>
 }
 
 function planStatusOf(value: string | null): ServerPlanStatus | null {

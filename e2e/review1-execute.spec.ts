@@ -219,12 +219,11 @@ test('vehicle types: add, edit, assign to a vehicle (delete blocked while in use
   await expect(dialog).toBeHidden()
   // Bảng loại xe là bảng đầu; bảng gắn xe cũng có tên loại trong ô chọn
   const row = page.getByRole('table').first().getByRole('row').filter({ hasText: 'Xe tải 2,5 tấn thùng 4,3 m' })
-  await expect(row).toContainText('VT-008')
   await expect(row).toContainText('430 × 180 × 185 cm')
   await expect(row).toContainText('2.500 kg')
-  // FE-5b-01: loại mới chưa khai giới hạn trục, độ lệch trọng tâm mặc định 15 %
+  // FE-5b-01: loại mới chưa khai giới hạn trục; độ lệch trọng tâm mặc định 15 % không nhắc lại ở bảng
   await expect(row).toContainText('Trục trước chưa khai · trục sau chưa khai')
-  await expect(row).toContainText('Trọng tâm lệch tối đa 15,0%')
+  await expect(row).not.toContainText('Trọng tâm lệch tối đa')
   await expect(page.getByText('8 loại xe, gắn cho 7 xe', { exact: true })).toBeVisible()
 
   // Sửa tải trọng và giới hạn xếp hàng: số sai báo ngay tại ô của nó

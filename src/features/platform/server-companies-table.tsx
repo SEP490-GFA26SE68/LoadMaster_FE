@@ -33,16 +33,14 @@ function useServerCompaniesTable(): ServerCompaniesTableValue {
 
 type Look = { tone: BadgeTone; dot: BadgeDot }
 
-/** Cùng nghĩa màu với thẻ gói của màn gói cước; "dùng thử" là chờ người kế tiếp (vòng rỗng). */
-const PLAN_LOOK: Record<ServerPlanStatus, Look> = {
-  ACTIVE: { tone: 'success', dot: 'solid' },
+/** Chip chỉ cho trạng thái khác thường, cùng nghĩa màu với thẻ gói của màn gói cước; "dùng thử" là chờ người kế tiếp (vòng rỗng). */
+const PLAN_LOOK: Record<Exclude<ServerPlanStatus, 'ACTIVE'>, Look> = {
   TRIAL: { tone: 'info', dot: 'ring' },
   CANCELLED: { tone: 'warning', dot: 'ring' },
   EXPIRED: { tone: 'danger', dot: 'solid' },
 }
 
-const STATUS_LOOK: Record<ServerCompanyStatus, Look> = {
-  ACTIVE: { tone: 'success', dot: 'solid' },
+const STATUS_LOOK: Record<Exclude<ServerCompanyStatus, 'ACTIVE'>, Look> = {
   SUSPENDED: { tone: 'neutral', dot: 'solid' },
   EXPIRED: { tone: 'danger', dot: 'solid' },
 }
@@ -91,6 +89,7 @@ function PlanCell({ row }: { row: ServerCompanyRow }) {
 export function ServerPlanStatusBadge({ status }: { status: ServerPlanStatus | null }) {
   const t = useT()
   if (status === null) return <Badge>{t('companies.server.statusUnknown')}</Badge>
+  if (status === 'ACTIVE') return <span className="text-text-2">{t('companies.server.planStatus.ACTIVE')}</span>
   return <Badge tone={PLAN_LOOK[status].tone} dot={PLAN_LOOK[status].dot}>{t(`companies.server.planStatus.${status}`)}</Badge>
 }
 
@@ -126,6 +125,7 @@ function UsersCell({ row }: { row: ServerCompanyRow }) {
 export function ServerCompanyStatusBadge({ status }: { status: ServerCompanyStatus | null }) {
   const t = useT()
   if (status === null) return <Badge>{t('companies.server.statusUnknown')}</Badge>
+  if (status === 'ACTIVE') return <span className="text-text-2">{t('companies.server.status.ACTIVE')}</span>
   return <Badge tone={STATUS_LOOK[status].tone} dot={STATUS_LOOK[status].dot}>{t(`companies.server.status.${status}`)}</Badge>
 }
 

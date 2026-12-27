@@ -22,9 +22,8 @@ function useCompaniesTable(): CompaniesTableValue {
   return value
 }
 
-/** Cùng nghĩa với thẻ gói của màn gói cước: đang dùng xanh lá, đã huỷ nhưng còn hiệu lực hổ phách, hết hạn đỏ. */
-const STATUS_LOOK: Record<SubscriptionStatus, { tone: BadgeTone; dot: BadgeDot }> = {
-  ACTIVE: { tone: 'success', dot: 'solid' },
+/** Cùng nghĩa với thẻ gói của màn gói cước: đã huỷ nhưng còn hiệu lực hổ phách, hết hạn đỏ; đang hiệu lực chỉ là chữ. */
+const STATUS_LOOK: Record<Exclude<SubscriptionStatus, 'ACTIVE'>, { tone: BadgeTone; dot: BadgeDot }> = {
   CANCELLED: { tone: 'warning', dot: 'ring' },
   EXPIRED: { tone: 'danger', dot: 'solid' },
 }
@@ -50,6 +49,7 @@ function PlanCell({ row }: { row: CompanyOverview }) {
 function StatusCell({ row }: { row: CompanyOverview }) {
   const t = useT()
   if (row.planStatus === null) return <span className="text-ink-3">—</span>
+  if (row.planStatus === 'ACTIVE') return <span className="text-text-2">{t('billing.plan.status.ACTIVE')}</span>
   const look = STATUS_LOOK[row.planStatus]
   return <Badge tone={look.tone} dot={look.dot}>{t(`billing.plan.status.${row.planStatus}`)}</Badge>
 }

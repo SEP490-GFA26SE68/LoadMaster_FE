@@ -71,7 +71,6 @@ export const contacts = {
     notGiven: 'Không ghi',
     notResolved: 'Chưa giải quyết',
     handling: 'Xử lý',
-    status: 'Trạng thái',
     assignee: 'Người nhận việc',
     unassigned: 'Chưa ai nhận',
     note: 'Ghi chú nội bộ',

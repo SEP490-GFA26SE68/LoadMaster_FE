@@ -8,8 +8,8 @@ import { tierBesideName } from '@/lib/plan-tier'
 import { BILLING_CAPABILITIES } from './billing-api'
 
 /** Gói đang dùng là xanh lá, đã huỷ nhưng còn hiệu lực là hổ phách (sắp hết), đã hết hạn là đỏ (chặn chạy tối ưu). */
-const STATUS_LOOK: Record<SubscriptionStatus, { tone: BadgeTone; dot: BadgeDot }> = {
-  ACTIVE: { tone: 'success', dot: 'solid' },
+/** Chip cho trạng thái cần để ý; gói đang hiệu lực chỉ có chữ. */
+const STATUS_LOOK: Record<Exclude<SubscriptionStatus, 'ACTIVE'>, { tone: BadgeTone; dot: BadgeDot }> = {
   CANCELLED: { tone: 'warning', dot: 'ring' },
   EXPIRED: { tone: 'danger', dot: 'solid' },
 }
@@ -56,7 +56,7 @@ export function PlanSummaryCard({
   const t = useT()
   const format = useFormat()
   const { subscription, plan } = current
-  const look = STATUS_LOOK[subscription.status]
+  const { status } = subscription
   const tier = tierBesideName(plan.name, t(`common.planTiers.${plan.tier}`))
   const purchasedMonths = purchasedMonthsOf(subscription.startedAt, subscription.expiresAt)
   const remainingToYear = Math.max(0, 12 - purchasedMonths)
@@ -68,8 +68,10 @@ export function PlanSummaryCard({
         <CardActions>
           {isTrial ? (
             <Badge tone="warning" dot="ring">{t('billing.plan.status.TRIAL')}</Badge>
+          ) : status === 'ACTIVE' ? (
+            <span className="text-text-2">{t('billing.plan.status.ACTIVE')}</span>
           ) : (
-            <Badge tone={look.tone} dot={look.dot}>{t(`billing.plan.status.${subscription.status}`)}</Badge>
+            <Badge tone={STATUS_LOOK[status].tone} dot={STATUS_LOOK[status].dot}>{t(`billing.plan.status.${status}`)}</Badge>
           )}
         </CardActions>
       </CardHeader>

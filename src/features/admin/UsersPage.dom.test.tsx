@@ -69,7 +69,8 @@ test('danh sách từ kho: mọi tài khoản, sắp theo tên, lọc vai trò t
     'HNĐặng Hoài Nam nam.dang@loadmaster.vn', 'VBNgô Văn Bảo bao.ngo@loadmaster.vn', 'QDPhạm Quốc Dũng taixe@loadmaster.vn',
     'VSThái Văn Sơn taixe@phuongnam.vn', 'VLTrương Văn Lộc loc.truong@loadmaster.vn',
   ])
-  expect(screen.getByText('20 tài khoản · 8 vai trò · 2 công ty')).toBeInTheDocument()
+  // Số tài khoản chỉ ở ô số, không lặp ở dòng dưới tiêu đề
+  expect(screen.queryByText(/^20 tài khoản/)).not.toBeInTheDocument()
   expect(screen.getByRole('combobox', { name: 'Vai trò' })).toHaveTextContent('Tài xế')
   expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent))
     .toStrictEqual(['Người dùng', 'Điện thoại', 'Vai trò', 'Công ty', 'Kho / chi nhánh', 'Hoạt động gần nhất', 'Trạng thái', 'Thao tác'])
