@@ -1221,6 +1221,22 @@ trong một **hàng** flex `relative min-h-0` dưới thanh điều hướng. G�
 - Phần tử `absolute` không có tổ tiên định vị (`sr-only` của biểu đồ, ô ẩn của Radix) kéo cả tài liệu dài ra, trang cuộn và đẩy thanh
   điều hướng khỏi màn — hàng chứa màn phải `relative`.
 
+### Chi tiết chuyến
+
+Hai nguồn cùng một bố cục: **cột chính** rồi **cột phụ** từ 1.280 px, hẹp hơn thì một cột theo đúng thứ tự đó. Việc đang chờ người (kiện kho báo
+thiếu, xác nhận tay, phiếu xin chuyến) đứng đầu: ở máy chủ là đầu cột phụ, ở kho mẫu là đầu cột chính; một cột thì trên cùng.
+
+- **Máy chủ** (`BackendTripDetailPage`): cột chính là phương án xếp hàng → tuyến (đề xuất, điểm giao và bản đồ) → bằng chứng giao; cột phụ là "Hàng và xe"
+  (`BackendTripOperationsCard`), gợi ý xe, "Các lần tối ưu" (`BackendLoadPlansCard compact`, thu gọn các lần cũ). Yêu cầu giao gỡ ngay ở
+  dòng của điểm (`ServerStopList`), không có thẻ điểm giao riêng. Không có đề xuất tuyến thì không có thẻ "Phương án tuyến".
+- **Kho mẫu** (`TripDetailPage`): cột chính là tuyến → bảng kiện → yêu cầu giao → kiện từ kho kiện; cột phụ là kiểm tra sẵn sàng, phân nhóm
+  hàng, tóm tắt hàng và xe.
+- **Danh sách điểm giao xếp dọc, cạnh bản đồ** từ 1.024 px (`SortableStops` là vỏ dnd-kit chung): kéo bằng chuột, Space rồi ↑ / ↓, hoặc hai nút
+  dời ở từng điểm.
+- **Mỗi số một chỗ, thẻ rỗng một dòng.** Đủ điều kiện tối ưu thì `TripReadinessCard` còn một dòng "Sẵn sàng tối ưu", chưa đủ thì chỉ liệt kê mục
+  chưa đạt và cảnh báo; nút mũi tên mở danh sách đủ. Yêu cầu giao, kiện từ kho kiện khi trống, và phân nhóm hàng khi không có gì phải xử lý, chỉ
+  còn tiêu đề kèm số hoặc loại hàng. Cột "Lỗi" và chip "Chỉ kiện có lỗi" của bảng kiện chỉ có khi có kiện lỗi.
+
 ### Phân cấp thị giác
 
 Mỗi màn hình chỉ có **đúng một** hành động chính dùng nút primary. Mọi hành động khác dùng nút phụ hoặc ghost.
@@ -1765,8 +1781,8 @@ Chỉ dùng Three.js khi người dùng **cần xoay hoặc bấm vào vật th�
 Bản đồ địa lý (FE-4b-07): `components/map/RouteMap` vẽ kho, điểm giao (màu điểm giao kèm
 số), đường tuyến và vị trí xe bằng MapLibre GL. Cùng lối với khung 3D: không có WebGL (jsdom) thì chính `RouteMap` vẽ sơ đồ SVG từ cùng
 dữ liệu và không tải chunk bản đồ; hình luôn `aria-hidden`, nội dung tương đương là danh sách điểm `sr-only`. Mốc là phần tử DOM của React,
-không dùng sprite hay font của style nền. Chi tiết chuyến (FE-4b-09) giữ hàng điểm giao của
-`trips/RouteDiagram.tsx` (kéo đổi thứ tự, lọc bảng kiện) và đặt `RouteMap` cao 256 px ngay dưới hàng đó, trong cùng card: kho rồi các điểm
+không dùng sprite hay font của style nền. Chi tiết chuyến (FE-4b-09) đặt `RouteMap`
+cạnh danh sách điểm giao (`trips/RouteDiagram.tsx`: kéo đổi thứ tự, lọc bảng kiện) từ 1.024 px, cao theo danh sách, hẹp hơn thì ngay dưới, trong cùng card: kho rồi các điểm
 **có toạ độ** theo thứ tự đi; điểm chưa có toạ độ không có trên bản đồ. Đường của tuyến: chuyến của máy chủ vẽ theo
 polyline của tuyến đã lưu (`GET /api/trips/{id}/route-plans/active`, `route-plan-api.ts`), chưa có tuyến (`ROUTE_PLAN_NOT_FOUND`) hay chuyến
 của kho mẫu thì nối thẳng kho → điểm giao; đọc tuyến lỗi thì màn nói ra. **Không gọi dịch vụ chỉ đường công khai nào** (toạ độ của khách
@@ -2098,7 +2114,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   trước khi gọi: đề xuất đổi thứ tự thì bằng hộp so thứ tự cũ / mới, cùng thứ tự mà chuyến còn phương án xếp hàng hiệu lực thì bằng hộp xác nhận ngắn; không có
   gì đổi hay mất thì duyệt ngay. Lần tối ưu tính theo danh sách điểm giao cũ (chuyến vừa thêm hay bớt điểm — `isOutdatedRun`) thì mọi nút duyệt của nó mờ kèm
   một câu lý do; chuyến không còn tuyến nào đang dùng thì không đề xuất nào mang nhãn "Đã duyệt" và duyệt lại được.
-  Chưa có đề xuất nào thì câu chỉ tới nút "Tối ưu tuyến" chỉ dành cho người còn duyệt được tuyến của chuyến; người khác, hay chuyến đã sang kho, thấy
+  Chưa có đề xuất nào thì Chi tiết chuyến không vẽ thẻ "Phương án tuyến"; ở trang So sánh tuyến, câu chỉ tới nút "Tối ưu tuyến" chỉ dành cho người còn duyệt được tuyến của chuyến; người khác, hay chuyến đã sang kho, thấy
   câu ngắn `trips.routePlans.emptyView`. Thiết lập tối ưu chặn chuyến còn Nháp ("Chưa chốt thứ tự điểm giao", lối về Chi tiết chuyến). **Phương án xếp hàng** (`load-plans-backend-api.ts`, DTO ở `load-plan-dto.ts`): Thiết lập tối ưu gửi
   `POST …/optimize-loading` (một lần chạy, trừ credit một lần theo giá máy chủ, một tới ba phương án khác cách xếp, nhãn A · B · C theo thứ tự trong lần chạy) rồi đọc lại `GET /api/trips/optimization-jobs/{jobId}` bằng
   `refetchInterval` tới khi xong — `NO_SOLUTION` / `FAILED` nói không trừ credit khi máy chủ báo đã hoàn; nút "Kiểm tra lại trạng thái" chỉ có khi job chưa kết thúc. Máy
@@ -2816,7 +2832,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   và cách làm tiếp (`NoRouteNotice`: điểm nào chưa có toạ độ · kho xuất phát chưa có toạ độ · chưa nhận được tuyến từ dịch vụ bản đồ · mã lạ là một câu chung) — không giờ đến, km, mức hạn hay số 0
   nào. Người thiếu quyền, và chuyến đã sang kho, chỉ thấy thứ tự kèm nhãn trạng thái. Dòng tóm tắt tuyến là `RoutePlanBar` (MOCK RESULT, km · thời gian,
   số điểm trễ; câu nói giờ đến là ước lượng theo đường nối thẳng), mỗi điểm có "Dự kiến đến" và mức hạn (Kịp hạn xanh lá · Sát hạn hổ phách · Trễ hạn dự kiến đỏ, luôn kèm chữ), điểm chưa có
-  toạ độ mang nhãn "Chưa có toạ độ", bản đồ `RouteMap` dưới hàng điểm. Dòng phụ `tripSubStatus`, hiện bằng `TripSubStatusTag`: dưới `PLANNED` (và
+  toạ độ mang nhãn "Chưa có toạ độ", bản đồ `RouteMap` cạnh danh sách điểm. Dòng phụ `tripSubStatus`, hiện bằng `TripSubStatusTag`: dưới `PLANNED` (và
   dưới `DRAFT` của chuyến đã có phương án mà thứ tự điểm giao chưa chốt lại) là `awaitingApproval` · `approved` · `stale` (theo revision hiển thị: bản
   duyệt mới nhất, không có thì bản mới nhất), dưới `LOADING` là `loading` đã ghi / tổng · `loaded`; `tripRouteSubStatus` thêm `lateStops` khi
   tuyến có điểm trễ hạn dự kiến. Lọc/nhóm theo trạng thái; logic kho, tài xế và số "cần bạn xử lý" theo pha hoặc dòng phụ. Tab danh sách chuyến: Tất cả + sáu trạng thái (tab Đã lập kế hoạch có thêm số hổ phách: chờ duyệt + lỗi thời; chữ và số "cần bạn xử lý" — ở dòng số dưới tiêu đề và trên tab — chỉ hiện với người có `plans.approve`, quản lý công ty chỉ thấy các số thường); `trang-thai`
