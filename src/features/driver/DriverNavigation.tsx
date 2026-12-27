@@ -99,17 +99,16 @@ export function DriverNavigation({
 
   const destination = stops.find((stop) => stop.number === stopNumber)
   const steps = currentLegSteps(stepsBySequence, stopNumber)
-  const next = arrived
-    ? undefined
-    : (nextGuidance(steps, here) ?? (destination
-      ? { instruction: '', maneuver: 'straight', remainingMeters: remainingTo(destination, here) }
-      : undefined))
+  const next = nextGuidance(steps, here)
+  // Không có bước chỉ đường thì chỉ nói quãng còn lại khi biết xe ở đâu, và không bịa hướng rẽ
+  const remaining = next?.remainingMeters ?? (destination ? remainingTo(destination, here) : undefined)
+  const instruction = instructionOf(next, stopName, t)
 
   const banner = arrived
     ? t('driver.guidance.arrived')
-    : next
-      ? t('driver.guidance.next', { distance: formatDistance(next.remainingMeters, t), instruction: instructionOf(next, stopName, t) })
-      : t('driver.guidance.fallback', { name: stopName })
+    : remaining === undefined
+      ? instruction
+      : t('driver.guidance.next', { distance: formatDistance(remaining, t), instruction })
 
   if (stops.length === 0) return null
 
