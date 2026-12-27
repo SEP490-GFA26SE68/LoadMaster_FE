@@ -164,7 +164,7 @@ export function RequirementsPage() {
                 </div>
               </div>}
             </section>
-            <p className="text-caption text-ink-3">{t('requirements.sourceNote')}</p>
+
           </div>
       </div>
 

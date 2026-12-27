@@ -12,7 +12,7 @@ export const requirements = {
   loading: 'Đang tải yêu cầu giao',
   add: 'Tạo yêu cầu giao',
   search: 'Tìm theo mã, điểm đến, địa chỉ, chuyến',
-  sourceNote: 'Khối lượng là tổng khối lượng từng kiện của yêu cầu. "Đã giao" và "Giao thiếu" lấy từ trạng thái và cờ của kiện.',
+
   status: {
     PENDING: 'Chờ xếp chuyến',
     ASSIGNED: 'Đã vào chuyến',
@@ -43,7 +43,7 @@ export const requirements = {
 
   },
   packageCount: { one: '{count} kiện', other: '{count} kiện' },
-  createdAt: 'Tạo {date}',
+
   notAssigned: 'Chưa vào chuyến',
   stop: 'Điểm {number}',
   open: 'Xem chi tiết yêu cầu {id}',
@@ -269,11 +269,14 @@ export const requirements = {
   },
   /** Bảng yêu cầu giao khi đọc ghi máy chủ (`requirements/backend`). */
   server: {
+    /** Cột đầu của bảng: tên khách, dưới là điểm đến. */
+    customerColumn: 'Khách hàng · điểm đến',
+    open: 'Xem chi tiết yêu cầu {id}: {name}',
     received: '{received} kiện',
     receivedOf: '{received}/{expected} kiện',
-    viewTrip: 'Xem chuyến #{code}',
-    assignDescription: 'Máy chủ chỉ nhận yêu cầu vào chuyến Nháp và tự sinh hoặc gộp điểm giao theo địa chỉ của yêu cầu.',
-    linkedForAssignment: 'Đã liên kết {linkedCount}/{expectedCount} kiện. Máy chủ sẽ kiểm tra lại số kiện và điều kiện phân chuyến; số liên kết chưa bảo đảm mọi kiện đủ điều kiện.',
+    viewTrip: 'Xem chuyến {code}',
+    assignDescription: 'Chỉ đưa được vào chuyến Nháp. Điểm giao của chuyến được tạo hoặc gộp theo địa chỉ của yêu cầu.',
+    linkedForAssignment: 'Đã nhận {linkedCount}/{expectedCount} kiện. Số kiện và điều kiện của từng kiện được kiểm lại khi bấm đưa vào chuyến.',
     noDraftTrips: 'Không có chuyến Nháp nào để nhận yêu cầu.',
   },
 } as const

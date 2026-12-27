@@ -162,7 +162,7 @@ test('valid submit uses server contract, refetches server row, closes and never 
   const dialog = await fill()
   await userEvent.click(dialog.getByRole('button', { name: 'Tạo yêu cầu' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  expect(await screen.findByRole('button', { name: 'Xem chi tiết yêu cầu 741' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name:/^Xem chi tiết yêu cầu 741:/ })).toBeInTheDocument()
   const createCalls = calls.filter(c => c.path === '/api/delivery-requirements/excel' && c.method === 'POST')
   expect(createCalls).toHaveLength(1)
   expect(createCalls[0]?.form?.get('customerId')).toBe('12')

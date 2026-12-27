@@ -64,7 +64,7 @@ test('Dispatcher creates requirement through server adapter', async ({ page, log
   await page.screenshot({ path: info.outputPath('dispatcher-create-form.png') })
   await dialog.getByRole('button', { name: 'Tạo yêu cầu', exact: true }).click()
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Xem chi tiết yêu cầu 741', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Xem chi tiết yêu cầu 741:/ })).toBeVisible()
   expect(posts).toEqual(['POST /api/delivery-requirements/excel'])
   await page.screenshot({ path: info.outputPath('dispatcher-created-list.png') })
   expect(unexpected).toEqual([])

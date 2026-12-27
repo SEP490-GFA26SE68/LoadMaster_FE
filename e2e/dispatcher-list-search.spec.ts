@@ -20,9 +20,9 @@ async function open(page:import('@playwright/test').Page,path='/yeu-cau-giao'){
 }
 test('Requirements tripCode target beyond page one; multi-filter, total and reload',async({page,browserErrors},info)=>{
  const calls=await open(page,'/yeu-cau-giao?trang=3')
- await expect(page.getByRole('button',{name:'Xem chi tiết yêu cầu 51',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name: /^Xem chi tiết yêu cầu 51:/})).toBeVisible()
  await page.getByRole('searchbox').fill('TRIP-TARGET')
- await expect(page.getByRole('button',{name:'Xem chi tiết yêu cầu 109',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name: /^Xem chi tiết yêu cầu 109:/})).toBeVisible()
  await expect(page.getByText('1–2 / 2',{exact:true})).toBeVisible()
  expect(calls.at(-1)?.searchParams.get('page')).toBe('0')
  await page.goto('/yeu-cau-giao?q=TRIP-TARGET&trang-thai=giao-thieu&uu-tien=cao&han-tu=2026-11-12&han-den=2026-11-12')
@@ -34,10 +34,10 @@ test('Requirements tripCode target beyond page one; multi-filter, total and relo
 })
 test('Requirements global sorting/paging and empty/error keep controls',async({page,browserErrors},info)=>{
  const calls=await open(page)
- await expect(page.getByRole('button',{name:'Xem chi tiết yêu cầu 1',exact:true})).toBeVisible()
- await page.getByRole('button',{name:'Yêu cầu',exact:true}).click()
- await page.getByRole('button',{name:'Yêu cầu',exact:true}).click()
- await expect(page.getByRole('button',{name:'Xem chi tiết yêu cầu 110',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name: /^Xem chi tiết yêu cầu 1:/})).toBeVisible()
+ await page.getByRole('button',{name:'Khách hàng · điểm đến',exact:true}).click()
+ await page.getByRole('button',{name:'Khách hàng · điểm đến',exact:true}).click()
+ await expect(page.getByRole('button',{name: /^Xem chi tiết yêu cầu 110:/})).toBeVisible()
  await page.getByRole('button',{name:'Trang sau',exact:true}).click()
  await expect(page.getByText('26–50 / 110',{exact:true})).toBeVisible()
  expect(calls.at(-1)?.searchParams.get('page')).toBe('1')
