@@ -23,7 +23,7 @@ export const fleet = {
     delivering: 'Delivering',
   },
   maintenanceSince: 'Since {date}',
-  sourceNote: 'Status comes from trips and maintenance records in the system. No GPS or real-time vehicle location yet.',
+  sourceNote: 'Status comes from trips and maintenance records.',
   columns: {
     name: 'Vehicle',
     status: 'Status',
@@ -31,7 +31,7 @@ export const fleet = {
     payload: 'Max payload',
     licensePlate: 'License plate',
     vehicleType: 'Vehicle type',
-    company: 'Company',
+
     obstacles: 'Obstacles',
   },
   obstacleZones: { one: '{count} zone', other: '{count} zones' },
