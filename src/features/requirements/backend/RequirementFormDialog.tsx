@@ -172,7 +172,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
       const input = toInput(values)
       const earliest = earliestExcelDeadline(excelStops)
       createExcel.mutate({
-        customerId: input.customerId,
+        customerId: values.customerId,
         deadline: earliest?.iso ?? input.deadline,
         priority: input.priority,
         note: input.note,

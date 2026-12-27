@@ -80,3 +80,13 @@ test('an edited package keeps what was saved; nothing saved (null) is unset, not
 test.each([['lengthCm', 1500.01], ['weightKg', 20000.01], ['maxTopLoadKg', 50000.01], ['topLoadCapacityKgM2', 50000.01], ['maxLayers', 21]])('Backend upper bound for %s is enforced', (field, value) => {
   expect(schema.safeParse({ ...valid, [field]: value }).success).toBe(false)
 })
+
+test.each([
+  ['priority', 6, 'Nhập số nguyên từ 0 đến 5.'],
+  ['maxLayers', 21, 'Nhập số nguyên từ 1 đến 20.'],
+  ['minSupportRatio', 1.5, 'Nhập số từ 0 đến 1.'],
+  ['maxTopLoadKg', 50001, 'Nhập số từ 0 đến 50.000.'],
+])('%s = %s says its allowed range', (field, value, message) => {
+  const parsed = schema.safeParse({ ...valid, [field]: value })
+  expect(parsed.error?.issues.find((issue) => issue.path[0] === field)?.message).toBe(message)
+})
