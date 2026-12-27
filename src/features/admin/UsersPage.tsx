@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EmptyState } from '@/components/EmptyState'
@@ -20,6 +20,9 @@ import { userDistinct } from './user-summary'
 import { useUserActions } from './useUserActions'
 import { userDepotAvailable, useUserCompanyNamesQuery, useUsersQuery } from './useUsersQuery'
 
+/** `?tab=` của Ma trận quyền; vắng là tab Tài khoản. */
+const PERMISSIONS_TAB = 'ma-tran-quyen'
+
 /**
  * Quản trị người dùng (LM-092, D-41, D-42): danh sách đọc từ kho qua `useUsersQuery` (tìm, lọc, sắp xếp, phân trang trên URL), menu
  * thao tác mỗi dòng, mật khẩu tạm hiện một lần, và tab "Ma trận quyền" chỉ đọc. Hành động chính duy nhất: thêm người dùng.
@@ -32,6 +35,7 @@ import { userDepotAvailable, useUserCompanyNamesQuery, useUsersQuery } from './u
 export function UsersPage() {
   const t = useT()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const { user: currentUser } = useAuth()
   const query = useUsersQuery()
   const actions = useUserActions()
@@ -57,8 +61,17 @@ export function UsersPage() {
       : userDepotAvailable ? [t('admin.users.heroCount.depots', { count: distinct.depots })] : []),
   ].join(' · ')
 
+  function handleTab(next: string) {
+    setParams((current) => {
+      const nextParams = new URLSearchParams(current)
+      if (next === 'permissions') nextParams.set('tab', PERMISSIONS_TAB)
+      else nextParams.delete('tab')
+      return nextParams
+    }, { replace: true })
+  }
+
   return (
-    <Tabs defaultValue="accounts" className="flex min-w-0 flex-1 flex-col">
+    <Tabs value={params.get('tab') === PERMISSIONS_TAB ? 'permissions' : 'accounts'} onValueChange={handleTab} className="flex min-w-0 flex-1 flex-col">
       <PageHero
         title={isCompany ? t('admin.employees.title') : t('admin.users.title')}
         description={query.data ? heroCounts : t('pageHero.users')}

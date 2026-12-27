@@ -271,3 +271,9 @@ test('tab Ma trận quyền mở bảng chỉ đọc dựng từ ROLE_PERMISSION
   expect(within(matrix).getAllByRole('row')).toHaveLength(2 + PERMISSION_GROUPS.length + PERMISSIONS.length)
   expect(within(matrix).getAllByRole('columnheader')).toHaveLength(9)
 })
+
+test('tab Ma trận quyền nằm trên URL: mở thẳng liên kết là vào đúng tab', async () => {
+  renderUsers('/nguoi-dung?tab=ma-tran-quyen')
+  expect(await screen.findByRole('tab', { name: 'Ma trận quyền' })).toHaveAttribute('aria-selected', 'true')
+  expect(within(screen.getByRole('table')).getByText('Giao hàng')).toBeInTheDocument()
+})

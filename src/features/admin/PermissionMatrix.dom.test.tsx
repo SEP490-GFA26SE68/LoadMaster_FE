@@ -24,7 +24,7 @@ function cellsOf(matrix: HTMLElement, label: string) {
 const NO = 'Không'
 const YES = 'Có'
 
-test('tám cột vai trò theo thứ tự nền tảng → công ty, 40 dòng quyền kèm mã; không còn nhà sản xuất, logistics và quyền của họ', () => {
+test('tám cột vai trò theo thứ tự nền tảng → công ty, 40 dòng quyền, không mã nội bộ; không còn nhà sản xuất, logistics và quyền của họ', () => {
   const matrix = renderMatrix()
   expect(within(matrix).getAllByRole('columnheader').map((cell) => cell.textContent)).toStrictEqual([
     'Quyền', 'Quản trị hệ thống', 'Quản lý nền tảng', 'Hỗ trợ khách hàng', 'Quản trị công ty', 'Quản lý công ty', 'Điều phối viên',
@@ -35,13 +35,14 @@ test('tám cột vai trò theo thứ tự nền tảng → công ty, 40 dòng qu
   // Dòng quyền có chín ô (tên + tám vai trò); dòng khu vực chỉ một ô, dòng tổng tám ô
   const permissionRows = within(matrix).getAllByRole('row').filter((row) => within(row).queryAllByRole('cell').length === 9)
   expect(permissionRows).toHaveLength(40)
-  // Dòng đầu và dòng cuối của ma trận; mã quyền nằm ngay dưới tên
+  // Dòng đầu và dòng cuối của ma trận; mã quyền (`trips.edit`) không hiện ở đâu
   const labels = permissionRows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)
-  expect([labels[0], labels.at(-1)]).toStrictEqual(['Tạo và quản lý công ty khách hàngcompanies.manage', 'Giao hàngdriver.operate'])
-  expect(labels.filter((label) => /packages\.register|shipments\.|receiving\.|orders\./.test(label ?? ''))).toStrictEqual([])
-  // Quyền của màn chưa làm vẫn có dòng và nhãn
-  expect(labels).toContain('Xem giám sát chuyến đang chạymonitoring.view')
-  expect(screen.getByText(/^Chỉ đọc, dựng từ cấu hình quyền của hệ thống\./)).toHaveTextContent('Một số quyền thuộc những màn bản này chưa có.')
+  expect([labels[0], labels.at(-1)]).toStrictEqual(['Tạo và quản lý công ty khách hàng', 'Giao hàng'])
+  expect(labels.filter((label) => /[a-zA-Z]+\.[a-zA-Z]+/.test(label ?? '') && !label?.includes('.xlsx'))).toStrictEqual([])
+  expect(labels).toContain('Xem giám sát chuyến đang chạy')
+  expect(screen.getByText('Màn và nút của quyền không có sẽ được ẩn khỏi vai trò đó.')).toBeInTheDocument()
+  // Phiếu lương thuộc khu vực lương; hỗ trợ gọi ngắn
+  for (const group of ['Bảng lương', 'Hỗ trợ và liên hệ']) expect(within(matrix).getByText(group)).toBeInTheDocument()
 })
 
 test('quản trị hệ thống và quản trị công ty quản lý người dùng; ba vai trò nền tảng không có quyền vận hành', () => {

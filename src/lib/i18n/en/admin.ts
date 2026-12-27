@@ -191,7 +191,7 @@ export const admin = {
     },
   },
   permissions: {
-    description: 'Read-only, built from the permission settings of the system. Screens and buttons of missing permissions are hidden. Some permissions belong to screens this version does not have yet.',
+    description: 'Screens and buttons of a missing permission are hidden from that role.',
     permission: 'Permission',
     granted: 'Yes',
     denied: 'No',
@@ -203,7 +203,8 @@ export const admin = {
     groups: {
       administration: 'Companies, users and log',
       billing: 'Plans and credits',
-      support: 'Customer support and guest contacts',
+      payroll: 'Payroll',
+      support: 'Support and contacts',
       assistant: 'Lumo assistant',
       dashboard: 'Dashboard and reports',
       requirements: 'Delivery requirements',
@@ -219,8 +220,7 @@ export const admin = {
     labels: {
       companies: { manage: 'Create and manage customer companies' },
       companyProfile: { manage: 'View and edit your own company details' },
-      users: {
-    agreementPendingNotice: 'The company has not completed signing the trial service agreement. Please sign the agreement to create new employees.', manage: 'Manage users' },
+      users: { manage: 'Manage users' },
       audit: { view: 'View the system log' },
       subscriptionPlans: { manage: 'Create and edit subscription plans and the credit policy' },
       billing: { manage: 'Buy plans, top up credits, view transactions' },

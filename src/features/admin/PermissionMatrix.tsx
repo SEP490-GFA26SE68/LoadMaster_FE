@@ -1,4 +1,5 @@
 import {
+  Banknote,
   Bot,
   Check,
   ClipboardList,
@@ -28,6 +29,7 @@ import { PERMISSION_GROUPS, type PermissionGroupId } from './permission-groups'
 const GROUP_ICON: Readonly<Record<PermissionGroupId, LucideIcon>> = {
   administration: UserCog,
   billing: Wallet,
+  payroll: Banknote,
   support: LifeBuoy,
   assistant: Bot,
   dashboard: LayoutDashboard,
@@ -125,12 +127,9 @@ export function PermissionMatrix({ users, scope = 'company' }: { users?: readonl
                   </td>
                 </tr>
                 {group.permissions.map((permission) => (
-                  <tr key={permission} className="h-14 hover:bg-surface">
+                  <tr key={permission} className="h-12 hover:bg-surface">
                     <td className="border-b border-border px-3.5 py-1.5 align-middle">
-                      <span className="flex min-w-0 flex-col">
-                        <span className="line-clamp-2 text-body font-medium text-ink-strong">{t(`admin.permissions.labels.${permission}`)}</span>
-                        <span className="font-mono text-caption text-ink-3">{permission}</span>
-                      </span>
+                      <span className="line-clamp-2 text-body font-medium text-ink-strong">{t(`admin.permissions.labels.${permission}`)}</span>
                     </td>
                     {ROLES.map((role) => (
                       <td key={role} className="border-b border-border px-2.5 text-center align-middle">

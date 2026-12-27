@@ -212,7 +212,7 @@ export const admin = {
    * cùng 19 quyền mới (FE-0-01): phần lớn thuộc màn các sprint sau mới làm, nên câu mô tả nói rõ điều đó.
    */
   permissions: {
-    description: 'Chỉ đọc, dựng từ cấu hình quyền của hệ thống. Màn và nút của quyền không có sẽ bị ẩn. Một số quyền thuộc những màn bản này chưa có.',
+    description: 'Màn và nút của quyền không có sẽ được ẩn khỏi vai trò đó.',
     permission: 'Quyền',
     granted: 'Có',
     denied: 'Không',
@@ -228,7 +228,8 @@ export const admin = {
     groups: {
       administration: 'Công ty, người dùng và nhật ký',
       billing: 'Gói cước và credit',
-      support: 'Hỗ trợ khách hàng và liên hệ của khách',
+      payroll: 'Bảng lương',
+      support: 'Hỗ trợ và liên hệ',
       assistant: 'Trợ lý Lumo',
       dashboard: 'Bảng điều khiển và báo cáo',
       requirements: 'Yêu cầu giao',
@@ -244,8 +245,7 @@ export const admin = {
     labels: {
       companies: { manage: 'Tạo và quản lý công ty khách hàng' },
       companyProfile: { manage: 'Xem và sửa thông tin công ty của mình' },
-      users: {
-    agreementPendingNotice: 'Doanh nghiệp chưa hoàn tất ký thỏa thuận dịch vụ thử nghiệm. Vui lòng ký thỏa thuận để có thể thêm nhân viên mới.', manage: 'Quản lý người dùng' },
+      users: { manage: 'Quản lý người dùng' },
       audit: { view: 'Xem nhật ký hệ thống' },
       subscriptionPlans: { manage: 'Tạo, sửa gói cước và chính sách credit' },
       billing: { manage: 'Mua gói cước, nạp credit, xem giao dịch' },
