@@ -96,9 +96,12 @@ export const serverRun = {
   },
   compare: {
     runComputation: 'Thời gian tính của lần chạy',
-    placed: 'Kiện xếp được',
-    placedValue: '{placed} / {total}',
-    placedRange: '{min}–{max} / {total}',
+    details: 'Chi tiết lần chạy',
+    all: 'Cả {plans} phương án xếp đủ {total} kiện',
+    allOne: 'Xếp đủ {total} kiện',
+    part: 'Mỗi phương án xếp được {placed} / {total} kiện',
+    partOne: 'Xếp được {placed} / {total} kiện',
+    range: 'Các phương án xếp được từ {min} tới {max} trong {total} kiện',
     thumbnail: 'Cách xếp của phương án {label}: {placed} / {total} kiện trong thùng, nhìn từ phía cửa sau',
   },
   /** Chạy lại tối ưu với hạt giống mới ở màn So sánh theo lần chạy (chỉ khi máy chủ có giá chạy lại). */

@@ -83,9 +83,12 @@ export const serverRun = {
   },
   compare: {
     runComputation: 'Computation time of the run',
-    placed: 'Packages placed',
-    placedValue: '{placed} / {total}',
-    placedRange: '{min}–{max} / {total}',
+    details: 'Run details',
+    all: 'All {plans} plans place every package ({total})',
+    allOne: 'Every package is placed ({total})',
+    part: 'Each plan places {placed} / {total} packages',
+    partOne: '{placed} / {total} packages placed',
+    range: 'The plans place {min} to {max} of {total} packages',
     thumbnail: 'Layout of plan {label}: {placed} / {total} packages in the cargo space, seen from the rear door',
   },
   rerun: {

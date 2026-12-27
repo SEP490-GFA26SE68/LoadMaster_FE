@@ -44,7 +44,7 @@ test('each sentence states the formula with the numbers of the run, in the order
   const entries = howEntries({ vehicle, metrics, plan }, HOW_METRICS, t, format)
   expect(entries.map((entry) => entry.key)).toEqual(HOW_METRICS)
   expect(entries.map((entry) => entry.label)).toEqual([
-    'Kiện xếp được', 'Lấp đầy thể tích', 'Tải trọng đã dùng', 'Chiều dài dùng', 'Chồng lấn điểm giao', 'Chiều cao trọng lượng',
+    'Kiện xếp được', 'Lấp đầy thể tích', 'Tải trọng đã dùng', 'Chiều dài dùng', 'Chồng lấn điểm giao', 'Hàng nặng đặt cao',
   ])
   expect(Object.fromEntries(entries.map((entry) => [entry.key, entry.text]))).toEqual({
     packed: 'Đếm kiện có chỗ trong thùng: 352 trên 366 kiện của lần chạy.',

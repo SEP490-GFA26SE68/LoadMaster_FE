@@ -58,33 +58,33 @@ function renderAt(path: string, route: string, element: ReactNode) {
   )
 }
 
-const cardOf = (heading: HTMLElement) => heading.closest('header')!.parentElement!
+/** Thuật toán của một phương án: dòng của nó trong phần gập "Chi tiết lần chạy". */
+const planRow = (label: string) => document.querySelector<HTMLElement>(`[data-run-card] [data-run-row="plan-${label}"]`)!
 
 test('So sánh: thẻ lần chạy ghi hạng của gói, mỗi thẻ ghi thuật toán đã tạo ra phương án, mã lạ giữ nguyên', async () => {
   stubBackend({ 'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope(RUN) } })
   renderAt('/chuyen/TRIP-42/so-sanh?lan-chay=job-1', '/chuyen/:tripId/so-sanh', <PlanComparisonPage />)
 
-  const headings = await screen.findAllByRole('heading', { level: 2 })
+  await screen.findAllByRole('heading', { level: 2 })
   const runCard = document.querySelector<HTMLElement>('[data-run-card]')!
   expect(within(runCard).getByText('Thuật toán của gói')).toBeInTheDocument()
   expect(within(runCard).getByText('EP-DBLF + Heuristic-4 + tìm kiếm nâng cao')).toBeInTheDocument()
-  const rowOf = (index: number) => within(cardOf(headings[index]!)).getByText('Thuật toán tạo phương án').nextElementSibling?.textContent
-  expect(rowOf(0)).toBe('GA — giải thuật di truyền (giải mã bằng EP + DBLF)')
-  expect(rowOf(1)).toBe('AI · Lumo-R2 (bản thử nghiệm)')
-  expect(rowOf(2)).toBe('NEW_ENGINE_X')
+  expect(planRow('A')).toHaveTextContent('GA — giải thuật di truyền (giải mã bằng EP + DBLF)')
+  expect(planRow('B')).toHaveTextContent('AI · Lumo-R2 (bản thử nghiệm)')
+  expect(planRow('C')).toHaveTextContent('NEW_ENGINE_X')
   expect(screen.queryByText(/\(mock\)/)).not.toBeInTheDocument()
 })
 
-test('So sánh: phương án cũ không có thuật toán riêng đọc theo hạng của lần chạy; máy chủ cũ không trả hạng thì không có thẻ lần chạy', async () => {
+test('So sánh: phương án cũ không có thuật toán riêng đọc theo hạng của lần chạy; máy chủ cũ không trả hạng thì không có dòng đó', async () => {
   stubBackend({ 'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([
     plan(1, 'A', 'GON_NHAT', 'EP_DBLF_GA', null), plan(2, 'B', 'GOM_DIEM_GIAO', 'EP_LUMO_R1_1', null),
   ]) } })
   renderAt('/chuyen/TRIP-42/so-sanh?lan-chay=job-1', '/chuyen/:tripId/so-sanh', <PlanComparisonPage />)
 
-  const headings = await screen.findAllByRole('heading', { level: 2 })
-  expect(document.querySelector('[data-run-card]')).toBeNull()
-  expect(within(cardOf(headings[0]!)).getByText('EP-DBLF + Heuristic-4 + SA')).toBeInTheDocument()
-  expect(within(cardOf(headings[1]!)).getByText('EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt')).toBeInTheDocument()
+  await screen.findAllByRole('heading', { level: 2 })
+  expect(screen.queryByText('Thuật toán của gói')).toBeNull()
+  expect(planRow('A')).toHaveTextContent('EP-DBLF + Heuristic-4 + SA')
+  expect(planRow('B')).toHaveTextContent('EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt')
 })
 
 test('bảng lần chạy: Thiết lập tối ưu ghi thuật toán, Chi tiết chuyến thì không', async () => {

@@ -268,7 +268,7 @@ test('with reduced motion the trip is loaded at once: the plan figures and the r
   expect(figure()).toHaveAttribute('data-story-status', 'ended')
   expect(figure()).toHaveAttribute('data-story-phase', 'ready')
   expect(screen.getByRole('button', { name: 'Phương án C — Vững nhất' })).toHaveAttribute('aria-pressed', 'true')
-  expect(planFigures()).toHaveTextContent(/Chiều cao trọng lượng\s*399\.720 kg·cm\s*Tốt nhất/)
+  expect(planFigures()).toHaveTextContent(/Hàng nặng đặt cao\s*399\.720 kg·cm\s*Tốt nhất/)
   // Lối vào trang phương án mẫu mở đúng phương án đang chọn
   expect(screen.getByRole('link', { name: 'Mở phương án mẫu toàn màn hình' })).toHaveAttribute('href', '/phuong-an-mau?phuong-an=c&che-do=xep')
 })

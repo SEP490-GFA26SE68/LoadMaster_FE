@@ -27,7 +27,7 @@ export const landingHow = {
     span: 'điểm {number} từ {start} tới {end}',
   },
   weightHeight: {
-    label: 'Chiều cao trọng lượng',
+    label: 'Hàng nặng đặt cao',
     text: 'Khối lượng × độ cao đặt của từng kiện, cộng {placed} kiện đã xếp = {value}. Số nhỏ là hàng nặng nằm thấp.',
   },
   /** Tab Tải trục: mô hình đòn bẩy trên hai trục của xe mẫu. */
