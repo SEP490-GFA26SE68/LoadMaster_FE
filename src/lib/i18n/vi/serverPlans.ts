@@ -3,6 +3,12 @@
  * ưu, thẻ "Phương án xếp hàng", màn So sánh theo lần chạy và nút Duyệt của Planner. Kết quả của máy chủ không mang MOCK RESULT.
  */
 export const serverPlans = {
+  /** Đầu màn Chi tiết chuyến: giờ và nơi xuất phát, nút việc kế tiếp. */
+  headline: {
+    departs: 'Xuất phát {time} từ {depot}',
+    review: 'Xem và duyệt',
+    reoptimize: 'Tối ưu lại',
+  },
   edit: {
     open: 'Sửa chuyến',
     description: 'Đổi giờ xuất phát hoặc kho xuất phát thì tuyến bị bỏ và chuyến về Nháp. Đổi xe thì phương án đã duyệt thôi hiệu lực.',

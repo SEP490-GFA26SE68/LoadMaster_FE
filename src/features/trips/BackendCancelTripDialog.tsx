@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Ban } from 'lucide-react'
-import { useId, useMemo } from 'react'
+import { useId, useMemo, type RefObject } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -22,12 +22,14 @@ const MAX_REASON = 500
  * chủ (`TRIP_CANCEL_NEEDS_OPEN_EXCEPTION`); huỷ xong toast nói số kiện thành Hoàn trả. Máy chủ từ chối thì câu lỗi hiện trong hộp thoại,
  * không đóng. `tripId` là mã số của máy chủ.
  */
-export function BackendCancelTripDialog({ tripId, tripCode, inTransit = false, open, onOpenChange }: {
+export function BackendCancelTripDialog({ tripId, tripCode, inTransit = false, open, onOpenChange, returnFocusTo }: {
   tripId: string
   tripCode: string
   inTransit?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Nơi nhận con trỏ khi hộp đóng (hộp mở từ menu nên Radix không tự biết). */
+  returnFocusTo?: RefObject<HTMLElement | null>
 }) {
   const t = useT()
   const format = useFormat()
@@ -61,7 +63,14 @@ export function BackendCancelTripDialog({ tripId, tripCode, inTransit = false, o
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-120">
+      <DialogContent
+        className="w-120"
+        onCloseAutoFocus={(event) => {
+          if (!returnFocusTo?.current) return
+          event.preventDefault()
+          returnFocusTo.current.focus()
+        }}
+      >
         <form noValidate onSubmit={form.handleSubmit(handleSubmit)}>
           <DialogHeader icon={Ban} tone="danger" title={t('serverPlans.cancel.title', { code: tripCode })} description={t(inTransit ? 'serverPlans.cancel.inTransitDescription' : 'serverPlans.cancel.description')} />
           <div className="flex flex-col gap-1.5 px-7 py-5">

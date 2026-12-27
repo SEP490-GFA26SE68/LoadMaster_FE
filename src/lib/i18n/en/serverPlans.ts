@@ -2,6 +2,11 @@ import type { Dictionary } from '../types'
 import type { serverPlans as source } from '../vi/serverPlans'
 
 export const serverPlans = {
+  headline: {
+    departs: 'Departs {time} from {depot}',
+    review: 'Review and approve',
+    reoptimize: 'Optimize again',
+  },
   edit: {
     open: 'Edit trip',
     description: 'Changing the departure time or depot drops the route and returns the trip to Draft. Changing the vehicle voids the approved plan.',

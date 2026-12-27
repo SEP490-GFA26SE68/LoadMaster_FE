@@ -23,7 +23,7 @@ export function BackendTripStopsCard({ tripId, stops, canRemove, onAssign }: {
         <CardActions className="flex-wrap">
           {canRemove && stops.some((stop) => stop.deliveryRequirementId != null) ? <RemoveAllRequirementsButton tripId={tripId} /> : null}
           {onAssign ? (
-            <Button type="button" variant={stops.length > 0 ? 'secondary' : 'primary'} onClick={onAssign}>
+            <Button type="button" variant="secondary" onClick={onAssign}>
               <Plus className="size-4" />
               {t('trips.assign.title')}
             </Button>

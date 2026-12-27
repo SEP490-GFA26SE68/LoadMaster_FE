@@ -1,20 +1,20 @@
 import { useState } from 'react'
-import { FileText, PackageOpen, Printer } from 'lucide-react'
+import { PackageOpen } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
-import { tripLabelsPath } from '@/features/package-pool/backend/packages-list'
 import { BackendLoadPlansCard } from '@/features/optimization/BackendLoadPlansCard'
 import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { isTransientApiError } from '@/lib/api-client'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendRequirementAssignDialog } from './BackendRequirementAssignDialog'
+import { BackendTripHeader } from './BackendTripHeader'
 import { BackendTripOperationsCard } from './BackendTripOperationsCard'
 import { BackendTripRouteSection } from './BackendTripRouteSection'
 import { BackendTripStopsCard } from './BackendTripStopsCard'
-import { BackendTripWriteActions, isEditableStatus } from './BackendTripWriteActions'
+import { isEditableStatus } from './BackendTripWriteActions'
 import { TripVehicleSuggestionCard } from './TripVehicleSuggestionCard'
 import { canHaveDeliveryProof } from './delivery-proof-api'
 import { DeliveryProofCard } from './DeliveryProofCard'
@@ -23,17 +23,16 @@ import { ManualConfirmCard } from './ManualConfirmCard'
 import { TripClaimsCard } from './TripClaimsCard'
 import { MissingPackagesCard } from './MissingPackagesCard'
 import { SERVER_SHORTAGES } from './shortage-backend-api'
-import { RealTripDetailHeader } from './TripDetailHeader'
 import { isLiveTripStatus } from './live-trip-refresh'
 import { useBackendTripIdQuery } from './useBackendTripQuery'
-import { mayHaveLivePlan, useLoadPlanState } from './useLoadPlanState'
+import { useLoadPlanState } from './useLoadPlanState'
 import { useServerRouteOptimizer } from './useServerRouteOptimizer'
 import { useBackendTripDetailQuery } from './useTripsQuery'
 
 /**
  * Chi tiết chuyến khi nhóm `trips` nối backend (bản của nhóm): thông tin vận hành, thứ tự điểm giao (giữ nguyên, tự sắp, hoặc duyệt một
  * đề xuất tối ưu tuyến A · B · C — `BackendTripRouteSection`), bản đồ, điểm giao kèm giờ đến dự kiến và mức hạn khi có tuyến, và đưa yêu
- * cầu giao vào chuyến Nháp. Một nút chính theo bước: đưa yêu cầu vào chuyến → chốt thứ tự → tối ưu xếp hàng. Mã trên URL là mã số của
+ * cầu giao vào chuyến Nháp. Nút chính theo bước nằm ở dải tiêu đề (`BackendTripHeader`). Mã trên URL là mã số của
  * máy chủ; liên kết theo mã chuyến (Giám sát, nhật ký) được đổi sang mã số trước (`resolveBackendTripId`).
  */
 export function BackendTripDetailPage() {
@@ -108,14 +107,10 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
   const canWrite = can('trips.edit')
   const canRemoveRequirement = canWrite && isEditableStatus(trip.status)
   const canOptimizeLoading = can('optimization.run') && isEditableStatus(trip.status) && stops.length > 0
-  // Báo cáo chuyến: chuyến đã giao, hoặc bị huỷ lúc đang vận chuyển — mọi người xem được chuyến (như bản kho mẫu)
-  const canReport = trip.status === 'DELIVERED' || (trip.status === 'CANCELLED' && trip.cancelledFromStatus === 'IN_TRANSIT')
-  // Nhãn QR mọi kiện của chuyến (`GET /api/packages/export/labels/trip/{mã chuyến}`): chuyến có điểm giao là có kiện để in
-  const canPrintLabels = can('labels.print') && trip.status !== 'CANCELLED' && stops.length > 0
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <RealTripDetailHeader tripId={tripId} />
+      <BackendTripHeader trip={trip} stopCount={stops.length} onAssign={() => setAssigning(true)} />
 
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-shell pt-6 pb-8">
         <div className="flex flex-col gap-4">
@@ -126,28 +121,6 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
             <Banner tone={optimizer.retrying ? 'warning' : 'info'} role={optimizer.retrying ? 'alert' : 'status'}>
               {t(optimizer.retrying ? 'trips.optimization.retrying' : 'trips.optimization.accepted')}
             </Banner>
-          ) : null}
-
-          {canReport || canPrintLabels || canWrite ? (
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              {canReport ? (
-                <Button variant="secondary" asChild>
-                  <Link to={`/chuyen/${encodeURIComponent(trip.tripCode)}/bao-cao`}>
-                    <FileText className="size-4" aria-hidden />
-                    {t('tripReport.title')}
-                  </Link>
-                </Button>
-              ) : null}
-              {canPrintLabels ? (
-                <Button variant="secondary" asChild>
-                  <Link to={tripLabelsPath(trip.tripCode)}>
-                    <Printer className="size-4" aria-hidden />
-                    {t('trips.packages.printLabels')}
-                  </Link>
-                </Button>
-              ) : null}
-              {canWrite ? <BackendTripWriteActions trip={trip} /> : null}
-            </div>
           ) : null}
 
           {trip.status === 'CANCELLED' && trip.cancelReason ? (
@@ -170,7 +143,7 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
             tripId={tripId}
             tripCode={trip.tripCode}
             action={canOptimizeLoading ? (
-              <Button type="button" variant={trip.status === 'PLANNED' && !mayHaveLivePlan(loadPlans) ? 'primary' : 'secondary'} size="sm" asChild>
+              <Button type="button" variant="secondary" size="sm" asChild>
                 <Link to={`/chuyen/${encodeURIComponent(trip.tripCode)}/toi-uu`}>
                   <PackageOpen className="size-4" />
                   {t('trips.loadingOptimization.run')}
