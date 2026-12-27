@@ -24,11 +24,13 @@ type FallingItem = { id: string; height: number }
 
 /** Keep high frequency spring writes outside React. Only changed GPU slots upload. */
 export function useCargoMatrices({
-  meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, entry = null, entryMs,
+  meshes, layout, placements, innerWidthCm, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, entry = null, entryMs,
 }: {
   meshes: CargoMeshes
   layout: InstanceLayout
   placements: readonly ScenePlacement[]
+  /** Bề rộng lòng thùng đang vẽ: phép đổi trục ngang đo từ vách trái (`units.ts`), nên đổi xe là mọi kiện đổi chỗ trong scene. */
+  innerWidthCm: number
   step: number
   sliceCm: number
   outlines: boolean
@@ -50,6 +52,7 @@ export function useCargoMatrices({
   const previousStep = useRef(step)
   const animation = useRef<StepMotion | null>(null)
   const previousEntry = useRef(entry)
+  const previousWidth = useRef(innerWidthCm)
   const entryMsRef = useRef(entryMs)
   useLayoutEffect(() => { entryMsRef.current = entryMs }, [entryMs])
   /** Kiện rơi theo trọng lực khi chỉnh tay và mốc buông (`performance.now()`), đặt lại mỗi lần vẽ */
@@ -75,8 +78,11 @@ export function useCargoMatrices({
     api.stop()
     api.set({ t: 1 })
     const placementCountChanged = cache.current.length !== placements.length
-    let geometryChanged = recreated || placementCountChanged || entry !== previousEntry.current
+    // Đổi bề rộng lòng thùng mà kiện giữ nguyên hình học: mọi slot vẫn phải ghi lại
+    const moved = recreated || innerWidthCm !== previousWidth.current
+    let geometryChanged = moved || placementCountChanged || entry !== previousEntry.current
     previousEntry.current = entry
+    previousWidth.current = innerWidthCm
 
     // Kiện rơi theo trọng lực khi chỉnh tay (LM-108): `z` giảm so với lần vẽ trước thì rơi từ chỗ cũ xuống chỗ mới. Kiện đang kéo
     // (`hiddenId`, proxy thay nó) đã hiện đúng chỗ nên không rơi lại; đổi phương án thì không phải rơi. Reduced motion: đặt thẳng.
@@ -109,20 +115,20 @@ export function useCargoMatrices({
       const before = cache.current[index]
       const geometryDiffers = before?.placement !== placement && (before?.placement.id !== id || !sameGeometry(before?.placement, placement))
       geometryChanged ||= geometryDiffers
-      if (recreated || geometryDiffers || before?.visibility !== visibility || before?.hullVisible !== hullVisible || interruptedId === id) {
+      if (moved || geometryDiffers || before?.visibility !== visibility || before?.hullVisible !== hullVisible || interruptedId === id) {
         // Nếu item này đang trong settle animation, bắt đầu từ vị trí cao hơn
         const settle = newSettles.get(id)
         const yOffset = settle ? settle.height : 0
-        writeCargoMatrix(opaque, index, placement, visibility === 'opaque', yOffset)
-        writeCargoMatrix(dim, index, placement, visibility === 'dim', yOffset)
-        if (hull) writeCargoMatrix(hull, index, placement, hullVisible, yOffset, HULL_PADDING)
+        writeCargoMatrix(opaque, index, placement, innerWidthCm, visibility === 'opaque', yOffset)
+        writeCargoMatrix(dim, index, placement, innerWidthCm, visibility === 'dim', yOffset)
+        if (hull) writeCargoMatrix(hull, index, placement, innerWidthCm, hullVisible, yOffset, HULL_PADDING)
       }
       // Slot không đổi giữ nguyên object cũ: bước phát lại chỉ đổi vài slot, không cấp phát lại cả nghìn slot
       if (before?.placement === placement && before.visibility === visibility && before.hullVisible === hullVisible) return before
       return { placement, visibility, hullVisible }
     })
     if (geometryChanged) {
-      const bounds = cargoBounds(placements, entry)
+      const bounds = cargoBounds(placements, innerWidthCm, entry)
       for (const mesh of currentMeshes) {
         if (!mesh) continue
         mesh.boundingSphere = bounds
@@ -148,8 +154,8 @@ export function useCargoMatrices({
         const index = layout.placementIdToInstance.get(placement.id)!
         const beyond = cargoVisibility(placement, step, sliceCm) === 'dim'
         const [dx, dy] = stepMotionOffset(motion, placement, 0)
-        writeCargoMatrix(beyond ? dim : opaque, index, placement, true, dy, 0, dx)
-        if (hull && !beyond && outlines) writeCargoMatrix(hull, index, placement, true, dy, HULL_PADDING, dx)
+        writeCargoMatrix(beyond ? dim : opaque, index, placement, innerWidthCm, true, dy, 0, dx)
+        if (hull && !beyond && outlines) writeCargoMatrix(hull, index, placement, innerWidthCm, true, dy, HULL_PADDING, dx)
         invalidate()
         void api.start({ from: { t: 0 }, to: { t: 1 }, config: stepMotionConfig(motion, entryMsRef.current) })
       }
@@ -157,7 +163,7 @@ export function useCargoMatrices({
 
     previousStep.current = step
     invalidate()
-  }, [meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, entry, api, invalidate])
+  }, [meshes, layout, placements, innerWidthCm, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, entry, api, invalidate])
 
   useFrame(() => {
     const opaque = meshes.opaque.current
@@ -176,9 +182,9 @@ export function useCargoMatrices({
       } else {
         const [dx, dy] = stepMotionOffset(active, placement, t)
         const beyond = cargoVisibility(placement, step, sliceCm) === 'dim'
-        writeCargoMatrix(beyond ? dim : opaque, index, placement, true, dy, 0, dx)
+        writeCargoMatrix(beyond ? dim : opaque, index, placement, innerWidthCm, true, dy, 0, dx)
         if (meshes.hull.current && !beyond && outlines) {
-          writeCargoMatrix(meshes.hull.current, index, placement, true, dy, HULL_PADDING, dx)
+          writeCargoMatrix(meshes.hull.current, index, placement, innerWidthCm, true, dy, HULL_PADDING, dx)
         }
         if (t >= 1) animation.current = null
         else needsInvalidate = true
@@ -198,10 +204,10 @@ export function useCargoMatrices({
         airborne ||= offset > 0
         const beyond = cargoVisibility(placement, step, sliceCm) === 'dim'
         // Render vào đúng mesh theo visibility, mesh kia ẩn đi
-        writeCargoMatrix(beyond ? dim : opaque, index, placement, true, offset)
-        writeCargoMatrix(beyond ? opaque : dim, index, placement, false, offset)
+        writeCargoMatrix(beyond ? dim : opaque, index, placement, innerWidthCm, true, offset)
+        writeCargoMatrix(beyond ? opaque : dim, index, placement, innerWidthCm, false, offset)
         if (meshes.hull.current && !beyond && outlines) {
-          writeCargoMatrix(meshes.hull.current, index, placement, true, offset, HULL_PADDING)
+          writeCargoMatrix(meshes.hull.current, index, placement, innerWidthCm, true, offset, HULL_PADDING)
         }
       }
       if (airborne) needsInvalidate = true

@@ -2,7 +2,7 @@ import { scale, TOP_BAND, type ContainerBox, type Face, type QuadWriter, type Re
 import { paintArea } from './face-paint'
 
 /**
- * Cửa hông của thùng kín: một cửa hẹp đóng kín gần đầu thùng, trên vách z = 0. Đó là **bên phải của xe** (bên lề đường): cabin ở phía
+ * Cửa hông của thùng kín: một cửa hẹp đóng kín gần đầu thùng, trên vách z = 0 — vách phải, bên lề đường: cabin ở phía
  * x âm nên người lái nhìn về −x và tay phải là −z, dù code gọi mặt này là `left`.
  *
  * **Chỉ là hình**: hệ thống không biết xe nào có cửa hông và bộ tối ưu chỉ dùng cửa sau, nên không nhãn, không số, không gợi ý lối dỡ.

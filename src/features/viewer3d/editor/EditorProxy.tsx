@@ -6,9 +6,9 @@ import { useT } from '@/lib/i18n'
 import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
-import { roundCm } from '@/domain/geometry'
 import { holdCamera, type SceneControls } from '../scene/camera-motion'
-import { boxCenter, boxSize, fromScene, toScene } from '../scene/units'
+import { boxCenter, boxSize, toScene } from '../scene/units'
+import { axisDirection, draggedPosition } from './drag-math'
 import { snapPosition } from './snapping'
 import { PLANE_AXES, type ManualEditor } from './useManualEditor'
 import type { Axis, GeometryResult } from './geometry'
@@ -47,8 +47,9 @@ export function EditorProxy({ placement, state, editor }: {
     return readToken(tone === 'bad' ? '--danger' : tone === 'warn' ? '--warning' : '--success')
   }
 
+  const { innerWidthCm } = state.sceneModel.vehicle
   useLayoutEffect(() => {
-    group.current?.position.set(...boxCenter(placement))
+    group.current?.position.set(...boxCenter(placement, innerWidthCm))
     material.current?.color.set(colorFor(editor.inspect(placement)))
     invalidate()
   })
@@ -66,8 +67,7 @@ export function EditorProxy({ placement, state, editor }: {
    * kiện (không dừng lan truyền) để kéo trên mặt phẳng như cũ.
    */
   function handleGrabAxis(axis: Axis, event: ThreeEvent<PointerEvent>) {
-    const direction = axis === 'x' ? new Vector3(1, 0, 0) : axis === 'y' ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0)
-    if (Math.abs(event.ray.direction.dot(direction)) > 0.85) return
+    if (Math.abs(event.ray.direction.dot(axisDirection(axis))) > 0.85) return
     handlePointerDown(event, axis)
   }
 
@@ -79,8 +79,7 @@ export function EditorProxy({ placement, state, editor }: {
     const canvas = gl.domElement
     const controls = get().controls as SceneControls | null
     const pointerId = event.pointerId
-    // Trục cm → hướng cảnh: x dọc thùng, y cm là z cảnh, z cm là y cảnh
-    const direction = axis === 'x' ? new Vector3(1, 0, 0) : axis === 'y' ? new Vector3(0, 0, 1) : axis === 'z' ? new Vector3(0, 1, 0) : null
+    const direction = axis ? axisDirection(axis) : null
     const normal = direction
       ? direction.clone().cross(event.ray.direction).cross(direction).normalize()
       : editor.plane === 'xy' ? new Vector3(0, 1, 0) : editor.plane === 'xz' ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0)
@@ -131,11 +130,7 @@ export function EditorProxy({ placement, state, editor }: {
       const delta = hit.clone().sub(initialHit)
       // Theo trục: chỉ giữ phần dời dọc trục, hai trục kia đứng yên
       if (direction) { const along = delta.dot(direction); delta.copy(direction).multiplyScalar(along) }
-      const requested = {
-        x: roundCm(placement.position.x + fromScene(delta.x)),
-        y: roundCm(placement.position.y + fromScene(delta.z)),
-        z: roundCm(placement.position.z + fromScene(delta.y)),
-      }
+      const requested = draggedPosition(placement.position, delta)
       const axes = axis ? [axis] : PLANE_AXES[editor.plane]
       const snapped = editor.snapping ? snapPosition(placement, requested, state.placements, state.sceneModel.vehicle, axes, home)
         : { position: requested, sources: [], targets: [] }
@@ -145,7 +140,7 @@ export function EditorProxy({ placement, state, editor }: {
       if (same && candidate !== placement) return
       candidate = { ...placement, position: snapped.position }
       const result = editor.inspect(candidate)
-      object!.position.set(...boxCenter(candidate))
+      object!.position.set(...boxCenter(candidate, innerWidthCm))
       material.current?.color.set(colorFor(result))
       editor.preview.publish({ id: placement.id, position: candidate.position, result, sources: snapped.sources, targets: snapped.targets, dragging: true })
       invalidate()
@@ -177,7 +172,7 @@ export function EditorProxy({ placement, state, editor }: {
       canvas.style.removeProperty('cursor')
       const accepted = commit && moved && editor.commitMove(placement.id, candidate.position)
       if (!accepted) {
-        object!.position.set(...boxCenter(placement))
+        object!.position.set(...boxCenter(placement, innerWidthCm))
         material.current?.color.set(colorFor(editor.inspect(placement)))
       }
       if (!commit || !moved) editor.preview.publish(null, true)
@@ -200,7 +195,7 @@ export function EditorProxy({ placement, state, editor }: {
   return (
     <>
     <EditorSpatialFeedback placement={placement} state={state} editor={editor} />
-    <group ref={group} name="editor-proxy" position={boxCenter(placement)}>
+    <group ref={group} name="editor-proxy" position={boxCenter(placement, innerWidthCm)}>
       <EditorAxisHandles size={boxSize(placement)} disabled={placement.pinned} onGrab={handleGrabAxis} />
       <mesh scale={boxSize(placement)} onPointerDown={(event) => handlePointerDown(event)} onClick={(e) => e.stopPropagation()}>
         <boxGeometry args={[1, 1, 1]} />

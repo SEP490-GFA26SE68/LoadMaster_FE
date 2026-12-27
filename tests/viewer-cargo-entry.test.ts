@@ -8,6 +8,7 @@ import { boxCenter, boxSize, toScene } from '@/features/viewer3d/scene/units'
 import { selectPulseGrowth, SELECT_PULSE_MS, SELECT_PULSE_PEAK_M } from '@/features/viewer3d/scene/select-pulse'
 
 const INTERIOR = { innerLengthCm: 600, innerHeightCm: 240 }
+const WIDTH_CM = 235
 /** Kiện sâu sát vách trước, trên sàn. */
 const FLOOR = { position: { x: 0, y: 0, z: 0 }, lengthCm: 120, widthCm: 100, heightCm: 100 }
 /** Kiện xếp chồng gần nóc. */
@@ -66,8 +67,8 @@ test('t outside [0, 1] is clamped', () => {
 
 test('raycast bounds cover the whole entry path, not only the final slot', () => {
   const placement = { ...FLOOR, id: 'P1' } as unknown as ScenePlacement
-  const sphere = cargoBounds([placement], INTERIOR)
-  const [cx, cy, cz] = boxCenter(placement)
+  const sphere = cargoBounds([placement], WIDTH_CM, INTERIOR)
+  const [cx, cy, cz] = boxCenter(placement, WIDTH_CM)
   const [l, h, w] = boxSize(placement)
   for (const t of SAMPLES) {
     const [dx, dy] = cargoEntryOffset(placement, INTERIOR, t)
@@ -77,7 +78,7 @@ test('raycast bounds cover the whole entry path, not only the final slot', () =>
     }
   }
   // không có thùng thì như cũ: không bao quãng ngoài cửa
-  expect(cargoBounds([placement]).radius).toBeLessThan(sphere.radius)
+  expect(cargoBounds([placement], WIDTH_CM).radius).toBeLessThan(sphere.radius)
 })
 
 test('the selection pulse grows once and returns to the resting outline', () => {

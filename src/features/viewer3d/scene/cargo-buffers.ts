@@ -1,6 +1,6 @@
 import { Box3, InstancedMesh, Object3D, Sphere, Vector3 } from 'three'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
-import { boxCenter, boxSize, SCENE_SCALE } from './units'
+import { boxCenter, boxCorners, boxSize } from './units'
 import { entryLift, entryStartDx, type CargoInterior } from './cargo-entry'
 
 export const HULL_PADDING = 0.012
@@ -10,11 +10,11 @@ const dummy = new Object3D()
 const corner = new Vector3()
 
 export function writeCargoMatrix(
-  mesh: InstancedMesh, index: number, placement: ScenePlacement,
+  mesh: InstancedMesh, index: number, placement: ScenePlacement, innerWidthCm: number,
   visible: boolean, yOffset = 0, padding = 0, xOffset = 0,
 ) {
   if (visible) {
-    const [x, y, z] = boxCenter(placement)
+    const [x, y, z] = boxCenter(placement, innerWidthCm)
     const [length, height, width] = boxSize(placement)
     dummy.position.set(x + xOffset, y + yOffset, z)
     dummy.scale.set(length + padding * 2, height + padding * 2, width + padding * 2)
@@ -35,21 +35,14 @@ export function writeCargoMatrix(
  * giảm dần theo X và Y nên nằm trọn giữa hộp đó và chỗ đặt.
  * Rebuild only on geometry changes; step/slice/spring never scan bounds.
  */
-export function cargoBounds(placements: readonly ScenePlacement[], interior?: CargoInterior | null): Sphere {
+export function cargoBounds(placements: readonly ScenePlacement[], innerWidthCm: number, interior?: CargoInterior | null): Sphere {
   const bounds = new Box3()
   for (const p of placements) {
     const reachX = interior ? entryStartDx(p, interior) : 0
     const lift = interior ? Math.max(DROP_HEIGHT, entryLift(p, interior)) : DROP_HEIGHT
-    bounds.expandByPoint(corner.set(
-      p.position.x * SCENE_SCALE - HULL_PADDING,
-      p.position.z * SCENE_SCALE - HULL_PADDING,
-      p.position.y * SCENE_SCALE - HULL_PADDING,
-    ))
-    bounds.expandByPoint(corner.set(
-      (p.position.x + p.lengthCm) * SCENE_SCALE + reachX + HULL_PADDING,
-      (p.position.z + p.heightCm) * SCENE_SCALE + lift + HULL_PADDING,
-      (p.position.y + p.widthCm) * SCENE_SCALE + HULL_PADDING,
-    ))
+    const [min, max] = boxCorners(p, innerWidthCm)
+    bounds.expandByPoint(corner.set(min[0] - HULL_PADDING, min[1] - HULL_PADDING, min[2] - HULL_PADDING))
+    bounds.expandByPoint(corner.set(max[0] + reachX + HULL_PADDING, max[1] + lift + HULL_PADDING, max[2] + HULL_PADDING))
   }
   return placements.length ? bounds.getBoundingSphere(new Sphere()) : new Sphere(new Vector3(), 0)
 }

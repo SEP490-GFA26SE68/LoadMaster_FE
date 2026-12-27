@@ -34,6 +34,7 @@ export function VehicleFrame({ vehicle, animate, container, children }: {
     function apply(start: Vec3, t: number) {
       const pose = resizePose(start, to, t)
       box.current?.scale.set(...pose.scale)
+      box.current?.position.set(...pose.box)
       scene.current?.position.set(...pose.offset)
       shown.current = visualBox(to, pose.scale)
       invalidate()

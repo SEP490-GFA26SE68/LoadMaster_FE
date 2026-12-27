@@ -18,6 +18,7 @@ import { animated, useSpring } from '@react-spring/three'
 
 type Props = {
   placements: readonly ScenePlacement[]
+  innerWidthCm: number
   colorMode: ColorMode
   colorContext: ColorContext
   sliceCm: number
@@ -42,7 +43,7 @@ type Props = {
 
 /** Three cargo draws at most: solid, ghost, inverted hull (general outlines and unload blockers share it). One selected outline. */
 export function CargoInstances({
-  placements, colorMode, colorContext, sliceCm, step, selectedId, onSelect, onFocus,
+  placements, innerWidthCm, colorMode, colorContext, sliceCm, step, selectedId, onSelect, onFocus,
   outlines, outlineColor, reducedMotion, animationQuality = 'full', hiddenId, semantics, xraySelection = false, surfaceDetail = false, warningSignal = 0,
   entry = null, entryMs,
 }: Props) {
@@ -75,7 +76,7 @@ export function CargoInstances({
   // Đang xem kiện chắn lối dỡ thì viền cảnh báo chỉ nói về kiện chắn
   const showHull = outlines || Boolean(semantics?.blockers.length)
 
-  useCargoMatrices({ meshes, layout, placements, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, entry, entryMs })
+  useCargoMatrices({ meshes, layout, placements, innerWidthCm, step, sliceCm, outlines, reducedMotion, animationQuality, hiddenId, semantics, entry, entryMs })
   useCargoColors(meshes, layout, colorMode, colorContext, outlineColor, showHull, semantics)
 
   useEffect(() => () => {
@@ -150,11 +151,11 @@ export function CargoInstances({
           <animated.meshBasicMaterial side={BackSide} toneMapped={false} transparent opacity={warningSpring.opacity} />
         </instancedMesh>
       ) : null}
-      {visible(selected) && selected?.id !== current?.id ? <CargoFeedback key="feedback-selected" placement={selected!} role="selected" reducedMotion={reducedMotion} xray={xraySelection} /> : null}
-      {visible(current) ? <CargoFeedback key="feedback-current" placement={current!} role="current" reducedMotion={reducedMotion}
+      {visible(selected) && selected?.id !== current?.id ? <CargoFeedback key="feedback-selected" placement={selected!} innerWidthCm={innerWidthCm} role="selected" reducedMotion={reducedMotion} xray={xraySelection} /> : null}
+      {visible(current) ? <CargoFeedback key="feedback-current" placement={current!} innerWidthCm={innerWidthCm} role="current" reducedMotion={reducedMotion}
         xray={xraySelection || Boolean(semantics?.blockers.length && semantics.inspectionId === current!.id)} /> : null}
-      {visible(next) && next?.id !== selected?.id ? <CargoFeedback key="feedback-next" placement={next!} role="next" reducedMotion={reducedMotion} /> : null}
-      {visible(hover) && hover?.id !== selectedId && hover?.id !== current?.id && hover?.id !== next?.id ? <CargoFeedback key="feedback-hover" placement={hover!} role="hover" reducedMotion /> : null}
+      {visible(next) && next?.id !== selected?.id ? <CargoFeedback key="feedback-next" placement={next!} innerWidthCm={innerWidthCm} role="next" reducedMotion={reducedMotion} /> : null}
+      {visible(hover) && hover?.id !== selectedId && hover?.id !== current?.id && hover?.id !== next?.id ? <CargoFeedback key="feedback-hover" placement={hover!} innerWidthCm={innerWidthCm} role="hover" reducedMotion /> : null}
     </group>
   )
 }

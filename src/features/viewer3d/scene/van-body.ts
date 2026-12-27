@@ -2,7 +2,7 @@ import { PLANK_WIDTH, QuadWriter, scale, type ContainerBox, type Face, type Rgb,
 
 /**
  * Hình học thuần của thân van liền khối quanh lòng thùng (AGENTS mục 7), cùng hệ trục với `container-structure.ts`: x dọc từ vách trước
- * = 0 tới cửa sau = L, y cao từ sàn = 0, z ngang từ vách trái = 0. Không import three.
+ * = 0 tới cửa sau = L, y cao từ sàn = 0, z ngang từ vách phải = 0 tới vách trái = W. Không import three.
  *
  * - `vanShell`: sàn, vách trước, hai vách bên và trần trong **một** lưới màu theo đỉnh, mặt đơn pháp tuyến hướng vào trong (trần hướng
  *   xuống) — vách gần camera và trần nhìn từ trên tự biến mất, hàng luôn thấy. Tấm phẳng màu thân, không gân; `detail` thêm khe cửa lùa và

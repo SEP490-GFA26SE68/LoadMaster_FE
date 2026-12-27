@@ -6,7 +6,7 @@ import { containerSize, toScene } from './units'
 import { vanShapeOf, type VanShape } from './van-shape'
 import { LIGHT_DUAL_MIN_PAYLOAD_KG, VEHICLE_PROFILES, vehicleClassOf, type VehicleClass, type VehicleProfile } from './vehicle-class'
 
-/** Đơn vị scene (m), hệ trục của nhóm xe: x dọc thùng (vách trước = 0), y cao (sàn thùng = 0), z ngang (vách trái = 0). */
+/** Đơn vị scene (m), hệ trục của nhóm xe: x dọc thùng (vách trước = 0), y cao (sàn thùng = 0), z ngang (vách phải = 0, vách trái = W). */
 
 /** Mặt trên của tấm gầm thùng: khung sườn treo ngay dưới nó. */
 const RAIL_TOP = -0.15

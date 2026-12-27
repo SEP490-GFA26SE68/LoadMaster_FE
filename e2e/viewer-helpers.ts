@@ -60,7 +60,7 @@ export function proxyPoint(page: Page, deltaCm: Vector3Tuple = [0, 0, 0]): Promi
     const position = proxy.getWorldPosition(proxy.position.clone())
     position.x += delta[0] / 100
     position.y += delta[2] / 100
-    position.z += delta[1] / 100
+    position.z -= delta[1] / 100
     position.project(s.camera)
     const r = canvas.getBoundingClientRect()
     return { x: r.x + (position.x + 1) * r.width / 2, y: r.y + (1 - position.y) * r.height / 2 }

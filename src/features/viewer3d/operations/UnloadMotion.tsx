@@ -39,7 +39,7 @@ export function UnloadMotion({ motion, remaining, vehicle, quality, reducedMotio
     if (!p || motion.cursor !== before.cursor + 1 || (quality === 'none' && !reducedMotion)) { invalidate(); return }
     // Hình ảnh: bất kỳ kiện còn lại nào nằm trên hành lang thẳng (mọi điểm giao) thì kiện mờ tại chỗ, không trượt xuyên qua
     const blocked = createLifoIndex([...remaining.filter((q) => q.id !== p.id), p]).corridor(p).length > 0
-    const [x, y, z] = boxCenter(p)
+    const [x, y, z] = boxCenter(p, vehicle.innerWidthCm)
     mesh.current.position.set(x, y, z); mesh.current.scale.set(...boxSize(p)); mesh.current.visible = true
     material.current.color.set(blocked ? readToken('--warning') : stopColor(p.stop))
     material.current.opacity = 0.85
