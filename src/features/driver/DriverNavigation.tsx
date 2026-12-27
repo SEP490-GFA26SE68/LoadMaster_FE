@@ -117,9 +117,6 @@ export function DriverNavigation({
       <p className="m-0 rounded-lg border border-primary/30 bg-primary/8 px-4 py-3 font-display text-h3 font-[650] text-ink-strong">
         {banner}
       </p>
-      {planQuery.data?.planVersion !== undefined ? (
-        <p className="m-0 px-0.5 text-caption text-ink-3">{t('driver.guidance.version', { version: planQuery.data.planVersion })}</p>
-      ) : null}
       <RouteMap
         label={t('driver.guidance.map', { name: stopName })}
         className="h-56"

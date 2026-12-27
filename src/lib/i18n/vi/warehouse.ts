@@ -35,7 +35,7 @@ export const warehouse = {
     confirm: 'Tôi xác nhận xe đang tại kho',
     confirmLoading: 'Tôi thấy xe tại kho — xác nhận cho chuyến {trip}',
     loadingVerificationHint: 'Chuyến đang xếp nhưng chưa xác minh xe. Chỉ xác nhận khi bạn trực tiếp nhìn thấy xe tại đúng kho xuất phát.',
-    saved: 'Máy chủ đã ghi nhận xác nhận.',
+    saved: 'Đã xác nhận xe có mặt tại kho.',
     changed: 'Trạng thái xe đã thay đổi sau lần xác nhận cũ. Vui lòng kiểm tra trạng thái mới nhất; không coi xe đang có mặt tại kho.',
     uncertain: 'Kiểm tra trạng thái và thử lại cùng lần xác nhận; không tạo lần mới.',
     retry: 'Thử lại lần xác nhận',

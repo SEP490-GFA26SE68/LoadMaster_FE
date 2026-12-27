@@ -20,7 +20,7 @@ export const driver = {
   exit: 'Leave driver screen',
   list: {
     refresh: 'Refresh trip list',
-    freshnessHint: 'While trips are preparing, refreshes every 10 seconds for 20 minutes. Then use Refresh trip list.',
+    freshnessHint: 'The list updates by itself while the warehouse prepares a trip. After a while, use Refresh trip list.',
     title: 'My trips',
     groups: {
       inTransit: 'In transit',
@@ -71,7 +71,7 @@ export const driver = {
       unsupported: 'This device has no location service: the vehicle position is simulated.',
       error: 'The position could not be sent: the vehicle position is simulated again. {message}',
     },
-    serverNote: 'Turn on to send this phone’s position to the server for this trip.',
+    serverNote: 'Turn on so the dispatcher can follow your position on this trip.',
     stoppedServer: {
       user: 'Real GPS is off: the position is no longer sent.',
       denied: 'The browser did not allow location: no position was sent. Allow location for this page, then turn it back on.',
@@ -90,7 +90,6 @@ export const driver = {
   guidance: {
     title: 'Directions',
     map: 'Route to {name}',
-    version: 'Route version {version}',
     next: '{distance} · {instruction}',
     arrived: 'Arrived at the stop',
     fallback: 'Go to {name}',

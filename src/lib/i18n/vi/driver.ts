@@ -26,7 +26,7 @@ export const driver = {
   /** Danh sách "Chuyến của tôi" `/tai-xe` (D-46). */
   list: {
     refresh: 'Làm mới danh sách',
-    freshnessHint: 'Tự cập nhật khi còn chuyến đang chuẩn bị, 10 giây/lần trong 20 phút. Sau đó bấm Làm mới danh sách.',
+    freshnessHint: 'Danh sách tự cập nhật khi kho đang chuẩn bị chuyến. Để lâu thì bấm Làm mới danh sách.',
     title: 'Chuyến của tôi',
     /** Nhóm theo trạng thái và dòng phụ của chuyến (FE-6-01). */
     groups: {
@@ -84,7 +84,7 @@ export const driver = {
       error: 'Không gửi được vị trí: vị trí xe về mô phỏng. {message}',
     },
     /** Dữ liệu từ backend: không có xe mô phỏng — tắt GPS là thôi gửi vị trí. */
-    serverNote: 'Bật để gửi vị trí của điện thoại lên máy chủ cho chuyến này.',
+    serverNote: 'Bật để điều phối viên theo dõi vị trí của bạn trong chuyến này.',
     stoppedServer: {
       user: 'Đã tắt GPS thật: không gửi vị trí nữa.',
       denied: 'Trình duyệt không cho dùng vị trí: chưa gửi được vị trí. Cấp quyền vị trí cho trang rồi bật lại.',
@@ -104,7 +104,6 @@ export const driver = {
   guidance: {
     title: 'Chỉ đường',
     map: 'Tuyến tới {name}',
-    version: 'Tuyến phiên bản {version}',
     next: 'Còn {distance} · {instruction}',
     arrived: 'Đã đến điểm',
     fallback: 'Đi tới {name}',
