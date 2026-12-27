@@ -136,6 +136,8 @@ export type LoadPlanDto = {
   readonly planType?: string | null
   /** Mọi kiện của chuyến đã có chỗ; phương án cũ `null`. */
   readonly complete?: boolean | null
+  /** `true` khi cách tốt nhất theo tiêu chí này trùng phương án khác nên đây là cách kế tiếp; phương án khác vắng hoặc `null`. */
+  readonly alternative?: boolean | null
   /** Bảng chỉ số; phương án cũ và bản đã chỉnh tay `null`. */
   readonly planMetrics?: PlanMetricsDto | null
   /** Vì sao không xếp hết; `null` khi đủ kiện hoặc phương án cũ. */
@@ -257,6 +259,8 @@ export type LoadPlan = {
   readonly label: PlanLabel | null
   /** Mọi kiện của chuyến đã có chỗ; `null` khi máy chủ không nói. */
   readonly complete: boolean | null
+  /** Cách xếp kế tiếp của tiêu chí: cách tốt nhất đã thuộc một phương án khác. */
+  readonly alternative?: boolean
   /** Bảng chỉ số máy chủ tính (mã kiện là mã số của máy chủ); `null` với phương án cũ và bản đã chỉnh tay. */
   readonly metrics: PlanMetrics | null
   /** Vì sao không xếp hết; `null` khi đủ kiện hoặc máy chủ không nói. */
@@ -375,6 +379,7 @@ export function loadPlanOf(dto: LoadPlanDto): LoadPlan {
     planType,
     label: PLAN_LABELS.find((item) => item === dto.candidateLabel) ?? null,
     complete: dto.complete ?? null,
+    ...(dto.alternative === true ? { alternative: true } : {}),
     metrics: serverPlanMetricsOf(dto.planMetrics),
     unfit: planUnfitOf(dto.unfit),
     algorithmName: dto.algorithmName?.trim() || null,

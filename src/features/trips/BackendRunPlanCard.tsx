@@ -35,6 +35,8 @@ export function BackendRunPlanCard({ plan, vehicle, tripParam, codes }: {
       <PlanCardHeading label={label} objective={plan.planType}>
         {plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('serverPlans.plans.approved')}</Badge> : null}
         {isIncompletePlan(plan) ? <Badge shape="tag" tone="warning" outlined>{t('planMetrics.unfit.unplaced', { count: plan.unplaced.length })}</Badge> : null}
+        {plan.alternative ? <Badge shape="tag">{t('serverPlans.plans.alternative')}</Badge> : null}
+        {plan.alternative ? <p className="w-full text-small text-pretty text-ink-3">{t('serverPlans.plans.alternativeHint')}</p> : null}
       </PlanCardHeading>
       <PlanFigure plan={plan} vehicle={vehicle} label={label} />
       <div className="flex flex-col gap-3">
