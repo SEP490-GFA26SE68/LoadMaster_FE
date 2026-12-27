@@ -30,6 +30,7 @@ export function VehicleTransferPage() {
 function Page({ scope }: { scope: string[] }) {
   const t = useT()
   const formTitleId = useId()
+  const reasonId = useId()
   const [source, setSource] = useState('')
   const [destination, setDestination] = useState('')
   const [vehicle, setVehicle] = useState('')
@@ -42,6 +43,7 @@ function Page({ scope }: { scope: string[] }) {
   const action = useTransferAction()
   const busy = Boolean(action.attempt)
   const valid = !busy && source !== destination && Boolean(source && destination && vehicle && reason.trim()) && vehicles.isSuccess && !vehicles.isFetching && vehicles.data.data.some(v => String(v.id) === vehicle)
+  const incomplete = !busy && !(source && destination && vehicle && reason.trim())
   const touch = `${TOUCH_CONTROL} pointer-coarse:px-5`
 
   return (
@@ -55,7 +57,11 @@ function Page({ scope }: { scope: string[] }) {
             <Card role="region" aria-labelledby={formTitleId} className="min-w-0">
               <CardHeader><CardTitle as="h2" id={formTitleId}>{t('transfers.formTitle')}</CardTitle></CardHeader>
               <form className="flex flex-col gap-4 p-4.5" onSubmit={e => { e.preventDefault(); if (valid) setConfirm(true) }}>
-                <Banner tone="info">{t('transfers.policy')}</Banner>
+                <ol aria-label={t('transfers.steps')} className="m-0 flex list-decimal flex-col gap-1 pl-5 text-small text-ink-2 pointer-coarse:text-body-lg">
+                  <li>{t('transfers.stepRequest')}</li>
+                  <li>{t('transfers.stepDeparture')}</li>
+                  <li>{t('transfers.stepArrival')}</li>
+                </ol>
                 <NativeSelectField label={t('transfers.source')} required value={source} disabled={busy} onChange={e => { setSource(e.target.value); setVehicle(''); setPage(0) }}>
                   <option value="">{t('transfers.choose')}</option>
                   {warehouses.data?.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -82,7 +88,10 @@ function Page({ scope }: { scope: string[] }) {
                   {warehouses.data?.filter(w => String(w.id) !== source).map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </NativeSelectField>
                 <Textarea label={t('transfers.reason')} className="pointer-coarse:text-body-lg" required maxLength={500} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} />
-                <Button type="submit" className={`${touch} self-start`} disabled={!valid}>{t('transfers.request')}</Button>
+                <div className="flex flex-col items-start gap-1.5">
+                  <Button type="submit" className={touch} disabled={!valid} aria-describedby={incomplete ? reasonId : undefined}>{t('transfers.request')}</Button>
+                  {incomplete ? <p id={reasonId} className="m-0 text-small text-ink-3 pointer-coarse:text-body-lg">{t('transfers.incomplete')}</p> : null}
+                </div>
               </form>
               <div className="flex flex-col gap-3 px-4.5 pb-4.5 empty:hidden">
                 {warehouses.isError || vehicles.isError ? (
@@ -102,7 +111,7 @@ function Page({ scope }: { scope: string[] }) {
           </div>
         )}
       </main>
-      <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={t('transfers.request')} description={t('transfers.policy')} cancelLabel={t('transfers.back')} confirmLabel={t('transfers.confirm')} onConfirm={() => { action.submit({ kind: 'request', payload: { vehicleId: Number(vehicle), sourceWarehouseId: Number(source), destinationWarehouseId: Number(destination), reason: reason.trim() }, key: crypto.randomUUID() }); setConfirm(false) }} />
+      <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={t('transfers.request')} description={t('transfers.requestHint')} cancelLabel={t('transfers.back')} confirmLabel={t('transfers.confirm')} onConfirm={() => { action.submit({ kind: 'request', payload: { vehicleId: Number(vehicle), sourceWarehouseId: Number(source), destinationWarehouseId: Number(destination), reason: reason.trim() }, key: crypto.randomUUID() }); setConfirm(false) }} />
     </div>
   )
 }
