@@ -81,7 +81,7 @@ const SCREENS: readonly Screen[] = [
     ready: async (page) => {
       await expect(page.locator('[data-candidate]')).toHaveCount(3)
       await expect(page.locator('[data-stop-deadline]')).toHaveCount(4)
-      await expect(page.locator('header:has(h1)')).toContainText('Lần chạy RUN-002 · 3 phương án ứng viên')
+      await expect(page.locator('header:has(h1)')).toContainText('3 phương án của một lần chạy')
     },
   },
   {
@@ -150,7 +150,7 @@ const WHEEL_SCREENS: readonly (Screen & { role: Role })[] = [
     name: 'plan-candidates', role: 'dispatcher', route: '/chuyen/TRIP-2026-0914/so-sanh?lan-chay=RUN-002',
     ready: async (page) => {
       await expect(page.locator('[data-candidate]')).toHaveCount(3)
-      await expect(page.locator('header:has(h1)')).toContainText('Lần chạy RUN-002 · 3 phương án ứng viên')
+      await expect(page.locator('header:has(h1)')).toContainText('3 phương án của một lần chạy')
     },
   },
   { name: 'fleet', role: 'dispatcher', route: '/doi-xe', ready: async (page) => { await expect(page.getByRole('row', { name: /VEHICLE-008/ })).toBeVisible() } },

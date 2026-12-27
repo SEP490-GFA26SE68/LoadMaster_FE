@@ -71,9 +71,9 @@ test('one run reports the progress of three goals, saves each distinct plan as a
   expect(after.runs.slice(before.runs.length)).toStrictEqual([
     { id: 'RUN-016', status: 'COMPLETED', algorithm: 'EP_DBLF', failureCode: undefined, plans: ['REV-028', 'REV-029'] },
   ])
-  // Mỗi thẻ mang đúng mã của revision vừa lưu
+  // Mỗi thẻ mở đúng revision vừa lưu
   for (const [label, id] of [['A', 'REV-028'], ['B', 'REV-029']] as const) {
-    await expect(page.locator(`[data-candidate="${label}"]`)).toContainText(id)
+    await expect(page.getByRole('link', { name: `Mở phương án ${label} trong Planner`, exact: true })).toHaveAttribute('href', `/chuyen/${TRIP_ID}/phuong-an?revision=${id}`)
     await expect(page.locator(`[data-candidate="${label}"]`).getByText('MOCK RESULT', { exact: true })).toBeVisible()
   }
 
@@ -90,7 +90,7 @@ test('one run reports the progress of three goals, saves each distinct plan as a
   await navigateInApp(page, `/chuyen/${TRIP_ID}/so-sanh?lan-chay=RUN-016`)
   const approved = page.locator('[data-candidate="B"]')
   await expect(approved.getByText('Đã duyệt', { exact: true })).toBeVisible()
-  await expect(approved.getByRole('link', { name: 'Mở bản đã duyệt REV-030', exact: true })).toBeVisible()
+  await expect(approved.getByRole('link', { name: 'Mở bản đã duyệt', exact: true })).toHaveAttribute('href', `/chuyen/${TRIP_ID}/phuong-an?revision=REV-030`)
   await expect(page.locator('[data-candidate="A"]').getByText('Đã duyệt', { exact: true })).toHaveCount(0)
   expect(browserErrors).toStrictEqual([])
 })

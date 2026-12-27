@@ -12,6 +12,8 @@ export type PlanMetricsColumn = {
   readonly id: string
   /** Nhãn A · B · C của phương án trong lần chạy. */
   readonly label: string
+  /** Tên cột khi `label` không phải chữ cái (màn mọi phương án đã lưu); vắng thì là "Phương án {label}". */
+  readonly heading?: string
   /** Tên phương án ("Gọn nhất"); vắng với phương án cũ. */
   readonly name: string | null
   readonly metrics: PlanMetrics | null
@@ -36,6 +38,7 @@ export function PlanMetricsTable({ columns, badge, className }: { columns: reado
   const withoutAxle = columns.some(({ metrics }) => metrics && metrics.reference.frontAxleKg === null && metrics.reference.rearAxleKg === null)
   const restraint = columns.find((column) => column.metrics?.restraint)?.metrics?.restraint ?? null
   const missing = columns.filter((column) => column.metrics === null)
+  const heading = (column: PlanMetricsColumn) => column.heading ?? t('planMetrics.plan', { label: column.label })
   const foldRow = (part: 'same' | 'reference', label: string) => (
     <tbody className="max-md:block">
       <tr className="border-t border-border bg-surface max-md:block">
@@ -53,13 +56,15 @@ export function PlanMetricsTable({ columns, badge, className }: { columns: reado
         {badge}
       </CardHeader>
       {different.length + same.length > 0 ? (
-        <table className="w-full table-fixed border-collapse max-md:block" style={{ '--plans': columns.length } as CSSProperties}>
+        <div className="relative overflow-x-auto">
+        <table className={cn('w-full table-fixed border-collapse max-md:block', columns.length > 3 && 'max-md:min-w-[calc(var(--plans)*7rem)]', columns.length > 5 && 'md:min-w-[calc(16rem+var(--plans)*9rem)]')}
+          style={{ '--plans': columns.length } as CSSProperties}>
           <thead className="max-md:block">
             <tr className={cn('bg-table-head text-small text-ink-2', METRIC_ROW_GRID)}>
               <th scope="col" className="px-4.5 py-2.5 text-left font-semibold max-md:sr-only md:w-[34%]">{t('planMetrics.metric')}</th>
               {columns.map((column) => (
                 <th key={column.id} scope="col" className="px-4.5 py-2.5 text-left align-top font-semibold text-ink-1">
-                  {t('planMetrics.plan', { label: column.label })}
+                  {heading(column)}
                   {column.name ? <span className="block font-normal text-ink-3">{column.name}</span> : null}
                 </th>
               ))}
@@ -91,11 +96,12 @@ export function PlanMetricsTable({ columns, badge, className }: { columns: reado
             </>
           ) : null}
         </table>
+        </div>
       ) : null}
       <div className="flex flex-col gap-1.5 border-t border-line-soft px-4.5 py-3 text-small text-ink-2 empty:hidden">
         {missing.map((column) => (
           <p key={column.id} data-metrics-missing={column.label}>
-            <span className="font-semibold text-ink-1">{t('planMetrics.plan', { label: column.label })}:</span> {t(`planMetrics.none.${column.missing ?? 'legacy'}`)}
+            <span className="font-semibold text-ink-1">{heading(column)}:</span> {t(`planMetrics.none.${column.missing ?? 'legacy'}`)}
           </p>
         ))}
         {withoutAxle ? <p data-axle-not-checked><span className="font-semibold text-ink-1">{t('planMetrics.axleNotChecked')}.</span> {t('planMetrics.axleNotCheckedNote')}</p> : null}

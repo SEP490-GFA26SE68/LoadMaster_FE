@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { createMockDb } from '@/lib/mock-db'
 import { optimizedTwoCartonTrip, twoCartonRequest, twoCartonResult } from '@/test/mock-db-samples'
-import { bestValues, defaultRevisionId, revisionCards } from './revision-comparison'
+import { defaultRevisionId, revisionCards, runGroups, sameSettings } from './revision-comparison'
 
 async function threeRevisions() {
   const db = createMockDb()
@@ -30,24 +30,22 @@ test('thẻ lấy thiết lập và metrics của revision; bản duyệt và b�
 
   expect(first).toMatchObject({
     jobId: 'MOCK-JOB-001',
-    method: 'MOCK',
-    randomSeed: 42,
-    enforceLifo: true,
-    prioritizeLowCenterOfGravity: false,
-    timeLimitSeconds: 10,
     volumeUtilizationPercent: 1.8,
     payloadUtilizationPercent: 1.2,
     placedCount: 2,
     unplacedCount: 0,
-    runtimeMs: 12,
     isMockResult: true,
-    latest: false,
     approved: false,
     stale: false,
-    approvedAs: [approved.id],
+    sameAsSource: false,
   })
-  expect(second).toMatchObject({ randomSeed: 7, enforceLifo: false, placedCount: 1, unplacedCount: 1, latest: false, approvedAs: [] })
-  expect(approved).toMatchObject({ jobId: 'MOCK-JOB-001', approved: true, latest: true, sourceRevisionId: first.id })
+  expect(first.revision.request.settings).toMatchObject({ method: 'MOCK', randomSeed: 42, enforceLifo: true, prioritizeLowCenterOfGravity: false, timeLimitSeconds: 10 })
+  expect(second).toMatchObject({ placedCount: 1, unplacedCount: 1, sameAsSource: false })
+  expect(approved).toMatchObject({ jobId: 'MOCK-JOB-001', approved: true, sameAsSource: true })
+  // bản duyệt mang số của bản nguồn, và đứng cùng lần chạy với nó
+  expect([first.savedNumber, second.savedNumber, approved.savedNumber]).toStrictEqual([1, 2, 1])
+  expect(runGroups([first, second, approved]).map((group) => group.map((card) => card.id))).toStrictEqual([[first.id, approved.id], [second.id]])
+  expect([sameSettings([first, approved]), sameSettings([first, second])]).toStrictEqual([true, false])
   // kết quả lưu lẻ không phải ứng viên của lần chạy ba phương án
   expect([first.candidate, second.candidate, approved.candidate]).toStrictEqual([undefined, undefined, undefined])
   expect(approved.id).not.toBe(first.id)
@@ -75,13 +73,4 @@ test('sửa kiện sau khi tối ưu: mọi thẻ lỗi thời', async () => {
   const changed = await db.updateTrip(trip.id, { packages: trip.packages.map((pkg) => ({ ...pkg, weightKg: 31 })) })
 
   expect(revisionCards(changed, await db.listRevisions(trip.id)).map((card) => card.stale)).toEqual([true, true, true])
-})
-
-test('giá trị tốt nhất chỉ có ở chỉ số khác nhau giữa các thẻ', async () => {
-  const { trip, revisions } = await threeRevisions()
-  const [first, second] = revisionCards(trip, revisions)
-  if (!first || !second) throw new Error('Cần đủ hai thẻ')
-
-  expect(bestValues([first, second])).toEqual({ volumeUtilizationPercent: 1.8, placedCount: 2, unplacedCount: 0, runtimeMs: 12 })
-  expect(bestValues([first, { ...first, id: 'REV-X' }])).toEqual({})
 })
