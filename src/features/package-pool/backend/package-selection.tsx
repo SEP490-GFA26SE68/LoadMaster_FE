@@ -1,6 +1,7 @@
 import { createColumnHelper, type CellContext } from '@tanstack/react-table'
 import { createContext, use } from 'react'
 import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
+import { Checkbox } from '@/components/ui/Checkbox'
 import { useT } from '@/lib/i18n'
 import type { CargoPackageRow } from './packages-list'
 
@@ -29,16 +30,12 @@ function SelectPageHeader() {
   const t = useT()
   const { allPageSelected, somePageSelected, togglePage } = useSelection()
   return (
-    <input
-      type="checkbox"
+    <Checkbox
       aria-label={t('sourcing.server.selectAll')}
-      checked={allPageSelected}
-      ref={(element) => {
-        if (element) element.indeterminate = somePageSelected && !allPageSelected
-      }}
-      onChange={(event) => togglePage(event.target.checked)}
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
+      checked={allPageSelected || (somePageSelected && 'indeterminate')}
+      // Mới chọn một phần trang: ô tô nhạt, không dấu tích
+      className="data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-cyan-200 data-[state=indeterminate]:[&_svg]:invisible"
+      onCheckedChange={(checked) => togglePage(checked === true)}
     />
   )
 }
@@ -48,14 +45,13 @@ function SelectPackageCell({ row }: CellContext<BaseTableFeatures, CargoPackageR
   const { selectedIds, toggle } = useSelection()
   const pkg = row.original
   return (
-    <input
-      type="checkbox"
-      aria-label={t('sourcing.server.selectPackage', { code: pkg.packageCode })}
-      checked={selectedIds.has(pkg.id)}
-      onChange={(event) => toggle(pkg.id, event.target.checked)}
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
-    />
+    <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} className="flex">
+      <Checkbox
+        aria-label={t('sourcing.server.selectPackage', { code: pkg.packageCode })}
+        checked={selectedIds.has(pkg.id)}
+        onCheckedChange={(checked) => toggle(pkg.id, checked === true)}
+      />
+    </span>
   )
 }
 

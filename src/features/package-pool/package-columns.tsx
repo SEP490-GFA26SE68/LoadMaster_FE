@@ -2,9 +2,10 @@ import { createColumnHelper, type CellContext } from '@tanstack/react-table'
 import { createContext, use } from 'react'
 import { Link } from 'react-router'
 import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
-import { HandlingClassChip } from '@/components/HandlingClassChip'
+
 import { Checkbox } from '@/components/ui/Checkbox'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
+import { HandlingClassLabel } from './HandlingClassLabel'
 import { None, PackageFlagTag, PackageStatusBadge } from './package-look'
 import type { PackageRow } from './packages-list'
 
@@ -93,22 +94,38 @@ function WeightCell({ value }: { value: number }) {
   return <span className="font-mono text-caption text-ink-1 tabular-nums">{format.weight(value)}</span>
 }
 
-function FlagsCell({ row }: { row: PackageRow }) {
-  if (row.flags.length === 0) return <None />
-  return <span className="flex flex-wrap items-center gap-1">{row.flags.map((flag) => <PackageFlagTag key={flag} flag={flag} />)}</span>
+/** Trạng thái, kèm cờ ở dòng dưới — chỉ kiện "Đã nhập" mới mang cờ nên mỗi dòng nhiều nhất một chip ở đây. */
+function StatusCell({ row }: { row: PackageRow }) {
+  return (
+    <span className="flex flex-col items-start gap-0.5">
+      <PackageStatusBadge status={row.status} />
+      {row.flags.length > 0 ? <span className="flex flex-wrap items-center gap-1">{row.flags.map((flag) => <PackageFlagTag key={flag} flag={flag} />)}</span> : null}
+    </span>
+  )
 }
 
-/** Yêu cầu giao đang giữ kiện (FE-4b-01); liên kết mở danh sách yêu cầu lọc đúng mã. */
-function RequirementCell({ row }: { row: PackageRow }) {
+/** Yêu cầu giao đang giữ kiện (FE-4b-01) rồi chuyến chở kiện. */
+function DemandCell({ row }: { row: PackageRow }) {
+  if (row.requirementId === undefined && row.tripId === undefined) return <None />
+  return (
+    <span className="flex min-w-0 flex-col items-start">
+      <RequirementLink row={row} />
+      <TripLink row={row} />
+    </span>
+  )
+}
+
+/** Liên kết mở danh sách yêu cầu lọc đúng mã. */
+function RequirementLink({ row }: { row: PackageRow }) {
   const { canOpenRequirements } = useTableState()
-  if (row.requirementId === undefined) return <None />
+  if (row.requirementId === undefined) return null
   if (!canOpenRequirements) return <span className={CODE}>{row.requirementId}</span>
   return <Link to={`/yeu-cau-giao?q=${encodeURIComponent(row.requirementId)}`} onClick={(event) => event.stopPropagation()} className={LINK}>{row.requirementId}</Link>
 }
 
-function TripCell({ row }: { row: PackageRow }) {
+function TripLink({ row }: { row: PackageRow }) {
   const { canOpenTrips } = useTableState()
-  if (row.tripId === undefined) return <None />
+  if (row.tripId === undefined) return null
   if (!canOpenTrips) return <span className={CODE}>{row.tripId}</span>
   return <Link to={`/chuyen/${encodeURIComponent(row.tripId)}`} onClick={(event) => event.stopPropagation()} className={LINK}>{row.tripId}</Link>
 }
@@ -118,34 +135,30 @@ const selectCell = (info: Cell<unknown>) => <SelectCell id={info.row.original.id
 const codeCell = (info: Cell<string>) => <CodeCell row={info.row.original} />
 const dimensionsCell = (info: Cell<unknown>) => <DimensionsCell row={info.row.original} />
 const weightCell = (info: Cell<number>) => <WeightCell value={info.getValue()} />
-const classCell = (info: Cell<PackageRow['handlingClass']>) => <HandlingClassChip handlingClass={info.getValue()} />
+const classCell = (info: Cell<PackageRow['handlingClass']>) => <HandlingClassLabel handlingClass={info.getValue()} />
 const destinationCell = (info: Cell<string>) => <span className="line-clamp-2 whitespace-normal text-ink-1">{info.getValue()}</span>
-const statusCell = (info: Cell<PackageRow['status']>) => <PackageStatusBadge status={info.getValue()} />
-const flagsCell = (info: Cell<unknown>) => <FlagsCell row={info.row.original} />
-const requirementCell = (info: Cell<unknown>) => <RequirementCell row={info.row.original} />
-const tripCell = (info: Cell<unknown>) => <TripCell row={info.row.original} />
+const statusCell = (info: Cell<PackageRow['status']>) => <StatusCell row={info.row.original} />
+const demandCell = (info: Cell<unknown>) => <DemandCell row={info.row.original} />
 
 /**
  * Cột bảng kho kiện (FE-3b-03): chọn (chỉ người in được nhãn) · mã kiện của bên gửi (+ mã của kho) · kích thước · khối lượng · loại
- * hàng · điểm đến · trạng thái · cờ · yêu cầu giao · chuyến. Panel chi tiết đang mở thì bỏ bốn cột đã có trong panel (kích thước, khối
- * lượng, yêu cầu giao, chuyến) để bảng còn đủ chỗ cho mã kiện và điểm đến ở 1.366 px.
+ * hàng · điểm đến · trạng thái (kèm cờ) · yêu cầu giao và chuyến. Các cột cố định cộng lại dưới 920 px để cột Điểm đến còn chỗ ở màn
+ * 1.180 px mà bảng không cuộn ngang. Panel chi tiết đang mở thì bỏ ba cột đã có trong panel (kích thước, khối lượng, yêu cầu và chuyến).
  */
 export function packageColumns(t: TFunction, { selectable, panelOpen }: { selectable: boolean; panelOpen: boolean }) {
-  const label = (key: 'code' | 'dimensions' | 'weight' | 'handlingClass' | 'destination' | 'status' | 'flags' | 'requirement' | 'trip') => t(`sourcing.packages.columns.${key}`)
+  const label = (key: 'code' | 'dimensions' | 'weight' | 'handlingClass' | 'destination' | 'status' | 'requirement') => t(`sourcing.packages.columns.${key}`)
   return helper.columns([
     ...(selectable ? [helper.display({ id: 'select', header: selectHeader, meta: { width: '48px' } satisfies ColumnMeta, cell: selectCell })] : []),
     helper.accessor('packageCode', { id: 'code', header: label('code'), enableSorting: true, meta: { width: '178px' } satisfies ColumnMeta, cell: codeCell }),
     ...(panelOpen ? [] : [
       helper.display({ id: 'dimensions', header: label('dimensions'), meta: { width: '156px' } satisfies ColumnMeta, cell: dimensionsCell }),
-      helper.accessor('weightKg', { id: 'weight', header: label('weight'), enableSorting: true, meta: { width: '128px', align: 'right' } satisfies ColumnMeta, cell: weightCell }),
+      helper.accessor('weightKg', { id: 'weight', header: label('weight'), enableSorting: true, meta: { width: '110px', align: 'right' } satisfies ColumnMeta, cell: weightCell }),
     ]),
     helper.accessor('handlingClass', { header: label('handlingClass'), meta: { width: '132px' } satisfies ColumnMeta, cell: classCell }),
     helper.accessor('destination', { header: label('destination'), enableSorting: true, cell: destinationCell }),
     helper.accessor('status', { header: label('status'), meta: { width: '156px' } satisfies ColumnMeta, cell: statusCell }),
-    helper.display({ id: 'flags', header: label('flags'), meta: { width: '124px' } satisfies ColumnMeta, cell: flagsCell }),
     ...(panelOpen ? [] : [
-      helper.display({ id: 'requirement', header: label('requirement'), meta: { width: '104px' } satisfies ColumnMeta, cell: requirementCell }),
-      helper.display({ id: 'trip', header: label('trip'), meta: { width: '128px' } satisfies ColumnMeta, cell: tripCell }),
+      helper.display({ id: 'requirement', header: label('requirement'), meta: { width: '136px' } satisfies ColumnMeta, cell: demandCell }),
     ]),
   ])
 }

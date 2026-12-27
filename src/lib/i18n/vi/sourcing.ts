@@ -225,14 +225,14 @@ export const sourcing = {
     add: 'Thêm loại kiện',
     search: 'Tìm theo tên hoặc mã loại kiện',
     fragile: 'Dễ vỡ',
-    notFragile: 'Không dễ vỡ',
+
     rotationAxes: 'Cho phép xoay trục',
     noRotation: 'Không cho xoay',
     columns: {
       name: 'Loại kiện',
       dimensions: 'Kích thước (D × R × C)',
       weight: 'Khối lượng',
-      fragility: 'Dễ vỡ',
+
       handling: 'Hướng đặt',
       stack: 'Tải trên tối đa',
       usage: 'Kiện của công ty',
@@ -279,8 +279,8 @@ export const sourcing = {
     lookup: 'Tra cứu kiện',
     added: 'Đã thêm kiện {code} vào kho kiện.',
     search: 'Tìm theo mã kiện, điểm đến, mã QR, yêu cầu giao, chuyến',
-    /** Khi nối máy chủ: danh sách của máy chủ không có điểm đến, yêu cầu giao, chuyến. */
-    searchBackend: 'Tìm mã hệ thống, mã kiện khách, tên, loại, barcode hoặc điểm đến',
+    /** Khi nối máy chủ: nơi gọi không tìm được theo yêu cầu giao, chuyến. */
+    searchBackend: 'Tìm mã kiện hoặc điểm đến',
     tabs: { label: 'Lọc theo trạng thái', all: 'Tất cả' },
     addedMany: 'Đã tạo thành công {count} kiện hàng.',
     filters: {
@@ -303,9 +303,7 @@ export const sourcing = {
       handlingClass: 'Loại hàng',
       destination: 'Điểm đến',
       status: 'Trạng thái',
-      flags: 'Cờ',
-      requirement: 'Yêu cầu',
-      trip: 'Chuyến',
+      requirement: 'Yêu cầu · chuyến',
     },
     none: 'Không có',
     selectAll: 'Chọn mọi kiện khớp bộ lọc',
@@ -346,13 +344,11 @@ export const sourcing = {
   server: {
     statuses: { PENDING: 'Chờ xử lý', PLANNED: 'Đã lập kế hoạch', LOADED: 'Đã xếp xe', DELIVERED: 'Đã giao', RETURNED: 'Hoàn trả', CANCELLED: 'Đã huỷ' },
     tabs: { PENDING: 'Chờ xử lý', PLANNED: 'Đã lập kế hoạch', LOADED: 'Đã xếp', DELIVERED: 'Đã giao', RETURNED: 'Hoàn trả', CANCELLED: 'Đã huỷ' },
-    noPackageType: 'Không có loại kiện',
-    noRequirement: 'Chưa có yêu cầu giao',
     noCustomerName: 'Chưa có tên khách hàng',
-    requirementRef: 'Yêu cầu giao #{id}',
-    receivedOf: 'Đã nhận: {received}/{expected} kiện',
-    overExpected: ' · Vượt dự kiến',
-    requirementColumn: 'Khách hàng / Yêu cầu giao',
+    receivedOf: 'Đã nhận {received}/{expected} kiện',
+    overExpected: ' · vượt dự kiến',
+    customerColumn: 'Khách hàng',
+    typeColumn: 'Loại kiện · loại hàng',
     packageCount: '{received}/{expected} kiện',
     selectAll: 'Chọn tất cả kiện trên trang',
     selectPackage: 'Chọn kiện {code}',

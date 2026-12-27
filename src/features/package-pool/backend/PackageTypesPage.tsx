@@ -134,7 +134,7 @@ export function PackageTypesPage() {
                 </div>
               </div>
             </section>
-            <p className="text-caption text-ink-3">{t('sourcing.packageTypes.sourceNote')}</p>
+
           </div>
         )}
       </main>

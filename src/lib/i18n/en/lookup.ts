@@ -11,7 +11,7 @@ export const lookup = {
   codePlaceholder: 'E.g. LM-7K3F-9XQ2-M4TD or HK-DNG-2609-01',
   codePlaceholderBackend: 'E.g. the code under the QR image, or HK-DNG-2609-01',
   codeHint: 'Type the whole code as printed on the label; case does not matter.',
-  codeHintBackend: 'Enter the exact package code or QR token; preserve internal spaces. For an internal ID, use id:123.',
+  codeHintBackend: 'Type the code printed under the QR image, or the sender code.',
   codeRequired: 'Enter a code before looking it up.',
   submit: 'Look up',
   loading: 'Looking up',

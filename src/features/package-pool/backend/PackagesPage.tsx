@@ -20,19 +20,19 @@ import { PackageFormDialog } from './PackageFormDialog'
 import { PackagesTable } from './PackagesTable'
 
 import type { CargoPackage } from './packages-api'
-import { FileUp, PackagePlus, Printer, Shapes } from 'lucide-react'
+import { FileUp, PackagePlus, ScanLine, Shapes } from 'lucide-react'
 import { PackageImportDialog } from './PackageImportDialog'
 
 
 import {
   CARGO_PACKAGE_TABS,
   CLASS_FILTER,
+  LOOKUP_PATH,
   STATUS_FILTER,
   cargoPackageRows,
   cargoTabFromSlug,
   cargoSlugFromTab,
   cargoFiltersFromUrl,
-  labelsPath,
 } from './packages-list'
 
 import {
@@ -114,23 +114,12 @@ export function PackagesPage() {
     </Button>
   ) : null
 
-  const printButton = can('labels.print') ? (
-    <Button
-      variant="glass"
-      disabled={selectedIds.size === 0}
-      asChild={selectedIds.size > 0}
-    >
-      {selectedIds.size > 0 ? (
-        <Link to={labelsPath([...selectedIds])}>
-          <Printer strokeWidth={1.5} />
-          {t('sourcing.labels.print')} ({selectedIds.size})
-        </Link>
-      ) : (
-        <>
-          <Printer strokeWidth={1.5} />
-          {t('sourcing.labels.print')} (0)
-        </>
-      )}
+  const lookupLink = can('packages.lookup') ? (
+    <Button variant="glass" asChild>
+      <Link to={LOOKUP_PATH}>
+        <ScanLine strokeWidth={1.5} />
+        {t('sourcing.packages.lookup')}
+      </Link>
     </Button>
   ) : null
 
@@ -181,7 +170,7 @@ export function PackagesPage() {
         description={t('pageHero.packages')}
         actions={
           <>
-            {printButton}
+            {lookupLink}
             {secondary}
             {addButton}
           </>

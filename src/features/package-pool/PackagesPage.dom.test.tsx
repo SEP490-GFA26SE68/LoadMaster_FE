@@ -57,15 +57,16 @@ const csvFile = (lines: readonly string[]) =>
 test('the warehouse worker sees the pool newest first with every column', async () => {
   renderPool('warehouse')
   expect(await screen.findByText('2.951 kiện trong kho kiện', {}, SLOW)).toBeInTheDocument()
-  // Cột đầu là ô chọn (không chữ), rồi chín cột dữ liệu
-  expect(headers().slice(1)).toStrictEqual(['Mã kiện', 'Kích thước (D × R × C)', 'Khối lượng', 'Loại hàng', 'Điểm đến', 'Trạng thái', 'Cờ', 'Yêu cầu', 'Chuyến'])
+  // Cột đầu là ô chọn (không chữ), rồi bảy cột dữ liệu; cờ nằm dưới trạng thái, yêu cầu và chuyến chung một cột
+  expect(headers().slice(1)).toStrictEqual(['Mã kiện', 'Kích thước (D × R × C)', 'Khối lượng', 'Loại hàng', 'Điểm đến', 'Trạng thái', 'Yêu cầu · chuyến'])
   expect(screen.getByRole('checkbox', { name: 'Chọn mọi kiện khớp bộ lọc' })).toBeInTheDocument()
   // FE-3b-06: điều phối viên mở Tra cứu kiện từ đây
   expect(screen.getByRole('link', { name: 'Tra cứu kiện' })).toHaveAttribute('href', '/tra-cuu-kien')
   expect(poolIds().slice(0, 3)).toStrictEqual(['PK-0088', 'PK-0087', 'PK-0086'])
   const newest = screen.getByRole('row', { name: /PK-0088/ })
   for (const text of ['PT-QNH-2609-05', '70 × 50 × 45 cm', '26 kg', 'Thường', 'KCN Phú Tài, TP. Quy Nhơn, Bình Định', 'Đã nhập']) expect(newest).toHaveTextContent(text)
-
+  // Loại hàng thường và kiện vừa nhập là điều bình thường nên chỉ là chữ, không chip
+  for (const text of ['Thường', 'Đã nhập']) expect(within(newest).getByText(text).className).not.toMatch(/badge|tint|bg-/)
 })
 
 test('search ignores accents and clearing it restores the complete pool', async () => {
@@ -152,7 +153,7 @@ test('the detail panel shows the QR code and the history the store kept; the dis
   const qr = await panel.findByRole('img', { name: /^Mã QR LM-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/ }, SLOW)
   expect(qr).toBeInTheDocument()
   // Điều phối viên không chọn kiện (`packages.manage`): không có cột chọn
-  expect(headers()).toStrictEqual(['Mã kiện', 'Loại hàng', 'Điểm đến', 'Trạng thái', 'Cờ'])
+  expect(headers()).toStrictEqual(['Mã kiện', 'Loại hàng', 'Điểm đến', 'Trạng thái'])
   for (const text of ['PK-0063', '80 × 60 × 50 cm', '32 kg', 'KCN Bắc Vinh, TP. Vinh, Nghệ An', 'Không gắn loại kiện', 'Nhập file', 'Chưa vào yêu cầu giao hay chuyến']) {
     expect(panel.getByText(text)).toBeInTheDocument()
   }
@@ -168,7 +169,7 @@ test('the detail panel shows the QR code and the history the store kept; the dis
   // Đóng panel: bảng trả đủ cột, con trỏ về nút mã kiện
   await user.click(panel.getByRole('button', { name: 'Đóng chi tiết kiện' }))
   await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument())
-  expect(headers()).toHaveLength(9)
+  expect(headers()).toHaveLength(7)
 })
 
 test('adding one package: the form names what is missing, then the package lands on top with its QR code shown at once', async () => {

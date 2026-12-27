@@ -100,7 +100,7 @@ export function PackagesTable({ all, rows, list, tabbed, selected, onSelectedCha
   }
 
   return (
-    // items-start để panel dính (sticky) trong vùng cuộn. Panel 340 px: ở 1.366 px bảng còn ~960 px sau khi bỏ bốn cột đã có trong panel.
+    // items-start để panel dính (sticky) trong vùng cuộn. Panel 340 px: ở 1.366 px bảng còn ~960 px sau khi bỏ ba cột đã có trong panel.
     <div onKeyDown={handleKeyDown} className={cn('grid flex-none items-start gap-5', panelOpen && 'xl:grid-cols-[minmax(0,1fr)_340px]')}>
       <section className="relative min-w-0 overflow-hidden rounded-lg border border-border bg-bg shadow-card">
         <FilterBar
@@ -116,7 +116,7 @@ export function PackagesTable({ all, rows, list, tabbed, selected, onSelectedCha
         />
         {canManage && selectedIds.length > 0 ? <PackageSelectionBar selected={selectedIds} onClear={() => onSelectedChange(new Set())} /> : null}
         <div className="relative overflow-x-auto">
-          <div className={panelOpen ? 'min-w-180' : 'min-w-300'}>
+          <div className={panelOpen ? 'min-w-180' : 'min-w-280'}>
             <PackageTableContext value={state}>
               <DataTable
                 data={[...rows]}

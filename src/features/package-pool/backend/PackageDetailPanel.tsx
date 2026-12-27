@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Layers, Pencil, X } from 'lucide-react'
 
 import { Banner } from '@/components/Banner'
-import { HandlingClassChip } from '@/components/HandlingClassChip'
+import { HandlingClassLabel } from '../HandlingClassLabel'
 import { PackageQrImage } from '@/components/PackageQrImage'
 import { Spinner } from '@/components/ui/Spinner'
 import { Badge } from '@/components/ui/Badge'
@@ -177,7 +177,7 @@ export function PackageDetailPanel({
               </Field>
 
               <Field label={t('sourcing.form.handlingClass')}>
-                <HandlingClassChip
+                <HandlingClassLabel
                   handlingClass={pkg.handlingClass}
                 />
               </Field>

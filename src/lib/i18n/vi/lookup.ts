@@ -13,7 +13,7 @@ export const lookup = {
   /** Khi kho kiện đọc từ máy chủ: mã QR là chuỗi dài của máy chủ, không theo mẫu `LM-…`. */
   codePlaceholderBackend: 'VD: mã in dưới hình QR, hoặc HK-DNG-2609-01',
   codeHint: 'Gõ đủ cả mã như in trên nhãn; chữ hoa hay thường đều được.',
-  codeHintBackend: 'Nhập đúng mã kiện hoặc mã QR; giữ khoảng trắng bên trong. Tra ID nội bộ bằng id:123.',
+  codeHintBackend: 'Gõ mã in dưới hình QR hoặc mã của bên gửi.',
   codeRequired: 'Nhập mã trước khi tra cứu.',
   submit: 'Tra cứu',
   loading: 'Đang tra cứu',
