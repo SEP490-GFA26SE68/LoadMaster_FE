@@ -1118,7 +1118,8 @@ chứa chữ tiêu đề (test đọc `exact: true`); hành động nằm trong 
 không số, không trạng thái. Ngoại lệ (LM-103): dòng dưới tiêu đề được là **dòng số đếm lấy từ kho** (danh sách chuyến: "15 chuyến · 3 đang chạy ·
 2 cần bạn xử lý") hoặc **dòng dữ liệu của đối tượng** (chi tiết chuyến: ngày chạy · xe · tài xế) — không bao giờ là số nghĩ ra. Chi tiết chuyến
 dùng `PageHero` với tên tuyến, `crumbs` ("Chuyến hàng / TRIP-…"), `badge` (chip trạng thái, nằm ngoài `<h1>`) và `children` là bước tiến trình +
-banner theo pha. Thanh 56 px của Planner vẫn là header riêng theo lề `px-shell`. Không đưa hoạ tiết đường nét phía sau tiêu đề vào production.
+banner theo pha. **Màn hẹp**: dưới 1.280 px tiêu đề được xuống dòng, dưới 1.024 px hành động xuống hàng riêng dưới tiêu đề — nút không bao giờ đè
+lên tiêu đề. Thanh 56 px của Planner vẫn là header riêng theo lề `px-shell`. Không đưa hoạ tiết đường nét phía sau tiêu đề vào production.
 **Nút quay lại** (`back`): nút kính `ChevronLeft` 36 px (48 px trên máy cảm ứng, vòng focus `--cyan-300`) ở cột trái, **cùng hàng với `<h1>`**
 (nằm ngoài nó, trong cùng `<header>`); đường dẫn và mô tả thẳng cột với tiêu đề. Màn có `crumbs` mà không truyền `back` thì nút **tự trỏ về mục
 cuối có liên kết** của đường dẫn (So sánh "Chuyến hàng / TRIP-…" → Chi tiết chuyến; Chi tiết chuyến → Chuyến hàng), tên và `title` "Quay lại
@@ -1229,6 +1230,9 @@ thiếu, xác nhận tay, phiếu xin chuyến) đứng đầu: ở máy chủ l
 - **Máy chủ** (`BackendTripDetailPage`): cột chính là phương án xếp hàng → tuyến (đề xuất, điểm giao và bản đồ) → bằng chứng giao; cột phụ là "Hàng và xe"
   (`BackendTripOperationsCard`), gợi ý xe, "Các lần tối ưu" (`BackendLoadPlansCard compact`, thu gọn các lần cũ). Yêu cầu giao gỡ ngay ở
   dòng của điểm (`ServerStopList`), không có thẻ điểm giao riêng. Không có đề xuất tuyến thì không có thẻ "Phương án tuyến".
+  **Lối tối ưu xếp hàng chỉ ở đầu màn** (`backend-trip-headline.ts`: nút chính khi chưa có phương án dùng được, không thì nút phụ "Tối ưu lại"), chỉ
+  khi chuyến Đã lập kế hoạch và người xem có `optimization.run`; "Các lần tối ưu" chỉ là lịch sử, không có nút chạy. Thẻ phương án: từ 640 px hàng
+  chọn A · B · C và "Mở 3D" nằm trên hình, hẹp hơn đứng trước hình; không dựng được hình thì không có khung rỗng.
 - **Kho mẫu** (`TripDetailPage`): cột chính là tuyến → bảng kiện → yêu cầu giao → kiện từ kho kiện; cột phụ là kiểm tra sẵn sàng, phân nhóm
   hàng, tóm tắt hàng và xe.
 - **Danh sách điểm giao xếp dọc, cạnh bản đồ** từ 1.024 px (`SortableStops` là vỏ dnd-kit chung): kéo bằng chuột, Space rồi ↑ / ↓, hoặc hai nút
@@ -1236,6 +1240,9 @@ thiếu, xác nhận tay, phiếu xin chuyến) đứng đầu: ở máy chủ l
 - **Mỗi số một chỗ, thẻ rỗng một dòng.** Đủ điều kiện tối ưu thì `TripReadinessCard` còn một dòng "Sẵn sàng tối ưu", chưa đủ thì chỉ liệt kê mục
   chưa đạt và cảnh báo; nút mũi tên mở danh sách đủ. Yêu cầu giao, kiện từ kho kiện khi trống, và phân nhóm hàng khi không có gì phải xử lý, chỉ
   còn tiêu đề kèm số hoặc loại hàng. Cột "Lỗi" và chip "Chỉ kiện có lỗi" của bảng kiện chỉ có khi có kiện lỗi.
+- **Chip chỉ cho điều cần chú ý.** Cột Yêu cầu của bảng kiện: chỉ "Dễ vỡ" là chip, yêu cầu khác (giữ đứng, không xếp chồng, được xoay) là chữ thường nối bằng " · ".
+  Danh sách chuyến: dòng phụ của tên là số điểm giao (kho mẫu: tên các điểm ở `title`), thêm "Chưa có tuyến" chỉ khi chuyến Đã lập kế hoạch mà thiếu
+  tuyến; đã có tuyến thì không nói.
 
 ### Phân cấp thị giác
 

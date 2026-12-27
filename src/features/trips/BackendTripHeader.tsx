@@ -21,9 +21,9 @@ export function BackendTripHeader({ trip, stopCount, loadingCompleted, onAssign 
   const t = useT()
   const format = useFormat()
   const can = useCan()
-  const plans = useTripLoadPlansQuery(String(trip.id)).data
+  const { data: plans, isError: plansFailed } = useTripLoadPlansQuery(String(trip.id))
   const headline = backendTripHeadline(
-    { status: trip.status, stopCount, plans, loadingCompleted },
+    { status: trip.status, stopCount, plans, plansFailed, loadingCompleted },
     { assign: can('trips.edit'), optimize: can('optimization.run'), approve: can('plans.approve') },
   )
   const setupPath = `/chuyen/${encodeURIComponent(trip.tripCode)}/toi-uu`

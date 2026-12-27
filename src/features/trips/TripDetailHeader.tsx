@@ -62,8 +62,8 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
       ) : undefined}
       description={detail ? <TripMeta detail={detail} /> : undefined}
       actions={
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col items-end gap-2 max-lg:items-start">
+          <div className="flex items-center gap-2.5 max-lg:flex-wrap">
             {trip ? <TripActionsMenu trip={trip} canEdit={can('trips.edit')} /> : null}
             {run}
             {plan ? (
@@ -76,7 +76,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
             ) : null}
           </div>
           {hint ? (
-            <p id={hintId} className="m-0 flex items-center gap-1.5 text-fine whitespace-nowrap text-sky-text-3">
+            <p id={hintId} className="m-0 flex items-center gap-1.5 text-fine whitespace-nowrap text-sky-text-3 max-lg:whitespace-normal">
               <hint.icon aria-hidden className="size-3.5 flex-none" strokeWidth={1.75} />
               {hint.text}
             </p>

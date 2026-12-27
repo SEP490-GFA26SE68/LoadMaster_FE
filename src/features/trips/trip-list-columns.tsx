@@ -13,17 +13,17 @@ const helper = createColumnHelper<BaseTableFeatures, TripRow>()
 const mono = 'font-mono text-caption'
 
 /** Cột theo nguồn dữ liệu (`TripsCapabilities`): backend chưa trả tên các điểm giao và phương án xếp hàng. */
-export type TripColumnOptions = { readonly routeNames: boolean; readonly plans: boolean; readonly routePlan?: boolean }
+export type TripColumnOptions = { readonly routeNames: boolean; readonly plans: boolean }
 
 /** `hidden`: cột chỉ để sắp xếp — ngày chạy là dòng nhóm của bảng chứ không phải một cột (V2.3). */
 export type TripColumnMeta = ColumnMeta & { hidden?: boolean }
 
 /**
- * Cột danh sách chuyến V2.3 (`ChuyenHang.jpg`): Tuyến (tên chuyến + "N điểm · tuyến"), mã, xe (tên + biển số), tài xế, kiện, lấp đầy,
+ * Cột danh sách chuyến V2.3 (`ChuyenHang.jpg`): Tuyến (tên chuyến + "N điểm"), mã, xe (tên + biển số), tài xế, kiện, lấp đầy,
  * trạng thái, mũi tên mở. Ngày chạy là cột ẩn để sắp xếp; bảng nhóm dòng theo nó. Cột sắp xếp được khai `enableSorting`. Mã chuyến
  * là liên kết để mở chi tiết bằng bàn phím; bấm cả dòng cũng mở.
  */
-export function createTripColumns(t: TFunction, format: Formatter, { routeNames, plans, routePlan = false }: TripColumnOptions) {
+export function createTripColumns(t: TFunction, format: Formatter, { routeNames, plans }: TripColumnOptions) {
   return helper.columns([
     helper.accessor('scheduledDate', {
       header: t('trips.list.date'),
@@ -37,11 +37,14 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
       cell: (info) => {
         const row = info.row.original
         const stops = t('trips.list.stopsShort', { count: row.stopCount })
-        const line = routeNames ? t('trips.list.routeLine', { stops, route: row.route }) : stops
+        // Tên các điểm không vừa ô ở bề rộng nào nên chỉ ở tooltip (kho mẫu; máy chủ không trả). Chuyến đã chốt thứ tự mà chưa có
+        // tuyến là điều khác thường; có tuyến rồi thì không nhắc ở mỗi dòng
+        const unrouted = row.status === 'PLANNED' && row.hasActiveRoutePlan === false
+        const line = unrouted ? t('trips.list.routeLine', { stops, route: t('trips.list.routeNotOptimized') }) : stops
         return (
           <span className="flex min-w-0 flex-col gap-0.75">
-            <span className="truncate font-semibold text-ink-strong">{info.getValue()}</span>
-            <span className="truncate text-fine text-ink-3" title={line}>{line}</span>
+            <span className="truncate font-semibold text-ink-strong" title={info.getValue()}>{info.getValue()}</span>
+            <span className="truncate text-fine text-ink-3" title={routeNames ? row.route : undefined}>{line}</span>
           </span>
         )
       },
@@ -49,7 +52,7 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
     helper.accessor('id', {
       header: t('trips.list.id'),
       enableSorting: true,
-      meta: { width: '176px' } satisfies TripColumnMeta,
+      meta: { width: '136px' } satisfies TripColumnMeta,
       cell: (info) => {
         const trip = info.row.original
 
@@ -99,14 +102,14 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
     helper.accessor('packageCount', {
       header: t('trips.list.packages'),
       enableSorting: true,
-      meta: { align: 'right', width: '120px' } satisfies TripColumnMeta,
+      meta: { align: 'right', width: '100px' } satisfies TripColumnMeta,
       cell: (info) => <span className="font-mono text-body font-semibold text-ink-strong tabular-nums">{format.integer(info.getValue())}</span>,
     }),
     // Không có phương án thì không có lấp đầy: bỏ cả cột thay vì ghi "Chưa tối ưu" cho mọi chuyến
     ...(plans ? [helper.accessor('volumePercent', {
       header: t('trips.list.volume'),
       enableSorting: true,
-      meta: { width: '150px' } satisfies TripColumnMeta,
+      meta: { width: '136px' } satisfies TripColumnMeta,
       cell: (info) => {
         const value = info.getValue()
         if (value === null) return <span className="text-body text-ink-3">{t('trips.list.notOptimized')}</span>
@@ -117,16 +120,6 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
           </span>
         )
       },
-    })] : []),
-    // Máy chủ trả chuyến đã có tuyến hay chưa (màn của nhóm); kho mẫu nói việc đó ở dòng phụ dưới chip
-    ...(routePlan ? [helper.accessor('hasActiveRoutePlan', {
-      header: t('trips.list.routeOptimization'),
-      enableSorting: true,
-      meta: { width: '150px' } satisfies TripColumnMeta,
-      // Có tuyến hay chưa là thông tin thường: chữ, không chip — chip của dòng là trạng thái chuyến
-      cell: (info) => info.getValue()
-        ? <span className="text-body text-text-2">{t('trips.list.routeOptimized')}</span>
-        : <span className="text-body text-ink-3">{t('trips.list.routeNotOptimized')}</span>,
     })] : []),
     helper.accessor('status', {
       header: t('trips.list.statusColumn'),

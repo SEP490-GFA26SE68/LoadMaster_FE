@@ -28,8 +28,10 @@ function Fact({ label, note, children }: { label: string; note?: ReactNode; chil
   return (
     <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3">
       <dt className="text-small text-text-2">{label}</dt>
-      <dd className="m-0 text-body font-medium text-ink-strong">{children}</dd>
-      {note ? <dd className="col-start-2 m-0 mt-0.5 text-small text-text-2">{note}</dd> : null}
+      <dd className="m-0 text-body font-medium text-ink-strong">
+        {children}
+        {note ? <span className="mt-0.5 block text-small font-normal text-text-2">{note}</span> : null}
+      </dd>
     </div>
   )
 }

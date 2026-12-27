@@ -12,21 +12,36 @@ const ROW: TripRow = {
   sub: null, extraSub: null, phase: 'planning',
 }
 
-function Table({ rows }: { rows: TripRow[] }) {
-  const columns = createTripColumns(useT(), useFormat(), { routeNames: false, plans: false, routePlan: true })
+function Table({ rows, routeNames = false }: { rows: TripRow[]; routeNames?: boolean }) {
+  const columns = createTripColumns(useT(), useFormat(), { routeNames, plans: false })
   return <DataTable data={rows} columns={columns} />
 }
 
-test('cột tuyến đường là chữ thường, chỉ trạng thái chuyến mang chip', () => {
+test('danh sách chỉ nói tới tuyến khi chuyến đã chốt thứ tự mà chưa có tuyến', () => {
   render(
     <I18nProvider>
-      <MemoryRouter><Table rows={[ROW, { ...ROW, id: '43', hasActiveRoutePlan: false }]} /></MemoryRouter>
+      <MemoryRouter>
+        <Table rows={[ROW, { ...ROW, id: '43', hasActiveRoutePlan: false }, { ...ROW, id: '44', status: 'DRAFT', hasActiveRoutePlan: false }]} />
+      </MemoryRouter>
     </I18nProvider>,
   )
 
-  for (const label of ['Đã có tuyến', 'Chưa có tuyến']) {
-    const cell = screen.getByText(label)
-    expect(cell.className).not.toMatch(/rounded-full|bg-/)
-    expect(cell).toHaveClass('text-body')
-  }
+  expect(screen.queryByText('Đã có tuyến')).toBeNull()
+  expect(screen.queryByRole('columnheader', { name: 'Tuyến đường' })).toBeNull()
+  expect(screen.getAllByText('3 điểm')).toHaveLength(2)
+  expect(screen.getAllByText('3 điểm · Chưa có tuyến')).toHaveLength(1)
+})
+
+test('kho mẫu: dòng dưới tên chuyến chỉ có số điểm, tên các điểm nằm ở tooltip — không in chuỗi bị cắt', () => {
+  const route = 'Công ty TNHH Thực phẩm Sài Gòn → Siêu thị Co.opmart Bình Dương → Kho Bách Hoá Xanh Dĩ An'
+  render(
+    <I18nProvider>
+      <MemoryRouter>
+        <Table routeNames rows={[{ ...ROW, route }]} />
+      </MemoryRouter>
+    </I18nProvider>,
+  )
+
+  expect(screen.getByText('3 điểm')).toHaveAttribute('title', route)
+  expect(screen.queryByText(/→/)).toBeNull()
 })

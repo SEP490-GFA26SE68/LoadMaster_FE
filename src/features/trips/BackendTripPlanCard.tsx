@@ -30,16 +30,20 @@ export function BackendTripPlanCard({ tripId, tripCode }: { tripId: string; trip
   const [chosenId, setChosenId] = useState<string | null>(null)
   const run = useMemo(() => featuredRun(query.data?.plans ?? []), [query.data])
   const vehicles = useRunVehiclesQuery(tripId, run?.jobId ?? '', run?.plans ?? [])
-  if (!run) return null
-  const plan = run.plans.find((item) => item.id === chosenId) ?? run.initial
+  const plan = run ? (run.plans.find((item) => item.id === chosenId) ?? run.initial) : undefined
+  const vehicle = plan && vehicles.data?.get(plan.id)
+  const thumbnail = useMemo(() => (plan && vehicle ? serverPlanThumbnail(plan, vehicle) : null), [plan, vehicle])
+  if (!run || !plan) return null
   const label = planLabelText(plan)
+  // Hàng nút nằm đè lên góc trống của hình từ 640 px; hẹp hơn thì đứng trên hình.
+  // Đọc xong mà không dựng được hình (xe lỗi, chỗ xếp thiếu số): hàng nút đứng một mình, không để khung rỗng
+  const figure = thumbnail !== null || vehicles.isPending
 
   return (
     <Card className="overflow-hidden">
       <section aria-label={t('serverPlans.plans.title')}>
         <div className={cn('relative bg-canvas-1', DARK_SCOPE)}>
-          <PlanFigure key={plan.id} plan={plan} vehicle={vehicles.data?.get(plan.id)} />
-          <div className="absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
+          <div className={cn('flex flex-wrap items-start justify-between gap-2', 'p-3', figure && 'z-1 sm:absolute sm:inset-x-3 sm:top-3 sm:p-0')}>
             {run.plans.length > 1 ? (
               <GlassSegmented
                 ariaLabel={t('serverPlans.featured.choose')}
@@ -57,6 +61,7 @@ export function BackendTripPlanCard({ tripId, tripCode }: { tripId: string; trip
               </Link>
             </Button>
           </div>
+          {figure ? <PlanFigure key={plan.id} plan={plan} thumbnail={thumbnail} /> : null}
         </div>
         <PlanFacts plan={plan} />
       </section>
@@ -66,17 +71,18 @@ export function BackendTripPlanCard({ tripId, tripCode }: { tripId: string; trip
 
 const optionLabel = (plan: LoadPlan, objective: string | null) => [planLabelText(plan), objective].filter(Boolean).join(' ')
 
-function PlanFigure({ plan, vehicle }: { plan: LoadPlan; vehicle: Parameters<typeof serverPlanThumbnail>[1] | undefined }) {
+function PlanFigure({ plan, thumbnail }: { plan: LoadPlan; thumbnail: ReturnType<typeof serverPlanThumbnail> }) {
   const t = useT()
   const format = useFormat()
-  const thumbnail = useMemo(() => (vehicle ? serverPlanThumbnail(plan, vehicle) : null), [plan, vehicle])
   const total = plan.placements.length + plan.unplaced.length
   if (!thumbnail) return <div className="h-[260px]" />
   return (
     <ThumbnailFrame
       thumbnail={thumbnail}
-      className="h-[260px] pt-12"
+      className="h-[260px] sm:pt-12"
       totalCount={total}
+      // Số kiện đã có ở ô "Xếp được" ngay dưới; chỉ còn cần nhãn khi hình không vẽ hết kiện
+      overlays={thumbnail.boxes.length < thumbnail.placedCount}
       label={t('serverRun.compare.thumbnail', { label: planLabelText(plan), placed: format.integer(plan.placements.length), total: format.integer(total) })}
     />
   )

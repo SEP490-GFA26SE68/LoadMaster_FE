@@ -26,8 +26,6 @@ export const trips = {
   /** Danh sách `/chuyen` (LM-088): cột, ô tìm và bộ lọc. */
   list: {
     statusColumn: 'Trạng thái',
-    routeOptimization: 'Tuyến đường',
-    routeOptimized: 'Đã có tuyến',
     routeNotOptimized: 'Chưa có tuyến',
     title: 'Chuyến hàng',
     create: 'Tạo chuyến',
@@ -329,8 +327,8 @@ export const trips = {
   routePlans: {
     title: 'Phương án tuyến',
     empty: 'Chưa có đề xuất tuyến nào. Bấm "Tối ưu tuyến" của chuyến để có ba đề xuất A · B · C (không bắt buộc).',
-    emptyView: 'Chuyến này chưa có đề xuất tuyến nào.',
     /** Người chỉ xem, hay chuyến đã sang kho: không có nút "Tối ưu tuyến" để chỉ tới. */
+    emptyView: 'Chuyến này chưa có đề xuất tuyến nào.',
     run: 'Lần tối ưu {at}',
     candidate: 'Phương án {label}',
     approved: 'Đã duyệt',
@@ -774,7 +772,6 @@ export const trips = {
       upright: 'Giữ đứng',
       noStack: 'Không xếp chồng',
       anyOrientation: 'Được xoay',
-      more: '+{count}',
     },
     shown: '{shown} / {total} dòng · {instances} kiện đang hiện',
     units: 'Đơn vị: cm / kg',

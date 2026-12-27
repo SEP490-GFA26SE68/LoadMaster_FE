@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { PackageOpen } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/ui/Button'
@@ -104,10 +103,9 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
     trip.status === 'DRAFT'
   // Chốt hay đổi thứ tự điểm giao, tối ưu tuyến, duyệt đề xuất tuyến: cùng quyền, chỉ khi kho chưa bắt đầu soạn hàng
   const canEditOrder = can('trips.edit') && can('routes.optimize') && isEditableStatus(trip.status)
-  // Sửa, huỷ, gỡ yêu cầu giao, chạy tối ưu xếp hàng: máy chủ kiểm lại vai trò và trạng thái; màn chỉ hiện việc làm được
+  // Sửa, huỷ, gỡ yêu cầu giao: máy chủ kiểm lại vai trò và trạng thái; màn chỉ hiện việc làm được
   const canWrite = can('trips.edit')
   const canRemoveRequirement = canWrite && isEditableStatus(trip.status)
-  const canOptimizeLoading = can('optimization.run') && isEditableStatus(trip.status) && stops.length > 0
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -156,19 +154,8 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
               <BackendTripOperationsCard trip={trip} />
               {/* Gợi ý xe theo hàng hiện có (Review 3 giai đoạn 5): chuyến Nháp / Đã lập kế hoạch đã có điểm giao */}
               {canRemoveRequirement && stops.length > 0 ? <TripVehicleSuggestionCard tripId={tripId} /> : null}
-              <BackendLoadPlansCard
-                compact
-                tripId={tripId}
-                tripCode={trip.tripCode}
-                action={canOptimizeLoading ? (
-                  <Button type="button" variant="secondary" size="sm" asChild>
-                    <Link to={`/chuyen/${encodeURIComponent(trip.tripCode)}/toi-uu`}>
-                      <PackageOpen className="size-4" />
-                      {t('trips.loadingOptimization.run')}
-                    </Link>
-                  </Button>
-                ) : null}
-              />
+              {/* Lối vào Thiết lập tối ưu chỉ ở đầu màn (`BackendTripHeader`): thẻ này là lịch sử */}
+              <BackendLoadPlansCard compact tripId={tripId} tripCode={trip.tripCode} />
             </div>
           </div>
         </div>

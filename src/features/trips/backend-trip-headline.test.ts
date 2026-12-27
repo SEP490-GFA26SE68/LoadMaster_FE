@@ -49,6 +49,17 @@ describe('chuyến còn lập kế hoạch', () => {
     expect(backendTripHeadline({ status: 'PLANNED', stopCount: 2, plans: undefined }, all)).toEqual({ sub: null, primary: null, secondary: null })
   })
 
+  test('đọc phương án bị lỗi: vẫn còn lối vào Thiết lập tối ưu', () => {
+    const failed = { status: 'PLANNED', stopCount: 2, plans: undefined, plansFailed: true } as const
+    expect(backendTripHeadline(failed, all)).toEqual({ sub: null, primary: { kind: 'optimize' }, secondary: null })
+    expect(backendTripHeadline(failed, none).primary).toBeNull()
+    expect(backendTripHeadline({ ...failed, status: 'DRAFT' }, all).primary).toBeNull()
+  })
+
+  test('chuyến Nháp không tối ưu xếp hàng được: còn phương án cũ cũng không mời "Tối ưu lại"', () => {
+    expect(backendTripHeadline({ status: 'DRAFT', stopCount: 2, plans: plans(plan('8')) }, all).secondary).toBeNull()
+  })
+
   test('người chỉ xem: mở phương án, không có việc ghi nào', () => {
     expect(backendTripHeadline({ status: 'PLANNED', stopCount: 2, plans: plans(plan('8')) }, none)).toEqual({
       sub: { kind: 'awaitingApproval' }, primary: { kind: 'openPlan', planId: '8' }, secondary: null,

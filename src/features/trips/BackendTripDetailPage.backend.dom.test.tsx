@@ -57,6 +57,28 @@ test('thẻ "Hàng và xe" chỉ có điều dải tiêu đề chưa nói', asyn
   expect(within(card).queryByText('Nháp')).toBeNull()
 })
 
+/** Mọi liên kết của màn dẫn tới Thiết lập tối ưu. */
+const setupLinks = () => screen.queryAllByRole('link').filter((link) => link.getAttribute('href') === '/chuyen/TRIP-0005/toi-uu')
+
+test.each([
+  ['Nháp: chưa tối ưu được, việc kế là chốt thứ tự', { status: 'DRAFT' }, 0],
+  ['Đã lập kế hoạch, chưa có phương án', { status: 'PLANNED' }, 1],
+  ['Đã lập kế hoạch, đã có phương án', { status: 'PLANNED', loadPlan: true }, 1],
+  ['Đang xếp hàng', { status: 'LOADING', loadPlan: true }, 0],
+] as const)('lối vào Thiết lập tối ưu — %s', async (_, options, count) => {
+  fakeTripServer(options)
+  await openTrip()
+  await waitFor(() => expect(setupLinks()).toHaveLength(count), SLOW)
+  await screen.findByRole('heading', { name: 'Các lần tối ưu' })
+  expect(setupLinks()).toHaveLength(count)
+})
+
+test('không đọc được phương án xếp hàng thì đầu màn vẫn có lối tối ưu', async () => {
+  fakeTripServer({ status: 'PLANNED' }).state.plansUnreadable = true
+  await openTrip()
+  await waitFor(() => expect(setupLinks()).toHaveLength(1), SLOW)
+})
+
 test('chưa có đề xuất tuyến nào thì không có thẻ "Phương án tuyến"', async () => {
   fakeTripServer()
   await openTrip()

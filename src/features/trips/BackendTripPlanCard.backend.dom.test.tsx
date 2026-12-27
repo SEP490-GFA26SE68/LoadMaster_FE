@@ -34,10 +34,10 @@ const VEHICLE = {
 beforeEach(() => connectApiAuth(() => Promise.resolve('token-1')))
 afterEach(() => vi.unstubAllGlobals())
 
-function renderCard(plans: object[]) {
+function renderCard(plans: object[], vehicle: { status?: number; body: unknown } = { body: envelope(VEHICLE) }) {
   const { calls } = stubBackend({
     'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, plans }) },
-    'GET /api/vehicles/7/config': { body: envelope(VEHICLE) },
+    'GET /api/vehicles/7/config': vehicle,
   })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -91,6 +91,22 @@ test('thiếu kiện thì nói còn bao nhiêu kiện chưa xếp', async () => 
   renderCard([plan(1, 'A', 'GON_NHAT', { complete: false, unplaced: [{ packageId: 9, packageCode: 'PK-9', reasonCode: 'NO_SPACE' }] })])
   expect(await screen.findByText('1 kiện chưa xếp')).toBeInTheDocument()
   expect(screen.queryByRole('group', { name: 'Chọn phương án' })).toBeNull()
+})
+
+test('không đọc được xe thì bỏ hình, không để khung rỗng; đổi phương án và mở 3D vẫn dùng được', async () => {
+  const calls = renderCard(RUN, { status: 500, body: { success: false, message: 'x' } })
+  const card = await screen.findByRole('region', { name: 'Phương án xếp hàng' })
+  await waitFor(() => expect(calls.some((call) => String(call.path).includes('/api/vehicles/7/config'))).toBe(true))
+  await waitFor(() => expect(card.firstElementChild!.querySelector('div:empty')).toBeNull())
+  expect(within(card).getByRole('group', { name: 'Chọn phương án' })).toBeInTheDocument()
+  expect(within(card).getByRole('link', { name: /3D/ })).toBeInTheDocument()
+})
+
+test('chỗ xếp không nằm gọn trong lòng thùng của xe đọc được thì cũng không có khung rỗng', async () => {
+  renderCard(RUN, { body: envelope({ ...VEHICLE, innerLength: 150 }) })
+  const card = await screen.findByRole('region', { name: 'Phương án xếp hàng' })
+  await waitFor(() => expect(card.firstElementChild!.querySelector('div:empty')).toBeNull())
+  expect(within(card).queryByRole('img')).toBeNull()
 })
 
 test('chưa có phương án nào thì không có thẻ', async () => {

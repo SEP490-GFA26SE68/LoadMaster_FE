@@ -28,8 +28,6 @@ export const trips = {
   },
   list: {
     statusColumn: 'Status',
-    routeOptimization: 'Route',
-    routeOptimized: 'Route ready',
     routeNotOptimized: 'No route yet',
     title: 'Trips',
     create: 'Create trip',
@@ -714,7 +712,6 @@ export const trips = {
       upright: 'Keep upright',
       noStack: 'No stacking',
       anyOrientation: 'Any orientation',
-      more: '+{count}',
     },
     shown: '{shown} / {total} lines · {instances} packages shown',
     units: 'Units: cm / kg',

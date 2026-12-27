@@ -33,15 +33,15 @@ export function ServerStopList({ stops, server, etas, departureDay, departureTim
   const byId = new Map(server.map((stop) => [String(stop.id), stop]))
   return (
     <SortableStops stops={stops} className="m-0 flex list-none flex-col p-0" onReorder={onReorder}>
-      <li className="flex items-center gap-2.5 border-b border-line-soft px-1.5 pb-2.5">
+      <li className="flex flex-wrap items-center gap-x-2.5 border-b border-line-soft px-1.5 pb-2.5">
         {readOnly ? null : <span aria-hidden className="-ml-1 w-6 flex-none" />}
         <span aria-hidden className="grid size-6.5 flex-none place-items-center rounded-sm bg-n-50 text-ink-2 ring-1 ring-border ring-inset">
           <Warehouse className="size-4" strokeWidth={1.5} />
         </span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 basis-28">
           <span className="text-body text-ink-2">{depotName || t('trips.route.depot')}</span>
         </span>
-        {departureTime ? <span className="flex-none text-small text-ink-2 tabular-nums">{t('trips.route.plannedDeparture', { time: departureTime })}</span> : null}
+        {departureTime ? <span className="ml-auto flex-none text-small text-ink-2 tabular-nums">{t('trips.route.plannedDeparture', { time: departureTime })}</span> : null}
       </li>
       {stops.map((stop) => {
         const source = byId.get(stop.id)
