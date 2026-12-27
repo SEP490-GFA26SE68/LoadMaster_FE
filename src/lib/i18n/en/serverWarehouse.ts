@@ -26,7 +26,7 @@ export const serverWarehouse = {
     confirmPlaced: "Confirm package placed",
     missingCode: "This package has no code on its label. Scan the QR code or confirm it manually in the loading session.",
     exceptionsLink: "Staging, QR, manual exceptions, deviations, damaged packages and Complete loading remain in the existing loading session.",
-    open: 'View 3D loading plan', readOnly: 'Approved plan · Read only',
+    open: 'View 3D loading plan',
     previewLegend: 'Bright outline: inspected package. Selecting a package does not confirm loading.',
     states: { NOT_STARTED: 'Loading not started', IN_PROGRESS: 'Loading in progress', COMPLETED: 'Loading completed' },
     refresh: 'Refresh plan', sceneTitle: 'Approved 3D loading plan',

@@ -28,7 +28,7 @@ export const serverWarehouse = {
     confirmPlaced: "Xác nhận đã đặt kiện",
     missingCode: "Kiện chưa có mã trên nhãn. Quét QR hoặc xác nhận tay ở phiên soạn / xếp.",
     exceptionsLink: "Soạn hàng, QR, xác nhận tay, sai lệch, kiện hỏng và Hoàn tất xếp hàng nằm ở phiên soạn / xếp hiện có.",
-    open: 'Xem phương án 3D', readOnly: 'Phương án đã duyệt · Chỉ xem',
+    open: 'Xem phương án 3D',
     previewLegend: 'Viền sáng: kiện đang xem. Chọn kiện không xác nhận đã xếp.',
     states: { NOT_STARTED: 'Chưa bắt đầu xếp', IN_PROGRESS: 'Đang xếp hàng', COMPLETED: 'Đã hoàn tất xếp' },
     refresh: 'Làm mới phương án', sceneTitle: 'Phương án xếp hàng 3D đã duyệt',
