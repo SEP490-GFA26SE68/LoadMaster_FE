@@ -49,7 +49,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
   const job = run?.job ?? null
   const finished = job?.finished === true
   const watching = jobId !== null && dialogOpen
-  const credit = useOptimizationCreditQuery(watching)
+  const credit = useOptimizationCreditQuery()
   const { inputs, vehicle } = useRunInputs(detail, runCreditCost(credit.data), watching)
   const finale = useRunCompletion({ run, open, tripCode, vehicle })
   const layout = useBestLayout(jobId, job?.progress?.layoutSeq ?? null, watching && !finished)
@@ -65,7 +65,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
   return (
     <div ref={controls} className="contents">
       {dialogOpen || Dialog === null ? null : <PreloadNextScreens />}
-      <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={describedBy} keepPinsFromPlanId={keepPinsFromPlanId} summarized onRunChange={handleRunChange} />
+      <BackendInitialActionPanel tripId={tripId} disabledReason={blocked} describedBy={describedBy} keepPinsFromPlanId={keepPinsFromPlanId} credit={credit.data} summarized onRunChange={handleRunChange} />
       {run !== null && !open ? <RunBackgroundBar run={run} compareTo={compareTo} onOpen={() => { setDialogOpen(true); reload() }} /> : null}
       {run !== null && Dialog !== null ? (
         <Dialog

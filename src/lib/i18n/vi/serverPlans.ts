@@ -81,8 +81,17 @@ export const serverPlans = {
   },
   setup: {
     title: 'Tối ưu xếp hàng',
-    description: 'Một lần chạy cho tối đa ba phương án (Gọn nhất, Gom theo điểm giao, Vững nhất) và chỉ trừ credit một lần. Thuật toán được chọn theo gói cước của công ty.',
-    run: 'Chạy tối ưu',
+    description: 'Kiểm lại hàng và xe, rồi chạy. Mỗi lần chạy trừ credit một lần.',
+    cargo: { title: 'Hàng và xe', packages: 'Số kiện', vehicle: 'Xe', stops: 'Điểm giao theo thứ tự đi' },
+    /** Các lần chạy đã có của chuyến; `algorithms` là phần gập cuối thẻ. */
+    history: {
+      title: 'Các lần chạy trước',
+      open: 'Mở phương án {label} trong Planner',
+      openEdited: 'Mở bản đã chỉnh tay trong Planner',
+      edited: 'Đã chỉnh tay',
+      algorithms: 'Thuật toán đã chạy',
+      algorithm: 'Phương án {plans}: {name}',
+    },
     locked: 'Chuyến đã sang pha vận hành: không chạy tối ưu xếp hàng được nữa.',
     noStops: 'Chuyến chưa có điểm giao: đưa yêu cầu giao vào chuyến trước.',
     backToTrip: 'Về Chi tiết chuyến',

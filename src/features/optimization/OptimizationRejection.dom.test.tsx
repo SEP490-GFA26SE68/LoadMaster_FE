@@ -29,7 +29,7 @@ function mount() {
     <I18nProvider><MemoryRouter><BackendInitialActionPanel tripId="7" /></MemoryRouter></I18nProvider>
   </QueryClientProvider>)
 }
-const runButton = () => screen.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })
+const runButton = () => screen.getByRole('button', { name: /^Chạy tối ưu/ })
 const orientationError = (params: Record<string, unknown>) => new ApiError('PACKAGE_ORIENTATION_INVALID', { status: 400, params })
 
 beforeEach(() => {

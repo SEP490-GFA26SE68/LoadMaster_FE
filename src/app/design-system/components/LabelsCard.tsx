@@ -19,8 +19,7 @@ export function LabelsCard({ sample }: { sample: SheetSample | undefined }) {
       <div>
         <p className={caption}>{t('designSystem.components.labels.versions')}</p>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge shape="tag" tone="cyan">{t('trips.compare.status.latest')}</Badge>
-          <Badge shape="tag" tone="success">{t('trips.compare.status.approved')}</Badge>
+          <Badge shape="tag" tone="cyan" dot>{t('trips.compare.status.approved')}</Badge>
           <Badge shape="tag" tone="warning">{t('trips.compare.status.stale')}</Badge>
           <Badge shape="tag" tone="azure">{t('viewer.plan.manuallyEdited')}</Badge>
           <Badge shape="tag" tone="mock">MOCK RESULT</Badge>

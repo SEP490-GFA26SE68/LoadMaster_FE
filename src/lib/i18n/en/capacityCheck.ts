@@ -3,10 +3,7 @@ import type { capacityCheck as source } from '../vi/capacityCheck'
 
 export const capacityCheck = {
   title: 'Capacity',
-  description: 'Trip cargo against {vehicle}, from the current trip data.',
-  descriptionNoVehicle: 'Trip cargo against the trip vehicle, from the current trip data.',
   rows: {
-    cargo: { one: 'All cargo · {count} package', other: 'All cargo · {count} packages' },
     nonStackable: { one: 'Not stackable · {count} package', other: 'Not stackable · {count} packages' },
   },
   volume: 'Volume',

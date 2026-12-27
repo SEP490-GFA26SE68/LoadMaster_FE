@@ -6,14 +6,14 @@ import type { TripDetail } from './trips-api'
 /**
  * Dải trời của So sánh phương án (V2.3 `SoSanhPhuongAn.jpg`, LM-106): đường dẫn "Chuyến hàng / mã / So sánh phương án", tiêu đề và
  * chip trạng thái chuyến, dòng dữ liệu tên tuyến · số phương án đã lưu · xe (biển số mono). Card ma trận / trạng thái rỗng nằm dưới
- * dải. So sánh theo lần chạy (FE-5b-06): truyền `run` thay `revisionCount` — dòng dữ liệu nói lần chạy và số phương án ứng
- * viên của nó.
+ * dải. So sánh theo lần chạy (FE-5b-06): truyền `runPlans` thay `revisionCount` — dòng dữ liệu nói số phương án của lần chạy.
  */
-export function PlanCompareHero({ tripId, detail, revisionCount, run }: {
+export function PlanCompareHero({ tripId, detail, revisionCount, runPlans }: {
   tripId: string
   detail: TripDetail | undefined
   revisionCount?: number
-  run?: { id: string; plans: number }
+  /** Số phương án của lần chạy đang so (`?lan-chay=`). */
+  runPlans?: number
 }) {
   const t = useT()
   const title = t('trips.compare.title')
@@ -31,8 +31,8 @@ export function PlanCompareHero({ tripId, detail, revisionCount, run }: {
           <TripSubStatusTag sub={detail.sub} />
         </span>
       ) : undefined}
-      description={detail && (run !== undefined || revisionCount !== undefined) ? (
-        <CompareMeta detail={detail} count={run ? t('trips.compare.candidates.subtitle', { run: run.id, count: run.plans }) : t('trips.compare.subtitle', { count: revisionCount ?? 0 })} />
+      description={detail && (runPlans !== undefined || revisionCount !== undefined) ? (
+        <CompareMeta detail={detail} count={runPlans !== undefined ? t('trips.compare.candidates.subtitle', { count: runPlans }) : t('trips.compare.subtitle', { count: revisionCount ?? 0 })} />
       ) : undefined}
     />
   )

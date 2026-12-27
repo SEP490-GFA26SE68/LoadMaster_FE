@@ -4,15 +4,19 @@ import { useCurrentUser } from '@/features/auth/AuthProvider'
 import { Banner } from '@/components/Banner'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { TripFormSection } from '@/features/trips/TripFormSection'
 import { useBackendTripDetailQuery } from '@/features/trips/useTripsQuery'
 import { useBackendTripIdQuery } from '@/features/trips/useBackendTripQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendPinsCard } from './BackendPinsCard'
+import { BackendRunHistoryCard } from './BackendRunHistoryCard'
 import { BackendSetupRun } from './BackendSetupRun'
+import { SetupCargoSection } from './SetupCargoSection'
+import { SetupCandidateList } from './SetupSettingsFields'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
-import { CapacityCard } from './CapacityCard'
+import { CapacityCard, CapacityWarning } from './CapacityCard'
 import { useCapacityCheckQuery } from './useCapacityCheckQuery'
 export { BackendInitialActionPanel as BackendOptimizationSetupPage } from './BackendInitialActionPanel'
 
@@ -41,11 +45,11 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
 }
 
 /**
- * Thiết lập tối ưu khi nhóm `trips` nối backend: một nút chính "Chạy tối ưu" gửi một lần chạy (`POST /api/trips/{id}/optimize-loading`,
- * credit một lần chạy, ba phương án), hộp thoại đọc lại trạng thái job tới khi xong, rồi mở màn So sánh của lần chạy đó. Bên dưới là các lần chạy
- * trước của chuyến. Không chọn mục tiêu hay thuật toán (D-77): máy chủ chọn theo gói. `tripId` là mã số của máy chủ. Mở từ "Chạy lại giữ
- * ghim" của Planner (`?giu-ghim=<mã phương án>`) thì có thẻ "Giữ kiện đã ghim": bật sẵn, lần chạy gửi `keepPinsFromPlanId` của phương án đó.
- * Thẻ "Sức chở" (`GET …/capacity-check`) so hàng với xe; hàng vượt xe chỉ là cảnh báo, nút chạy vẫn bật.
+ * Thiết lập tối ưu khi nhóm `trips` nối backend. Bên trái là các phần đánh số (hàng và xe, sẽ nhận phương án nào, kiện đã ghim khi mở từ
+ * "Chạy lại giữ ghim" của Planner — `?giu-ghim=<mã phương án>`, lần chạy gửi `keepPinsFromPlanId`). Bên phải là thẻ chạy: sức chở (`GET
+ * …/capacity-check`; hàng vượt xe chỉ là cảnh báo), số dư credit và nút chính ghi giá, gửi một lần chạy (`POST /api/trips/{id}/optimize-loading`,
+ * trừ credit một lần), hộp thoại đọc lại job tới khi xong rồi mở So sánh. Các lần chạy trước ở dưới cột trái; trên màn hẹp thẻ chạy đứng
+ * trước lịch sử. Không chọn mục tiêu hay thuật toán (D-77). `tripId` là mã số của máy chủ.
  */
 function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const t = useT()
@@ -86,22 +90,34 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
         description={t('serverPlans.setup.description')}
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
-        <div className="flex flex-col gap-4">
-          <BackendSetupRun
-            tripId={tripId}
-            detail={detail.data}
-            blocked={blocked}
-            describedBy={blocked ? reasonId : undefined}
-            keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined}
-          />
-          {blocked ? (
-            <Banner tone="warning" action={<Button variant="secondary" size="sm" asChild><Link to={tripPath}>{t('serverPlans.setup.backToTrip')}</Link></Button>}>
-              <span id={reasonId}>{blocked}</span>
-            </Banner>
-          ) : null}
-          {capacity.data ? <CapacityCard check={capacity.data} /> : null}
-          {keepFrom !== null && plans.data !== undefined ? <BackendPinsCard count={pinnedCount} keep={keepPins} onKeepChange={setKeepPins} /> : null}
-          <BackendLoadPlansCard tripId={tripId} tripCode={trip.tripCode} showAlgorithms />
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px] xl:grid-rows-[auto_1fr]">
+          <Card className="min-w-0">
+            <TripFormSection number={1} title={t('serverPlans.setup.cargo.title')}><SetupCargoSection detail={detail.data} /></TripFormSection>
+            <TripFormSection number={2} title={t('optimization.candidatesTitle')}><SetupCandidateList /></TripFormSection>
+            {keepFrom !== null && plans.data !== undefined ? <BackendPinsCard count={pinnedCount} keep={keepPins} onKeepChange={setKeepPins} /> : null}
+          </Card>
+          <Card className="min-w-0 divide-y divide-line-soft xl:sticky xl:top-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            {capacity.data ? <div className="p-5"><CapacityCard check={capacity.data} /></div> : null}
+            <div className="flex flex-col gap-3 p-5">
+              <BackendSetupRun
+                tripId={tripId}
+                detail={detail.data}
+                blocked={blocked}
+                describedBy={blocked ? reasonId : undefined}
+                keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined}
+              />
+              {blocked ? (
+                <Banner tone="warning">
+                  <div className="flex flex-col items-start gap-2.5">
+                    <span id={reasonId}>{blocked}</span>
+                    <Button variant="secondary" size="sm" asChild><Link to={tripPath}>{t('serverPlans.setup.backToTrip')}</Link></Button>
+                  </div>
+                </Banner>
+              ) : null}
+              {capacity.data ? <CapacityWarning check={capacity.data} /> : null}
+            </div>
+          </Card>
+          <div className="min-w-0"><BackendRunHistoryCard tripId={tripId} tripCode={trip.tripCode} /></div>
         </div>
       </div>
     </div>

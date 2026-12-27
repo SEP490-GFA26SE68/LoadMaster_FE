@@ -136,14 +136,14 @@ test('with the sample run computed, the table compares A · B · C with a grey "
     'Chỉ số', 'AGọn nhất', 'BGom theo điểm giao', 'CVững nhất',
   ])
   expect(within(table).getAllByRole('rowheader').map((header) => header.textContent)).toStrictEqual([
-    'Chiều dài dùng', 'Chồng lấn điểm giao', 'Chiều cao trọng lượng', 'Kiện xếp được',
+    'Chiều dài dùng', 'Chồng lấn điểm giao', 'Hàng nặng đặt cao', 'Kiện xếp được',
   ])
   const cells = (name: RegExp) => within(within(table).getByRole('row', { name })).getAllByRole('cell').map((cell) => cell.textContent?.replaceAll('\u00a0', ' '))
   // Cả ba xếp đủ: không đánh dấu; mỗi phương án tốt nhất ở chỉ số của mục tiêu nó
   expect(cells(/^Kiện xếp được/)).toStrictEqual(['366 / 366', '366 / 366', '366 / 366'])
   expect(cells(/^Chiều dài dùng/)).toStrictEqual(['560 cm · 93,3%Tốt nhất', '580 cm · 96,7%', '580 cm · 96,7%'])
   expect(cells(/^Chồng lấn điểm giao/)).toStrictEqual(['180 cm', '0 cmTốt nhất', '140 cm'])
-  expect(cells(/^Chiều cao trọng lượng/)).toStrictEqual(['421.920 kg·cm', '421.920 kg·cm', '399.720 kg·cmTốt nhất'])
+  expect(cells(/^Hàng nặng đặt cao/)).toStrictEqual(['421.920 kg·cm', '421.920 kg·cm', '399.720 kg·cmTốt nhất'])
   expect(within(table).getAllByText('Tốt nhất')).toHaveLength(3)
   expect(screen.getByText(/^Số của lần chạy mẫu 366 kiện/)).toHaveAttribute('data-journey-plans', 'ready')
 

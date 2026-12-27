@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { PlanMetrics } from '@/domain/plan-metrics'
 import { createFormatter } from '@/lib/format'
 import { createTranslator } from '@/lib/i18n'
-import { bestPlanMetrics, planMetricText, planMetricValue } from './plan-metric-rows'
+import { bestPlanMetrics, comparePlanMetrics, planMetricText, planMetricValue } from './plan-metric-rows'
 
 const t = createTranslator('vi')
 const format = createFormatter('vi-VN')
@@ -57,5 +57,29 @@ describe('plan metric rows', () => {
     expect([...(gap.volumeFill ?? [])]).toEqual(['B'])
     expect(bestPlanMetrics([{ id: 'A', metrics: METRICS }, { id: 'B', metrics: null }])).toEqual({})
     expect(bestPlanMetrics([{ id: 'A', metrics: METRICS }])).toEqual({})
+  })
+})
+
+describe('comparePlanMetrics', () => {
+  test('metrics whose text differs come first, metrics that read the same are grouped apart and never have a winner', () => {
+    const rows = comparePlanMetrics([
+      { id: 'A', metrics: with_({ usedLengthCm: 400 }) },
+      { id: 'B', metrics: with_({ usedLengthCm: 450, volumeFill: 0.61001 }) },
+    ], t, format)
+    expect(rows.different).toStrictEqual(['usedLength'])
+    expect(rows.same).toContain('volumeFill')
+    expect(Object.keys(rows.best)).toStrictEqual(['usedLength'])
+    expect(rows.leads('A')).toStrictEqual(['usedLength'])
+    expect(rows.leads('B')).toStrictEqual([])
+  })
+
+  test('a figure missing on one plan is a difference; a plan without any metrics is not compared; one plan alone has nothing in common', () => {
+    const gap = comparePlanMetrics([{ id: 'A', metrics: METRICS }, { id: 'B', metrics: with_({ weightFill: null }) }], t, format)
+    expect(gap.different).toStrictEqual(['weightFill'])
+    const edited = comparePlanMetrics([{ id: 'A', metrics: METRICS }, { id: 'B', metrics: METRICS }, { id: 'C', metrics: null }], t, format)
+    expect(edited.different).toStrictEqual([])
+    const single = comparePlanMetrics([{ id: 'A', metrics: METRICS }], t, format)
+    expect(single.same).toStrictEqual([])
+    expect(single.different).toContain('usedLength')
   })
 })

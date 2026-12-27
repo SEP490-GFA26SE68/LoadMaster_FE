@@ -15,6 +15,12 @@ function pairOf(code: CapacityIssueCode, check: CapacityCheck): Pair & { readonl
   }
 }
 
+/** Máy chủ gửi đủ hai số của mã: thước đo của thẻ "Sức chở" đã vẽ chúng. */
+export function hasFigures(code: CapacityIssueCode, check: CapacityCheck): boolean {
+  const { cargo, vehicle } = pairOf(code, check)
+  return cargo !== null && vehicle !== null
+}
+
 /** Số theo ngôn ngữ: m³, m² một chữ số thập phân (đơn vị nằm trong câu), kg kèm đơn vị. */
 export const capacityAmount = (value: number, unit: Unit, format: Formatter) => (unit === 'kg' ? format.weight(value) : format.decimal(value))
 

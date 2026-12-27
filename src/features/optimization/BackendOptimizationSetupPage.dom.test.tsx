@@ -25,7 +25,7 @@ let postResponse: () => Promise<Response>
 let polls: string[] = []
 const clients: QueryClient[] = []
 function json(data: unknown, code = 200) { return new Response(JSON.stringify({ success: code < 400, data }), { status: code }) }
-function runButton() { return screen.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }) }
+function runButton() { return screen.getByRole('button', { name: /^Chạy tối ưu/ }) }
 function retryButton() { return screen.getByRole('button', { name: 'Thử lại yêu cầu hiện tại' }) }
 function saved() {
   return Object.keys(sessionStorage).filter(k => k.startsWith('loadmaster.initial-optimization.v1:'))

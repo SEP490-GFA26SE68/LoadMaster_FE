@@ -38,6 +38,7 @@ export function PlanThumbnail({
   placements,
   totalCount,
   overlays = true,
+  counted = true,
   build,
   className,
 }: {
@@ -47,6 +48,8 @@ export function PlanThumbnail({
   totalCount: number
   /** `false`: không có nhãn số kiện và nhãn "đã vẽ n khối" đè trên ảnh — ảnh nhỏ mà số đã nằm ngay cạnh. */
   overlays?: boolean
+  /** `false`: bỏ riêng số kiện (màn đã nói ở chỗ khác); nhãn "đã vẽ n khối" vẫn còn khi ảnh không vẽ hết. */
+  counted?: boolean
   build?: ThumbnailBuild
   /** Chiều cao khung (mặc định 190 px). V2.3: 176 px trong ma trận so sánh, 150 px ở thẻ bản lưu (LM-106). */
   className?: string
@@ -59,18 +62,19 @@ export function PlanThumbnail({
     placed: format.integer(thumbnail.placedCount),
     total: format.integer(totalCount),
   })
-  return <ThumbnailFrame thumbnail={thumbnail} label={label} totalCount={totalCount} overlays={overlays} build={build} className={className} />
+  return <ThumbnailFrame thumbnail={thumbnail} label={label} totalCount={totalCount} overlays={overlays} counted={counted} build={build} className={className} />
 }
 
 /**
  * Khung vẽ của ảnh thu nhỏ từ một `RevisionThumbnail` đã dựng — chung cho revision của kho mẫu (`PlanThumbnail`) và phương án của máy
  * chủ (`server-plan-thumbnail.ts`). `label` là tên truy cập của hình.
  */
-export function ThumbnailFrame({ thumbnail, label, totalCount, overlays = true, build, className }: {
+export function ThumbnailFrame({ thumbnail, label, totalCount, overlays = true, counted = true, build, className }: {
   thumbnail: RevisionThumbnail
   label: string
   totalCount: number
   overlays?: boolean
+  counted?: boolean
   build?: ThumbnailBuild
   className?: string
 }) {
@@ -114,7 +118,7 @@ export function ThumbnailFrame({ thumbnail, label, totalCount, overlays = true, 
         ))}
         <polyline points={roof} fill="none" stroke="rgba(255,255,255,.28)" strokeWidth={0.8} strokeDasharray="2 2" />
       </svg>
-      {overlays ? (
+      {overlays && counted ? (
         <span className="absolute top-2.5 right-3 rounded-sm bg-black/35 px-1.5 py-0.5 font-mono text-[11px] leading-3.5 text-white/80">
           {format.integer(placedCount)} / {format.integer(totalCount)}
         </span>

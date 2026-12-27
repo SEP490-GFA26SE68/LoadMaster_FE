@@ -42,7 +42,6 @@ export function PlanUnfitNotice({ unfit, unplacedCount, codes, tone = 'light', c
             })}
           </ul>
         ) : null}
-        <p>{t('planMetrics.unfit.notApprovable')}</p>
       </div>
     </div>
   )

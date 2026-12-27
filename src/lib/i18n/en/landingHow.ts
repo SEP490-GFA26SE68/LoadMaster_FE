@@ -30,7 +30,7 @@ export const landingHow = {
     span: 'stop {number} from {start} to {end}',
   },
   weightHeight: {
-    label: 'Weight height',
+    label: 'Heavy cargo placed high',
     text: 'Weight × height of the base for each package, summed over the {placed} loaded packages = {value}. A small figure means the heavy cargo sits low.',
   },
   axle: {

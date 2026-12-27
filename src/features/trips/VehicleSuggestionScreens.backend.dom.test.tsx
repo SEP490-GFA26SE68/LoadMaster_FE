@@ -120,7 +120,7 @@ describe('So sánh của lần chạy', () => {
   test('no block when the plans are stale or every package is placed without a smaller vehicle', async () => {
     const { calls } = stubBackend(comparisonRoutes({}, [plan(1, 'A', { stale: true })]))
     renderWith(<PlanComparisonPage />, '/chuyen/TRIP-42/so-sanh?lan-chay=job-1')
-    await screen.findByText('Phương án A')
+    await screen.findByRole('heading', { name: 'Phương án A' })
     expect(screen.queryByText('Xe nhỏ hơn cũng xếp đủ')).not.toBeInTheDocument()
     expect(calls.some((call) => call.path.endsWith('/vehicle-suggestions'))).toBe(false)
   })

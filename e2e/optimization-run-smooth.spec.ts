@@ -48,7 +48,7 @@ for (const { machine, card, spin, sweep, fade, bar, cargo, glass } of [
     await openRunScreen(page, () => simulatedJob(ms))
     // Màn hỏi card lúc nghỉ, trước khi người dùng bấm chạy
     await page.waitForTimeout(1_000)
-    await page.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }).click()
+    await page.getByRole('button', { name: /^Chạy tối ưu/ }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.locator('[data-server-step] .animate-spin')).toHaveCSS('animation-timing-function', spin)
     await expect(dialog.locator('[data-run-search-bar]')).toHaveCSS('transition-duration', bar)
@@ -71,7 +71,7 @@ test('máy không có card đồ hoạ: hộp đổi thì chỉ phần đổi t�
   let ms = 14_000
   await openRunScreen(page, () => simulatedJob(ms))
   await page.waitForTimeout(1_000)
-  await page.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }).click()
+  await page.getByRole('button', { name: /^Chạy tối ưu/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('[data-run-search-bar]')).toBeVisible()
   await page.waitForTimeout(1_500)
@@ -90,7 +90,7 @@ test('kiện thật, khối mẫu và ba thẻ cảnh kết rơi vào chỗ tron
   let answer = simulatedJob(500)
   const server = await openRunScreen(page, () => answer)
   const layers = await countLayers(page)
-  await page.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }).click()
+  await page.getByRole('button', { name: /^Chạy tối ưu/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('[data-run-figure="indeterminate"]')).toBeVisible()
 

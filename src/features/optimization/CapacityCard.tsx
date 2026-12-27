@@ -1,96 +1,58 @@
-import { Gauge } from 'lucide-react'
 import type { ReactNode } from 'react'
-
 import { Banner } from '@/components/Banner'
-import { Card } from '@/components/ui/Card'
 import { useFormat, useT } from '@/lib/i18n'
-
 import type { CapacityCheck } from './capacity-check'
-import { capacityAmount, capacityIssueText } from './capacity-text'
-
-type Unit = 'm3' | 'kg' | 'm2'
-const VALUE_KEY = { m3: 'capacityCheck.volumeValue', kg: 'capacityCheck.weightValue', m2: 'capacityCheck.floorValue' } as const
+import { CapacityMeasure } from './CapacityMeasure'
+import { capacityIssueText, hasFigures } from './capacity-text'
 
 /**
- * Thẻ "Sức chở" của Thiết lập tối ưu (máy chủ): tổng hàng và sàn của kiện không chồng được so với xe của chuyến, đúng số máy chủ trả (không
- * MOCK RESULT; số nào vắng thì bỏ dòng đó). Hàng vượt xe thì banner cảnh báo: vẫn chạy được, phương án sẽ thiếu kiện và chưa duyệt được.
+ * Phần "Sức chở" của thẻ tóm tắt ở Thiết lập tối ưu (máy chủ): thể tích, khối lượng và sàn của kiện không chồng được so với xe của chuyến,
+ * mỗi số một thước đo — đúng số máy chủ trả (không MOCK RESULT; số nào vắng thì bỏ dòng đó).
  */
 export function CapacityCard({ check }: { check: CapacityCheck }) {
   const t = useT()
   return (
-    <Card data-capacity-card className="flex flex-col gap-3 px-7 py-4.5 max-sm:px-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="flex items-center gap-2 font-display text-h3 font-[650] text-ink-strong">
-          <Gauge className="size-4 text-primary" strokeWidth={1.5} aria-hidden />{t('capacityCheck.title')}
-        </h2>
-        <p className="text-small text-ink-2">
-          {check.vehicleName ? t('capacityCheck.description', { vehicle: check.vehicleName }) : t('capacityCheck.descriptionNoVehicle')}
-        </p>
+    <section data-capacity-card className="flex flex-col gap-4">
+      <h2 className="font-display text-h3 leading-5.5 font-[650] text-ink-strong font-stretch-106%">{t('capacityCheck.title')}</h2>
+      {check.cargoCount === null ? null : (
+        <Row name="cargo">
+          <CapacityMeasure kind="volume" cargo={check.cargoVolumeM3} vehicle={check.vehicleVolumeM3} unit="m3" />
+          <CapacityMeasure kind="weight" cargo={check.cargoWeightKg} vehicle={check.vehiclePayloadKg} unit="kg" />
+        </Row>
+      )}
+      {check.nonStackableCount === null || check.nonStackableCount === 0 ? null : (
+        <Row name="nonStackable" label={t('capacityCheck.rows.nonStackable', { count: check.nonStackableCount })}>
+          <CapacityMeasure kind="floor" cargo={check.nonStackableFootprintM2} vehicle={check.floorAreaM2} unit="m2" />
+        </Row>
+      )}
+    </section>
+  )
+}
+
+/** Hàng vượt xe: vẫn chạy được, phương án sẽ thiếu kiện và chưa duyệt được; kèm cách sửa. Nằm dưới nút chạy để nút không bị đẩy xuống. */
+export function CapacityWarning({ check }: { check: CapacityCheck }) {
+  const t = useT()
+  if (check.issues.length === 0) return null
+  // Vượt chỗ nào thước đo đã nói; chỉ mã không đủ số (không có thước đo) mới cần câu riêng
+  const untold = check.issues.filter((code) => !hasFigures(code, check))
+  return (
+    <Banner tone="warning">
+      <div className="flex flex-col gap-2">
+        <p className="font-medium">{t('capacityCheck.warning')}</p>
+        {untold.length > 0 ? <CapacityIssueList check={{ ...check, issues: untold }} /> : null}
+        <CapacityFixes />
       </div>
-      <CapacityRows check={check} />
-      {check.issues.length > 0 ? (
-        <Banner tone="warning">
-          <div className="flex flex-col gap-2">
-            <p className="font-medium">{t('capacityCheck.warning')}</p>
-            <CapacityIssueList check={check} />
-            <CapacityFixes />
-          </div>
-        </Banner>
-      ) : null}
-    </Card>
+    </Banner>
   )
 }
 
-function CapacityRows({ check }: { check: CapacityCheck }) {
-  const t = useT()
-  const rows: { key: string; label: string; values: ReactNode[] }[] = []
-  if (check.cargoCount !== null) rows.push({
-    key: 'cargo',
-    label: t('capacityCheck.rows.cargo', { count: check.cargoCount }),
-    values: [measure('volume', check.cargoVolumeM3, check.vehicleVolumeM3, 'm3'), measure('weight', check.cargoWeightKg, check.vehiclePayloadKg, 'kg')],
-  })
-  if (check.nonStackableCount !== null && check.nonStackableCount > 0) rows.push({
-    key: 'nonStackable',
-    label: t('capacityCheck.rows.nonStackable', { count: check.nonStackableCount }),
-    values: [measure('floor', check.nonStackableFootprintM2, check.floorAreaM2, 'm2')],
-  })
-  if (rows.length === 0) return null
+/** Hàng `cargo` là cả chuyến (số kiện và tên xe đã ở phần "Hàng và xe") nên không có nhãn. */
+function Row({ name, label, children }: { name: string; label?: string; children: ReactNode }) {
   return (
-    <dl className="m-0 grid gap-3 sm:grid-cols-3">
-      {rows.map((row) => (
-        <div key={row.key} data-capacity-row={row.key} className="flex flex-col gap-1">
-          <dt className="text-small font-medium text-ink-2">{row.label}</dt>
-          {row.values}
-        </div>
-      ))}
-    </dl>
-  )
-}
-
-/** Một dòng "75,7 / 25,7 m³" kèm chữ "Vượt" khi hàng lớn hơn xe; thiếu một trong hai số thì không có dòng. */
-function measure(kind: 'volume' | 'weight' | 'floor', cargo: number | null, vehicle: number | null, unit: Unit) {
-  if (cargo === null || vehicle === null) return null
-  return <Measure key={kind} kind={kind} cargo={cargo} vehicle={vehicle} unit={unit} />
-}
-
-function Measure({ kind, cargo, vehicle, unit }: {
-  kind: 'volume' | 'weight' | 'floor'
-  cargo: number
-  vehicle: number
-  unit: Unit
-}) {
-  const t = useT()
-  const format = useFormat()
-  return (
-    <dd data-capacity-measure={kind} className="m-0 flex flex-col text-body">
-      <span>
-        <span className="text-ink-3">{t(`capacityCheck.${kind}`)}: </span>
-        <span className="font-mono tabular-nums text-ink-1">
-          {t(VALUE_KEY[unit], { cargo: capacityAmount(cargo, unit, format), vehicle: capacityAmount(vehicle, unit, format) })}
-        </span>
-        {cargo > vehicle ? <span className="ml-2 font-medium text-warning">{t('capacityCheck.over')}</span> : null}
-      </span>
-    </dd>
+    <div data-capacity-row={name} className="flex flex-col gap-4">
+      {label ? <p className="text-small font-medium text-ink-2">{label}</p> : null}
+      {children}
+    </div>
   )
 }
 
