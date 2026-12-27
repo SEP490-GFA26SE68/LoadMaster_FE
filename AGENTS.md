@@ -148,8 +148,8 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
 - **Cảnh kho của màn đăng nhập và quên mật khẩu** (`auth/yard/YardScene`, `useYardVideo`): video 8 giây lặp dựng sẵn từ mô hình 3D
   (`src/assets/auth/kho.webm`, `kho.mp4`, ảnh tĩnh `kho.webp`), không tải Three.js, `aria-hidden`, không chữ. Cảnh lặp quá 5 giây nên **luôn có nút
   Tạm dừng / Tiếp tục** ở góc (WCAG 2.2.2). `preload="none"`: video chỉ tải khi cảnh lộ ra; dừng khi cảnh ra khỏi khung nhìn hoặc tab ẩn; người
-  xem đã bấm dừng thì không tự chạy lại. Giảm chuyển động, tiết kiệm dữ liệu, hoặc không có `IntersectionObserver` (jsdom): chỉ ảnh tĩnh, không có
-  thẻ video và không có nút.
+  xem đã bấm dừng thì không tự chạy lại. Giảm chuyển động, tiết kiệm dữ liệu, không có `IntersectionObserver` (jsdom), hoặc video tải lỗi: chỉ ảnh tĩnh,
+  không có thẻ video và không có nút. Hết tệp để thử thì trình duyệt chỉ báo `error` ở `<source>` cuối, `play()` treo — nghe ở đó.
 - **Trang giới thiệu** `/gioi-thieu`: khối mở đầu tối `.landing-cinema` (tiêu đề, nút chính "Nhận tư vấn" tới `#lien-he` — khi nối backend
   cho khách chưa đăng nhập là "Đăng ký trải nghiệm", mục "Đăng ký công khai" ở trên —, nút kính "Thử với hàng của bạn" tới `#thu-ngay`,
   khung 3D chuyến mẫu,
@@ -1088,7 +1088,7 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
   hẹp hơn thì cảnh là dải 230 px trên cùng, logo và nút ngôn ngữ nằm đè lên. Không chữ giới thiệu, không card, không kính. Trang không cuộn dọc ở
   1.366×768, kể cả khi mở danh sách tài khoản dùng thử (danh sách tự cuộn); màn thấp tới 820 px thì khoảng cách gọn lại (`auth.css`). Nút "VI | EN"
   nằm trong `<header>` ngoài `main` — test đếm nhóm tài khoản dùng thử đếm trong `main`. Nút "Đăng nhập" lúc đang gửi có xe chạy trên vạch đường
-  (`RoadButton`), chữ và bề rộng giữ nguyên.
+  (`RoadButton`): chữ đổi sang câu đang làm, bề rộng nút giữ nguyên; bị từ chối thì tiêu điểm bàn phím về lại nút (nút khoá làm trình duyệt bỏ nó).
 - **Ô mật khẩu** dùng `components/ui/PasswordInput`: nút mắt `type="button"` có `aria-pressed`, tên "Hiện mật khẩu" / "Ẩn mật khẩu"
   (`auth.passwordToggle`); khi đang hiện thì tắt soát chính tả / tự sửa chữ, và tự ẩn lại lúc form gửi đi. Tên truy cập của ô vẫn là chữ nhãn.
 - **Nhãn, gợi ý và lỗi của ô nhập** (`field-styles.tsx`) lên 16 px trên máy có con trỏ cảm ứng; máy bàn giữ 13 / 12,5 px.
