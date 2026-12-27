@@ -77,7 +77,7 @@ export function ProgressSteps({ steps, closed, actorName }: { steps: readonly Pr
         const look = lookOf(step, closed)
         return (
           <li key={step.kind} className={cn('flex min-w-max items-start', index > 0 && 'flex-1')}>
-            {index > 0 ? <span aria-hidden className={cn('mx-3 mt-2.5 h-0.5 min-w-5 flex-1 rounded-full', connector(look))} /> : null}
+            {index > 0 ? <span aria-hidden className={cn('mx-2 mt-2.5 h-0.5 min-w-3 flex-1 rounded-full', connector(look))} /> : null}
             <Step step={step} look={look} actor={step.actorId ? actorName?.(step.actorId) ?? null : null} />
           </li>
         )
