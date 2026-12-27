@@ -11,7 +11,10 @@ import { StepActions } from './StepActions'
 import { StepCard } from './StepCard'
 import type { RegistrationBusy } from './useRegistrationAction'
 
-/** Bước nhập mã OTP gửi qua email, chung cho hai lối đăng ký: nút chính mờ tới khi đủ 6 số, mã bị từ chối thì con trỏ về lại ô mã. */
+/**
+ * Bước nhập mã OTP gửi qua email, chung cho hai lối đăng ký: nút chính mờ tới khi đủ 6 số, mã bị từ chối hay gửi lại mã xong
+ * thì con trỏ về lại ô mã (nút vừa bấm đã khoá).
+ */
 export function RegistrationOtpForm({
   inputId,
   email,
@@ -36,12 +39,12 @@ export function RegistrationOtpForm({
   const t = useT()
   const form = useForm<OtpValues>({ resolver: zodResolver(otpSchema), defaultValues: { otp: '' } })
   const otp = useWatch({ control: form.control, name: 'otp' })
-  const submitted = useRef(false)
+  const waited = useRef(false)
 
   useEffect(() => {
-    if (busy === 'submit') submitted.current = true
-    else if (busy === null && submitted.current) {
-      submitted.current = false
+    if (busy !== null) waited.current = true
+    else if (waited.current) {
+      waited.current = false
       form.setFocus('otp')
     }
   }, [busy, form])
