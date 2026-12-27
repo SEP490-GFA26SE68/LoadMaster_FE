@@ -51,5 +51,5 @@ export function useYardVideo() {
     }
   }, [running])
 
-  return { videoRef, showVideo, wanted, toggle: () => setWanted((previous) => !previous) }
+  return { videoRef, showVideo, wanted, onLoadFailed: () => setStill(true), toggle: () => setWanted((previous) => !previous) }
 }

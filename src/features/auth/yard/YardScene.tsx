@@ -11,20 +11,33 @@ const FRAME = 'absolute inset-0 size-full object-cover object-[40%_62%] lg:objec
 
 /**
  * Cảnh kho bên cạnh form đăng nhập: xe tải LoadMaster đang được xếp hàng, dựng 3D sẵn thành video 8 giây lặp (`src/assets/auth/`), không
- * tải Three.js. Chỉ để nhìn: hình `aria-hidden`, không chữ. Nút góc dưới phải dừng và chạy tiếp cảnh; ảnh tĩnh thì không có nút.
+ * tải Three.js. Chỉ để nhìn: hình `aria-hidden`, không chữ. Nút góc dưới phải dừng và chạy tiếp cảnh; ảnh tĩnh (kể cả khi video tải lỗi) thì không có nút.
  */
 export function YardScene({ className }: { className?: string }) {
   const t = useT()
-  const { videoRef, showVideo, wanted, toggle } = useYardVideo()
+  const { videoRef, showVideo, wanted, onLoadFailed, toggle } = useYardVideo()
   const Icon = wanted ? Pause : Play
   const label = wanted ? t('auth.yard.pause') : t('auth.yard.resume')
 
   return (
     <div className={cn('relative overflow-hidden bg-canvas-1', className)}>
       {showVideo ? (
-        <video ref={videoRef} muted loop playsInline preload="none" poster={yardStill} aria-hidden tabIndex={-1} className={FRAME}>
+        <video
+          ref={videoRef}
+          muted
+          loop
+          playsInline
+          preload="none"
+          poster={yardStill}
+          aria-hidden
+          tabIndex={-1}
+          className={FRAME}
+          // React đưa cả lỗi của <source> lên đây: tệp đầu hỏng thì trình duyệt còn thử tệp sau, chưa phải hỏng hẳn
+          onError={(event) => event.target === event.currentTarget && onLoadFailed()}
+        >
           <source src={yardWebm} type="video/webm" />
-          <source src={yardMp4} type="video/mp4" />
+          {/* Trình duyệt báo hết tệp để thử ở thẻ cuối, không ở <video>; <video> chỉ báo lỗi giải mã giữa chừng */}
+          <source src={yardMp4} type="video/mp4" onError={onLoadFailed} />
         </video>
       ) : (
         <img src={yardStill} alt="" aria-hidden className={FRAME} />

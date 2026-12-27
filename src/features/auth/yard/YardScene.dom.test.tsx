@@ -145,4 +145,18 @@ describe('Cảnh kho của màn đăng nhập', () => {
     act(() => observer?.callback([entry(true), entry(false)], observer))
     expect(play).not.toHaveBeenCalled()
   })
+
+  // Trình duyệt thật: hết `<source>` để thử thì lời hứa của `play()` treo mãi, chỉ thẻ `<source>` cuối báo `error`
+  it('hai tệp video đều không tải được: về ảnh tĩnh, không nút; tệp đầu hỏng thì vẫn chờ tệp sau', () => {
+    play.mockImplementation(() => new Promise(() => {}))
+    const { container, video, image } = renderScene()
+    io.triggerAll()
+    const [first, last] = container.querySelectorAll('source')
+    fireEvent.error(first)
+    expect(video()).not.toBeNull()
+    fireEvent.error(last)
+    expect(video()).toBeNull()
+    expect(image()).not.toBeNull()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
 })
