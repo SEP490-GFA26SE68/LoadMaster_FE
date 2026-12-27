@@ -9,7 +9,7 @@ import { useFormat, useT } from '@/lib/i18n'
 import { ESCALATE_AFTER_MINUTES } from '@/lib/mock-db'
 import type { MonitoringBoard } from './monitoring-api'
 import { DeadlineChip, ExceptionStatusChip } from './monitoring-chips'
-import { escalationRows, type EscalationRow } from './monitoring-view'
+import { deadlineLevel, escalationRows, type EscalationRow } from './monitoring-view'
 import { RenegotiateDialog } from './RenegotiateDialog'
 import { ExceptionFacts } from './TripExceptionList'
 import { useMoment } from './useMoment'
@@ -77,9 +77,9 @@ function EscalationItem({ row, userNames, onRenegotiate }: { row: EscalationRow;
             {stops.map((stop) => (
               <li key={stop.stopId} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-small text-ink-1">
                 <span className="font-medium">{t('monitoring.escalations.stop', { number: format.integer(stop.number), name: stop.name })}</span>
-                <span className="tabular-nums">{t(stop.arrived ? 'monitoring.list.arrived' : 'monitoring.escalations.eta', { time: moment(stop.eta) })}</span>
+                <span className="tabular-nums">{stop.eta === undefined ? t('monitoring.list.noEta') : t(stop.arrived ? 'monitoring.list.arrived' : 'monitoring.escalations.eta', { time: moment(stop.eta) })}</span>
                 {stop.deadline === undefined ? null : <span className="tabular-nums">{t('monitoring.escalations.deadline', { time: moment(stop.deadline) })}</span>}
-                <DeadlineChip status={stop.deadlineStatus} />
+                <DeadlineChip status={deadlineLevel(stop)} />
               </li>
             ))}
           </ul>

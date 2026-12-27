@@ -27,13 +27,13 @@ export type TripRow = {
   /** Tỷ lệ lấp đầy từ thuật toán sắp xếp kiện hàng lên xe */
   readonly volumePercent: number | null
 
-  /** Có kết quả tối ưu tuyến đường đang hoạt động từ Goong */
+  /** Máy chủ đang giữ một tuyến cho chuyến (sau khi chốt thứ tự hoặc duyệt đề xuất tuyến). */
   readonly hasActiveRoutePlan: boolean
   readonly status: TripStatus
   /** Dòng phụ dưới chip (FE-0-05): phương án chờ duyệt / đã duyệt / lỗi thời, hoặc tiến độ kho. */
   readonly sub: TripSubStatus | null
   /**
-   * Dòng phụ thứ hai, đứng cạnh `sub`: tuyến đã tối ưu có điểm trễ hạn dự kiến (FE-4b-09), hoặc chuyến đang xếp / đang giao còn xác
+   * Dòng phụ thứ hai, đứng cạnh `sub`: tuyến của chuyến có điểm trễ hạn dự kiến (FE-4b-09), hoặc chuyến đang xếp / đang giao còn xác
    * nhận tay chờ duyệt (FE-6-04) — hai việc ở hai pha khác nhau của chuyến.
    */
   readonly extraSub: TripSubStatus | null
@@ -42,7 +42,7 @@ export type TripRow = {
 
 /**
  * `revisions` theo thứ tự kho trả (cũ trước). Trạng thái và dòng phụ là `tripStatus`, `tripSubStatus` của kho (D-81): trạng thái suy từ
- * pha vận hành và tuyến đã tối ưu (FE-4b-09), dòng phụ từ revision. Lấp đầy lấy từ revision Planner mở mặc định: bản đã duyệt mới nhất, không có thì bản mới nhất.
+ * pha vận hành và thứ tự điểm giao đã chốt hay chưa, dòng phụ từ revision. Lấp đầy lấy từ revision Planner mở mặc định: bản đã duyệt mới nhất, không có thì bản mới nhất.
  */
 export function tripRow(
   trip: Trip,

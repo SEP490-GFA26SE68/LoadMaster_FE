@@ -81,7 +81,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   // Không có lời giải thì chỗ của hình là lý do; lỗi, hết giờ, bị huỷ thì hình thu còn một dải với số cuối cùng đọc được
   const last = failed && status !== 'NO_SOLUTION' ? bestSample(job?.progress) : null
   const failure = failed ? runFailureKey(job?.failureCode) : null
-  const outcome = t(getBackendJobStatusKey(status))
+  const outcome = t(getBackendJobStatusKey(status, job?.failureCode))
   const statusText = error ? dataErrorMessage(error, t) : celebrating ? t('serverRun.done', { count: finale.length }) : failure ? `${outcome}. ${t(failure)}` : outcome
   const offline = connection === null ? null : t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')
   return (

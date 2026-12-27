@@ -335,6 +335,7 @@ const PROBES = {
   getTripSegregation: { scope: 'operational', hidden: ({ db, other }) => db.getTripSegregation(other.trip) },
   overrideTripSegregation: onForeignTrip((db, tripId) => db.overrideTripSegregation(tripId, 'Khách gom chung một xe')),
   optimizeTripRoute: onForeignTrip((db, tripId) => db.optimizeTripRoute(tripId)),
+  confirmStopOrder: onForeignTrip((db, tripId) => db.confirmStopOrder(tripId, ['STOP-01'])),
   getTripEta: { scope: 'operational', hidden: ({ db, other }) => db.getTripEta(other.trip) },
   removeTripPackage: {
     scope: 'operational',

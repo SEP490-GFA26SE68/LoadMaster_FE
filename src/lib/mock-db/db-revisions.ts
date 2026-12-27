@@ -93,7 +93,7 @@ export function revisionMethods(ctx: DbContext): RevisionMethods {
       ctx.respond(() => {
         const trip = ctx.scope.trips.own(tripId)
         assertPlanning(trip)
-        // Xếp 3D theo tuyến (PRD v2 mục 8.3): thứ tự điểm giao phải đã chốt bằng tối ưu tuyến
+        // Xếp 3D theo thứ tự dỡ (PRD v2 mục 8.3): thứ tự điểm giao phải đã chốt, dù có tuyến hay không
         if (tripStatus(trip) !== 'PLANNED') throw new MockDbError('ROUTE_NOT_PLANNED', { tripId })
         if (plans.length === 0) throw new Error(`Lần chạy của chuyến ${tripId} không có phương án nào`)
         // Kiện ghim (FE-BL-02): bộ ghim hỏng thì không lưu lần chạy nào, kho không tin nơi gọi đã kiểm

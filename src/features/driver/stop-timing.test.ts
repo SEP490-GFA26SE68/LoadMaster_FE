@@ -92,7 +92,9 @@ test('a stop the vehicle position does not cover keeps the plan, and the list na
   expect(sources).toStrictEqual(['GPS', 'PLAN'])
 })
 
-test('a trip whose route was never optimised has no time anywhere, not even for the stop the driver reached', () => {
+test('a trip without a route keeps the time the driver really reached a stop and expects no time at the others', () => {
   const { stops, delivery } = inTransit(D2)
-  expect(stopListTimings({ stops, delivery }, undefined)).toStrictEqual({ byStop: new Map(), sources: [] })
+  const { byStop, sources } = stopListTimings({ stops, delivery }, undefined)
+  expect([...byStop]).toStrictEqual([[2, { deadline: D2, arrival: { at: D2, onTime: true }, expected: undefined }]])
+  expect(sources).toStrictEqual([])
 })

@@ -67,7 +67,7 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, s
     {job.isError && connection === null ? <p role="alert">{dataErrorMessage(job.error, t)}</p> : null}
     {connection === null ? null : <p role="status">{t(connection === 'stopped' ? 'serverRun.offlineStopped' : 'serverRun.offline')}</p>}
     {jobId && !terminal && !told && !job.isError && connection === null ? <p role="status">{t('optimization.backend.running')}</p> : null}
-    {job.data && !told ? <p>{t(getBackendJobStatusKey(job.data.status))}</p> : null}
+    {job.data && !told ? <p>{t(getBackendJobStatusKey(job.data.status, job.data.failureCode))}</p> : null}
     {failure ? <p>{t(failure)}</p> : null}
     {job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasons tripId={scope.tripId} /> : null}
     {constraintCodes.length > 0 ? (

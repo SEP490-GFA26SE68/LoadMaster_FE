@@ -31,7 +31,8 @@ export function runFailureKey(failureCode?: string | null) {
   }
 }
 
-export function getBackendJobStatusKey(status?: string) {
+/** `failureCode` `STOP_ORDER_CHANGED`: máy chủ dừng lần chạy vì thứ tự điểm giao vừa đổi và hoàn credit — nói đúng lý do thay cho "Thất bại". */
+export function getBackendJobStatusKey(status?: string, failureCode?: string | null) {
   switch (status?.toUpperCase()) {
     case 'PENDING': return 'optimization.backend.jobStatus.PENDING' as const
     case 'QUEUED': return 'optimization.backend.jobStatus.QUEUED' as const
@@ -41,7 +42,10 @@ export function getBackendJobStatusKey(status?: string) {
     case 'PARTIAL': return 'optimization.backend.jobStatus.PARTIAL' as const
     case 'NO_SOLUTION': return 'optimization.backend.jobStatus.NO_SOLUTION' as const
     case 'TIMEOUT': return 'optimization.backend.jobStatus.TIMEOUT' as const
-    case 'FAILED': return 'optimization.backend.jobStatus.FAILED' as const
+    case 'FAILED':
+      return failureCode === 'STOP_ORDER_CHANGED'
+        ? 'optimization.backend.jobStatus.STOP_ORDER_CHANGED' as const
+        : 'optimization.backend.jobStatus.FAILED' as const
     case 'CANCELLED': return 'optimization.backend.jobStatus.CANCELLED' as const
     default: return 'optimization.backend.jobStatus.UNKNOWN' as const
   }

@@ -51,11 +51,14 @@ const DEPS: RunDeps = {
 /** Job kết thúc mà không có phương án (`NO_SOLUTION`, `FAILED`, `TIMEOUT`, `CANCELLED`): thẻ nói bằng chữ của trạng thái job (`getBackendJobStatusKey`), không bao giờ chữ thô của máy chủ. */
 export class JobEndedError extends Error {
   readonly status: string
+  /** Mã lý do của máy chủ (`STOP_ORDER_CHANGED`…): thẻ nói đúng lý do; mã báo về máy chủ vẫn là trạng thái job. */
+  readonly failureCode: string | null
 
-  constructor(status: string) {
+  constructor(status: string, failureCode: string | null = null) {
     super(status)
     this.name = 'JobEndedError'
     this.status = status
+    this.failureCode = failureCode
   }
 }
 
@@ -71,13 +74,15 @@ function unfinished(progress: (progress: RunProgress) => void, phase: 'long' | '
   return { status: 'FAILED', okCount: 0, failures: [], unreported: true, ...(error === undefined ? {} : { error }) }
 }
 
-/** Trạng thái job, viết hoa. Phản hồi không phải job này (thiếu trạng thái, mã job khác) thì ném — như màn Thiết lập tối ưu coi là `OPTIMIZATION_RESPONSE_UNKNOWN`. */
-async function readStatus(jobId: string, deps: RunDeps): Promise<string> {
+type JobState = { status: string; failureCode: string | null }
+
+/** Trạng thái job, viết hoa, kèm mã lý do nếu có. Phản hồi không phải job này (thiếu trạng thái, mã job khác) thì ném — như màn Thiết lập tối ưu coi là `OPTIMIZATION_RESPONSE_UNKNOWN`. */
+async function readStatus(jobId: string, deps: RunDeps): Promise<JobState> {
   const dto = await deps.fetchJob(jobId)
   if (typeof dto?.status !== 'string') throw new Error('OPTIMIZATION_RESPONSE_UNKNOWN')
   const received = dto.jobId ?? dto.job_uuid ?? dto.job_id
   if (received !== undefined && received !== jobId) throw new Error('OPTIMIZATION_RESPONSE_UNKNOWN')
-  return dto.status.toUpperCase()
+  return { status: dto.status.toUpperCase(), failureCode: dto.failureCode ?? null }
 }
 
 /** Lần đọc lỗi này thử lại được không: không có phản hồi, 5xx, 408, 429, hay phản hồi lạ (không phải `ApiError`). Lỗi dứt khoát của máy chủ (404, 403…) thì không. */
@@ -96,7 +101,7 @@ function remember(scope: OptimizationActionScope, action: InitialOptimizationAct
 }
 
 /** Job đã kết thúc: kết cục của thẻ. */
-async function ended(card: ActionCard, jobId: string, status: string, progress: (progress: RunProgress) => void, deps: RunDeps): Promise<CardOutcome> {
+async function ended(card: ActionCard, jobId: string, { status, failureCode }: JobState, progress: (progress: RunProgress) => void, deps: RunDeps): Promise<CardOutcome> {
   if (status === 'SUCCESS') {
     // Trạng thái cũ: không chứng minh có phương án. Đọc phương án đã lưu của nó, không suy từ trạng thái
     let plans: readonly unknown[]
@@ -108,11 +113,11 @@ async function ended(card: ActionCard, jobId: string, status: string, progress: 
     return plans.length > 0 ? { ...DONE_OUTCOME, openTo: comparePath(card, jobId) } : jobEnded('NO_SOLUTION')
   }
   if (status === 'COMPLETED' || status === 'PARTIAL') return { ...DONE_OUTCOME, openTo: comparePath(card, jobId) }
-  return jobEnded(status)
+  return jobEnded(status, failureCode)
 }
 
-function jobEnded(status: string): CardOutcome {
-  return { status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: outcomeCodeOf(status) }], error: new JobEndedError(status) }
+function jobEnded(status: string, failureCode: string | null = null): CardOutcome {
+  return { status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: outcomeCodeOf(status) }], error: new JobEndedError(status, failureCode) }
 }
 
 export async function runOptimization(card: ActionCard, { run }: CardContext, deps: RunDeps = DEPS): Promise<CardOutcome> {
@@ -132,7 +137,7 @@ export async function runOptimization(card: ActionCard, { run }: CardContext, de
     if (!alive()) return CUT
     let status: string
     try {
-      status = await readStatus(existing.jobId, deps)
+      status = (await readStatus(existing.jobId, deps)).status
     } catch {
       return alive() ? unfinished(progress, 'pending') : CUT
     }
@@ -166,7 +171,7 @@ export async function runOptimization(card: ActionCard, { run }: CardContext, de
     }
     // Máy chủ đã trả lời bằng một lời từ chối (có mã) thì dứt khoát; còn lại — mất mạng, hết giờ, cổng chết, phản hồi không có mã job — lần chạy có thể đã được tạo
     if (!isApiError(error) || resultUnknown(error)) return unfinished(progress, 'unknown', error)
-    // 402 (hết credit) hay 400 `PACKAGE_ORIENTATION_INVALID` (kiện sai Hướng đặt): nơi nhận lần chạy không tạo job và không giữ khoá — khoá không còn việc để nối tiếp. 402 nhận theo mã HTTP: phong bì thật của 402 không có `code`
+    // Hết credit (402), kiện sai Hướng đặt, chuyến chưa Đã lập kế hoạch… (`isDefinitiveRejection`): nơi nhận lần chạy không tạo job và không giữ khoá — khoá không còn việc để nối tiếp. 402 nhận theo mã HTTP: phong bì thật của 402 không có `code`
     if (isDefinitiveRejection(error)) clearOptimizationAction(scope, next.key)
     return failedOutcome(error)
   }
@@ -183,17 +188,17 @@ async function follow(card: ActionCard, jobId: string, first: string | null, att
   for (;;) {
     await deps.wait(POLL_MS)
     if (!alive()) return CUT
-    let status: string
+    let job: JobState
     try {
-      status = await readStatus(jobId, deps)
+      job = await readStatus(jobId, deps)
     } catch (error) {
       if (!alive()) return CUT
       if (!retryable(error) || deps.now() >= deadline) return unfinished(progress, 'long')
       continue
     }
     if (!alive()) return CUT
-    progress({ phase: 'waiting', status, attached })
-    if (isOptimizationTerminal(status)) return ended(card, jobId, status, progress, deps)
+    progress({ phase: 'waiting', status: job.status, attached })
+    if (isOptimizationTerminal(job.status)) return ended(card, jobId, job, progress, deps)
     if (deps.now() >= deadline) return unfinished(progress, 'long')
   }
 }

@@ -132,12 +132,14 @@ const TripRow = memo(function TripRow({ trip, live, selected, onSelect }: {
           {next === null ? null : (
             <>
               {' · '}
-              <span className="tabular-nums">{t(next.arrived ? 'monitoring.list.arrived' : 'monitoring.list.eta', { time: format.time(next.eta) })}</span>
+              <span className="tabular-nums">
+                {next.eta === undefined ? t('monitoring.list.noEta') : t(next.arrived ? 'monitoring.list.arrived' : 'monitoring.list.eta', { time: format.time(next.eta) })}
+              </span>
             </>
           )}
         </span>
         <span className="flex flex-wrap items-center gap-1.5">
-          <DeadlineChip status={worst} />
+          {next === null ? null : <DeadlineChip status={worst} />}
           {activeExceptions > 0 ? (
             <Badge tone="warning">
               <TriangleAlert aria-hidden className="size-3.5" strokeWidth={1.75} />

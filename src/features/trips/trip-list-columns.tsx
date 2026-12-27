@@ -118,7 +118,7 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
         )
       },
     })] : []),
-    // Máy chủ trả chuyến đã có tuyến tối ưu hay chưa (màn của nhóm); kho mẫu nói việc đó ở dòng phụ dưới chip
+    // Máy chủ trả chuyến đã có tuyến hay chưa (màn của nhóm); kho mẫu nói việc đó ở dòng phụ dưới chip
     ...(routePlan ? [helper.accessor('hasActiveRoutePlan', {
       header: t('trips.list.routeOptimization'),
       enableSorting: true,

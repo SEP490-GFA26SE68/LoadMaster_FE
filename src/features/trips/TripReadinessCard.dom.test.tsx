@@ -37,7 +37,7 @@ function renderDetail(tripId: string, role: Role) {
   return userEvent.setup()
 }
 
-test('a draft trip without packages is not ready; putting a requirement on it adds its stop and its packages, and only the route is left to optimize', async () => {
+test('a draft trip without packages is not ready; putting a requirement on it adds its stop and its packages, and confirming the stop order makes it ready without optimizing a route', async () => {
   const trip = await getMockDb().createTrip({ ...twoCartonTrip(), packages: [] })
   const user = renderDetail(trip.id, 'dispatcher')
 
@@ -45,8 +45,8 @@ test('a draft trip without packages is not ready; putting a requirement on it ad
   expect(await card.findByText('Chưa sẵn sàng tối ưu', {}, SLOW)).toBeInTheDocument()
   expect(card.getByText('Chưa có kiện nào')).toBeInTheDocument()
   expect(card.getByText('3 điểm giao chưa có kiện')).toBeInTheDocument()
-  // Chuyến còn Nháp: chưa có kiện và chưa tối ưu tuyến (FE-5b-05)
-  expect(card.getByText('Chưa tối ưu tuyến. Bấm "Tối ưu tuyến" ở sơ đồ tuyến để chốt thứ tự điểm giao')).toBeInTheDocument()
+  // Chuyến còn Nháp: chưa có kiện và chưa chốt thứ tự điểm giao
+  expect(card.getByText('Chưa chốt thứ tự điểm giao. Bấm "Chốt thứ tự" ở sơ đồ tuyến')).toBeInTheDocument()
   expect(card.getByText('2 mục đang chặn tối ưu. Sửa xong rồi chạy tối ưu.')).toBeInTheDocument()
   expect(within(screen.getByRole('region', { name: 'Yêu cầu giao của chuyến' })).getByText('Chưa có yêu cầu giao nào trên chuyến này.')).toBeInTheDocument()
 
@@ -59,13 +59,18 @@ test('a draft trip without packages is not ready; putting a requirement on it ad
   expect(dialog.getByRole('status')).toHaveTextContent('Điểm giao: chuyến có thêm điểm 4 · Kho Bách Hoá Xanh Dĩ An ở cuối tuyến.')
   await user.click(dialog.getByRole('button', { name: 'Đưa vào chuyến' }))
 
-  // Đã có kiện; còn lại đúng một mục chặn — tuyến chưa tối ưu (điểm của chuyến mẫu chưa có toạ độ nên chưa tối ưu tuyến ở đây được)
+  // Đã có kiện; còn lại đúng một mục chặn — chưa chốt thứ tự
   expect(await card.findByText('10 kiện', {}, SLOW)).toBeInTheDocument()
   expect(card.getByText('1 mục đang chặn tối ưu. Sửa xong rồi chạy tối ưu.')).toBeInTheDocument()
   expect(card.getByText('Chưa sẵn sàng tối ưu')).toBeInTheDocument()
   const requirements = within(await screen.findByRole('region', { name: 'Yêu cầu giao của chuyến' }, SLOW))
   expect(await requirements.findByText('REQ-006', {}, SLOW)).toBeInTheDocument()
   expect(requirements.getByText(/^Điểm 4 · Kho Bách Hoá Xanh Dĩ An · /)).toHaveTextContent('Điểm 4 · Kho Bách Hoá Xanh Dĩ An · Hạn 11:00 16/09/2026 · 10 kiện')
+
+  // Ba điểm của chuyến mẫu chưa có toạ độ: không tối ưu tuyến được nhưng chốt thứ tự là đủ để tối ưu xếp hàng
+  await user.click(screen.getByRole('button', { name: 'Chốt thứ tự' }))
+  expect(await card.findByText('Đã chốt thứ tự điểm giao (4 điểm)', {}, SLOW)).toBeInTheDocument()
+  expect(card.queryByText('Chưa sẵn sàng tối ưu')).toBeNull()
 })
 
 test('the manager sees the check without ways to change the trip', async () => {

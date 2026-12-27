@@ -65,14 +65,14 @@ test('the setup no longer asks for an objective or an algorithm: it lists the ki
   expect(document.querySelector('[data-run-algorithm]')).toHaveTextContent('EP + DBLF (mock)')
 })
 
-test('a draft trip cannot be optimized: the route check fails, links back to the trip, and the reason sits on the button (FE-5b-05)', async () => {
+test('a draft trip cannot be optimized: the stop order check fails, links back to the trip, and the reason sits on the button (FE-5b-05)', async () => {
   renderSetup(undefined, 'TRIP-014')
   const summary = within(await screen.findByRole('region', { name: 'Kiểm tra trước khi tối ưu' }))
-  expect(await summary.findByText('Chuyến còn Nháp. Tối ưu tuyến ở Chi tiết chuyến để chốt thứ tự điểm giao trước khi xếp hàng.')).toBeInTheDocument()
+  expect(await summary.findByText('Chưa chốt thứ tự điểm giao: chuyến còn Nháp. Chốt ở Chi tiết chuyến trước khi xếp hàng — giữ thứ tự đang có, tự sắp lại hoặc tối ưu tuyến.')).toBeInTheDocument()
   expect(summary.getByRole('link', { name: 'Tới Chi tiết chuyến' })).toHaveAttribute('href', '/chuyen/TRIP-014')
   expect(summary.getByRole('alert')).toHaveTextContent('Còn lỗi: sửa các mục đánh dấu đỏ để tối ưu.')
   expect(screen.getByRole('button', { name: 'Tối ưu' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Tối ưu' })).toHaveAccessibleDescription('Chưa chạy được: 1 lỗi cần sửa ở Tuyến.')
+  expect(screen.getByRole('button', { name: 'Tối ưu' })).toHaveAccessibleDescription('Chưa chạy được: 1 lỗi cần sửa ở Thứ tự giao.')
 })
 
 test('a package with no usable orientation disables Optimize and the summary links to exactly that package', async () => {

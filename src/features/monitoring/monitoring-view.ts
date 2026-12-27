@@ -1,6 +1,6 @@
 import type { DeadlineStatus } from '@/domain/routing'
-import { isActiveException, type TripException, type TripLiveStop } from '@/lib/mock-db'
-import type { LiveMonitoring, MonitoringBoard, MonitoringStop, MonitoringTrip } from './monitoring-api'
+import { isActiveException, type TripException } from '@/lib/mock-db'
+import type { LiveMonitoring, LiveStop, MonitoringBoard, MonitoringStop, MonitoringTrip } from './monitoring-api'
 
 /**
  * Phần thuần của màn Giám sát (FE-6-10, FE-6-12): ghép phần ít đổi của chuyến (`MonitoringBoard`) với lần đọc giám sát mới nhất, lọc
@@ -12,7 +12,15 @@ export const TRIP_PARAM = 'chuyen'
 export const LATE_PARAM = 'nguy-co-tre'
 export const INCIDENT_PARAM = 'co-su-co'
 
-const RANK: Readonly<Record<DeadlineStatus, number>> = { OK: 0, AT_RISK: 1, MISSED: 2 }
+/** Mức hạn như màn đọc: `UNKNOWN` là điểm **có hạn** mà chưa biết có kịp hay không (chưa có giờ đến) — không phải "không có hạn", cũng không phải kịp hạn. */
+export type DeadlineLevel = DeadlineStatus | 'UNKNOWN'
+
+const RANK: Readonly<Record<DeadlineLevel, number>> = { OK: 0, UNKNOWN: 1, AT_RISK: 2, MISSED: 3 }
+
+/** Mức hạn của một điểm; `null` khi điểm không có hạn. */
+export function deadlineLevel({ deadline, deadlineStatus }: Pick<LiveStop, 'deadline' | 'deadlineStatus'>): DeadlineLevel | null {
+  return deadlineStatus ?? (deadline === undefined ? null : 'UNKNOWN')
+}
 
 /**
  * Số điểm đầu danh sách đứng nguyên chỗ khi đổi thứ tự điểm lúc xe đang chạy (FE-BL-03): tới điểm cuối cùng đã hoàn tất hoặc đã được xe tới.
@@ -23,32 +31,34 @@ export function fixedStopCount(stops: readonly Pick<MonitoringTrip['stops'][numb
 }
 
 /**
- * Điểm đã giao xong mà nguồn dữ liệu không ghi giờ — chỉ xảy ra với backend: máy chủ không ghi giờ hoàn tất điểm, còn giờ đến của nó chỉ
- * liệt kê điểm chưa giao có toạ độ. Nên khi đã có vị trí xe (có giờ đến), điểm có toạ độ vắng khỏi danh sách giờ đến là điểm đã giao.
+ * Điểm đã giao xong mà nguồn dữ liệu không ghi giờ — chỉ xảy ra với backend: máy chủ không ghi giờ hoàn tất điểm, còn danh sách giờ đến liệt
+ * kê **mọi** điểm chưa giao, kể cả điểm chưa có toạ độ. Nên khi đã có vị trí xe, điểm vắng khỏi danh sách đó là điểm đã giao. Kho mẫu luôn ghi
+ * giờ hoàn tất.
  */
 export function doneWithoutTime(stop: MonitoringStop, live: LiveMonitoring | undefined): boolean {
-  if (stop.completedAt !== undefined || stop.lat === undefined || !live?.location) return false
+  if (stop.completedAt !== undefined || !live?.location || live.isMockResult) return false
   return !live.stops.some((item) => item.stopId === stop.id)
 }
 
-/** Mức hạn xấu nhất trong các điểm chưa hoàn tất có hạn; `null` khi không điểm nào có hạn. */
-export function worstDeadline(stops: readonly Pick<TripLiveStop, 'deadlineStatus'>[]): DeadlineStatus | null {
-  return stops.reduce<DeadlineStatus | null>((worst, { deadlineStatus }) => {
-    if (deadlineStatus === undefined) return worst
-    return worst === null || RANK[deadlineStatus] > RANK[worst] ? deadlineStatus : worst
+/** Mức hạn xấu nhất trong các điểm chưa hoàn tất có hạn; `null` khi không điểm nào có hạn. Một điểm chưa rõ thì cả chuyến không gọi là kịp hạn. */
+export function worstDeadline(stops: readonly Pick<LiveStop, 'deadline' | 'deadlineStatus'>[]): DeadlineLevel | null {
+  return stops.reduce<DeadlineLevel | null>((worst, stop) => {
+    const level = deadlineLevel(stop)
+    if (level === null) return worst
+    return worst === null || RANK[level] > RANK[worst] ? level : worst
   }, null)
 }
 
 /** Một điểm chưa hoàn tất kèm tên của nó. */
-export type NamedLiveStop = TripLiveStop & { readonly name: string }
+export type NamedLiveStop = LiveStop & { readonly name: string }
 
-const named = (trip: MonitoringTrip, stop: TripLiveStop): NamedLiveStop => ({ ...stop, name: trip.stops.find((item) => item.id === stop.stopId)?.name ?? '' })
+const named = (trip: MonitoringTrip, stop: LiveStop): NamedLiveStop => ({ ...stop, name: trip.stops.find((item) => item.id === stop.stopId)?.name ?? '' })
 
 /** Những gì một dòng của danh sách cần biết về chuyến, suy từ lần đọc giám sát mới nhất (`undefined`: chưa đọc xong). */
 export type TripSummary = {
-  /** Điểm xe đang tới hoặc đang đứng; `null` khi chưa có giờ đến nào (xe chưa có vị trí). */
+  /** Điểm xe đang tới hoặc đang đứng — có thể chưa có giờ đến; `null` khi chưa đọc được điểm nào (xe chưa có vị trí). */
   readonly next: NamedLiveStop | null
-  readonly worst: DeadlineStatus | null
+  readonly worst: DeadlineLevel | null
   /** Số sự cố chưa xử lý xong (còn mở hoặc đã chuyển quản lý). */
   readonly activeExceptions: number
   /** Có điểm sát hạn hoặc trễ hạn dự kiến. */

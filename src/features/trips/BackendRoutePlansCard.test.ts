@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { runsOf } from './BackendRoutePlansCard'
-import type { BackendRoutePlanSummary } from './trips-backend-api'
+import type { RouteProposal } from './route-proposals'
 
-function plan(id: number, runId: string | null, label: string | null): BackendRoutePlanSummary {
+function plan(id: number, runId: string, label: string): RouteProposal {
   return {
     id, tripId: 1, planVersion: id, totalDistanceMeters: 1000, totalDurationSeconds: 120, isActive: false,
     runId, candidateLabel: label, objective: 'SHORTEST', approved: false, orderedStops: [1, 2],

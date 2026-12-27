@@ -54,7 +54,7 @@ test('the dispatcher optimizes the route: stops in visiting order with arrival t
   const trip = await newTrip('Tuyến thử tối ưu tuyến', STOPS)
   const user = renderTrip(trip.id)
   const button = await screen.findByRole('button', { name: 'Tối ưu tuyến' }, SLOW)
-  expect(route().getByText('Chưa tối ưu tuyến. Tối ưu để có thứ tự điểm giao, giờ đến dự kiến và mức hạn của từng điểm.')).toBeInTheDocument()
+  expect(route().getByText('Chưa chốt')).toBeInTheDocument()
   expect(screen.getByRole('banner')).toHaveTextContent('Nháp')
   expect(stopNames()).toStrictEqual(['Điểm A', 'Điểm B', 'Điểm C'])
 
@@ -65,11 +65,12 @@ test('the dispatcher optimizes the route: stops in visiting order with arrival t
   expect(stopItems()[1]).toHaveTextContent('Dự kiến đến 08:49 31/12')
   expect(stopItems()[2]).toHaveTextContent('Dự kiến đến 09:21 31/12')
   // Kết quả của mock: nhãn MOCK RESULT, quãng đường và thời gian ước lượng; không điểm nào có hạn nên không có mức hạn
-  expect(route().getByText('Tuyến đã tối ưu')).toBeInTheDocument()
+  expect(route().getByText('Đã chốt')).toBeInTheDocument()
   expect(route().getByText('MOCK RESULT')).toBeInTheDocument()
   expect(route().getByText('42,6 km · 1 giờ 36 phút')).toBeInTheDocument()
   expect(route().queryByText(/^(Kịp hạn|Sát hạn|Trễ hạn dự kiến)$/)).toBeNull()
-  expect(route().getByRole('button', { name: 'Tối ưu lại tuyến' })).toBeInTheDocument()
+  expect(route().getByText(/^Quãng đường và giờ đến là ước lượng theo đường nối thẳng giữa các điểm\./)).toBeInTheDocument()
+  expect(route().getByRole('button', { name: 'Tối ưu tuyến' })).toBeInTheDocument()
   await waitFor(() => expect(screen.getByRole('banner')).toHaveTextContent('Đã lập kế hoạch'), SLOW)
   // Bản đồ tuyến: kho rồi các điểm theo thứ tự đi, số của điểm đi kèm tên
   const map = within(route().getByRole('region', { name: `Bản đồ tuyến ${trip.id}` }))
@@ -111,7 +112,7 @@ test('a stop reached after its deadline is marked late on the stop, on the route
 test('the manager reads the optimized route of the seed trip and its cargo groups, without a way to optimize', async () => {
   renderTrip('TRIP-2026-0914', 'companyManager')
   await screen.findByRole('region', { name: 'Sơ đồ tuyến' }, SLOW)
-  expect(await route().findByText('Tuyến đã tối ưu', {}, SLOW)).toBeInTheDocument()
+  expect(await route().findByText('Đã chốt', {}, SLOW)).toBeInTheDocument()
   expect(route().getByText('MOCK RESULT')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Tối ưu.*tuyến/ })).toBeNull()
   expect(stopItems()).toHaveLength(4)

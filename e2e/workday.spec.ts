@@ -50,7 +50,7 @@ test('one working day: plan, load, deliver, report and audit a trip across the f
   await page.waitForURL(new RegExp(`/chuyen/${TRIP}$`))
   // FE-4b-04: điểm giao thêm ở Chi tiết chuyến, không nhập lúc tạo
   await addStop(page, { name: 'Siêu thị Co.opmart Biên Hoà', phone: '0251 381 4420', place: 'kcn amata' })
-  // FE-4b-09: tối ưu tuyến trước, chuyến Nháp thành Đã lập kế hoạch; phương án xếp hàng là dòng phụ
+  // Chốt thứ tự điểm giao trước — ở đây bằng "Tối ưu tuyến" —, chuyến Nháp thành Đã lập kế hoạch; phương án xếp hàng là dòng phụ
   await expect(page.locator('header').getByText('Nháp', { exact: true })).toBeVisible()
   await optimizeRoute(page)
   await expect(page.locator('header').getByText('Đã lập kế hoạch', { exact: true })).toBeVisible()

@@ -49,6 +49,15 @@ export function isTransientApiError(error: unknown): boolean {
   return isApiError(error) && (error.status === 0 || error.status >= 500)
 }
 
+/**
+ * Không biết lệnh ghi đã chạy hay chưa: mất mạng, hết giờ chờ, và 502 / 503 / 504 **không kèm mã nghiệp vụ** (cổng hay máy chủ phía sau
+ * chết giữa chừng). Mã nghiệp vụ là một lời từ chối rõ ràng; 500 không kèm mã là máy chủ nói nó lỗi.
+ */
+export function isUnansweredApiError(error: unknown): boolean {
+  if (!isApiError(error)) return false
+  return error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT' || (error.code === 'SERVER_ERROR' && [502, 503, 504].includes(error.status))
+}
+
 export type ApiClientOptions = {
   readonly baseUrl: string
   /** Token truy cập của phiên hiện tại; `null` khi chưa đăng nhập. */

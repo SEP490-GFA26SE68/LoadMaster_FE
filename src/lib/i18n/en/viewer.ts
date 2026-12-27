@@ -86,7 +86,7 @@ export const viewer = {
       stopTimes: 'Expected at {etaTime} {etaDate} · deadline {deadlineTime} {deadlineDate}',
       late: {
         title: 'Approve despite late stops?',
-        description: 'On the optimized route the vehicle reaches the stops below after their deadline. Once approved, the warehouse and the driver follow this plan.',
+        description: 'With the confirmed stop order the vehicle reaches the stops below after their deadline. Once approved, the warehouse and the driver follow this plan.',
         list: 'Stops expected to miss their deadline',
         back: 'Back',
         confirm: 'Approve anyway',
@@ -153,7 +153,7 @@ export const viewer = {
   deadlines: {
     eta: 'Expected {time} {date}',
     noDeadline: 'No deadline',
-    noRoute: 'The route of this trip is not optimized yet, so there are no expected arrival times.',
+    noRoute: 'This trip has no expected arrival times yet, so they cannot be compared with the deadlines.',
     stop: 'Stop {number} · {name}',
   },
   orientation: {
