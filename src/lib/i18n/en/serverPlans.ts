@@ -54,6 +54,7 @@ export const serverPlans = {
   },
   plans: {
     title: 'Load plans',
+    history: 'Optimization runs',
     empty: 'The trip has no load plan yet.',
     run: 'Run {at}',
     candidate: 'Plan {label}',

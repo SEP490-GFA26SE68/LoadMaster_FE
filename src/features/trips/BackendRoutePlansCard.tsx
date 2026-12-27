@@ -5,7 +5,6 @@ import { HistoryToggle } from '@/components/HistoryToggle'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
-import { Spinner } from '@/components/ui/Spinner'
 import { useRecentHistory } from '@/components/useRecentHistory'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { ApproveRoutePlanButton } from './ApproveRoutePlanButton'
@@ -38,22 +37,22 @@ export function runsOf(plans: readonly RouteProposal[]): Run[] {
 
 /**
  * Thẻ "Phương án tuyến": mỗi lần tối ưu một nhóm đề xuất A · B · C (tuyến của thứ tự tự chốt không nằm ở đây — `proposalsOf`). Chưa duyệt đề
- * xuất nào thì thứ tự điểm giao của chuyến giữ nguyên; việc hỏi trước khi duyệt nằm ở `ApproveRoutePlanButton`.
+ * xuất nào thì thứ tự điểm giao của chuyến giữ nguyên; việc hỏi trước khi duyệt nằm ở `ApproveRoutePlanButton`. Chưa có đề xuất nào (hay
+ * đang đọc lần đầu) thì không có thẻ: nút "Tối ưu tuyến" đã ở khối thứ tự ngay trên.
  */
 export function BackendRoutePlansCard({ tripCode, ...approval }: ApprovalProps & { tripCode: string }) {
   const t = useT()
   const query = useBackendRoutePlansQuery(approval.tripId)
   const runs = runsOf(query.data ?? [])
   const history = useRecentHistory(runs, (run) => run.plans.some((plan) => plan.approved))
+  if (query.isPending || (query.isSuccess && runs.length === 0)) return null
   return (
     <Card>
       <CardHeader>
         <CardTitle as="h2">{t('trips.routePlans.title')}</CardTitle>
       </CardHeader>
       <div className="flex flex-col gap-4 px-5 pb-5">
-        {query.isPending ? <Spinner /> : null}
         {query.isError ? <p role="alert" className="text-small text-danger">{dataErrorMessage(query.error, t)}</p> : null}
-        {query.isSuccess && runs.length === 0 ? <p className="text-small text-ink-3">{t(approval.canApprove ? 'trips.routePlans.empty' : 'trips.routePlans.emptyView')}</p> : null}
         {history.shown.map((run) => (
           <RunSection key={run.runId ?? run.plans[0]?.id} run={run} tripCode={tripCode} {...approval} />
         ))}

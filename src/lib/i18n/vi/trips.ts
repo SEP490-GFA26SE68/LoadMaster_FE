@@ -262,11 +262,6 @@ export const trips = {
   },
   /** Vỏ màn Chi tiết chuyến: dải trời, menu thao tác, banner theo pha, cột phải (LM-088, V2.3 LM-103). */
   detail: {
-    deadlineStatus: 'Trạng thái hạn giao',
-    deadlineStatusValues: {
-      onTime: 'Dự kiến đúng hạn',
-      late: 'Có nguy cơ trễ hạn',
-    },
     stopStatus: {
       PENDING: 'Chờ giao',
       ARRIVED: 'Đã đến điểm giao',
@@ -275,15 +270,10 @@ export const trips = {
       SKIPPED: 'Đã bỏ qua',
     },
 
-    stopUnit: 'điểm giao',
-    deliveryStops: 'Danh sách điểm giao',
     stopCount: 'Điểm giao',
     noStops: 'Chuyến chưa có điểm giao',
     noStopsHint: 'Gán yêu cầu giao để tạo điểm giao cho chuyến.',
     unnamedStop: 'Điểm giao chưa đặt tên',
-    requirementId: 'Yêu cầu giao:',
-    plannedArrival: 'Đến dự kiến',
-    actualArrival: 'Đến thực tế',
 
     runOptimization: 'Chạy tối ưu',
     openPlan: 'Xem phương án 3D',
@@ -339,8 +329,8 @@ export const trips = {
   routePlans: {
     title: 'Phương án tuyến',
     empty: 'Chưa có đề xuất tuyến nào. Bấm "Tối ưu tuyến" của chuyến để có ba đề xuất A · B · C (không bắt buộc).',
-    /** Người chỉ xem, hay chuyến đã sang kho: không có nút "Tối ưu tuyến" để chỉ tới. */
     emptyView: 'Chuyến này chưa có đề xuất tuyến nào.',
+    /** Người chỉ xem, hay chuyến đã sang kho: không có nút "Tối ưu tuyến" để chỉ tới. */
     run: 'Lần tối ưu {at}',
     candidate: 'Phương án {label}',
     approved: 'Đã duyệt',
@@ -430,6 +420,8 @@ export const trips = {
     /** Hạn và ưu tiên của điểm giao: hạn sớm nhất, ưu tiên cao nhất của các yêu cầu giao ở điểm đó (FE-4b-04, D-73). */
     deadline: 'Hạn {time} {date}',
     deadlineA11y: 'hạn giao {time} {date}',
+    /** Hạn đứng ngay dưới giờ đến ở danh sách điểm giao; `time` kèm ngày khi khác ngày chạy. */
+    due: 'hạn {time}',
     priorityA11y: 'ưu tiên {priority}',
     stop: 'Điểm {number} / {total}: {name}, {packages}, {weight}',
     state: { done: 'Đã giao {time}', current: 'Đang giao', pending: 'Chưa giao' },
@@ -920,14 +912,13 @@ export const trips = {
   },
   /** Chi tiết chuyến của máy chủ (`BackendTripDetailPage`): thẻ thông tin vận hành. */
   server: {
-    operations: 'Thông tin vận hành',
+    operations: 'Hàng và xe',
+    packages: 'Số kiện',
     cancelReason: 'Chuyến đã huỷ. Lý do: {reason}',
     /** Chuyến huỷ lúc Đang vận chuyển: số kiện chưa giao thành Hoàn trả, máy chủ ghi lúc huỷ (`cancelReturnedCount`). */
     cancelReturned: { one: '{count} kiện chưa giao thành Hoàn trả.', other: '{count} kiện chưa giao thành Hoàn trả.' },
-    tripCode: 'Mã chuyến',
     vehicle: 'Xe vận chuyển',
     driver: 'Tài xế',
-    departure: 'Giờ xuất phát',
     depot: 'Kho xuất phát',
   },
 } as const

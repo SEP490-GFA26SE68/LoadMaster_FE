@@ -12,8 +12,8 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendRequirementAssignDialog } from './BackendRequirementAssignDialog'
 import { BackendTripHeader } from './BackendTripHeader'
 import { BackendTripOperationsCard } from './BackendTripOperationsCard'
+import { BackendTripPlanCard } from './BackendTripPlanCard'
 import { BackendTripRouteSection } from './BackendTripRouteSection'
-import { BackendTripStopsCard } from './BackendTripStopsCard'
 import { isEditableStatus } from './BackendTripWriteActions'
 import { TripVehicleSuggestionCard } from './TripVehicleSuggestionCard'
 import { canHaveDeliveryProof } from './delivery-proof-api'
@@ -30,10 +30,11 @@ import { useServerRouteOptimizer } from './useServerRouteOptimizer'
 import { useBackendTripDetailQuery } from './useTripsQuery'
 
 /**
- * Chi tiết chuyến khi nhóm `trips` nối backend (bản của nhóm): thông tin vận hành, thứ tự điểm giao (giữ nguyên, tự sắp, hoặc duyệt một
- * đề xuất tối ưu tuyến A · B · C — `BackendTripRouteSection`), bản đồ, điểm giao kèm giờ đến dự kiến và mức hạn khi có tuyến, và đưa yêu
- * cầu giao vào chuyến Nháp. Nút chính theo bước nằm ở dải tiêu đề (`BackendTripHeader`). Mã trên URL là mã số của
- * máy chủ; liên kết theo mã chuyến (Giám sát, nhật ký) được đổi sang mã số trước (`resolveBackendTripId`).
+ * Chi tiết chuyến khi nhóm `trips` nối backend (bản của nhóm). Cột chính: phương án xếp hàng đang dùng, rồi thứ tự điểm giao cạnh bản đồ
+ * (giữ nguyên, tự sắp, hoặc duyệt một đề xuất tối ưu tuyến A · B · C — `BackendTripRouteSection`). Cột phụ: việc cần người điều phối
+ * quyết, hàng và xe, các lần tối ưu; màn hẹp thì việc cần làm đứng trước. Mỗi số liệu một chỗ, thẻ không có gì để nói thì không hiện. Nút
+ * chính theo bước nằm ở dải tiêu đề (`BackendTripHeader`). Mã trên URL là mã số của máy chủ; liên kết theo mã chuyến (Giám sát, nhật ký)
+ * được đổi sang mã số trước (`resolveBackendTripId`).
  */
 export function BackendTripDetailPage() {
   usePreloadPlanner()
@@ -130,36 +131,46 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
             </Banner>
           ) : null}
 
-          {SERVER_MANUAL_CONFIRMS ? <ManualConfirmCard tripId={tripId} server live={live} /> : null}
-          {trip.driverId === null && (trip.status === 'DRAFT' || trip.status === 'PLANNED') ? <TripClaimsCard tripId={tripId} /> : null}
-          {SERVER_SHORTAGES ? <MissingPackagesCard tripId={tripId} server live={live} /> : null}
-          {canHaveDeliveryProof(trip.status) ? <DeliveryProofCard tripId={tripId} live={live} /> : null}
-          {/* Gợi ý xe theo hàng hiện có (Review 3 giai đoạn 5): chuyến Nháp / Đã lập kế hoạch đã có điểm giao */}
-          {canRemoveRequirement && stops.length > 0 ? <TripVehicleSuggestionCard tripId={tripId} /> : null}
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_23rem] xl:grid-rows-[auto_1fr]">
+            <div className="flex min-w-0 flex-col gap-4 empty:hidden xl:col-start-2">
+              {trip.driverId === null && (trip.status === 'DRAFT' || trip.status === 'PLANNED') ? <TripClaimsCard tripId={tripId} /> : null}
+              {SERVER_MANUAL_CONFIRMS ? <ManualConfirmCard tripId={tripId} server live={live} /> : null}
+              {SERVER_SHORTAGES ? <MissingPackagesCard tripId={tripId} server live={live} /> : null}
+            </div>
 
-          <BackendTripRouteSection tripId={tripId} detail={query.data} loadPlans={loadPlans} optimizer={optimizer} canEdit={canEditOrder} />
+            <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+              <BackendTripPlanCard tripId={tripId} tripCode={trip.tripCode} />
+              <BackendTripRouteSection
+                tripId={tripId}
+                detail={query.data}
+                loadPlans={loadPlans}
+                optimizer={optimizer}
+                canEdit={canEditOrder}
+                canRemove={canRemoveRequirement}
+                onAssign={canAssign ? () => setAssigning(true) : undefined}
+              />
+              {canHaveDeliveryProof(trip.status) ? <DeliveryProofCard tripId={tripId} live={live} /> : null}
+            </div>
 
-          <BackendLoadPlansCard
-            tripId={tripId}
-            tripCode={trip.tripCode}
-            action={canOptimizeLoading ? (
-              <Button type="button" variant="secondary" size="sm" asChild>
-                <Link to={`/chuyen/${encodeURIComponent(trip.tripCode)}/toi-uu`}>
-                  <PackageOpen className="size-4" />
-                  {t('trips.loadingOptimization.run')}
-                </Link>
-              </Button>
-            ) : null}
-          />
-
-          <BackendTripOperationsCard trip={trip} />
-
-          <BackendTripStopsCard
-            tripId={tripId}
-            stops={stops}
-            canRemove={canRemoveRequirement}
-            onAssign={canAssign ? () => setAssigning(true) : undefined}
-          />
+            <div className="flex min-w-0 flex-col gap-4 xl:col-start-2">
+              <BackendTripOperationsCard trip={trip} />
+              {/* Gợi ý xe theo hàng hiện có (Review 3 giai đoạn 5): chuyến Nháp / Đã lập kế hoạch đã có điểm giao */}
+              {canRemoveRequirement && stops.length > 0 ? <TripVehicleSuggestionCard tripId={tripId} /> : null}
+              <BackendLoadPlansCard
+                compact
+                tripId={tripId}
+                tripCode={trip.tripCode}
+                action={canOptimizeLoading ? (
+                  <Button type="button" variant="secondary" size="sm" asChild>
+                    <Link to={`/chuyen/${encodeURIComponent(trip.tripCode)}/toi-uu`}>
+                      <PackageOpen className="size-4" />
+                      {t('trips.loadingOptimization.run')}
+                    </Link>
+                  </Button>
+                ) : null}
+              />
+            </div>
+          </div>
         </div>
       </div>
 

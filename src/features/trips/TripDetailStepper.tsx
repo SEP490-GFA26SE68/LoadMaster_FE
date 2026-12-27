@@ -72,11 +72,11 @@ export function TripDetailStepper({ trip }: { trip: Trip }) {
 export function ProgressSteps({ steps, closed, actorName }: { steps: readonly ProgressStep[]; closed: boolean; actorName?: (id: string) => string }) {
   const t = useT()
   return (
-    <ol aria-label={t('trips.progress.title')} className="m-0 flex list-none items-start overflow-x-auto p-0 pt-1.5 pb-1">
+    <ol aria-label={t('trips.progress.title')} className="m-0 flex list-none items-start overflow-x-auto px-5 pt-1.5 pb-1">
       {steps.map((step, index) => {
         const look = lookOf(step, closed)
         return (
-          <li key={step.kind} className={cn('flex min-w-0 items-start', index > 0 && 'flex-1')}>
+          <li key={step.kind} className={cn('flex min-w-max items-start', index > 0 && 'flex-1')}>
             {index > 0 ? <span aria-hidden className={cn('mx-3 mt-2.5 h-0.5 min-w-5 flex-1 rounded-full', connector(look))} /> : null}
             <Step step={step} look={look} actor={step.actorId ? actorName?.(step.actorId) ?? null : null} />
           </li>

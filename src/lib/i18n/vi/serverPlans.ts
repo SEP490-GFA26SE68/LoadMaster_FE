@@ -58,6 +58,8 @@ export const serverPlans = {
   },
   plans: {
     title: 'Phương án xếp hàng',
+    /** Tên thẻ ở cột phụ của Chi tiết chuyến: phương án đang dùng đã đứng đầu màn. */
+    history: 'Các lần tối ưu',
     empty: 'Chuyến chưa có phương án xếp nào.',
     /** `at` là thời điểm chạy, không đọc được giờ thì là số thứ tự của lần chạy. */
     run: 'Lần chạy {at}',

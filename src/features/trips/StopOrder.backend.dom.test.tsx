@@ -57,7 +57,9 @@ const panel = () => within(screen.getByRole('region', { name: 'Thứ tự điể
 const stopItems = () => within(route().getByRole('list', { name: /^Kho xuất phát rồi/ })).getAllByRole('listitem').slice(1)
 const stopNames = () => stopItems().map((item) => item.querySelector('.line-clamp-2')?.textContent)
 const button = (name: string) => screen.findByRole('button', { name }, SLOW)
-const tripStatus = () => screen.getByRole('heading', { name: 'Thông tin vận hành' }).parentElement
+const tripStatus = () => screen.getByRole('heading', { level: 1 }).closest('header')
+/** Thẻ các đề xuất tuyến: chỉ có khi máy chủ đã có đề xuất. */
+const proposalsCard = () => screen.queryByRole('heading', { name: 'Phương án tuyến' })
 /** Giờ đến trên từng điểm; `undefined` là điểm không có giờ nào. */
 const arrivals = () => stopItems().map((item) => /Dự kiến đến (\d{2}:\d{2} \d{2}\/\d{2})/.exec(item.textContent)?.[1])
 
@@ -140,12 +142,12 @@ test('tối ưu tuyến chỉ sinh đề xuất; duyệt đề xuất đổi th�
   expect(server.sent(CONFIRM)).toStrictEqual([])
 })
 
-test('tuyến máy chủ tính cho thứ tự tự chốt không phải đề xuất: thẻ Phương án tuyến vẫn nói chưa có đề xuất nào', async () => {
+test('tuyến máy chủ tính cho thứ tự tự chốt không phải đề xuất: không có thẻ Phương án tuyến', async () => {
   fakeTripServer()
   const user = openTrip()
   await user.click(await button('Chốt thứ tự'))
   expect(await route().findByText('42,0 km · 1 giờ 30 phút', {}, SLOW)).toBeInTheDocument()
-  expect(await screen.findByText(/^Chưa có đề xuất tuyến nào/, {}, SLOW)).toBeInTheDocument()
+  expect(proposalsCard()).toBeNull()
   expect(screen.queryByText(/^Lần tối ưu/)).toBeNull()
   expect(screen.queryByText(/^Tuyến #/)).toBeNull()
 })
@@ -382,7 +384,8 @@ test('quản lý công ty thấy thứ tự và trạng thái, không có nút s
 test('xe đang chạy mà chuyến không có tuyến: vẫn xem được thứ tự, không giờ đến nào, không nút, không báo lỗi và không mời bấm nút không có', async () => {
   fakeTripServer({ status: 'IN_TRANSIT', stops: [{ id: 31, name: 'Điểm 3' }, { id: 12, name: 'Điểm 1', located: false }, { id: 27, name: 'Điểm 2' }] })
   openTrip()
-  expect(await screen.findByText('Chuyến này chưa có đề xuất tuyến nào.', {}, SLOW)).toBeInTheDocument()
+  expect(await screen.findByRole('region', { name: 'Sơ đồ tuyến' }, SLOW)).toBeInTheDocument()
+  expect(proposalsCard()).toBeNull()
   expect(stopNames()).toStrictEqual(['Điểm 3', 'Điểm 1', 'Điểm 2'])
   expect(arrivals()).toStrictEqual([undefined, undefined, undefined])
   expect(route().getByText('1 điểm giao chưa có tọa độ nên không thể hiển thị trên bản đồ.')).toBeInTheDocument()
@@ -397,6 +400,6 @@ test('kho đang xếp: thứ tự chỉ để xem, vẫn có giờ đến', asyn
   openTrip()
   await waitFor(() => expect(arrivals()).toStrictEqual(['08:30 05/01', '09:00 05/01', '09:30 05/01']), SLOW)
   expect(panel().getByText('Đã chốt')).toBeInTheDocument()
-  expect(await screen.findByText('Chuyến này chưa có đề xuất tuyến nào.', {}, SLOW)).toBeInTheDocument()
+  expect(proposalsCard()).toBeNull()
   for (const name of [/Chốt thứ tự/, /Đưa .* (lên trước|ra sau)/, /Tối ưu tuyến/, /Tính lại giờ đến/]) expect(screen.queryByRole('button', { name })).toBeNull()
 })

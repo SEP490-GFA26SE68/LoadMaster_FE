@@ -243,11 +243,6 @@ export const trips = {
     driverPhone: '{name} · {phone}',
   },
   detail: {
-    deadlineStatus: 'Delivery deadline status',
-    deadlineStatusValues: {
-      onTime: 'Expected on time',
-      late: 'Risk of late delivery',
-    },
     stopStatus: {
       PENDING: 'Pending',
       ARRIVED: 'Arrived',
@@ -256,15 +251,10 @@ export const trips = {
       SKIPPED: 'Skipped',
     },
 
-    stopUnit: 'delivery stops',
-    deliveryStops: 'Delivery stops',
     stopCount: 'delivery stops',
     noStops: 'No delivery stops yet',
     noStopsHint: 'Assign delivery requirements to create stops.',
     unnamedStop: 'Unnamed stop',
-    requirementId: 'Delivery requirement:',
-    plannedArrival: 'Planned arrival',
-    actualArrival: 'Actual arrival',
 
     runOptimization: 'Run optimization',
     openPlan: 'View 3D plan',
@@ -393,6 +383,8 @@ export const trips = {
     plannedDeparture: 'Leaves at {time}',
     deadline: 'Due {time} {date}',
     deadlineA11y: 'due {time} {date}',
+    /** Hạn đứng ngay dưới giờ đến ở danh sách điểm giao; `time` kèm ngày khi khác ngày chạy. */
+    due: 'due {time}',
     priorityA11y: 'priority {priority}',
     stop: 'Stop {number} of {total}: {name}, {packages}, {weight}',
     state: { done: 'Delivered {time}', current: 'Delivering', pending: 'Not delivered' },
@@ -848,13 +840,12 @@ export const trips = {
     stopStatuses: { PENDING: 'Not reached', ARRIVED: 'Vehicle at stop', COMPLETED: 'Delivered' },
   },
   server: {
-    operations: 'Operations',
+    operations: 'Cargo and vehicle',
+    packages: 'Packages',
     cancelReason: 'The trip was cancelled. Reason: {reason}',
     cancelReturned: { one: '{count} undelivered package became Returned.', other: '{count} undelivered packages became Returned.' },
-    tripCode: 'Trip code',
     vehicle: 'Vehicle',
     driver: 'Driver',
-    departure: 'Departure time',
     depot: 'Departure depot',
   },
 } satisfies Dictionary<typeof source>

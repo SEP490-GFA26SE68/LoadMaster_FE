@@ -34,15 +34,14 @@ export function RemoveRequirementButton({
     <>
       <Button
         type="button"
-        variant="secondary"
-        size="sm"
-        className="shrink-0"
+        variant="ghost"
+        size="icon"
         disabled={disabled || remove.isPending}
         aria-label={t('trips.assign.unassignNamed', { id: requirementId })}
+        title={t('trips.assign.unassign')}
         onClick={() => setOpen(true)}
       >
-        <Unlink className="size-4" aria-hidden />
-        {t('trips.assign.unassign')}
+        <Unlink aria-hidden />
       </Button>
       <ConfirmDialog
         open={open}

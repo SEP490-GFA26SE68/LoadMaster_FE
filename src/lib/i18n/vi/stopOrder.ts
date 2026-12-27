@@ -75,6 +75,8 @@ export const stopOrder = {
   /** Kéo thả bằng bàn phím: câu cho trình đọc màn hình. */
   drag: {
     instructions: 'Nhấn phím cách để nhấc điểm, dùng mũi tên trái phải để dời, nhấn phím cách lần nữa để thả, Esc để huỷ.',
+    /** Danh sách dọc của chuyến trên máy chủ. */
+    instructionsVertical: 'Nhấn phím cách để nhấc điểm, dùng mũi tên lên xuống để dời, nhấn phím cách lần nữa để thả, Esc để huỷ.',
     picked: 'Đã nhấc {name}, đang ở điểm {number} trên {total}.',
     over: '{name} đang ở điểm {number} trên {total}.',
     dropped: 'Đã thả {name} ở điểm {number} trên {total}.',
