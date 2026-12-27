@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Tabs, TabsContent } from '@/components/ui/Tabs'
 import { useListUrlState } from '@/components/useListUrlState'
 import { useCan } from '@/features/auth/useCan'
-import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { useFormat, useT } from '@/lib/i18n'
 import { todayInVietnam } from './trip-dates'
 import { filterTripRows, needsAction, normalizeStatusFilter, TRIP_LIST_FILTERS, TRIP_LIST_TABS, tripFilterOptions, tripsPerDate, tripTabCounts, UNASSIGNED_DRIVER, type TripRow } from './trip-list'
 import { createTripColumns } from './trip-list-columns'
@@ -99,15 +99,14 @@ function StoreTripListPage() {
         {query.isPending ? (
           <TripListSkeleton />
         ) : query.isError ? (
-          // Máy chủ từ chối (vai trò, phiên) thì nói đúng lý do của nó
           <p role="alert" className="text-body text-danger">
-            {t('trips.list.loadError')}{caps.backend ? ` ${dataErrorMessage(query.error, t)}` : null}
+            {t('trips.list.loadError')}
           </p>
         ) : !hasTrips ? (
           <EmptyState
             mascot="empty"
             title={t('trips.list.emptyTitle')}
-            description={t(caps.backend ? 'trips.backend.emptyDescription' : 'trips.list.emptyDescription')}
+            description={t('trips.list.emptyDescription')}
             action={canCreate ? (
               <Button variant="primary" asChild>
                 <Link to="/chuyen/moi">

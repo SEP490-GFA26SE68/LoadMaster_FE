@@ -15,6 +15,7 @@ test.each<[Role, string]>([
   ['dispatcher', '/phieu-luong'],
   ['warehouse', '/phieu-luong'],
   ['warehouse', '/kho-khach-hang'],
+  ['companyManager', '/khach-hang'],
   ['systemManager', '/nen-tang/yeu-cau-dung-thu'],
 ])('%s opening %s with sample data lands on their home screen', async (role, path) => {
   signedInAs(role)

@@ -911,7 +911,6 @@ export const trips = {
   },
   /** Danh sách và Chi tiết chuyến khi nhóm `trips` đọc backend: máy chủ mới có thông tin chuyến và điểm giao. */
   backend: {
-    emptyDescription: 'Công ty chưa có chuyến nào.',
     stops: 'Điểm giao',
     stopCount: { one: '{count} điểm giao', other: '{count} điểm giao' },
     noStops: 'Chuyến chưa có điểm giao nào.',

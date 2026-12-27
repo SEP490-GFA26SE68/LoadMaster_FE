@@ -840,7 +840,6 @@ export const trips = {
     },
   },
   backend: {
-    emptyDescription: 'Your company has no trips yet.',
     stops: 'Delivery stops',
     stopCount: { one: '{count} delivery stop', other: '{count} delivery stops' },
     noStops: 'This trip has no delivery stops yet.',
