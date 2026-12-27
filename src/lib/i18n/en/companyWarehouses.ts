@@ -12,7 +12,7 @@ export const companyWarehouses = {
     regionMismatch: 'The result differs from the warehouse region. Check the location.',
     wagePreview: 'Region {region} · Current minimum {amount}/month',
     staffNeedsRegion: 'Edit the warehouse to set its region before assigning staff.',
-    title: 'Warehouse Management',
+    title: 'Warehouse management',
     add: 'Add warehouse',
     edit: 'Edit warehouse',
     name: 'Warehouse name',

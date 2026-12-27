@@ -503,12 +503,12 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
 - Mục điều hướng khai **theo vai trò** ở `app/nav-items.ts` (FE-0-04): `NAV_SCREENS` là các màn có mục — chỉ màn đang có route (D-20) — và
   `NAV_ITEMS` là danh sách của từng vai trò theo thứ tự của vai trò đó, màn chính đứng đầu; quyền vẫn là cổng (`navItemsFor` bỏ mục thiếu quyền).
   Quản trị hệ thống: Công ty · Người dùng · Nhật ký · Liên hệ của khách · Yêu cầu dùng thử · Trợ lý Lumo. Quản trị công ty: Người dùng · Nhật ký · Gói và credit ·
-  Thông tin công ty. Quản lý công ty: Bảng điều khiển · Yêu cầu giao · Kho kiện (chỉ đọc) · Chuyến hàng · Giám sát · Đội xe · Kho bãi (`/quan-ly-kho`; nhãn ngắn `nav.companyWarehouses` để nhiều mục còn trên khay) · Bảng lương (`/bang-luong`). Mục không vừa thanh dồn vào nút "Thêm" (mục "Thanh ngang 60 px" dưới). Điều phối
+  Thông tin công ty. Quản lý công ty: Bảng điều khiển · Yêu cầu giao · Kho kiện (chỉ đọc) · Chuyến hàng · Giám sát · Đội xe · Quản lý kho (`/quan-ly-kho`) · Bảng lương (`/bang-luong`). Mục không vừa thanh dồn vào nút "Thêm" (mục "Thanh ngang 60 px" dưới). Điều phối
   viên: Chuyến hàng · Giám sát · Kho kiện (chỉ đọc) · Yêu cầu giao · Đội xe · Bảng điều khiển · Phiếu lương (`/phieu-luong`). Nhân viên kho: Kho · Xe trong kho · Kho kiện · Khách hàng · Phiếu lương (`/phieu-luong`). Tài xế: một
   mục về màn của mình (thanh chỉ hiện ở màn hồ sơ). Quản lý nền tảng: Gói cước · Lịch sử gói cước · Công ty (chỉ xem danh sách; tạo, sửa công ty là của quản trị hệ thống) · Yêu cầu dùng thử · Trợ lý Lumo. Hỗ trợ khách hàng: Hỗ trợ ·
   Liên hệ của khách (không có nút đổi gói của khách trên thanh). Màn chính của ba vai trò nền tảng vẫn là màn riêng của từng vai trò. Màn mới
   thêm một dòng vào `NAV_SCREENS` và mã của nó vào `NAV_ITEMS`, trong issue của màn đó. Màn chỉ có khi một nhóm nối máy chủ khai `backend`
-  ở dòng `NAV_SCREENS` ("Trợ lý Lumo": `assistant`; Bảng lương, Phiếu lương: `payroll`; Kho bãi, Yêu cầu dùng thử: `companies`; Khách hàng của
+  ở dòng `NAV_SCREENS` ("Trợ lý Lumo": `assistant`; Bảng lương, Phiếu lương: `payroll`; Quản lý kho, Yêu cầu dùng thử: `companies`; Khách hàng của
   kho, Phiếu xin chuyến: `trips`): `NavRail` bỏ mục khi nhóm đó còn là kho mẫu, và mở thẳng đường dẫn thì màn chuyển về màn chính của vai trò
   (`app/ServerOnly.tsx`).
 - Loại kiện và In nhãn không có mục riêng, mở từ màn Kho kiện (nút "Loại kiện" trên dải tiêu đề, nút quay lại ở hai màn kia); Loại xe mở từ màn
@@ -2544,8 +2544,8 @@ lưu lý do là gọi lại đúng lần ghi đó kèm lý do — mở từ mộ
 `CargoPackage` có thêm `handlingClass?` — trường ngoài type Spec, khai tường minh trong `spec-contract.test.ts`. `cargoFromPackage(pkg,
 packageType?)` dựng dòng kiện Spec từ kiện kho kiện: có loại kiện thì lấy hướng đặt, xếp chồng, tải trên của loại; không có thì mặc định theo
 loại hàng (`FRAGILE` không cho đè lên, loại khác chịu ba lần khối lượng của nó). Nhãn loại hàng, trạng thái và cờ kiện khai một lần ở nhánh
-`common` (`handlingClasses`, `packageStatuses`, `packageFlags`); chip loại hàng là `components/HandlingClassChip` — tint theo nghĩa (thường
-slate, bốn loại cần chú ý amber), nhận ra bằng icon và chữ.
+`common` (`handlingClasses`, `packageStatuses`, `packageFlags`); chip loại hàng là `components/HandlingClassChip` — chỉ hai loại đổi cách
+xếp cả chuyến có màu: Nguy hiểm đỏ, Hàng lạnh xanh lam (azure); Thường, Dễ vỡ, Giá trị cao xám (slate) — nhận ra bằng icon và chữ.
 
 **Giới hạn theo loại xe và loại kiện** (FE-5b-01, D-78, D-79). Loại xe (`VehicleType`) có `frontAxleLimitKg?`, `rearAxleLimitKg?` (để trống là
 chưa khai) và `maxCogOffsetRatio` (mặc định 0,15, trong (0, 0,5]; form `/doi-xe/loai-xe` nhập bằng %, `vehicle-type-form.ts`). `VehicleConfig`
