@@ -47,7 +47,7 @@ export function SetupCandidateList() {
       {PLAN_OBJECTIVES.map((objective) => (
         <li key={objective} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-line-soft px-3.5 py-2 first:border-t-0">
           <span className="text-body font-semibold text-ink-strong">{t(`runs.objectives.${objective}`)}</span>
-          <span className="ml-auto text-right text-fine text-ink-3">{t(`optimization.objectiveHints.${objective}`)}</span>
+          <span className="ml-auto text-right text-fine text-ink-3 max-sm:ml-0 max-sm:w-full max-sm:text-left">{t(`optimization.objectiveHints.${objective}`)}</span>
         </li>
       ))}
     </ul>

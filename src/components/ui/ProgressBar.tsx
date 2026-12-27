@@ -7,12 +7,15 @@ import { cn } from '@/lib/utils'
  */
 export function ProgressBar({
   label,
+  name,
   /** 0–100 */
   value,
   className,
   tone = 'primary',
 }: {
   label?: string
+  /** Tên cho trình đọc màn hình khi nơi gọi tự vẽ nhãn và số cạnh thanh (không truyền `label`). */
+  name?: string
   value: number
   className?: string
   tone?: 'primary' | 'warning' | 'danger'
@@ -34,7 +37,7 @@ export function ProgressBar({
         aria-valuenow={clamped}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={label}
+        aria-label={label ?? name}
         className="h-2 overflow-hidden rounded-full bg-n-100"
       >
         <div

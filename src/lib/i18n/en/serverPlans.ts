@@ -74,8 +74,16 @@ export const serverPlans = {
   },
   setup: {
     title: 'Optimize loading',
-    description: 'One run gives up to three plans (Most compact, Grouped by stop, Most stable) and is charged only once. The algorithm follows your company’s subscription.',
-    run: 'Run optimization',
+    description: 'Check the cargo and the vehicle, then run. Each run is charged once.',
+    cargo: { title: 'Cargo and vehicle', packages: 'Packages', vehicle: 'Vehicle', stops: 'Stops in delivery order' },
+    history: {
+      title: 'Previous runs',
+      open: 'Open plan {label} in the Planner',
+      openEdited: 'Open the hand-edited version in the Planner',
+      edited: 'Edited by hand',
+      algorithms: 'Algorithms used',
+      algorithm: 'Plan {plans}: {name}',
+    },
     locked: 'The trip is already in operation: loading can no longer be optimized.',
     noStops: 'The trip has no delivery stops: add a delivery requirement first.',
     backToTrip: 'Back to trip details',

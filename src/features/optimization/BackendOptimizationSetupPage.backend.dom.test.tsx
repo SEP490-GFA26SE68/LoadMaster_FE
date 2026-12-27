@@ -69,7 +69,7 @@ test('giữ ghim bật sẵn: lần chạy gửi mã số phương án nguồn, 
   const toggle = await screen.findByRole('switch', { name: 'Giữ nguyên chỗ 2 kiện đã ghim' })
   expect(toggle).toBeChecked()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
+  await userEvent.click(screen.getByRole('button', { name: /^Chạy tối ưu/ }))
   await waitFor(() => expect(optimizeBodies()).toEqual([{ keepPinsFromPlanId: 12 }]))
   expect(await screen.findByText('Giữ 2 kiện đã ghim')).toBeInTheDocument()
 })
@@ -79,13 +79,13 @@ test('tắt giữ ghim: lần chạy bình thường, không gửi phương án 
   await userEvent.click(await screen.findByRole('switch', { name: 'Giữ nguyên chỗ 2 kiện đã ghim' }))
   expect(screen.getByText('Chạy bình thường: mọi kiện được xếp lại từ đầu.')).toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
+  await userEvent.click(screen.getByRole('button', { name: /^Chạy tối ưu/ }))
   await waitFor(() => expect(optimizeBodies()).toEqual([undefined]))
 })
 
 test('không mở từ Planner thì không có thẻ giữ ghim', async () => {
   renderSetup('')
-  expect(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /^Chạy tối ưu/ })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Giữ kiện đã ghim' })).not.toBeInTheDocument()
 })
 
@@ -95,7 +95,7 @@ test('chuyến còn Nháp: chưa chốt thứ tự điểm giao thì không ch�
     'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [] }) },
   }).calls
   renderSetup('')
-  const run = await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })
+  const run = await screen.findByRole('button', { name: /^Chạy tối ưu/ })
   expect(run).toBeDisabled()
   expect(run).toHaveAccessibleDescription(
     'Chưa chốt thứ tự điểm giao: chuyến còn Nháp. Chốt ở Chi tiết chuyến trước khi xếp hàng — giữ thứ tự đang có, tự sắp lại hoặc tối ưu tuyến.',

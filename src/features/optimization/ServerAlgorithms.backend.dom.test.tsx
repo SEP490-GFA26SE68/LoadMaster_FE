@@ -111,7 +111,7 @@ test('hộp chạy của Thiết lập tối ưu ghi hạng của gói máy ch�
   })
   renderAt('/chuyen/42/toi-uu', '/chuyen/:tripId/toi-uu', <BackendOptimizationSetupRoute />)
 
-  await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
+  await userEvent.click(await screen.findByRole('button', { name: /^Chạy tối ưu/ }))
   const dialog = await screen.findByRole('dialog')
   expect(await within(dialog).findByText('EP-DBLF + Heuristic-4 + SA')).toBeInTheDocument()
   expect(within(dialog).getByText('Thuật toán của gói')).toBeInTheDocument()

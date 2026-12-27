@@ -115,7 +115,7 @@ test('đóng hộp của lần chạy không ra phương án: con trỏ về nú
   await screen.findByRole('dialog')
   jobReply = () => ({ body: envelope({ jobId: 'job-9', status: 'FAILED' }) })
   await userEvent.click(await screen.findByRole('button', { name: 'Đóng' }, { timeout: 6000 }))
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })).toHaveFocus())
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Chạy tối ưu/ })).toHaveFocus())
 })
 
 test('đóng hộp rồi lần chạy mới xong: ở lại màn, câu của dải đổi ngay trong vùng đang đọc', async () => {

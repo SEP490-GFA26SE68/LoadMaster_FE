@@ -3,10 +3,7 @@
  * ` */
 export const capacityCheck = {
   title: 'Sức chở',
-  description: 'Hàng của chuyến so với {vehicle}, theo dữ liệu hiện tại của chuyến.',
-  descriptionNoVehicle: 'Hàng của chuyến so với xe của chuyến, theo dữ liệu hiện tại của chuyến.',
   rows: {
-    cargo: { one: 'Tổng hàng · {count} kiện', other: 'Tổng hàng · {count} kiện' },
     nonStackable: { one: 'Không chồng được · {count} kiện', other: 'Không chồng được · {count} kiện' },
   },
   volume: 'Thể tích',

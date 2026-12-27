@@ -10,7 +10,7 @@ type Options = Parameters<typeof openRunScreen>[2] & { reduced?: boolean }
 async function startRun(page: Page, job: () => JobAnswer, options: Options = {}): Promise<{ server: RunServer; dialog: Locator }> {
   await page.emulateMedia({ reducedMotion: options.reduced ? 'reduce' : 'no-preference' })
   const server = await openRunScreen(page, job, options)
-  const start = page.getByRole('button', { name: /^(Chạy tối ưu xếp hàng mới|Run New Loading Optimization)$/ })
+  const start = page.getByRole('button', { name: /^(Chạy tối ưu|Run optimization)/ })
   await expect(start).toBeEnabled()
   await start.click()
   const dialog = page.getByRole('dialog')

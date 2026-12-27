@@ -55,7 +55,11 @@ export const optimization = {
       accountRequired: 'Cần đăng nhập tài khoản thuộc công ty để chạy tối ưu.',
     },
 
-    "runNew": "Chạy tối ưu xếp hàng mới",
+    runNew: 'Chạy tối ưu',
+    /** Nút chạy khi đã biết giá một lần chạy; số dư nằm ngay trên nút. */
+    runNewCost: { one: 'Chạy tối ưu · {count} credit', other: 'Chạy tối ưu · {count} credit' },
+    balance: 'Số dư {balance} credit',
+    unlimited: 'Credit không giới hạn',
     "running": "Đang xử lý tối ưu xếp hàng...",
     "plansFailed": "Không thể tải phương án tối ưu",
     "jobStatus": {

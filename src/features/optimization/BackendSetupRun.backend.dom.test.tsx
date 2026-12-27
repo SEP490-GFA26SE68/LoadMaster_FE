@@ -15,8 +15,8 @@ import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /** Hộp chạy đọc máy chủ một, hai giây một lần: chỉ hộp đổi, các thẻ của màn đứng sau hộp không vẽ lại theo. */
 const drawn = vi.hoisted(() => ({ card: 0 }))
-vi.mock('./BackendLoadPlansCard', () => ({
-  BackendLoadPlansCard: () => {
+vi.mock('./BackendRunHistoryCard', () => ({
+  BackendRunHistoryCard: () => {
     drawn.card += 1
     return <p>Các lần chạy trước</p>
   },
@@ -74,7 +74,8 @@ function openSetup() {
 
 test('mỗi lần đọc trạng thái: số trong hộp đổi, các thẻ sau hộp không vẽ lại', async () => {
   openSetup()
-  const dialog = await screen.findByRole('dialog')
+  // Lần tải gói hộp chạy đầu tiên của file có thể quá một giây khi chạy cùng các file khác
+  const dialog = await screen.findByRole('dialog', undefined, { timeout: 5000 })
   expect(await within(dialog).findByText('120 / 150')).toBeInTheDocument()
   // Các truy vấn phụ của lần mở (xe, sức chở…) đã xong trước khi đếm
   await new Promise((resolve) => setTimeout(resolve, 300))

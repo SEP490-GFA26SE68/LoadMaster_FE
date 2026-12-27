@@ -53,7 +53,10 @@ export const optimization = {
       accountRequired: 'Sign in with a company account to run optimization.',
     },
 
-    "runNew": "Run New Loading Optimization",
+    runNew: 'Run optimization',
+    runNewCost: { one: 'Run optimization · {count} credit', other: 'Run optimization · {count} credits' },
+    balance: 'Balance {balance} credits',
+    unlimited: 'Unlimited credits',
     "running": "Optimizing cargo loading...",
     "plansFailed": "Unable to load optimization plans",
     "jobStatus": {
