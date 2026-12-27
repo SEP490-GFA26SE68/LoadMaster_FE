@@ -48,13 +48,11 @@ import { debugQualityTier } from './viewer-options'
  * Bước phát lại và chọn kiện vẽ lại phiên này, nhưng mọi phần không đổi theo chúng (thanh trên, thông báo, thanh công cụ, phần tĩnh của
  * HUD, hộp Duyệt) bọc `memo` và nhận props giữ tham chiếu: hàm qua `useCallback` / `useMemo`, phần tử truyền làm prop qua `useMemo`.
  */
-export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, autoPlay = true }: {
+export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle }: {
   model: ViewerSceneModel
   phase?: TripPhase
   source?: PlanSource
   vehicleBodyStyle?: VehicleBodyStyle
-  /** `false`: mở ở trọn phương án, không tự phát — fixture benchmark (`?debug&packages=N`) để phép đo lặp lại được. */
-  autoPlay?: boolean
 }) {
   const params = useParams()
   const [searchParams] = useSearchParams()
@@ -63,9 +61,8 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle, au
   const can = useCan()
 
   const flags = usePerformanceFlags(debugQualityTier(searchParams))
-  // Mở Planner là tự phát lượt xếp từ bước 1, trừ khi người xem chọn giảm chuyển động (đứng ở trọn phương án như cũ) hay là fixture đo
   const justApproved = useJustApproved()
-  const state = useLoadPlanViewer(plan, { initialSelectedId: plan.placements[0]?.id, autoPlay: autoPlay && !flags.reducedMotion, justApproved })
+  const state = useLoadPlanViewer(plan, { initialSelectedId: plan.placements[0]?.id, justApproved })
   const editor = useManualEditor(state)
   const operations = useOperations(state)
   const approval = useViewerApproval(plan, state)

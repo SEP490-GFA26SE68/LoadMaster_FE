@@ -38,7 +38,7 @@ const format = createFormatter('vi-VN')
 const t = createTranslator('vi')
 let media: MatchMediaControl
 
-// Giảm chuyển động: Planner mở ở trọn phương án, không tự phát, nên chỉnh tay được ngay
+// Giảm chuyển động: lượt chạy giả định không có hình động, test khỏi chờ xe chạy
 beforeEach(() => { media = installMatchMedia({ '(prefers-reduced-motion: reduce)': true }) })
 afterEach(() => { media.restore(); canvas.select = undefined })
 

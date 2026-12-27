@@ -23,16 +23,10 @@ export function useLoadPlanViewer(
   sceneModel: ViewerSceneModel,
   {
     initialSelectedId,
-    autoPlay = false,
     justApproved = false,
   }: {
     initialSelectedId?: string
-    /**
-     * Mở phiên là phát lượt xếp từ bước 1 (phương án có hơn một bước). Nơi gọi bật khi người xem không chọn giảm chuyển động; mở
-     * kèm một kiện cụ thể (liên kết tới kiện) thì không bật, để người xem thấy đúng kiện đó trong trọn phương án.
-     */
-    autoPlay?: boolean
-    /** Phiên mở ngay sau khi duyệt: đứng ở trọn xe, không tự phát. */
+    /** Phiên mở ngay sau khi duyệt: cửa đóng một nhịp. */
     justApproved?: boolean
   } = {},
 ) {
@@ -52,14 +46,12 @@ export function useLoadPlanViewer(
   const [slice, setSlice] = useState({ lengthCm: innerLengthCm, cm: innerLengthCm })
   const sliceCm = slice.lengthCm === innerLengthCm ? slice.cm : innerLengthCm
   const setSliceCm = useCallback((cm: number) => setSlice({ lengthCm: innerLengthCm, cm }), [innerLengthCm])
-  // Mở phiên (`autoPlay`) là phát lượt xếp từ bước 1, một lần — phiên mới chỉ có khi đổi phương án (ViewerPage key theo snapshot).
-  // Không tự phát (giảm chuyển động, mở kèm một kiện, phương án một bước) thì thấy trọn phương án; timeline chỉ tua khi người dùng chủ động.
-  const opensPlaying = autoPlay && !justApproved && totalSteps > 1
-  const [step, setStepState] = useState(opensPlaying ? 1 : totalSteps)
-  const [playing, setPlaying] = useState(opensPlaying)
-  // Lượt tự phát chờ khung 3D vẽ khung hình đầu tiên (`LoadPlanViewer` báo qua `markSceneReady`): tới lúc đó đồng hồ phát đứng, nên khung
-  // tới muộn vì mạng chậm vẫn mở ra ở bước 1. Chỉ tắt, không bao giờ bật lại — canvas dựng lại không phát lại từ đầu.
-  const [awaitingScene, setAwaitingScene] = useState(opensPlaying)
+  // Mở phiên thấy trọn phương án, đứng yên; lượt xếp chỉ chạy khi người dùng bấm Phát (`togglePlaying`: đang ở bước cuối thì về bước 1)
+  const [step, setStepState] = useState(totalSteps)
+  const [playing, setPlaying] = useState(false)
+  // Khung 3D chưa vẽ khung hình đầu tiên (`LoadPlanViewer` báo qua `markSceneReady`): các gói tải sẵn của Planner chờ tới lúc đó để không
+  // tranh việc với khung đầu. Chỉ tắt, không bao giờ bật lại.
+  const [awaitingScene, setAwaitingScene] = useState(true)
   const markSceneReady = useCallback(() => setAwaitingScene(false), [])
   // Bước do bộ hẹn giờ phát đưa tới: kiện của bước đó bay vào gần suốt khoảng chờ tới bước sau. Bước người dùng tự đặt (bấm bước,
   // kéo thanh, ←/→) không có nó nên giữ hình một bước 600 ms.
@@ -101,8 +93,6 @@ export function useLoadPlanViewer(
   }, [])
 
   const togglePlaying = useCallback(() => {
-    // Người xem tự bấm Phát hay Tạm dừng thì theo ý họ, không chờ khung 3D nữa
-    setAwaitingScene(false)
     setPlaying((current) => {
       // Bấm phát khi đã ở cuối thì xem lại từ đầu.
       if (!current && step >= totalSteps) setStepState(1)
@@ -114,7 +104,7 @@ export function useLoadPlanViewer(
   // đó. Kiện của bước mới bay vào trong ~0,9 khoảng chờ tới bước sau nữa (`playbackEntryMs`; bước cuối: khoảng chờ của chính nó), nên
   // cảnh không đứng im giữa hai bước, ở mọi tier (`entryMotion="always"`; giảm chuyển động thì kiện hiện ngay chỗ)
   useEffect(() => {
-    if (!playing || awaitingScene) return
+    if (!playing) return
     const seconds = timing.loading().secondsByStep
     const next = step + 1
     const id = window.setTimeout(() => {
@@ -126,7 +116,7 @@ export function useLoadPlanViewer(
       if (next >= totalSteps) setPlaying(false)
     }, playbackDelayMs(seconds.get(next), timeScale))
     return () => window.clearTimeout(id)
-  }, [playing, awaitingScene, step, totalSteps, timing, timeScale])
+  }, [playing, step, totalSteps, timing, timeScale])
 
 
   const commitDraft = useCallback((type: CommandType, id?: string, patch?: PlacementPatch) => {
@@ -189,7 +179,7 @@ export function useLoadPlanViewer(
     stepBackward,
     goToStart,
     playing,
-    /** Lượt tự phát còn chờ khung hình đầu tiên của khung 3D; nơi dựng canvas gọi `markSceneReady` khi đã vẽ hoặc khi không vẽ được. */
+    /** Khung 3D chưa vẽ khung hình đầu tiên; nơi dựng canvas gọi `markSceneReady` khi đã vẽ hoặc khi không vẽ được. */
     awaitingScene,
     markSceneReady,
     /** Thời lượng (ms) kiện của bước đang xem bay vào khi bước đó do phát lại đưa tới; vắng là một bước 600 ms. */

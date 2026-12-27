@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -11,9 +11,9 @@ import { signedInAs } from '@/test/signed-in'
 import { ViewerPage } from './ViewerPage'
 
 /**
- * Mở Planner: người xem không chọn giảm chuyển động thì lượt xếp tự phát từ bước 1, và đồng hồ phát chỉ chạy khi khung 3D đã vẽ khung
- * hình đầu tiên — mạng chậm thì hình đầu tiên người xem thấy vẫn là bước 1; chọn giảm chuyển động thì đứng ở trọn phương án như cũ.
- * Xe của Planner luôn là bản đủ (`vehicleDetail="full"`), không theo tier; kiện bay vào ở mọi tier (`entryMotion="always"`).
+ * Mở Planner: thấy ngay trọn phương án và đứng yên, dù người xem có chọn giảm chuyển động hay không; bấm Phát thì lượt xếp chạy lại từ
+ * bước 1. Khung chờ phủ lên khung 3D tới khung hình đầu tiên. Xe của Planner luôn là bản đủ (`vehicleDetail="full"`), không theo tier;
+ * kiện bay vào ở mọi tier (`entryMotion="always"`).
  * Canvas thay bằng một thẻ ghi lại prop (jsdom không dựng WebGL); test tự báo khung hình đầu tiên qua `stage.drawFirstFrame`.
  */
 const stage = vi.hoisted(() => ({ drawFirstFrame: undefined as (() => void) | undefined, webgl: true }))
@@ -76,44 +76,44 @@ function renderPlanner() {
   )
 }
 
+const PACKAGES = 132
 const stepOf = (scene: HTMLElement) => Number(scene.getAttribute('data-step'))
+/** Dài gấp nhiều lần nhịp phát 50 ms của test: phiên mà tự phát thì đã sang bước khác. */
+const waitSomeBeats = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 400) }))
 
-test('opening the Planner holds step 1 until the first frame is drawn, then plays the loading pass, with the full vehicle model', async () => {
-  media = installMatchMedia({ [REDUCED]: false })
+test.each([false, true])('the Planner opens on the whole plan and stands still (reduced motion: %s)', async (reduced) => {
+  media = installMatchMedia({ [REDUCED]: reduced })
   renderPlanner()
   const scene = await screen.findByRole('status', { name: 'scene' }, LOAD)
-  expect(scene).toHaveAttribute('data-step', '1')
+  expect(stepOf(scene)).toBe(PACKAGES)
   expect(scene).toHaveAttribute('data-vehicle-detail', 'full')
   // Kiện bay vào từ cửa sau ở mọi tier của Planner (chỉ giảm chuyển động mới tắt)
   expect(scene).toHaveAttribute('data-entry-motion', 'always')
-  expect(screen.getByRole('button', { name: 'Tạm dừng' })).toBeInTheDocument()
-  // Chunk của khung 3D đã tải nhưng chưa vẽ gì: đồng hồ phát còn đứng (tám nhịp của test đã qua)
-  await new Promise((resolve) => setTimeout(resolve, 400))
-  expect(scene).toHaveAttribute('data-step', '1')
-  // Lúc dịch shader canvas chưa vẽ gì: khung chờ vẫn phủ lên tới khung hình đầu tiên
+  // Lúc dịch shader canvas chưa vẽ gì: khung chờ phủ lên tới khung hình đầu tiên
   expect(screen.getByRole('status', { name: SKELETON })).toBeInTheDocument()
   act(() => stage.drawFirstFrame?.())
   expect(screen.queryByRole('status', { name: SKELETON })).not.toBeInTheDocument()
-  await waitFor(() => expect(stepOf(scene)).toBeGreaterThan(1))
+  await waitSomeBeats()
+  expect(stepOf(scene)).toBe(PACKAGES)
+  expect(screen.getByRole('button', { name: 'Phát' })).toHaveAttribute('aria-pressed', 'false')
 }, 20_000)
 
-test('without WebGL no frame will ever come, so the pass plays without waiting for one', async () => {
-  stage.webgl = false
+test('pressing Play runs the loading pass again from step 1', async () => {
   media = installMatchMedia({ [REDUCED]: false })
   renderPlanner()
   const scene = await screen.findByRole('status', { name: 'scene' }, LOAD)
+  act(() => stage.drawFirstFrame?.())
+  fireEvent.click(screen.getByRole('button', { name: 'Phát' }))
+  expect(stepOf(scene)).toBe(1)
+  expect(screen.getByRole('button', { name: 'Tạm dừng' })).toHaveAttribute('aria-pressed', 'true')
   await waitFor(() => expect(stepOf(scene)).toBeGreaterThan(1))
-  expect(screen.queryByRole('status', { name: SKELETON })).not.toBeInTheDocument()
+  expect(stepOf(scene)).toBeLessThan(PACKAGES)
 }, 20_000)
 
-test('with reduced motion the Planner opens on the whole plan and does not play', async () => {
-  media = installMatchMedia({ [REDUCED]: true })
+test('without WebGL no frame will ever come, so the skeleton does not wait for one', async () => {
+  stage.webgl = false
+  media = installMatchMedia({ [REDUCED]: false })
   renderPlanner()
-  const scene = await screen.findByRole('status', { name: 'scene' }, LOAD)
-  expect(stepOf(scene)).toBeGreaterThan(1)
-  expect(screen.getByRole('button', { name: 'Phát' })).toBeInTheDocument()
-  // Khung hình đầu chỉ gỡ khung chờ, không làm nó phát
-  act(() => stage.drawFirstFrame?.())
-  expect(screen.queryByRole('status', { name: SKELETON })).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Phát' })).toBeInTheDocument()
+  await screen.findByRole('status', { name: 'scene' }, LOAD)
+  await waitFor(() => expect(screen.queryByRole('status', { name: SKELETON })).not.toBeInTheDocument())
 }, 20_000)
