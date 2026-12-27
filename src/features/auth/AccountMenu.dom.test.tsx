@@ -29,6 +29,7 @@ function renderMenu() {
   )
 }
 
+// Phiếu lương là màn của máy chủ: ở dữ liệu mẫu mục đó chỉ dẫn về lại màn chính nên không có (`AccountMenu.backend.dom.test.tsx`)
 test('the 56px account button names the user and opens the profile from a touch-sized menu', async () => {
   const user = userEvent.setup()
   signedInAs('warehouse')
@@ -41,12 +42,10 @@ test('the 56px account button names the user and opens the profile from a touch-
   const menu = within(await screen.findByRole('menu'))
   expect(menu.getByText('kho@loadmaster.vn')).toBeInTheDocument()
   expect(menu.getByText('Nhân viên kho · Kho Long Bình')).toBeInTheDocument()
-  expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toStrictEqual(['Hồ sơ cá nhân', 'Phiếu lương', 'Yêu cầu hỗ trợ', 'Đăng xuất'])
+  expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toStrictEqual(['Hồ sơ cá nhân', 'Yêu cầu hỗ trợ', 'Đăng xuất'])
   const profile = menu.getByRole('menuitem', { name: 'Hồ sơ cá nhân' })
   expect(profile).toHaveAttribute('href', '/ho-so')
   expect(profile).toHaveClass('h-14', 'text-body-lg')
-  // Nhân viên kho mở phiếu lương của mình từ màn kho (thanh điều hướng không có ở `/kho`)
-  expect(menu.getByRole('menuitem', { name: 'Phiếu lương' })).toHaveAttribute('href', '/phieu-luong')
 
   await user.click(profile)
   expect(await screen.findByRole('status', { name: 'route' })).toHaveTextContent('/ho-so')
