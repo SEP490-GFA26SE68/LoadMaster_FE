@@ -3,39 +3,34 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useT } from '@/lib/i18n'
 
-import type { WarehousePayrollRate } from './warehouse-payroll-api'
-import type {
-  useCalculateWarehousePayrollPeriodMutation,
-  useDeleteDraftWarehousePayrollPeriodMutation,
-  useLockWarehousePayrollPeriodMutation,
-  useUnlockWarehousePayrollPeriodMutation,
-} from './useWarehousePayrollQueries'
+import type { PayrollVersionStatus } from './payroll-version-row'
 
-/** Việc đang chờ người dùng xác nhận ở tab Kho: xoá / chốt bản nháp của kỳ đang xem, chốt / mở chốt một phiên bản đã lưu. */
-export type WarehouseConfirm = {
+/** Việc đang chờ người dùng xác nhận ở tab Tài xế hoặc Kho: xoá / chốt bản nháp của kỳ đang xem, chốt / mở chốt một phiên bản đã lưu. */
+export type PayrollConfirm = {
   readonly kind: 'delete' | 'lock' | 'lockVersion' | 'unlockVersion'
   readonly period: string
 }
 
-type Mutations = {
-  readonly calculate: ReturnType<typeof useCalculateWarehousePayrollPeriodMutation>
-  readonly lock: ReturnType<typeof useLockWarehousePayrollPeriodMutation>
-  readonly unlock: ReturnType<typeof useUnlockWarehousePayrollPeriodMutation>
-  readonly deleteDraft: ReturnType<typeof useDeleteDraftWarehousePayrollPeriodMutation>
+type PeriodMutation = {
+  readonly isPending: boolean
+  readonly mutate: (period: string, options: { onSuccess: () => void }) => void
+  readonly mutateAsync: (period: string) => Promise<unknown>
 }
 
-/** Bốn hộp xác nhận của tab Kho — cùng chữ và cùng luồng với hai tab Tài xế, Điều phối. */
-export function WarehousePayrollConfirmDialogs({ confirm, rates, mutations, onClose, onDone }: {
-  confirm: WarehouseConfirm | null
-  rates: readonly WarehousePayrollRate[]
+type Mutations = Readonly<Record<'calculate' | 'lock' | 'unlock' | 'deleteDraft', PeriodMutation>>
+
+/** Bốn hộp xác nhận dùng chung cho tab Tài xế và tab Kho — cùng chữ và cùng luồng với tab Điều phối. */
+export function PayrollConfirmDialogs({ confirm, rates, mutations, onClose, onDone }: {
+  confirm: PayrollConfirm | null
+  rates: readonly { readonly effectiveFrom: string; readonly periodStatus?: PayrollVersionStatus }[]
   mutations: Mutations
   onClose: () => void
-  onDone: (done: WarehouseConfirm) => void
+  onDone: (done: PayrollConfirm) => void
 }) {
   const t = useT()
   const { calculate, lock, unlock, deleteDraft } = mutations
   const period = confirm?.period ?? ''
-  const openFor = (kind: WarehouseConfirm['kind']) => confirm?.kind === kind
+  const openFor = (kind: PayrollConfirm['kind']) => confirm?.kind === kind
   const onOpenChange = (open: boolean) => { if (!open) onClose() }
 
   function finish(message: string) {

@@ -19,7 +19,7 @@ export function WarehousePayrollStatementDetails({ statement, touch = false }: {
         <Metric touch={touch} label={t('payroll.statement.baseSalary')} value={format.currency(statement.baseSalaryVnd)} />
         <Metric touch={touch} label={t('payroll.warehouse.loadedPackages')} value={format.integer(statement.loadedPackages)} />
         <Metric touch={touch} label={t('payroll.warehouse.loadedKg')} value={format.weight(statement.loadedKg)} />
-        <Metric touch={touch} label={t('payroll.warehouse.perKg')} value={`${format.currency(statement.rateVndPerKg)} ${t('payroll.rate.perKgUnit')}`} />
+        <Metric touch={touch} label={t('payroll.warehouse.perKg')} value={t('payroll.rate.perKgValue', { amount: format.currency(statement.rateVndPerKg) })} />
         <Metric touch={touch} label={t('payroll.warehouse.loadedAmount')} value={format.currency(statement.loadedAmountVnd)} />
         {usesKpi ? (
           <Metric

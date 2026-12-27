@@ -10,6 +10,7 @@ import { MonthInput } from '@/components/ui/TemporalInput'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
+import { CalculatePayrollButton } from './CalculatePayrollButton'
 import { DispatcherPayrollRateSettings } from './DispatcherPayrollRateSettings'
 import { DispatcherPayrollResults } from './DispatcherPayrollResults'
 import { firstRateMonth } from './payroll-api'
@@ -132,13 +133,14 @@ export function DispatcherPayrollPanel() {
               />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                loading={calculate.isPending}
-                disabled={period.length !== 7 || payroll.data?.status === 'LOCKED' || calculate.isPending || createRate.isPending || lock.isPending || deleteDraft.isPending}
-                onClick={() => calculate.mutate(period, { onSuccess: () => toast.success(t('payroll.calculated')) })}>
-                {t(payroll.data ? 'payroll.recalculate' : 'payroll.calculate')}
-              </Button>
+              <CalculatePayrollButton
+                period={period}
+                rates={rates.data}
+                calculated={Boolean(payroll.data)}
+                pending={calculate.isPending}
+                disabled={payroll.data?.status === 'LOCKED' || createRate.isPending || lock.isPending || deleteDraft.isPending}
+                onCalculate={() => calculate.mutate(period, { onSuccess: () => toast.success(t('payroll.calculated')) })}
+              />
               {payroll.data?.status === 'DRAFT' ? (
                 <>
                   <Button

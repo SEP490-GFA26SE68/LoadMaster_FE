@@ -171,7 +171,7 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   const kpiBonus = screen.getByRole('spinbutton', { name: /Số tiền KPI khi đạt/ })
   await user.clear(kpiBonus)
   await user.type(kpiBonus, '2000000')
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain(
     'PUT /api/company/dispatcher-payroll/settings',
   ))

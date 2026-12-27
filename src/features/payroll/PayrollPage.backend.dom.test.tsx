@@ -526,7 +526,7 @@ test('displays translated error message when createPayrollRate fails because eff
   await user.type(commissionInput, '15')
   await user.type(handlingFeeInput, '150')
   await user.type(handlingPercentInput, '85')
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
 
   expect(await screen.findByText('Mức lương mới chỉ được áp dụng từ tháng sau (hoặc từ tháng này đối với công ty mới).')).toBeInTheDocument()
 })
@@ -548,7 +548,7 @@ test('rate form says what is wrong: required, too many decimals, above 100', asy
   await user.type(await screen.findByLabelText(/Cước theo khối lượng/), '40000')
   await user.type(screen.getByLabelText(/Hoa hồng tài xế trên cước/), '0.2222')
   await user.type(screen.getByLabelText(/Tài xế hưởng phí bốc dỡ/), '101')
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
 
   expect(await screen.findAllByText('Vui lòng nhập giá trị.')).toHaveLength(1) // phí bốc dỡ để trống
   expect(screen.getByText('Phần trăm tối đa hai chữ số thập phân, ví dụ 15 hoặc 15,25.')).toBeInTheDocument()
@@ -586,7 +586,7 @@ test('clicking a saved rate version populates form for editing and allows updati
   expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
   await user.clear(perKgInput)
   await user.type(perKgInput, '150')
-  const saveButton = screen.getByRole('button', { name: 'Lưu phiên bản mức lương' })
+  const saveButton = screen.getByRole('button', { name: 'Lưu mức lương' })
   await waitFor(() => expect(saveButton).not.toBeDisabled())
   await user.click(saveButton)
 
@@ -664,7 +664,7 @@ test('deletes a draft before editing its saved rate and calculating again', asyn
   const perKg = screen.getByRole('spinbutton', { name: /Cước theo khối lượng/ })
   await user.clear(perKg)
   await user.type(perKg, '110')
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain('PUT /api/company/payroll/settings'))
   await user.click(screen.getByRole('button', { name: 'Tính bảng lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain(`POST /api/company/payroll/periods/${period}/calculate`))
@@ -704,7 +704,7 @@ test('refreshes a later draft after its saved company rate changes', async () =>
   const perKgInput = screen.getByRole('spinbutton', { name: /Cước theo khối lượng/ })
   await user.clear(perKgInput)
   await user.type(perKgInput, '30000')
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
 
   await waitFor(() => expect(calls.filter((call) => call.method === 'GET' && call.path === `/api/company/payroll/periods/${nextMonth}`).length).toBeGreaterThan(1))
   expect(screen.getByRole('button', { name: 'Nguyen Van An' })).toBeInTheDocument()
@@ -823,19 +823,19 @@ test('shows the KPI bonus field for a positive target and sends both KPI values 
 
   renderPayroll()
   const target = await screen.findByRole('spinbutton', { name: 'Chỉ tiêu KPI (kg/tháng)' })
-  expect(screen.queryByRole('spinbutton', { name: 'Tiền thưởng KPI (đ)' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('spinbutton', { name: 'Tiền thưởng KPI (₫)' })).not.toBeInTheDocument()
 
   fireEvent.change(target, { target: { value: '0' } })
-  expect(screen.queryByRole('spinbutton', { name: 'Tiền thưởng KPI (đ)' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('spinbutton', { name: 'Tiền thưởng KPI (₫)' })).not.toBeInTheDocument()
   fireEvent.change(target, { target: { value: '1234.12' } })
-  const bonus = await screen.findByRole('spinbutton', { name: 'Tiền thưởng KPI (đ)' })
+  const bonus = await screen.findByRole('spinbutton', { name: 'Tiền thưởng KPI (₫)' })
   await user.type(bonus, '2500000.25')
 
   await user.type(screen.getByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
   await user.type(screen.getByRole('spinbutton', { name: 'Hoa hồng tài xế trên cước' }), '15')
   await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
   await user.type(screen.getByRole('spinbutton', { name: 'Tài xế hưởng phí bốc dỡ' }), '85')
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
 
   await waitFor(() => expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/company/payroll/settings')?.body).toStrictEqual({
     effectiveFrom: `${period < '2026-01' ? '2026-01' : period}-01`,
@@ -869,23 +869,23 @@ test('rate form gives a separate correction for each invalid KPI field', async (
   const target = screen.getByRole('spinbutton', { name: 'Chỉ tiêu KPI (kg/tháng)' })
 
   fireEvent.change(target, { target: { value: '0' } })
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
   expect(await screen.findByText('Chỉ tiêu KPI phải lớn hơn 0 kg.')).toBeInTheDocument()
 
   fireEvent.change(target, { target: { value: '1.234' } })
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
   expect(await screen.findByText('Chỉ tiêu KPI tối đa hai chữ số thập phân.')).toBeInTheDocument()
 
   fireEvent.change(target, { target: { value: '10' } })
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
   expect(await screen.findByText('Có chỉ tiêu KPI thì phải nhập tiền thưởng KPI.')).toBeInTheDocument()
 
-  const bonus = screen.getByRole('spinbutton', { name: 'Tiền thưởng KPI (đ)' })
+  const bonus = screen.getByRole('spinbutton', { name: 'Tiền thưởng KPI (₫)' })
   fireEvent.change(bonus, { target: { value: '0' } })
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
   expect(await screen.findByText('Tiền thưởng KPI phải lớn hơn 0.')).toBeInTheDocument()
   fireEvent.change(bonus, { target: { value: '1.234' } })
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
   expect(await screen.findByText('Tiền thưởng KPI tối đa hai chữ số thập phân.')).toBeInTheDocument()
 })
 
@@ -912,8 +912,8 @@ test('shows the translated backend error when KPI bonus is rejected', async () =
   await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
   await user.type(screen.getByRole('spinbutton', { name: 'Tài xế hưởng phí bốc dỡ' }), '85')
   fireEvent.change(screen.getByRole('spinbutton', { name: 'Chỉ tiêu KPI (kg/tháng)' }), { target: { value: '10' } })
-  await user.type(screen.getByRole('spinbutton', { name: 'Tiền thưởng KPI (đ)' }), '1')
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.type(screen.getByRole('spinbutton', { name: 'Tiền thưởng KPI (₫)' }), '1')
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
 
   expect(await screen.findByText('Đã nhập chỉ tiêu KPI thì phải nhập tiền thưởng KPI lớn hơn 0')).toBeInTheDocument()
 })
@@ -945,7 +945,7 @@ test('restores saved KPI settings when editing a rate version', async () => {
   renderPayroll()
   await chooseSavedVersion(user, nextMonth)
   expect(screen.getByRole('spinbutton', { name: 'Chỉ tiêu KPI (kg/tháng)' })).toHaveValue(25000.5)
-  expect(screen.getByRole('spinbutton', { name: 'Tiền thưởng KPI (đ)' })).toHaveValue(1_500_000)
+  expect(screen.getByRole('spinbutton', { name: 'Tiền thưởng KPI (₫)' })).toHaveValue(1_500_000)
 })
 
 test('shows total kilograms and KPI achievement with the server bonus in payroll results', async () => {

@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 
@@ -32,20 +33,11 @@ export function lockedPayrollMonth(
   return locked ? payrollVersionMonth(locked.effectiveFrom) : null
 }
 
+/** Trạng thái một kỳ lương: đã chốt là chữ thường, bản nháp là việc còn chờ quản lý nên có chip. */
 export function PayrollVersionStatusBadge({ status }: { status: PayrollVersionStatus }) {
   const t = useT()
-  const locked = status === 'LOCKED'
-  return (
-    <span
-      className={
-        locked
-          ? 'shrink-0 rounded-full bg-cyan-50 px-2.5 py-0.5 text-caption font-semibold text-cyan-800'
-          : 'shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-caption font-semibold text-amber-800'
-      }
-    >
-      {t(locked ? 'payroll.statusLocked' : 'payroll.statusDraft')}
-    </span>
-  )
+  if (status === 'LOCKED') return <span className="shrink-0 text-small text-text-2">{t('payroll.statusLocked')}</span>
+  return <Badge tone="warning">{t('payroll.statusDraft')}</Badge>
 }
 
 export function PayrollVersionLockButton({
