@@ -54,7 +54,7 @@ test('số của máy chủ theo kỳ 30 ngày; số không có nguồn là "—
   const trips = within(await screen.findByRole('group', { name: 'Chuyến hoàn thành' }))
   expect(trips.getByText('5')).toBeInTheDocument()
   expect(trips.getByText('/ 12 chuyến')).toBeInTheDocument()
-  const fill = within(screen.getByRole('group', { name: 'Lấp đầy thể tích trung bình' }))
+  const fill = within(screen.getByRole('group', { name: 'Lấp đầy trung bình' }))
   expect(fill.getByText('—')).toBeInTheDocument()
   expect(fill.getByText('Chưa có chuyến nào được duyệt phương án')).toBeInTheDocument()
   expect(within(screen.getByRole('group', { name: 'Khối lượng đã giao' })).getByText('3.251')).toBeInTheDocument()

@@ -4,7 +4,7 @@
  */
 export const manager = {
   title: 'Bảng điều khiển',
-  createPlan: 'Tạo kế hoạch xếp',
+  createTrip: 'Tạo chuyến',
   loading: 'Đang tải số liệu…',
   errorTitle: 'Không tải được số liệu',
   errorDescription: 'Kho dữ liệu không trả lời. Thử lại sau giây lát.',
@@ -26,7 +26,7 @@ export const manager = {
     trips: 'Chuyến hoàn thành',
     tripsUnit: '/ {total} chuyến',
     tripsNote: 'Chuyến có ngày chạy trong kỳ, tổng gồm cả chuyến đã huỷ',
-    fill: 'Lấp đầy thể tích trung bình',
+    fill: 'Lấp đầy trung bình',
     fillNote: {
       one: 'Bản đã duyệt mới nhất của {count} chuyến, không tính chuyến huỷ',
       other: 'Bản đã duyệt mới nhất của {count} chuyến, không tính chuyến huỷ',
@@ -55,11 +55,11 @@ export const manager = {
       vehicles: 'Lúc này, không theo kỳ',
     },
   },
-  /** Thẻ đội xe (V2): ba trạng thái như màn Đội xe, đếm trên cả đội lúc đọc kho. Nhãn trạng thái lấy từ nhánh `fleet.status`. */
+  /** Thẻ đội xe (V2): ba trạng thái như màn Đội xe, đếm trên cả đội lúc đọc kho. Nhãn trạng thái lấy từ nhánh `fleet.status`.
+   *  Số xe đang phục vụ nằm ở ô số liệu và dòng trạng thái, không nhắc lại ở đầu thẻ. */
   fleet: {
     title: 'Trạng thái đội xe',
-    ratio: '/ {total} xe đang phục vụ chuyến',
-    note: 'Trạng thái lúc này của cả đội xe, không đổi theo kỳ báo cáo.',
+    total: '{total} xe, lúc này',
     open: 'Xem đội xe',
   },
   charts: {
@@ -96,11 +96,15 @@ export const manager = {
   },
   empty: {
     title: 'Không có chuyến nào trong kỳ',
-    description: 'Chọn kỳ khác, hoặc tạo chuyến có ngày chạy trong kỳ này.',
+    description: 'Kỳ này không có chuyến nào chạy.',
+    /** Người lập được chuyến (`trips.edit`). */
+    descriptionCreate: 'Kỳ này không có chuyến nào chạy. Chọn kỳ khác hoặc tạo chuyến mới.',
+    viewLast30: 'Xem 30 ngày gần đây',
   },
   recent: {
     title: 'Chuyến trong kỳ',
     subtitle: 'Tối đa {count} chuyến có ngày chạy gần nhất',
+    viewAll: 'Xem tất cả chuyến',
     trip: 'Chuyến',
     count: { one: '{count} chuyến', other: '{count} chuyến' },
     date: 'Ngày chạy',
@@ -115,6 +119,8 @@ export const manager = {
   },
   export: {
     button: 'Xuất báo cáo',
+    /** Lý do nút mờ khi kỳ không có chuyến. */
+    nothing: 'Kỳ này không có chuyến để xuất báo cáo.',
     /** Tên file có kỳ, ngày dạng `YYYY-MM-DD` để sắp đúng thứ tự trong thư mục. */
     fileName: 'bao-cao-van-hanh_{from}_{to}.xlsx',
     /** Mã định dạng ô ngày của Excel theo ngôn ngữ (không phải chữ hiển thị trên màn). */
