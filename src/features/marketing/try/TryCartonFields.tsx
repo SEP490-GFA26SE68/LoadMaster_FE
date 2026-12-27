@@ -58,6 +58,7 @@ function CartonFieldset({ form, index, count, onRemove }: { form: UseFormReturn<
             variant="ghost"
             size="icon"
             onClick={onRemove}
+            data-assistant-avoid
             aria-label={t('landingTry.cartons.remove', { number })}
             title={t('landingTry.cartons.remove', { number })}
             // Vùng chạm 56 px trên máy cảm ứng nhưng hàng tiêu đề giữ 36 px: phần thừa tràn vào khoảng trống trên và dưới hàng
@@ -116,7 +117,7 @@ export function TryCartonFields({ form }: { form: UseFormReturn<TryFormValues> }
           } : undefined}
         />
       ))}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2" data-assistant-avoid>
         <Button
           ref={addRef}
           type="button"
