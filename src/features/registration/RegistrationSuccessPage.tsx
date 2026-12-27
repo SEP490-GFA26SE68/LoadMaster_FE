@@ -1,5 +1,5 @@
 import { ChevronLeft, LogIn } from 'lucide-react'
-import { Link, Navigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { Lumo } from '@/components/brand/Lumo'
 import { Button } from '@/components/ui/Button'
 import { AUTH_FIELD } from '@/features/auth/auth-controls'
@@ -24,8 +24,9 @@ function RegistrationSuccess() {
   const t = useT()
   const [params] = useSearchParams()
   const orderCode = params.get('vnp_TxnRef') || params.get('orderCode')
-  const responseCode = params.get('vnp_ResponseCode')
-  const paid = responseCode === null || responseCode === '00'
+  const { state } = useLocation() as { state: { paid?: boolean } | null }
+  // Máy chủ chuyển cả giao dịch khách vừa huỷ về đây với đúng `orderCode`: chỉ mã giao dịch thì chưa nói được là đã trả tiền
+  const paid = params.get('vnp_ResponseCode') === '00' || state?.paid === true
 
   return (
     <RegistrationShell

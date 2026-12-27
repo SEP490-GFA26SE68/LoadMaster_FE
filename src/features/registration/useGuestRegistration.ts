@@ -113,7 +113,7 @@ export function useGuestRegistration() {
       const checkout = await mockCheckoutMutation.mutateAsync(txnRef)
       if (checkout?.callbackResult?.RspCode === '00') {
         toast.info(t('guestRegistration.toasts.redirectingPayment'))
-        void navigate(`${REGISTRATION_SUCCESS}?orderCode=${encodeURIComponent(txnRef)}`)
+        void navigate(`${REGISTRATION_SUCCESS}?orderCode=${encodeURIComponent(txnRef)}`, { state: { paid: true } })
       } else {
         toast.error(t('guestRegistration.toasts.paymentFailed'))
       }
