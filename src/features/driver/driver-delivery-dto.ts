@@ -1,6 +1,7 @@
 import type { DeadlineStatus } from '@/domain/routing'
 import { isoFromBackend } from '@/lib/backend-time'
 import { LOCATION_SOURCES } from '@/lib/mock-db'
+import { parsePackagingKind } from '@/types/packaging-kind'
 import { parseVehicleBodyStyle } from '@/types/vehicle-body-style'
 import type { DriverLoadedPlan, LoadedPlacement } from './driver-server-scene'
 import type { ServerTripStop, ServerTripStops } from './server-stop-timing'
@@ -42,6 +43,8 @@ export type DriverLoadPlanDto = {
     readonly unloadOrder: number | null
     readonly stopSequence: number | null
     readonly unloaded: boolean | null
+    /** Bao bì đã khai của kiện; vắng khi kiện chưa khai hoặc máy chủ cũ không trả. */
+    readonly packagingKind?: string | null | undefined
   }[] | null
 }
 
@@ -50,6 +53,7 @@ type PlacementDto = NonNullable<DriverLoadPlanDto['placements']>[number]
 function placementOf(dto: PlacementDto, index: number): LoadedPlacement[] {
   const { placementId, packageId, packedLength, packedWidth, packedHeight } = dto
   if (placementId === null || packageId === null || packedLength === null || packedWidth === null || packedHeight === null) return []
+  const packagingKind = parsePackagingKind(dto.packagingKind)
   return [{
     id: String(placementId),
     packageId: String(packageId),
@@ -62,6 +66,7 @@ function placementOf(dto: PlacementDto, index: number): LoadedPlacement[] {
     unloadOrder: dto.unloadOrder ?? index + 1,
     stopSequence: dto.stopSequence,
     unloaded: dto.unloaded === true,
+    ...(packagingKind ? { packagingKind } : {}),
   }]
 }
 

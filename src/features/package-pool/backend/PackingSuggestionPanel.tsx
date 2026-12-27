@@ -9,17 +9,18 @@ import { SelectField } from '@/components/ui/SelectField'
 import { useT } from '@/lib/i18n'
 
 import type { PackageFormValues } from './package-form-schema'
-import { CONTENT_KINDS, PACKAGING_KINDS, suggestPackingRules, type PackingSuggestion, type SuggestionField } from './packing-suggestion'
+import { CONTENT_KINDS, suggestPackingRules, type PackingSuggestion, type SuggestionField } from './packing-suggestion'
 
-const schema = z.object({ packaging: z.enum(PACKAGING_KINDS), contents: z.enum(CONTENT_KINDS) })
+const schema = z.object({ contents: z.enum(CONTENT_KINDS) })
 type ChoiceValues = z.infer<typeof schema>
 
 const FIELDS = ['orientation', 'uprightOnly', 'fragile', 'maxTopLoadKg'] as const satisfies readonly SuggestionField[]
 
 /**
- * Khối "Gợi ý quy tắc xếp hàng" của form kiện (máy chủ), chỉ khi kiện không gắn loại kiện: hai ô chọn bao bì và hàng bên trong (form riêng,
- * không gửi đi), nút phụ "Điền gợi ý" điền các ô quy tắc đang có trên form bằng `setValue` (đánh dấu đã sửa, kiểm lại) — không bao giờ lưu.
- * Thiếu kích thước thì nút mờ kèm lý do ngay cạnh. `onFilled` nhận gợi ý để từng ô hiện lý do của nó.
+ * Khối "Gợi ý quy tắc xếp hàng" của form kiện (máy chủ), chỉ khi kiện không gắn loại kiện: đọc ô "Bao bì" và kích thước của kiện, thêm một ô
+ * chọn hàng bên trong (form riêng, không gửi đi); nút phụ "Điền gợi ý" điền các ô quy tắc đang có trên form bằng `setValue` (đánh dấu đã
+ * sửa, kiểm lại) — không bao giờ lưu. Chưa chọn bao bì hay thiếu kích thước thì nút mờ kèm lý do ngay cạnh. `onFilled` nhận gợi ý để từng ô
+ * hiện lý do của nó.
  */
 export function PackingSuggestionPanel({ form, onFilled }: {
   form: UseFormReturn<PackageFormValues>
@@ -28,10 +29,10 @@ export function PackingSuggestionPanel({ form, onFilled }: {
   const t = useT()
   const reasonId = useId()
   const [filled, setFilled] = useState(false)
-  const choices = useForm<ChoiceValues>({ resolver: zodResolver(schema), defaultValues: { packaging: 'CARTON_3PLY', contents: 'STANDARD' } })
-  const [packaging, contents] = useWatch({ control: choices.control, name: ['packaging', 'contents'] })
-  const [lengthCm, widthCm, heightCm] = useWatch({ control: form.control, name: ['lengthCm', 'widthCm', 'heightCm'] })
-  const suggestion = suggestPackingRules({
+  const choices = useForm<ChoiceValues>({ resolver: zodResolver(schema), defaultValues: { contents: 'STANDARD' } })
+  const contents = useWatch({ control: choices.control, name: 'contents' })
+  const [packaging, lengthCm, widthCm, heightCm] = useWatch({ control: form.control, name: ['packagingKind', 'lengthCm', 'widthCm', 'heightCm'] })
+  const suggestion = packaging === null ? null : suggestPackingRules({
     packaging, contents, lengthCm: lengthCm ?? Number.NaN, widthCm: widthCm ?? Number.NaN, heightCm: heightCm ?? Number.NaN,
   })
 
@@ -51,20 +52,12 @@ export function PackingSuggestionPanel({ form, onFilled }: {
           <p className="text-small text-ink-2 pointer-coarse:text-body-lg">{t('packingSuggestion.description')}</p>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <SelectField
-          control={choices.control}
-          name="packaging"
-          label={t('packingSuggestion.packaging')}
-          options={PACKAGING_KINDS.map((value) => ({ value, label: t(`packingSuggestion.packagings.${value}`) }))}
-        />
-        <SelectField
-          control={choices.control}
-          name="contents"
-          label={t('packingSuggestion.contents')}
-          options={CONTENT_KINDS.map((value) => ({ value, label: t(`packingSuggestion.contentKinds.${value}`) }))}
-        />
-      </div>
+      <SelectField
+        control={choices.control}
+        name="contents"
+        label={t('packingSuggestion.contents')}
+        options={CONTENT_KINDS.map((value) => ({ value, label: t(`packingSuggestion.contentKinds.${value}`) }))}
+      />
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"

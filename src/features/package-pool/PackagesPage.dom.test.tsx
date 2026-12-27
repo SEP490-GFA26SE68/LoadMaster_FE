@@ -187,6 +187,11 @@ test('adding one package: the form names what is missing, then the package lands
   await user.type(dialog.getByRole('spinbutton', { name: 'Khối lượng' }), '18.5')
   await user.click(dialog.getByRole('combobox', { name: 'Loại hàng' }))
   await user.click(await screen.findByRole('option', { name: 'Dễ vỡ' }))
+  // Bao bì là ô tuỳ chọn: mở ra ở "chưa khai", chọn thì lưu cùng kiện
+  const packaging = dialog.getByRole('combobox', { name: 'Bao bì' })
+  expect(packaging).toHaveTextContent('Chưa cấu hình')
+  await user.click(packaging)
+  await user.click(await screen.findByRole('option', { name: 'Thùng gỗ' }))
   await user.type(dialog.getByRole('textbox', { name: 'Điểm đến' }), 'KCN Hoà Khánh, Q. Liên Chiểu, Đà Nẵng')
   await user.click(dialog.getByRole('button', { name: 'Thêm kiện' }))
   expect(await dialog.findByText('Kích thước phải lớn hơn 0.')).toBeInTheDocument()
@@ -203,7 +208,8 @@ test('adding one package: the form names what is missing, then the package lands
   expect(panel.getByText('Vào kho kiện: Thêm lẻ')).toBeInTheDocument()
   expect(poolIds()[0]).toBe('PK-0089')
   expect(await getMockDb().getPackage('PK-0089')).toMatchObject({
-    packageCode: 'HK-DNG-2609-06', lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 18.5, handlingClass: 'FRAGILE', status: 'IMPORTED', source: 'MANUAL',
+    packageCode: 'HK-DNG-2609-06', lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 18.5, handlingClass: 'FRAGILE', packagingKind: 'WOOD_CRATE',
+    status: 'IMPORTED', source: 'MANUAL',
   })
 })
 

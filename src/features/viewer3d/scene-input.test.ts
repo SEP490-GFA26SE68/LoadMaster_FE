@@ -46,3 +46,16 @@ test('adaptResult names each placement after its package and delivery stop, so s
   }
   expect(model.stops.map(({ number, name }) => [number, name])).toStrictEqual(trip.stops.map(({ name }, index) => [index + 1, name]))
 })
+
+test('adaptResult draws the packaging declared in the package pool and leaves the other packages, and the result, alone', async () => {
+  const { trip, approved } = await seededApproved()
+  const [crate, pallet, bare] = approved.result.placements.map((item) => item.packageInstanceId)
+  if (crate === undefined || pallet === undefined || bare === undefined) throw new Error('seed has fewer than three placements')
+  const before = structuredClone(approved)
+  const model = adaptResult({ trip, revision: approved, packaging: { [crate]: 'WOOD_CRATE', [pallet]: 'PALLET' } })
+  expect([crate, pallet, bare].map((id) => model.placementById.get(id)?.packaging)).toStrictEqual(['crate', 'pallet', 'carton'])
+  const others = model.placements.filter((item) => item.id !== crate && item.id !== pallet)
+  expect(new Set(others.map((item) => item.packaging))).toStrictEqual(new Set(['carton']))
+  expect(approved).toStrictEqual(before)
+  expect(new Set(adaptResult({ trip, revision: approved }).placements.map((item) => item.packaging))).toStrictEqual(new Set(['carton']))
+})

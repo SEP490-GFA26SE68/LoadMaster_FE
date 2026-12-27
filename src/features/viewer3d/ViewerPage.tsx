@@ -82,7 +82,7 @@ function ResultSession() {
     )
   }
   // Snapshot mới là một phiên mới: draft, lựa chọn, lát cắt và phát lại không mang sang.
-  return <LoadedResult key={revision.id} source={{ trip: query.data.trip, revision }} />
+  return <LoadedResult key={revision.id} source={{ trip: query.data.trip, revision, packaging: query.data.packaging }} />
 }
 
 /** Pha chuyến đọc lại mỗi lần kho trả chuyến (kho bắt đầu xếp là khoá ngay), không thuộc snapshot của revision. */

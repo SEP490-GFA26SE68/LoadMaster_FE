@@ -56,6 +56,21 @@ describe('backendPlanScene', () => {
     expect(scene.placements.map((item) => item.id)).toEqual(['PK-301'])
   })
 
+  test('bao bì máy chủ trả ở chỗ xếp thành bề mặt của kiện; chưa khai, giá trị lạ hay máy chủ cũ không trả thì như trước', () => {
+    const base = { packageId: 301, stopId: 91, posX: 0, posY: 0, posZ: 0, packedLength: 100, packedWidth: 50, packedHeight: 40 }
+    const read = loadPlanOf({
+      id: 501, tripId: 42,
+      placements: [
+        { ...base, id: 11, packageCode: 'PK-1', packagingKind: 'WOOD_CRATE' }, { ...base, id: 12, packageCode: 'PK-2', packagingKind: 'PALLET' },
+        { ...base, id: 13, packageCode: 'PK-3', packagingKind: null }, { ...base, id: 14, packageCode: 'PK-4', packagingKind: 'BARREL' }, { ...base, id: 15, packageCode: 'PK-5' },
+      ],
+    })
+    expect(read.placements.map((item) => item.packagingKind)).toEqual(['WOOD_CRATE', 'PALLET', undefined, undefined, undefined])
+    expect(read.placements.map((item) => 'packagingKind' in item)).toEqual([true, true, false, false, false])
+    const scene = backendPlanScene({ tripCode: 'TRIP-1', plan: read, vehicle: VEHICLE, stops: STOPS })
+    expect(scene.placements.map((item) => item.packaging)).toEqual(['crate', 'pallet', 'carton', 'carton', 'carton'])
+  })
+
   test('số máy chủ không trả thì vắng, không vẽ 0', () => {
     const scene = backendPlanScene({ tripCode: 'TRIP-1', plan: plan(), vehicle: VEHICLE, stops: STOPS })
     expect(scene.metrics?.payloadUtilizationPercent).toBe(12.5)

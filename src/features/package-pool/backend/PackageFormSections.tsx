@@ -10,10 +10,11 @@ import { FleetFitWarning } from './FleetFitWarning'
 import type { PackageFormValues } from './package-form-schema'
 import type { PackageType } from './package-types-api'
 import { PackageNumberInput } from './PackageRuleSections'
+import { PackagingKindField } from './PackagingKindField'
 
 type FormProp = { form: UseFormReturn<PackageFormValues> }
 
-/** Phần đầu của form kiện: yêu cầu giao (chỉ khi thêm), mã, tên, loại kiện, loại hàng, điểm đến. */
+/** Phần đầu của form kiện: yêu cầu giao (chỉ khi thêm), mã, tên, loại kiện, loại hàng, bao bì, điểm đến. */
 export function PackageBasicSection({
   form, isEditing, lockedCodeCount, typeOptions, typesError, requirementOptions, requirementsPending, requirementsError,
 }: FormProp & {
@@ -70,6 +71,7 @@ export function PackageBasicSection({
         label={t('sourcing.form.handlingClass')}
         options={HANDLING_CLASSES.map((value) => ({ value, label: t(`common.handlingClasses.${value}`) }))}
       />
+      <PackagingKindField form={form} />
       <Input label={t('sourcing.form.destination')} required error={errors.destination?.message} {...register('destination')} />
       <Input label={t('sourcing.form.note')} {...register('note')} />
     </section>
