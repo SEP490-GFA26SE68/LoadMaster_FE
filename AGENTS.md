@@ -95,21 +95,28 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   thiệu và `FAQPage` từ Hỏi đáp (`FaqStructuredData`) — không đánh giá, giá, email hay số điện thoại.
 - Bảng điều khiển ở `/tong-quan` (`/dashboard` chuyển hướng sang đó). Ai đã đăng nhập
   trong lúc layout `RequireAuth` đang mở — kể cả phiên Keycloak mở lại **sau** khi layout mount — đăng xuất thì về `/dang-nhap`, không nhớ trang:
-  "đã thấy người đăng nhập" là state ghi trong lúc vẽ, không chụp lúc mount. Màn đăng nhập có liên kết "Về trang giới thiệu" (dưới 640 px chỉ còn
-  mũi tên, chữ vẫn là tên truy cập).
+  "đã thấy người đăng nhập" là state ghi trong lúc vẽ, không chụp lúc mount. Màn đăng nhập có nút "Về trang giới thiệu" ở cuối cột
+  form, cạnh hai liên kết pháp lý (`AuthFrame`).
 - **Đăng ký công khai** — ba route ngoài `RequireAuth`, **chỉ khi nối backend** (nhóm `registration`, `REGISTRATION_CAPABILITIES`; hằng
   `TRIAL_REGISTRATION`, `GUEST_REGISTRATION`, `REGISTRATION_SUCCESS` ở `auth/landing.ts`): `/dang-ky-trai-nghiem` đăng ký dùng thử gói Basic
   (thông tin công ty, mã OTP qua email, máy chủ kiểm sơ bộ rồi nền tảng duyệt ở `/nen-tang/yeu-cau-dung-thu`); `/dang-ky` tự đăng ký trả phí
   (thông tin, OTP, điều khoản, chọn gói, thanh toán — máy chủ tạo tài khoản); `/dang-ky-thanh-cong` báo đã tạo tài khoản. Lối vào cho khách
   chưa đăng nhập, dễ thấy nhất trước: **nút chính** của khối mở đầu `/gioi-thieu` là "Đăng ký trải nghiệm" ("Nhận tư vấn" lùi thành nút kính
   cạnh nó); đầu trang có nút kính "Đăng ký trải nghiệm" từ 768 px và "Đăng ký dùng ngay" từ 1.280 px (hẹp hơn hai mục nằm trong nút menu); màn
-  đăng nhập có hai nút phụ dưới form (`LoginSignUp`); thẻ gói có nút phụ ("Đăng ký trải nghiệm" chỉ ở gói Basic). Người đã đăng nhập không thấy
+  đăng nhập có hai thẻ dưới form (`LoginSignUp`) khác hẳn nhau ở nền và hình: "Dùng thử miễn phí 14 ngày" nền cyan nhạt, tờ lịch; "Đăng ký dùng
+  ngay" nền tối `--signup-now`, xe đang chạy — cả hai là liên kết, nút chính của màn vẫn chỉ là "Đăng nhập"; thẻ gói có nút phụ ("Đăng ký trải nghiệm" chỉ ở gói Basic). Người đã đăng nhập không thấy
   lối vào nào (đầu trang, khối mở đầu, thẻ gói, chân trang). Câu dưới bảng gói và bước cuối của dải liên hệ (ba bước "Sau khi bạn gửi", chỉ từ 640 px)
   nói đúng theo nguồn: khách tự đăng ký được thì là `signUpNoteSelf`, kho mẫu thì "tài khoản do đội LoadMaster tạo". Kho mẫu (D-20) ẩn mọi lối vào, ba route chuyển về form liên hệ
   của `/gioi-thieu` (dùng thử / báo giá, giữ gói) hoặc trang giới thiệu, và tài khoản công ty do đội LoadMaster mở sau yêu cầu liên hệ. Tài khoản
   dùng thử phải ký thoả thuận dịch vụ trong 72 giờ; quá hạn thì bị gắn cờ (màn khoá `TrialAccountLockedView`, gửi yêu cầu mở khoá) và bị xoá hẳn
   30 ngày sau khi hết hạn dùng thử. Chỉ quản trị công ty đọc và ký thoả thuận (`GET /api/agreements/my-agreement`, máy chủ chỉ cho vai trò
   đó): `useMyAgreementQuery` không gọi máy chủ với vai trò khác, nên banner, hộp ký và phần ký của màn khoá chỉ có ở quản trị công ty.
+  **Khung đăng ký** (`registration/RegistrationShell`, dùng chung cho cả ba route): dải trời là con đường có các mốc (`<ol>`, mốc đang đứng mang
+  `aria-current="step"`), xe của `FooterTruck` chạy tới mốc hiện tại; dưới là thẻ của bước (`StepCard`: `<h1>` nói việc phải làm, nhận focus khi
+  sang bước) và **phiếu đăng ký** bên phải (`RegistrationSlip`; hẹp hơn 1.024 px thì dưới thẻ): công ty, người quản trị, gói và số tiền điền dần
+  theo form, không nút chính; "Đổi gói" có ở mọi bước trước bước trả tiền. Đang gửi thì khoá ô bằng `fieldset`, nút giữ nguyên chỗ và có xe chạy —
+  không lớp phủ. Sang bước mới không toast, vì màn đã cho thấy. Số tiền trả theo năm là 12 lần giá tháng, đúng số máy chủ thu: không viết "bớt n %"
+  khi máy chủ không giảm giá.
 - **Khoá theo gói cước** (chỉ khi đăng nhập bằng máy chủ; quyết định tạm của chủ sản phẩm 15/11/2026, sẽ xem lại): công ty **không có gói đang
   hiệu lực** — chưa từng có gói, gói `EXPIRED`, hoặc gói đã quá `expiresAt` — thì máy chủ (`FlaggedUserEnforcementFilter`) trả 403
   `SUBSCRIPTION_EXPIRED` cho mọi API nghiệp vụ của người công ty đó, và `GET /api/users/me` trả `subscriptionExpired: true`. App
@@ -137,8 +144,12 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   (nút chính, nút kính, nút về, "Đăng nhập") ghép `SKY_FOCUS` (`components/sky-focus.ts`): vòng focus `--cyan-300` thay `--primary` ngay ở
   `className`, không đổi biến thể của `Button`, nên màn trong khung ứng dụng giữ nguyên. Điều khiển của khung 3D trang giới thiệu cũng ghép
   `SKY_FOCUS`, 44 px (56 px cảm ứng). Chip và nhãn nhỏ của hai trang công khai ghép `PUBLIC_TOUCH_TAG` (`public-chrome.ts`): chữ 16 px, xuống
-  dòng được trên máy cảm ứng. Hình `CargoArtwork` của màn đăng nhập xếp đầy **một lần** (khoảng 4 giây) rồi đứng yên — không lặp, vì không có
-  nút dừng (WCAG 2.2.2); người chọn giảm chuyển động thấy ngay thùng đầy.
+  dòng được trên máy cảm ứng.
+- **Cảnh kho của màn đăng nhập và quên mật khẩu** (`auth/yard/YardScene`, `useYardVideo`): video 8 giây lặp dựng sẵn từ mô hình 3D
+  (`src/assets/auth/kho.webm`, `kho.mp4`, ảnh tĩnh `kho.webp`), không tải Three.js, `aria-hidden`, không chữ. Cảnh lặp quá 5 giây nên **luôn có nút
+  Tạm dừng / Tiếp tục** ở góc (WCAG 2.2.2). `preload="none"`: video chỉ tải khi cảnh lộ ra; dừng khi cảnh ra khỏi khung nhìn hoặc tab ẩn; người
+  xem đã bấm dừng thì không tự chạy lại. Giảm chuyển động, tiết kiệm dữ liệu, không có `IntersectionObserver` (jsdom), hoặc video tải lỗi: chỉ ảnh tĩnh,
+  không có thẻ video và không có nút. Hết tệp để thử thì trình duyệt chỉ báo `error` ở `<source>` cuối, `play()` treo — nghe ở đó.
 - **Trang giới thiệu** `/gioi-thieu`: khối mở đầu tối `.landing-cinema` (tiêu đề, nút chính "Nhận tư vấn" tới `#lien-he` — khi nối backend
   cho khách chưa đăng nhập là "Đăng ký trải nghiệm", mục "Đăng ký công khai" ở trên —, nút kính "Thử với hàng của bạn" tới `#thu-ngay`,
   khung 3D chuyến mẫu,
@@ -495,7 +506,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   thuộc Long Bình; Phương Nam có bộ nhỏ riêng ở `seed-phuong-nam.ts` (`TRIP-PN-001` đã duyệt, gán `taixe@phuongnam.vn`; `TRIP-PN-002` nháp). Mã của
   Phương Nam và tài khoản seed thêm ở FE-0-03 mang `PN` / `NT` / `LB` (`TRIP-PN-…`, `VEHICLE-PN-…`, `REV-PN-…`, `US-NT-…`, `US-LB-…`, `US-PN-…`)
   nên `nextId` không tính: mã kế tiếp ghi trong test giữ nguyên (ví dụ `US-0016`).
-- Ô đăng nhập nhanh (`DemoAccounts`) chia ba nhóm — "Nền tảng" (đủ ba tài khoản `quantri@`, `nentang@`, `hotro@`), Long Bình, Phương Nam (tên
+- Ô đăng nhập nhanh (`DemoAccounts`) thu gọn sau nút "Tài khoản dùng thử" (đóng sẵn), mở ra chia ba nhóm — "Nền tảng" (đủ ba tài khoản `quantri@`, `nentang@`, `hotro@`), Long Bình, Phương Nam (tên
   công ty lấy từ seed).
 
 **Điều hướng**
@@ -686,12 +697,17 @@ src/
                         TouchTopBar (thanh dải trời điều khiển đặc của màn cảm ứng, kho và tài xế), KpiTile (ô số liệu),
                         plan-metrics/ (bảng chỉ số của các phương án `PlanMetricsTable`, thông báo thiếu kiện `PlanUnfitNotice`, ổn định khi phanh `RestraintNote`),
                         QrCode / QrScanDialog (vẽ và quét mã QR), PackageVerify (đối chiếu kiện ba mức), CargoArtwork (thùng xe đẳng cự
-                        xếp dần của màn đăng nhập, hình dự phòng của khung 3D trang giới thiệu), HowComputed ("Tính thế nào?"),
+                        xếp dần, hình dự phòng của khung 3D trang công khai), HowComputed ("Tính thế nào?"), OtpInput (sáu ô mã xác nhận trên
+                        một ô nhập thật: đăng ký, quên mật khẩu),
                         NativeSelectField (ô chọn gốc tô theo ô nhập V2.3), touch-control.ts (điều khiển 40 px máy bàn, 56 px cảm ứng)...
   components/map/       bản đồ dùng chung: RouteMap (kho, điểm giao, tuyến, xe), nơi duy nhất import maplibre-gl; CoordinatePicker
                         (ô chọn toạ độ), `places-api.ts` (tìm địa chỉ, qua `/api/places/*` khi nối máy chủ)
   features/
-    auth/               đăng nhập, phiên, RequireAuth, đặt mật khẩu mới `/quen-mat-khau`
+    auth/               đăng nhập, phiên, RequireAuth, đặt mật khẩu mới `/quen-mat-khau`; khung hai cột `AuthFrame` + cảnh kho `yard/`, nút
+                        chính có xe chạy lúc gửi `RoadButton`, kiểu `auth.css`
+    registration/       đăng ký dùng ngay `/dang-ky`, `/dang-ky-thanh-cong`: khung con đường `RegistrationShell`, thẻ bước `StepCard`, phiếu
+                        `RegistrationSlip` / `GuestSlip`, ô công ty `CompanyFields`, luật form thuần `company-info-form.ts`, `payment-form.ts`
+    trial-registration/ đăng ký dùng thử `/dang-ky-trai-nghiem`, dùng lại khung, ô công ty và phiếu của `registration/`
     trips/              danh sách, chi tiết, form chuyến, so sánh phương án
     monitoring/         vị trí xe và ETA trực tiếp của chuyến Đang vận chuyển (`LiveLocationBar`, `EtaRiskWatcher`), màn Giám sát `/giam-sat`
                         (`MonitoringPage` → `MonitoringBoard`; hàm thuần `monitoring-view.ts`), kênh sự kiện `monitoring-events.ts`
@@ -1068,9 +1084,11 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
 - **Nhật ký** vẫn là bảng. Khoảng ngày là nút `AuditDateRange` mở bảng nhỏ (Dialog Radix không modal; tham số `tu`, `den` giữ nguyên); nút ghi
   ngày bằng `format` của app, hai ô nhập bên trong là ô ngày của trình duyệt. Sự kiện có `before` + `after` hiện chip "trước → sau"
   (`audit-change.ts`, chữ đầy đủ ở `sr-only`). Không có nhãn "Chỉ đọc": màn không có nút ghi nào.
-- **Đăng nhập**: card trắng đặc nổi trên nền `.sky` toàn trang, không kính. Hộp tài khoản dùng thử tự cuộn trong card từ 1.024 px (trang không
-  cuộn ở 1.366×768); nút "VI | EN" (`LanguageSwitch tone="sky"`, 56 px trên máy cảm ứng) nằm trong `<header>` ngoài `main` — test đếm nhóm tài
-  khoản dùng thử đếm trong `main`. Hình đẳng cự và ba ý chính ở bên phải, ẩn dưới 1.024 px.
+- **Đăng nhập** và **Quên mật khẩu** (`AuthFrame`): từ 1.024 px hai cột — cột form trắng đặc bên trái, cảnh kho (mục 1) tràn hết phần còn lại;
+  hẹp hơn thì cảnh là dải 230 px trên cùng, logo và nút ngôn ngữ nằm đè lên. Không chữ giới thiệu, không card, không kính. Trang không cuộn dọc ở
+  1.366×768, kể cả khi mở danh sách tài khoản dùng thử (danh sách tự cuộn); màn thấp tới 820 px thì khoảng cách gọn lại (`auth.css`). Nút "VI | EN"
+  nằm trong `<header>` ngoài `main` — test đếm nhóm tài khoản dùng thử đếm trong `main`. Nút "Đăng nhập" lúc đang gửi có xe chạy trên vạch đường
+  (`RoadButton`): chữ đổi sang câu đang làm, bề rộng nút giữ nguyên; bị từ chối thì tiêu điểm bàn phím về lại nút (nút khoá làm trình duyệt bỏ nó).
 - **Ô mật khẩu** dùng `components/ui/PasswordInput`: nút mắt `type="button"` có `aria-pressed`, tên "Hiện mật khẩu" / "Ẩn mật khẩu"
   (`auth.passwordToggle`); khi đang hiện thì tắt soát chính tả / tự sửa chữ, và tự ẩn lại lúc form gửi đi. Tên truy cập của ô vẫn là chữ nhãn.
 - **Nhãn, gợi ý và lỗi của ô nhập** (`field-styles.tsx`) lên 16 px trên máy có con trỏ cảm ứng; máy bàn giữ 13 / 12,5 px.
@@ -1178,7 +1196,8 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
 - Không gradient trên nút, card hay thanh tiêu đề. Ngoại lệ, đều khai trong token: nền **nút chính** (`--primary-fill-*`), **dải trời** `--sky`
   đầu màn (thanh điều hướng + tiêu đề + tab) và thanh tiến độ/thước đo. Card, bảng, form, hộp thoại vẫn nền đặc; nền trang là `--app` phẳng.
   Trang giới thiệu thêm nền `--landing-cinema`, `--landing-closing` và khung 3D `--landing-stage` (quầng `--landing-stage-glow`, bóng
-  `--landing-stage-shadow`): token ở `index.css`, chỉ cyan và xám ánh cyan, không dùng ở màn khác.
+  `--landing-stage-shadow`): token ở `index.css`, chỉ cyan và xám ánh cyan, không dùng ở màn khác. Thẻ "Đăng ký dùng ngay" của màn đăng nhập có
+  nền tối `--signup-now`, chỉ thẻ đó.
 - Kính (blur nền, viền sáng) dùng **theo lớp**, không rải tuỳ ý. **Được** ở chrome điều hướng (`.glass-nav` trên dải trời) và panel điều khiển
   nổi đè lên khung 3D nền tối (`.glass-dark`): kính là kính **tối**. Ô số liệu là card nền đặc. **Không** ở bảng, form, inspector và mọi bề mặt
   người dùng đọc lâu — những chỗ đó giữ nền đặc, phân tách bằng viền 1px. Không lồng kính trong kính. Luôn có nền đặc dự phòng khi trình duyệt
@@ -1196,7 +1215,8 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
 - Chỉ dùng ba độ đậm chữ: 400, 500, 600. Riêng Archivo (`--font-display`) được 650 và 700 cho tiêu đề và số lớn.
 - Không dùng màu ngoài bảng token. Tám màu điểm giao **chỉ** để định danh điểm giao, không dùng trang trí. Ngoại lệ duy nhất: kiện trong thùng xe
   minh hoạ của Bảng giá (`PlanTruck`) lấy `--stop-1…4` xoay vòng theo hàng để gợi "hàng hoá" — không mang nghĩa điểm giao nào, hình `aria-hidden`
-  và chữ dưới thùng nói con số (chủ sản phẩm cho phép 05/12/2026).
+  và chữ dưới thùng nói con số (chủ sản phẩm cho phép 05/12/2026); ba xe nhỏ trên thẻ chọn gói của `/dang-ky` (`PlanPickTruck`) theo cùng lối
+  đó, thùng đầy dần theo hạng gói.
 - Không kẻ sọc xen kẽ cho bảng. Dùng đường phân cách 1px.
 - Không dữ liệu giả kiểu Lorem hay "Sample Item 1". Dùng dữ liệu tiếng Việt thật khi làm mẫu.
 
@@ -1204,8 +1224,8 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
 
 - **Màn vận hành** (có dữ liệu): nội dung căn trái, bám mép trên, không tiêu đề khổng lồ căn giữa, không hình minh hoạ lớn. Đây là mặc định.
 - **Màn không có dữ liệu** (đăng nhập, hai trang công khai, 404, trạng thái rỗng): được phép bố cục hai cột, căn giữa theo chiều dọc, và có hình
-  minh hoạ. Hình minh hoạ phải dựng từ chính sản phẩm (phép chiếu đẳng cự ở `lib/isometric.ts`, bảng màu điểm giao — `components/CargoArtwork` của
-  màn đăng nhập, cũng là hình dự phòng của trang giới thiệu) hoặc là linh vật **Lumo** (LM-105, theo bảng tư thế ở mục "Thương hiệu"); không mượn
+  minh hoạ. Hình minh hoạ phải dựng từ chính sản phẩm (phép chiếu đẳng cự ở `lib/isometric.ts`, bảng màu điểm giao — `components/CargoArtwork`,
+  hình dự phòng của trang giới thiệu; cảnh kho dựng 3D riêng cho LoadMaster ở màn đăng nhập) hoặc là linh vật **Lumo** (LM-105, theo bảng tư thế ở mục "Thương hiệu"); không mượn
   ảnh trang trí bên ngoài, không số liệu hay lời khen của khách hàng nghĩ ra. Hai trang công khai nằm ngoài khung ứng dụng nên cuộn cả tài liệu
   (đầu trang dính trên cùng). Hình của trang giới thiệu dựng từ chính sản phẩm: khung 3D chuyến mẫu, sơ đồ đẳng cự, mã QR mẫu không thuộc kiện
   nào; thùng xe SVG của "Một chuyến hàng".
@@ -1796,6 +1816,10 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Máy quay lùi khi phát xong lượt xếp | 500ms, một lần mỗi phiên | decelerate |
 | Cửa sau khi Duyệt: đóng · đứng đóng · mở | 800 · 1.200 · 800ms, một lần | như cửa mở lúc vào cảnh |
 | Chạy giả định (Planner): một chặng đường / dỡ một điểm | 5,8 s / tối đa 3,6 s | kịch bản `drive-timeline.ts` |
+| Cảnh kho màn đăng nhập (video lặp, có nút dừng) | 8 s, liên tục khi trong khung nhìn | — |
+| Đường đăng ký: xe chạy tới mốc mới, vạch đã đi dài ra | 900ms, một lần mỗi bước | nhanh dần rồi hãm |
+| Đăng ký: thẻ của bước hiện ra · dấu "Đã thanh toán" | 350 · 300ms, một lần | decelerate |
+| Thẻ đăng ký ở màn đăng nhập khi rê / focus: tờ lịch lật · đường và bánh xe chạy | 350ms một lần · chỉ trong lúc rê | decelerate · đều |
 | Pha "đang tính" của bản thử (đọc 450 ms, mỗi phương án 750 ms, so sánh 300 ms) | 3 s | — |
 | Dựng phương án của bản thử (một thẻ: kiện rơi 1 s + 300 ms; ba thẻ so le 350 ms) | ~2,7 s cả lượt | decelerate |
 | Hộp chạy tối ưu: khối mẫu rơi vào thùng (mỗi khối 380 ms) | ≤ 900 ms cả lượt | decelerate |
@@ -3212,7 +3236,9 @@ cuối mục này. Chữ trong mockup không phải chuẩn — chuẩn là `lib
 | Đội xe: tab trạng thái trên dải trời; bảng vật cản một dòng 10 cột; nhãn "Chưa dùng trong tính toán" ở Trục xe | Giữ ô số làm công tắc lọc; bảng vật cản hai dòng; bỏ nhãn | Quyết định của chủ sản phẩm; trục xe đã dùng để tính tải trục |
 | Ma trận quyền 13 quyền × 5 vai trò | 37 quyền × 8 vai trò | Ma trận thật của sản phẩm |
 | Nhật ký nhóm theo ngày, có đường thời gian | Giữ bảng có sắp xếp, phân trang | Quyết định của chủ sản phẩm |
-| Đăng nhập có ảnh xe tải 3D; màn lỗi dùng ô icon và khối "Chi tiết kỹ thuật" | Hình đẳng cự từ `lib/isometric.ts`; Lumo; không hiện chi tiết kỹ thuật | Không mượn ảnh ngoài; mục "Thương hiệu"; không lộ stack cho người dùng cuối |
+| Màn lỗi dùng ô icon và khối "Chi tiết kỹ thuật" | Lumo; không hiện chi tiết kỹ thuật | Mục "Thương hiệu"; không lộ stack cho người dùng cuối |
+| Đăng nhập V2.3: card giữa nền trời, hình bên phải kèm ba ý giới thiệu | Mẫu "sân kho": form trái, video kho dựng 3D tràn phải, không chữ trên cảnh | Quyết định của chủ sản phẩm (12/2026): cảnh phải như thật, có chuyển động, bỏ chữ dưới hình |
+| Mẫu đăng ký "sân kho": "Trả theo năm, bớt 15 %", mã OTP sống 5 phút, "Không giới hạn credit" | Giá năm = 12 tháng, không nói hạn mã, credit theo danh mục gói | Không bịa số: máy chủ không giảm giá năm, mã sống 10 phút |
 | Ảnh đại diện tròn ở thẻ Hồ sơ | Ô vuông bo góc | Luật ảnh đại diện trong nội dung |
 
 ## 12. Tối ưu token và context

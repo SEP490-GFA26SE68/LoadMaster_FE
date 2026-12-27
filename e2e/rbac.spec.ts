@@ -43,6 +43,9 @@ test('every demo account signs in and lands on the home screen of its role (FE-0
 test('the quick sign-in box groups accounts by platform and company; picking one fills the form (FE-0-03)', async ({ page, browserErrors }) => {
   await page.goto('/dang-nhap')
   const roles = (group: string) => page.getByRole('group', { name: group, exact: true }).getByRole('button')
+  // Danh sách thu gọn sau một nút; mở ra mới có các nhóm
+  await expect(page.getByRole('main').getByRole('group')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Tài khoản dùng thử', exact: true }).click()
   await expect(roles('Nền tảng')).toHaveText([
     /^Quản trị hệ thống\s*quantri@loadmaster\.vn$/, /^Quản lý nền tảng\s*nentang@loadmaster\.vn$/, /^Hỗ trợ khách hàng\s*hotro@loadmaster\.vn$/,
   ])

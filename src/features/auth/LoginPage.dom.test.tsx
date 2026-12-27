@@ -10,7 +10,7 @@ import { AuthProvider } from './AuthProvider'
 import { LoginPage } from './LoginPage'
 import { RequireAuth } from './RequireAuth'
 
-/** Hình minh hoạ màn đăng nhập đọc `prefers-reduced-motion`; jsdom chưa có `matchMedia`. */
+/** Cảnh kho của màn đăng nhập đọc `prefers-reduced-motion`; jsdom chưa có `matchMedia`. */
 window.matchMedia ??= (query: string) => ({
   matches: false, media: query, onchange: null,
   addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
@@ -69,6 +69,7 @@ test.each([
 test('the quick sign-in box groups the demo accounts by platform and company; picking one fills the form', async () => {
   const user = userEvent.setup()
   renderLogin()
+  await user.click(screen.getByRole('button', { name: 'Tài khoản dùng thử' }))
   const rows = (group: string) => within(screen.getByRole('group', { name: group })).getAllByRole('button').map((button) => button.textContent)
 
   // Tên nhóm là dòng đầu của nhóm (cũng là tên truy cập của nhóm): nền tảng và hai công ty logistics — không còn nhóm nhà sản xuất (FE-0-06)

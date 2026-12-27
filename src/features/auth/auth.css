@@ -1,0 +1,303 @@
+/*
+ * Đăng nhập và Đặt mật khẩu mới ("sân kho", AuthFrame): phần Tailwind viết không gọn — bóng của tấm trắng, xe chạy trong nút chờ, hai thẻ
+ * đăng ký. Chuyển động chỉ là phản hồi của rê chuột / focus (chạy khi còn rê) và lúc chờ đăng nhập; giảm chuyển động thì đứng yên.
+ */
+@layer components {
+  .auth-panel {
+    padding-block: 32px 26px;
+    box-shadow: 24px 0 60px -20px rgba(0, 12, 18, 0.7);
+  }
+  .auth-main {
+    padding-block: 22px;
+  }
+  /* laptop 768 px: cả form lẫn hai thẻ đăng ký vừa một màn, không cuộn */
+  @media (width >= 64rem) and (height <= 820px) {
+    .auth-panel {
+      padding-block: 18px 14px;
+    }
+    .auth-main {
+      padding-block: 8px;
+    }
+  }
+  @media (width < 64rem) {
+    .auth-panel {
+      padding-block: 24px;
+      box-shadow: none;
+    }
+    .auth-main {
+      padding-block: 0 22px;
+    }
+  }
+  .auth-scene-shade {
+    background: linear-gradient(180deg, rgba(2, 34, 45, 0.94), rgba(2, 34, 45, 0.7) 28%, transparent 58%);
+  }
+
+  /* nút quay lại: mũi tên nhích theo hướng đi */
+  .auth-back svg {
+    transition: transform var(--dur-md) var(--ease-decelerate);
+  }
+  .auth-back:hover svg {
+    transform: translateX(-3px);
+  }
+
+  /* hai lối đăng ký */
+  .signup-card {
+    position: relative;
+    display: flex;
+    min-height: 76px;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px 12px 12px;
+    border: 1px solid;
+    border-radius: var(--r-lg);
+    transition:
+      border-color var(--dur-fast) var(--ease-standard),
+      background-color var(--dur-fast) var(--ease-standard),
+      box-shadow var(--dur-fast) var(--ease-standard);
+  }
+  .signup-card:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .signup-card-title {
+    display: block;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  .signup-card-note {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  @media (width < 64rem), (pointer: coarse) {
+    .signup-card-note {
+      font-size: 16px;
+      line-height: 22px;
+    }
+  }
+  .signup-card-go {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    place-items: center;
+    border-radius: var(--r-md);
+    transition:
+      background-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard);
+  }
+  .signup-card-go svg {
+    transition: transform var(--dur-md) var(--ease-decelerate);
+  }
+  .signup-card:hover .signup-card-go svg {
+    transform: translateX(3px);
+  }
+  .signup-card-trial {
+    border-color: var(--cyan-200);
+    background-color: var(--primary-bg);
+    color: var(--ink-2);
+  }
+  .signup-card-trial .signup-card-title {
+    color: var(--ink-strong);
+  }
+  .signup-card-trial .signup-card-go {
+    background-color: var(--cyan-100);
+    color: var(--primary);
+  }
+  .signup-card-trial:hover {
+    border-color: var(--cyan-500);
+    box-shadow: var(--focus-ring);
+  }
+  .signup-card-trial:hover .signup-card-go {
+    background-color: var(--primary);
+    color: var(--n-0);
+  }
+  .signup-card-now {
+    border-color: var(--cyan-900);
+    background: var(--signup-now);
+    color: var(--cyan-100);
+  }
+  .signup-card-now .signup-card-title {
+    color: var(--sky-text);
+  }
+  .signup-card-now .signup-card-go {
+    background-color: var(--sky-glass-hover);
+    color: var(--cyan-100);
+  }
+  .signup-card-now:hover {
+    border-color: var(--cyan-400);
+    box-shadow: var(--focus-ring);
+  }
+  .signup-card-now:hover .signup-card-go {
+    background-color: var(--cyan-400);
+    color: var(--on-primary);
+  }
+
+  /* tờ lịch: 13 lật sang 14 */
+  .signup-calendar,
+  .signup-road {
+    position: relative;
+    width: 56px;
+    height: 50px;
+    flex: none;
+    overflow: hidden;
+    border-radius: var(--r-md);
+  }
+  .signup-calendar {
+    border: 1px solid var(--cyan-200);
+    background-color: var(--n-0);
+  }
+  .signup-calendar::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 13px;
+    background-color: var(--primary-fill-border);
+  }
+  .signup-calendar b {
+    position: absolute;
+    inset: 13px 0 0;
+    display: grid;
+    place-items: center;
+    background-color: var(--n-0);
+    color: var(--ink-strong);
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    font-stretch: 112%;
+  }
+
+  /* xe trên đường */
+  .signup-road {
+    background: linear-gradient(var(--cyan-800) 62%, var(--cyan-950) 62%);
+  }
+  .signup-road svg {
+    position: absolute;
+    bottom: 8px;
+    left: 5px;
+    width: 46px;
+  }
+  .signup-road i,
+  .auth-submit-road i {
+    position: absolute;
+    right: -30px;
+    bottom: 4px;
+    left: 0;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--n-400) 0 8px, transparent 8px 15px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .signup-card:hover .signup-calendar b + b,
+    .signup-card:focus-visible .signup-calendar b + b {
+      animation: signup-flip 0.35s var(--ease-decelerate);
+    }
+    .signup-card:hover .signup-road i,
+    .signup-card:focus-visible .signup-road i {
+      animation: signup-road 0.35s linear infinite;
+    }
+    .signup-card:hover .footer-wheel,
+    .signup-card:focus-visible .footer-wheel,
+    .auth-submit .footer-wheel {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: signup-wheel 0.6s linear infinite;
+    }
+  }
+}
+
+/* Màn hẹp: nút ngôn ngữ nằm trên dải cảnh kho nên đổi sang nền tối đặc. Ngoài @layer để thắng utility của `LanguageSwitch`. */
+@media (width < 64rem) {
+  .auth-language > svg {
+    color: var(--sky-text);
+  }
+  .auth-language > div {
+    border-color: var(--sky-solid-border);
+    background-color: var(--sky-solid);
+  }
+  .auth-language button[aria-pressed='false'] {
+    background-color: transparent;
+    color: var(--sky-text);
+  }
+  .auth-language button[aria-pressed='false']:hover {
+    background-color: var(--sky-solid-hover);
+  }
+  .auth-language button:focus-visible {
+    outline-color: var(--cyan-500);
+  }
+}
+
+/* Nút Đăng nhập: vệt sáng quét một lần khi rê chuột; lúc chờ nền tối, chữ trái, xe chạy vào ở nửa phải. Ngoài @layer để thắng utility của
+   nút vô hiệu hoá (nền xám, chữ mờ). */
+.auth-submit {
+  position: relative;
+  overflow: hidden;
+}
+.auth-submit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%);
+  transform: translateX(-110%);
+}
+.auth-submit[aria-busy='true'] {
+  justify-content: flex-start;
+  border-color: var(--cyan-800);
+  background: var(--cyan-900);
+  box-shadow: none;
+  color: var(--sky-text);
+}
+.auth-submit[aria-busy='true']::before {
+  display: none;
+}
+.auth-submit-road {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 42%;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 18%);
+}
+.auth-submit-road i {
+  bottom: 9px;
+}
+.auth-submit-road svg {
+  position: absolute;
+  right: 24px;
+  bottom: 9px;
+  width: 54px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-submit:hover:not([aria-busy='true'])::before {
+    transform: translateX(110%);
+    transition: transform 0.65s var(--ease-decelerate);
+  }
+  .auth-submit-road i {
+    animation: signup-road 0.35s linear infinite;
+  }
+  .auth-submit-road svg {
+    animation: auth-drive-in 1.4s var(--ease-decelerate) both;
+  }
+}
+
+@keyframes signup-flip {
+  from {
+    transform: translateY(-101%);
+  }
+}
+@keyframes signup-road {
+  to {
+    transform: translateX(-15px);
+  }
+}
+@keyframes signup-wheel {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes auth-drive-in {
+  from {
+    transform: translateX(-180px);
+  }
+}

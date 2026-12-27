@@ -1,16 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Lock, Mail, RotateCw } from 'lucide-react'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { OtpInput } from '@/components/OtpInput'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { PasswordInput } from '@/components/ui/PasswordInput'
 import { useT, type MessageKey, type TFunction } from '@/lib/i18n'
+import { AUTH_FIELD, AUTH_TEXT } from './auth-controls'
 import { resetErrorKey, useRequestResetCode, useResetPassword, useVerifyResetCode } from './usePasswordReset'
 
-/** Ô nhập và nút cao 56px, chữ 16px khi con trỏ là ngón tay (kho, tài xế đặt lại mật khẩu trên máy cảm ứng). */
-export const TOUCH_CONTROL = 'pointer-coarse:h-14 pointer-coarse:text-body-lg'
-const TEXT = 'text-body text-text-2 pointer-coarse:text-body-lg'
 
 /** Schema giữ key từ điển thay vì câu chữ; màn dịch lúc hiển thị. */
 const FIELD_ERRORS = [
@@ -46,18 +46,19 @@ export function EmailStep({ defaultEmail, notice, onSent }: { defaultEmail: stri
   const onSubmit = form.handleSubmit(({ email }) => request.mutate(email, { onSuccess: () => onSent(email) }))
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-      <p className={TEXT}>{t('auth.reset.email.intro')}</p>
+      <p className={AUTH_TEXT}>{t('auth.reset.email.intro')}</p>
       <StepError messageKey={request.error ? resetErrorKey('request', request.error) : notice} />
       <Input
         label={t('auth.login.email')}
+        icon={Mail}
         type="email"
         autoComplete="username"
         placeholder={t('auth.login.emailPlaceholder')}
-        className={TOUCH_CONTROL}
+        className={AUTH_FIELD}
         error={fieldError(t, form.formState.errors.email?.message)}
         {...form.register('email')}
       />
-      <Button type="submit" variant="primary" block loading={request.isPending} className={TOUCH_CONTROL}>
+      <Button type="submit" variant="primary" block loading={request.isPending} className={AUTH_FIELD}>
         {t('auth.reset.email.submit')}
       </Button>
     </form>
@@ -84,29 +85,28 @@ export function CodeStep({ email, onVerified, onChangeEmail }: { email: string; 
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-      <p className={TEXT}>{t('auth.reset.code.sent', { email })}</p>
+      <p className={AUTH_TEXT}>{t('auth.reset.code.sent', { email })}</p>
       <StepError messageKey={error} />
       {/* Vùng đọc được bằng trình đọc màn hình cho lần gửi lại mã thành công */}
       <p role="status" className="text-small text-success empty:hidden pointer-coarse:text-body-lg">
         {resent ? t('auth.reset.code.resent') : ''}
       </p>
-      <Input
-        label={t('auth.reset.code.label')}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        className={TOUCH_CONTROL}
-        error={fieldError(t, form.formState.errors.otp?.message)}
-        {...form.register('otp')}
+      <Controller
+        control={form.control}
+        name="otp"
+        render={({ field }) => (
+          <OtpInput {...field} label={t('auth.reset.code.label')} error={fieldError(t, form.formState.errors.otp?.message)} />
+        )}
       />
-      <Button type="submit" variant="primary" block loading={verify.isPending} className={TOUCH_CONTROL}>
+      <Button type="submit" variant="primary" block loading={verify.isPending} className={AUTH_FIELD}>
         {t('auth.reset.code.submit')}
       </Button>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" loading={resend.isPending} className={TOUCH_CONTROL} onClick={handleResend}>
+        <Button type="button" variant="secondary" loading={resend.isPending} className={AUTH_FIELD} onClick={handleResend}>
+          {resend.isPending ? null : <RotateCw aria-hidden strokeWidth={1.75} />}
           {t('auth.reset.code.resend')}
         </Button>
-        <Button type="button" variant="ghost" className={TOUCH_CONTROL} onClick={onChangeEmail}>
+        <Button type="button" variant="ghost" className={AUTH_FIELD} onClick={onChangeEmail}>
           {t('auth.reset.code.changeEmail')}
         </Button>
       </div>
@@ -151,25 +151,29 @@ export function PasswordStep({
   )
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-      <p className={TEXT}>{t('auth.reset.password.intro', { email, min: MIN_PASSWORD_LENGTH })}</p>
+      <p className={AUTH_TEXT}>{t('auth.reset.password.intro', { email, min: MIN_PASSWORD_LENGTH })}</p>
       <StepError messageKey={reset.error ? resetErrorKey('reset', reset.error) : null} />
       {/* Ô tên đăng nhập ẩn để trình quản lý mật khẩu lưu đúng tài khoản */}
       <input type="email" autoComplete="username" value={email} readOnly hidden />
       <PasswordInput
         label={t('auth.reset.password.label')}
+        icon={Lock}
+        labelledToggle
         autoComplete="new-password"
-        className={TOUCH_CONTROL}
+        className={AUTH_FIELD}
         error={fieldError(t, form.formState.errors.password?.message)}
         {...form.register('password')}
       />
       <PasswordInput
         label={t('auth.reset.password.confirm')}
+        icon={Lock}
+        labelledToggle
         autoComplete="new-password"
-        className={TOUCH_CONTROL}
+        className={AUTH_FIELD}
         error={fieldError(t, form.formState.errors.confirm?.message)}
         {...form.register('confirm')}
       />
-      <Button type="submit" variant="primary" block loading={reset.isPending} className={TOUCH_CONTROL}>
+      <Button type="submit" variant="primary" block loading={reset.isPending} className={AUTH_FIELD}>
         {t('auth.reset.password.submit')}
       </Button>
     </form>
