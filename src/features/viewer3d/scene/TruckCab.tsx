@@ -13,6 +13,7 @@ import { useDisposeOnChange } from './useDisposeOnChange'
 import { vanDetails, vanSimpleDetails } from './van-details'
 import { vanWheel } from './van-wheel'
 import { VanCab } from './VanCab'
+import { useVehicleEnv } from './vehicle-env-context'
 
 /** Thân cabin xe tải: đùn mặt cắt cạnh của hạng theo bề rộng cabin, vát mép nhẹ. */
 function cabBody({ cab }: TruckLayout) {
@@ -41,13 +42,14 @@ function CabBody({ layout, materials, shadows }: { layout: TruckLayout; material
   const body = useMemo(() => cabBody(layout), [layout])
   useDisposeOnChange(body)
   const glass = windshieldPose(layout)
+  const env = useVehicleEnv()
   return <>
     <mesh geometry={body} castShadow={shadows}>
-      <meshStandardMaterial color={materials.cab} roughness={0.45} metalness={0.18} />
+      <meshStandardMaterial color={materials.cab} roughness={0.38} metalness={0.2} {...env(0.55)} />
     </mesh>
     <mesh position={glass.position} rotation={glass.rotation}>
       <boxGeometry args={glass.size} />
-      <meshStandardMaterial color={materials.windshield} roughness={0.18} metalness={0.45} />
+      <meshStandardMaterial color={materials.windshield} roughness={0.12} metalness={0.5} {...env(1)} />
     </mesh>
   </>
 }
@@ -90,16 +92,17 @@ export function TruckCab({ vehicle, materials, shadows, detail: level = 'full', 
   // Mỗi geometry tự giải phóng khi chính nó đổi: đổi xe làm `detail` dựng lại mà `wheel` vẫn đang vẽ
   useDisposeOnChange(detail)
   useDisposeOnChange(wheel)
+  const env = useVehicleEnv()
   return <group name="vehicle-decoration">
     {layout.van
       ? <VanCab layout={layout} length={L} width={W} height={H} materials={materials} shadows={shadows} simple={simple} />
       : <CabBody layout={layout} materials={materials} shadows={shadows} />}
     <mesh name="vehicle-details" geometry={detail} castShadow={shadows}>
-      <meshStandardMaterial vertexColors roughness={0.56} metalness={0.3} />
+      <meshStandardMaterial vertexColors roughness={0.5} metalness={0.35} {...env(0.6)} />
     </mesh>
     {/* Số bánh đổi theo cấu hình trục: đổi key để dựng lại InstancedMesh đúng sức chứa. */}
     <instancedMesh key={`${layout.wheels.length}:${level}`} name="vehicle-wheels" ref={wheels} args={[wheel, undefined, layout.wheels.length]} castShadow={shadows}>
-      <meshStandardMaterial vertexColors roughness={0.78} metalness={0.12} />
+      <meshStandardMaterial vertexColors roughness={0.78} metalness={0.12} {...env(0.35)} />
     </instancedMesh>
     {plate ? <LicensePlate plate={plate} layout={layout} length={L} width={W} materials={materials} /> : null}
     {shadows ? <mesh rotation={[-Math.PI / 2, 0, 0]} position={[L / 2, layout.groundY - 0.01, W / 2]} receiveShadow>

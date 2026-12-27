@@ -19,6 +19,7 @@ import { ObstacleCallout } from './ObstacleCallout'
 import { ObstacleDescriptions } from '../overlays/ObstacleLegend'
 import { Container } from './Container'
 import { TruckCab } from './TruckCab'
+import { VehicleEnvironment } from './VehicleEnvironment'
 import { VehicleFrame } from './VehicleFrame'
 import { GroundPlane } from './GroundPlane'
 import { groundFootprintOf } from './ground-footprint'
@@ -87,7 +88,7 @@ export type SceneCanvasProps = {
   onObstacleSelect?: (id: string | null) => void
   /** Xem trước ở form xe: vách sau có ô cửa đúng kích thước cửa của xe và viền thùng rõ hơn; mặc định cánh cửa phủ cả mặt sau. */
   specView?: boolean
-  /** Lề (px) của thanh nút nổi trên khung khi `specView`: camera canh xe vào phần còn lại. */
+  /** Lề (px) của phần nổi trên khung ở form xe và Planner: camera canh xe vào phần còn lại. */
   frameInsets?: Insets
   /**
    * `false`: khung hình không nhận con trỏ, chạm hay lăn chuột (trang giới thiệu) — cuộn trang đi xuyên qua, camera chỉ đổi theo
@@ -194,8 +195,8 @@ export function SceneCanvas({
   // Form xe đã có nhãn "Cửa rộng × cao" ngay trên ô cửa; cửa đã đóng (xe rời kho ở trang giới thiệu) thì không còn hướng dỡ để chỉ
   const doorCue = useMemo(() => specView || doorsClosed ? null : <RearDoorCue vehicle={vehicle} />, [specView, doorsClosed, vehicle])
   const cameraRig = useMemo(() => <CameraRig preset={preset} reducedMotion={reducedMotion} vehicle={frameVehicle ?? vehicle} bodyStyle={vehicleBodyStyle} fit fitRequest={fitRequest}
-    specFrame={specView} frameInsets={frameInsets} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
-    onUserControl={onUserControl} spinning={spinning} onSpinEnd={onSpinEnd} />, [preset, reducedMotion, frameVehicle, vehicle, vehicleBodyStyle, fitRequest, specView,
+    specFrame={specView} tightFrame={experience === 'planner'} frameInsets={frameInsets} focus={focus} vehicleDecoration={decoration} zoom={frameZoom} framePoints={framePoints} jumpFirst={landing}
+    onUserControl={onUserControl} spinning={spinning} onSpinEnd={onSpinEnd} />, [preset, reducedMotion, frameVehicle, vehicle, vehicleBodyStyle, fitRequest, specView, experience,
     frameInsets, focus, decoration, frameZoom, framePoints, landing, onUserControl, spinning, onSpinEnd])
   const otherParts = <>
     {/* Mặt đất + bóng tiếp xúc khi có xe; trang giới thiệu có sân kho riêng */}
@@ -217,7 +218,7 @@ export function SceneCanvas({
   </>
   // Cây cảnh đi qua kênh (`SceneChannel`): phần tử `<Canvas>` chỉ đổi theo thiết lập của khung, không theo bước phát lại hay kiện
   // đang chọn — R3F không cấu hình lại root (và không `setSize`) mỗi lần khung 3D vẽ lại
-  const scene = <>
+  const scene = <VehicleEnvironment enabled={experience === 'planner' && flags.environment}>
     <SceneLighting shadows={flags.shadows} />
     {cameraRig}
     {/* Trang giới thiệu có kịch bản xe riêng (nhóm `vehicleRef`, DepartMotion): không đổi cỡ mượt, cây cảnh giữ như trước */}
@@ -231,7 +232,7 @@ export function SceneCanvas({
     <RestDpr range={flags.dpr} />
     <PerfProbe onSample={handleSample} onRest={handleRest} placementCount={placements.length} qualityTier={flags.tier} scene={model} />
     <ContextLossWatch onLost={handleContextLost} onRestored={handleReloadCanvas} />
-  </>
+  </VehicleEnvironment>
   useLayoutEffect(() => { channel.set(scene) })
   const canvas = useMemo(() => <Canvas key={canvasKey} data-experience={experience} frameloop="demand" dpr={flags.dpr} resize={interactive ? undefined : NO_SCROLL_RESIZE}
     shadows={flags.shadows ? 'percentage' : false} flat events={createViewerPointerEvents}

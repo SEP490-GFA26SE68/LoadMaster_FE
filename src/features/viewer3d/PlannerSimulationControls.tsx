@@ -49,7 +49,7 @@ export const PlannerSimulationControls = memo(function PlannerSimulationControls
         options={stopOptions}
         onValueChange={(value) => onFocusStop(value === ALL_STOPS ? null : Number(value))}
       />
-      <CameraSelect tone="glass" icon={Layers} label={t('viewer.toolbar.camera')} preset={preset} onPreset={onPreset} className="xl:h-9.5 xl:w-28 2xl:w-36" />
+      <CameraSelect tone="glass" icon={Layers} label={t('viewer.toolbar.camera')} preset={preset} onPreset={onPreset} className="gap-1 xl:h-9.5 xl:w-30 2xl:w-36" />
     </>
   )
 })

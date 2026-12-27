@@ -33,6 +33,7 @@ import { PlannerTimeline } from './PlannerTimeline'
 import { useApproveBackendEditsMutation, useBackendPlanQuery, useTogglePinMutation } from './useBackendPlanQuery'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
 import { usePerformanceFlags } from './usePerformanceFlags'
+import { useHudInsets } from './useHudInsets'
 import { usePlannerSessionControls } from './usePlannerSessionControls'
 import type { BackendPlanSource } from './viewer-backend-api'
 import { ViewerHeader } from './ViewerHeader'
@@ -121,6 +122,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const state = useLoadPlanViewer(model, { initialSelectedId: model.placements[0]?.id, autoPlay: !flags.reducedMotion })
   const editor = useManualEditor(state)
   const operations = useOperations(state)
+  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view')
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
     usePlannerSessionControls(state, operations, editor, { stops: model.stops, reducedMotion: flags.reducedMotion })
   const colorContext = useMemo(() => createColorContext(model), [model])
@@ -219,10 +221,10 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
       {notices}
       {editing ? <EditorToolbar state={state} editor={editor} onModeChange={handleModeChange} /> : <WorkspaceToolbar {...simulation} onEdit={handleEdit} />}
       <div className={`relative flex min-h-0 flex-1 ${editing ? 'flex-col xl:flex-row' : ''}`}>
-        <div className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
+        <div ref={stageRef} className="relative min-h-48 min-w-0 flex-1 overflow-hidden bg-canvas-1">
           <Suspense fallback={<ViewerSkeleton packageCount={model.placements.length} stopCount={model.stops.length} />}>
             <LoadPlanViewer state={state} flags={flags} editor={editor} operations={operations} onPerfSample={showPerf ? perfStore.publish : undefined}
-              vehicleBodyStyle={vehicleBodyStyle} />
+              vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} />
           </Suspense>
           {editing ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined}

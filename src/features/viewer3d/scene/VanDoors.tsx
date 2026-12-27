@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { DoubleSide, FrontSide } from 'three'
 import type { SceneMaterials } from './materials'
 import { useDisposeOnChange } from './useDisposeOnChange'
+import { useVehicleEnv } from './vehicle-env-context'
 import { vanLiftgate, vanSwingLeaf } from './van-doors'
 import { LIFTGATE_OPEN_RAD } from './van-shape'
 import type { DoorOpening } from './vehicle-spec-marks'
@@ -29,12 +30,13 @@ function useDoorAngle(from: number, to: number, immediate: boolean) {
  */
 export function VanLiftgate({ length, door, materials, detail, reducedMotion, closed }: DoorProps) {
   const spring = useDoorAngle(LIFTGATE_OPEN_RAD * 0.6, closed ? 0 : LIFTGATE_OPEN_RAD, reducedMotion)
+  const env = useVehicleEnv()
   const { width, height, jamb } = door
   const geometry = useMemo(() => vanLiftgate({ width, height, jamb }, materials, detail), [width, height, jamb, materials, detail])
   useDisposeOnChange(geometry)
   return <animated.group position={[length, height, 0]} rotation-z={spring.angle}>
     <mesh name="van-liftgate" geometry={geometry} castShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.42} metalness={0.15} side={closed ? DoubleSide : FrontSide} />
+      <meshStandardMaterial vertexColors roughness={0.36} metalness={0.18} {...env(0.55)} side={closed ? DoubleSide : FrontSide} />
     </mesh>
   </animated.group>
 }
@@ -44,12 +46,13 @@ export function VanSwingLeaf({ length, boxWidth, door, side, materials, detail, 
   boxWidth: number; side: 1 | -1
 }) {
   const spring = useDoorAngle(side * Math.PI / 2, closed ? 0 : side * LEAF_OPEN_RAD, reducedMotion)
+  const env = useVehicleEnv()
   const { width, height, jamb } = door
   const geometry = useMemo(() => vanSwingLeaf({ width, height }, side, materials, detail), [width, height, side, materials, detail])
   useDisposeOnChange(geometry)
   return <animated.group position={[length, 0, side > 0 ? jamb : boxWidth - jamb]} rotation-y={spring.angle}>
     <mesh name="van-door-leaf" geometry={geometry} castShadow raycast={NO_RAYCAST}>
-      <meshStandardMaterial vertexColors roughness={0.42} metalness={0.15} />
+      <meshStandardMaterial vertexColors roughness={0.36} metalness={0.18} {...env(0.55)} />
     </mesh>
   </animated.group>
 }
