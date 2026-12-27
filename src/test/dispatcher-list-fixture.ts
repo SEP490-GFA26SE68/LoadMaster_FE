@@ -32,6 +32,6 @@ export function dispatcherListResponse(u:URL){
  if(priority)rows=rows.filter(r=>r.priority===priority)
  if(u.searchParams.get('deadlineFrom'))rows=rows.filter(r=>r.deadline>=u.searchParams.get('deadlineFrom')!)
  if(u.searchParams.get('deadlineTo'))rows=rows.filter(r=>r.deadline<u.searchParams.get('deadlineTo')!)
- if(u.searchParams.get('sortBy')==='id'&&u.searchParams.get('sortDir')==='DESC')rows.reverse()
+ if(['id','destination'].includes(u.searchParams.get('sortBy')??'')&&u.searchParams.get('sortDir')==='DESC')rows.reverse()
  return paged(rows,u)
 }

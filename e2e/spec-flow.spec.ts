@@ -1,4 +1,5 @@
 import { attachJson, expect, test } from './fixtures'
+import { openNavItem } from './nav-helpers'
 import { reopenSession, stageInStore } from './operations-helpers'
 import {
   addPackage, addStop, heightOf, MOCK_DB, navigateInApp, optimizeAndOpenPlanner, optimizeRoute, SEED_TRIP, switchUser, waitForOtherRevision, waitSceneReady,
@@ -43,7 +44,7 @@ for (const device of ['desktop', 'tablet'] as const) {
     for (const text of ['600 × 240 × 250 cm', '5.000 kg', '1 vùng', 'Sẵn sàng']) await expect(created).toContainText(text)
 
     // Dashboard → Tạo chuyến → form chuyến
-    await page.getByRole('link', { name: 'Bảng điều khiển', exact: true }).click()
+    await openNavItem(page.getByRole('navigation', { name: 'Điều hướng chính' }), page, 'Bảng điều khiển')
     await page.getByRole('link', { name: 'Tạo chuyến', exact: true }).click()
     await page.waitForURL(/\/chuyen\/moi$/)
     await page.getByRole('textbox', { name: 'Tên chuyến', exact: true }).fill('Tuyến Dĩ An E2E')
