@@ -47,7 +47,7 @@ export const vehicleSuggest = {
   },
   verdict: {
     RECOMMENDED: 'The cargo was test-loaded on the free vehicles at the warehouse. The vehicle tagged "Smallest that fits" is the smallest one that carries all of it.',
-    NOT_FOUND: 'No vehicle that fits all the cargo was found in the time allowed. Vehicles that pass the payload, volume and size checks can still be chosen: the Pro or Ultimate AI plan searches longer and may fit everything — or split the trip.',
+    NOT_FOUND: 'No vehicle that fits all the cargo was found in the time allowed. Vehicles that pass the payload, volume and size checks can still be chosen: a full optimization searches longer and may fit everything — or split the trip.',
     CANNOT_FIT: 'Certainly does not fit: no free vehicle at the warehouse can carry all the cargo (over payload, over volume, or a package does not fit the cargo space). Remove some delivery requirements or split the trip.',
     NO_VEHICLE: 'No free vehicle is at the departure warehouse.',
     UNCHECKED: 'Not test-loaded: only payload, volume and package size were checked. The first vehicle in the list is the smallest one that passes those checks.',
@@ -86,6 +86,7 @@ export const vehicleSuggest = {
     loadError: 'Could not load the vehicle suggestion.',
     retry: 'Try again',
     currentBest: 'The current vehicle is the smallest one that fits all the cargo of the trip.',
+    currentPacked: 'The current vehicle already has a plan that loads all the trip\'s cargo.',
     recommended: 'Smallest vehicle that fits: {name}.',
     currentFits: 'The current vehicle fits all the cargo but is larger than needed.',
     currentNotTried: 'The current vehicle was not test-loaded.',

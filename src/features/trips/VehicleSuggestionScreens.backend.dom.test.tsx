@@ -152,10 +152,43 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
     expect(dialog.getByText('Xe đang dùng cho chuyến này.')).toBeInTheDocument()
   })
 
+  /** Xếp thử nhanh không ra xe nào xếp đủ: xe đang dùng thiếu, một xe lớn hơn chưa thử. */
+  const NOT_FOUND = envelope(suggestionsBody([
+    suggested(LIGHT, { current: true, result: 'SHORT', placed: 20 }),
+    suggested(MEDIUM, { result: 'NOT_TRIED', placed: null, total: null }),
+  ], { verdict: 'NOT_FOUND', recommendedVehicleId: null }))
+  const loadPlans = (...plans: readonly object[]) => ({ body: envelope({ approvedPlanId: null, plans }) })
+
+  test('the current vehicle already has a full plan: the quick trial does not contradict it', async () => {
+    stubBackend({
+      'GET /api/trips/42/vehicle-suggestions': { body: NOT_FOUND },
+      'GET /api/trips/42/load-plans': loadPlans(plan(501, 'A', { vehicleId: 22, complete: true, approved: true })),
+    })
+    renderWith(<TripVehicleSuggestionCard tripId="42" />)
+    expect(await screen.findByText('Xe đang dùng đã có phương án xếp đủ hàng của chuyến.')).toBeInTheDocument()
+    expect(screen.queryByText(/Chưa tìm ra xe xếp đủ|Xe đang dùng xếp thử được/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đổi xe' })).not.toBeInTheDocument()
+  })
+
+  test('a full plan on another vehicle, a stale one or a short one does not count', async () => {
+    stubBackend({
+      'GET /api/trips/42/vehicle-suggestions': { body: NOT_FOUND },
+      'GET /api/trips/42/load-plans': loadPlans(
+        plan(501, 'A', { vehicleId: 23, complete: true }),
+        plan(502, 'B', { vehicleId: 22, complete: true, stale: true }),
+        plan(503, 'C', { vehicleId: 22, complete: false }),
+      ),
+    })
+    renderWith(<TripVehicleSuggestionCard tripId="42" />)
+    expect(await screen.findByText('Xe đang dùng xếp thử được 20 / 24 kiện.')).toBeInTheDocument()
+    expect(screen.getByText(/Chưa tìm ra xe xếp đủ/)).not.toHaveTextContent(/gói/)
+    expect(screen.queryByText('Xe đang dùng đã có phương án xếp đủ hàng của chuyến.')).not.toBeInTheDocument()
+  })
+
   test('an old server (old body) shows no card', async () => {
     const { calls } = stubBackend({ 'GET /api/trips/42/vehicle-suggestions': { body: envelope({ current: null, smaller: null, larger: null }) } })
     renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    await waitFor(() => expect(calls).toHaveLength(1))
+    await waitFor(() => expect(calls.filter((call) => call.path.endsWith('/vehicle-suggestions'))).toHaveLength(1))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Gợi ý xe' })).not.toBeInTheDocument())
     expect(screen.queryByText('Đang xếp thử hàng trên các xe rảnh…')).not.toBeInTheDocument()
   })

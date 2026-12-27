@@ -49,7 +49,7 @@ export const vehicleSuggest = {
   },
   verdict: {
     RECOMMENDED: 'Đã xếp thử hàng trên các xe rảnh ở kho. Xe có nhãn "Nhỏ nhất xếp đủ" là xe nhỏ nhất chở hết hàng.',
-    NOT_FOUND: 'Chưa tìm ra xe xếp đủ trong thời gian cho phép. Các xe qua kiểm tải trọng, thể tích và kích thước vẫn chọn được: gói Chuyên nghiệp hay Toàn diện AI tìm kiếm lâu hơn có thể xếp đủ — hoặc tách chuyến.',
+    NOT_FOUND: 'Chưa tìm ra xe xếp đủ trong thời gian cho phép. Các xe qua kiểm tải trọng, thể tích và kích thước vẫn chọn được: chạy tối ưu tìm lâu hơn nên có thể xếp đủ — hoặc tách chuyến.',
     CANNOT_FIT: 'Chắc chắn không vừa: không xe rảnh nào ở kho chở được hết hàng (quá tải, quá thể tích hoặc có kiện không lọt thùng). Bỏ bớt yêu cầu giao hoặc tách chuyến.',
     NO_VEHICLE: 'Không có xe rảnh nào đang ở kho xuất phát.',
     UNCHECKED: 'Chưa xếp thử: hệ thống mới kiểm tải trọng, thể tích và kích thước kiện. Xe đầu danh sách là xe nhỏ nhất qua các kiểm đó.',
@@ -89,6 +89,7 @@ export const vehicleSuggest = {
     loadError: 'Không đọc được gợi ý xe.',
     retry: 'Thử lại',
     currentBest: 'Xe đang dùng là xe nhỏ nhất xếp đủ hàng của chuyến.',
+    currentPacked: 'Xe đang dùng đã có phương án xếp đủ hàng của chuyến.',
     recommended: 'Xe nhỏ nhất xếp đủ: {name}.',
     currentFits: 'Xe đang dùng xếp đủ nhưng lớn hơn cần thiết.',
     currentNotTried: 'Xe đang dùng chưa được xếp thử.',

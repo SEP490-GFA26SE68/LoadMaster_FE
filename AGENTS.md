@@ -2220,9 +2220,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   ("Nhỏ nhất xếp đủ", "Xếp đủ", "Chưa xếp thử", "Xếp thử n / m kiện"), xe bị loại mờ kèm lý do bằng chữ (thể tích, khối lượng, tải trục dùng câu của hộp Đổi xe; kiện không lọt là câu riêng đếm theo **kiện** — máy chủ đếm theo kiện, hộp Đổi xe của kho mẫu theo dòng kiện; `PACKING_CANNOT_FIT` không tham số là "chắc chắn không chở được hết hàng", khác `PACKING_SHORT` "xếp thử không đủ"); mã lý do lạ hay tham số sai dạng thành một câu chung,
   xe bị loại không bao giờ chọn được dù máy chủ gửi gì, không mã thô nào lên màn. Lời từ chối `VEHICLE_CANNOT_CARRY_CARGO` (tạo chuyến, gán yêu cầu
   giao, đổi xe) đọc `errors.issues` thành cùng các câu đó (`cargoRefusalOf`, `CargoRefusal`). Kho mẫu không có gợi ý xe (D-20).
-  **`/chuyen/moi` bản máy chủ** (`BackendTripCreateGate`): hỏi máy chủ có endpoint chưa một lần mỗi phiên (`probeVehicleSuggestions`: `POST
-  /api/trips/vehicle-suggestions` danh sách rỗng — 404 không mã / 405 là máy chủ cũ → form cũ `BackendTripFormPage` chọn xe từ `departure-choices`;
-  lời từ chối có mã là máy chủ mới; lỗi tạm thời → màn mới). Màn mới (`BackendTripCreatePage`): (1) tên, ngày giờ, tài xế (không ô xe) · (2) kho
+  **`/chuyen/moi` bản máy chủ** (`BackendTripCreateGate`): mở màn không gọi `POST /api/trips/vehicle-suggestions`, chỉ hỏi khi đã có kho và ít nhất một
+  yêu cầu; lượt hỏi đó gặp 404 không mã / 405 (máy chủ cũ, `NOT_SUPPORTED`) thì chuyển sang form cũ `BackendTripFormPage` chọn xe từ
+  `departure-choices`. Màn mới (`BackendTripCreatePage`): (1) tên, ngày giờ, tài xế (không ô xe) · (2) kho
   xuất phát và kho về · (3) `TripRequirementPicker`: yêu cầu đang chờ, chưa vào chuyến, cùng vùng với kho xuất phát (yêu cầu chưa đủ kiện mờ kèm lý
   do), thứ tự giao sắp bằng nút lên / xuống — là thứ tự điểm giao · (4) `NewTripVehicleSection`: gợi ý xe hỏi lại khi kho, danh sách hay thứ tự đã
   đứng yên 600 ms (`useSettledKey`; khoá đổi thì lượt cũ bị huỷ qua `signal`). Xe chọn sẵn (`nextVehiclePick`): `RECOMMENDED` → xe nhỏ nhất xếp đủ,
@@ -2230,7 +2230,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   một câu và không chọn xe khác thay. Chỉ cho tạo khi xe đã chọn nằm trong danh sách mới nhất; `POST /api/trips` gửi `requirementIds` theo thứ tự
   (một giao dịch ở máy chủ). **Chi tiết chuyến** (Nháp / Đã lập kế hoạch có điểm giao, `trips.edit`): thẻ `TripVehicleSuggestionCard` đọc `GET
   /api/trips/{id}/vehicle-suggestions` (khoá `['trips', tripId, 'vehicle-suggestions']`, nên gán / gỡ yêu cầu, đổi xe làm mới nó): xe đang dùng là xe
-  nhỏ nhất xếp đủ thì một dòng; không thì nêu xe gợi ý, tình trạng xe đang dùng và nút phụ "Đổi xe". Thân dạng cũ (`current` / `smaller` /
+  nhỏ nhất xếp đủ thì một dòng; không thì nêu xe gợi ý, tình trạng xe đang dùng và nút phụ "Đổi xe". Xe đang dùng đã có phương án xếp đủ còn hiệu lực thì
+  phương án đó thắng lượt xếp thử nhanh: một dòng nói vậy, chỉ mời đổi khi xe gợi ý nhỏ hơn; câu kết luận không khuyên nâng gói. Thân dạng cũ (`current` / `smaller` /
   `larger`) hay không có đường dẫn: không thẻ, hộp Đổi xe về `vehicle-choices`. **So sánh `?lan-chay=`** (`RunVehicleOffers`, phương án còn hiệu
   lực, chuyến Nháp / Đã lập kế hoạch): job có `smallerVehicle` → khối "Xe nhỏ hơn cũng xếp đủ" (tên, n / n kiện); phương án đầy nhất thiếu kiện →
   khối xe lớn hơn kế tiếp chọn được (`nextLargerVehicle`, G11: lớn hơn xe đang dùng, nhỏ nhất theo thể tích, tải trọng, tên); nút phụ "Đổi sang xe
