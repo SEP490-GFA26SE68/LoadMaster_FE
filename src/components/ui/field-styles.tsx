@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react'
+import { Check, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -36,6 +36,37 @@ export function FieldLabel({ htmlFor, required, children }: { htmlFor: string; r
       {/* Dấu * chỉ để nhìn: tên truy cập của ô giữ đúng chữ nhãn ("Tên xe"), ô tự báo bắt buộc bằng aria-required */}
       {required ? <span aria-hidden className="text-danger"> *</span> : null}
     </label>
+  )
+}
+
+/** Icon đầu ô của `Input` và `PasswordInput`: chỉ để nhìn, đổi sang `--primary` khi ô nhận focus. Ô bên trong tự chừa lề trái (`pl-11`). */
+export function FieldIcon({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <div className="group/field relative">
+      {children}
+      <Icon
+        aria-hidden
+        strokeWidth={1.5}
+        className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-n-500 transition-colors duration-(--dur-fast) group-focus-within/field:text-primary"
+      />
+    </div>
+  )
+}
+
+/** Dấu kiểm cuối ô khi giá trị đã dùng được: chỉ để nhìn. */
+export function FieldDone({ done, children }: { done: boolean; children: ReactNode }) {
+  return (
+    <div className="relative">
+      {children}
+      <Check
+        aria-hidden
+        strokeWidth={2}
+        className={cn(
+          'pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-success transition-[opacity,scale] duration-(--dur-md) ease-decelerate',
+          done ? 'scale-100 opacity-100' : 'scale-50 opacity-0',
+        )}
+      />
+    </div>
   )
 }
 

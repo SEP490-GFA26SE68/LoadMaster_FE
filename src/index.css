@@ -266,6 +266,8 @@
   /* chiều cao ảnh trời. Thanh điều hướng và thanh tiêu đề cùng gắn ảnh vào khung nhìn (background-attachment: fixed)
      nên hai phần liền một dải dù là hai phần tử */
   --sky-h: 360px;
+  /* thẻ "Đăng ký dùng ngay" ở màn đăng nhập (auth.css): nền tối để khác hẳn thẻ dùng thử, chữ trắng ≥ 11:1 */
+  --signup-now: linear-gradient(100deg, var(--cyan-950), var(--cyan-900));
   /* lưới chấm như sàn kho trên dải trời */
   --sky-dots: radial-gradient(rgba(155, 237, 242, 0.12) 1px, transparent 1.4px);
   /* phần card đè lên dải trời */

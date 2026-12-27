@@ -19,7 +19,8 @@ test('someone without an account finds both sign-up flows right under the sign-i
     </I18nProvider>,
   )
 
-  expect(screen.getByText('Công ty bạn chưa có tài khoản LoadMaster?')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Đăng ký trải nghiệm' })).toHaveAttribute('href', '/dang-ky-trai-nghiem')
-  expect(screen.getByRole('link', { name: 'Đăng ký dùng ngay' })).toHaveAttribute('href', '/dang-ky')
+  expect(screen.getByRole('heading', { name: 'Công ty bạn chưa có tài khoản?' })).toBeInTheDocument()
+  // Hai lối đọc lên là hai việc khác nhau: dùng thử miễn phí chờ duyệt, hay trả tiền là có tài khoản
+  expect(screen.getByRole('link', { name: /^Dùng thử miễn phí 14 ngày\s*Gói Cơ bản, chờ LoadMaster duyệt$/ })).toHaveAttribute('href', '/dang-ky-trai-nghiem')
+  expect(screen.getByRole('link', { name: /^Đăng ký dùng ngay\s*Thanh toán xong là có tài khoản$/ })).toHaveAttribute('href', '/dang-ky')
 })

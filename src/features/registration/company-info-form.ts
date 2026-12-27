@@ -86,6 +86,20 @@ export function fieldOfError(err: unknown): 'companyCode' | 'taxCode' | 'email' 
   return null
 }
 
+/** Ô nào đã có giá trị dùng được (dấu kiểm cuối ô). Cùng luật với schema nhưng không nói gì khi sai — câu lỗi chờ lúc gửi. */
+export function completedFields(values: GuestInfoValues) {
+  const phone = cleanPhone(values.phone.number)
+  return {
+    companyName: values.companyName.trim() !== '',
+    companyCode: COMPANY_CODE_REGEX.test(values.companyCode.trim()),
+    taxCode: TAX_CODE_REGEX.test(values.taxCode.trim()),
+    companyAddress: values.companyAddress.trim() !== '',
+    fullName: values.fullName.trim() !== '',
+    email: EMAIL_REGEX.test(values.email.trim()),
+    phone: phone !== '' && isPhoneValidForCountry(phone, values.phone.country),
+  }
+}
+
 /** Mã OTP 6 số qua email — ô chỉ nhận số. */
 export const otpSchema = z.object({ otp: z.string().regex(/^[0-9]{6}$/) })
 export type OtpValues = z.infer<typeof otpSchema>

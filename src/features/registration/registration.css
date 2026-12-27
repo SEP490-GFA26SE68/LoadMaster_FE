@@ -1,0 +1,225 @@
+/*
+ * Khung đăng ký (RegistrationShell, RegistrationSlip): con đường có mốc bước, xe chạy giữa các mốc, thẻ bước trượt vào, phiếu có đường xé.
+ * Xe chạy một lần mỗi khi đổi bước (dưới 1 giây) rồi đứng yên; giảm chuyển động thì mọi thứ ở trạng thái cuối ngay.
+ */
+@layer components {
+  .registration-wide {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
+  .registration-sky {
+    height: 236px;
+    flex: none;
+    padding-top: 26px;
+    overflow-x: clip;
+  }
+  .registration-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 20px;
+    padding-block: 20px 24px;
+  }
+  @media (width < 64rem) {
+    .registration-sky {
+      height: 200px;
+      padding-top: 16px;
+    }
+  }
+  @media (width >= 64rem) {
+    .registration-wide {
+      padding-inline: 40px;
+    }
+    .registration-grid {
+      grid-template-columns: minmax(0, 1fr) 372px;
+      align-items: start;
+      gap: 32px;
+      padding-block: 32px 40px;
+    }
+    .registration-grid-alone {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* con đường */
+  .registration-road {
+    --span: 84%;
+    position: relative;
+    height: 120px;
+    margin-top: 22px;
+  }
+  @media (width < 64rem) {
+    .registration-road {
+      --span: 60%;
+      margin-top: 4px;
+    }
+  }
+  .registration-asphalt,
+  .registration-driven,
+  .registration-truck,
+  .registration-road li {
+    position: absolute;
+  }
+  .registration-asphalt {
+    top: 42px;
+    left: -50vw;
+    right: -50vw;
+    height: 24px;
+    background-color: var(--canvas-1);
+  }
+  .registration-asphalt::after {
+    content: '';
+    position: absolute;
+    inset: 11px 0;
+    background: repeating-linear-gradient(90deg, var(--cyan-800) 0 16px, transparent 16px 30px);
+  }
+  .registration-driven {
+    top: 52px;
+    left: 0;
+    width: calc(var(--stop) * var(--span) + 16px);
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--cyan-500), var(--cyan-300));
+  }
+  .registration-road li {
+    top: 38px;
+    left: calc(var(--stop) * var(--span));
+    display: block;
+  }
+  .registration-stop {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border: 2px solid var(--n-500);
+    border-radius: 999px;
+    background-color: var(--sky-end);
+    color: var(--sky-text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .registration-road li[data-state='done'] .registration-stop {
+    border-color: var(--cyan-100);
+    background-color: var(--cyan-100);
+    color: var(--primary);
+  }
+  .registration-road li[data-state='now'] .registration-stop {
+    border-color: var(--cyan-950);
+    background-color: var(--cyan-400);
+    color: var(--on-primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cyan-400) 28%, transparent);
+  }
+  .registration-stop-label {
+    position: absolute;
+    top: 42px;
+    left: 0;
+    color: var(--sky-text-3);
+    font-size: 15px;
+    line-height: 22px;
+    white-space: nowrap;
+  }
+  .registration-road li[data-state='now'] .registration-stop-label {
+    color: var(--sky-text);
+    font-weight: 600;
+  }
+  @media (width < 64rem) or (pointer: coarse) {
+    .registration-stop-label {
+      font-size: 16px;
+    }
+  }
+  .registration-truck {
+    top: 13px;
+    left: calc(var(--stop) * var(--span));
+    width: 78px;
+    margin-left: 40px;
+  }
+
+  /* phiếu đăng ký: đường xé có hai khuyết tròn */
+  .registration-tear {
+    position: relative;
+    margin-block: 18px;
+    border-top: 2px dashed var(--border);
+  }
+  .registration-tear::before,
+  .registration-tear::after {
+    content: '';
+    position: absolute;
+    top: -10px;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background-color: var(--app);
+  }
+  .registration-tear::before {
+    left: -34px;
+    clip-path: inset(0 0 0 9px);
+  }
+  .registration-tear::after {
+    right: -34px;
+    clip-path: inset(0 9px 0 0);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .registration-driven {
+      transition: width 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+    }
+    .registration-stop {
+      transition:
+        background-color 0.3s 0.5s,
+        border-color 0.3s 0.5s,
+        color 0.3s 0.5s;
+    }
+    .registration-truck {
+      transition: left 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+      animation: registration-arrive 0.9s var(--ease-decelerate) backwards;
+    }
+    .registration-truck .footer-wheel {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    /* hai tên cho cùng một chuyển động: đổi mốc là đổi tên, bánh xe quay lại từ đầu */
+    .registration-truck[data-turn='0'] .footer-wheel {
+      animation: registration-wheel-even 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+    }
+    .registration-truck[data-turn='1'] .footer-wheel {
+      animation: registration-wheel-odd 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+    }
+    .registration-step {
+      animation: registration-step-in 0.35s var(--ease-decelerate) backwards;
+    }
+    .registration-stamp {
+      animation: registration-stamp-in 0.3s 0.5s var(--ease-decelerate) backwards;
+    }
+  }
+}
+
+@keyframes registration-arrive {
+  from {
+    transform: translateX(-180px);
+  }
+}
+@keyframes registration-wheel-even {
+  to {
+    transform: rotate(4turn);
+  }
+}
+@keyframes registration-wheel-odd {
+  to {
+    transform: rotate(4turn);
+  }
+}
+@keyframes registration-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+@keyframes registration-stamp-in {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.6);
+  }
+}
