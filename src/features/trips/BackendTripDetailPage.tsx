@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { FileText, PackageOpen, Plus, Printer } from 'lucide-react'
+import { FileText, PackageOpen, Printer } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { Banner } from '@/components/Banner'
-import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
@@ -10,12 +9,12 @@ import { tripLabelsPath } from '@/features/package-pool/backend/packages-list'
 import { BackendLoadPlansCard } from '@/features/optimization/BackendLoadPlansCard'
 import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { isTransientApiError } from '@/lib/api-client'
-import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendRequirementAssignDialog } from './BackendRequirementAssignDialog'
-import { backendDateTimeText } from './backend-date-text'
+import { BackendTripOperationsCard } from './BackendTripOperationsCard'
 import { BackendTripRouteSection } from './BackendTripRouteSection'
-import { BackendTripStopItem } from './BackendTripStopItem'
-import { BackendTripWriteActions, isEditableStatus, RemoveAllRequirementsButton, RemoveRequirementButton } from './BackendTripWriteActions'
+import { BackendTripStopsCard } from './BackendTripStopsCard'
+import { BackendTripWriteActions, isEditableStatus } from './BackendTripWriteActions'
 import { TripVehicleSuggestionCard } from './TripVehicleSuggestionCard'
 import { canHaveDeliveryProof } from './delivery-proof-api'
 import { DeliveryProofCard } from './DeliveryProofCard'
@@ -64,7 +63,6 @@ export function BackendTripDetailPage() {
 
 function BackendTripDetail({ tripId }: { tripId: string }) {
   const t = useT()
-  const format = useFormat()
   const can = useCan()
 
   const [assigning, setAssigning] = useState(false)
@@ -159,7 +157,6 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
             </Banner>
           ) : null}
 
-
           {SERVER_MANUAL_CONFIRMS ? <ManualConfirmCard tripId={tripId} server live={live} /> : null}
           {trip.driverId === null && (trip.status === 'DRAFT' || trip.status === 'PLANNED') ? <TripClaimsCard tripId={tripId} /> : null}
           {SERVER_SHORTAGES ? <MissingPackagesCard tripId={tripId} server live={live} /> : null}
@@ -182,114 +179,14 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
             ) : null}
           />
 
+          <BackendTripOperationsCard trip={trip} />
 
-          <section className="rounded-xl border border-border bg-bg p-4 shadow-sm sm:p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-ink-strong">
-                {t('trips.server.operations')}
-              </h2>
-
-              <StatusBadge status={trip.status} />
-            </div>
-
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="mb-1 text-xs text-text-2">{t('trips.server.tripCode')}</dt>
-                <dd className="break-all font-mono text-sm font-semibold">
-                  {trip.tripCode}
-                </dd>
-              </div>
-
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="mb-1 text-xs text-text-2">{t('trips.server.vehicle')}</dt>
-                <dd className="text-sm font-medium">
-                  {trip.vehicleName}
-                </dd>
-                <dd className="mt-1 font-mono text-xs text-text-2">
-                  {trip.licensePlate}
-                </dd>
-              </div>
-
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="mb-1 text-xs text-text-2">{t('trips.server.driver')}</dt>
-                <dd className="text-sm font-medium">
-                  {trip.driverName ?? t('trips.detail.noDriver')}
-                </dd>
-              </div>
-
-              <div className="rounded-lg bg-slate-50 p-3">
-                <dt className="mb-1 text-xs text-text-2">{t('trips.server.departure')}</dt>
-                <dd className="text-sm font-medium tabular-nums">
-                  {backendDateTimeText(trip.departureTime, format)}
-                </dd>
-              </div>
-
-              <div className="rounded-lg bg-slate-50 p-3 sm:col-span-2">
-                <dt className="mb-1 text-xs text-text-2">{t('trips.server.depot')}</dt>
-                <dd className="text-sm font-medium">
-                  {trip.originName}
-                </dd>
-                {trip.originAddress ? (
-                  <dd className="mt-1 text-xs text-text-2">
-                    {trip.originAddress}
-                  </dd>
-                ) : null}
-              </div>
-            </dl>
-          </section>
-
-          <section className="rounded-lg border border-border bg-bg p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold">
-                  {t('trips.detail.deliveryStops')}
-                </h2>
-
-                <p className="mt-1 text-sm text-text-2">
-                  {stops.length} {t('trips.detail.stopUnit')}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {canRemoveRequirement && stops.some((stop) => stop.deliveryRequirementId != null) ? (
-                  <RemoveAllRequirementsButton tripId={tripId} />
-                ) : null}
-                {canAssign ? (
-                  <Button
-                    type="button"
-                    variant={stops.length > 0 ? 'secondary' : 'primary'}
-                    onClick={() => setAssigning(true)}
-                  >
-                    <Plus className="size-4" />
-                    {t('trips.assign.title')}
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-
-            {stops.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center">
-                <p className="font-medium">
-                  {t('trips.detail.noStops')}
-                </p>
-                <p className="mt-2 text-sm text-text-2">
-                  {t('trips.detail.noStopsHint')}
-                </p>
-              </div>
-            ) : (
-              <ol className="space-y-3">
-                {stops.map((stop) => (
-                  <BackendTripStopItem
-                    key={stop.id}
-                    stop={stop}
-                    action={canRemoveRequirement && stop.deliveryRequirementId != null ? (
-                      <RemoveRequirementButton tripId={tripId} requirementId={String(stop.deliveryRequirementId)} />
-                    ) : null}
-                  />
-                ))}
-              </ol>
-            )}
-          </section>
+          <BackendTripStopsCard
+            tripId={tripId}
+            stops={stops}
+            canRemove={canRemoveRequirement}
+            onAssign={canAssign ? () => setAssigning(true) : undefined}
+          />
         </div>
       </div>
 

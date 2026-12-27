@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Badge } from '@/components/ui/Badge'
 import { backendTimeMs } from '@/lib/backend-time'
 import { useFormat, useT } from '@/lib/i18n'
 import { backendDateTimeText } from './backend-date-text'
@@ -42,32 +43,31 @@ export function BackendTripStopItem({ stop, action }: { stop: TripStopApiRespons
   const status = statusKey(stop.status)
   const outcome = deadlineOutcome(stop)
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-border bg-bg p-4 shadow-sm transition-colors hover:border-primary/30 sm:flex-row sm:items-start">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-semibold text-primary">{stop.stopSequence}</div>
+    <li className="flex flex-col gap-3 rounded-lg border border-border bg-bg p-4 sm:flex-row sm:items-start">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 font-semibold text-primary">{stop.stopSequence}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold">{stop.stopName || stop.address || t('trips.detail.unnamedStop')}</h3>
-          <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">{status ? t(status) : stop.status}</span>
+          {stop.status === 'FAILED' || stop.status === 'SKIPPED'
+            ? <Badge tone={stop.status === 'FAILED' ? 'danger' : 'warning'}>{status ? t(status) : null}</Badge>
+            : status ? <span className="text-small text-text-2">{t(status)}</span> : null}
         </div>
-        {stop.address ? <p className="mt-1 text-sm text-text-2">{stop.address}</p> : null}
+        {stop.address ? <p className="mt-1 text-body text-text-2">{stop.address}</p> : null}
         {stop.deliveryRequirementId != null ? (
-          <p className="mt-2 text-xs text-text-2">{t('trips.detail.requirementId')} #{stop.deliveryRequirementId}</p>
+          <p className="mt-2 text-caption text-text-2">{t('trips.detail.requirementId')} #{stop.deliveryRequirementId}</p>
         ) : null}
         {stop.plannedArrival || stop.actualArrival ? (
-          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-body">
             <StopTime label={t('trips.detail.plannedArrival')} at={stop.plannedArrival} />
             <StopTime label={t('trips.detail.actualArrival')} at={stop.actualArrival} />
           </div>
         ) : null}
         {outcome ? (
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-body">
             <span className="text-text-2">{t('trips.detail.deadlineStatus')}:</span>
-            <span className={outcome === 'onTime'
-              ? 'rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700'
-              : 'rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700'}
-            >
-              {t(`trips.detail.deadlineStatusValues.${outcome}`)}
-            </span>
+            {outcome === 'late'
+              ? <Badge tone="danger">{t('trips.detail.deadlineStatusValues.late')}</Badge>
+              : <span>{t('trips.detail.deadlineStatusValues.onTime')}</span>}
           </p>
         ) : null}
       </div>

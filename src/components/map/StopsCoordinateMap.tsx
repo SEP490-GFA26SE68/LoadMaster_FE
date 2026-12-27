@@ -69,8 +69,8 @@ export function StopsCoordinateMap({
       <Dialog open={mapExpanded} onOpenChange={setMapExpanded}>
         <DialogContent className="flex h-[85dvh] w-[95vw] max-w-6xl flex-col overflow-hidden p-4">
           <div className="shrink-0">
-            <h2 className="text-lg font-semibold">{t('map.picker.stopsTitle')}</h2>
-            <p className="text-sm text-ink-3">{t('map.picker.stopsHint')}</p>
+            <h2 className="font-display text-h2 font-[650]">{t('map.picker.stopsTitle')}</h2>
+            <p className="text-body text-ink-3">{t('map.picker.stopsHint')}</p>
           </div>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg">
             <Suspense fallback={null}>

@@ -59,7 +59,7 @@ export function BackendTripFormDepotSection({
         <div className="md:col-span-12">
           <label
             htmlFor="trip-warehouse"
-            className="mb-1.5 block text-sm font-medium"
+            className="mb-1.5 block text-small font-semibold text-ink-2"
           >
             {t('tripWarehouse.select')}
           </label>
@@ -136,7 +136,7 @@ export function BackendTripFormDepotSection({
 
         {destination && (
           <div className="md:col-span-12">
-            <label htmlFor="trip-destination" className="mb-1.5 block text-sm font-medium">
+            <label htmlFor="trip-destination" className="mb-1.5 block text-small font-semibold text-ink-2">
               {t('tripWarehouse.destination')}
             </label>
             <select

@@ -796,7 +796,7 @@ export const trips = {
     onlyDifferences: 'Only show differences',
     noDifferences: 'The plans are identical on every metric.',
     preview: 'Plan preview',
-    jobLabel: 'Job ID',
+    jobLabel: 'Run ID',
     lineageTitle: 'Approved plan carries the run result',
     lineage: '{approved} was approved from {source}.',
     lineageSame: 'Both have the same loading metrics; only the time and approval status differ.',

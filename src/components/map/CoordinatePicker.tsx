@@ -145,10 +145,10 @@ function handlePick(place: ResolvedAddress) {
         <Dialog open={mapExpanded} onOpenChange={setMapExpanded}>
           <DialogContent className="flex h-[85dvh] w-[95vw] max-w-6xl flex-col overflow-hidden p-4">
             <div className="shrink-0">
-              <h2 className="text-lg font-semibold">
+              <h2 className="font-display text-h2 font-[650]">
                 {t('map.picker.expand')}
               </h2>
-              <p className="text-sm text-ink-3">
+              <p className="text-body text-ink-3">
                 {t('map.picker.hintMap')}
               </p>
             </div>

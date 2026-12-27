@@ -861,7 +861,7 @@ export const trips = {
     onlyDifferences: 'Chỉ hiện khác biệt',
     noDifferences: 'Các bản giống nhau ở mọi chỉ số.',
     preview: 'Hình phương án',
-    jobLabel: 'Mã job',
+    jobLabel: 'Mã lần chạy',
     lineageTitle: 'Bản duyệt kế thừa kết quả chạy',
     lineage: '{approved} được duyệt từ {source}.',
     lineageSame: 'Hai bản có cùng chỉ số chất xếp; chỉ khác thời điểm và trạng thái duyệt.',

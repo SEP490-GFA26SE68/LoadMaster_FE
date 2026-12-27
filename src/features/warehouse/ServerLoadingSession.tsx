@@ -50,9 +50,7 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
   if (trips.isSuccess && !open) return <ServerSessionNotOpen tripId={tripId} row={row} />
   if (query.isPending) {
     return (
-      <div role="status" className="grid min-h-0 min-w-0 flex-1 place-items-center bg-bg text-body-lg text-text-2">
-        <span className="inline-flex items-center gap-2"><Spinner />{t('warehouse.loading')}</span>
-      </div>
+      <div role="status" className="flex min-h-0 min-w-0 flex-1 items-center justify-center gap-2 bg-bg text-body-lg text-text-2"><Spinner />{t('warehouse.loading')}</div>
     )
   }
   if (query.isError) {
@@ -203,13 +201,7 @@ function SessionView({ tripId, session }: { tripId: string; session: Session }) 
           )}
           {scene !== null && current !== undefined && sceneId !== undefined ? (
             <section aria-label={t('serverWarehouse.session.viewerLabel')} className="h-96 sm:h-120">
-              <Suspense
-                fallback={
-                  <div role="status" aria-label={t('warehouse.viewerLoading')} className="grid h-full place-items-center rounded-lg bg-canvas-1">
-                    <Spinner tone="light" />
-                  </div>
-                }
-              >
+              <Suspense fallback={<div role="status" aria-label={t('warehouse.viewerLoading')} className="grid h-full place-items-center rounded-lg bg-canvas-1"><Spinner tone="light" /></div>}>
                 <PositionViewer model={scene.model} current={{ id: sceneId, step: current.sequence, stop: current.stopSequence ?? 0 }}
                   vehicleBodyStyle={scene.vehicleBodyStyle} />
               </Suspense>
