@@ -27,7 +27,7 @@ export const pageHero = {
   warehousePayroll: 'See your fixed salary, loaded kg and monthly KPI after the manager locks payroll.',
   dispatcherPayroll: 'See your fixed salary, overtime and monthly KPI after the manager calculates payroll.',
   payment: 'Complete or cancel a transaction to subscribe, renew or top up credits.',
-  paymentResult: 'Confirm a payment to subscribe or top up your company's credits.',
+  paymentResult: 'Confirm a payment to subscribe or top up company credits.',
   companies: 'Companies using LoadMaster: plan, number of users, departure depot and first company administrator.',
   companiesServer: 'Companies using LoadMaster: billing details, plan, number of users and first company administrator.',
   companyProfile: 'The name, contact and billing details of your company.',
