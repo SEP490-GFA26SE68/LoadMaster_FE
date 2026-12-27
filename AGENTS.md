@@ -994,6 +994,8 @@ trong `src/`; muốn dùng class từ nơi khác thì thêm `@source` tường m
 
 Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanCuc.jpg`; kiểu gốc `design/v2.3/tokens/v3.css` (LM-102).
 
+- **Chip chỉ cho điều khác thường hoặc cần làm**: giá trị bình thường (kịp hạn, chờ giao, điểm đi / đến của chuyến, loại hàng thường) là chữ
+  `text-text-2`; mỗi dòng bảng tối đa một chip màu cộng một dòng phụ. `StatusBadge` của chuyến và xe luôn là chip.
 - **Chip trạng thái** (`Badge`, `StatusBadge`): cao 26, chữ `fine` 600, nền tint không viền. **Ngữ pháp chấm**: đặc = trạng thái · vòng
   rỗng = chờ người kế tiếp · quầng = đang chạy · quay = đang tính. Màu kể giai đoạn của chuyến: xám nháp, hổ phách cần bạn (đã tối ưu vòng
   rỗng, cần xem lại có quầng + viền), cyan đã duyệt, **xanh lam** đang chạy (đang tối ưu, đang xếp, đã xếp xong vòng rỗng, đang giao), xanh lá
@@ -2291,6 +2293,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   Tái sử dụng confirm mutation/adapter Step 3 POST→GET, không queue/auto-retry CODE. Timeout/conflict chỉ GET đối soát;
   GET lỗi thì khóa ghi cho tới đối soát thành công. NOT_STARTED không start tự động, dẫn về danh sách bắt đầu phiên.
   COMPLETED chỉ đọc và chờ tài xế; staging/QR/manual/deviation/damaged/complete vẫn ở phiên hiện có, không nhân đôi workflow.
+  Trạng thái phiên xếp chỉ hiện ở thanh trên của màn 3D; chữ trên màn không nêu mã phương án, mã phiên, rotation hay nhịp làm mới.
   **Xếp**: CODE chỉ đối chiếu Package Code; QR đối chiếu QR/mã vạch. FE gửi nguyên mã đã nhập và phương thức,
   backend kiểm lại nhãn của đúng kiện; không dùng packageId/placementId làm bằng chứng. Confirm gửi `{ tripId, method, code }` vào
   `POST /api/warehouse/placements/{id}/confirm`, xác nhận tay `…/manual`, ghi sai lệch vị trí `…/deviation` (cm nguyên + lý do), "Kiện hỏng"
