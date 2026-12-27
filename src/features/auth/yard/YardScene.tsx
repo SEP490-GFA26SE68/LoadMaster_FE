@@ -35,9 +35,10 @@ export function YardScene({ className }: { className?: string }) {
           // React đưa cả lỗi của <source> lên đây: tệp đầu hỏng thì trình duyệt còn thử tệp sau, chưa phải hỏng hẳn
           onError={(event) => event.target === event.currentTarget && onLoadFailed()}
         >
-          <source src={yardWebm} type="video/webm" />
+          {/* MP4 trước: nhẹ hơn bản WebM và trình duyệt nào cũng mở được */}
+          <source src={yardMp4} type="video/mp4" />
           {/* Trình duyệt báo hết tệp để thử ở thẻ cuối, không ở <video>; <video> chỉ báo lỗi giải mã giữa chừng */}
-          <source src={yardMp4} type="video/mp4" onError={onLoadFailed} />
+          <source src={yardWebm} type="video/webm" onError={onLoadFailed} />
         </video>
       ) : (
         <img src={yardStill} alt="" aria-hidden className={FRAME} />

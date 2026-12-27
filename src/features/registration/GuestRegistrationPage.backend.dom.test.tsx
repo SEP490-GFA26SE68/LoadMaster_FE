@@ -15,13 +15,13 @@ vi.mock('@/lib/backend-config', () => ({
   usesBackend: (feature: string) => feature === 'registration',
 }))
 
-function renderPage() {
+function renderPage(entry = '/dang-ky') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
       <I18nProvider>
         <AuthProvider source="mock">
-          <MemoryRouter initialEntries={['/dang-ky']}>
+          <MemoryRouter initialEntries={[entry]}>
             <Routes>
               <Route path="/dang-ky" element={<GuestRegistrationPage />} />
               <Route path="/dang-ky-thanh-cong" element={<RegistrationSuccessPage />} />
@@ -57,6 +57,12 @@ test('renders step 1 with companyCode and validates all required fields', async 
   expect(screen.getByText('Vui lòng nhập mã số thuế')).toBeInTheDocument()
   expect(screen.getByText('Vui lòng nhập họ tên người quản trị')).toBeInTheDocument()
   expect(screen.getByText('Vui lòng nhập email nhận tài khoản')).toBeInTheDocument()
+})
+
+test('gói trên URL không còn trong danh mục thì phiếu chọn sẵn gói đầu, không để trống', async () => {
+  renderPage('/dang-ky?planId=khong-co')
+
+  expect(await screen.findByRole('button', { name: 'Đổi gói' })).toBeInTheDocument()
 })
 
 test('submitting valid step 1 form passes companyCode to initRegistration', async () => {

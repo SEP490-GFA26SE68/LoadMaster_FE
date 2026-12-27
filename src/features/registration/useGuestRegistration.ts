@@ -45,12 +45,14 @@ export function useGuestRegistration() {
   })
   const { busy, run } = useRegistrationAction(infoForm)
 
-  // Chưa chọn gói qua URL thì chọn sẵn gói đầu tiên khi danh mục về.
+  // URL không chọn gói, hoặc chọn gói không còn trong danh mục, thì chọn sẵn gói đầu tiên khi danh mục về.
   const plans = plansQuery.data ?? []
-  const firstPlanId = plans[0]?.id
+  const catalog = plansQuery.data
   useEffect(() => {
-    if (firstPlanId !== undefined && paymentForm.getValues('planId') === '') paymentForm.setValue('planId', String(firstPlanId))
-  }, [firstPlanId, paymentForm])
+    const first = catalog?.[0]
+    const chosen = paymentForm.getValues('planId')
+    if (first && !catalog.some((plan) => String(plan.id) === chosen)) paymentForm.setValue('planId', String(first.id))
+  }, [catalog, paymentForm])
 
   const submitInfo = (values: GuestInfoValues) =>
     run('submit', async () => {
