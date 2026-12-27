@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
-import { expect, test, vi } from 'vitest'
+import { expect, test, onTestFinished, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
 import { PackageVerify, type VerifyCandidate, type VerifyOutcome } from './PackageVerify'
 
@@ -247,4 +247,53 @@ test('codes sent while the previous one is still with the store wait their turn:
   rerender(view(true))
   rerender(view(false))
   expect(onVerify.mock.calls.map(([input]) => input.code)).toEqual(['KT-A-008', 'KT-A-007', 'KT-A-006'])
+})
+
+test('a recorded package clears its own code, never the next one already typed while the store was still answering', async () => {
+  const view = (props: { candidates?: readonly VerifyCandidate[]; result?: VerifyOutcome | null; pending?: boolean }) => (
+    <I18nProvider>
+      <MemoryRouter>
+        <PackageVerify open onOpenChange={vi.fn()} title="Đối chiếu kiện dỡ tại điểm 1" onVerify={vi.fn()} onManual={vi.fn()} candidates={CANDIDATES} {...props} />
+      </MemoryRouter>
+    </I18nProvider>
+  )
+  const { rerender } = render(view({}))
+  const box = () => within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Mã QR hoặc mã bên gửi' })
+  await userEvent.type(box(), 'KT-A-008{Enter}')
+  rerender(view({ pending: true }))
+  await userEvent.keyboard('KT-A-007')
+  // Phiên mới về trước (kiện vừa ghi rời danh sách), rồi mới tới lời báo đã ghi
+  rerender(view({ pending: true, candidates: CANDIDATES.slice(1) }))
+  expect(box()).toHaveValue('KT-A-007')
+  rerender(view({ candidates: CANDIDATES.slice(1), result: { tone: 'success', message: 'Đã soạn KT-A-008' } }))
+  expect(box()).toHaveValue('KT-A-007')
+
+  // Không gõ gì thêm thì ô trống sẵn cho mã kế tiếp
+  await userEvent.keyboard('{Enter}')
+  rerender(view({ candidates: [], result: { tone: 'success', message: 'Đã soạn KT-A-007' } }))
+  expect(box()).toHaveValue('')
+})
+
+test('with a camera, recording a package does not switch back to scanning while the next code is being typed', async () => {
+  vi.stubGlobal('BarcodeDetector', class { detect = () => Promise.resolve([]) })
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(() => new Promise(() => undefined)) } })
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+  })
+  const view = (candidates: readonly VerifyCandidate[], pending = false) => (
+    <I18nProvider>
+      <MemoryRouter>
+        <PackageVerify open onOpenChange={vi.fn()} title="Đối chiếu kiện dỡ tại điểm 1" onVerify={vi.fn()} onManual={vi.fn()} candidates={candidates} pending={pending} />
+      </MemoryRouter>
+    </I18nProvider>
+  )
+  const { rerender } = render(view(CANDIDATES))
+  await userEvent.click(screen.getByRole('tab', { name: 'Gõ mã' }))
+  const box = () => within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Mã QR hoặc mã bên gửi' })
+  await userEvent.type(box(), 'KT-A-008{Enter}')
+  rerender(view(CANDIDATES, true))
+  await userEvent.keyboard('KT-A-007')
+  rerender(view(CANDIDATES.slice(1)))
+  expect(box()).toHaveValue('KT-A-007')
 })
