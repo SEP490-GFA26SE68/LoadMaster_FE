@@ -127,4 +127,22 @@ describe('Cảnh kho của màn đăng nhập', () => {
     vi.unstubAllGlobals()
     io = installFakeIntersectionObserver()
   })
+
+  it('video tải lỗi: về ảnh tĩnh và không còn nút bấm vào mà không chạy gì', async () => {
+    play.mockImplementation(() => Promise.reject(new DOMException('no supported source', 'NotSupportedError')))
+    const { video, image } = renderScene()
+    io.triggerAll()
+    await act(async () => {})
+    expect(video()).toBeNull()
+    expect(image()?.getAttribute('src')).toContain('kho')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('hai lần giao cắt báo chung một lượt (cuộn nhanh qua cảnh): theo lần sau cùng, không chạy ngoài khung nhìn', () => {
+    renderScene()
+    const observer = io.instances.at(-1)
+    const entry = (isIntersecting: boolean) => ({ isIntersecting }) as IntersectionObserverEntry
+    act(() => observer?.callback([entry(true), entry(false)], observer))
+    expect(play).not.toHaveBeenCalled()
+  })
 })
