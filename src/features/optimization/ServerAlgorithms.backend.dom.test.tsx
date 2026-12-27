@@ -126,3 +126,13 @@ test('mã LUMO_ULTIMATE có tên theo gói: lõi mới dùng chung mã này nên
   expect(await screen.findByText('Thuật toán tạo phương án: Tìm kiếm nâng cao của gói Ultimate')).toBeInTheDocument()
   expect(screen.queryByText(/LUMO_ULTIMATE/)).not.toBeInTheDocument()
 })
+
+test('hai mã của lõi xếp mới có tên đọc được, không hiện mã thô', async () => {
+  stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [
+    plan(1, 'A', 'GON_NHAT', 'LUMO_ULTIMATE_V2', 'EP_DBLF_GA_AI'), plan(2, 'B', 'GOM_DIEM_GIAO', 'SA_V2', 'EP_DBLF_GA_AI'),
+  ] }) } })
+  renderAt('/x', '/x', <BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms />)
+  expect(await screen.findByText(/Lumo Ultimate, lõi xếp mới/)).toBeInTheDocument()
+  expect(screen.getByText(/SA — mô phỏng luyện kim, lõi xếp mới/)).toBeInTheDocument()
+  expect(screen.queryByText(/_V2/)).not.toBeInTheDocument()
+})

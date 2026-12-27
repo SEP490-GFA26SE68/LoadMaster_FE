@@ -68,6 +68,8 @@ export type TripStopApiResponse = {
 export type BackendTripDetail = {
   trip: TripDetailApiResponse
   stops: TripStopApiResponse[]
+  /** Kho đã xếp xong, chờ xe xuất phát hay chưa; máy chủ cũ không trả. */
+  loadingCompleted?: boolean
 }
 
 type BackendTripDetailApiResponse = {

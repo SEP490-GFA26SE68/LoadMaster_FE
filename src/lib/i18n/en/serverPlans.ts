@@ -185,6 +185,8 @@ export const serverPlans = {
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (experimental)',
       LUMO_ULTIMATE: 'Advanced search of the Ultimate plan',
+      SA_V2: 'SA — simulated annealing, new packing core',
+      LUMO_ULTIMATE_V2: 'Lumo Ultimate, new packing core',
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',

@@ -63,8 +63,10 @@ export function BackendLoadPlansCard({ tripId, tripCode, action, showAlgorithms 
 function RunSection({ run, tripCode, showAlgorithms }: { run: Run; tripCode: string; showAlgorithms: boolean }) {
   const t = useT()
   const format = useFormat()
-  // Danh sách phương án của máy chủ không kèm giờ: giờ chạy nằm ở job, chỉ đọc cho những lần đang hiện
-  const createdAt = useOptimizationJobQuery(run.jobId).data?.createdAt ?? null
+  const planned = run.plans.find((plan) => !plan.manuallyEdited)?.createdAt
+  // Máy chủ cũ không ghi giờ ở phương án: đọc từ job, chỉ cho những lần đang hiện
+  const job = useOptimizationJobQuery(planned ? null : run.jobId)
+  const createdAt = planned ?? job.data?.createdAt ?? null
   const at = createdAt === null ? String(run.number) : `${format.time(createdAt)} · ${format.date(createdAt)}`
   const runAlgorithm = showAlgorithms ? (run.plans.find((plan) => plan.runAlgorithm !== null)?.runAlgorithm ?? null) : null
   return (

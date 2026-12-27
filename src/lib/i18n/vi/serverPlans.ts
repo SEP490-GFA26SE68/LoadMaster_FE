@@ -193,8 +193,10 @@ export const serverPlans = {
       LUMO_R1: 'AI · Lumo-R1',
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (bản thử nghiệm)',
-      // Lõi tối ưu mới ghi cùng mã này mà không dùng AI hay kho lời giải: tên theo gói, không khẳng định điều màn không biết
+      // Máy chủ cũ ghi mã này cho cả lõi mới lẫn lõi cũ: tên theo gói, không khẳng định điều màn không biết
       LUMO_ULTIMATE: 'Tìm kiếm nâng cao của gói Ultimate',
+      SA_V2: 'SA — mô phỏng luyện kim, lõi xếp mới',
+      LUMO_ULTIMATE_V2: 'Lumo Ultimate, lõi xếp mới',
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',

@@ -23,7 +23,7 @@ const NOTHING: TripHeadline = { sub: null, primary: null, secondary: null }
  * thứ tự" ở thẻ lộ trình, nên đầu màn không có nút chính. `plans` (mới nhất trước) vắng khi chưa đọc được: không đoán việc kế.
  */
 export function backendTripHeadline(
-  trip: { readonly status: TripStatus; readonly stopCount: number; readonly plans: Plans | undefined },
+  trip: { readonly status: TripStatus; readonly stopCount: number; readonly plans: Plans | undefined; readonly loadingCompleted?: boolean },
   can: Can,
 ): TripHeadline {
   if (trip.status === 'CANCELLED') return NOTHING
@@ -31,7 +31,8 @@ export function backendTripHeadline(
   const approved = plans?.plans.find((plan) => plan.id === plans.approvedPlanId)
 
   if (trip.status !== 'DRAFT' && trip.status !== 'PLANNED') {
-    return approved ? { ...NOTHING, primary: { kind: 'openPlan', planId: approved.id } } : NOTHING
+    const sub: TripSubStatus | null = trip.status === 'LOADING' && trip.loadingCompleted ? { kind: 'loaded' } : null
+    return { ...NOTHING, sub, primary: approved ? { kind: 'openPlan', planId: approved.id } : null }
   }
   if (trip.stopCount === 0) return can.assign ? { ...NOTHING, primary: { kind: 'assign' } } : NOTHING
   if (plans === undefined) return NOTHING

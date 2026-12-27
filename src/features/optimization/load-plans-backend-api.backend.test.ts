@@ -123,3 +123,11 @@ test('trạng thái job mang cảnh báo dữ liệu: mã lạ bị bỏ, máy c
   ] })
   await expect(fetchOptimizationJob('old')).resolves.toMatchObject({ dataWarnings: [] })
 })
+
+test('ngày tạo của phương án đọc từ máy chủ; máy chủ cũ hay giá trị rỗng thì vắng', async () => {
+  stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [
+    { ...PLAN(1, 'A', 'GON_NHAT'), createdAt: '2026-12-27T08:12:30Z' }, { ...PLAN(2, 'B', 'GOM_DIEM_GIAO'), createdAt: null }, PLAN(3, 'C', 'VUNG_NHAT'),
+  ] }) } })
+  const { plans } = await fetchTripLoadPlans('42')
+  expect(plans.map((plan) => plan.createdAt)).toEqual(['2026-12-27T08:12:30.000Z', undefined, undefined])
+})

@@ -68,3 +68,11 @@ test('kho đã nhận chuyến: chỉ còn xem phương án đã duyệt', () =>
 test('chuyến huỷ: không việc nào', () => {
   expect(backendTripHeadline({ status: 'CANCELLED', stopCount: 2, plans: plans(plan('8', { approved: true })) }, all)).toEqual({ sub: null, primary: null, secondary: null })
 })
+
+test('kho xếp xong thì dòng phụ nói đang chờ xuất phát; máy chủ không nói thì không có dòng phụ', () => {
+  const trip = { status: 'LOADING', stopCount: 2, plans: { approvedPlanId: '7', plans: [{ id: '7', stale: false }] } } as const
+  const can = { assign: true, optimize: true, approve: true }
+  expect(backendTripHeadline({ ...trip, loadingCompleted: true }, can)).toMatchObject({ sub: { kind: 'loaded' }, primary: { kind: 'openPlan' } })
+  expect(backendTripHeadline({ ...trip, loadingCompleted: false }, can).sub).toBeNull()
+  expect(backendTripHeadline(trip, can).sub).toBeNull()
+})

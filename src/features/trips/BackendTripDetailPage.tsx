@@ -110,7 +110,7 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <BackendTripHeader trip={trip} stopCount={stops.length} onAssign={() => setAssigning(true)} />
+      <BackendTripHeader trip={trip} stopCount={stops.length} loadingCompleted={query.data.loadingCompleted} onAssign={() => setAssigning(true)} />
 
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-shell pt-6 pb-8">
         <div className="flex flex-col gap-4">

@@ -17,13 +17,13 @@ import type { TripDetailApiResponse } from './trips-api'
  * Đầu màn Chi tiết chuyến bản máy chủ: chuyến đang ở đâu (chip trạng thái + dòng phụ của phương án) và việc kế tiếp — nút chính duy nhất
  * của màn (`backendTripHeadline`). Việc ít dùng nằm sau "···". Xe và tài xế ở thẻ "Hàng và xe", không lặp ở đây.
  */
-export function BackendTripHeader({ trip, stopCount, onAssign }: { trip: TripDetailApiResponse; stopCount: number; onAssign: () => void }) {
+export function BackendTripHeader({ trip, stopCount, loadingCompleted, onAssign }: { trip: TripDetailApiResponse; stopCount: number; loadingCompleted?: boolean; onAssign: () => void }) {
   const t = useT()
   const format = useFormat()
   const can = useCan()
   const plans = useTripLoadPlansQuery(String(trip.id)).data
   const headline = backendTripHeadline(
-    { status: trip.status, stopCount, plans },
+    { status: trip.status, stopCount, plans, loadingCompleted },
     { assign: can('trips.edit'), optimize: can('optimization.run'), approve: can('plans.approve') },
   )
   const setupPath = `/chuyen/${encodeURIComponent(trip.tripCode)}/toi-uu`
@@ -55,7 +55,7 @@ export function BackendTripHeader({ trip, stopCount, onAssign }: { trip: TripDet
       }
     >
       <div className="pt-3 pb-5">
-        <BackendTripDetailStepper trip={trip} />
+        <BackendTripDetailStepper trip={trip} loadingCompleted={loadingCompleted} />
       </div>
     </PageHero>
   )
