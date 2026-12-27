@@ -9,14 +9,17 @@ import { boxCenter, boxSize } from './units'
  * Nhãn neo trên đỉnh kiện đang chọn / hiện tại / tiếp theo — trường hợp duy nhất mục 7 cho phép dùng `<Html>` của drei, vì nhãn
  * phải bám theo vật thể 3D. Kính tối hai dòng (V2.3): vai trò · điểm giao, rồi mã kiện; "tiếp theo" chỉ một dòng. Kiện đã ghim (FE-BL-02) thêm dòng "Đã ghim" kèm biểu tượng ghim.
  */
-export function SelectionLabel({ placement, role = 'selected' }: { placement: ScenePlacement; role?: 'selected' | 'current' | 'next' }) {
+export function SelectionLabel({ placement, innerWidthCm, role = 'selected' }: {
+  placement: ScenePlacement; innerWidthCm: number; role?: 'selected' | 'current' | 'next'
+}) {
   const t = useT()
-  const [cx, cy, cz] = boxCenter(placement)
-  const [, height] = boxSize(placement)
+  const [cx, cy, cz] = boxCenter(placement, innerWidthCm)
+  const size = boxSize(placement)
 
   return (
     <SceneCallout
-      position={[cx, cy + height / 2, cz]}
+      position={[cx, cy + size[1] / 2, cz]}
+      subject={size}
       offset={role === 'next' ? [110, -24] : role === 'current' ? [-90, -80] : [0, -100]}
       width={role === 'next' ? 180 : 168}
       anchor={role !== 'next'}

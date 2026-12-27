@@ -3,13 +3,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { PlanComparisonPage } from '@/features/trips/PlanComparisonPage'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /**
  * Thuật toán thật của từng phương án khi nhóm `trips` nối backend: màn So sánh có thẻ lần chạy "Thuật toán của gói" (hạng của job) và mỗi
@@ -34,6 +35,8 @@ const RUN = [
   plan(3, 'C', 'VUNG_NHAT', 'NEW_ENGINE_X', 'EP_DBLF_GA_AI'),
 ]
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => {
   sessionStorage.clear()
   connectApiAuth(() => Promise.resolve('token-1'))

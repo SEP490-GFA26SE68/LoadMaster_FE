@@ -3,11 +3,11 @@ import type { packingSuggestion as source } from '../vi/packingSuggestion'
 
 export const packingSuggestion = {
   title: 'Suggested packing rules',
-  description: 'Pick the packaging and the contents, then select "Fill suggestions". The fields below are filled with estimates from fixed rules — check and edit them; nothing is saved until you select Save.',
+  description: 'Pick "Packaging" under Basic information and the contents here, then select "Fill suggestions". The fields below are filled with estimates from fixed rules — check and edit them; nothing is saved until you select Save.',
   packaging: 'Packaging',
   contents: 'Contents',
   fill: 'Fill suggestions',
-  needInputs: 'Enter the package length, width and height before filling suggestions.',
+  needInputs: 'Choose the packaging and enter the package length, width and height before filling suggestions.',
   filled: 'Suggestions filled. The figures are estimates — check them before saving.',
   packagings: {
     CARTON_3PLY: '3-ply carton',

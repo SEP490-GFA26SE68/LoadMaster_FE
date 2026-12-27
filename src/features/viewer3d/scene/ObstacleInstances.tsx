@@ -35,8 +35,9 @@ if (vObstacleHatch > 0.5 && fract((vObstacleWorld.x + vObstacleWorld.y + vObstac
  * viền gộp; không có vật cản thì không vẽ gì. Không đổ bóng để shadow pass không thêm draw call.
  * `picking = false` (chế độ chỉnh sửa) tắt hẳn raycast; lúc kéo kiện editor còn tắt toàn bộ sự kiện R3F.
  */
-export function ObstacleInstances({ obstacles, picking, onSelect, highlightedId = null }: {
+export function ObstacleInstances({ obstacles, innerWidthCm, picking, onSelect, highlightedId = null }: {
   obstacles: readonly VehicleObstacle[]
+  innerWidthCm: number
   picking: boolean
   onSelect: (id: string) => void
   /** Vật cản tô `--highlight` (LM-042); chỉ đổi màu instance, không thêm draw call. */
@@ -49,9 +50,9 @@ export function ObstacleInstances({ obstacles, picking, onSelect, highlightedId 
   const geometry = useMemo(() => new BoxGeometry(1, 1, 1), [])
   const edges = useMemo(() => {
     const lines = new BufferGeometry()
-    lines.setAttribute('position', new BufferAttribute(obstacleEdgePositions(obstacles), 3))
+    lines.setAttribute('position', new BufferAttribute(obstacleEdgePositions(obstacles, innerWidthCm), 3))
     return lines
-  }, [obstacles])
+  }, [obstacles, innerWidthCm])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => edges.dispose(), [edges])
 
@@ -62,14 +63,14 @@ export function ObstacleInstances({ obstacles, picking, onSelect, highlightedId 
     if (!mesh) return
     const matrix = new Matrix4(), rotation = new Quaternion()
     obstacles.forEach((obstacle, index) => {
-      matrix.compose(new Vector3(...obstacleCenter(obstacle)), rotation, new Vector3(...obstacleSize(obstacle)))
+      matrix.compose(new Vector3(...obstacleCenter(obstacle, innerWidthCm)), rotation, new Vector3(...obstacleSize(obstacle)))
       mesh.setMatrixAt(index, matrix)
     })
     mesh.instanceMatrix.needsUpdate = true
     // Dữ liệu tĩnh: bounds cho raycast tính một lần mỗi khi danh sách đổi.
     mesh.computeBoundingSphere()
     invalidate()
-  }, [obstacles, geometry, invalidate])
+  }, [obstacles, innerWidthCm, geometry, invalidate])
 
   // Màu tách khỏi ma trận: đổi vật cản làm nổi chỉ ghi lại màu instance (LM-042).
   useLayoutEffect(() => {

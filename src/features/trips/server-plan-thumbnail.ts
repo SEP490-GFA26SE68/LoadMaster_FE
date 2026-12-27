@@ -14,7 +14,7 @@ const FIT_TOLERANCE_CM = 0.5
  * điểm giao (`stopSequence`). Không dựng được — không có xe, lòng thùng không có kích thước, chỗ xếp nào không có kích thước, thiếu số điểm
  * giao hay nằm ngoài lòng thùng (xe đã đổi sau lần chạy) — thì `null`: màn không vẽ ảnh, không vẽ khung rỗng. Thuần.
  */
-export function serverPlanThumbnail(plan: LoadPlan, vehicle: VehicleConfig | undefined): RevisionThumbnail | null {
+export function serverPlanThumbnail(plan: LoadPlan, vehicle: VehicleConfig | undefined, maxBoxes?: number): RevisionThumbnail | null {
   if (!vehicle || !gt(vehicle.innerLengthCm, 0) || !gt(vehicle.innerWidthCm, 0) || !gt(vehicle.innerHeightCm, 0)) return null
   const boxes: IsoBox[] = []
   for (const item of plan.placements) {
@@ -25,7 +25,8 @@ export function serverPlanThumbnail(plan: LoadPlan, vehicle: VehicleConfig | und
       || !inside(item.z, item.heightCm, vehicle.innerHeightCm)) return null
     boxes.push({
       x: item.x / CM_PER_M,
-      y: item.y / CM_PER_M,
+      // Trục ngang của hình đếm từ vách phải, như khung 3D và `revisionThumbnail`
+      y: (vehicle.innerWidthCm - item.y - item.widthCm) / CM_PER_M,
       z: item.z / CM_PER_M,
       length: item.lengthCm / CM_PER_M,
       width: item.widthCm / CM_PER_M,
@@ -33,5 +34,5 @@ export function serverPlanThumbnail(plan: LoadPlan, vehicle: VehicleConfig | und
       color: stopColor(item.stopSequence),
     })
   }
-  return thumbnailOf(vehicle, boxes, plan.placements.length)
+  return thumbnailOf(vehicle, boxes, plan.placements.length, maxBoxes)
 }

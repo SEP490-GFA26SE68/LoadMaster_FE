@@ -4,6 +4,7 @@ import type { UnplacedPackage, VehicleConfig } from '@/domain/models'
 import type { LoadPlan, LoadPlacement } from '@/features/optimization/load-plans-backend-api'
 import { allowedOrientationsOf, baseDimensionsOf, engineInputOf, orientationOf } from './backend-plan-engine'
 import { resultMetricsOf, savedMetricsOf, unloadingOrderOf } from './backend-plan-metrics'
+import { sceneTraitsOf } from './scene-traits'
 import type { ScenePlacement, SceneStop, SceneUnplaced, ViewerSceneModel } from './scene-types'
 
 /**
@@ -11,7 +12,7 @@ import type { ScenePlacement, SceneStop, SceneUnplaced, ViewerSceneModel } from 
  * kết quả của máy chủ không mang MOCK RESULT. Đầu vào constraint engine dựng từ chính các kiện đã xếp (mỗi chỗ xếp một instance mang mã
  * của khung 3D, hướng đặt được phép theo `allowedRotations` của máy chủ, có thể xếp chồng, diện tích tựa tối thiểu mặc định) để Planner chỉnh tay và kiểm trước khi gửi
  * "Duyệt bản chỉnh" — máy chủ kiểm lại. Bảng chỉ số (`savedMetrics`) và thứ tự dỡ là của máy chủ; phương án không có thì Planner nói không
- * có chỉ số và dùng thứ tự dỡ gợi ý, có ghi rõ. Máy chủ không trả độ dễ vỡ, bao bì; số máy chủ không trả thì vắng.
+ * có chỉ số và dùng thứ tự dỡ gợi ý, có ghi rõ. Loại hàng, dễ vỡ, giữ thẳng đứng, bao bì của kiện là của máy chủ; điều máy chủ không trả thì vắng.
  */
 
 /** Điểm giao của chuyến theo máy chủ (`TripStopResponse`). */
@@ -134,9 +135,7 @@ export function backendPlanScene({ tripCode, plan, vehicle, stops }: {
       step: item.step,
       unloadingOrder: unloadingOrder.get(sceneIds[index] ?? item.id) ?? 0,
       orientation,
-      packaging: 'carton',
-      fragilityLevel: 'NONE',
-      fragile: false,
+      ...sceneTraitsOf(item),
       stackable: true,
       pinned: item.pinned,
       supportRatio: 1,

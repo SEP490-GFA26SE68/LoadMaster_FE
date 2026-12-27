@@ -1,37 +1,54 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { countFrame } from './count-up'
+import { onBeat, runsLight } from './run-beat'
 
 /** Thời lượng một lần đếm, bằng `--dur-slow` (500 ms). */
 const COUNT_MS = 500
 
 /**
- * Số sống đếm tới **đúng** giá trị mới mỗi khi máy chủ báo số khác (`countFrame`: không vượt, không tự tăng khi không có số mới). Lần đầu
- * và khi giảm chuyển động (hay trình duyệt không có `requestAnimationFrame`) thì đặt thẳng. `null` là chưa có số.
+ * Số sống đếm tới **đúng** giá trị mới mỗi khi máy chủ báo số khác (`countFrame`: không vượt, không tự tăng khi không có số mới). Số ghi
+ * thẳng vào phần tử, chỉ ở khung hình con số đổi; React chỉ vẽ lại khi có số mới: gắn `ref` vào thẻ có đúng một chuỗi con là `format(value)`.
+ * Lần đầu, giảm chuyển động và tab đang ẩn thì đứng ngay ở số mới.
  */
-export function useCountUp(target: number | null, step = 1): number | null {
-  const reducedMotion = usePrefersReducedMotion()
-  const [shown, setShown] = useState(target)
-  const last = useRef(target)
+export function useCountUp(value: number | null, format: (value: number) => string, step = 1): RefObject<HTMLSpanElement | null> {
+  const still = usePrefersReducedMotion()
+  const ref = useRef<HTMLSpanElement>(null)
+  const shown = useRef(value)
+  const text = useRef(format)
+  useLayoutEffect(() => {
+    text.current = format
+  })
 
-  useEffect(() => {
-    const from = last.current
-    if (target === null || from === null || reducedMotion || typeof requestAnimationFrame !== 'function') {
-      last.current = target
-      setShown(target)
+  useLayoutEffect(() => {
+    const from = shown.current
+    const element = ref.current
+    if (value === null || element === null) {
+      shown.current = value
       return
     }
-    const start = performance.now()
+    if (from === null || from === value || still || document.hidden || typeof requestAnimationFrame !== 'function') {
+      shown.current = value
+      if (element.textContent !== text.current(value)) element.textContent = text.current(value)
+      return
+    }
+    element.textContent = text.current(from)
+    const light = runsLight(element)
+    let start: number | null = null
     let frame = 0
     const tick = (time: number) => {
-      const value = countFrame(from, target, (time - start) / COUNT_MS, step)
-      last.current = value
-      setShown(value)
-      if (value !== target) frame = requestAnimationFrame(tick)
+      const now = light ? onBeat(time) : time
+      start ??= now
+      const next = countFrame(from, value, (now - start) / COUNT_MS, step)
+      if (next !== shown.current) {
+        shown.current = next
+        element.textContent = text.current(next)
+      }
+      if (next !== value) frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [target, step, reducedMotion])
+  }, [value, step, still])
 
-  return reducedMotion ? target : shown
+  return ref
 }

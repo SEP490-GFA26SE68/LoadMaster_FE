@@ -18,7 +18,7 @@ import { StopMoreActions } from './StopMoreActions'
 import { StopNotices } from './StopNotices'
 import { StopProgress } from './StopProgress'
 import { useDeliveryStop } from './useDeliveryStop'
-import { useDriverStopScreenQuery } from './useDriverQueries'
+import { useDriverStopScreenQuery, useLoadedCargoTraits } from './useDriverQueries'
 import { useUnloadScan } from './useUnloadScan'
 
 /**
@@ -62,6 +62,7 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
   const actions = useDeliveryStop(tripId, view)
   const scan = useUnloadScan(tripId, view, stops)
   const [issueOpen, setIssueOpen] = useState(false)
+  const traitsOf = useLoadedCargoTraits(tripId)
   const arrived = view.arrivedAt !== undefined
   const slice = usePageSlice(view.items, {
     keyOf: (row) => row.item.id,
@@ -112,7 +113,7 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
               {slice.items.map(({ item, unloaded, issue, returned, verification }) => (
                 <DeliveryItemRow
                   key={item.id}
-                  item={item}
+                  item={{ ...item, ...traitsOf(item.packageId) }}
                   done={unloaded}
                   verification={verification}
                   issueLabel={issue ? t(`common.deliveryIssueKinds.${issue.kind}`) : undefined}

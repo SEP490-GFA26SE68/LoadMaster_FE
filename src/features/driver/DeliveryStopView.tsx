@@ -7,6 +7,7 @@ import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQue
 import { adaptResult } from '@/features/viewer3d/scene-input'
 import { useT } from '@/lib/i18n'
 import { leftOutIds, type Revision, type Trip } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
 import { CargoPositionDialog } from './CargoPositionDialog'
 import { DeliveryItemRow } from './DeliveryItemRow'
 import { deliveryView } from './delivery-progress'
@@ -43,11 +44,18 @@ import { useUnloadScan } from './useUnloadScan'
  * do, chờ điều phối viên duyệt. Còn xác nhận tay của điểm chờ duyệt thì chưa hoàn tất điểm được (FE-6-04) — lý do nằm ngay trên nút.
  * Mỗi dòng đã dỡ ghi cách đối chiếu; kiện khách từ chối ở lại xe và thành Hoàn trả. Dòng kiện không có nút đánh dấu tay.
  */
-export function DeliveryStopView({ trip, plan }: { trip: Trip; plan: Revision }) {
+export function DeliveryStopView({ trip, plan, packaging }: {
+  trip: Trip
+  plan: Revision
+  packaging: Readonly<Record<string, PackagingKind>>
+}) {
   const t = useT()
   const { id, stops: tripStops, inputVersion } = trip
-  // Dựng lại chỉ khi phương án hoặc điểm giao đổi; mỗi lần đánh dấu dỡ chỉ đổi `trip.delivery`
-  const model = useMemo(() => adaptResult({ trip: { id, stops: tripStops, inputVersion }, revision: plan }), [id, tripStops, inputVersion, plan])
+  // Dựng lại chỉ khi phương án, điểm giao hoặc bao bì của kiện đổi; mỗi lần đánh dấu dỡ chỉ đổi `trip.delivery`
+  const model = useMemo(
+    () => adaptResult({ trip: { id, stops: tripStops, inputVersion }, revision: plan, packaging }),
+    [id, tripStops, inputVersion, plan, packaging],
+  )
   const stops = useMemo(() => stopDeliveries(tripStops, model), [tripStops, model])
   const { bodyStyle: vehicleBodyStyle } = useVehicleBodyStyle(model.vehicle.id)
   const view = deliveryView(trip, stops)

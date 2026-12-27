@@ -29,10 +29,13 @@ export function useOptimizationJobQuery(jobId: string | null) {
   })
 }
 
+/** Khoá của ba phương án một lần chạy. Hộp chạy đặt sẵn phương án vừa đọc vào đây để màn So sánh mở ra là có hình. */
+export const jobPlansKey = (tripParam: string, jobId: string) => ['trips', tripParam, 'run-comparison', jobId] as const
+
 /** Ba phương án của một lần chạy (màn So sánh theo lần chạy). `tripParam` là mã trên URL. */
 export function useJobPlansQuery(tripParam: string, jobId: string) {
   return useQuery({
-    queryKey: ['trips', tripParam, 'run-comparison', jobId],
+    queryKey: jobPlansKey(tripParam, jobId),
     queryFn: () => fetchJobPlans(jobId),
     enabled: jobId !== '',
     staleTime: 0,

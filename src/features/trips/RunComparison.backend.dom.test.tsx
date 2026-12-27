@@ -218,3 +218,22 @@ test('lần chạy "Không có lời giải": lý do có thể theo kiểm sức
   expect(await screen.findByText('Lý do có thể (theo dữ liệu hiện tại của chuyến):')).toBeInTheDocument()
   expect(screen.getByText('Tổng hàng chiếm 20,5 m³, lớn hơn thùng xe (16,0 m³).')).toBeInTheDocument()
 })
+
+test('phương án là cách xếp kế tiếp mang nhãn và một câu nói vì sao; phương án khác thì không', async () => {
+  stubBackend({
+    'GET /api/trips/optimization-jobs/job-1': { body: envelope({ jobId: 'job-1', status: 'COMPLETED' }) },
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([
+      plan(1, 'A', { planType: 'GON_NHAT', complete: true, planMetrics: METRICS }),
+      plan(2, 'B', { planType: 'GOM_DIEM_GIAO', complete: true, planMetrics: METRICS, alternative: true }),
+      plan(3, 'C', { planType: 'VUNG_NHAT', complete: true, planMetrics: METRICS, alternative: null }),
+    ]) },
+    'GET /api/vehicles/7/config': { body: envelope(VEHICLE) },
+  })
+  renderComparison()
+
+  expect(await screen.findByText('Cách xếp kế tiếp')).toBeInTheDocument()
+  expect(within(cardOf('2')).getByText('Cách xếp kế tiếp')).toBeInTheDocument()
+  expect(within(cardOf('2')).getByText('Cách tốt nhất theo tiêu chí này trùng với một phương án khác, nên đây là cách tốt kế tiếp.')).toBeInTheDocument()
+  expect(within(cardOf('1')).queryByText('Cách xếp kế tiếp')).not.toBeInTheDocument()
+  expect(within(cardOf('3')).queryByText('Cách xếp kế tiếp')).not.toBeInTheDocument()
+})

@@ -22,6 +22,7 @@ import { warehouse } from './en/warehouse'
 import { viewer } from './en/viewer'
 import { plannerRecovery } from './en/plannerRecovery'
 import { plannerPhysics } from './en/plannerPhysics'
+import { plannerDrive } from './en/plannerDrive'
 import { fields } from './en/fields'
 import { admin } from './en/admin'
 import { designSystem } from './en/designSystem'
@@ -110,6 +111,7 @@ export const en = {
   viewer,
   plannerRecovery,
   plannerPhysics,
+  plannerDrive,
   fields,
   admin,
   designSystem,

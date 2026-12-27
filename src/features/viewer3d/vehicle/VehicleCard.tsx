@@ -23,8 +23,8 @@ function panelPosition(trigger: HTMLElement): CSSProperties {
 
 /**
  * Thẻ xe ở hàng góc dưới phải khung 3D của Planner (giữa "Chạy lại giữ ghim" và "Chi tiết / Hiển thị"): xe mà phương án đang xem xếp
- * hàng vào, cho mọi người xem được Planner. Từ 1.280 px là icon + tên xe + dòng "dài × rộng × cao · tải trọng"; 768 → 1.279 px chỉ icon
- * (tên ở `aria-label`); dưới 768 px không có thẻ — mục "Xe của chuyến" nằm trong hộp Hiển thị. Bấm thẻ mở bảng thông số xe: Dialog Radix
+ * hàng vào, cho mọi người xem được Planner. Từ 1.280 px là icon + tên xe + dòng "dài × rộng × cao · tải trọng"; 768 → 1.279 px, hoặc
+ * khi hàng góc hẹp dưới 34rem, chỉ icon (tên ở `aria-label`); dưới 768 px không có thẻ — mục "Xe của chuyến" nằm trong hộp Hiển thị. Bấm thẻ mở bảng thông số xe: Dialog Radix
  * không modal neo phía trên thẻ, nền tối đặc (bề mặt đọc, không kính); Esc / bấm ra ngoài đóng, con trỏ về thẻ. Chân bảng có nút phụ
  * "Đổi xe" chỉ khi `onChangeVehicle` có (chuyến Đã lập kế hoạch, người xem có `trips.edit`): bấm thì bảng đóng, con trỏ về thẻ rồi
  * hộp Đổi xe mở — đóng hộp đó con trỏ lại về thẻ. `bodyStyle`: kiểu thân của loại đang gắn với xe — bảng có dòng "Kiểu thân xe" chỉ
@@ -62,9 +62,10 @@ export const VehicleCard = memo(function VehicleCard({ vehicle, bodyStyle, onCha
     <DialogPrimitive.Root open={open} onOpenChange={handleOpenChange} modal={false}>
       <DialogPrimitive.Trigger asChild>
         <Button ref={triggerRef} variant="glass" data-vehicle-card title={facts.name} aria-label={t('viewer.vehicleCard.label', { name: facts.name })}
-          className="pointer-events-auto hidden size-14 shrink-0 p-0 glass-dark md:flex xl:h-10 xl:w-auto xl:max-w-64 xl:justify-start xl:gap-2.5 xl:px-3">
+          className={cn('pointer-events-auto hidden size-14 shrink-0 p-0 glass-dark md:flex xl:size-10',
+            '@min-[34rem]/corner:w-auto @min-[34rem]/corner:max-w-64 @min-[34rem]/corner:justify-start @min-[34rem]/corner:gap-2.5 @min-[34rem]/corner:px-3')}>
           <Truck strokeWidth={1.5} />
-          <span className="hidden min-w-0 flex-col items-start text-left xl:flex">
+          <span className="hidden min-w-0 flex-col items-start text-left @min-[34rem]/corner:flex">
             <VehicleName name={facts.name} className="block w-full truncate text-small leading-4 font-semibold" />
             <span className={cn('block w-full truncate font-mono text-micro tabular-nums', MUTED)}>{summary}</span>
           </span>

@@ -10,6 +10,7 @@ const FIELDS: Readonly<Record<string, keyof PackageFormValues>> = {
   PACKAGE_TYPE_NOT_FOUND: 'packageTypeId', IMPORT_PACKAGE_TYPE_NOT_FOUND: 'packageTypeId',
   IMPORT_INVALID_QUANTITY: 'quantity', IMPORT_INVALID_MAX_TOP_LOAD: 'maxTopLoadKg',
   IMPORT_BLANK_DESTINATION: 'destination', IMPORT_INVALID_ORIENTATION: 'orientation', IMPORT_INVALID_PACKAGE_NAME: 'packageName',
+  PACKAGE_PACKAGING_KIND_INVALID: 'packagingKind',
 }
 export function packageErrorField(error: unknown): keyof PackageFormValues | undefined {
   if (!isApiError(error)) return undefined
@@ -24,7 +25,7 @@ const SERVER_FIELDS: Readonly<Record<string, keyof PackageFormValues>> = {
   packageTypeId: 'packageTypeId', deliveryRequirementId: 'deliveryRequirementId',
   actualLength: 'lengthCm', actualWidth: 'widthCm', actualHeight: 'heightCm', actualWeightKg: 'weightKg',
   handlingClass: 'handlingClass', destination: 'destination', orientation: 'orientation',
-  fragilityLevel: 'fragile', maxTopLoadKg: 'maxTopLoadKg',
+  fragilityLevel: 'fragile', maxTopLoadKg: 'maxTopLoadKg', packagingKind: 'packagingKind',
 }
 export function packageErrorMessage(error: unknown, t: TFunction): string {
   if (isApiError(error) && error.code === 'VALIDATION_ERROR' && packageErrorField(error)) {

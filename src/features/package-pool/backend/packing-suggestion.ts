@@ -1,3 +1,5 @@
+import type { PackagingKind } from '@/types/packaging-kind'
+
 import { PACKAGE_LIMITS } from '../package-limits'
 import { estimateTopLoadCapacity } from './top-load-capacity'
 
@@ -6,9 +8,6 @@ import { estimateTopLoadCapacity } from './top-load-capacity'
  * Hàm thuần — không React; trả giá trị cho **đúng bốn ô form đang hiện** (hướng đặt, giữ thẳng đứng, hàng dễ vỡ, tải trên tối đa) kèm lý do
  * là mã + tham số (giao diện dịch và định dạng số). Mọi số đều là ước tính.
  */
-
-export const PACKAGING_KINDS = ['CARTON_3PLY', 'CARTON_5PLY', 'WOOD_CRATE', 'PALLET', 'FOAM_BOX', 'SOFT_BAG'] as const
-export type PackagingKind = (typeof PACKAGING_KINDS)[number]
 
 export const CONTENT_KINDS = ['STANDARD', 'FRAGILE', 'LIQUID', 'HEAVY'] as const
 export type ContentKind = (typeof CONTENT_KINDS)[number]

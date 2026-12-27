@@ -46,3 +46,27 @@ test('adaptResult names each placement after its package and delivery stop, so s
   }
   expect(model.stops.map(({ number, name }) => [number, name])).toStrictEqual(trip.stops.map(({ name }, index) => [index + 1, name]))
 })
+
+test('adaptResult draws the packaging declared in the package pool and leaves the other packages, and the result, alone', async () => {
+  const { trip, approved } = await seededApproved()
+  const [crate, pallet, bare] = approved.result.placements.map((item) => item.packageInstanceId)
+  if (crate === undefined || pallet === undefined || bare === undefined) throw new Error('seed has fewer than three placements')
+  const before = structuredClone(approved)
+  const model = adaptResult({ trip, revision: approved, packaging: { [crate]: 'WOOD_CRATE', [pallet]: 'PALLET' } })
+  expect([crate, pallet, bare].map((id) => model.placementById.get(id)?.packaging)).toStrictEqual(['WOOD_CRATE', 'PALLET', undefined])
+  const others = model.placements.filter((item) => item.id !== crate && item.id !== pallet)
+  expect(others.some((item) => 'packaging' in item)).toBe(false)
+  expect(approved).toStrictEqual(before)
+  expect(adaptResult({ trip, revision: approved }).placements.some((item) => 'packaging' in item)).toBe(false)
+})
+
+test('adaptResult carries the handling class of the package line and says nothing when the line does not declare one', async () => {
+  const { trip, approved } = await seededApproved()
+  const [first, ...rest] = approved.request.packages
+  if (first === undefined) throw new Error('seed has no package')
+  const { handlingClass: _dropped, ...bare } = first
+  const withClass = (pkg: typeof first) => ({ ...approved, request: { ...approved.request, packages: [pkg, ...rest] } })
+  const classOf = (revision: typeof approved) => adaptResult({ trip, revision }).placements.filter((item) => item.packageId === first.id)
+  expect(new Set(classOf(withClass({ ...bare, handlingClass: 'HAZARDOUS' })).map((item) => item.handlingClass))).toStrictEqual(new Set(['HAZARDOUS']))
+  expect(classOf(withClass(bare)).some((item) => 'handlingClass' in item)).toBe(false)
+})

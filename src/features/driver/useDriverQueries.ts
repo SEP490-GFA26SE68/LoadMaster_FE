@@ -1,8 +1,9 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { pollInterval } from '@/lib/polling'
 import { useAuth } from '@/features/auth/AuthProvider'
 import type { DeliveryIssueInput, ManualConfirmInput } from '@/lib/mock-db'
+import type { CargoTraits } from '@/types/cargo-traits'
 import {
   arriveAtStop,
   completeStop,
@@ -154,6 +155,16 @@ export function useConfirmUnloadManuallyMutation(tripId: string) {
 /** Phương án kho đã xếp cho khung 3D "Xem vị trí hàng": dưới khoá chuyến nên mỗi lần dỡ đọc lại kiện còn trên xe. */
 export function useDriverLoadPlanQuery(tripId: string) {
   return useQuery({ queryKey: [...tripKey(tripId), 'load-plan'], queryFn: () => fetchDriverLoadPlan(tripId), enabled: DRIVER_CAPABILITIES.backend && tripId !== '', staleTime: 0 })
+}
+
+/**
+ * Loại hàng và bao bì của một kiện theo phương án đã xếp: danh sách kiện của điểm giao (`current-stop`) chưa mang hai trường đó. Cùng truy
+ * vấn với khung 3D nên không thêm lượt gọi nào; chưa có phương án, hay kiện không nằm trong đó, thì không có gì để ghi.
+ */
+export function useLoadedCargoTraits(tripId: string): (packageId: string) => Pick<CargoTraits, 'handlingClass' | 'packagingKind'> {
+  const { data } = useDriverLoadPlanQuery(tripId)
+  const byPackage = useMemo(() => new Map(data?.placements.map(({ packageId, handlingClass, packagingKind }) => [packageId, { handlingClass, packagingKind }])), [data])
+  return useCallback((packageId) => byPackage.get(packageId) ?? {}, [byPackage])
 }
 
 /** Giờ đến và hạn giao các điểm theo máy chủ; đọc lại theo `refreshMs` máy chủ trả khi chuyến Đang vận chuyển, không thì hết nhịp. */

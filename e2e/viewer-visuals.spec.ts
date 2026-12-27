@@ -3,7 +3,7 @@ import type { InstancedMesh, Material, Mesh } from 'three'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
 import {
   cameraPreset, drawnFrames, emulateSlowMachine, metrics, R3F_DEPS, renderCameraChange, SCENE_WAIT_MS, sceneSnapshot, SOURCE_MODULES,
-  showWholePlan, visibleCargo, waitDemandIdle, waitIdle, type CameraControlsImpl, type R3FModule, type ViewerMetrics,
+  visibleCargo, waitDemandIdle, waitIdle, type CameraControlsImpl, type R3FModule, type ViewerMetrics,
 } from './viewer-helpers'
 
 type AnimationSample = { y?: number; x?: number; visible: boolean; opacity?: number }
@@ -37,10 +37,9 @@ function animationFrames(page: Page, kind: 'loading' | 'unloading'): Promise<Ani
     const samples: AnimationSample[] = [], matrix = store.getState().camera.matrixWorld.clone()
     let slot = -1
     if (kind === 'loading') {
-      // GPU slot = vị trí mã kiện trong danh sách mã đã sắp (instance-layout); kiện vào ở bước 2 của seed.
+      // Chỗ trong lưới kiện đi theo bước xếp (instance-layout): kiện vào ở bước 2 của seed đứng ngay sau các kiện của bước trước nó.
       const { seedScene } = (await import(scene)) as typeof import('@/test/scene')
-      const placements = (await seedScene()).placements
-      slot = placements.map((p) => p.id).sort().indexOf(placements.find((p) => p.step === 2)!.id)
+      slot = (await seedScene()).placements.filter((p) => p.step < 2).length
     }
     document.querySelector<HTMLButtonElement>('button[aria-label="Tiến một bước"]')!.click()
     const started = performance.now()
@@ -88,7 +87,7 @@ function cameraSmoothTime(page: Page): Promise<number> {
 const range = (values: number[]) => Math.max(...values) - Math.min(...values)
 
 test('truck details, loading spring, unloading fade and reduced motion all return to idle', async ({ page, login, browserErrors }, testInfo) => {
-  await login(`${PLANNER_ROUTE}?debug&quality=high`, 'dispatcher'); await showWholePlan(page); await emulateSlowMachine(page, testInfo); await settle(page)
+  await login(`${PLANNER_ROUTE}?debug&quality=high`, 'dispatcher'); await emulateSlowMachine(page, testInfo); await settle(page)
   await renderCameraChange(page, () => cameraPreset(page, 'Trước')); await settle(page)
   const bounds = (await page.locator('canvas:not(.maplibregl-canvas)').boundingBox())!
   await page.mouse.move(bounds.x + 45, bounds.y + bounds.height / 2)

@@ -1,10 +1,10 @@
 import type { ConstraintEngineInput, ConstraintIssue } from '@/domain/constraints'
 import type { OrientationCode, OrientationRules, PackageDimensions } from '@/domain/geometry'
-import type { FragilityLevel, OptimizationResult, UnplacedPackage, VehicleConfig } from '@/domain/models'
+import type { FragilityLevel, HandlingClass, OptimizationResult, UnplacedPackage, VehicleConfig } from '@/domain/models'
 import type { DeadlineStatus } from '@/domain/routing'
 import type { PlanMetrics } from '@/domain/plan-metrics'
 import type { PlacementWhy } from '@/features/optimization/load-plans-backend-api'
-import type { Packaging } from './viewer-types'
+import type { PackagingKind } from '@/types/packaging-kind'
 
 /**
  * Dữ liệu vào của engine 3D (LM-030, LM-031): **cm** theo hệ toạ độ Spec (x dọc thùng từ vách trong ra cửa, y ngang từ vách
@@ -31,7 +31,10 @@ export type ScenePlacement = {
   readonly unloadingOrder: number
   readonly orientation: OrientationCode
   /** Contract Spec chưa có trường bao bì: kết quả dùng một kiểu trung tính, atlas giữ cho lúc có trường (LM-030). */
-  readonly packaging: Packaging
+  /** Bao bì đã khai của kiện; vắng là chưa khai (khung 3D vẽ mặt trơn, app không đoán). */
+  readonly packaging?: PackagingKind
+  /** Loại hàng của kiện; vắng khi nguồn không nói (máy chủ cũ, dòng kiện không ghi loại). */
+  readonly handlingClass?: HandlingClass
   readonly fragilityLevel: FragilityLevel
   /** `fragilityLevel = HIGH` */
   readonly fragile: boolean

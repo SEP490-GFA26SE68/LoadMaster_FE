@@ -8,7 +8,7 @@ import { applyCargoSurface, CARGO_SURFACE_KEY, createCargoSurface } from '../sce
 import { containerSize } from '../scene/units'
 import { laneVisible, unloadVisible, type LaneSlot } from './diorama-layout'
 import { dioramaBaseGeometry, dioramaPalette, laneBoxGeometry } from './diorama-geometry'
-import type { StorySource } from './story-clock'
+import type { StorySource } from '../story/story-clock'
 import {
   LANE_DROP_MS, laneArrival, laneDrop, loadedCount, STOP_SCENE_AT, sweepFade, sweepX, UNLOAD_AT, unloadArrival, unloadDrop, unloadedCount,
 } from './story-timeline'

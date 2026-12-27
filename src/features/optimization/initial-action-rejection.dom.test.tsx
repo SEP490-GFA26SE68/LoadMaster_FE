@@ -57,6 +57,16 @@ test.each(['REFUND_PENDING', 'REFUNDED'] as const)('restored terminal job displa
   expect(createBackendOptimizationJob).not.toHaveBeenCalled()
 })
 
+test('mở lại Thiết lập sau lần chạy hỏng: thẻ hành động nói lý do theo mã của máy chủ', async () => {
+  saveOptimizationAction(scope, { key: crypto.randomUUID(), request: { tripId: '7' }, jobId })
+  vi.mocked(fetchBackendOptimizationJob).mockResolvedValue({ jobId, status: 'FAILED', failureCode: 'LEASE_EXPIRED' })
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <I18nProvider><BackendInitialActionPanel tripId="7" /></I18nProvider>
+  </QueryClientProvider>)
+  expect(await screen.findByText('Dịch vụ tối ưu dừng giữa chừng nên lần chạy này không có kết quả. Bạn có thể chạy lại ngay.')).toBeInTheDocument()
+  expect(screen.queryByText(/LEASE_EXPIRED/)).not.toBeInTheDocument()
+})
+
 test('FAILED without settlement evidence never claims refunded', async () => {
   saveOptimizationAction(scope, { key: crypto.randomUUID(), request: { tripId: '7' }, jobId })
   vi.mocked(fetchBackendOptimizationJob).mockResolvedValue({ jobId, status: 'FAILED' })

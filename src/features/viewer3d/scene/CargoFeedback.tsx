@@ -1,18 +1,17 @@
 import { Line } from '@react-three/drei'
 import { animated, useSpring } from '@react-spring/three'
 import { useThree } from '@react-three/fiber'
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useRef, type ComponentRef } from 'react'
 import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import { UNIT_BOX_EDGES } from './box-edges'
+import { LINE_PROGRAM } from './line-program'
 import { boxCenter, boxSize, type Vec3 } from './units'
 import { SelectionLabel } from './SelectionLabel'
 import { selectPulseGrowth, SELECT_PULSE_MS } from './select-pulse'
 
-const AnimatedLine = animated(Line)
-const EDGES: Vec3[] = []
-for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) EDGES.push([x, y, -0.5], [x, y, 0.5])
-for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) EDGES.push([x, -0.5, z], [x, 0.5, z])
-for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) EDGES.push([-0.5, y, z], [0.5, y, z])
+/** Độ đậm lúc viền vừa hiện; viền đậm dần tới 1. */
+const FIRST_OPACITY = 0.35
 
 /**
  * A bounded set of semantic outlines, never one React object for every cargo.
@@ -21,29 +20,32 @@ for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) EDGES.push([-0.5, y, z
  * nguyên, không dựng lại mỗi bước. Hai spring chạy lại từ đầu (`reset`) khi `placement.id` đổi, nên đổi kiện vẫn là nhịp mới; vẽ lại
  * cùng kiện thì không. Giảm chuyển động thì không có nhịp. Vẫn đúng các `Line` như trước.
  */
-export const CargoFeedback = memo(function CargoFeedback({ placement, role, reducedMotion, xray = false }: {
-  placement: ScenePlacement; role: 'selected' | 'current' | 'next' | 'hover'; reducedMotion: boolean; xray?: boolean
+export const CargoFeedback = memo(function CargoFeedback({ placement, innerWidthCm, role, reducedMotion, xray = false }: {
+  placement: ScenePlacement; innerWidthCm: number; role: 'selected' | 'current' | 'next' | 'hover'; reducedMotion: boolean; xray?: boolean
 }) {
   const invalidate = useThree((s) => s.invalidate)
   const id = placement.id
-  const [spring] = useSpring(() => ({ from: { opacity: 0.35 }, to: { opacity: 1 }, reset: true,
-    config: { duration: reducedMotion ? 100 : 180 }, onChange: () => invalidate() }), [id, reducedMotion, invalidate])
+  const line = useRef<ComponentRef<typeof Line>>(null)
+  // Độ đậm ghi thẳng vào **vật liệu**: `animated(Line)` chỉ ghi lên vật thể, viền đứng mãi ở độ đậm của lần vẽ đầu. Prop `opacity` là
+  // hằng nên lần vẽ lại của React không đưa viền về mờ
+  useSpring(() => ({ from: { opacity: FIRST_OPACITY }, to: { opacity: 1 }, reset: true, config: { duration: reducedMotion ? 100 : 180 },
+    onChange: ({ value }) => { if (line.current) line.current.material.opacity = value.opacity; invalidate() } }), [id, reducedMotion, invalidate])
   const pulses = role === 'selected' && !reducedMotion
   const [pulse] = useSpring(() => ({ from: { p: pulses ? 0 : 1 }, to: { p: 1 }, reset: true, config: { duration: SELECT_PULSE_MS },
     immediate: !pulses, onChange: () => invalidate() }), [id, pulses, invalidate])
   const color = readToken(role === 'next' ? '--info' : role === 'current' ? '--highlight' : '--bg')
   const base = useMemo(() => boxSize(placement).map((v) => v + 0.008) as Vec3, [placement])
-  const center = useMemo(() => boxCenter(placement), [placement])
+  const center = useMemo(() => boxCenter(placement, innerWidthCm), [placement, innerWidthCm])
   // Nhóm bọc viền co giãn quanh tâm kiện: hệ số mỗi trục để viền nở đúng `selectPulseGrowth` mét mỗi phía, kiện to hay nhỏ cũng vậy
   const grown = (axis: 0 | 1 | 2) => pulse.p.to((p) => 1 + selectPulseGrowth(p) * 2 / base[axis])
   return <group name={`feedback-${role}`}>
     <animated.group position={center} scale-x={grown(0)} scale-y={grown(1)} scale-z={grown(2)}>
-      <AnimatedLine points={EDGES} segments scale={base} color={color}
-        lineWidth={role === 'hover' ? 1.5 : 2.5} transparent opacity={spring.opacity} raycast={noRaycast} />
-      {xray ? <Line points={EDGES} segments scale={base} color={color}
-        lineWidth={1} transparent opacity={0.3} depthTest={false} depthWrite={false} raycast={noRaycast} /> : null}
+      <Line ref={line} points={UNIT_BOX_EDGES} segments scale={base} color={color}
+        lineWidth={role === 'hover' ? 1.5 : 2.5} {...LINE_PROGRAM} opacity={FIRST_OPACITY} raycast={noRaycast} />
+      {xray ? <Line points={UNIT_BOX_EDGES} segments scale={base} color={color}
+        lineWidth={1} {...LINE_PROGRAM} opacity={0.3} depthTest={false} depthWrite={false} raycast={noRaycast} /> : null}
     </animated.group>
-    {role !== 'hover' ? <SelectionLabel placement={placement} role={role} /> : null}
+    {role !== 'hover' ? <SelectionLabel placement={placement} innerWidthCm={innerWidthCm} role={role} /> : null}
   </group>
 })
 

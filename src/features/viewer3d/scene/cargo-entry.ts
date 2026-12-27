@@ -1,9 +1,10 @@
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import { clamp01, glide, smoothstep } from './easing'
 import { toScene } from './units'
 
 /**
  * Đường kiện đi vào thùng ở một bước phát lại xếp hàng (chất lượng `full`): kiện xuất hiện ngay ngoài cửa sau (X lớn), được
- * nhấc cao hơn chỗ đặt, chạy chậm dần vào tới đúng X của nó rồi mới hạ xuống chỗ — hạ cũng chậm dần, chạm chỗ không còn vận tốc.
+ * nhấc cao hơn chỗ đặt, tăng tốc rồi hãm dần vào tới đúng X của nó, xong mới hạ xuống chỗ — hạ cũng chậm dần, chạm chỗ không còn vận tốc.
  * Chỉ là minh hoạ: không va chạm, không né từng kiện; bay cao hơn chỗ đặt để không trông như xuyên qua hàng đã xếp.
  * Hàm thuần, đơn vị cảnh (m); placement là cm, đã áp orientation.
  */
@@ -25,9 +26,6 @@ const DESCENT_START = 0.55
 export type CargoInterior = { innerLengthCm: number; innerHeightCm: number }
 type EntryBox = Pick<ScenePlacement, 'position' | 'lengthCm' | 'heightCm'>
 
-const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
-const easeOutCubic = (u: number) => 1 - (1 - u) ** 3
-const smoothstep = (u: number) => u * u * (3 - 2 * u)
 
 /** Độ nhấc của kiện khi bay vào: theo khoảng trống tới nóc, kẹp trong [min, max]. */
 export function entryLift(p: EntryBox, interior: CargoInterior): number {
@@ -44,7 +42,7 @@ export function entryStartDx(p: EntryBox, interior: CargoInterior): number {
 export function cargoEntryOffset(p: EntryBox, interior: CargoInterior, t: number): [number, number] {
   const u = clamp01(t)
   if (u >= 1) return [0, 0]
-  const along = u >= X_END ? 1 : easeOutCubic(u / X_END)
+  const along = u >= X_END ? 1 : glide(u / X_END, 0.25)
   const dx = along >= 1 ? 0 : entryStartDx(p, interior) * (1 - along)
   const down = u <= DESCENT_START ? 0 : smoothstep((u - DESCENT_START) / (1 - DESCENT_START))
   return [dx, entryLift(p, interior) * (1 - down)]

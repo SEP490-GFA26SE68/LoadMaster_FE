@@ -156,9 +156,21 @@ export const viewer = {
       AXLES_COINCIDE: 'Chưa tính được: các trục của xe đang khai cùng một vị trí.',
     },
   },
-  /** Mức hạn của từng điểm giao theo tuyến của chuyến, ở hộp Chi tiết. */
+  /** Bảng giờ đến, mức hạn và thời gian dỡ của từng điểm giao ở hộp Chi tiết; `unload` là dòng thời gian dỡ khi mở một điểm. */
+  stopTimes: {
+    title: 'Giờ đến và thời gian dỡ',
+    stop: 'Điểm giao',
+    arrival: 'Giờ đến',
+    unloading: 'Thời gian dỡ',
+    arrivalSource: 'Giờ đến, mức hạn',
+    deadline: 'Hạn giao {time} {date}',
+    unload: { one: 'Dỡ {count} kiện ≈ {duration}', other: 'Dỡ {count} kiện ≈ {duration}' },
+    noArrival: 'Chưa có giờ đến',
+    noPackages: 'Không có kiện',
+    noUnloading: 'Phương án chưa xếp kiện nào nên chưa có thời gian dỡ.',
+  },
+  /** Giờ đến và hạn của một điểm giao: bảng trên và hộp thoại Duyệt. */
   deadlines: {
-    title: 'Mức hạn',
     eta: 'Dự kiến đến {time} {date}',
     noDeadline: 'Không có hạn',
     noRoute: 'Chuyến chưa có giờ đến dự kiến nên chưa so được với hạn giao.',
@@ -191,6 +203,12 @@ export const viewer = {
     legendBearing: 'Vật cản chịu tải',
     legendReserved: 'Vùng dành riêng: có vạch, nhìn xuyên được',
     legendHint: 'Bấm vào vật cản để xem kích thước và khả năng chịu tải.',
+  },
+  /** Chú giải dấu trên kiện ở hộp Hiển thị; tên bốn dấu loại hàng lấy từ `common.handlingClasses`. */
+  marks: {
+    title: 'Dấu trên kiện',
+    upright: 'Giữ thẳng đứng',
+    hiddenLow: 'Hình nhẹ không vẽ dấu trên kiện; xem loại hàng ở thẻ kiện.',
   },
   /** Xếp/dỡ theo thứ tự của kết quả và kiểm LIFO của domain (LM-036). "gợi ý" chỉ khi thứ tự dỡ do FE suy ra cho phương án cũ. */
   operations: {
@@ -285,6 +303,7 @@ export const viewer = {
   },
   inspector: {
     title: 'Thông tin phương án',
+    loadFailed: 'Chưa mở được thông tin phương án. Kiểm tra mạng rồi bấm lại.',
     close: 'Đóng',
     description: 'Thông tin kiện, vận hành và lớp hiển thị. Đóng để trở lại mô hình.',
     tabsLabel: 'Thông tin mô phỏng',
@@ -294,6 +313,8 @@ export const viewer = {
     layers: 'Lớp hiển thị',
     showMass: 'Hiện trọng tâm hàng (G)',
     hideMass: 'Ẩn trọng tâm hàng (G)',
+    showDock: 'Hiện bến xếp hàng',
+    hideDock: 'Ẩn bến xếp hàng',
     colorMode: 'Chế độ tô màu',
     shortcuts: 'Space: phát/dừng · ←/→: từng bước · Esc: thoát tập trung. Kéo mô hình để xoay, chụm hai ngón để phóng to.',
   },
@@ -343,11 +364,17 @@ export const viewer = {
     sourcePackage: 'Kiện gốc',
     orientation: 'Hướng xoay',
     position: 'Vị trí (từ vách trước · vách trái · sàn)',
+    /** Loại hàng và bao bì của kiện (`cargoFacts`): thẻ kiện của Planner, của kho và dòng kiện của tài xế */
+    handlingClass: 'Loại hàng',
+    packaging: 'Bao bì',
     layerOnFloor: 'Lớp {layer} · nằm trên sàn',
     layerOn: 'Lớp {layer} · đặt trên {id}',
     above: 'phía trên: {id} ({weight})',
     pinned: 'Đã ghim vị trí',
     notPinned: 'Chưa ghim',
+    /** Nút mở phần thông số phụ của thẻ kiện: kiện gốc, hướng xoay, tỷ lệ đỡ đáy, xếp chồng */
+    more: 'Xem thêm',
+    stacking: 'Xếp chồng',
   },
   packageList: {
     label: 'Danh sách kiện',
@@ -385,7 +412,8 @@ export const viewer = {
     sourcePackage: 'Cùng điểm giao, kiện gốc sau tối hơn một nấc',
   },
   cues: {
-    rearDoor: 'Cửa sau · Hướng dỡ',
+    rearDoor: 'Cửa sau',
+    unloading: 'Hướng dỡ',
   },
   /** Nhãn đường kích thước trên mô hình ở form xe (`VehicleSpecMarks`): số là số đang nhập. */
   spec: {
@@ -423,12 +451,20 @@ export const viewer = {
     obstacleCount: '{type} × {count}',
     bodyStyle: 'Kiểu thân xe',
   },
+  /** Xe trong khung 3D: chữ cạnh kiểu thân ở bảng thông số xe; câu nhắc dùng chung với form xe và form loại xe (`WheelArchHint`). */
+  vehicle: {
+    illustration: 'Hình minh hoạ',
+    wheelArchHint: 'Xe van thật có hốc bánh lấn vào khoang. Khai hốc bánh ở mục Vật cản để kết quả đúng với xe.',
+  },
   /** HUD trên khung 3D của Planner. */
   hud: {
     stopsTitle: 'Điểm giao · thứ tự dỡ',
-    stopOf: '{kind} · Điểm {number} / {total}',
+    stopOf: '{kind} · Điểm {number} / {total}', stopLoaded: 'Đã xếp xong điểm {number}', truckLoaded: 'Đã xếp xong cả xe',
     packagesHere: { one: '{count} kiện tại điểm này', other: '{count} kiện tại điểm này' },
-    loadingHint: 'Theo bước phương án',
+    /** Tên truy cập của một dòng trong danh sách điểm giao: nút bấm để chỉ xem hàng của điểm đó, bấm lại là về mọi điểm. */
+    focusStop: { one: 'Tập trung điểm {number} — {name}, {count} kiện', other: 'Tập trung điểm {number} — {name}, {count} kiện' },
+    loadingHint: 'Bấm một điểm để chỉ xem hàng của điểm đó',
+    allStopsHint: 'Bấm lại điểm này để xem mọi điểm',
     unloadingHint: 'Hướng ra cửa sau',
     resumeFollow: 'Tiếp tục theo bước',
     follow: 'Theo bước: {state}',
@@ -438,6 +474,9 @@ export const viewer = {
     selectPackage: 'Chọn kiện',
     focus: 'Tập trung vào kiện',
     edit: 'Chỉnh sửa kiện',
+    /** Chữ hiện trên nút ở chân thẻ kiện; tên truy cập là hai câu đủ ở trên */
+    focusShort: 'Tập trung',
+    editShort: 'Chỉnh sửa',
     detailsLabel: 'Chi tiết / Hiển thị',
     /** Nút công tắc ở góc dưới phải khung 3D: camera quay đúng một vòng rồi dừng */
     spin: 'Xoay một vòng',
@@ -449,6 +488,7 @@ export const viewer = {
     modeGroup: 'Chế độ thao tác',
     view: 'Xem',
     edit: 'Chỉnh sửa',
+    loadFailed: 'Chưa mở được phần chỉnh sửa. Kiểm tra mạng rồi bấm lại.',
     undo: 'Hoàn tác',
     redo: 'Làm lại',
     panelLabel: 'Chỉnh sửa kiện',

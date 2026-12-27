@@ -92,6 +92,7 @@ function PlanRow({ plan, tripCode, showAlgorithm }: { plan: LoadPlan; tripCode: 
         <span className="flex flex-wrap items-center gap-2 font-medium text-ink-1">
           {name}
           {plan.approved ? <Badge shape="tag" tone="cyan" dot>{t('serverPlans.plans.approved')}</Badge> : null}
+          {plan.alternative ? <Badge shape="tag">{t('serverPlans.plans.alternative')}</Badge> : null}
         </span>
         {plan.planType ? <span className="text-small text-ink-3">{t(`runs.objectives.${plan.planType}`)}</span> : null}
         {plan.approved && plan.approvedByName ? <span className="text-small text-ink-3">{t('serverPlans.plans.approvedBy', { name: plan.approvedByName })}</span> : null}

@@ -2,8 +2,8 @@ import type { Vec3 } from './units'
 
 /**
  * Đổi cỡ thùng mượt khi xe đổi kích thước lòng thùng (form xe, đổi xe): geometry mới dựng một lần như mọi lần, rồi nhóm thùng được
- * co / giãn từ tỉ lệ cũ ÷ mới về 1, neo ở góc thùng (vách trước x = 0, sàn y = 0, vách trái z = 0), còn cả cảnh dời theo tâm của thùng
- * đang hiện — nên thùng luôn nằm giữa gốc toạ độ, như camera đang canh. Thuần, không Three.js; đơn vị scene (m).
+ * co / giãn từ tỉ lệ cũ ÷ mới về 1, neo ở góc thùng (vách trước x = 0, sàn y = 0, vách trái z = bề rộng mới — gốc đo của mọi kiện), còn
+ * cả cảnh dời theo tâm của thùng đang hiện — nên thùng luôn nằm giữa gốc toạ độ, như camera đang canh. Thuần, không Three.js; đơn vị scene (m).
  */
 
 /** Ba kích thước lòng thùng theo trục scene: x dài, y cao, z ngang. */
@@ -36,12 +36,17 @@ export function visualBox(to: SceneBox, scale: Vec3): SceneBox {
 }
 
 /**
- * Tư thế ở tiến độ `t` (0 → 1, đã qua easing): tỉ lệ của nhóm thùng đi thẳng từ `start` về 1, và độ dời của cả cảnh là âm tâm thùng
- * đang hiện. `t = 1` trả đúng tỉ lệ 1 và đúng âm tâm thùng mới, để raycast và bounds không lệch khi chuyển động xong.
+ * Tư thế ở tiến độ `t` (0 → 1, đã qua easing): tỉ lệ của nhóm thùng đi thẳng từ `start` về 1; `box` là độ dời của nhóm thùng để vách
+ * trái đứng yên tại z = bề rộng mới trong lúc co giãn (kiện vẽ ngay ở chỗ mới, tính từ vách đó); `offset` là độ dời của cả cảnh, âm
+ * tâm thùng đang hiện. `t = 1` trả đúng tỉ lệ 1 và đúng âm tâm thùng mới, để raycast và bounds không lệch khi chuyển động xong.
  */
-export function resizePose(start: Vec3, to: SceneBox, t: number): { scale: Vec3; offset: Vec3 } {
-  if (t >= 1) return { scale: [1, 1, 1], offset: [-to.length / 2, -to.height / 2, -to.width / 2] }
+export function resizePose(start: Vec3, to: SceneBox, t: number): { scale: Vec3; box: Vec3; offset: Vec3 } {
+  if (t >= 1) return { scale: [1, 1, 1], box: [0, 0, 0], offset: [-to.length / 2, -to.height / 2, -to.width / 2] }
   const scale = start.map((s) => s + (1 - s) * t) as Vec3
-  const box = visualBox(to, scale)
-  return { scale, offset: [-box.length / 2, -box.height / 2, -box.width / 2] }
+  const shown = visualBox(to, scale)
+  return {
+    scale,
+    box: [0, 0, to.width - shown.width],
+    offset: [-shown.length / 2, -shown.height / 2, shown.width / 2 - to.width],
+  }
 }

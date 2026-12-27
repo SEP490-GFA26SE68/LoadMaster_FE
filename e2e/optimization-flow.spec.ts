@@ -51,11 +51,15 @@ test('one run reports the progress of three goals, saves each distinct plan as a
   // Tiến trình báo cả ba mục tiêu đang tính
   await expect(dialog.locator('[data-plan-progress]')).toHaveText([/^Gọn nhất/, /^Gom theo điểm giao/, /^Vững nhất/])
   await expect(dialog).toContainText(/Đã xong \d \/ 3 phương án/)
+  // Trình duyệt thử không có card đồ hoạ: kính của thanh điều hướng tắt trong lúc hộp mở, đóng hộp thì có lại
+  await expect(page.locator('.glass-nav')).toHaveCSS('backdrop-filter', 'none')
+  await expect(page.locator('.glass-follow')).toHaveCSS('backdrop-filter', 'none')
 
   // Chạy xong: màn So sánh của đúng lần chạy mới (seed của Long Bình có RUN-001 … RUN-015)
   await page.waitForURL(`/chuyen/${TRIP_ID}/so-sanh?lan-chay=RUN-016`)
   // Mục tiêu "Vững nhất" ra đúng cách xếp của phương án đứng trước nên lần chạy này có hai phương án
   await expect(page.locator('[data-candidate]')).toHaveCount(2)
+  await expect(page.locator('.glass-nav')).toHaveCSS('backdrop-filter', 'blur(18px) saturate(1.6)')
   const after = await stored(page)
   expect(after.revisions.length).toBe(before.revisions.length + 2)
   const added = after.revisions.slice(before.revisions.length)

@@ -47,6 +47,8 @@ export const serverPlans = {
     candidate: 'Plan {label}',
     unlabeled: 'Plan #{id}',
     approved: 'Approved',
+    alternative: 'Next-best packing',
+    alternativeHint: 'The best packing for this goal is the same as another plan, so this is the next best one.',
     approvedBy: 'Approved by {name}',
     volume: 'Volume',
     payload: 'Payload',

@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router'
+import { JUST_APPROVED } from './just-approved'
 import { toast } from 'sonner'
 import { blockerSummary, deadlineReview } from '@/domain/constraints'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
@@ -43,7 +44,7 @@ export function useViewerApproval(model: ViewerSceneModel, state: LoadPlanViewer
       onSuccess: (approved) => {
         onDone()
         toast.success(t('viewer.plan.dialog.done'))
-        void navigate(`/chuyen/${tripId}/phuong-an?revision=${approved.id}`, { replace: true })
+        void navigate(`/chuyen/${tripId}/phuong-an?revision=${approved.id}`, { replace: true, state: JUST_APPROVED })
       },
       onError: (error) => toast.error(t('viewer.plan.dialog.failed'), { description: dataErrorMessage(error, t) }),
     })

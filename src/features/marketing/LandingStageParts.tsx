@@ -1,7 +1,7 @@
 import { Pause, Play, RotateCcw, type LucideIcon } from 'lucide-react'
 import { SKY_FOCUS } from '@/components/sky-focus'
 import type { StageView } from '@/features/viewer3d/landing/diorama-layout'
-import type { StoryStatus } from '@/features/viewer3d/landing/story-clock'
+import type { StoryStatus } from '@/features/viewer3d/story/story-clock'
 import { useT, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 

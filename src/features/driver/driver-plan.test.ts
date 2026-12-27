@@ -36,6 +36,18 @@ test('điểm giao lấy tên, địa chỉ từ chuyến (số = vị trí + 1)
   expect(stops[2]!.items[0]).toMatchObject({ packageId: 'PKG-001', name: 'Carton A', weightKg: 30, area: 'front', layer: 'floor' })
 })
 
+test('kiện mang loại hàng và bao bì của phương án; trường nguồn không nói thì vắng', () => {
+  const source = twoCartonTrip()
+  const model = adaptResult({ trip: { id: 'TRIP-001', stops: source.stops }, revision: { request: twoCartonRequest(), result: twoCartonResult(), ordersRecomputed: true } })
+  const placements = model.placements.map((p) => (p.packageId === 'PKG-001'
+    ? { ...p, handlingClass: 'HAZARDOUS' as const, packaging: 'WOOD_CRATE' as const }
+    : { ...p, handlingClass: undefined, packaging: undefined }))
+  const items = new Map(stopDeliveries(source.stops, { ...model, placements }).flatMap((stop) => stop.items).map((item) => [item.packageId, item]))
+  expect(items.get('PKG-001')).toMatchObject({ handlingClass: 'HAZARDOUS', packagingKind: 'WOOD_CRATE' })
+  expect(items.get('PKG-002')).not.toHaveProperty('handlingClass')
+  expect(items.get('PKG-002')).not.toHaveProperty('packagingKind')
+})
+
 test('lớp: trên sàn, lớp dưới khi tâm thấp hơn nửa chiều cao thùng, còn lại lớp trên', () => {
   const request = twoCartonRequest()
   const result = twoCartonResult()

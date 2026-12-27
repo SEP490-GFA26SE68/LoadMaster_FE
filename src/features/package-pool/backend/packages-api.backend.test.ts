@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { physicalPackageCount, previewCargoPackageImport } from './package-import-api'
-import { clearPackageFlag, fetchLabelsPdf, fetchPackage, fetchPackageHistory, updatePackagesBySourceCode } from './packages-api'
+import { clearPackageFlag, createPackages, fetchLabelsPdf, fetchPackage, fetchPackageHistory, updatePackage, updatePackagesBySourceCode, type CargoPackageInput } from './packages-api'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['packages']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -145,4 +145,30 @@ test('legacy preview response without profile fields remains compatible', async 
     weightKg:1,handlingClass:'STANDARD',destination:'Test'}],errors:[],warnings:[]}
   stubBackend({'POST /api/packages/import/preview':{body:envelope(data)}})
   expect(await previewCargoPackageImport(new File(['synthetic'],'old.xlsx'))).toEqual(data)
+})
+
+test('bao bì: đọc giá trị máy chủ trả; trống, giá trị lạ hay máy chủ cũ không trả đều là chưa khai', async () => {
+  stubBackend({
+    'GET /api/packages/5': { body: envelope({ ...PACKAGE, packagingKind: 'PALLET' }) },
+    'GET /api/packages/6': { body: envelope({ ...PACKAGE, id: 6, packagingKind: null }) },
+    'GET /api/packages/7': { body: envelope({ ...PACKAGE, id: 7, packagingKind: 'BARREL' }) },
+    'GET /api/packages/8': { body: envelope({ ...PACKAGE, id: 8 }) },
+  })
+  expect((await fetchPackage('5')).packagingKind).toBe('PALLET')
+  for (const id of ['6', '7', '8']) expect(await fetchPackage(id)).not.toHaveProperty('packagingKind')
+})
+
+test('bao bì chỉ có trong thân gửi khi đã khai: máy chủ cũ nhận đúng thân như trước', async () => {
+  const input: CargoPackageInput = { packageCode: 'LB', weightKg: 1, handlingClass: 'STANDARD', destination: 'KCN Hoà Khánh' }
+  const { calls } = stubBackend({
+    'PUT /api/packages/5': { body: envelope(PACKAGE) },
+    'POST /api/packages/batch': { body: envelope([PACKAGE]) },
+  })
+  await updatePackage('5', input)
+  await updatePackage('5', { ...input, packagingKind: 'WOOD_CRATE' })
+  await createPackages(input)
+  await createPackages({ ...input, packagingKind: 'SOFT_BAG' })
+  expect(calls.map((call) => (call.body as { packagingKind?: string }).packagingKind)).toEqual([undefined, 'WOOD_CRATE', undefined, 'SOFT_BAG'])
+  expect(calls[0]?.body).not.toHaveProperty('packagingKind')
+  expect(calls[2]?.body).not.toHaveProperty('packagingKind')
 })

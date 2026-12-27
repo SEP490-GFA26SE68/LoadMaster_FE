@@ -9,9 +9,15 @@
 
 import type { PlacementPatch } from '@/domain/constraints'
 import type { PlanLabel } from '@/domain/models'
-import { getMockDb, openingRevision, type ApproveOptions, type Revision, type Trip } from '@/lib/mock-db'
+import { getMockDb, openingRevision, packagingByInstance, type ApproveOptions, type Revision, type Trip } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
 
-export type PlanSource = { readonly trip: Trip; readonly revision: Revision }
+export type PlanSource = {
+  readonly trip: Trip
+  readonly revision: Revision
+  /** Bao bì đã khai của từng kiện (mã instance), ghép lúc đọc phương án — không nằm trong revision hay request tối ưu. */
+  readonly packaging?: Readonly<Record<string, PackagingKind>> | undefined
+}
 
 /**
  * Lớp dữ liệu của Planner (LM-030): nơi duy nhất trong `viewer3d` biết về kho. Nối backend thật chỉ thay thân hàm.
@@ -21,14 +27,17 @@ export type PlanSource = { readonly trip: Trip; readonly revision: Revision }
  * trả `revision: undefined` để màn hiện trạng thái rỗng thay vì phương án giả.
  */
 // GET /api/v1/optimization/jobs/{id}/plans (theo jobId); theo chuyến, theo mã revision: chưa có ở BE
-export async function fetchPlanSource(tripId: string, ref?: string): Promise<{ trip: Trip; revision?: Revision }> {
+export async function fetchPlanSource(
+  tripId: string,
+  ref?: string,
+): Promise<{ trip: Trip; revision?: Revision; packaging: Readonly<Record<string, PackagingKind>> }> {
   const db = getMockDb()
-  const [trip, revisions] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId)])
+  const [trip, revisions, labels] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId), db.listTripLabels(tripId)])
   const newestFirst = revisions.toReversed()
   const revision = ref
     ? (newestFirst.find((item) => item.id === ref) ?? newestFirst.find((item) => item.jobId === ref))
     : openingRevision(revisions)
-  return { trip, revision }
+  return { trip, revision, packaging: packagingByInstance(labels) }
 }
 
 /** Trạng thái duyệt của một revision ở thanh trên Planner ("Duyệt bởi … lúc …"). */

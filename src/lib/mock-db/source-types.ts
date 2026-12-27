@@ -1,5 +1,6 @@
 import { PLAN_OBJECTIVES, type FragilityLevel, type OrientationCode, type PlanLabel, type PlanObjective } from '@/domain/models'
 import type { DeadlineStatus } from '@/domain/routing'
+import type { PackagingKind } from '@/types/packaging-kind'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 
 /**
@@ -175,6 +176,8 @@ export type TripLabel = {
   poolPackageId: string
   /** Mã của bên gửi (`Package.packageCode`): gõ mã này đối chiếu được kiện khi nó duy nhất trong chuyến (FE-6-03, D-83). */
   packageCode: string
+  /** Bao bì đã khai của kiện; vắng là chưa khai. */
+  packagingKind?: PackagingKind
 }
 
 /** Quét QR xác nhận một kiện (xếp hoặc dỡ). */

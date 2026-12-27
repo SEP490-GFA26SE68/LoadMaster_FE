@@ -1,24 +1,19 @@
+import { memo } from 'react'
 import { Layers } from 'lucide-react'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { CameraSelect, PlannerSelect } from './panels/PlannerSelect'
+import { CameraSelect } from './panels/PlannerSelect'
 import type { SimulationControlsProps } from './panels/WorkspaceToolbar'
-import { memo } from 'react'
-
-/** Radix Select không nhận `value=""`: dòng "Mọi điểm giao" dùng giá trị riêng rồi đổi về `null` (như `SimulationControls`). */
-const ALL_STOPS = 'all'
 
 /**
- * Điều khiển mô phỏng trong thanh trên kính tối của Planner từ 1.366 px (V2.3 `Planner3D`, D-51): nút đôi Xếp hàng / Dỡ hàng (`.seg2`),
- * điểm giao đang tập trung và góc nhìn. Cùng hành vi với `SimulationControls` của thanh công cụ màn hẹp — chỉ khác lớp kính tối;
- * tên truy cập giữ nguyên để test và trình đọc màn hình không phân biệt hai chỗ.
+ * Điều khiển mô phỏng trong thanh trên kính tối của Planner từ 1.366 px (V2.3 `Planner3D`, D-51): nút đôi Xếp hàng / Dỡ hàng (`.seg2`)
+ * và góc nhìn. Điểm giao đang tập trung chọn ở danh sách điểm góc trái khung 3D (`SceneHud`, từ 1.280 px), không lặp ở đây. Cùng hành
+ * vi với `SimulationControls` của thanh công cụ màn hẹp — chỉ khác lớp kính tối; tên truy cập giữ nguyên để test và trình đọc màn hình
+ * không phân biệt hai chỗ.
  */
-export const PlannerSimulationControls = memo(function PlannerSimulationControls({ kind: active, onKind, focusStop, onFocusStop, stops, preset, onPreset }: SimulationControlsProps) {
+export const PlannerSimulationControls = memo(function PlannerSimulationControls({ kind: active, onKind, preset, onPreset }:
+  Pick<SimulationControlsProps, 'kind' | 'onKind' | 'preset' | 'onPreset'>) {
   const t = useT()
-  const stopOptions = [
-    ...(active === 'loading' ? [{ value: ALL_STOPS, label: t('viewer.toolbar.allStops') }] : []),
-    ...stops.map((stop) => ({ value: String(stop.number), label: t('common.stopWithName', { number: stop.number, name: stop.name }) })),
-  ]
   return (
     <>
       <div role="group" aria-label={t('viewer.toolbar.simulation')}
@@ -41,15 +36,7 @@ export const PlannerSimulationControls = memo(function PlannerSimulationControls
           </button>
         ))}
       </div>
-      <PlannerSelect
-        tone="glass"
-        label={t('viewer.toolbar.focusStop')}
-        className="w-36 min-w-28 xl:h-9.5"
-        value={focusStop === null ? ALL_STOPS : String(focusStop)}
-        options={stopOptions}
-        onValueChange={(value) => onFocusStop(value === ALL_STOPS ? null : Number(value))}
-      />
-      <CameraSelect tone="glass" icon={Layers} label={t('viewer.toolbar.camera')} preset={preset} onPreset={onPreset} className="xl:h-9.5 xl:w-28 2xl:w-36" />
+      <CameraSelect tone="glass" icon={Layers} label={t('viewer.toolbar.camera')} preset={preset} onPreset={onPreset} className="xl:h-9.5" />
     </>
   )
 })

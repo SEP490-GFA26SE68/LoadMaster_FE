@@ -33,7 +33,10 @@ export type IsoBounds = Omit<IsoBox, 'color'>
 /** Ba mặt nhìn thấy của một hộp sau phép chiếu: `left` là mặt y + width, `right` là mặt x + length, `top` là nóc. */
 export type IsoBoxFacePoints = { left: string; right: string; top: string }
 
-/** Các mặt của vỏ thùng sau phép chiếu: sàn, vách trước (x = 0), vách trái (y = 0) và gờ thấp bên phải (y = W). */
+/**
+ * Các mặt của vỏ thùng sau phép chiếu: sàn, vách trước (x = 0), vách xa (y = 0) và gờ thấp ở phía người nhìn (y = W). Trục y của
+ * hình đẳng cự trùng trục z của khung 3D: hình dựng từ chỗ xếp thật thì y = 0 là vách **phải** của xe, y = W là vách trái.
+ */
 export type IsoShellFacePoints = { floor: string; farWall: string; sideWall: string; skirt: string }
 
 export type Projector = (x: number, y: number, z: number) => string
@@ -101,11 +104,21 @@ export function tint(hex: string, k: number): string {
 /** Toạ độ ba mặt nhìn thấy của một hộp — phần hình học chung của `boxFaces` và của hình tô màu bằng class. */
 export function boxFacePoints(box: IsoBounds, project: Projector): IsoBoxFacePoints {
   const { x, y, z, length: l, width: w, height: h } = box
+  // Bảy đỉnh nhìn thấy, mỗi đỉnh thuộc hai tới ba mặt
+  const nearLow = project(x + l, y + w, z)
+  const nearHigh = project(x + l, y + w, z + h)
+  const leftHigh = project(x, y + w, z + h)
+  const rightHigh = project(x + l, y, z + h)
   return {
-    left: [project(x, y + w, z), project(x + l, y + w, z), project(x + l, y + w, z + h), project(x, y + w, z + h)].join(' '),
-    right: [project(x + l, y, z), project(x + l, y + w, z), project(x + l, y + w, z + h), project(x + l, y, z + h)].join(' '),
-    top: [project(x, y, z + h), project(x + l, y, z + h), project(x + l, y + w, z + h), project(x, y + w, z + h)].join(' '),
+    left: `${project(x, y + w, z)} ${nearLow} ${nearHigh} ${leftHigh}`,
+    right: `${project(x + l, y, z)} ${nearLow} ${nearHigh} ${rightHigh}`,
+    top: `${project(x, y, z + h)} ${rightHigh} ${nearHigh} ${leftHigh}`,
   }
+}
+
+/** Màu ba mặt của một khối: trái tối, phải vừa, nóc sáng. */
+export function boxFills(color: string, topTint = 0): Record<keyof IsoBoxFacePoints, string> {
+  return { left: shade(color, 0.62), right: shade(color, 0.82), top: topTint ? tint(color, topTint) : color }
 }
 
 /** Ba mặt nhìn thấy của một khối hộp: trái tối, phải vừa, đỉnh sáng. */
@@ -114,16 +127,17 @@ export function boxFaces(
   project: Projector,
   options: { stroke?: string; strokeWidth?: number; topTint?: number } = {},
 ): IsoFace[] {
-  const { x, y, z, color } = box
+  const { x, y, z } = box
   const stroke = options.stroke ?? 'rgba(0,0,0,.3)'
   const strokeWidth = options.strokeWidth ?? 0.6
   const depth = x + y + z
   const points = boxFacePoints(box, project)
+  const fills = boxFills(box.color, options.topTint)
 
   return [
-    { points: points.left, fill: shade(color, 0.62), stroke, strokeWidth, depth },
-    { points: points.right, fill: shade(color, 0.82), stroke, strokeWidth, depth },
-    { points: points.top, fill: options.topTint ? tint(color, options.topTint) : color, stroke, strokeWidth, depth },
+    { points: points.left, fill: fills.left, stroke, strokeWidth, depth },
+    { points: points.right, fill: fills.right, stroke, strokeWidth, depth },
+    { points: points.top, fill: fills.top, stroke, strokeWidth, depth },
   ]
 }
 
@@ -155,7 +169,7 @@ export function shellFacePoints(size: IsoSize, project: Projector, skirtHeight =
 }
 
 /**
- * Sàn, vách trước (x=0), vách trái (y=0) và gờ thấp bên phải (y=W)
+ * Sàn, vách trước (x=0), vách xa (y=0) và gờ thấp ở phía người nhìn (y=W)
  * để thùng có hình khối mà hàng bên trong vẫn nhìn thấy.
  */
 export function containerShell(

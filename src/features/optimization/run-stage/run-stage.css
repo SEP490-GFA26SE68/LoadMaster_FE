@@ -1,0 +1,175 @@
+/*
+ * Sân khấu của hộp chạy tối ưu (`RunStage`): chỉ opacity và transform. Người xem chọn giảm chuyển động thì component không gắn các lớp
+ * chuyển động này — hình đứng yên ở trạng thái cuối.
+ */
+
+/*
+ * Nhóm chứa hàng đang rơi. Trình duyệt tách mỗi phần tử SVG đang chạy `transform` hay `opacity` thành một lớp đồ hoạ: vài trăm kiện rơi là
+ * vài trăm lớp phải tạo trong một khung hình. `contents` ở nhóm cha bảo nó tô lại cả nhóm trong một lớp.
+ */
+.run-one-layer {
+  will-change: contents;
+}
+
+@keyframes run-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+
+  55% {
+    opacity: 1;
+  }
+}
+
+/* Mốc rơi của từng khối (`--drop-at`) do component đặt: `RunSampleCargo`, và từng lượt rơi của cảnh kết (`FinaleTruck`). */
+.run-drop {
+  animation: run-drop 380ms var(--ease-decelerate) var(--drop-at, 0ms) both;
+}
+
+.run-wave {
+  animation: lm-run-wave 3.6s linear infinite both;
+}
+
+/* Mỗi lần máy chủ báo thêm lượt tìm: một mặt cắt sáng đi từ vách trước tới cửa rồi tắt. */
+@keyframes run-sweep {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+
+  15%,
+  80% {
+    opacity: 0.34;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--run-x), var(--run-y));
+  }
+}
+
+.run-sweep {
+  animation: run-sweep 900ms linear both;
+  pointer-events: none;
+}
+
+/* Đoạn mới của đường kết quả, thanh và chữ mới hiện. */
+@keyframes run-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.run-fade {
+  animation: run-fade 300ms var(--ease-decelerate) both;
+}
+
+/*
+ * Máy không có card đồ hoạ (`data-run-light` của hộp, `useRunLight`): mỗi khung hình là một lần bộ xử lý tô lại hợp của mọi vùng đang đổi,
+ * nên vài chuyển động nhỏ ở hai đầu hộp cùng chạy liền là tô lại gần cả hộp 60 lần mỗi giây. Mọi chuyển động của hộp đi từng nấc, mười
+ * lăm nấc mỗi giây (`run-beat.ts`; vòng quay tám nấc mỗi vòng): các phần bắt đầu cùng lúc đổi trong cùng một khung, giữa hai nấc không tô gì.
+ */
+[data-run-light] .animate-spin {
+  animation-timing-function: steps(8);
+}
+
+/* Một lớp chung thì mỗi nấc phải tô lại cả nhóm; để trình duyệt tự chia thì mỗi kiện tô một lần rồi chỉ dời chỗ. */
+[data-run-light] .run-one-layer {
+  will-change: auto;
+}
+
+[data-run-light] .transition-transform {
+  transition: none;
+}
+
+/*
+ * Kính của thanh điều hướng và nút trên dải trời nằm dưới lớp phủ: hộp đổi ở gần là cả vùng kính bị làm nhoè lại, 3–4 ms mỗi nấc.
+ * Chọn đúng theo tên class: thêm `[class*=…]` vào đây thì mỗi lần hộp đổi, mọi phần tử có class của trang đều phải tính lại kiểu.
+ */
+body:has([data-run-light]) .glass-nav,
+body:has([data-run-light]) .glass-follow,
+body:has([data-run-light]) .bg-sky-glass {
+  backdrop-filter: none;
+}
+
+[data-run-light] .run-fade {
+  animation-duration: calc(4s / 15);
+  animation-timing-function: steps(4);
+}
+
+/* Mờ dần và rơi trong một khoảng, để cả hai đổi ở cùng một nấc. */
+@keyframes run-drop-light {
+  from {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
+
+[data-run-light] .run-drop {
+  animation: run-drop-light 400ms steps(6) round(down, var(--drop-at, 0ms), 1s / 15) both;
+}
+
+/* Mốc của vòng 3,6 giây (54 nhịp) rơi đúng vào nhịp: hiện trong sáu nấc (400 ms), tắt trong sáu nấc. */
+@keyframes run-wave-light {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  11.1111%,
+  29.6296% {
+    opacity: 1;
+    transform: none;
+  }
+
+  40.7407%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+[data-run-light] .run-wave {
+  animation-name: run-wave-light;
+  animation-timing-function: steps(6);
+}
+
+@keyframes run-sweep-light {
+  from {
+    opacity: 0.34;
+    transform: none;
+  }
+
+  to {
+    opacity: 0.34;
+    transform: translate(var(--run-x), var(--run-y));
+  }
+}
+
+[data-run-light] .run-sweep {
+  opacity: 0;
+  animation: run-sweep-light calc(14s / 15) steps(14);
+}
+
+/* Cao của sân khấu theo khung nhìn: hộp không cuộn ở 1.366 × 768, và trên điện thoại vẫn thấy bước đang chạy. */
+.run-stage-view {
+  height: 200px;
+}
+
+.run-trace-view {
+  height: 46px;
+}
+
+@media (min-width: 1024px) {
+  .run-stage-view {
+    height: 350px;
+    padding-top: 50px;
+  }
+
+  @media (max-height: 719px) {
+    .run-stage-view {
+      height: 260px;
+    }
+  }
+}

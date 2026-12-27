@@ -74,6 +74,14 @@ describe('viewer-bridge', () => {
     expect(viewer.select).not.toHaveBeenCalled()
   })
 
+  it('xe đang chạy giả định thì bỏ mọi lệnh', () => {
+    const viewer = handle({ mode: 'view', driving: true })
+    registerViewer(viewer)
+    expect(dispatchUiActions([{ type: 'selectPackage', packageCode: 'PK-7' }, { type: 'setColorMode', mode: 'khoi-luong' }])).toBe(0)
+    expect(viewer.select).not.toHaveBeenCalled()
+    expect(viewer.setColorMode).not.toHaveBeenCalled()
+  })
+
   it('đang Chỉnh sửa thì bỏ mọi lệnh', () => {
     const viewer = handle({ mode: 'edit' })
     registerViewer(viewer)

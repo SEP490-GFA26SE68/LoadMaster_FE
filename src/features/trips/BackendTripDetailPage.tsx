@@ -8,6 +8,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
 import { tripLabelsPath } from '@/features/package-pool/backend/packages-list'
 import { BackendLoadPlansCard } from '@/features/optimization/BackendLoadPlansCard'
+import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { isTransientApiError } from '@/lib/api-client'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { BackendRequirementAssignDialog } from './BackendRequirementAssignDialog'
@@ -37,6 +38,7 @@ import { useBackendTripDetailQuery } from './useTripsQuery'
  * máy chủ; liên kết theo mã chuyến (Giám sát, nhật ký) được đổi sang mã số trước (`resolveBackendTripId`).
  */
 export function BackendTripDetailPage() {
+  usePreloadPlanner()
   const { tripId = '' } = useParams()
   const t = useT()
   const resolved = useBackendTripIdQuery(tripId)

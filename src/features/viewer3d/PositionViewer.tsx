@@ -8,6 +8,7 @@ import type { ScenePlacement, ViewerSceneModel } from '@/features/viewer3d/scene
 import { deriveSceneSemantics } from './operations/scene-semantics'
 import { previewSemantics } from './operations/preview-semantics'
 import { SceneCanvas } from './scene/SceneCanvas'
+import { placementById } from './placement-index'
 import { usePerformanceFlags } from './usePerformanceFlags'
 import { CAMERA_PRESETS, debugQualityTier } from './viewer-options'
 import { createPerfStore, DebugOverlay } from './DebugOverlay'
@@ -40,7 +41,7 @@ export function PositionViewer({ model, current, leftOutIds, preview, vehicleBod
     : deriveSceneSemantics(model.placements, {
       kind: 'loading', step: current.step, isolateId: isolate ? current.id : null, unloadedIds: leftOutIds,
     }), [model, current, preview, selectedId, isolate, leftOutIds])
-  const next = model.placements.find((p) => p.id === semantics.nextId)
+  const next = placementById(model.placements, semantics.nextId)
   return <div className="relative h-full min-h-80 overflow-hidden rounded-lg bg-canvas-1">
     <SceneCanvas experience="warehouse" model={model} placements={model.placements} flags={flags} preset={preset}
       selectedId={selectedId} onSelect={preview?.onSelect ?? (() => {})} step={preview || !current ? Math.max(0, ...model.placements.map((p) => p.step)) : current.step} semantics={semantics}

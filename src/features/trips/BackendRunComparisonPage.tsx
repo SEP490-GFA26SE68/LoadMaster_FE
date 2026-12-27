@@ -13,6 +13,7 @@ import { NoSolutionReasons } from '@/features/optimization/NoSolutionReasons'
 import type { LoadPlan, OptimizationJob } from '@/features/optimization/load-plans-backend-api'
 import { runAlgorithmLabel } from '@/features/optimization/server-algorithms'
 import { useJobPlansQuery, useOptimizationJobQuery, useTripLoadPlansQuery } from '@/features/optimization/useLoadPlansQuery'
+import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { BackendRunPlanCard, Metric } from './BackendRunPlanCard'
@@ -32,6 +33,7 @@ import { RunVehicleOffers } from './RunVehicleOffers'
  * tiếp khi phương án đầy nhất còn thiếu kiện.
  */
 export function BackendRunComparisonPage() {
+  usePreloadPlanner()
   const { tripId: tripParam = '' } = useParams()
   const [searchParams] = useSearchParams()
   const runId = searchParams.get('lan-chay')

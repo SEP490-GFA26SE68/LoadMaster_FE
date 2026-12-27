@@ -2,6 +2,7 @@ import { ApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 import type { VehicleObstacle } from '@/domain/models'
 import type { BackendObstacle } from '@/features/fleet/fleet-dto'
+import { cargoTraitsOf, type CargoTraits, type CargoTraitsDto } from '@/types/cargo-traits'
 import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
 
 /**
@@ -29,7 +30,8 @@ export type WarehouseTaskDto = {
   readonly replanReason?: string | null
 }
 
-export type PlacementStepDto = {
+/** Kèm loại hàng, dễ vỡ, giữ thẳng đứng, bao bì của kiện (`CargoTraitsDto`); máy chủ cũ không trả. */
+export type PlacementStepDto = CargoTraitsDto & {
   readonly placementId: number
   readonly packageId: number | null
   readonly packageName: string | null
@@ -131,8 +133,8 @@ export type ServerWarehouseTrip = {
   readonly replanReason: ServerReplanReason | null
 }
 
-/** Một kiện của phiên xếp, theo thứ tự xếp của phương án đã duyệt. */
-export type ServerPlacement = {
+/** Một kiện của phiên xếp, theo thứ tự xếp của phương án đã duyệt; kèm loại hàng, bao bì khi máy chủ nói (`CargoTraits`). */
+export type ServerPlacement = CargoTraits & {
   readonly id: string
   readonly packageId: string | null
   readonly name: string
@@ -260,6 +262,7 @@ export function placementOf(dto: PlacementStepDto): ServerPlacement {
     sequence: numberOf(dto.sequence),
     stopSequence: typeof dto.stopSequence === 'number' ? dto.stopSequence : null,
     stopName: dto.stopName?.trim() || null,
+    ...cargoTraitsOf(dto),
   }
 }
 

@@ -1,8 +1,8 @@
-import { Color } from 'three'
 import { stopColor } from '@/lib/stops'
 import { readToken } from '@/lib/tokens'
 import type { ColorMode } from '@/features/viewer3d/viewer-types'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import { hexOf, linearOf, mixed, scaled } from './linear-color'
 
 /**
  * Màu kiện theo chế độ tô:
@@ -40,22 +40,15 @@ export function createColorContext(plan: { placements: readonly ScenePlacement[]
   }
 }
 
-const scratch = new Color()
-const scratchLight = new Color()
-const scratchDark = new Color()
-
 export function weightColor(t: number): string {
-  scratchLight.set(readToken('--primary-bg') || '#eff6ff')
-  scratch.set(readToken('--primary') || '#2563eb')
-  scratchDark.copy(scratch).multiplyScalar(0.55)
+  const light = linearOf(readToken('--primary-bg') || '#eff6ff')
+  const primary = linearOf(readToken('--primary') || '#2563eb')
 
   // Đầu nhẹ không bắt đầu từ nền nhạt thuần để kiện nhẹ nhất vẫn có mặt/cạnh
   // phân biệt được trên canvas tối. Nửa đầu: nhạt → primary. Nửa sau: primary → tối.
   const eased = 0.18 + t * 0.82
-  if (eased < 0.6) {
-    return `#${scratchLight.lerp(scratch, eased / 0.6).getHexString()}`
-  }
-  return `#${scratch.lerp(scratchDark, (eased - 0.6) / 0.4).getHexString()}`
+  if (eased < 0.6) return hexOf(mixed(light, primary, eased / 0.6))
+  return hexOf(mixed(primary, scaled(primary, 0.55), (eased - 0.6) / 0.4))
 }
 
 export function placementColor(
@@ -72,8 +65,7 @@ export function placementColor(
       const count = context.packageCountByStop.get(placement.stop) ?? 1
       // Kiện gốc đầu giữ nguyên màu, các kiện gốc sau tối dần từng nấc.
       const factor = count <= 1 ? 1 : 1 - (index / (count - 1)) * 0.35
-      scratch.set(stopColor(placement.stop)).multiplyScalar(factor)
-      return `#${scratch.getHexString()}`
+      return hexOf(scaled(linearOf(stopColor(placement.stop)), factor))
     }
 
     case 'khoi-luong': {
@@ -86,6 +78,5 @@ export function placementColor(
 
 /** Làm tối màu cho kiện nằm ngoài lát cắt, khớp mức 45% của bản design. */
 export function dimColor(hex: string): string {
-  scratch.set(hex).multiplyScalar(0.45)
-  return `#${scratch.getHexString()}`
+  return hexOf(scaled(linearOf(hex), 0.45))
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { fillStep, LANDING_FILL_MS } from '@/features/viewer3d/landing-fill'
-import { createStoryClock, STORY_TICK_CAP_MS } from '@/features/viewer3d/landing/story-clock'
+import { createStoryClock, STORY_TICK_CAP_MS } from '@/features/viewer3d/story/story-clock'
 import { EXHAUST_AT, PUFFS, puffAt, SMOKE_END, SMOKE_START, smokeActive } from '@/features/viewer3d/landing/exhaust-smoke'
 import {
   ARRIVE_AT, arriveDim, BACK_AT, DELIVERED_AT, DEPART_AT, DEPART_M, departDistance, departPitch, DOCK_AT, DOORS_OPEN_AT, doorsShut, ENGINE_AT,

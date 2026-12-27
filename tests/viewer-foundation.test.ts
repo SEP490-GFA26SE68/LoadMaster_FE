@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { matchesOrientation, type OrientationCode } from '@/domain/geometry'
-import { BENCHMARK_COUNTS, benchmarkCountFromSearch, createBenchmarkInput } from '@/features/viewer3d/benchmark.mock'
+import { createBenchmarkInput } from '@/features/viewer3d/benchmark.mock'
+import { BENCHMARK_COUNTS, benchmarkCountFromSearch } from '@/features/viewer3d/benchmark-url'
 import { adaptResult, type ScenePlacement } from '@/features/viewer3d/scene-input'
 import { createViewerDraft, patchPlacement, resolveEffectiveScene } from '@/features/viewer3d/viewer-draft'
 import { cargoVisibility, createInstanceLayout, sameGeometry } from '@/features/viewer3d/scene/instance-layout'
