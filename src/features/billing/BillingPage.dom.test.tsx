@@ -60,7 +60,9 @@ test('shows the plan, the balance and both histories of the company', async () =
   const plan = regionOf('Gói hiện tại')
   // Tên gói "Pro" đã nói hạng: không kèm nhãn hạng "Pro" lần nữa
   expect(plan.getAllByText('Pro')).toHaveLength(1)
-  for (const text of ['Giá trị tạm — chờ chốt', 'Đang hiệu lực', '3.500.000 ₫', '10.000']) expect(plan.getByText(text)).toBeInTheDocument()
+  // Công ty đang trả tiền cho gói này: không nói với khách rằng giá là tạm
+  expect(plan.queryByText('Giá trị tạm — chờ chốt')).toBeNull()
+  for (const text of ['Đang hiệu lực', '3.500.000 ₫', '10.000']) expect(plan.getByText(text)).toBeInTheDocument()
   // Kho mẫu có gia hạn thật nên vẫn ghi dòng "Tự gia hạn" (backend không có)
   expect(plan.getByText('Tự gia hạn')).toBeInTheDocument()
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('9.972')).toBeInTheDocument()
