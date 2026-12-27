@@ -1,19 +1,19 @@
 import { ChevronDown, Columns2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { HistoryToggle } from '@/components/HistoryToggle'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { useRecentHistory } from '@/components/useRecentHistory'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { runsOf, type LoadPlanRun } from './load-plan-runs'
+import { RunOutcomeTag } from './RunOutcomeTag'
 import { planAlgorithmLabel, runAlgorithmLabel } from './server-algorithms'
 import { useOptimizationJobQuery, useTripLoadPlansQuery } from './useLoadPlansQuery'
 
 /**
  * Lịch sử của Thiết lập tối ưu bản máy chủ: mỗi lần chạy một dòng — thời điểm, các phương án A · B · C (mở Planner), "So sánh" — và nhiều
- * nhất một nhãn (đã duyệt, không thì số kiện chưa xếp). Ba lần mới nhất cùng lần có bản đã duyệt, còn lại sau "Xem thêm n lần". Thuật
+ * nhất một nhãn (lỗi thời, đã duyệt, không thì số kiện chưa xếp). Ba lần mới nhất cùng lần có bản đã duyệt, còn lại sau "Xem thêm n lần". Thuật
  * toán đã chạy của các lần đang hiện nằm trong phần gập cuối thẻ. Chuyến chưa chạy lần nào thì không có thẻ.
  */
 export function BackendRunHistoryCard({ tripId, tripCode }: { tripId: string; tripCode: string }) {
@@ -58,8 +58,7 @@ function RunRow({ run, tripCode }: { run: LoadPlanRun; tripCode: string }) {
           </Button>
         ))}
       </span>
-      {approved ? <Badge shape="tag" tone="cyan" dot>{t('serverPlans.plans.approved')}</Badge>
-        : unplaced > 0 ? <span className="text-small text-warning">{t('serverPlans.plans.unplaced', { count: unplaced })}</span> : null}
+      <RunOutcomeTag stale={run.plans.some((plan) => plan.stale)} approved={approved ? t('serverPlans.plans.approved') : null} unplaced={unplaced} />
       {run.jobId && run.plans.length > 1 ? (
         <Button variant="ghost" size="sm" className="ml-auto pointer-coarse:h-14" asChild>
           <Link to={`${base}/so-sanh?lan-chay=${encodeURIComponent(run.jobId)}`}>
@@ -80,7 +79,6 @@ function useRunTime(run: LoadPlanRun): string {
   const createdAt = planned ?? job.data?.createdAt ?? null
   return createdAt === null ? t('serverPlans.plans.run', { at: String(run.number) }) : `${format.time(createdAt)} · ${format.date(createdAt)}`
 }
-
 
 /** Từ vựng thuật toán chỉ dành cho người muốn xem: hạng của gói một lần mỗi lần chạy, tên thuật toán của các phương án gộp khi trùng. */
 function RunAlgorithms({ runs }: { runs: readonly LoadPlanRun[] }) {

@@ -3,10 +3,13 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { expect, test } from 'vitest'
+import { AuthProvider } from '@/features/auth/AuthProvider'
 import { createFormatter } from '@/lib/format'
 import { I18nProvider } from '@/lib/i18n'
 import { getMockDb } from '@/lib/mock-db'
 import { twoCartonRequest, twoCartonResult, twoCartonTrip } from '@/test/mock-db-samples'
+import { signedInAs } from '@/test/signed-in'
+import type { Role } from '@/types/user'
 import { PlanComparisonPage } from './PlanComparisonPage'
 
 /**
@@ -16,18 +19,21 @@ import { PlanComparisonPage } from './PlanComparisonPage'
 const SEED_TRIP = 'TRIP-2026-0914'
 const vi = createFormatter('vi-VN')
 
-function renderPage(tripId: string) {
+function renderPage(tripId: string, role: Role = 'dispatcher') {
+  signedInAs(role)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={client}>
-      <I18nProvider>
-        <MemoryRouter initialEntries={[`/chuyen/${tripId}/so-sanh`]}>
-          <Routes>
-            <Route path="/chuyen/:tripId/so-sanh" element={<PlanComparisonPage />} />
-          </Routes>
-        </MemoryRouter>
-      </I18nProvider>
-    </QueryClientProvider>,
+    <I18nProvider>
+      <AuthProvider>
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={[`/chuyen/${tripId}/so-sanh`]}>
+            <Routes>
+              <Route path="/chuyen/:tripId/so-sanh" element={<PlanComparisonPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </AuthProvider>
+    </I18nProvider>,
   )
 }
 
@@ -106,8 +112,13 @@ test('các bản đã lưu của chuyến seed: chọn bằng tên phương án,
   expect(primaryActions(container)).toHaveLength(1)
 })
 
+test('người xem không chạy được tối ưu (quản lý công ty) vẫn mở được phương án nhưng không có lối "Chạy thêm phương án"', async () => {
+  const { container } = renderPage(SEED_TRIP, 'companyManager')
+  expect(await screen.findByRole('link', { name: 'Mở trong 3D' })).toBeInTheDocument()
+  expect(container.querySelector(`a[href="/chuyen/${SEED_TRIP}/toi-uu"]`)).toBeNull()
+})
+
 test('thiết lập nằm trong phần gập, mỗi lần chạy một nhóm; lần chạy khác thiết lập thì phần đó mở sẵn', async () => {
-  const { approved } = await seedPair()
   const { unmount } = renderPage(SEED_TRIP)
   const toggle = await screen.findByRole('button', { name: 'Thiết lập đã chạy' })
   const settings = () => document.querySelector<HTMLElement>('[data-run-settings]')
@@ -119,7 +130,8 @@ test('thiết lập nằm trong phần gập, mỗi lần chạy một nhóm; l�
   expect(values('lifo')).toStrictEqual(['Bật'])
   expect(values('timeLimit')).toStrictEqual(['30 giây'])
   expect(values('seed')).toStrictEqual(['20260914'])
-  expect(values('run')).toStrictEqual([approved.runId])
+  // Mã lần chạy là chuyện nội bộ của kho: không có ở đâu trên màn, kể cả trong phần gập
+  expect(document.body.textContent).not.toMatch(/RUN-\d|REV-\d/)
   unmount()
 
   const db = getMockDb()

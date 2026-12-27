@@ -75,6 +75,17 @@ test('cargo over the vehicle: figures against the vehicle, how to fix, and the r
   await waitFor(() => expect(posts().map((call) => call.path)).toEqual(['/api/trips/42/optimize-loading']))
 })
 
+test('a limit the card has no measure for is still told in words', async () => {
+  // Máy chủ báo vượt nhưng không có số kiện, nên thẻ không vẽ được hai thước đo; sàn của xe bằng 0 thì thước đo cũng không vẽ được
+  setup({ 'GET /api/trips/42/capacity-check': { body: envelope({
+    ...CHECK, cargoCount: null, floorAreaM2: 0, issues: [issue('CARGO_WEIGHT_EXCEEDS', 'WARNING'), issue('NON_STACKABLE_FLOOR_EXCEEDS', 'WARNING')],
+  }) } })
+  renderSetup()
+  await screen.findByText('Hàng vượt sức chở của xe: vẫn chạy được, nhưng phương án sẽ thiếu kiện và chưa duyệt được.')
+  expect([...document.querySelectorAll<HTMLElement>('[data-capacity-issue]')].map((node) => node.dataset.capacityIssue))
+    .toStrictEqual(['CARGO_WEIGHT_EXCEEDS', 'NON_STACKABLE_FLOOR_EXCEEDS'])
+})
+
 test('an older server without the endpoint (404): no card, the run is not blocked', async () => {
   setup({})
   renderSetup()

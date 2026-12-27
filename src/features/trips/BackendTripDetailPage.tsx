@@ -155,7 +155,7 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
               {/* Gợi ý xe theo hàng hiện có (Review 3 giai đoạn 5): chuyến Nháp / Đã lập kế hoạch đã có điểm giao */}
               {canRemoveRequirement && stops.length > 0 ? <TripVehicleSuggestionCard tripId={tripId} /> : null}
               {/* Lối vào Thiết lập tối ưu chỉ ở đầu màn (`BackendTripHeader`): thẻ này là lịch sử */}
-              <BackendLoadPlansCard compact tripId={tripId} tripCode={trip.tripCode} />
+              <BackendLoadPlansCard tripId={tripId} tripCode={trip.tripCode} />
             </div>
           </div>
         </div>

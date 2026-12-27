@@ -1,5 +1,6 @@
-import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useMemo, useState, type CSSProperties } from 'react'
 import { FoldToggle } from '@/components/FoldToggle'
+import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import type { PlanMetrics } from '@/domain/plan-metrics'
 import { useFormat, useT } from '@/lib/i18n'
@@ -19,24 +20,27 @@ export type PlanMetricsColumn = {
   readonly metrics: PlanMetrics | null
   /** Vì sao phương án không có bảng chỉ số (khi `metrics` là `null`). */
   readonly missing?: 'edited' | 'legacy' | 'empty'
+  /** Kết quả của mock (Spec: luôn mang MOCK RESULT). */
+  readonly mock?: boolean
 }
 
 /**
  * Bảng chỉ số của các phương án một lần chạy đặt cạnh nhau. Bảng trả lời "các phương án khác nhau ở đâu": chỉ số đọc ra khác nhau hiện ngay, chỉ
  * số bằng nhau và nhóm "Tham khảo" (trọng tâm, tải trục — không có tốt nhất) gập lại sau một dòng nói trong đó có gì. Giá trị tốt nhất đánh
  * dấu trung tính (in đậm + nhãn xám), không tô xanh / đỏ. Dòng không phương án nào có số thì bỏ; phương án không có bảng chỉ số thì cột ghi "—"
- * kèm câu vì sao ở dưới, không bao giờ vẽ 0. `badge`: nhãn cạnh tiêu đề (MOCK RESULT của kho mẫu).
+ * kèm câu vì sao ở dưới, không bao giờ vẽ 0. Phương án xếp ít kiện hơn chỉ được chấm ở chỉ số lượng hàng, một câu dưới bảng nói vậy. MOCK RESULT ghi một lần cạnh tiêu đề khi **mọi** cột là kết quả mock, lẫn lộn thì ghi ở từng cột.
  */
-export function PlanMetricsTable({ columns, badge, className }: { columns: readonly PlanMetricsColumn[]; badge?: ReactNode; className?: string }) {
+export function PlanMetricsTable({ columns, className }: { columns: readonly PlanMetricsColumn[]; className?: string }) {
   const t = useT()
   const format = useFormat()
   const id = useId()
   const [open, setOpen] = useState({ same: false, reference: false, how: false })
   const toggle = (part: keyof typeof open) => () => setOpen((value) => ({ ...value, [part]: !value[part] }))
-  const { different, same, best } = useMemo(() => comparePlanMetrics(columns, t, format), [columns, t, format])
+  const { different, same, best, uneven } = useMemo(() => comparePlanMetrics(columns, t, format), [columns, t, format])
   const references = PLAN_REFERENCE_KEYS.filter((key) => columns.some(({ metrics }) => metrics !== null && planMetricText(metrics, key, t, format) !== null))
   const withoutAxle = columns.some(({ metrics }) => metrics && metrics.reference.frontAxleKg === null && metrics.reference.rearAxleKg === null)
   const restraint = columns.find((column) => column.metrics?.restraint)?.metrics?.restraint ?? null
+  const allMock = columns.length > 0 && columns.every((column) => column.mock)
   const missing = columns.filter((column) => column.metrics === null)
   const heading = (column: PlanMetricsColumn) => column.heading ?? t('planMetrics.plan', { label: column.label })
   const foldRow = (part: 'same' | 'reference', label: string) => (
@@ -53,7 +57,7 @@ export function PlanMetricsTable({ columns, badge, className }: { columns: reado
     <Card role="region" aria-labelledby={`${id}-title`} data-plan-metrics className={cn('flex-none overflow-hidden', className)}>
       <CardHeader>
         <CardTitle as="h2" id={`${id}-title`}>{t('planMetrics.title')}</CardTitle>
-        {badge}
+        {allMock ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : null}
       </CardHeader>
       {different.length + same.length > 0 ? (
         <div className="relative overflow-x-auto">
@@ -66,6 +70,7 @@ export function PlanMetricsTable({ columns, badge, className }: { columns: reado
                 <th key={column.id} scope="col" className="px-4.5 py-2.5 text-left align-top font-semibold text-ink-1">
                   {heading(column)}
                   {column.name ? <span className="block font-normal text-ink-3">{column.name}</span> : null}
+                  {column.mock && !allMock ? <Badge shape="tag" tone="mock" className="mt-1">MOCK RESULT</Badge> : null}
                 </th>
               ))}
             </tr>
@@ -104,6 +109,7 @@ export function PlanMetricsTable({ columns, badge, className }: { columns: reado
             <span className="font-semibold text-ink-1">{heading(column)}:</span> {t(`planMetrics.none.${column.missing ?? 'legacy'}`)}
           </p>
         ))}
+        {uneven ? <p data-uneven>{t('planMetrics.uneven')}</p> : null}
         {withoutAxle ? <p data-axle-not-checked><span className="font-semibold text-ink-1">{t('planMetrics.axleNotChecked')}.</span> {t('planMetrics.axleNotCheckedNote')}</p> : null}
         {restraint ? (
           <div>

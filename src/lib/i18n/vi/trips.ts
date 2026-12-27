@@ -814,7 +814,6 @@ export const trips = {
     loading: 'Đang tải phương án…',
     errorTitle: 'Không tải được phương án của chuyến',
     backToTrips: 'Về danh sách chuyến',
-    best: 'Tốt nhất',
     createdAt: 'Tạo lúc {time} {date}',
     approvedAt: 'Duyệt lúc {time} {date}',
     /** Tên truy cập của nút chọn một bản lưu, và câu "Đang chọn". */
@@ -833,7 +832,6 @@ export const trips = {
     milliseconds: '{value} ms',
     thumbnail: 'Sơ đồ xếp hàng của {id}: {placed} / {total} kiện đã xếp',
     thumbnailCapped: 'Vẽ {drawn} / {placed} kiện',
-    jobLabel: 'Mã lần chạy',
     /** Phần gập dưới bảng chỉ số: thuật toán và thiết lập của từng lần chạy. */
     settingsToggle: 'Thiết lập đã chạy',
     selectedLabel: 'Đang chọn: {plan}',

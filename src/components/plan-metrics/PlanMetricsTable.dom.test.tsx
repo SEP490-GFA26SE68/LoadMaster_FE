@@ -51,3 +51,33 @@ test('plans that are equal on every metric are said to be equal; a single plan l
   expect(visible()).toHaveLength(9)
   expect(screen.queryByRole('button', { name: /giống nhau/ })).toBeNull()
 })
+
+test('a plan with cargo missing gets no "Tốt nhất" for being shorter, and the table says why', () => {
+  const note = () => document.querySelector('[data-uneven]')
+  const { unmount } = show([column('A'), column('B', { packedCount: 3, usedLengthCm: 300, usedLengthRatio: 0.5 })])
+  expect(within(document.querySelector<HTMLElement>('[data-metric="usedLength"]')!).queryByText('Tốt nhất')).toBeNull()
+  expect(within(document.querySelector<HTMLElement>('[data-metric="packed"]')!).getByText('Tốt nhất')).toBeInTheDocument()
+  expect(note()).toHaveTextContent('Phương án xếp ít kiện hơn chỉ được chấm “Tốt nhất” ở lượng hàng')
+  unmount()
+  show([column('A'), column('B', { usedLengthCm: 300, usedLengthRatio: 0.5 })])
+  expect(within(document.querySelector<HTMLElement>('[data-metric="usedLength"]')!).getByText('Tốt nhất')).toBeInTheDocument()
+  expect(note()).toBeNull()
+})
+
+test('MOCK RESULT: once for the table when every column is a mock result, on the column itself when only some are, never otherwise', () => {
+  const badges = () => screen.queryAllByText('MOCK RESULT')
+  const heading = (name: RegExp) => screen.getByRole('columnheader', { name })
+  const all = show([{ ...column('A'), mock: true }, { ...column('B', { usedLengthCm: 500 }), mock: true }])
+  expect(badges()).toHaveLength(1)
+  expect(badges()[0]!.closest('th')).toBeNull()
+  all.unmount()
+
+  const mixed = show([{ ...column('A'), mock: true }, column('B', { usedLengthCm: 500 })])
+  expect(badges()).toHaveLength(1)
+  expect(within(heading(/^Phương án A/)).getByText('MOCK RESULT')).toBeInTheDocument()
+  expect(within(heading(/^Phương án B/)).queryByText('MOCK RESULT')).toBeNull()
+  mixed.unmount()
+
+  show([column('A'), column('B', { usedLengthCm: 500 })])
+  expect(badges()).toHaveLength(0)
+})

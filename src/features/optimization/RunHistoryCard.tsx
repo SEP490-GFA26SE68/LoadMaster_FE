@@ -1,7 +1,6 @@
 import { ChevronDown, Columns2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { HistoryToggle } from '@/components/HistoryToggle'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
@@ -10,6 +9,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { RUN_FAILURE_CODES } from '@/lib/mock-db'
 import { plannerPath } from '@/lib/planner-path'
 import type { RunHistoryRow } from './run-history'
+import { RunOutcomeTag } from './RunOutcomeTag'
 import { useRunHistoryQuery } from './useOptimizationRuns'
 
 /** Mã lý do kho lưu dạng chuỗi; mã lạ (backend thêm sau) hiện nguyên văn thay vì câu dịch. */
@@ -17,7 +17,7 @@ const knownFailure = (value: string) => RUN_FAILURE_CODES.find((code) => code ==
 
 /**
  * Lịch sử của Thiết lập tối ưu bản kho mẫu, cùng bố cục với bản máy chủ (`BackendRunHistoryCard`): mỗi lần chạy một dòng — thời điểm,
- * người chạy, các phương án A · B · C (mở Planner), "So sánh" — và nhiều nhất một nhãn (đã duyệt, chờ duyệt). Ba lần mới nhất cùng lần
+ * người chạy, các phương án A · B · C (mở Planner), "So sánh" — và nhiều nhất một nhãn (lỗi thời, đã duyệt, chờ duyệt). Ba lần mới nhất cùng lần
  * đã có bản duyệt, còn lại sau "Xem thêm n lần". Thuật toán, giới hạn thời gian và seed của các lần đang hiện nằm trong phần gập.
  */
 export function RunHistoryCard({ tripId }: { tripId: string }) {
@@ -76,7 +76,7 @@ function RunRow({ row, tripId }: { row: RunHistoryRow; tripId: string }) {
   )
 }
 
-/** Một nhãn cho mỗi lần chạy: lần hỏng nói lý do bằng chữ, lần có kết quả nói phương án đã duyệt, đang chờ duyệt, hay số kiện chưa xếp. */
+/** Lần hỏng nói lý do bằng chữ; lần có kết quả theo `RunOutcomeTag`, bản đã duyệt nói rõ là phương án nào. */
 function RunOutcome({ row }: { row: RunHistoryRow }) {
   const t = useT()
   const format = useFormat()
@@ -90,13 +90,13 @@ function RunOutcome({ row }: { row: RunHistoryRow }) {
     )
   }
   const approved = row.plans.filter((plan) => plan.approved).map((plan) => plan.label)
-  if (approved.length > 0) return <Badge shape="tag" tone="cyan" dot>{t('runs.approvedPlans', { labels: format.list(approved) })}</Badge>
-  const unplaced = Math.min(...row.plans.map((plan) => plan.unplacedCount))
   return (
-    <>
-      {row.approval === 'pending' ? <Badge shape="tag" tone="warning" dot="ring">{t('runs.approval.pending')}</Badge> : null}
-      {unplaced > 0 ? <span className="text-small text-warning">{t('serverPlans.plans.unplaced', { count: unplaced })}</span> : null}
-    </>
+    <RunOutcomeTag
+      stale={row.stale}
+      approved={approved.length > 0 ? t('runs.approvedPlans', { labels: format.list(approved) }) : null}
+      pending={row.approval === 'pending' ? t('runs.approval.pending') : null}
+      unplaced={Math.min(...row.plans.map((plan) => plan.unplacedCount))}
+    />
   )
 }
 

@@ -19,6 +19,7 @@ export const planMetrics: Dictionary<typeof source> = {
     tip: 'Fewest packages likely to tip',
     slide: 'Fewest packages likely to slide',
   },
+  uneven: 'A plan that places fewer packages can only be “Best” on the amount of cargo: with cargo missing, it is shorter and lighter anyway.',
   noLead: 'Not ahead of the other plans on any metric.',
   noValue: 'Not available',
   plan: 'Plan {label}',

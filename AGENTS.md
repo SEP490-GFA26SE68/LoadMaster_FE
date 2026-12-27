@@ -1248,7 +1248,7 @@ Hai nguồn cùng một bố cục: **cột chính** rồi **cột phụ** từ 
 thiếu, xác nhận tay, phiếu xin chuyến) đứng đầu: ở máy chủ là đầu cột phụ, ở kho mẫu là đầu cột chính; một cột thì trên cùng.
 
 - **Máy chủ** (`BackendTripDetailPage`): cột chính là phương án xếp hàng → tuyến (đề xuất, điểm giao và bản đồ) → bằng chứng giao; cột phụ là "Hàng và xe"
-  (`BackendTripOperationsCard`), gợi ý xe, "Các lần tối ưu" (`BackendLoadPlansCard compact`, thu gọn các lần cũ). Yêu cầu giao gỡ ngay ở
+  (`BackendTripOperationsCard`), gợi ý xe, "Các lần tối ưu" (`BackendLoadPlansCard`, thu gọn các lần cũ). Yêu cầu giao gỡ ngay ở
   dòng của điểm (`ServerStopList`), không có thẻ điểm giao riêng. Không có đề xuất tuyến thì không có thẻ "Phương án tuyến".
   **Lối tối ưu xếp hàng chỉ ở đầu màn** (`backend-trip-headline.ts`: nút chính khi chưa có phương án dùng được, không thì nút phụ "Tối ưu lại"), chỉ
   khi chuyến Đã lập kế hoạch và người xem có `optimization.run`; "Các lần tối ưu" chỉ là lịch sử, không có nút chạy. Thẻ phương án: từ 640 px hàng
@@ -1272,7 +1272,8 @@ Không phải thứ gì cũng cần card. Nhóm nội dung bằng khoảng trắ
 
 **Lịch sử thu gọn**: danh sách lần chạy (phương án xếp hàng, tối ưu tuyến) hiện 3 lần mới nhất và lần đang có hiệu lực, phần còn lại sau nút "Xem
 thêm n lần" (`components/useRecentHistory` + `HistoryToggle`). Mỗi lần nói bằng thời điểm chạy — phương án của máy chủ đọc giờ ở job —, không có
-giờ thì số thứ tự; không bao giờ là mã băm của job.
+giờ thì số thứ tự; không bao giờ là mã băm của job. Mỗi lần nhiều nhất một nhãn (`optimization/RunOutcomeTag`), theo thứ tự: "Lỗi thời" — hổ phách khi
+lần đó đang giữ bản đã duyệt (phải chạy lại rồi duyệt), xám với lần khác —, rồi đã duyệt, chờ duyệt, số kiện chưa xếp.
 
 ### Bảng dữ liệu
 
@@ -1404,25 +1405,32 @@ Người dùng **không chọn mục tiêu hay thuật toán** (FE-5b-05, FE-5b-
 nhất" (`GON_NHAT`), "Gom theo điểm giao" (`GOM_DIEM_GIAO`), "Vững nhất" (`VUNG_NHAT`); tên và câu nói nó ưu tiên gì ở `runs.objectives`,
 là ngôn ngữ của điều phối viên, dùng được ở màn vận hành. **Nhãn A · B · C là thứ tự trong lần chạy**, không gắn cố định với tên phương án;
 gói Basic của máy chủ chỉ ra một phương án. Hai tiêu chí chọn trùng một cách xếp thì máy chủ lấy cách đủ kiện tốt kế tiếp cho tiêu chí sau và trả
-`alternative: true`: thẻ ở So sánh và dòng ở danh sách phương án mang nhãn trung tính "Cách xếp kế tiếp", thẻ kèm một câu nói vì sao. **Tên thuật toán đã chạy** chỉ hiện ở ba chỗ: dòng chỉ đọc trong "Thiết lập nâng cao" và bảng lần
-chạy của Thiết lập tối ưu, và thẻ lần chạy của màn So sánh. Mock chạy dưới tên "EP + DBLF" của hạng Basic cho mọi công ty nên nhãn luôn
+`alternative: true`: thẻ ở So sánh và dòng ở danh sách phương án mang nhãn trung tính "Cách xếp kế tiếp", thẻ kèm một câu nói vì sao. **Tên thuật toán đã chạy** chỉ hiện trong hộp chạy của máy chủ và các phần
+gập: dòng chỉ đọc của "Thiết lập nâng cao" và phần cuối lịch sử ở Thiết lập tối ưu, "Chi tiết lần chạy" (hay "Thiết lập đã chạy") ở màn So sánh. Mock chạy dưới tên "EP + DBLF" của hạng Basic cho mọi công ty nên nhãn luôn
 kèm chữ **"(mock)"** — `runs.algorithms.EP_DBLF` là "EP + DBLF (mock)"; **hạng thuật toán của gói** (FE-8-05) hiện ở thẻ "Credit" của Thiết lập tối ưu (`optimization.credit.tiers`: "EP-DBLF + Heuristic-4", "… + SA",
 "… + tìm kiếm nâng cao" — lõi tối ưu mới ghi cùng mã `LUMO_ULTIMATE` mà không dùng AI nên app không gọi tên AI — theo `plan_algorithms_for` của dịch vụ tối ưu) — đó là hạng gói được dùng, **không phải** thuật toán đã chạy. **Hệ thống tự chọn thuật toán** trong hạng của
 gói, người dùng không chọn (D-77, như dịch vụ tối ưu của backend); có backend thì phương án ghi tên thuật toán backend trả về. Mock vẫn chạy "EP + DBLF (mock)" cho mọi hạng,
 thẻ nói rõ và phương án ghi đúng tên đã chạy; không bao giờ có chữ "AI optimized". Màn So sánh theo lần chạy
-(`/chuyen/:tripId/so-sanh?lan-chay=<mã lần chạy>`): thẻ đầu nói lần chạy (người chạy, thuật toán, seed, LIFO, trọng tâm thấp, giới hạn thời
-gian) và **mức hạn các điểm giao một lần** — các phương án cùng một tuyến; dưới đó mỗi phương án một thẻ (nhãn, tên phương án, MOCK RESULT,
-mã revision, ảnh thu nhỏ SVG, nhãn thiếu kiện, thời gian chạy), rồi **một bảng chỉ số** đặt các phương án cạnh nhau (`PlanMetricsTable` ở
-`components/plan-metrics`, luật dòng thuần ở `lib/plan-metric-rows.ts`, dùng chung với bản máy chủ): chiều dài dùng, lấp đầy thể tích, lấp đầy
+(`/chuyen/:tripId/so-sanh?lan-chay=<mã lần chạy>`): dải đầu (`RunSummaryStrip`) trả lời bằng một câu xếp được bao nhiêu kiện, kèm giờ
+chạy và người chạy; thuật toán, seed, LIFO, trọng tâm thấp, giới hạn thời gian, thời gian tính nằm trong phần gập "Chi tiết lần chạy". Dưới đó mỗi phương
+án một thẻ (`RunPlanCard`: nhãn, tên phương án, **tối đa một nhãn** — "Đã duyệt" hay số kiện chưa xếp —, ảnh thu nhỏ SVG kèm MOCK RESULT, câu nói phương án
+hơn ở đâu, nút Planner), rồi **một bảng chỉ số** đặt các phương án cạnh nhau (`PlanMetricsTable` ở `components/plan-metrics`, luật dòng thuần ở
+`lib/plan-metric-rows.ts`, dùng chung với bản máy chủ), rồi **mức hạn các điểm giao một lần** — các phương án cùng một tuyến. Hai màn Thiết lập tối ưu
+và So sánh không hiện mã phương án, mã lần chạy hay mã job. Bảng đưa chỉ số **đọc ra khác nhau** lên trước; chỉ số bằng nhau và nhóm "Tham khảo" gập
+lại, mỗi nhóm một dòng nói trong đó có gì. Các chỉ số: chiều dài dùng, lấp đầy thể tích, lấp đầy
 tải trọng, kiện xếp được, chồng lấn điểm giao, tỷ lệ đỡ nhỏ nhất, chiều cao trọng lượng, kiện dễ đổ, kiện dễ trượt (kèm giả định
 `RestraintNote`); nhóm "Tham khảo" là tải trục trước / sau và trọng tâm hàng — không dùng để chọn hay chặn phương án; xe chưa khai trục thì bảng
 nói "chưa kiểm tải trục", không vẽ số. Không có điểm tổng của phương án. **Giá trị tốt nhất đánh dấu trung tính**: in đậm kèm nhãn xám "Tốt
 nhất" (`Badge` `shape="tag"` tông mặc định, `bestPlanMetrics`) — không tô xanh lá / đỏ cho tốt / xấu; chỉ số mà các phương án bằng nhau, hoặc
-có phương án không có số, thì không đánh dấu; hoà thì đánh dấu mọi phương án hoà (thời gian chạy và nhóm Tham khảo không có "tốt nhất"). Phương
+có phương án không có số, thì không đánh dấu; hoà — kể cả hai số khác nhau mà viết ra giống nhau — thì đánh dấu mọi phương án hoà (nhóm Tham khảo không
+có "tốt nhất"). Phương án xếp ít kiện hơn chỉ được đánh dấu ở lượng hàng (kiện xếp được, lấp đầy thể tích, tải trọng): thùng thiếu hàng thì tự ngắn,
+nhẹ và ít kiện dễ đổ hơn; một câu dưới bảng nói vậy (`comparePlanMetrics` → `uneven`). Câu "hơn ở đâu" của thẻ (`planLeads`) chỉ nói chỉ số phương án đứng đầu trong bảng; bảng không so được chỉ số nào thì thẻ không có câu
+đó. **MOCK RESULT ghi một lần cho cả nhóm chỉ khi mọi phương án trong nhóm đều là kết quả mock**; lẫn lộn thì ghi ở từng thẻ, từng cột. Phương
 án thiếu kiện nói vì sao kèm mã kiện (`PlanUnfitNotice`) và không duyệt được. Màn **không có nút primary**: mỗi thẻ một nút phụ "Mở trong Planner", duyệt ở Planner; thẻ của phương án
-đã duyệt mang nhãn cyan "Đã duyệt" và liên kết tới bản đã duyệt. Không có `lan-chay` thì vẫn là ma trận revision của D-37 (một nút primary
-mở bản đang chọn), cột của bản do lần chạy tối ưu tạo ra mang thêm nhãn "Phương án A / B / C". Ma trận này còn dùng dấu tích xanh lá
-cho "tốt nhất".
+đã duyệt mang nhãn cyan "Đã duyệt" và liên kết tới bản đã duyệt. Không có `lan-chay` thì là **mọi phương án đã lưu** của chuyến (D-37, `RevisionComparison`): `RevisionPicker` chọn một
+bản — gom theo lần chạy —, nút primary duy nhất "Mở trong 3D" mở bản đang chọn, dưới là cùng `PlanMetricsTable` và phần gập "Thiết lập đã chạy"; bản duyệt
+giữ nguyên chỗ xếp của phương án gốc thì không có cột riêng. Lối chạy tối ưu ở cả hai dạng chỉ có khi chuyến còn lập kế hoạch và người xem có
+`optimization.run`.
 
 ### Nút chưa hoạt động (D-20)
 
@@ -1784,7 +1792,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   kiện ghim của phương án `?giu-ghim=` hoặc `Trip.replan.keep` sau kiện hỏng (phương án thắng): công tắc bật sẵn kèm câu nói nó làm gì (vẫn ba phương án, vẫn một lần chạy);
   bộ ghim không đứng vững thì liệt kê từng lý do bằng `formatIssue` và nút Tối ưu mờ tới khi tắt công tắc; kiện đã xếp không giữ được (`replan.blocked`) thì chỉ có
   câu nói những kiện nào và lần chạy là bình thường. `runOptimization` từ chối bộ ghim hỏng (`PINNED_SET_INVALID`) trước khi giữ credit. Lần chạy giữ ghim ghi "Giữ N kiện đã
-  ghim" ở bảng lần chạy và thẻ lần chạy của màn So sánh (`OptimizationRun.pinnedCount`). Endpoint BE: ghim `POST /api/load-plans/{id}/pin`, `DELETE …/pin/{placementId}`, chạy lại `POST …/rerun`.
+  ghim" ở phần gập cuối lịch sử của Thiết lập tối ưu và "Chi tiết lần chạy" của màn So sánh (`OptimizationRun.pinnedCount`). Endpoint BE: ghim `POST /api/load-plans/{id}/pin`, `DELETE …/pin/{placementId}`, chạy lại `POST …/rerun`.
 - Planner mặc định ưu tiên scene với HUD gọn; thông tin kiện, tải trục, màu/slice và lớp phân tích nằm trong inspector mở theo nhu cầu. Double-click focus giữ góc nhìn; Esc hoặc “Xem toàn xe” thoát focus. Theo bước là tùy chọn, tạm dừng khi người dùng tự điều khiển camera. Chọn blocker không đổi target dỡ; có đường quay lại target.
 - Nhãn hai dòng "Cửa sau / Hướng dỡ" (`operations/OperationsCues`) neo trên sàn sau cửa kèm mũi tên; nhìn từ trên xuống thì mặt cửa chiếu trùm qua điểm neo, nên nhãn dời theo hướng dỡ ra ngoài mặt cửa để không che kiện cuối (hàm thuần `rear-door-cue.ts`), góc khác giữ nguyên. Nhãn đứng dưới mọi nút nổi trên khung (`zIndexRange` 0). Viền/nhãn selected/current/next/hover là tập nhỏ cố định; kiện vừa được chọn có một nhịp sáng một lần (viền nở 3 cm mỗi phía rồi về, 480 ms, `scene/select-pulse.ts`; đổi kiện mới chạy lại, giảm chuyển động thì không có; cùng các `Line` đó, không thêm draw call); `SceneCallout` giữ nhãn trong khung và đường chỉ dẫn neo đúng vị trí 3D; các nhãn của một khung **tránh nhau và tránh chính kiện chúng chỉ tới** (`scene/callout-registry.ts` ghi chỗ từng nhãn mỗi khung hình được vẽ, hàm thuần `placeCallout` ở `scene/callout-layout.ts` chọn chỗ, có test): chỗ đang đứng còn dùng được thì nhãn đứng yên, không nhảy qua lại khi xoay camera; không chỗ nào trống thì lấy chỗ đè ít nhất. Nhãn trỏ vào một kiện truyền `subject` (kích thước kiện). Editor có ba hướng đo, mặt phẳng kéo, tối đa ba mặt snap và bốn vùng overlap bằng hai InstancedMesh phụ cố định. Geometry/nhãn của preview cập nhật imperative, không đưa pointer frames qua React. Phone giữ trạng thái/snap/invalid, lược nhãn đo phụ để dành chỗ cho kiện.
 - Xem trước 3D ở form xe (LM-042): `fleet/VehiclePreview.tsx` lo `useWatch` + debounce 250 ms + `previewVehicle` (chỉ phần hình học hợp lệ, không thì giữ hình cũ), rồi lazy-load `viewer3d/VehiclePreviewViewer`: `SceneCanvas` không kiện với `specView` — tier `balanced` cố định ở DPR màn hình (tối đa 2×; `?debug&quality=` khoá tier khác), có cabin, bánh, khung gầm, thùng sáng hơn (`sceneMaterials(lift)`) và không có nhãn "Cửa sau / Hướng dỡ". **Mọi số có hình đều vẽ đúng số đang nhập**: vách sau có ô cửa đúng rộng × cao (`doorOpening`: trụ cửa và phần vách trên cửa, cánh cửa bản lề ở mép ô), đường kích thước dài · rộng · cao, viền ô cửa và vị trí từng trục đã khai đo từ vách trước (`VehicleSpecMarks` — mọi đoạn thẳng trong **một** `Line`, một draw call; hình học thuần ở `scene/vehicle-spec-marks.ts`), bánh xe vẽ tại `positionXCm` của trục đã khai (`previewVehicle` đưa trục vào hình; chưa khai trục thì bánh là minh hoạ và bảng số nói rõ). Nhãn là DOM neo vào đường; góc nhìn cố định ẩn nhãn nằm dọc tia nhìn (`HIDDEN_SPEC_LABELS`), tự xoay thì hiện lại; đang làm nổi một vật cản thì chỉ còn nhãn của vật cản (`ObstacleCallout`). Dưới hình là bảng số DOM `fleet/VehiclePreviewReadout` (lòng thùng + m³, cửa + kiện lọt tối đa theo khoảng hở, tải trọng, số vật cản, trục) — tải trọng và khoảng hở không có hình nên chỉ có ở đây (`previewFacts`). Bốn góc nhìn (Góc chéo · Bên hông · Cửa sau · Trên) là thanh kính tối (`GlassSegmented`) nổi ở mép trên **trong** khung hình (lớp phủ `pointer-events-none`, chỉ nhóm nút nhận bấm; khung hẹp là lưới hai cột; 44 px, 56 px trên máy cảm ứng), nên khung của nơi gọi phải `relative`; bấm lại góc đang chọn canh lại khung (`fitRequest`). Camera chừa đúng phần thanh chiếm (`useTopBarInsets` đo → `frameInsets` của `SceneCanvas`), nên xe và nhãn kích thước nằm dưới thanh. Camera canh theo các điểm hình thật sự chạm tới và dời tâm nhìn cho hình nằm giữa phần khung còn trống (`specFramePoints` + `fitInsetFrame` ở `scene/frame-fit.ts`, thuần) — chỉ phụ thuộc kích thước lòng thùng, nên camera chỉ canh lại qua `frameVehicle` khi kích thước đó đổi; kho, tài xế vẫn canh theo hộp bao quanh tâm thùng (Planner: mục "Khung nhìn của Planner"). Làm nổi vật cản từ ngoài canvas đi qua `highlightedObstacleId`/`onObstacleSelect` của `SceneCanvas`: `setColorAt` màu `--highlight`, không thêm draw call. Không có `WebGLRenderingContext` (jsdom) thì chỉ vẽ phác thảo SVG, không tải chunk 3D.
@@ -2155,10 +2163,10 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   `PACKING_PROFILE_ORIENTATION_INVALID` thì banner bảo kiểm ô "Hướng đặt" ở Kho kiện; job dừng vì thứ tự điểm giao vừa đổi (`failureCode` `STOP_ORDER_CHANGED`,
   credit được hoàn) có câu riêng nói không trừ credit và bảo chạy lại (`getBackendJobStatusKey(status, failureCode)`) —. **Sức chở** (`capacity-check.ts` thuần, `capacity-check-api.ts`
   → `useCapacityCheckQuery`, khoá `['trips', tripId, 'capacity-check']`): thẻ "Sức chở" của Thiết lập tối ưu đọc `GET /api/trips/{tripId}/capacity-check`
-  (máy chủ cũ 404: không thẻ) — tổng hàng (thể tích, khối lượng "75,7 / 25,7 m³" kèm chữ "Vượt") và sàn của kiện không chồng được so với xe, đúng số
-  máy chủ trả, không MOCK RESULT; app chỉ biết `CARGO_VOLUME_EXCEEDS`, `CARGO_WEIGHT_EXCEEDS`, `NON_STACKABLE_FLOOR_EXCEEDS` (`CAPACITY_ISSUE_CODES`), mã
+  (máy chủ cũ 404: không thẻ) — mỗi số một thước đo (`CapacityMeasure`): tổng hàng (thể tích, khối lượng "75,7 / 25,7 m³" kèm chữ "Vượt") và sàn của kiện không
+  chồng được so với xe, đúng số máy chủ trả, không MOCK RESULT; app chỉ biết `CARGO_VOLUME_EXCEEDS`, `CARGO_WEIGHT_EXCEEDS`, `NON_STACKABLE_FLOOR_EXCEEDS` (`CAPACITY_ISSUE_CODES`), mã
   khác bị bỏ. **Không issue nào chặn chạy**, dù máy chủ gửi mức nào: banner nói vẫn chạy được nhưng phương án sẽ thiếu kiện và chưa duyệt được, kèm
-  cách sửa (chia chuyến, xe lớn hơn). Lời từ chối 400 `MUST_LOAD_EXCEEDS_VEHICLE` (`errors` cùng dạng kiểm sức chở; không job, không credit) là lời từ chối dứt
+  cách sửa (chia chuyến, xe lớn hơn); issue mà máy chủ không trả đủ số để vẽ thước đo thì banner nói bằng câu. Lời từ chối 400 `MUST_LOAD_EXCEEDS_VEHICLE` (`errors` cùng dạng kiểm sức chở; không job, không credit) là lời từ chối dứt
   khoát như hướng đặt, cả ở thẻ của Lumo; màn nói các số của `errors`, đọc không được thì câu `apiErrors`. Job `NO_SOLUTION` (hộp chạy, bảng hành
   động của Thiết lập tối ưu, màn So sánh `?lan-chay=`) có `NoSolutionReasons`: issue của kiểm sức chở **hiện tại** là "lý do có thể (theo dữ
   liệu hiện tại của chuyến)", không issue nào thì một câu chung. Xong thì mở So
@@ -2198,17 +2206,17 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   `rerunOptimizationCost` của bảng giá; gói không giới hạn chỉ "Chạy lại tối ưu") gửi `POST …/optimize-loading` thân `{ rerun: true }` — hạt
   giống mới ở máy chủ, các phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,
   phương án của lần chạy đang xem không `stale` và bảng giá có `rerunOptimizationCost`; hết credit / chưa có gói thì nút mờ kèm lý do của thẻ
-  Credit; job khác của chuyến chưa xong thì mờ kèm `serverRun.rerun.busy`. Bấm mở hộp xác nhận (tốn n credit · số dư, kết quả có thể giống lần
+  Credit (nút "Chạy tối ưu" của Thiết lập tối ưu máy chủ thì vẫn bấm được: lý do hiện sẵn dưới nút, máy chủ quyết bằng 402); job khác của chuyến chưa xong thì mờ kèm `serverRun.rerun.busy`. Bấm mở hộp xác nhận (tốn n credit · số dư, kết quả có thể giống lần
   trước), rồi hộp chạy `BackendRunDialog` (đầu vào từ `runInputsOf`), xong mở So sánh của job mới; đóng hộp giữa chừng thì ở lại
   màn với cùng dải `RunBackgroundBar` (mở lại hộp, xong thì liên kết sang job mới). Hành động là cùng hành động của chuyến với
   Thiết lập tối ưu (`useBackendOptimizationAction`, mục "INITIAL optimization request identity": khoá lưu trước lời gọi, `request.rerun`
   nằm trong bản chụp nên thử lại từ màn nào cũng gửi đúng thân đó). 409 `OPTIMIZATION_RERUN_NOT_AVAILABLE` (chuyến chưa có lần chạy thành
-  công còn hiệu lực / không còn Đã lập kế hoạch) có câu ở `apiErrors`; 402 là `PAYMENT_REQUIRED`. Job trả `rerun: true` thì thẻ lần chạy có
-  dòng "Chạy lại với hạt giống mới"; bảng lần chạy của Thiết lập tối ưu không đọc job nên không có dòng đó. Kho mẫu không có nút.
-  **So sánh theo lần chạy** (`BackendRunComparisonPage` → `BackendRunPlanCard`): thẻ lần chạy (hạng của gói, thời gian tính của job, kiện xếp
-  được "n / tổng" hay "min–max / tổng"); dưới đó một tới ba thẻ theo thứ tự trong lần chạy, mỗi thẻ bốn hàng trên lưới con từ `lg` để các thẻ thẳng
-  hàng, dưới `lg` một cột: đầu thẻ (chữ cái, tên phương án theo `planType`, một câu nó ưu tiên gì, nhãn "Đã duyệt" hoặc số kiện còn thiếu) · ảnh
-  cách xếp · thời gian tính, thuật toán và "Phương án thiếu kiện" (`PlanUnfitNotice` từ `unfit`: xe chắc chắn không chứa hết, hay chưa tìm ra cách xếp
+  công còn hiệu lực / không còn Đã lập kế hoạch) có câu ở `apiErrors`; 402 là `PAYMENT_REQUIRED`. Job trả `rerun: true` thì "Chi tiết lần chạy" có
+  dòng "Chạy lại với hạt giống mới"; lịch sử của Thiết lập tối ưu không đọc job nên không có dòng đó. Kho mẫu không có nút.
+  **So sánh theo lần chạy** (`BackendRunComparisonPage` → `BackendRunPlanCard`): dải lần chạy `BackendRunStrip` (một câu xếp được bao nhiêu kiện, nút chạy
+  lại; hạng của gói, thời gian tính của job, thuật toán và thời gian của từng phương án trong phần gập "Chi tiết lần chạy"); dưới đó một tới ba thẻ theo thứ tự trong lần chạy, mỗi thẻ bốn hàng trên lưới con từ `lg` để các thẻ thẳng
+  hàng, dưới `lg` một cột: đầu thẻ (chữ cái, tên phương án theo `planType`, một câu nó ưu tiên gì, tối đa một nhãn: "Đã duyệt", hay số kiện chưa xếp khi thẻ không có phần lý do) · ảnh
+  cách xếp · phương án hơn ở đâu, "Cách xếp kế tiếp" và "Phương án thiếu kiện" (`PlanUnfitNotice` từ `unfit`: xe chắc chắn không chứa hết, hay chưa tìm ra cách xếp
   hết trong thời gian tính, kèm lý do; phương án cũ không có `unfit` thì tóm tắt mã ràng buộc) · nút "Mở trong Planner". Ảnh `ThumbnailFrame` dựng từ chỗ xếp thật trong lòng thùng của xe phương án được tính cho
   (`server-plan-thumbnail.ts`; xe đọc ở `run-vehicles-api.ts` — `/api/vehicles/{id}/config`, phương án không ghi xe thì xe của chuyến; đọc lỗi
   chỉ mất ảnh). Dưới các thẻ là bảng chỉ số `PlanMetricsTable`, cùng thành phần với màn So sánh kho mẫu (mục 6), đúng số `planMetrics` máy chủ trả,
@@ -2216,7 +2224,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   số 0. Mỗi phương án mang `algorithmName` — thuật toán đã tạo ra nó (`EP_DBLF`, `GA`, `SA`,
   `EP_LUMO_R1_1`, `LUMO_R1`, `LUMO_R1_1`, `LUMO_R2`; phương án cũ là mã của job) — và `runAlgorithm`, hạng của gói ghi ở job (job cũng trả
   `runAlgorithm`); tên đọc được ở `server-algorithms.ts` (nhánh `serverPlans.algorithms`, mã lạ hiện nguyên mã, không "(mock)") và chỉ hiện
-  ở thẻ lần chạy + từng thẻ của So sánh, bảng lần chạy (`showAlgorithms`) và hộp chạy của Thiết lập tối ưu. Planner dựng scene từ `GET /api/trips/{id}/load-plans` (`backend-plan-scene.ts`, không MOCK RESULT,
+  ở "Chi tiết lần chạy" của So sánh, phần gập cuối lịch sử (`BackendRunHistoryCard`) và hộp chạy của Thiết lập tối ưu. Planner dựng scene từ `GET /api/trips/{id}/load-plans` (`backend-plan-scene.ts`, không MOCK RESULT,
   số máy chủ không trả thì bỏ: tải trục tính ở FE, thời gian chạy của bản chỉnh tay, kích thước kiện chưa xếp khi máy chủ không
   trả; mức hạn từng điểm đọc `plannedArrival` của tuyến máy chủ, không MOCK RESULT; kiểu thân xe là `bodyStyle` của cấu hình xe đã đọc — xe
   của phương án khi khác xe hiện tại, không gọi thêm) và Duyệt bằng
@@ -2800,9 +2808,9 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   (`OPTIMIZATION_ALGORITHMS`), lần chạy hỏng chỉ mang thuật toán và mã lý do. Lớp API `runOptimization` (`optimization-api.ts`) trả `{ run,
   revisions }`; chạy xong hộp thoại chiếu cảnh kết như bản máy chủ (`useMockFinale`) rồi mở
   `/chuyen/:id/so-sanh?lan-chay=<runId>`. Hộp thoại đang chạy có một dòng tiến trình cho mỗi phương án; "Kết quả
-  một phần" chỉ báo khi **không phương án nào** xếp hết, kèm số kiện chưa xếp của phương án xếp được nhiều nhất. Bảng lần chạy
-  (`RunHistoryCard`): mỗi phương án một dòng (mở Planner), liên kết "So sánh", và cột Duyệt nói phương án nào đã duyệt; lần chạy "chờ
-  duyệt" là lần chạy chứa revision mới nhất chưa duyệt, không lỗi thời. Thẻ Tiến trình của Chi tiết chuyến tìm người chạy tối ưu theo `runId`
+  một phần" chỉ báo khi **không phương án nào** xếp hết, kèm số kiện chưa xếp của phương án xếp được nhiều nhất. Lịch sử
+  (`RunHistoryCard`): mỗi lần chạy một dòng — giờ, người chạy, nút A · B · C mở Planner, liên kết "So sánh", một nhãn (mục 5 "Lịch sử thu gọn"); lần chạy
+  "chờ duyệt" là lần chạy chứa revision mới nhất chưa duyệt, không lỗi thời. Thẻ Tiến trình của Chi tiết chuyến tìm người chạy tối ưu theo `runId`
   của sự kiện.
 - **Kho tự kiểm luật duyệt** — không tin giao diện (FE-5b-08, D-80). `approveRevision(revisionId, patches, { force })` áp draft (`approvedResult`)
   rồi từ chối theo thứ tự: lỗi thời `REVISION_STALE`; kết quả không chạy xong `REVISION_NOT_COMPLETED`; còn kiện chưa xếp `PLAN_INCOMPLETE { revisionId,

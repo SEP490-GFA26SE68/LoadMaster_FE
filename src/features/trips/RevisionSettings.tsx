@@ -37,7 +37,6 @@ export function RevisionSettings({ cards }: { cards: readonly RevisionCardModel[
                   <RunDetail name="lowCenter" label={t('trips.compare.lowCenterOfGravity')}>{onOff(settings.prioritizeLowCenterOfGravity)}</RunDetail>
                   <RunDetail name="timeLimit" label={t('trips.compare.timeLimit')}>{t('trips.compare.seconds', { value: format.integer(settings.timeLimitSeconds) })}</RunDetail>
                   <RunDetail name="seed" label={t('trips.compare.randomSeed')}>{settings.randomSeed === undefined ? t('trips.compare.noSeed') : String(settings.randomSeed)}</RunDetail>
-                  <RunDetail name="run" label={t('trips.compare.jobLabel')}>{first.revision.runId ?? first.jobId}</RunDetail>
                 </dl>
               </section>
             )

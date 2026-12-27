@@ -10,12 +10,13 @@ import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { BackendRunHistoryCard } from './BackendRunHistoryCard'
 import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /**
- * Thuật toán thật của từng phương án khi nhóm `trips` nối backend: màn So sánh có thẻ lần chạy "Thuật toán của gói" (hạng của job) và mỗi
- * thẻ phương án một dòng "Thuật toán tạo phương án"; bảng lần chạy và hộp chạy của Thiết lập tối ưu cũng ghi; Chi tiết chuyến (thẻ không
- * bật `showAlgorithms`) không ghi. Mã lạ hiện nguyên mã; không có chữ "(mock)".
+ * Thuật toán thật của từng phương án khi nhóm `trips` nối backend: phần gập "Chi tiết lần chạy" của So sánh ghi "Thuật toán của gói" (hạng
+ * của job) và thuật toán đã tạo ra từng phương án; phần gập của lịch sử và hộp chạy ở Thiết lập tối ưu cũng ghi; Chi tiết chuyến không ghi.
+ * Mã lạ hiện nguyên mã; không có chữ "(mock)".
  */
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -87,18 +88,19 @@ test('So sánh: phương án cũ không có thuật toán riêng đọc theo h�
   expect(planRow('B')).toHaveTextContent('EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt')
 })
 
-test('bảng lần chạy: Thiết lập tối ưu ghi thuật toán, Chi tiết chuyến thì không', async () => {
+test('lịch sử lần chạy: Thiết lập tối ưu ghi thuật toán, Chi tiết chuyến thì không', async () => {
   stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: RUN }) } })
-  renderAt('/x', '/x', <><BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms /><div data-detail><BackendLoadPlansCard tripId="42" tripCode="TRIP-42" /></div></>)
+  renderAt('/x', '/x', <><BackendRunHistoryCard tripId="42" tripCode="TRIP-42" /><div data-detail><BackendLoadPlansCard tripId="42" tripCode="TRIP-42" /></div></>)
 
   expect(await screen.findByText('Thuật toán của gói: EP-DBLF + Heuristic-4 + tìm kiếm nâng cao')).toBeInTheDocument()
   const rows = [...document.querySelectorAll('[data-plan-algorithm]')].map((node) => node.textContent)
   expect(rows).toEqual([
-    'Thuật toán tạo phương án: GA — giải thuật di truyền (giải mã bằng EP + DBLF)',
-    'Thuật toán tạo phương án: AI · Lumo-R2 (bản thử nghiệm)',
-    'Thuật toán tạo phương án: NEW_ENGINE_X',
+    'Phương án A: GA — giải thuật di truyền (giải mã bằng EP + DBLF)',
+    'Phương án B: AI · Lumo-R2 (bản thử nghiệm)',
+    'Phương án C: NEW_ENGINE_X',
   ])
   const detail = document.querySelector<HTMLElement>('[data-detail]')!
+  expect(within(detail).getByText('Phương án C')).toBeInTheDocument()
   expect(detail.querySelector('[data-run-algorithm], [data-plan-algorithm]')).toBeNull()
 })
 
@@ -121,9 +123,9 @@ test('mã LUMO_ULTIMATE có tên theo gói: lõi mới dùng chung mã này nên
   stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [
     plan(1, 'A', 'GON_NHAT', 'LUMO_ULTIMATE', 'EP_DBLF_GA_AI'),
   ] }) } })
-  renderAt('/x', '/x', <BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms />)
+  renderAt('/x', '/x', <BackendRunHistoryCard tripId="42" tripCode="TRIP-42" />)
 
-  expect(await screen.findByText('Thuật toán tạo phương án: Tìm kiếm nâng cao của gói Ultimate')).toBeInTheDocument()
+  expect(await screen.findByText('Phương án A: Tìm kiếm nâng cao của gói Ultimate')).toBeInTheDocument()
   expect(screen.queryByText(/LUMO_ULTIMATE/)).not.toBeInTheDocument()
 })
 
@@ -131,7 +133,7 @@ test('hai mã của lõi xếp mới có tên đọc được, không hiện mã
   stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [
     plan(1, 'A', 'GON_NHAT', 'LUMO_ULTIMATE_V2', 'EP_DBLF_GA_AI'), plan(2, 'B', 'GOM_DIEM_GIAO', 'SA_V2', 'EP_DBLF_GA_AI'),
   ] }) } })
-  renderAt('/x', '/x', <BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms />)
+  renderAt('/x', '/x', <BackendRunHistoryCard tripId="42" tripCode="TRIP-42" />)
   expect(await screen.findByText(/Lumo Ultimate, lõi xếp mới/)).toBeInTheDocument()
   expect(screen.getByText(/SA — mô phỏng luyện kim, lõi xếp mới/)).toBeInTheDocument()
   expect(screen.queryByText(/_V2/)).not.toBeInTheDocument()

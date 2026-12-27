@@ -67,6 +67,7 @@ export const serverPlans = {
     manual: 'Bản đã chỉnh tay',
     unlabeled: 'Phương án {number}',
     approved: 'Đã duyệt',
+    stale: 'Lỗi thời',
     alternative: 'Cách xếp kế tiếp',
     alternativeHint: 'Cách tốt nhất theo tiêu chí này trùng với một phương án khác, nên đây là cách tốt kế tiếp.',
     approvedBy: 'Duyệt bởi {name}',
@@ -75,9 +76,7 @@ export const serverPlans = {
     unplaced: { one: '{count} kiện chưa xếp', other: '{count} kiện chưa xếp' },
     openPlanner: 'Mở trong Planner',
     compare: 'So sánh',
-    toSetup: 'Tối ưu xếp hàng',
     runAlgorithm: 'Thuật toán của gói: {name}',
-    planAlgorithm: 'Thuật toán tạo phương án: {name}',
   },
   setup: {
     title: 'Tối ưu xếp hàng',
@@ -175,10 +174,6 @@ export const serverPlans = {
     title: 'So sánh phương án',
     description: 'Các phương án của cùng một lần chạy, đặt cạnh nhau theo từng chỉ số. Duyệt trong Planner.',
     empty: 'Lần chạy này chưa có phương án nào.',
-    metrics: {
-      computation: 'Thời gian tính',
-      planAlgorithm: 'Thuật toán tạo phương án',
-    },
     unplacedReasons: {
       heading: 'Vì sao chưa xếp hết',
       leftover: 'Thùng còn chỗ (đã dùng {volume} thể tích, {payload} tải trọng) nhưng {count} kiện không vào được:',

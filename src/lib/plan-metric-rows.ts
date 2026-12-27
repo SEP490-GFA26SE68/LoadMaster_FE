@@ -18,6 +18,9 @@ export type PlanReferenceKey = (typeof PLAN_REFERENCE_KEYS)[number]
 
 const HIGHER_IS_BETTER: ReadonlySet<PlanMetricKey> = new Set(['volumeFill', 'weightFill', 'packed', 'minSupport'])
 
+/** Chỉ số đo lượng hàng đã xếp. Mọi chỉ số khác tự đẹp lên khi thùng thiếu hàng. */
+const CARGO_AMOUNT: ReadonlySet<PlanMetricKey> = new Set(['volumeFill', 'weightFill', 'packed'])
+
 /** Giá trị số của một chỉ số để so sánh; `null` khi phương án không có số đó. */
 export function planMetricValue(metrics: PlanMetrics, key: PlanMetricKey): number | null {
   switch (key) {
@@ -82,13 +85,17 @@ export type PlanMetricComparison = {
   readonly different: readonly PlanMetricKey[]
   readonly same: readonly PlanMetricKey[]
   readonly best: Partial<Record<PlanMetricKey, ReadonlySet<string>>>
+  /** Có phương án xếp ít kiện hơn phương án khác, nên không được chấm tốt nhất ở chỉ số ngoài lượng hàng. */
+  readonly uneven: boolean
   /** Các chỉ số mà phương án `id` tốt nhất (kể cả hoà ở mức tốt nhất). */
   readonly leads: (id: string) => readonly PlanMetricKey[]
 }
 
 /**
- * So các phương án theo **chữ hiện trên màn**: hai số chỉ lệch ở phần đã làm tròn thì đọc ra như nhau nên là "giống nhau", không có tốt nhất.
- * Phương án không có bảng chỉ số thì không đem so. Còn dưới hai phương án có số thì không có gì để so — mọi chỉ số nằm ở `different`.
+ * So các phương án theo **chữ hiện trên màn**: hai số chỉ lệch ở phần đã làm tròn thì đọc ra như nhau nên là "giống nhau", không có tốt nhất,
+ * và phương án đọc ra bằng phương án tốt nhất thì cũng là tốt nhất. Phương án không có bảng chỉ số thì không đem so. Còn dưới hai phương án có số thì không có gì để so — mọi chỉ số nằm ở `different`.
+ * Phương án xếp ít kiện hơn không bao giờ tốt nhất ở chỉ số ngoài lượng hàng (`CARGO_AMOUNT`): nó ngắn, nhẹ, ít kiện dễ đổ là vì thiếu hàng;
+ * chỉ mình nó đứng đầu thì chỉ số đó không có tốt nhất.
  */
 export function comparePlanMetrics(plans: readonly { id: string; metrics: PlanMetrics | null }[], t: TFunction, format: Formatter): PlanMetricComparison {
   const measured = plans.flatMap(({ metrics }) => (metrics === null ? [] : [metrics]))
@@ -101,19 +108,30 @@ export function comparePlanMetrics(plans: readonly { id: string; metrics: PlanMe
     else different.push(key)
   }
   const all = bestPlanMetrics(plans)
-  const best = Object.fromEntries(different.flatMap((key) => (all[key] ? [[key, all[key]]] : []))) as PlanMetricComparison['best']
-  return { different, same, best, leads: (id) => different.filter((key) => best[key]?.has(id)) }
+  const most = Math.max(...measured.map(({ packedCount }) => packedCount))
+  const fewer = new Set(plans.filter(({ metrics }) => metrics !== null && metrics.packedCount < most).map(({ id }) => id))
+  const best: Partial<Record<PlanMetricKey, ReadonlySet<string>>> = {}
+  for (const key of different) {
+    const winners = all[key]
+    if (!winners) continue
+    const texts = plans.map(({ id, metrics }) => ({ id, text: metrics === null ? null : planMetricText(metrics, key, t, format) }))
+    const top = new Set(texts.filter(({ id }) => winners.has(id)).map(({ text }) => text))
+    const marked = texts.filter(({ id, text }) => top.has(text) && (CARGO_AMOUNT.has(key) || !fewer.has(id)))
+    if (marked.length > 0) best[key] = new Set(marked.map(({ id }) => id))
+  }
+  return { different, same, best, uneven: fewer.size > 0, leads: (id) => different.filter((key) => best[key]?.has(id)) }
 }
 
 /**
- * Chỗ phương án `id` hơn các phương án khác, để nói ngay trên thẻ. `null` khi không có gì để nói: chỉ một phương án có số, mọi chỉ số bằng
- * nhau, phương án không có chỉ số, hay nó xếp ít kiện hơn phương án đầy nhất — ít hàng hơn thì gọn hơn là lẽ thường, không phải lý do chọn.
+ * Chỗ phương án `id` hơn các phương án khác, để nói ngay trên thẻ. `null` khi không có gì để nói: không chỉ số nào xếp hạng được (mọi chỉ
+ * số bằng nhau, hay có phương án không có bảng chỉ số), hoặc nó xếp ít kiện hơn phương án đầy nhất — ít hàng hơn thì gọn hơn là lẽ thường,
+ * không phải lý do chọn.
  */
 export function planLeads(plans: readonly { id: string; metrics: PlanMetrics | null }[], comparison: PlanMetricComparison, id: string): readonly PlanMetricKey[] | null {
   const packed = plans.flatMap(({ metrics }) => (metrics === null ? [] : [metrics.packedCount]))
   const own = plans.find((plan) => plan.id === id)?.metrics?.packedCount
-  if (own === undefined || packed.length < 2 || own < Math.max(...packed)) return null
-  return comparison.different.length === 0 ? null : comparison.leads(id)
+  if (own === undefined || own < Math.max(...packed)) return null
+  return Object.keys(comparison.best).length === 0 ? null : comparison.leads(id)
 }
 
 /** Phần trăm 0–100 để vẽ thanh cạnh số; `null` với chỉ số không phải tỷ lệ. */

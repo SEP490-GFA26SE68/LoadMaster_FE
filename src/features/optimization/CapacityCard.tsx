@@ -3,7 +3,7 @@ import { Banner } from '@/components/Banner'
 import { useFormat, useT } from '@/lib/i18n'
 import type { CapacityCheck } from './capacity-check'
 import { CapacityMeasure } from './CapacityMeasure'
-import { capacityIssueText, hasFigures } from './capacity-text'
+import { capacityIssueText, hasMeasure } from './capacity-text'
 
 /**
  * Phần "Sức chở" của thẻ tóm tắt ở Thiết lập tối ưu (máy chủ): thể tích, khối lượng và sàn của kiện không chồng được so với xe của chuyến,
@@ -33,8 +33,8 @@ export function CapacityCard({ check }: { check: CapacityCheck }) {
 export function CapacityWarning({ check }: { check: CapacityCheck }) {
   const t = useT()
   if (check.issues.length === 0) return null
-  // Vượt chỗ nào thước đo đã nói; chỉ mã không đủ số (không có thước đo) mới cần câu riêng
-  const untold = check.issues.filter((code) => !hasFigures(code, check))
+  // Vượt chỗ nào thước đo đã nói; chỉ mã không có thước đo mới cần câu riêng
+  const untold = check.issues.filter((code) => !hasMeasure(code, check))
   return (
     <Banner tone="warning">
       <div className="flex flex-col gap-2">

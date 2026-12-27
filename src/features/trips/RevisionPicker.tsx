@@ -9,7 +9,7 @@ import { useRevisionNames } from './revision-names'
 
 /**
  * Thẻ chọn một phương án đã lưu của chuyến để mở trong 3D: mỗi bản một ô có ảnh, tên phương án và thời điểm. Tối đa một nhãn mỗi ô — lỗi
- * thời, không thì đã duyệt. `footer` là thanh hành động dính đáy vùng cuộn, nên thẻ không `overflow-hidden`.
+ * thời, không thì đã duyệt. MOCK RESULT ghi một lần ở đầu thẻ khi mọi bản là kết quả mock, lẫn lộn thì ghi ở từng ô. `footer` là thanh hành động dính đáy vùng cuộn, nên thẻ không `overflow-hidden`.
  */
 export function RevisionPicker({ cards, selectedId, onSelect, footer }: {
   cards: readonly RevisionCardModel[]
@@ -19,22 +19,23 @@ export function RevisionPicker({ cards, selectedId, onSelect, footer }: {
 }) {
   const t = useT()
   const titleId = useId()
+  const allMock = cards.every((card) => card.isMockResult)
   return (
     <Card role="region" aria-labelledby={titleId}>
       <CardHeader>
         <CardTitle as="h2" id={titleId}>{t('trips.compare.savedTitle')}</CardTitle>
-        {cards.some((card) => card.isMockResult) ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : null}
+        {allMock ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : null}
         <CardMeta>{t('trips.compare.pickHint')}</CardMeta>
       </CardHeader>
       <div className="grid gap-3 px-5 py-4 sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
-        {cards.map((card) => <RevisionOption key={card.id} card={card} selected={card.id === selectedId} onSelect={onSelect} />)}
+        {cards.map((card) => <RevisionOption key={card.id} card={card} selected={card.id === selectedId} tagMock={card.isMockResult && !allMock} onSelect={onSelect} />)}
       </div>
       {footer}
     </Card>
   )
 }
 
-function RevisionOption({ card, selected, onSelect }: { card: RevisionCardModel; selected: boolean; onSelect: (id: string) => void }) {
+function RevisionOption({ card, selected, tagMock, onSelect }: { card: RevisionCardModel; selected: boolean; tagMock: boolean; onSelect: (id: string) => void }) {
   const t = useT()
   const { planName, when, pickName } = useRevisionNames()
   return (
@@ -67,6 +68,7 @@ function RevisionOption({ card, selected, onSelect }: { card: RevisionCardModel;
           </span>
           {card.objective ? <span className="text-small text-ink-1">{t(`runs.objectives.${card.objective}`)}</span> : null}
           <span className="text-small text-ink-2 tabular-nums">{when(card)}</span>
+          {tagMock ? <Badge shape="tag" tone="mock" className="self-start">MOCK RESULT</Badge> : null}
         </span>
       </span>
     </label>

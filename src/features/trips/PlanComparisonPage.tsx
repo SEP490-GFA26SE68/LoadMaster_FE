@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
+import { useCan } from '@/features/auth/useCan'
 import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { useT } from '@/lib/i18n'
 import { BackendRouteComparePage } from './BackendRouteComparePage'
@@ -70,8 +71,9 @@ function SavedPlansView({ tripId }: { tripId: string }) {
   // Trạng thái, xe của dải trời — cùng khoá với Chi tiết chuyến nên thường đã có sẵn trong cache
   const detail = useTripDetailQuery(tripId)
   const cards = useMemo(() => (query.data ? revisionCards(query.data.trip, query.data.revisions) : []), [query.data])
-  // Chuyến đã sang pha vận hành thì không tối ưu thêm (D-45, LM-088): bỏ lối tới Thiết lập tối ưu
-  const canRun = query.data?.trip.phase === 'planning'
+  const can = useCan()
+  // Chuyến đã sang pha vận hành, hay người xem không được chạy tối ưu (D-45, LM-088): bỏ lối tới Thiết lập tối ưu
+  const canRun = query.data?.trip.phase === 'planning' && can('optimization.run')
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">

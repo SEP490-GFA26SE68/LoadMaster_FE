@@ -21,6 +21,8 @@ export const planMetrics = {
     tip: 'Ít kiện dễ đổ nhất',
     slide: 'Ít kiện dễ trượt nhất',
   },
+  /** Dưới bảng, khi các phương án xếp số kiện khác nhau. */
+  uneven: 'Phương án xếp ít kiện hơn chỉ được chấm “Tốt nhất” ở lượng hàng: thiếu hàng thì tự ngắn và nhẹ hơn.',
   noLead: 'Không hơn phương án khác ở chỉ số nào.',
   noValue: 'Chưa tính được',
   plan: 'Phương án {label}',

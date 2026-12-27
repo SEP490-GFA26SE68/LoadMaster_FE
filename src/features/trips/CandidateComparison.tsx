@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { EmptyState } from '@/components/EmptyState'
 import { PlanMetricsTable, type PlanMetricsColumn } from '@/components/plan-metrics/PlanMetricsTable'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useCan } from '@/features/auth/useCan'
@@ -28,7 +27,7 @@ export function CandidateComparison({ tripId, runId, data }: { tripId: string; r
   const { trip, run, revisions, eta } = data
   const cards = useMemo(() => (run ? candidateCards(trip, run, revisions) : []), [trip, run, revisions])
   const columns = useMemo(() => cards.map((card): PlanMetricsColumn => (
-    { id: card.id, label: card.label, name: t(`runs.objectives.${card.objective}`), metrics: card.metrics, missing: 'empty' }
+    { id: card.id, label: card.label, name: t(`runs.objectives.${card.objective}`), metrics: card.metrics, missing: 'empty', mock: card.isMockResult }
   )), [cards, t])
   const comparison = useMemo(() => comparePlanMetrics(columns, t, format), [columns, t, format])
 
@@ -53,7 +52,7 @@ export function CandidateComparison({ tripId, runId, data }: { tripId: string; r
       <RunPlanGrid count={cards.length}>
         {cards.map((card) => <CandidateCard key={card.id} tripId={tripId} card={card} leads={planLeads(columns, comparison, card.id)} />)}
       </RunPlanGrid>
-      <PlanMetricsTable columns={columns} badge={cards.some((card) => card.isMockResult) ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : undefined} />
+      <PlanMetricsTable columns={columns} />
       <RunDeadlines trip={trip} eta={eta} />
     </div>
   )

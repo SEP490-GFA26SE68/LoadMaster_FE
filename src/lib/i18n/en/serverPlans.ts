@@ -61,6 +61,7 @@ export const serverPlans = {
     manual: 'Manually adjusted version',
     unlabeled: 'Plan {number}',
     approved: 'Approved',
+    stale: 'Outdated',
     alternative: 'Next-best packing',
     alternativeHint: 'The best packing for this goal is the same as another plan, so this is the next best one.',
     approvedBy: 'Approved by {name}',
@@ -69,9 +70,7 @@ export const serverPlans = {
     unplaced: { one: '{count} package not placed', other: '{count} packages not placed' },
     openPlanner: 'Open in Planner',
     compare: 'Compare',
-    toSetup: 'Optimize loading',
     runAlgorithm: 'Algorithm tier of the subscription: {name}',
-    planAlgorithm: 'Algorithm that made the plan: {name}',
   },
   setup: {
     title: 'Optimize loading',
@@ -168,10 +167,6 @@ export const serverPlans = {
     title: 'Compare plans',
     description: 'The plans of one run, side by side on every metric. Approve in the Planner.',
     empty: 'This run has no plan yet.',
-    metrics: {
-      computation: 'Computation time',
-      planAlgorithm: 'Algorithm that made the plan',
-    },
     unplacedReasons: {
       heading: 'Why packing stopped short',
       leftover: 'The cargo bay still has room (used {volume} of volume, {payload} of payload) but {count} packages could not be placed:',

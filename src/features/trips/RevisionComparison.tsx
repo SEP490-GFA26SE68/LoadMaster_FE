@@ -2,7 +2,6 @@ import { Box, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { PlanMetricsTable, type PlanMetricsColumn } from '@/components/plan-metrics/PlanMetricsTable'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import { plannerPath } from '@/lib/planner-path'
@@ -31,6 +30,7 @@ export function RevisionComparison({ tripId, cards, canRun }: { tripId: string; 
       name: [card.objective ? t(`runs.objectives.${card.objective}`) : null, manyRuns || card.approved ? when(card) : null].filter(Boolean).join(' · ') || null,
       metrics: card.metrics,
       missing: 'empty',
+      mock: card.isMockResult,
     }))
   }, [cards, planName, when, t])
 
@@ -53,7 +53,7 @@ export function RevisionComparison({ tripId, cards, canRun }: { tripId: string; 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-shell py-6 *:flex-none">
       <RevisionPicker cards={cards} selectedId={selected?.id} onSelect={setChosenId} footer={footer} />
-      <PlanMetricsTable columns={columns} badge={cards.some((card) => card.isMockResult) ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : undefined} />
+      <PlanMetricsTable columns={columns} />
       {columns.length < cards.length ? <p className="-mt-1.5 px-1 text-small text-ink-2">{t('trips.compare.approvedSame')}</p> : null}
       <RevisionSettings cards={cards} />
     </div>
