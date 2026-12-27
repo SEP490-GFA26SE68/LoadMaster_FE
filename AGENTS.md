@@ -45,7 +45,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   `users.manage`, `audit.view`, `billing.manage`, `support.create`. Quản lý công ty thêm `companyWarehouses.manage` (`/quan-ly-kho`) và `payroll.manage` (`/bang-luong`). Điều phối viên và nhân viên kho thêm `payroll.viewOwn` (`/phieu-luong`).
 - Mỗi nhóm route bọc `RequirePermission` trong `app/App.tsx`, thiếu quyền là màn 403 (`app/ForbiddenPage.tsx`) có nút về màn chính; thanh
   điều hướng chỉ hiện mục có quyền; nút ghi ẩn qua `useCan()`. Backend thật phải kiểm lại ở server. Màn mới thêm route vào đúng nhóm quyền.
-- **Khách hàng Manager:** `/khach-hang` dùng `customers.manage`, API Customer hiện có (nhóm backend `trips`); danh sách phân trang, tìm tên/điện thoại/địa chỉ, thêm/sửa, không xoá. Dispatcher giữ luồng thêm khách trong yêu cầu giao.
+- **Khách hàng Manager:** `/khach-hang` dùng `customers.manage`, API Customer hiện có (chỉ khi nhóm `trips` nối máy chủ; kho mẫu không có mục điều hướng và mở thẳng là về màn chính); danh sách phân trang, tìm tên/điện thoại/địa chỉ, thêm/sửa, không xoá. Dispatcher giữ luồng thêm khách trong yêu cầu giao.
 - **Quyền theo màn:** `requirements.view` mở `/yeu-cau-giao` (quản lý công ty, điều phối viên; `/don-hang` chuyển hướng sang đó), tạo, sửa, xoá theo
   `requirements.edit` — của **điều phối viên** (như backend); đưa yêu cầu vào chuyến / gỡ khỏi chuyến là sửa chuyến, theo `trips.edit` của điều
   phối viên; kho không xét vai trò cho các hàm yêu cầu giao (D-72). `packages.view` mở Kho kiện `/kien-hang` (nhân viên kho, điều phối viên, quản lý
@@ -536,7 +536,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   (`--primary` không đủ tương phản trên nền tối). Thanh còn có nút Tìm nhanh (Ctrl+K / ⌘K, LM-099 — chỉ nhóm có quyền xem, `searchGroupsFor`; màn
   toàn màn hình không có), chuông thông báo (LM-098 — sự kiện nhật ký liên quan vai trò, không gồm việc chính mình làm; "đã đọc" là state giao
   diện trong tab, `read-state.ts`) và mục "Hồ sơ cá nhân" trong menu tài khoản (`/ho-so`, LM-096 — mọi người đã đăng nhập; mục "Yêu cầu hỗ trợ" kế
-  bên là của năm vai trò công ty, FE-8-07; kho/tài xế mở từ nút tài khoản 56 px ở màn chính — menu đó còn có "Phiếu lương" cho vai trò có `payroll.viewOwn`). Nút hành động trên thanh dùng
+  bên là của năm vai trò công ty, FE-8-07; kho/tài xế mở từ nút tài khoản 56 px ở màn chính — menu đó còn có "Phiếu lương" cho vai trò có `payroll.viewOwn`, chỉ khi nhóm `payroll` nối máy chủ). Nút hành động trên thanh dùng
   `components/NavRailButton.tsx`. Nhóm `assistant` nối máy chủ thì sau Tìm nhanh có nút "Trợ lý AI" 36 px (mục 1 "Trợ lý"); để thanh còn chỗ cho
   nhiều mục trên khay, chữ "LoadMaster" cạnh logo ẩn ở 1.340–1.439 px và ô tìm nhanh chỉ rộng (176 px kèm "Ctrl K") từ 1.680 px thay vì
   1.536 px (`QuickSearch wideFrom`). **Khay mục không bao giờ cuộn ngang** — mẫu "priority+" (`app/NavTray.tsx`, hàm thuần
@@ -1059,7 +1059,7 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
 - **Form xe**: `PageHero` (crumbs, chip trạng thái ở `badge`, nút Lưu là nút chính duy nhất), một thẻ ba phần đánh số (`VehicleFormSection`),
   thẻ xem trước 3D nền tối đặc, tóm tắt lỗi đánh số; bảng vật cản giữ hai dòng mỗi vật cản. Mọi ô bắt buộc có dấu `*` (`aria-hidden`):
   test tìm ô bằng role + `name`, không bằng `getByLabel` khớp cả chuỗi.
-- **Người dùng**: dòng dưới tiêu đề là số đếm từ danh sách người xem đọc được; dòng đang chọn có vạch cyan bên trái; nút thao tác của panel
+- **Người dùng**: không có dòng số đếm dưới tiêu đề (bảng đã nói số dòng); tab Ma trận quyền nằm trên URL (`?tab=ma-tran-quyen`); dòng đang chọn có vạch cyan bên trái; nút thao tác của panel
   rộng hết panel. Kho không lưu ai khoá và khoá lúc nào nên panel không có dòng "Khoá lúc … bởi …".
 - **Ma trận quyền** dựng bằng `<table>` riêng, không qua `DataTable` (có dòng khu vực và dòng tổng giữa các dòng dữ liệu). Quyền xếp theo khu vực
   ở `admin/permission-groups.ts` — suy từ tiền tố mã quyền, giữ đúng thứ tự `PERMISSIONS`, có test canh; thêm quyền thì thêm tiền tố và nhãn
@@ -1067,15 +1067,15 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
   (không liệt kê được tài khoản nền tảng, ghi "0" là sai).
 - **Nhật ký** vẫn là bảng. Khoảng ngày là nút `AuditDateRange` mở bảng nhỏ (Dialog Radix không modal; tham số `tu`, `den` giữ nguyên); nút ghi
   ngày bằng `format` của app, hai ô nhập bên trong là ô ngày của trình duyệt. Sự kiện có `before` + `after` hiện chip "trước → sau"
-  (`audit-change.ts`, chữ đầy đủ ở `sr-only`). Nhãn "Chỉ đọc" là `badge` của `PageHero`.
+  (`audit-change.ts`, chữ đầy đủ ở `sr-only`). Không có nhãn "Chỉ đọc": màn không có nút ghi nào.
 - **Đăng nhập**: card trắng đặc nổi trên nền `.sky` toàn trang, không kính. Hộp tài khoản dùng thử tự cuộn trong card từ 1.024 px (trang không
   cuộn ở 1.366×768); nút "VI | EN" (`LanguageSwitch tone="sky"`, 56 px trên máy cảm ứng) nằm trong `<header>` ngoài `main` — test đếm nhóm tài
   khoản dùng thử đếm trong `main`. Hình đẳng cự và ba ý chính ở bên phải, ẩn dưới 1.024 px.
 - **Ô mật khẩu** dùng `components/ui/PasswordInput`: nút mắt `type="button"` có `aria-pressed`, tên "Hiện mật khẩu" / "Ẩn mật khẩu"
   (`auth.passwordToggle`); khi đang hiện thì tắt soát chính tả / tự sửa chữ, và tự ẩn lại lúc form gửi đi. Tên truy cập của ô vẫn là chữ nhãn.
 - **Nhãn, gợi ý và lỗi của ô nhập** (`field-styles.tsx`) lên 16 px trên máy có con trỏ cảm ứng; máy bàn giữ 13 / 12,5 px.
-- **Hồ sơ** `/ho-so` (`features/profile`): từ 1.536 px ba cột, 1.024–1.535 px hai cột (nhóm thẻ bên phải xuống dưới thẻ nhận diện), hẹp hơn một
-  cột; nằm dưới dải trời. Cột trái thẻ nhận diện (`ProfileIdentity`: ảnh chữ cái, vai trò, trạng thái, email; máy chủ thêm điện thoại, tên đăng nhập, loại tài khoản, kho mẫu thêm kho trực thuộc); cột giữa *Thông
+- **Hồ sơ** `/ho-so` (`features/profile`): từ 1.536 px ba cột, 1.024–1.535 px hai cột (thẻ Công ty, Tuỳ chọn xuống dưới form ở cột rộng, thẻ Quyền dưới thẻ nhận diện), hẹp hơn một
+  cột; nằm dưới dải trời. Cột trái thẻ nhận diện (`ProfileIdentity`: ảnh chữ cái, vai trò, email; trạng thái chỉ khi không hoạt động; máy chủ thêm tên đăng nhập và nhãn tài khoản dùng thử, kho mẫu thêm kho trực thuộc; số điện thoại chỉ ở form, không lặp); cột giữa *Thông
   tin cá nhân* ("Lưu" là nút chính duy nhất) → *Công việc của bạn* → *Đổi mật khẩu*; cột phải *Công ty* (vai trò công ty) → *Tuỳ chọn* (ngôn ngữ) →
   *Quyền của bạn* (đọc `permissionsOf`; quá tám quyền thì hiện các khu vực đầu kèm nút mở hết).
   **Công việc của bạn** (`ProfileWorkCard`, dòng ở `profile/work/`): mỗi vai trò vài dòng, mỗi dòng một truy
@@ -2953,7 +2953,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   nút kèm lý do — gia hạn trước, như máy chủ); `/goi-cuoc` vẫn hiện số dư. Giá và credit tháng mới của gói (`updateSubscriptionPlan`, hết cờ
   `provisional`) chỉ áp từ kỳ kế tiếp: thanh toán gia hạn chụp giá và credit lúc tạo, và thanh toán gia hạn đang chờ đổi theo. Mỗi kỳ mới (đăng ký,
   gia hạn) đặt lại số dư về đúng credit tháng của kỳ — credit còn thừa, kể cả credit đã mua, không cộng dồn sang kỳ sau, như máy chủ (Q-27). **Giá và hạn mức Pro, Ultimate, giá ba gói là giá trị tạm** (`provisional: true`, một chỗ: `SEED_PLANS` ở
-  `seed-billing.ts`; PRD v2 mục 17.2 chưa chốt) — màn gói cước ghi "Giá trị tạm — chờ chốt". Số của seed: Basic 1.200.000 đ / 3.000 credit, Pro 3.500.000 đ /
+  `seed-billing.ts`; PRD v2 mục 17.2 chưa chốt) — Bảng giá và danh mục gói nói bằng một câu kèm tên gói, thẻ chọn gói của `/goi-cuoc` có nhãn "Giá trị tạm — chờ chốt". Số của seed: Basic 1.200.000 đ / 3.000 credit, Pro 3.500.000 đ /
   10.000 credit, Ultimate 7.900.000 đ / không giới hạn (vẫn mang cờ tạm). Seed: Long Bình gói Pro (10.000 credit, dư
   nhiều), Phương Nam gói Basic (3.000 credit, đã dùng gần hết: còn 2 — đúng một lần chạy); sổ cái dựng từ các lần chạy của seed sau khi dời giờ và kỳ hiện tại bao giờ của kho (nên số dư của
   seed không đổi theo ngày chạy test). Nhật ký: nhóm `subscription` (`subscribed`, `renewed`, `cancelled`, `expired` — hệ thống ghi) và `credit`
@@ -2978,7 +2978,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   bấm. Màn chỉ điều phối viên (`optimization.run`) mở được nên chỉ có câu cho điều phối viên; nút "Nạp credit" của quản trị công ty ở `/goi-cuoc`.
 - **Danh mục gói cước `/nen-tang/goi`** (FE-8-02; `features/platform`, `subscriptionPlans.manage`, màn chính của quản lý nền tảng): bảng gói (hạng, giá
   `format.currency`, credit tháng hoặc "Không giới hạn", tên thuật toán của hạng, số công ty gắn với gói, công tắc đang bán, menu Sửa / Xoá), gói
-  chưa được chốt giá mang nhãn "Giá trị tạm — chờ chốt" (`common.provisionalPlan`) tới khi được sửa. Kho có `createSubscriptionPlan` (hạng chọn bộ
+  chưa được chốt giá được nêu tên ở một banner trên bảng (`platform.provisional`) tới khi được sửa, không nhãn trên từng dòng. Kho có `createSubscriptionPlan` (hạng chọn bộ
   thuật toán và tính năng: `TIER_ALGORITHM`, `TIER_FEATURES`), `setSubscriptionPlanActive`, `deleteSubscriptionPlan`, `countPlanCompanies`, cùng
   luật vai trò với `updateSubscriptionPlan` (`ROLE_NOT_ALLOWED`): **mỗi hạng một gói đang bán** (`PLAN_TIER_TAKEN` khi tạo gói đang bán hoặc bật bán
   gói thứ hai cùng hạng), gói còn công ty gắn — kể cả công ty đã hết hạn, vì dòng đăng ký của họ vẫn trỏ tới gói — không xoá được (`PLAN_IN_USE`;
@@ -2987,7 +2987,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   đang bán), và luôn ghi rõ giá, credit mới áp dụng từ kỳ gia hạn kế tiếp của từng công ty. Lớp API `subscription-plans-api.ts` →
   `useSubscriptionPlansQuery.ts`, khoá `['billing', 'plans']`; mọi lần ghi làm mới cả `['billing']`.
 - **Gói cước và credit của công ty `/goi-cuoc`** (FE-8-03, FE-8-04; `features/billing`, `billing.manage`, mục "Gói và credit" của quản trị công ty): thẻ
-  Gói hiện tại (nhãn "Giá trị tạm — chờ chốt" khi gói mang cờ tạm; nút phụ "Huỷ gói" kèm hộp xác nhận nói gói còn dùng tới hết kỳ), Số dư (`KpiTile`;
+  Gói hiện tại (không nhãn giá tạm: nhãn đó chỉ ở thẻ "Chọn gói", lúc công ty quyết mua; nút phụ "Huỷ gói" kèm hộp xác nhận nói gói còn dùng tới hết kỳ), Số dư (`KpiTile`;
   gói không giới hạn ghi "Không giới hạn"), "Chọn gói" **chỉ khi chưa có gói hoặc gói đã hết hạn**, Lịch sử hai tab (`?lich-su=thanh-toan`, vắng là
   credit: `CreditLedgerTable`, `PaymentsTable`; thanh toán còn chờ có nút Trả; phân trang bằng `useListUrlState`). **Một nút chính của màn: "Nạp
   credit"** → `TopUpDialog` (gói 50 hoặc 500, 1.000 đ mỗi credit, `format.currency`). Đăng ký và nạp chỉ tạo thanh toán `PENDING` rồi mở
