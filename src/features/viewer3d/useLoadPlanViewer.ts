@@ -52,6 +52,10 @@ export function useLoadPlanViewer(
   const opensPlaying = autoPlay && totalSteps > 1
   const [step, setStepState] = useState(opensPlaying ? 1 : totalSteps)
   const [playing, setPlaying] = useState(opensPlaying)
+  // Lượt tự phát chờ khung 3D vẽ khung hình đầu tiên (`LoadPlanViewer` báo qua `markSceneReady`): tới lúc đó đồng hồ phát đứng, nên khung
+  // tới muộn vì mạng chậm vẫn mở ra ở bước 1. Chỉ tắt, không bao giờ bật lại — canvas dựng lại không phát lại từ đầu.
+  const [awaitingScene, setAwaitingScene] = useState(opensPlaying)
+  const markSceneReady = useCallback(() => setAwaitingScene(false), [])
   // Bước do bộ hẹn giờ phát đưa tới: kiện của bước đó bay vào gần suốt khoảng chờ tới bước sau. Bước người dùng tự đặt (bấm bước,
   // kéo thanh, ←/→) không có nó nên giữ hình một bước 600 ms.
   const [playbackEntry, setPlaybackEntry] = useState<PlaybackEntry | null>(null)
@@ -83,6 +87,8 @@ export function useLoadPlanViewer(
   }, [])
 
   const togglePlaying = useCallback(() => {
+    // Người xem tự bấm Phát hay Tạm dừng thì theo ý họ, không chờ khung 3D nữa
+    setAwaitingScene(false)
     setPlaying((current) => {
       // Bấm phát khi đã ở cuối thì xem lại từ đầu.
       if (!current && step >= totalSteps) setStepState(1)
@@ -94,7 +100,7 @@ export function useLoadPlanViewer(
   // đó. Kiện của bước mới bay vào trong ~0,9 khoảng chờ tới bước sau nữa (`playbackEntryMs`; bước cuối: khoảng chờ của chính nó), nên
   // cảnh không đứng im giữa hai bước, ở mọi tier (`entryMotion="always"`; giảm chuyển động thì kiện hiện ngay chỗ)
   useEffect(() => {
-    if (!playing) return
+    if (!playing || awaitingScene) return
     const seconds = timing.loading().secondsByStep
     const next = step + 1
     const id = window.setTimeout(() => {
@@ -106,7 +112,7 @@ export function useLoadPlanViewer(
       if (next >= totalSteps) setPlaying(false)
     }, playbackDelayMs(seconds.get(next), timeScale))
     return () => window.clearTimeout(id)
-  }, [playing, step, totalSteps, timing, timeScale])
+  }, [playing, awaitingScene, step, totalSteps, timing, timeScale])
 
 
   const commitDraft = useCallback((type: CommandType, id?: string, patch?: PlacementPatch) => {
@@ -169,6 +175,9 @@ export function useLoadPlanViewer(
     stepBackward,
     goToStart,
     playing,
+    /** Lượt tự phát còn chờ khung hình đầu tiên của khung 3D; nơi dựng canvas gọi `markSceneReady` khi đã vẽ hoặc khi không vẽ được. */
+    awaitingScene,
+    markSceneReady,
     /** Thời lượng (ms) kiện của bước đang xem bay vào khi bước đó do phát lại đưa tới; vắng là một bước 600 ms. */
     entryMs,
     togglePlaying,

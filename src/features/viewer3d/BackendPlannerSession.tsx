@@ -123,12 +123,12 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const state = useLoadPlanViewer(model, { initialSelectedId: model.placements[0]?.id, autoPlay: !flags.reducedMotion })
   const editor = useManualEditor(state)
   const operations = useOperations(state)
-  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view')
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
+  const [stageRef, frameInsets] = useHudInsets(editor.mode === 'view', inspectorTab !== null)
   const { handleModeChange, handleResetFocus, handleFocus, handleSelect, simulation, spin } =
     usePlannerSessionControls(state, operations, editor, { stops: model.stops, reducedMotion: flags.reducedMotion })
   const colorContext = useMemo(() => createColorContext(model), [model])
   const perfStore = useMemo(() => createPerfStore(), [])
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab | null>(null)
 
   const stale = plan.stale
   const incomplete = isIncompletePlan(plan)
@@ -144,7 +144,8 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const keepPinsPath = `/chuyen/${encodeURIComponent(tripCode)}/toi-uu?giu-ghim=${encodeURIComponent(plan.id)}`
   // Chỉnh tay và Duyệt bản chỉnh: chuyến Đã lập kế hoạch, phương án chưa lỗi thời (máy chủ: `PLAN_TRIP_NOT_PLANNED`, `PLAN_STALE`)
   const editable = pinnable && !stale
-  const handleEdit = useMemo(() => editable ? () => handleModeChange('edit') : undefined, [editable, handleModeChange])
+  // Hộp thông tin không modal nên "Chỉnh sửa" bấm được lúc nó đang mở: đóng hộp để về chế độ Xem nó không tự hiện lại
+  const handleEdit = useMemo(() => editable ? () => { setInspectorTab(null); handleModeChange('edit') } : undefined, [editable, handleModeChange])
   const canChangeVehicle = phaseLock === null && source.status === 'PLANNED' && can('trips.edit')
   // State mở của hộp Đổi xe nằm ở chính hộp thoại: mở / đóng không vẽ lại phiên và khung 3D
   const vehicleDialog = useDialogOpener()
@@ -227,7 +228,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
             <LoadPlanViewer state={state} flags={flags} editor={editor} operations={operations} onPerfSample={showPerf ? perfStore.publish : undefined}
               vehicleBodyStyle={vehicleBodyStyle} frameInsets={frameInsets} />
           </Suspense>
-          {editing ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab}
+          {editing ? null : <SceneHud state={state} operations={operations} onInspect={setInspectorTab} inspecting={inspectorTab !== null}
             onChangeVehicle={canChangeVehicle ? vehicleDialog.open : undefined}
             onRerunPinned={handleRerunPinned} rerunBlockedReason={pinBlocked}
             onResetFocus={handleResetFocus} onFocus={handleFocus} onEdit={handleEdit} spin={spin} assistant={assistant} vehicleBodyStyle={vehicleBodyStyle} />}

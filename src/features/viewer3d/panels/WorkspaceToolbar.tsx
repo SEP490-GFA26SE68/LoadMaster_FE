@@ -29,8 +29,10 @@ export type SimulationControlsProps = {
 
 /**
  * Xếp/Dỡ, điểm giao đang tập trung và góc nhìn (LM-094). Từ 1.366 px chúng nằm ngay trong thanh trên (một hàng điều khiển,
- * D-51); hẹp hơn thì ở `WorkspaceToolbar`. Danh sách kiện, vận hành và lớp hiển thị chỉ mở từ nút "Chi tiết / Hiển thị" ở góc
- * khung 3D — thanh công cụ không lặp lại lối vào đó (U-4). Xếp/Dỡ là nhóm chọn một trên kính tối (V2.3 `.seg2`).
+ * D-51); hẹp hơn thì ở `WorkspaceToolbar`. Ô chọn điểm giao chỉ có ở 768–1.279 px: rộng hơn thì chọn ở danh sách điểm góc trái khung
+ * 3D (`SceneHud`), hẹp hơn thì ở hộp Chi tiết — mỗi bề rộng đúng một chỗ chọn. Danh sách kiện, vận hành và lớp hiển thị chỉ mở từ
+ * nút "Chi tiết / Hiển thị" ở góc khung 3D — thanh công cụ không lặp lại lối vào đó (U-4). Xếp/Dỡ là nhóm chọn một trên kính tối
+ * (V2.3 `.seg2`).
  */
 export function SimulationControls({ kind, onKind, focusStop, onFocusStop, stops, preset, onPreset }: SimulationControlsProps) {
   const t = useT()
@@ -49,7 +51,7 @@ export function SimulationControls({ kind, onKind, focusStop, onFocusStop, stops
       <PlannerSelect
         tone="glass"
         label={t('viewer.toolbar.focusStop')}
-        className="hidden w-48 min-w-28 md:flex xl:w-40"
+        className="hidden w-48 min-w-28 md:flex xl:hidden"
         value={focusStop === null ? ALL_STOPS : String(focusStop)}
         options={stopOptions}
         onValueChange={(value) => onFocusStop(value === ALL_STOPS ? null : Number(value))}

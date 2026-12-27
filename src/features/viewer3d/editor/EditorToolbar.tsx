@@ -39,7 +39,7 @@ export function EditorToolbar({ state, editor, onModeChange = editor.setMode }: 
         </Button>
       </> : null}
       <span aria-hidden className={DIVIDER} />
-      <CameraSelect tone="glass" icon={Layers} label={t('viewer.editor.camera')} preset={state.cameraPreset} onPreset={state.setCameraPreset} className="xl:h-10 2xl:w-36" />
+      <CameraSelect tone="glass" icon={Layers} label={t('viewer.editor.camera')} preset={state.cameraPreset} onPreset={state.setCameraPreset} className="xl:h-10" />
       {/* Chọn kiện giữ `<select>` gốc: tới 1.000 dòng, Radix Select dựng hết mọi dòng khi mở (LM-094) */}
       <label className="ml-auto flex min-w-0 basis-full items-center gap-2.5 text-body-lg sm:basis-auto xl:text-small">
         <span className={cn('shrink-0 sm:hidden xl:inline', MUTED)}>{t('viewer.editor.selectPackage')}</span>

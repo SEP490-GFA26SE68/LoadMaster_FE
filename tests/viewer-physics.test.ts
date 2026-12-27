@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { cargoAtStep } from '@/features/viewer3d/operations/cargo-at-step'
 import { GRAVITY_MARK_FLOATS, writeGravityMark } from '@/features/viewer3d/operations/gravity-mark'
-import { formatDuration } from '@/features/viewer3d/operations/handling-format'
+import { formatDuration, formatRoundedDuration } from '@/features/viewer3d/operations/handling-format'
 import { createPlannerTiming, playbackDelayMs, playbackEntryMs } from '@/features/viewer3d/operations/handling-schedule'
 import { createTranslator } from '@/lib/i18n'
 import { createFormatter } from '@/lib/format'
@@ -72,4 +72,15 @@ test('estimated durations read in whole seconds, minutes and hours', () => {
   expect(formatDuration(180, t, format)).toBe('3 phút')
   expect(formatDuration(200.2, t, format)).toBe('3 phút 20 giây')
   expect(formatDuration(3900, t, format)).toBe('1 giờ 5 phút')
+})
+
+test('the per-stop table rounds an estimate to the minute; under a minute it keeps seconds, from an hour it reads hours and minutes', () => {
+  const t = createTranslator('vi')
+  const format = createFormatter('vi-VN')
+  expect(formatRoundedDuration(44.6, t, format)).toBe('45 giây')
+  expect(formatRoundedDuration(59.7, t, format)).toBe('1 phút')
+  expect(formatRoundedDuration(432, t, format)).toBe('7 phút')
+  expect(formatRoundedDuration(455, t, format)).toBe('8 phút')
+  expect(formatRoundedDuration(3585, t, format)).toBe('1 giờ 0 phút')
+  expect(formatRoundedDuration(3900, t, format)).toBe('1 giờ 5 phút')
 })

@@ -156,9 +156,21 @@ export const viewer = {
       AXLES_COINCIDE: 'Chưa tính được: các trục của xe đang khai cùng một vị trí.',
     },
   },
-  /** Mức hạn của từng điểm giao theo tuyến đã tối ưu của chuyến, ở hộp Chi tiết. */
+  /** Bảng giờ đến, mức hạn và thời gian dỡ của từng điểm giao ở hộp Chi tiết; `unload` là dòng thời gian dỡ khi mở một điểm. */
+  stopTimes: {
+    title: 'Giờ đến và thời gian dỡ',
+    stop: 'Điểm giao',
+    arrival: 'Giờ đến',
+    unloading: 'Thời gian dỡ',
+    arrivalSource: 'Giờ đến, mức hạn',
+    deadline: 'Hạn giao {time} {date}',
+    unload: { one: 'Dỡ {count} kiện ≈ {duration}', other: 'Dỡ {count} kiện ≈ {duration}' },
+    noArrival: 'Chưa có giờ đến',
+    noPackages: 'Không có kiện',
+    noUnloading: 'Phương án chưa xếp kiện nào nên chưa có thời gian dỡ.',
+  },
+  /** Giờ đến và hạn của một điểm giao: bảng trên và hộp thoại Duyệt. */
   deadlines: {
-    title: 'Mức hạn',
     eta: 'Dự kiến đến {time} {date}',
     noDeadline: 'Không có hạn',
     noRoute: 'Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.',
@@ -350,6 +362,9 @@ export const viewer = {
     above: 'phía trên: {id} ({weight})',
     pinned: 'Đã ghim vị trí',
     notPinned: 'Chưa ghim',
+    /** Nút mở phần thông số phụ của thẻ kiện: kiện gốc, hướng xoay, tỷ lệ đỡ đáy, xếp chồng */
+    more: 'Xem thêm',
+    stacking: 'Xếp chồng',
   },
   packageList: {
     label: 'Danh sách kiện',
@@ -430,7 +445,10 @@ export const viewer = {
     stopsTitle: 'Điểm giao · thứ tự dỡ',
     stopOf: '{kind} · Điểm {number} / {total}',
     packagesHere: { one: '{count} kiện tại điểm này', other: '{count} kiện tại điểm này' },
-    loadingHint: 'Theo bước phương án',
+    /** Tên truy cập của một dòng trong danh sách điểm giao: nút bấm để chỉ xem hàng của điểm đó, bấm lại là về mọi điểm. */
+    focusStop: { one: 'Tập trung điểm {number} — {name}, {count} kiện', other: 'Tập trung điểm {number} — {name}, {count} kiện' },
+    loadingHint: 'Bấm một điểm để chỉ xem hàng của điểm đó',
+    allStopsHint: 'Bấm lại điểm này để xem mọi điểm',
     unloadingHint: 'Hướng ra cửa sau',
     resumeFollow: 'Tiếp tục theo bước',
     follow: 'Theo bước: {state}',
@@ -440,6 +458,9 @@ export const viewer = {
     selectPackage: 'Chọn kiện',
     focus: 'Tập trung vào kiện',
     edit: 'Chỉnh sửa kiện',
+    /** Chữ hiện trên nút ở chân thẻ kiện; tên truy cập là hai câu đủ ở trên */
+    focusShort: 'Tập trung',
+    editShort: 'Chỉnh sửa',
     detailsLabel: 'Chi tiết / Hiển thị',
     /** Nút công tắc ở góc dưới phải khung 3D: camera quay đúng một vòng rồi dừng */
     spin: 'Xoay một vòng',

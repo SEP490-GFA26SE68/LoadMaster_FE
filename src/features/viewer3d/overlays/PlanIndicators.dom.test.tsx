@@ -4,9 +4,9 @@ import type { PlanMetrics, PlanStopMetrics } from '@/domain/plan-metrics'
 import { I18nProvider } from '@/lib/i18n'
 import type { PlanMetricsView } from '../plan-metrics-view'
 import type { SceneStop } from '../scene-input'
-import { DeadlinePanel, RestraintPanel, StopMetricsPanel } from './PlanIndicators'
+import { RestraintPanel, StopMetricsPanel } from './PlanIndicators'
 
-/** Seam: ba ô "Theo điểm giao", "Ổn định khi phanh và vào cua" và "Mức hạn" của hộp Chi tiết Planner. */
+/** Seam: hai ô "Theo điểm giao" và "Ổn định khi phanh và vào cua" của hộp Chi tiết Planner. */
 const STOPS: SceneStop[] = [
   { number: 1, name: 'Co.opmart Bình Dương', packageCount: 2 },
   { number: 2, name: 'Bách Hoá Xanh Dĩ An', packageCount: 8 },
@@ -69,32 +69,5 @@ test('a plan whose stability was not checked says so instead of showing zeros; a
   const panel = restraintPanel(view({ metrics: { ...METRICS, restraint: null }, savedOnly: true }))
   expect(panel.getByText('Phương án này chưa được kiểm ổn định khi phanh và vào cua.')).toBeInTheDocument()
   expect(panel.getByText('Chỉ số của phương án đã lưu, chưa tính phần đang chỉnh tay.')).toBeInTheDocument()
-  expect(panel.queryByRole('list')).not.toBeInTheDocument()
-})
-
-function renderDeadlines(stops: readonly SceneStop[]) {
-  render(<I18nProvider><DeadlinePanel stops={stops} /></I18nProvider>)
-  return within(screen.getByRole('region', { name: 'Mức hạn' }))
-}
-
-test('each stop shows its expected arrival and deadline status from the optimised route; a stop without a deadline says so', () => {
-  const panel = renderDeadlines([
-    { number: 1, name: 'Co.opmart Bình Dương', packageCount: 2, deadline: '2026-09-14T03:00:00.000Z', eta: '2026-09-14T02:10:00.000Z', deadlineStatus: 'OK' },
-    { number: 2, name: 'Bách Hoá Xanh Dĩ An', packageCount: 1, deadline: '2026-09-14T04:00:00.000Z', eta: '2026-09-14T04:45:00.000Z', deadlineStatus: 'MISSED' },
-    { number: 3, name: 'Long Châu Biên Hoà', packageCount: 4, eta: '2026-09-14T06:05:00.000Z' },
-  ])
-  const row = (label: string) => within(panel.getByText(label).closest('li')!)
-  expect(row('Điểm 1 · Co.opmart Bình Dương').getByText('Kịp hạn')).toBeInTheDocument()
-  expect(row('Điểm 1 · Co.opmart Bình Dương').getByText('Dự kiến đến 09:10 14/09/2026')).toBeInTheDocument()
-  expect(row('Điểm 2 · Bách Hoá Xanh Dĩ An').getByText('Trễ hạn dự kiến')).toBeInTheDocument()
-  expect(row('Điểm 3 · Long Châu Biên Hoà').getByText('Không có hạn')).toBeInTheDocument()
-  expect(row('Điểm 3 · Long Châu Biên Hoà').getByText('Dự kiến đến 13:05 14/09/2026')).toBeInTheDocument()
-  expect(panel.getByText('MOCK RESULT')).toBeInTheDocument()
-})
-
-test('a trip whose route is not optimised has no arrival times, only the reason', () => {
-  const panel = renderDeadlines([{ number: 1, name: 'Co.opmart Bình Dương', packageCount: 2, deadline: '2026-09-14T03:00:00.000Z' }])
-  expect(panel.getByText('Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.')).toBeInTheDocument()
-  expect(panel.queryByText('MOCK RESULT')).not.toBeInTheDocument()
   expect(panel.queryByRole('list')).not.toBeInTheDocument()
 })

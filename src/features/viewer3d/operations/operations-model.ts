@@ -29,3 +29,23 @@ export function timelineBins(ordered: readonly ScenePlacement[], maxBins = 80) {
   }
   return bins
 }
+
+type TimelineBin = ReturnType<typeof timelineBins>[number]
+/** Các ô liền nhau của cùng một điểm giao: `from` là ô đầu, `count` là số ô. */
+export type TimelineSegment = { stop: number; from: number; count: number }
+
+/** Điểm giao của một ô — tô màu ô và gộp đoạn theo cùng luật: chiếm nhiều kiện nhất, hoà thì điểm đứng trước trong ô. */
+export function dominantStop(bin: Pick<TimelineBin, 'stops'>): number {
+  return bin.stops.reduce((most, entry) => entry.ratio > most.ratio ? entry : most).stop
+}
+
+/** Thanh bước chia thành các đoạn theo điểm giao, để nhãn "Điểm n" đứng thẳng dưới đúng các ô của nó. */
+export function timelineSegments(bins: readonly Pick<TimelineBin, 'stops'>[]): TimelineSegment[] {
+  const segments: TimelineSegment[] = []
+  bins.forEach((bin, i) => {
+    const stop = dominantStop(bin), last = segments.at(-1)
+    if (last?.stop === stop) last.count += 1
+    else segments.push({ stop, from: i, count: 1 })
+  })
+  return segments
+}

@@ -18,3 +18,8 @@ export function formatDuration(seconds: number, t: TFunction, format: Pick<Forma
     hours: format.integer(Math.floor(roundedMinutes / 60)), minutes: format.integer(roundedMinutes % 60),
   })
 }
+
+/** Như trên nhưng tròn tới phút khi đã quá một phút ("7 phút"), cho ô hẹp của bảng từng điểm giao; số đủ giây nằm ở phần chi tiết của dòng. */
+export function formatRoundedDuration(seconds: number, t: TFunction, format: Pick<Formatter, 'integer'>): string {
+  return formatDuration(Math.round(seconds) < 60 ? seconds : Math.round(seconds / 60) * 60, t, format)
+}
