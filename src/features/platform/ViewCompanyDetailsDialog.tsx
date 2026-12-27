@@ -1,12 +1,11 @@
 import { Building2 } from 'lucide-react'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { BILLING_CAPABILITIES } from '@/features/billing/billing-api'
 import { useFormat, useT } from '@/lib/i18n'
-import { tierBesideName } from '@/lib/plan-tier'
 import type { ServerCompanyRow } from './companies-server-api'
 import { AgreementSection, FactSection, Facts, type Fact } from './company-facts'
+import { PlanName } from './PlanName'
 import { ServerCompanyStatusBadge, ServerPlanStatusBadge } from './server-companies-table'
 
 /**
@@ -77,14 +76,14 @@ function PlanSection({ row, plansLoaded }: { row: ServerCompanyRow; plansLoaded:
     )
   }
   const { plan } = row
-  const tier = plan.tier === null ? null : tierBesideName(plan.name, t(`common.planTiers.${plan.tier}`))
+
   return (
     <FactSection title={t('platform.companyDetails.plan.title')}>
       <Facts
         items={[
           [
             t('platform.companyDetails.plan.name'),
-            <span key="fact-86" className="flex flex-wrap items-center gap-2">{plan.name}{tier === null ? null : <Badge tone="cyan" shape="tag">{tier}</Badge>}</span>,
+            <PlanName key="fact-86" name={plan.name} tier={plan.tier} />,
           ],
           [t('platform.companyDetails.plan.status'), <ServerPlanStatusBadge key="fact-88" status={plan.status} />],
           [t('platform.companyDetails.plan.expires'), plan.expiresAt ? format.date(plan.expiresAt) : '—'],

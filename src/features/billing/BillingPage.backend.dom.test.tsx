@@ -111,7 +111,7 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   serve(ACTIVE, 1200)
   renderBilling()
   const plan = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
-  for (const text of ['Đang hoạt động', '1.490.000 ₫', '500', '01/11/2026']) expect(plan.getByText(text)).toBeInTheDocument()
+  for (const text of ['Đang hiệu lực', '1.490.000 ₫', '500', '01/11/2026']) expect(plan.getByText(text)).toBeInTheDocument()
   // Tên gói "Pro" đã nói hạng: không kèm nhãn hạng "Pro" lần nữa
   expect(plan.getAllByText('Pro')).toHaveLength(1)
   expect(plan.queryByText('Giá trị tạm — chờ chốt')).toBeNull()
@@ -253,7 +253,7 @@ test('a running plan whose auto-renew was turned off is still an active plan: no
   renderBilling()
 
   const planRegion = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
-  expect(planRegion.getByText('Đang hoạt động')).toBeInTheDocument()
+  expect(planRegion.getByText('Đang hiệu lực')).toBeInTheDocument()
   expect(planRegion.queryByText('Đã huỷ — còn hiệu lực')).toBeNull()
   expect(planRegion.queryByRole('button', { name: 'Huỷ gói' })).toBeNull()
   const choose = within(await screen.findByRole('region', { name: 'Chọn gói' }, SLOW))

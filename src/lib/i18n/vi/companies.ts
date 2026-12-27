@@ -60,7 +60,7 @@ export const companies = {
     expires: 'Hết hạn {date}',
     noAdmin: 'Chưa có quản trị',
     notLoaded: 'Chưa đọc được',
-    planStatus: { ACTIVE: 'Đang hoạt động', TRIAL: 'Dùng thử', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã huỷ' },
+    planStatus: { ACTIVE: 'Đang hiệu lực', TRIAL: 'Dùng thử', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã huỷ' },
     status: { ACTIVE: 'Đang hoạt động', SUSPENDED: 'Tạm ngưng', EXPIRED: 'Hết hạn' },
     statusUnknown: 'Không rõ',
     partial: {

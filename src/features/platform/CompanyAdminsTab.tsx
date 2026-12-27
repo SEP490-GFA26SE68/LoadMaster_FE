@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import { DataTable, type BaseTableFeatures, type ColumnMeta } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { useListUrlState } from '@/components/useListUrlState'
@@ -13,6 +12,7 @@ import { dataErrorMessage, useFormat, useT, type TFunction } from '@/lib/i18n'
 import { matchesQuery } from '@/lib/list-filter'
 import { CompanyAdminStatusBadge, EditAdminDialog, ViewAdminDialog, type AdminFormValues } from './CompanyAdminDialogs'
 import type { CompanyAdminStatus, CompanyAdminUser } from './company-admins-api'
+import { PlanName } from './PlanName'
 import { useCompanyAdminsQuery, useSaveCompanyAdminMutation } from './useCompanyAdminsQuery'
 import { useCompanyWriter } from './useCompanyWriter'
 
@@ -58,12 +58,7 @@ function CompanyCell({ admin }: { admin: CompanyAdminUser }) {
 function PlanCell({ admin }: { admin: CompanyAdminUser }) {
   const t = useT()
   if (admin.planName === null) return <span className="text-ink-3">{t('platform.companyAdmins.noPlan')}</span>
-  return (
-    <span className="flex min-w-0 flex-wrap items-center gap-2">
-      <span className="text-ink-1">{admin.planName}</span>
-      {admin.planTier ? <Badge tone="cyan" shape="tag">{admin.planTier}</Badge> : null}
-    </span>
-  )
+  return <PlanName name={admin.planName} tier={admin.planTier} />
 }
 
 function CreditsCell({ admin }: { admin: CompanyAdminUser }) {

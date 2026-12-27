@@ -6,8 +6,8 @@ import { Badge, type BadgeDot, type BadgeTone } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/DropdownMenu'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
-import { tierBesideName } from '@/lib/plan-tier'
 import type { ServerCompanyRow, ServerCompanyStatus, ServerPlanStatus } from './companies-server-api'
+import { PlanName } from './PlanName'
 
 /**
  * Bảng công ty khi nối backend. Ô có menu khai một lần ở cấp module; thao tác và cờ "đã đọc được gói / người dùng" đi qua context —
@@ -84,13 +84,7 @@ function PlanCell({ row }: { row: ServerCompanyRow }) {
   const { plansLoaded } = useServerCompaniesTable()
   if (!plansLoaded) return <NotLoaded />
   if (row.plan === null) return <span className="text-ink-3">{t('companies.noPlan')}</span>
-  const tier = row.plan.tier === null ? null : tierBesideName(row.plan.name, t(`common.planTiers.${row.plan.tier}`))
-  return (
-    <span className="flex min-w-0 flex-wrap items-center gap-2">
-      <span className="font-medium text-ink-1">{row.plan.name}</span>
-      {tier === null ? null : <Badge tone="cyan" shape="tag">{tier}</Badge>}
-    </span>
-  )
+  return <PlanName name={row.plan.name} tier={row.plan.tier} />
 }
 
 /** Trạng thái gói của công ty trên máy chủ — bảng công ty và hộp chi tiết công ty. */

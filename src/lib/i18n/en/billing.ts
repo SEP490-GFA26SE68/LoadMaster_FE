@@ -24,7 +24,7 @@ export const billing = {
   },
   plan: {
     title: 'Current plan',
-    status: { ACTIVE: 'Active', CANCELLED: 'Cancelled — still valid', EXPIRED: 'Expired', TRIAL: 'Trial' },
+    status: { ACTIVE: 'In effect', CANCELLED: 'Cancelled — still valid', EXPIRED: 'Expired', TRIAL: 'Trial' },
     started: 'Started',
     expires: 'Expires',
     autoRenew: 'Auto-renew',

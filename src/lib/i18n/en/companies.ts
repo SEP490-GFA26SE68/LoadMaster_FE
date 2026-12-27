@@ -57,7 +57,7 @@ export const companies = {
     expires: 'Expires {date}',
     noAdmin: 'No administrator',
     notLoaded: 'Not loaded',
-    planStatus: { ACTIVE: 'Active', TRIAL: 'Trial', EXPIRED: 'Expired', CANCELLED: 'Cancelled' },
+    planStatus: { ACTIVE: 'In effect', TRIAL: 'Trial', EXPIRED: 'Expired', CANCELLED: 'Cancelled' },
     status: { ACTIVE: 'Active', SUSPENDED: 'Suspended', EXPIRED: 'Expired' },
     statusUnknown: 'Unknown',
     partial: {

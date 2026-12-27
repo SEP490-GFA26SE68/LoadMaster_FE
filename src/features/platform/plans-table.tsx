@@ -2,11 +2,12 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { createContext, use } from 'react'
 import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
-import { Badge } from '@/components/ui/Badge'
+
 import { Button } from '@/components/ui/Button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/DropdownMenu'
 import { Switch } from '@/components/ui/Switch'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
+import { PlanName } from './PlanName'
 import type { PlanRow } from './subscription-plans-api'
 
 /**
@@ -33,14 +34,7 @@ const helper = createColumnHelper<BaseTableFeatures, PlanRow>()
 const mono = 'font-mono text-caption text-ink-1 tabular-nums'
 
 function PlanCell({ row }: { row: PlanRow }) {
-  const t = useT()
-  return (
-    <span className="flex min-w-0 flex-col items-start gap-1 whitespace-normal">
-      <span className="line-clamp-2 font-medium text-ink-strong">{row.plan.name}</span>
-      <span className="font-mono text-caption text-ink-3">{row.code}</span>
-      {row.plan.provisional ? <Badge shape="tag" tone="warning" outlined>{t('common.provisionalPlan')}</Badge> : null}
-    </span>
-  )
+  return <PlanName name={row.plan.name} tier={row.plan.tier} className="font-medium whitespace-normal text-ink-strong" />
 }
 
 function PriceCell({ row }: { row: PlanRow }) {
@@ -65,12 +59,15 @@ function SaleCell({ row }: { row: PlanRow }) {
   const t = useT()
   const { onToggleSale, togglingId } = usePlansTable()
   return (
-    <Switch
-      aria-label={t('platform.onSaleSwitch', { name: row.plan.name })}
-      checked={row.plan.active}
-      disabled={togglingId === row.plan.id}
-      onCheckedChange={(active) => onToggleSale(row, active)}
-    />
+    <span className="flex items-center gap-2.5">
+      <Switch
+        aria-label={t('platform.onSaleSwitch', { name: row.plan.name })}
+        checked={row.plan.active}
+        disabled={togglingId === row.plan.id}
+        onCheckedChange={(active) => onToggleSale(row, active)}
+      />
+      <span className="text-ink-2">{t(row.plan.active ? 'platform.sale.on' : 'platform.sale.off')}</span>
+    </span>
   )
 }
 
@@ -111,12 +108,7 @@ function ActionsCell({ row }: { row: PlanRow }) {
 export function createPlanColumns(t: TFunction) {
   return helper.columns([
     helper.display({ id: 'plan', header: t('platform.columns.plan'), meta: { width: '24%' } satisfies ColumnMeta, cell: (info) => <PlanCell row={info.row.original} /> }),
-    helper.display({
-      id: 'tier',
-      header: t('platform.columns.tier'),
-      meta: { width: '110px' } satisfies ColumnMeta,
-      cell: (info) => <Badge tone="cyan">{t(`common.planTiers.${info.row.original.plan.tier}`)}</Badge>,
-    }),
+
     helper.display({ id: 'price', header: t('platform.columns.price'), meta: { align: 'right', width: '170px' } satisfies ColumnMeta, cell: (info) => <PriceCell row={info.row.original} /> }),
     helper.display({ id: 'credits', header: t('platform.columns.credits'), meta: { align: 'right', width: '150px' } satisfies ColumnMeta, cell: (info) => <CreditsCell row={info.row.original} /> }),
     helper.display({
@@ -125,7 +117,7 @@ export function createPlanColumns(t: TFunction) {
       cell: (info) => <span className="text-ink-1">{t(`optimization.credit.tiers.${info.row.original.plan.algorithmTier}`)}</span>,
     }),
     helper.display({ id: 'companies', header: t('platform.columns.companies'), meta: { align: 'right', width: '130px' } satisfies ColumnMeta, cell: (info) => <CompaniesCell row={info.row.original} /> }),
-    helper.display({ id: 'onSale', header: t('platform.columns.onSale'), meta: { width: '110px' } satisfies ColumnMeta, cell: (info) => <SaleCell row={info.row.original} /> }),
+    helper.display({ id: 'onSale', header: t('platform.columns.onSale'), meta: { width: '160px' } satisfies ColumnMeta, cell: (info) => <SaleCell row={info.row.original} /> }),
     helper.display({
       id: 'actions',
       header: () => <span className="sr-only">{t('platform.columns.actions')}</span>,

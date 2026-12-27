@@ -39,14 +39,15 @@ async function rowOf(name: string) {
   return row
 }
 
-test('lists the plans with tier, price, credits, algorithm, companies and the provisional tag', async () => {
+test('lists the plans with price, credits, algorithm, companies, sale status in words, and one sentence naming the provisional ones', async () => {
   renderPlans()
   await screen.findByRole('table', {}, SLOW)
   expect(screen.getByText('3 gói')).toBeInTheDocument()
+  expect(screen.getByText('Giá và credit của Basic, Pro và Ultimate là giá trị tạm, chờ chốt. Sửa gói để chốt số thật.')).toBeInTheDocument()
   const cells = (name: string) => rowOf(name).then((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))
-  expect(await cells('Basic')).toStrictEqual(['BasicPLAN-001Giá trị tạm — chờ chốt', 'Basic', '1.200.000 ₫ / tháng', '3.000', 'EP-DBLF + Heuristic-4', '1', '', ''])
-  expect(await cells('Pro')).toStrictEqual(['ProPLAN-002Giá trị tạm — chờ chốt', 'Pro', '3.500.000 ₫ / tháng', '10.000', 'EP-DBLF + Heuristic-4 + SA', '1', '', ''])
-  expect(await cells('Ultimate')).toStrictEqual(['UltimatePLAN-003Giá trị tạm — chờ chốt', 'Ultimate', '7.900.000 ₫ / tháng', '30.000', 'EP-DBLF + Heuristic-4 + tìm kiếm nâng cao', '0', '', ''])
+  expect(await cells('Basic')).toStrictEqual(['Basic', '1.200.000 ₫ / tháng', '3.000', 'EP-DBLF + Heuristic-4', '1', 'Đang bán', ''])
+  expect(await cells('Pro')).toStrictEqual(['Pro', '3.500.000 ₫ / tháng', '10.000', 'EP-DBLF + Heuristic-4 + SA', '1', 'Đang bán', ''])
+  expect(await cells('Ultimate')).toStrictEqual(['Ultimate', '7.900.000 ₫ / tháng', '30.000', 'EP-DBLF + Heuristic-4 + tìm kiếm nâng cao', '0', 'Đang bán', ''])
   expect(screen.getAllByRole('switch').map((item) => item.getAttribute('aria-checked'))).toStrictEqual(['true', 'true', 'true'])
 })
 

@@ -29,7 +29,7 @@ export const billing = {
   },
   plan: {
     title: 'Gói hiện tại',
-    status: { ACTIVE: 'Đang hoạt động', CANCELLED: 'Đã huỷ — còn hiệu lực', EXPIRED: 'Đã hết hạn', TRIAL: 'Dùng thử' },
+    status: { ACTIVE: 'Đang hiệu lực', CANCELLED: 'Đã huỷ — còn hiệu lực', EXPIRED: 'Đã hết hạn', TRIAL: 'Dùng thử' },
     started: 'Bắt đầu',
     expires: 'Hết hạn',
     autoRenew: 'Tự gia hạn',
