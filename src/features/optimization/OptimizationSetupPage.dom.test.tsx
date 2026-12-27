@@ -31,26 +31,28 @@ test('the seed trip is ready to optimize, and the screen never says "AI"', async
 
 test('the run history lists every run newest first, the failed one with its reason (LM-104)', async () => {
   renderSetup()
-  const history = within(await screen.findByRole('region', { name: 'Lần chạy tối ưu' }))
-  const rows = await history.findAllByRole('row')
-  expect(rows).toHaveLength(3)
-  expect(rows[1]).toHaveTextContent('RUN-002')
-  expect(rows[1]).toHaveTextContent('EP + DBLF (mock)')
-  // Lần chạy ra ba phương án ứng viên (FE-5b-05): mỗi phương án một liên kết mở Planner, kèm tỷ lệ thể tích; bản được duyệt là B
-  const run = within(rows[1] as HTMLElement)
+  const region = await screen.findByRole('region', { name: 'Lần chạy tối ưu' })
+  const history = within(region)
+  await waitFor(() => expect(region.querySelectorAll('[data-run-history] > li')).toHaveLength(2))
+  const rows = [...region.querySelectorAll<HTMLElement>('[data-run-history] > li')]
+  // Dòng nói lúc chạy và ai chạy, không phải mã lần chạy hay mã phương án
+  expect(rows[0]).toHaveTextContent(/^\d{2}:\d{2} · \d{2}\/\d{2}\/\d{4}/)
+  expect(region.querySelector('[data-run-history]')).not.toHaveTextContent(/RUN-|REV-|seed|EP \+ DBLF/)
+  // Lần chạy ra ba phương án ứng viên (FE-5b-05): mỗi phương án một nút mở Planner; bản được duyệt là B
+  const run = within(rows[0] as HTMLElement)
   expect(run.getAllByRole('link', { name: /^Mở phương án / }).map((link) => [link.textContent, link.getAttribute('href')])).toStrictEqual([
-    ['A · REV-001-A', `/chuyen/${TRIP_ID}/phuong-an?revision=REV-001-A`],
-    ['B · REV-001', `/chuyen/${TRIP_ID}/phuong-an?revision=REV-001`],
-    ['C · REV-001-C', `/chuyen/${TRIP_ID}/phuong-an?revision=REV-001-C`],
+    ['A', `/chuyen/${TRIP_ID}/phuong-an?revision=REV-001-A`],
+    ['B', `/chuyen/${TRIP_ID}/phuong-an?revision=REV-001`],
+    ['C', `/chuyen/${TRIP_ID}/phuong-an?revision=REV-001-C`],
   ])
-  expect(rows[1]).toHaveTextContent('30 s · seed 20260914')
-  expect(rows[1]).toHaveTextContent('xếp đủ')
-  expect(rows[1]).toHaveTextContent('Đã duyệt')
-  expect(rows[1]).toHaveTextContent('Phương án B')
-  expect(run.getByRole('link', { name: 'So sánh các phương án của lần chạy RUN-002' })).toHaveAttribute('href', `/chuyen/${TRIP_ID}/so-sanh?lan-chay=RUN-002`)
-  expect(rows[2]).toHaveTextContent('EP + DBLF (mock)')
-  expect(rows[2]).toHaveTextContent('Dịch vụ tối ưu không phản hồi')
-  expect(within(rows[2] as HTMLElement).queryByRole('link')).toBeNull()
+  expect(run.getByText('Đã duyệt phương án B')).toBeInTheDocument()
+  expect(run.getByRole('link', { name: /^So sánh/ })).toHaveAttribute('href', `/chuyen/${TRIP_ID}/so-sanh?lan-chay=RUN-002`)
+  expect(rows[1]).toHaveTextContent('Dịch vụ tối ưu không phản hồi')
+  expect(within(rows[1] as HTMLElement).queryByRole('link')).toBeNull()
+  // Thiết lập đã chạy (thuật toán, giới hạn, seed) nằm trong phần gập
+  const settings = history.getByText('Thiết lập đã dùng').closest('details') as HTMLElement
+  expect(settings).not.toHaveAttribute('open')
+  expect(settings).toHaveTextContent('EP + DBLF (mock) · 30 giây · seed 20260914')
 })
 
 test('the setup no longer asks for an objective or an algorithm: it lists the kinds of plan a run gives and names the method that runs (FE-5b-05)', async () => {

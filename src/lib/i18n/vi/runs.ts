@@ -23,34 +23,16 @@ export const runs = {
     REQUEST_REJECTED: 'Dữ liệu gửi đi bị từ chối',
     SERVICE_UNAVAILABLE: 'Dịch vụ tối ưu không phản hồi',
   },
-  count: { one: '{count} lần chạy', other: '{count} lần chạy' },
-  empty: 'Chuyến chưa chạy tối ưu lần nào.',
-  /** Bảng "Lần chạy tối ưu" ở Thiết lập tối ưu. */
-  columns: {
-    at: 'Thời điểm',
-    runner: 'Người chạy',
-    choice: 'Thiết lập',
-    status: 'Kết quả',
-    plan: 'Phương án',
-    approval: 'Duyệt',
-  },
-  /** Cột "Duyệt": phương án của lần chạy đã duyệt, hoặc đang là bản chờ duyệt của chuyến. */
-  approval: {
-    approved: 'Đã duyệt',
-    pending: 'Chờ duyệt',
-  },
-  /** Dưới chip "Đã duyệt": phương án nào của lần chạy đã được duyệt. */
-  approvedPlans: 'Phương án {labels}',
-  limitSeconds: '{seconds} s',
+  /** Phần gập cuối thẻ lịch sử: thuật toán, giới hạn thời gian, seed và kiện ghim của từng lần chạy. */
+  settings: 'Thiết lập đã dùng',
+  approval: { pending: 'Chờ duyệt' },
+  approvedPlans: 'Đã duyệt phương án {labels}',
+  limitSeconds: { one: '{count} giây', other: '{count} giây' },
   /** Lần chạy giữ kiện đã ghim (FE-BL-02). */
   pinned: { one: 'Giữ {count} kiện đã ghim', other: 'Giữ {count} kiện đã ghim' },
   seed: 'seed {seed}',
   /** Lần chạy hỏng không có revision nên kho không có thiết lập hay số của nó. */
   noValue: '—',
-  /** Một dòng của ô "Phương án": nhãn + mã là liên kết mở Planner, rồi xếp đủ hay còn bao nhiêu kiện chưa xếp. */
-  planAllPlaced: 'xếp đủ',
-  planUnplaced: { one: '{count} chưa xếp', other: '{count} chưa xếp' },
-  openPlan: 'Mở phương án {revision} trong Planner',
+  openPlan: 'Mở phương án {label} trong Planner',
   compare: 'So sánh',
-  openCompare: 'So sánh các phương án của lần chạy {run}',
 } as const

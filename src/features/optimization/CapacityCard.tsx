@@ -1,15 +1,9 @@
 import type { ReactNode } from 'react'
-import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Banner } from '@/components/Banner'
 import { useFormat, useT } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
-
 import type { CapacityCheck } from './capacity-check'
-import { capacityAmount, capacityIssueText, hasFigures } from './capacity-text'
-
-type Unit = 'm3' | 'kg' | 'm2'
-type Kind = 'volume' | 'weight' | 'floor'
-const VALUE_KEY = { m3: 'capacityCheck.volumeValue', kg: 'capacityCheck.weightValue', m2: 'capacityCheck.floorValue' } as const
+import { CapacityMeasure } from './CapacityMeasure'
+import { capacityIssueText, hasFigures } from './capacity-text'
 
 /**
  * Phần "Sức chở" của thẻ tóm tắt ở Thiết lập tối ưu (máy chủ): thể tích, khối lượng và sàn của kiện không chồng được so với xe của chuyến,
@@ -22,13 +16,13 @@ export function CapacityCard({ check }: { check: CapacityCheck }) {
       <h2 className="font-display text-h3 leading-5.5 font-[650] text-ink-strong font-stretch-106%">{t('capacityCheck.title')}</h2>
       {check.cargoCount === null ? null : (
         <Row name="cargo">
-          <Measure kind="volume" cargo={check.cargoVolumeM3} vehicle={check.vehicleVolumeM3} unit="m3" />
-          <Measure kind="weight" cargo={check.cargoWeightKg} vehicle={check.vehiclePayloadKg} unit="kg" />
+          <CapacityMeasure kind="volume" cargo={check.cargoVolumeM3} vehicle={check.vehicleVolumeM3} unit="m3" />
+          <CapacityMeasure kind="weight" cargo={check.cargoWeightKg} vehicle={check.vehiclePayloadKg} unit="kg" />
         </Row>
       )}
       {check.nonStackableCount === null || check.nonStackableCount === 0 ? null : (
         <Row name="nonStackable" label={t('capacityCheck.rows.nonStackable', { count: check.nonStackableCount })}>
-          <Measure kind="floor" cargo={check.nonStackableFootprintM2} vehicle={check.floorAreaM2} unit="m2" />
+          <CapacityMeasure kind="floor" cargo={check.nonStackableFootprintM2} vehicle={check.floorAreaM2} unit="m2" />
         </Row>
       )}
     </section>
@@ -58,28 +52,6 @@ function Row({ name, label, children }: { name: string; label?: string; children
     <div data-capacity-row={name} className="flex flex-col gap-4">
       {label ? <p className="text-small font-medium text-ink-2">{label}</p> : null}
       {children}
-    </div>
-  )
-}
-
-/** Một thước đo "Thể tích 40%" kèm "10 / 25 m³"; hàng lớn hơn xe thì tô hổ phách và có chữ "Vượt". Thiếu một trong hai số thì không có. */
-function Measure({ kind, cargo, vehicle, unit }: { kind: Kind; cargo: number | null; vehicle: number | null; unit: Unit }) {
-  const t = useT()
-  const format = useFormat()
-  if (cargo === null || vehicle === null || vehicle <= 0) return null
-  const over = cargo > vehicle
-  const percent = (cargo / vehicle) * 100
-  return (
-    <div data-capacity-measure={kind} className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-small text-ink-2">{t(`capacityCheck.${kind}`)}</span>
-        <span className={cn('font-display text-body-lg leading-5 font-bold tabular-nums', over ? 'text-warning' : 'text-ink-strong')}>{format.integer(Math.round(percent))}%</span>
-      </div>
-      <ProgressBar name={t(`capacityCheck.${kind}`)} value={percent} tone={over ? 'warning' : 'primary'} />
-      <p className="flex justify-between gap-3 text-fine text-ink-3 tabular-nums">
-        <span>{t(VALUE_KEY[unit], { cargo: capacityAmount(cargo, unit, format), vehicle: capacityAmount(vehicle, unit, format) })}</span>
-        {over ? <span className="font-medium text-warning">{t('capacityCheck.over')}</span> : null}
-      </p>
     </div>
   )
 }

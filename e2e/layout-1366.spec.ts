@@ -71,7 +71,7 @@ const SCREENS: readonly Screen[] = [
     route: '/chuyen/TRIP-2026-0914/toi-uu',
     ready: async (page) => {
       await expect(page.getByRole('list', { name: 'Tối đa ba phương án mỗi lần chạy', exact: true })).toBeVisible()
-      await expect(page.locator('[data-run-history]').getByRole('row')).toHaveCount(3)
+      await expect(page.locator('[data-run-history]').getByRole('listitem')).toHaveCount(2)
     },
   },
   {

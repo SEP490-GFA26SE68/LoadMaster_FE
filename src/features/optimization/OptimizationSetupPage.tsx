@@ -24,7 +24,6 @@ import { RequestIssueList } from './RequestIssueList'
 import { RunHistoryCard } from './RunHistoryCard'
 import { SetupPinsCard } from './SetupPinsCard'
 import { buildSetupChecklist } from './setup-checklist'
-import { SetupAfterSteps } from './SetupAfterSteps'
 import { SetupContextPanels } from './SetupContextPanels'
 import { SetupCreditPanel } from './SetupCreditPanel'
 import { SetupLimitsPanel } from './SetupLimitsPanel'
@@ -38,12 +37,12 @@ import { TRIPS_CAPABILITIES } from '@/features/trips/trips-capabilities'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
 
 /**
- * Thiết lập tối ưu (LM-047) và chạy job (LM-048), giao diện V2.3 (LM-106): dải trời có đường dẫn, chip trạng thái, dòng dữ liệu chuyến
- * và nút primary duy nhất "Tối ưu" (khoá khi còn lỗi, lý do ngay trên nút). Cột trái một thẻ ba mục đánh số rồi bảng "Lần chạy tối ưu"
- * (LM-104); cột phải 416 px: "Hai giới hạn", danh sách kiểm tra trực tiếp, "Sau khi chạy". Mỗi lần chạy ra ba phương án ứng viên
- * (FE-5b-05, D-77): màn không còn ô chọn mục tiêu và thuật toán, chỉ chạy khi chuyến đã chốt thứ tự điểm giao, và chạy xong mở màn So sánh của
- * lần chạy đó (`?lan-chay=`).
- * Chuyến đã sang pha vận hành (D-45, LM-088): banner nói lý do, không đổi xe, nút Tối ưu tắt — kho cũng từ chối `TRIP_LOCKED`.
+ * Thiết lập tối ưu (LM-047) và chạy job (LM-048), cùng bố cục với bản máy chủ: cột trái một thẻ các phần đánh số — lần chạy sẽ xếp gì, theo
+ * yêu cầu nào, ra những phương án nào —; cột phải một thẻ tóm tắt dính theo cuộn: "Sức chở", credit kèm nút primary duy nhất "Tối ưu"
+ * (khoá khi còn lỗi, lý do ngay dưới nút), rồi các điều đang chặn hoặc cần xem lại. Lịch sử lần chạy ở dưới cùng (LM-104).
+ * Mỗi lần chạy ra ba phương án ứng viên (FE-5b-05, D-77): chỉ chạy khi chuyến đã chốt thứ tự điểm giao, xong thì mở màn So sánh của lần
+ * chạy đó (`?lan-chay=`). Chuyến đã sang pha vận hành (D-45, LM-088): banner nói lý do, không đổi xe, nút Tối ưu tắt — kho cũng từ chối
+ * `TRIP_LOCKED`.
  */
 function MockOptimizationSetupPage() {
   const { tripId = '' } = useParams()
@@ -142,13 +141,7 @@ function MockOptimizationSetupPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <OptimizationSetupHero
-        tripId={tripId}
-        setup={setup}
-        disabled={locked || !checklist?.canRun || run.isPending || !isValid || creditBlock !== null || pinFaults.length > 0}
-        blockedReason={run.isPending ? null : blockedReason}
-        onRun={() => void handleRun()}
-      >
+      <OptimizationSetupHero tripId={tripId} setup={setup}>
         {setup && locked ? <TripLockBanner trip={setup.trip} /> : null}
       </OptimizationSetupHero>
 
@@ -159,33 +152,35 @@ function MockOptimizationSetupPage() {
           <Button variant="secondary" asChild><Link to="/chuyen">{t('optimization.back')}</Link></Button>
         </div>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-4 overflow-auto px-shell pt-6 pb-7 xl:grid-cols-[minmax(0,1fr)_416px]">
-          <div className="flex min-w-0 flex-col gap-4">
-            {pinOffer ? <SetupPinsCard offer={pinOffer} keep={keepPins} onKeepChange={setKeepPins} issues={pinFaults} /> : null}
-            {/* Một thẻ ba mục đánh số; nút chính giữ ở dải trời (AGENTS mục 5: một nút primary mỗi màn) */}
-            <Card className="overflow-hidden">
-              <TripFormSection number={1} title={t('optimization.inputTitle')}>
-                <SetupContextPanels tripId={tripId} setup={setup} locked={locked} payloadError={checklist.payload.state === 'fail'} />
-              </TripFormSection>
-              <TripFormSection number={2} title={t('optimization.requirementsTitle')} description={t('optimization.requirementsHint')}>
-                <SetupRequirementFields form={form} />
-              </TripFormSection>
-              <TripFormSection number={3} title={t('optimization.candidatesTitle')} description={t('optimization.candidatesHint')}>
-                <SetupCandidateList />
-              </TripFormSection>
-              <section className="border-t border-line-soft px-7 pt-5.5 pb-6.5 max-sm:px-4">
-                <SetupAdvancedFields form={form} />
-              </section>
+        <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px] xl:grid-rows-[auto_1fr]">
+            <div className="flex min-w-0 flex-col gap-4">
+              {pinOffer ? <SetupPinsCard offer={pinOffer} keep={keepPins} onKeepChange={setKeepPins} issues={pinFaults} /> : null}
+              <Card className="overflow-hidden">
+                <TripFormSection number={1} title={t('optimization.inputTitle')}>
+                  <SetupContextPanels tripId={tripId} setup={setup} locked={locked} />
+                </TripFormSection>
+                <TripFormSection number={2} title={t('optimization.requirementsTitle')}>
+                  <SetupRequirementFields form={form} />
+                </TripFormSection>
+                <TripFormSection number={3} title={t('optimization.candidatesTitle')} description={t('optimization.candidatesHint')}>
+                  <SetupCandidateList />
+                </TripFormSection>
+                <section className="border-t border-line-soft px-7 pt-5.5 pb-6.5 max-sm:px-4"><SetupAdvancedFields form={form} /></section>
+              </Card>
+            </div>
+            <Card className="min-w-0 divide-y divide-line-soft xl:sticky xl:top-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+              <SetupLimitsPanel setup={setup} />
+              <SetupCreditPanel
+                credit={creditQuery.data}
+                disabled={locked || !checklist.canRun || run.isPending || !isValid || creditBlock !== null || pinFaults.length > 0}
+                blockedReason={run.isPending ? null : blockedReason}
+                onRun={() => void handleRun()}
+              />
+              {locked ? null : <RequestIssueList tripId={tripId} setup={setup} checklist={checklist} />}
             </Card>
-            {/* Lịch sử lần chạy (LM-104): thuật toán, ba phương án của từng lần chạy và lần chạy đã duyệt hay còn chờ duyệt */}
-            <RunHistoryCard tripId={tripId} />
+            <div className="min-w-0"><RunHistoryCard tripId={tripId} /></div>
           </div>
-          <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-0">
-            <SetupCreditPanel credit={creditQuery.data} />
-            <SetupLimitsPanel setup={setup} />
-            <RequestIssueList tripId={tripId} setup={setup} checklist={checklist} canRun={checklist.canRun} locked={locked} />
-            <SetupAfterSteps />
-          </aside>
         </div>
       )}
 

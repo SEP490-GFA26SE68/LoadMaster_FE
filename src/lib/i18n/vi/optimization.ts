@@ -6,13 +6,10 @@ export const optimization = {
   vehicle: 'Xe chở chuyến này',
   editVehicle: 'Sửa cấu hình xe',
   editPackages: 'Sửa kiện',
-  /** Phần đánh số của form (V2) và panel "Hai giới hạn" bên phải. */
-  inputTitle: 'Kiểm tra đầu vào',
-  stats: { packages: 'Kiện hàng', packagesUnit: '/ {lines} dòng', weight: 'Khối lượng', stops: 'Điểm giao', route: '{first} → {last}' },
-  /** Ô thông số của xe đang chọn (V2.3, LM-106). */
-  readout: { space: 'Lòng thùng', payload: 'Tải tối đa', door: 'Cửa', obstacles: 'Vật cản' },
+  inputTitle: 'Hàng và xe',
+  cargo: { packages: 'Kiện hàng', value: '{count} / {lines} dòng', vehicleSize: 'Lòng thùng {space} · cửa {door}', obstacles: { one: '{count} vật cản', other: '{count} vật cản' } },
+  /** Phần "Hàng và xe": số kiện, cỡ lòng thùng và cửa của xe đang chọn. */
   requirementsTitle: 'Yêu cầu xếp hàng',
-  requirementsHint: 'Chọn yêu cầu cho lần chạy này.',
   lifoHint: 'Kiện của điểm giao đến trước nằm gần cửa hơn để lấy ra trước.',
   lowCenterHint: 'Tâm khối lượng của hàng đã xếp, không phải của cả xe.',
   advancedTitle: 'Thiết lập nâng cao',
@@ -28,9 +25,6 @@ export const optimization = {
   },
   /** Thuật toán không chọn tay: mock chạy cùng một thuật toán cho mọi phương án. */
   algorithmNote: 'Mọi phương án chạy cùng thuật toán này. Bản demo: phương án do bộ tối ưu mô phỏng tạo và mang nhãn MOCK RESULT.',
-  history: {
-    description: 'Mọi lần chạy của chuyến, kể cả lần không ra kết quả.',
-  },
 
   "backend": {
     /** INITIAL action: retry never rotates the request key. */
@@ -119,22 +113,6 @@ export const optimization = {
       SUBSCRIPTION_EXPIRED: 'Công ty chưa có gói cước — liên hệ quản trị công ty',
     },
   },
-  limits: {
-    eyebrow: 'Trước khi xếp',
-    title: 'Hai giới hạn khác nhau',
-    weight: 'Khối lượng / tải xe',
-    volume: 'Thể tích hàng / thùng',
-    detail: '{value} / {capacity}',
-    note: 'Thể tích còn trống không bảo đảm mọi kiện đều xếp vừa — kết quả hình học mới quyết định.',
-    over: 'vượt {value}',
-  },
-  afterTitle: 'Sau khi chạy',
-  /** Ba bước "Sau khi chạy" (V2.3): bước cuối là điều phối viên duyệt trong Planner (FE-0-07). */
-  afterSteps: {
-    view: 'So sánh các phương án, mở một bản trong Planner',
-    check: 'Kiểm tra kiện chưa xếp và cảnh báo',
-    approve: 'Duyệt để kho thực hiện',
-  },
   method: 'Phương pháp',
   methods: {
     MOCK: 'Mock (xếp kệ tất định)',
@@ -163,6 +141,7 @@ export const optimization = {
   },
   /** Danh sách kiểm tra trực tiếp (V2.3, LM-106): mục đạt kèm số của chuyến, mục lỗi kèm nhãn Lỗi / Cảnh báo. */
   check: {
+    passed: { one: '{count} mục đã đạt', other: '{count} mục đã đạt' },
     warnings: 'Có cảnh báo — vẫn tối ưu được.',
     /** Xếp 3D theo tuyến (FE-5b-05): chỉ chạy khi chuyến Đã lập kế hoạch. */
     route: 'Đã chốt thứ tự điểm giao',
@@ -177,7 +156,6 @@ export const optimization = {
     door: 'Mọi kiện lọt qua cửa sau',
     doorDetail: 'Kiện lớn nhất: {name} {size}',
     payload: 'Trong tải trọng xe',
-    payloadDetail: '{total} / {max}',
     changeVehicle: 'Đổi xe',
     error: 'Lỗi',
     warning: 'Cảnh báo',
