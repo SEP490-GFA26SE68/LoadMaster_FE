@@ -111,3 +111,22 @@ test('blocks saving failed lookups and lets the manager retry the same point', a
   await screen.findByText(/Vùng II.*5.080.000/, undefined, timeout)
   expect(save()).toBeEnabled()
 })
+
+test('chỉ đánh dấu kho mặc định và điều còn thiếu, không khoe mục bình thường', async () => {
+  stubBackend({
+    [`GET ${base}`]: { body: envelope([
+      { ...warehouse, warehouseName: 'Kho đủ', region: 'I', isDefault: true, isActive: true, latitude: 10, longitude: 106 },
+      { ...warehouse, id: 10, warehouseName: 'Kho thiếu', region: null, isDefault: false, isActive: true, latitude: null, longitude: null },
+    ]) },
+  })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nProvider><CompanyWarehousesPage /></I18nProvider>
+    </QueryClientProvider>,
+  )
+  expect(await screen.findByText('Kho đủ')).toBeInTheDocument()
+  expect(screen.getAllByText('Mặc định')).toHaveLength(1)
+  expect(screen.getAllByText('Chưa có toạ độ')).toHaveLength(1)
+  expect(screen.getAllByText('Chưa xác định vùng')).toHaveLength(1)
+  expect(screen.queryByText('Đang hoạt động')).toBeNull()
+})
