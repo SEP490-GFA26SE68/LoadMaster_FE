@@ -11,10 +11,8 @@ import { plannerPath } from '@/lib/planner-path'
 import { dateOnly } from './trip-dates'
 import { TripActionsMenu } from './TripActionsMenu'
 import { TripDetailBanner } from './TripDetailBanner'
-import {
-  BackendTripDetailStepper,
-  TripDetailStepper,
-} from './TripDetailStepper'
+import { BackendTripDetailStepper } from './BackendTripDetailStepper'
+import { TripDetailStepper } from './TripDetailStepper'
 import type { TripDetail } from './trips-api'
 import { backendDateTimeText } from './backend-date-text'
 import { useBackendTripHeaderQuery } from './useBackendTripQuery'
@@ -152,7 +150,7 @@ export function RealTripDetailHeader({ tripId }: { tripId: string }) {
      >
     {trip ? (
       <div className="px-5 pt-3 pb-5">
-        <BackendTripDetailStepper status={trip.status} />
+        <BackendTripDetailStepper trip={trip} />
       </div>
     ) : null}
   </PageHero>
