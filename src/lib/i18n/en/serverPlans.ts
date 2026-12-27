@@ -7,6 +7,13 @@ export const serverPlans = {
     review: 'Review and approve',
     reoptimize: 'Optimize again',
   },
+  featured: {
+    choose: 'Choose a plan',
+    open3d: 'Open 3D',
+    open3dLabel: 'Open 3D for plan {label}',
+    placed: 'Placed',
+    placedOf: '{placed} / {total} packages',
+  },
   edit: {
     open: 'Edit trip',
     description: 'Changing the departure time or depot drops the route and returns the trip to Draft. Changing the vehicle voids the approved plan.',

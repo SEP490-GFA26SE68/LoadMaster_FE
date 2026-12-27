@@ -8,24 +8,10 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { useRecentHistory } from '@/components/useRecentHistory'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { runsOf, type LoadPlanRun } from './load-plan-runs'
 import type { LoadPlan } from './load-plans-backend-api'
 import { planAlgorithmLabel, runAlgorithmLabel } from './server-algorithms'
 import { useOptimizationJobQuery, useTripLoadPlansQuery } from './useLoadPlansQuery'
-
-/** `number` là thứ tự của lần chạy trong chuyến, lần đầu là 1. */
-type Run = { readonly number: number; readonly jobId: string | null; readonly plans: readonly LoadPlan[] }
-
-/** Nhóm phương án theo lần chạy (cùng job), lần chạy mới nhất trước; máy chủ trả phương án cũ trước mới sau. */
-export function runsOf(plans: readonly LoadPlan[]): Run[] {
-  const runs: { jobId: string | null; plans: LoadPlan[] }[] = []
-  for (const plan of plans) {
-    const run = plan.jobId === null ? undefined : runs.find((item) => item.jobId === plan.jobId)
-    if (run) run.plans.push(plan)
-    else runs.push({ jobId: plan.jobId, plans: [plan] })
-  }
-  const rank = (plan: LoadPlan) => (plan.label === null ? 3 : 'ABC'.indexOf(plan.label))
-  return runs.map((run, index) => ({ number: index + 1, jobId: run.jobId, plans: run.plans.toSorted((a, b) => rank(a) - rank(b)) })).reverse()
-}
 
 /**
  * Thẻ "Phương án xếp hàng" của chuyến bản máy chủ (`GET /api/trips/{id}/load-plans`): mỗi lần chạy một nhóm, mỗi phương án một dòng —
@@ -60,7 +46,7 @@ export function BackendLoadPlansCard({ tripId, tripCode, action, showAlgorithms 
   )
 }
 
-function RunSection({ run, tripCode, showAlgorithms }: { run: Run; tripCode: string; showAlgorithms: boolean }) {
+function RunSection({ run, tripCode, showAlgorithms }: { run: LoadPlanRun; tripCode: string; showAlgorithms: boolean }) {
   const t = useT()
   const format = useFormat()
   const planned = run.plans.find((plan) => !plan.manuallyEdited)?.createdAt

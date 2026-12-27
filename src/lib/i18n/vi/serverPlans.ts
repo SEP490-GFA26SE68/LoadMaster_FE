@@ -9,6 +9,14 @@ export const serverPlans = {
     review: 'Xem và duyệt',
     reoptimize: 'Tối ưu lại',
   },
+  /** Thẻ hình phương án đứng đầu Chi tiết chuyến. */
+  featured: {
+    choose: 'Chọn phương án',
+    open3d: 'Mở 3D',
+    open3dLabel: 'Mở 3D phương án {label}',
+    placed: 'Xếp được',
+    placedOf: '{placed} / {total} kiện',
+  },
   edit: {
     open: 'Sửa chuyến',
     description: 'Đổi giờ xuất phát hoặc kho xuất phát thì tuyến bị bỏ và chuyến về Nháp. Đổi xe thì phương án đã duyệt thôi hiệu lực.',

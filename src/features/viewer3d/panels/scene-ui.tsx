@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils'
 
 /**
  * Vật liệu V2.3 cho mọi thứ nằm trên hoặc sát khung 3D của Planner (`design/v2.3/screens/web/Planner3D*`): kính tối `.glass-dark`
- * (nền đặc dự phòng đã có trong `index.css`), nút `Button variant="glass"`, ô chọn và nhãn trên nền tối. Chỉ dùng trong viewer3d;
- * màn khác dùng component chung.
+ * (nền đặc dự phòng đã có trong `index.css`), nút `Button variant="glass"`, ô chọn và nhãn trên nền tối. Dùng trong viewer3d và thẻ phương án
+ * của Chi tiết chuyến (`trips/BackendTripPlanCard`); màn khác dùng component chung.
  */
 
 /**
