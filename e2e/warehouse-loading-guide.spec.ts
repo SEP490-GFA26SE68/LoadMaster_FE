@@ -36,6 +36,8 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 820, height: 118
       if (key === 'GET /api/warehouse/tasks/7/plan') return stale
         ? route.fulfill({ status: 409, json: { success: false, code: 'PLAN_STALE' } }) : ok(current)
       if (key === 'GET /api/warehouse/tasks/7') { reads++; return ok(current) }
+      // Màn phiên đọc danh sách trước để biết chuyến đang có phiên xếp hay không
+      if (key === 'GET /api/warehouse/tasks') return ok([{ tripId: 7, tripCode: 'TRIP-7', vehicleInfo: 'Isuzu NQR', totalPackages: 2, loadPlanId: 50, departureTime: '2026-11-06 14:30:00', status: 'LOADING', executionId: 1, executionStatus: current.status }])
       const stage = path.match(/^\/api\/warehouse\/tasks\/7\/staging\/packages\/(1|2)\/confirm$/)
       if (request.method() === 'POST' && stage) {
         const id = Number(stage[1])
