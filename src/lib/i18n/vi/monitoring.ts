@@ -12,7 +12,7 @@ export const monitoring = {
     vehicle: '{name} ({source})',
     moving: 'Lúc {time} · đang chạy {speed} km/h',
     standing: 'Lúc {time} · đang dừng',
-    basis: 'Giờ đến của các điểm chưa giao tính lại từ vị trí xe sau mỗi điểm vị trí, theo đường nối thẳng giữa các điểm.',
+    basis: 'Giờ đến ước tính theo vị trí xe hiện tại.',
   },
   title: 'Giám sát',
   /** Dòng số dưới tiêu đề: đếm chuyến Đang vận chuyển của kho. */
@@ -70,8 +70,11 @@ export const monitoring = {
       title: 'Lịch sử vị trí',
       count: { one: '{count} điểm vị trí', other: '{count} điểm vị trí' },
       latest: 'Các điểm gần nhất, mới nhất trước.',
-      columns: { time: 'Giờ', position: 'Vĩ độ, kinh độ', speed: 'Tốc độ', source: 'Nguồn' },
+      columns: { time: 'Giờ', state: 'Tình trạng xe', position: 'Toạ độ', source: 'Nguồn' },
       speed: '{speed} km/h',
+      standing: 'Đang dừng',
+      /** Nhiều điểm liền nhau ở cùng một chỗ gộp một dòng. */
+      standingSince: 'Dừng từ {time}',
       empty: 'Chưa có điểm vị trí nào.',
       pagination: 'Trang lịch sử vị trí',
     },
@@ -210,7 +213,7 @@ export const monitoring = {
   },
   /** Màn Giám sát khi nhóm `monitoring` đọc backend: giờ đến và hạn do máy chủ tính. */
   backend: {
-    basis: 'Giờ đến do máy chủ tính từ vị trí xe mới nhất theo từng chặng tới các điểm chưa giao, chưa cộng thời gian dừng ở mỗi điểm.',
+    basis: 'Giờ đến ước tính theo vị trí xe hiện tại, chưa cộng thời gian dừng ở mỗi điểm.',
     noPosition: 'Máy chủ chưa nhận vị trí nào của chuyến {id}.',
     deadlineNote: 'Hạn là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách. Điểm chưa có toạ độ thì chưa có giờ đến dự kiến.',
     completed: 'Đã giao xong',

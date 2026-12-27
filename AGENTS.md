@@ -2910,6 +2910,8 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   (`tab=su-co-can-xu-ly`, `chuyen`, `nguy-co-tre`, `co-su-co`). `subscribeTrip` (`monitoring-api.ts` → `monitoring-events.ts`) là kênh sự kiện
   **trong bộ nhớ** thay WebSocket của backend: sự kiện (`LocationUpdate`, `EtaUpdate`, `EtaRiskAlert`, `ExceptionUpdate`, `TripCompleted`) phát khi
   một lần đọc giám sát trả về điều gì mới; lịch sử vị trí của chuyến đang chọn làm mới theo kênh đó (`useTripChannel`), không có hẹn giờ riêng.
+  Bảng lịch sử gộp quãng xe đứng yên thành một dòng "Dừng từ …" (`historyRows`), nguồn vị trí nói một lần ở đầu thẻ; bảng giờ đến không
+  có hai cột hạn khi không điểm nào có hạn.
   `TripMonitoring` mang thêm `exceptions` và `reroute`.
 - **Sự cố cấp chuyến** (FE-6-11, FE-6-12, D-87; `exception-model.ts`, `db-exceptions.ts`, `DbState.exceptions`; khác sự cố giao của từng kiện):
   `TripException` (`EXC-NNN`) — loại (`TRAFFIC`, `ACCIDENT`, `ROAD_CONSTRUCTION`, `VEHICLE_BREAKDOWN`, `OTHER`; nhãn ở `common.tripExceptionTypes`),

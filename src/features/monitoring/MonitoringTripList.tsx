@@ -14,7 +14,7 @@ import { MonitoringPager } from './MonitoringPager'
 /**
  * Danh sách chuyến Đang vận chuyển cạnh bản đồ (FE-6-10): xe, tài xế, điểm tiếp, giờ đến dự kiến, mức hạn, sự cố — và là **bản thay
  * thế bản đồ** cho trình đọc màn hình (bản đồ là hình `aria-hidden`). Hai dòng mỗi trang cho khung cao bằng card bản đồ; hai công tắc
- * lọc "Có nguy cơ trễ" và "Có sự cố" kèm số chuyến của từng loại. Chọn một dòng là chọn chuyến của bản đồ và của phần chi tiết bên dưới.
+ * lọc "Có nguy cơ trễ" và "Có sự cố" kèm số chuyến của từng loại (0 thì không số). Chọn một dòng là chọn chuyến của bản đồ và của phần chi tiết bên dưới.
  */
 export function MonitoringTripList({ liveOf, visible, counts, filter, onToggle, onClear, selectedId, onSelect }: {
   liveOf: (tripId: string) => LiveMonitoring | undefined
@@ -64,8 +64,8 @@ export function MonitoringTripList({ liveOf, visible, counts, filter, onToggle, 
                 filter[name] ? 'border-primary bg-primary-bg text-primary' : 'border-border bg-bg text-ink-2 hover:bg-surface',
               )}
             >
-              {label}{' '}
-              <span className="font-semibold tabular-nums">{format.integer(count)}</span>
+              {label}
+              {count > 0 ? <>{' '}<span className="font-semibold tabular-nums">{format.integer(count)}</span></> : null}
             </button>
           ))}
         </div>

@@ -1,5 +1,5 @@
 import type { DeadlineStatus } from '@/domain/routing'
-import { isActiveException, type TripException } from '@/lib/mock-db'
+import { isActiveException, type LocationPoint, type TripException } from '@/lib/mock-db'
 import type { LiveMonitoring, LiveStop, MonitoringBoard, MonitoringStop, MonitoringTrip } from './monitoring-api'
 
 /**
@@ -116,7 +116,29 @@ export function escalationRows(board: MonitoringBoard, fleet: readonly LiveMonit
 export const MONITORING_TRIP_PAGE_SIZE = 2
 /** Một sự cố mỗi trang: card sự cố cao tương đương sáu dòng lịch sử vị trí. */
 export const MONITORING_EXCEPTION_PAGE_SIZE = 1
-/** Sáu điểm vị trí mỗi trang — cùng mật độ bảng lịch sử trước khi phân trang. */
+/** Một dòng của lịch sử vị trí: một điểm xe đang chạy, hoặc cả quãng xe đứng yên một chỗ (`since` là điểm đầu của quãng). */
+export type HistoryRow = { readonly point: LocationPoint; readonly since: string }
+
+/** Lệch toạ độ còn coi là cùng một chỗ (độ, khoảng 50 m): GPS của xe đứng yên vẫn dao động. */
+const SAME_PLACE_DEGREES = 0.0005
+
+const samePlace = (a: LocationPoint, b: LocationPoint) =>
+  Math.abs(a.lat - b.lat) < SAME_PLACE_DEGREES && Math.abs(a.lng - b.lng) < SAME_PLACE_DEGREES
+
+/** Lịch sử vị trí (cũ trước) thành các dòng mới nhất trước; điểm đứng yên liền nhau cùng chỗ, cùng nguồn gộp thành một dòng. */
+export function historyRows(points: readonly LocationPoint[]): HistoryRow[] {
+  const rows: HistoryRow[] = []
+  for (const point of points) {
+    const last = rows.at(-1)
+    const still = last !== undefined && last.point.speedKmh === 0 && point.speedKmh === 0
+      && last.point.source === point.source && samePlace(last.point, point)
+    if (still) rows[rows.length - 1] = { point, since: last.since }
+    else rows.push({ point, since: point.recordedAt })
+  }
+  return rows.toReversed()
+}
+
+/** Sáu dòng vị trí mỗi trang — cùng mật độ bảng lịch sử trước khi phân trang. */
 export const MONITORING_HISTORY_PAGE_SIZE = 6
 
 /** Trang đã kẹp và các chuyến của trang đó. */
