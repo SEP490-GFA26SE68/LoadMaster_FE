@@ -111,10 +111,10 @@ function BackendVehicleDetail({
         </Button>
 
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold">
+          <h1 className="text-h1 font-semibold">
             {vehicle.name}
           </h1>
-          <p className="text-sm text-text-2">
+          <p className="text-small text-text-2">
             {vehicle.licensePlate}
             {' · '}
             {vehicle.vehicleTypeName}
@@ -187,13 +187,13 @@ function VehiclePreviewSection({ vehicleConfig, vehicleBodyStyle }: {
             />
           </Suspense>
         ) : (
-          <p className="p-6 text-sm text-text-2">
+          <p className="p-6 text-small text-text-2">
             {t('fleet.preview.unsupported')}
           </p>
         )}
       </div>
 
-      <p className="text-sm text-text-2">
+      <p className="text-small text-text-2">
         {t('fleet.preview.hint')}
       </p>
     </section>
@@ -209,7 +209,7 @@ function DetailField({
 }) {
   return (
     <div className="rounded-lg border p-4">
-      <p className="text-sm text-text-2">{label}</p>
+      <p className="text-small text-text-2">{label}</p>
       <p className="mt-2 font-semibold">{value}</p>
     </div>
   )

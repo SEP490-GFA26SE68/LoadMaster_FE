@@ -199,11 +199,11 @@ function RequirementDestinationsDetail({ requirement }: { requirement: DeliveryR
                 className={cn(
                   'flex size-9 items-center justify-center rounded-full border text-small font-semibold transition-colors',
                   complete
-                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                    ? 'border-success bg-success text-white'
                     : current
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-border bg-bg text-ink-2 hover:border-primary',
-                  current && complete ? 'ring-2 ring-emerald-600/40 ring-offset-2' : null,
+                  current && complete ? 'ring-2 ring-success/40 ring-offset-2' : null,
                 )}
               >
                 {step + 1}

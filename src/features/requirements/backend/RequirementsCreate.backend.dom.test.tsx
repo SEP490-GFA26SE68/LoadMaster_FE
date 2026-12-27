@@ -258,7 +258,7 @@ test('Excel preview lists every destination and paginates packages 10 per page',
   expect(dialog.getAllByText('Toạ độ điểm đến')).toHaveLength(1)
   expect(dialog.getAllByLabelText(/^Hạn giao/)).toHaveLength(1)
   fireEvent.change(dialog.getByLabelText(/^Hạn giao/), { target: { value: '2099-12-31' } })
-  expect(dialog.getByRole('button', { name: 'Điểm giao 1' })).toHaveClass('bg-emerald-600')
+  expect(dialog.getByRole('button', { name: 'Điểm giao 1' })).toHaveClass('bg-success')
   await userEvent.click(dialog.getByRole('button', { name: 'Điểm giao 2' }))
   expect(dialog.getByText('Điểm giao 2 · 4 kiện')).toBeInTheDocument()
   expect(dialog.getByDisplayValue('AEON Tân Phú')).toBeInTheDocument()

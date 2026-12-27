@@ -8,7 +8,7 @@ import { initialsOf, type Role, type UserStatus } from '@/types/user'
 const THUMB: Record<UserStatus, string> = {
   active: 'bg-tint-blue text-tint-blue-fg',
   suspended: 'bg-tint-amber text-tint-amber-fg',
-  flagged: 'bg-tint-rose text-tint-rose-fg',
+  flagged: 'bg-red-50 text-red-700',
 }
 
 /** Chip của trạng thái khác thường: đã khoá xám — khoá là một trạng thái của tài khoản, không phải cảnh báo —, bị gắn cờ đỏ. Đang hoạt

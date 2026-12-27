@@ -159,7 +159,7 @@ function WarehouseForm({ open, onOpenChange, warehouse }: Props) {
               />
             </div>
 
-            <div aria-live="polite" className="text-sm text-text-2">
+            <div aria-live="polite" className="text-small text-text-2">
               {preview.loading ? (
                 <p role="status">{t('companyWarehouses.locating')}</p>
               ) : preview.failed ? (

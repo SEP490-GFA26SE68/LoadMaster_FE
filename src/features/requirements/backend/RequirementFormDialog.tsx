@@ -367,11 +367,11 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
                               className={cn(
                                 'flex size-9 items-center justify-center rounded-full border text-small font-semibold transition-colors',
                                 complete
-                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                  ? 'border-success bg-success text-white'
                                   : current
                                     ? 'border-primary bg-primary/10 text-primary'
                                     : 'border-border bg-bg text-ink-2 hover:border-primary',
-                                current && complete ? 'ring-2 ring-emerald-600/40 ring-offset-2' : null,
+                                current && complete ? 'ring-2 ring-success/40 ring-offset-2' : null,
                               )}
                             >
                               {step + 1}
@@ -495,11 +495,11 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
                               className={cn(
                                 'flex size-9 items-center justify-center rounded-full border text-small font-semibold transition-colors',
                                 complete
-                                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                                  ? 'border-success bg-success text-white'
                                   : selected
                                     ? 'border-primary bg-primary/10 text-primary'
                                     : 'border-border bg-bg text-ink-2 hover:border-primary',
-                                selected && complete ? 'ring-2 ring-emerald-600/40 ring-offset-2' : null,
+                                selected && complete ? 'ring-2 ring-success/40 ring-offset-2' : null,
                               )}
                             >
                               {step + 1}
@@ -520,10 +520,10 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
           {canExtendDeadline ? (
             <div className="rounded-lg border border-border p-4">
               <h3 className="mb-2 font-semibold">{t('requirements.form.extendDeadline')}</h3>
-              <p className="mb-3 text-sm text-text-2">{t('requirements.form.extensionHint')}</p>
+              <p className="mb-3 text-small text-text-2">{t('requirements.form.extensionHint')}</p>
               <Textarea label={t('requirements.form.extensionReason')} rows={3} required maxLength={500} value={extensionReason}
                 onChange={(event) => setExtensionReason(event.target.value)} />
-              <p className="mt-1 text-xs text-text-2">{extensionReason.length}/500</p>
+              <p className="mt-1 text-caption text-text-2">{extensionReason.length}/500</p>
             </div>
           ) : null}
 

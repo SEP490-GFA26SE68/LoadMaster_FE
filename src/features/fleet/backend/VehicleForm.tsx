@@ -108,7 +108,7 @@ export function VehicleForm({
 
       <div className="min-h-0 flex-1 overflow-auto px-shell py-6">
         <div className="mx-auto w-full max-w-3xl">
-          <Card className="flex min-w-0 flex-col rounded-xl shadow-sm">
+          <Card className="flex min-w-0 flex-col">
             {notice}
             {vehicleTypesQuery.isError && (
               <p role="alert" className="px-5 py-4 text-danger">{dataErrorMessage(vehicleTypesQuery.error, t)}</p>

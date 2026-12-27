@@ -72,7 +72,7 @@ export function RequirementExcelField({
           {t('requirements.excel.downloadTemplate')}
         </Button>
       </div>
-      <p className="text-sm text-text-2">{t('requirements.excel.hint')}</p>
+      <p className="text-small text-text-2">{t('requirements.excel.hint')}</p>
 
       <input
         ref={input}
@@ -113,7 +113,7 @@ export function RequirementExcelField({
         }}
       >
         {pending ? (
-          <div className="flex items-center gap-2 text-sm text-text-2">
+          <div className="flex items-center gap-2 text-small text-text-2">
             <Spinner label={t('requirements.excel.reading')} />
             {t('requirements.excel.reading')}
           </div>
@@ -135,7 +135,7 @@ export function RequirementExcelField({
         ) : (
           <>
             <FileSpreadsheet className="size-8 text-text-2" strokeWidth={1.5} aria-hidden />
-            <p className="text-sm text-text-2">{t('requirements.excel.drop')}</p>
+            <p className="text-small text-text-2">{t('requirements.excel.drop')}</p>
           </>
         )}
         <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => input.current?.click()}>
