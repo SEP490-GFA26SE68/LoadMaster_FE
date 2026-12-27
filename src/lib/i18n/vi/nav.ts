@@ -20,7 +20,7 @@ export const nav = {
   // Gói cước (FE-8-02, FE-8-03): quản lý nền tảng quản lý danh mục gói, quản trị công ty xem gói và credit của công ty
   plans: 'Gói cước',
   subscriptionHistory: 'Lịch sử gói cước',
-  trialRequests: 'Đơn dùng thử',
+  trialRequests: 'Yêu cầu dùng thử',
   /** Số đếm xu hướng của trợ lý Lumo ở trang công khai: hai vai trò nền tảng, chỉ khi nhóm `assistant` nối máy chủ. */
   assistantStats: 'Trợ lý Lumo',
   /** Duyệt kiến thức của Lumo từ câu trả lời yếu: quản trị hệ thống, hỗ trợ khách hàng; chỉ khi nhóm `assistant` nối máy chủ. */

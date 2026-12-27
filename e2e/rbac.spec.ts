@@ -92,11 +92,11 @@ test('customer support lands on the support screen with its nav items and is nev
   expect(browserErrors).toStrictEqual([])
 })
 
-test('the system administrator has companies, users, the audit log, guest contacts and trial requests only: trips, fleet and the dashboard are forbidden (FE-0-01)', async ({ page, login, browserErrors }) => {
+test('the system administrator has companies, users, the audit log and guest contacts only: trips, fleet and the dashboard are forbidden (FE-0-01)', async ({ page, login, browserErrors }) => {
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' })
   await login('/', 'systemAdmin')
   await page.waitForURL((url) => url.pathname === '/nen-tang/cong-ty')
-  await expect(nav.getByRole('link')).toHaveText(['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách', 'Đơn dùng thử'])
+  await expect(nav.getByRole('link')).toHaveText(['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách'])
   for (const route of ['/tong-quan', '/chuyen', `/chuyen/${SEED_TRIP}/phuong-an`, '/doi-xe', '/kho', '/tai-xe']) {
     await navigateInApp(page, route)
     await expect(page.getByRole('heading', { name: 'Không có quyền truy cập', exact: true }), route).toBeVisible()
@@ -146,7 +146,7 @@ test('the dispatcher writes delivery requirements and reads the pool; the shipme
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' })
   await login('/', 'dispatcher')
   await page.waitForURL((url) => url.pathname === '/chuyen')
-  await expect(nav.getByRole('link')).toHaveText(['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển', 'Phiếu lương'])
+  await expect(nav.getByRole('link')).toHaveText(['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển'])
   // Yêu cầu giao là việc của điều phối viên (requirements.edit, như backend): có nút tạo
   await nav.getByRole('link', { name: 'Yêu cầu giao', exact: true }).click()
   await page.waitForURL((url) => url.pathname === '/yeu-cau-giao')

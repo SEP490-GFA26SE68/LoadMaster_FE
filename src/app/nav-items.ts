@@ -1,4 +1,4 @@
-import { Banknote, Bot, Box, Building2, ClipboardCheck, ClipboardList, CreditCard, GraduationCap, Inbox, LayoutDashboard, Layers, LifeBuoy, MapPinned, Package, ScrollText, ScanLine, Tablet, Truck, Users, Warehouse } from 'lucide-react'
+import { Banknote, Bot, Box, Building2, ClipboardCheck, ClipboardList, CreditCard, GraduationCap, Inbox, LayoutDashboard, Layers, LifeBuoy, MapPinned, Package, ScrollText, ScanLine, Tablet, Truck, Users, Van, Warehouse } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ROLE_HOME } from '@/features/auth/landing'
 import { can, type Permission } from '@/features/auth/permissions'
@@ -12,7 +12,7 @@ export type NavScreen = {
   readonly icon: LucideIcon
   /** Quyền của route đích trong `App.tsx` (D-41): mục chỉ hiện khi người đăng nhập mở được màn đó. */
   readonly permission: Permission
-  /** Màn chỉ có khi nhóm này nối máy chủ (kho mẫu không có dữ liệu cho nó): thanh điều hướng bỏ mục khi nhóm còn là kho mẫu. */
+  /** Màn chỉ có khi nhóm này nối máy chủ (kho mẫu không có dữ liệu cho nó): thanh điều hướng bỏ mục khi nhóm còn là kho mẫu, mở thẳng đường dẫn thì về màn chính (`ServerOnly`). */
   readonly backend?: BackendFeature
 }
 
@@ -22,7 +22,7 @@ export type NavScreen = {
  */
 export const NAV_SCREENS = {
   dashboard: { to: '/tong-quan', labelKey: 'nav.dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
-  tripClaims: { to: '/phieu-xin-chuyen', labelKey: 'nav.tripClaims', icon: ClipboardCheck, permission: 'trips.view' },
+  tripClaims: { to: '/phieu-xin-chuyen', labelKey: 'nav.tripClaims', icon: ClipboardCheck, permission: 'trips.view', backend: 'trips' },
   trips: { to: '/chuyen', labelKey: 'nav.trips', icon: Truck, permission: 'trips.view' },
   // Giám sát chuyến Đang vận chuyển (FE-6-10)
   monitoring: { to: '/giam-sat', labelKey: 'nav.monitoring', icon: MapPinned, permission: 'monitoring.view' },
@@ -34,16 +34,18 @@ export const NAV_SCREENS = {
     labelKey: 'nav.customers',
     icon: Users,
     permission: 'warehouse.operate',
+    backend: 'trips',
   },
   customers: { to: '/khach-hang', labelKey: 'nav.customers', icon: Users, permission: 'customers.manage', backend: 'trips' },
   requirements: { to: '/yeu-cau-giao', labelKey: 'nav.requirements', icon: ClipboardList, permission: 'requirements.view' },
   // Loại xe mở từ màn Đội xe
-  fleet: { to: '/doi-xe', labelKey: 'nav.fleet', icon: Warehouse, permission: 'fleet.view' },
+  fleet: { to: '/doi-xe', labelKey: 'nav.fleet', icon: Van, permission: 'fleet.view' },
   companyWarehouses: {
     to: '/quan-ly-kho',
     labelKey: 'nav.companyWarehouses',
     icon: Warehouse,
     permission: 'companyWarehouses.manage',
+    backend: 'companies',
   },
   // Công ty: quản trị hệ thống (FE-8-06)
   companies: { to: '/nen-tang/cong-ty', labelKey: 'nav.companies', icon: Building2, permission: 'companies.manage' },
@@ -58,15 +60,15 @@ export const NAV_SCREENS = {
   plans: { to: '/nen-tang/goi', labelKey: 'nav.plans', icon: Layers, permission: 'subscriptionPlans.manage' },
   // Lịch sử gói cước đã thêm/kích hoạt
   subscriptionHistory: { to: '/nen-tang/lich-su-goi', labelKey: 'nav.subscriptionHistory', icon: ScrollText, permission: 'subscriptionPlans.manage' },
-  // Đơn yêu cầu tạo tài khoản dùng thử
-  trialRequests: { to: '/nen-tang/yeu-cau-dung-thu', labelKey: 'nav.trialRequests', icon: ClipboardList, permission: 'trialRequests.manage' },
+  // Yêu cầu dùng thử
+  trialRequests: { to: '/nen-tang/yeu-cau-dung-thu', labelKey: 'nav.trialRequests', icon: ClipboardList, permission: 'trialRequests.manage', backend: 'companies' },
   // Số đếm xu hướng của trợ lý Lumo ở trang công khai: chỉ khi nhóm `assistant` nối máy chủ
   assistantStats: { to: '/nen-tang/tro-ly-lumo', labelKey: 'nav.assistantStats', icon: Bot, permission: 'assistantStats.view', backend: 'assistant' },
   // Lumo học: xem câu trả lời yếu, soạn nháp và duyệt kiến thức của Lumo — chỉ khi nhóm `assistant` nối máy chủ
   assistantLearning: { to: '/nen-tang/lumo-hoc', labelKey: 'nav.assistantLearning', icon: GraduationCap, permission: 'assistantLearning.manage', backend: 'assistant' },
   billing: { to: '/goi-cuoc', labelKey: 'nav.billing', icon: CreditCard, permission: 'billing.manage' },
-  payroll: { to: '/bang-luong', labelKey: 'nav.payroll', icon: Banknote, permission: 'payroll.manage' },
-  payrollOwn: { to: '/phieu-luong', labelKey: 'nav.payrollOwn', icon: Banknote, permission: 'payroll.viewOwn' },
+  payroll: { to: '/bang-luong', labelKey: 'nav.payroll', icon: Banknote, permission: 'payroll.manage', backend: 'payroll' },
+  payrollOwn: { to: '/phieu-luong', labelKey: 'nav.payrollOwn', icon: Banknote, permission: 'payroll.viewOwn', backend: 'payroll' },
   audit: { to: '/nhat-ky', labelKey: 'nav.audit', icon: ScrollText, permission: 'audit.view' },
   packageLookup: { to: '/tra-cuu-kien', labelKey: 'titles.lookup', icon: ScanLine, permission: 'packages.lookup' },
   warehouseVehicles: { to: '/kho/xe', labelKey: 'nav.warehouseVehicles', icon: Truck, permission: 'warehouse.operate' },
@@ -80,9 +82,9 @@ export type NavScreenId = keyof typeof NAV_SCREENS
  * Mục điều hướng của từng vai trò, theo thứ tự của vai trò đó (FE-0-04): màn chính của vai trò đứng đầu. Danh sách là phần chọn lọc
  * và thứ tự; quyền vẫn là cổng — `navItemsFor` bỏ mục vai trò không còn quyền mở.
  *
- * - Quản trị hệ thống: Công ty (FE-8-06) · Người dùng · Nhật ký · Liên hệ của khách · Đơn dùng thử · Trợ lý Lumo · Lumo học. Quản trị công ty: Người
+ * - Quản trị hệ thống: Công ty (FE-8-06) · Người dùng · Nhật ký · Liên hệ của khách · Yêu cầu dùng thử · Trợ lý Lumo · Lumo học. Quản trị công ty: Người
  *   dùng · Nhật ký · Gói và credit (FE-8-03) · Thông tin công ty.
- *   Quản lý nền tảng: Gói cước (FE-8-02) · Lịch sử gói · Công ty · Đơn dùng thử · Trợ lý Lumo. Hỗ trợ khách hàng: Hỗ trợ (FE-8-07) · Liên hệ của khách · Lumo học.
+ *   Quản lý nền tảng: Gói cước (FE-8-02) · Lịch sử gói · Công ty · Yêu cầu dùng thử · Trợ lý Lumo. Hỗ trợ khách hàng: Hỗ trợ (FE-8-07) · Liên hệ của khách · Lumo học.
  */
 export const NAV_ITEMS: Readonly<Record<Role, readonly NavScreenId[]>> = {
   systemAdmin: ['companies', 'users', 'audit', 'contacts', 'trialRequests', 'assistantStats', 'assistantLearning'],

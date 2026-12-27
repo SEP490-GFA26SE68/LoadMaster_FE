@@ -22,7 +22,7 @@ test('warehouse landing has one shared navigation and logout only inside account
   await ready()
   expect(router.state.location.pathname).toBe('/tra-cuu-kien')
   const nav = screen.getByRole('navigation')
-  expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(['Tra cứu kiện','Kho','Xe trong kho','Kho kiện','Khách hàng','Phiếu lương'])
+  expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(['Tra cứu kiện','Kho','Xe trong kho','Kho kiện'])
   expect(container.querySelectorAll('.app-shell')).toHaveLength(1)
   expect(screen.queryByRole('button', {name:'Đăng xuất'})).not.toBeInTheDocument()
   expect(screen.queryByRole('link', {name:'Về màn kho'})).not.toBeInTheDocument()

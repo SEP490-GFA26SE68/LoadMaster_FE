@@ -87,8 +87,8 @@ function renderNav(role: Parameters<typeof signedInAs>[0]) {
 }
 
 test.each([
-  ['systemManager', ['Gói cước', 'Lịch sử gói cước', 'Công ty', 'Đơn dùng thử', 'Trợ lý Lumo']],
-  ['systemAdmin', ['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách', 'Đơn dùng thử', 'Trợ lý Lumo', 'Lumo học']],
+  ['systemManager', ['Gói cước', 'Lịch sử gói cước', 'Công ty', 'Trợ lý Lumo']],
+  ['systemAdmin', ['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách', 'Trợ lý Lumo', 'Lumo học']],
 ] as const)('the %s nav ends with the Lumo assistant counts when the assistant is on the server', (role, items) => {
   const nav = renderNav(role)
   expect(Array.from(nav.querySelectorAll('a')).map((link) => link.textContent)).toStrictEqual(items)
@@ -96,7 +96,7 @@ test.each([
 })
 
 test.each([
-  ['systemAdmin', ['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách', 'Đơn dùng thử', 'Trợ lý Lumo', 'Lumo học']],
+  ['systemAdmin', ['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách', 'Trợ lý Lumo', 'Lumo học']],
   ['systemSupporter', ['Hỗ trợ', 'Liên hệ của khách', 'Lumo học']],
 ] as const)('the %s nav has the Lumo learning screen last, linked to its route', (role, items) => {
   const nav = renderNav(role)

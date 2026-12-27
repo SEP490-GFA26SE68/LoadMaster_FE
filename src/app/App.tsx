@@ -14,6 +14,7 @@ import { viewerPageChunk } from '@/features/viewer3d/viewer-page-chunk'
 import { NotFoundPage } from './NotFoundPage'
 import { Providers } from './providers'
 import { useRouteTitle, type RouteHandle, type TitleSource } from './route-title'
+import { ServerOnly } from './ServerOnly'
 
 /**
  * Mỗi màn là một chunk riêng: dispatcher không tải code tài xế, tablet kho
@@ -233,7 +234,7 @@ export const routes: RouteObject[] = [
                   guarded('companyWarehouses.manage', [
                     {
                       path: '/quan-ly-kho',
-                      element: <CompanyWarehousesPage />,
+                      element: <ServerOnly feature="companies"><CompanyWarehousesPage /></ServerOnly>,
                       handle: titled((t) => t('companyWarehouses.title')),
                     },
                   ]),
@@ -254,7 +255,7 @@ export const routes: RouteObject[] = [
                     { path: '/nen-tang/lich-su-goi', element: <SubscriptionHistoryPage />, handle: titled((t) => t('titles.subscriptionHistory')) },
                   ]),
                   // Đơn yêu cầu tạo tài khoản dùng thử
-                  guarded('trialRequests.manage', [{ path: '/nen-tang/yeu-cau-dung-thu', element: <TrialRequestsPage />, handle: titled((t) => t('titles.trialRequests')) }]),
+                  guarded('trialRequests.manage', [{ path: '/nen-tang/yeu-cau-dung-thu', element: <ServerOnly feature="companies"><TrialRequestsPage /></ServerOnly>, handle: titled((t) => t('titles.trialRequests')) }]),
                   // Số đếm xu hướng của trợ lý Lumo ở trang công khai: hai vai trò nền tảng, chỉ khi nhóm `assistant` nối máy chủ (kho mẫu về màn chính)
                   guarded('assistantStats.view', [{ path: '/nen-tang/tro-ly-lumo', element: <AssistantStatsPage />, handle: titled((t) => t('titles.assistantStats')) }]),
                   // Lumo học (xem câu trả lời yếu, soạn nháp, duyệt kiến thức): quản trị hệ thống và hỗ trợ khách hàng, chỉ khi nhóm `assistant` nối máy chủ (kho mẫu về màn chính)
@@ -267,11 +268,11 @@ export const routes: RouteObject[] = [
                   ]),
                   // Bảng lương tài xế, điều phối và kho: quản lý công ty
                   guarded('payroll.manage', [
-                    { path: '/bang-luong', element: <PayrollPage />, handle: titled((t) => t('titles.payroll')) },
+                    { path: '/bang-luong', element: <ServerOnly feature="payroll"><PayrollPage /></ServerOnly>, handle: titled((t) => t('titles.payroll')) },
                   ]),
                   // Phiếu lương: điều phối viên và nhân viên kho xem của mình
                   guarded('payroll.viewOwn', [
-                    { path: '/phieu-luong', element: <PayslipPage />, handle: titled((t) => t('titles.dispatcherPayroll')) },
+                    { path: '/phieu-luong', element: <ServerOnly feature="payroll"><PayslipPage /></ServerOnly>, handle: titled((t) => t('titles.dispatcherPayroll')) },
                   ]),
                   // Hồ sơ cá nhân (LM-096): mọi người đã đăng nhập, không cần quyền riêng.
                   { path: '/ho-so', element: <ProfilePage />, handle: titled((t) => t('titles.profile')) },
@@ -287,7 +288,7 @@ export const routes: RouteObject[] = [
                   guarded('warehouse.operate', [
                     {
                       path: '/kho-khach-hang',
-                      element: <WarehouseCustomersPage />,
+                      element: <ServerOnly feature="trips"><WarehouseCustomersPage /></ServerOnly>,
                       handle: titled((t) => t('warehouseCustomers.title')),
                     },
                     { path: '/kho/xe', element: <WarehouseVehiclesPage />, handle: titled((t) => t('warehouse.presence.pageTitle')) },
