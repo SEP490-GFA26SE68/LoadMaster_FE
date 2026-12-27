@@ -4,20 +4,32 @@
  */
 @layer components {
   .auth-panel {
+    padding-block: 32px 26px;
     box-shadow: 24px 0 60px -20px rgba(0, 12, 18, 0.7);
   }
+  .auth-main {
+    padding-block: 22px;
+  }
+  /* laptop 768 px: cả form lẫn hai thẻ đăng ký vừa một màn, không cuộn */
   @media (width >= 64rem) and (height <= 820px) {
     .auth-panel {
-      padding-block: 22px 18px;
+      padding-block: 18px 14px;
+    }
+    .auth-main {
+      padding-block: 8px;
     }
   }
   @media (width < 64rem) {
     .auth-panel {
+      padding-block: 24px;
       box-shadow: none;
+    }
+    .auth-main {
+      padding-block: 0 22px;
     }
   }
   .auth-scene-shade {
-    background: linear-gradient(180deg, rgba(2, 34, 45, 0.75), transparent 45%);
+    background: linear-gradient(180deg, rgba(2, 34, 45, 0.94), rgba(2, 34, 45, 0.7) 28%, transparent 58%);
   }
 
   /* nút quay lại: mũi tên nhích theo hướng đi */
@@ -57,6 +69,12 @@
     display: block;
     font-size: 13px;
     line-height: 18px;
+  }
+  @media (width < 64rem), (pointer: coarse) {
+    .signup-card-note {
+      font-size: 16px;
+      line-height: 22px;
+    }
   }
   .signup-card-go {
     display: grid;
@@ -187,6 +205,27 @@
       transform-origin: center;
       animation: signup-wheel 0.6s linear infinite;
     }
+  }
+}
+
+/* Màn hẹp: nút ngôn ngữ nằm trên dải cảnh kho nên đổi sang nền tối đặc. Ngoài @layer để thắng utility của `LanguageSwitch`. */
+@media (width < 64rem) {
+  .auth-language > svg {
+    color: var(--sky-text);
+  }
+  .auth-language > div {
+    border-color: var(--sky-solid-border);
+    background-color: var(--sky-solid);
+  }
+  .auth-language button[aria-pressed='false'] {
+    background-color: transparent;
+    color: var(--sky-text);
+  }
+  .auth-language button[aria-pressed='false']:hover {
+    background-color: var(--sky-solid-hover);
+  }
+  .auth-language button:focus-visible {
+    outline-color: var(--cyan-500);
   }
 }
 

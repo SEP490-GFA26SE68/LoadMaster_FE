@@ -94,7 +94,7 @@ export const auth = {
   },
   demo: {
     title: 'Demo accounts',
-    password: 'password {password}',
+    password: 'Shared password: {password}',
     platform: 'Platform',
   },
 } satisfies Dictionary<typeof source>

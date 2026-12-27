@@ -18,7 +18,7 @@ import { landingPath, passwordResetPath, PUBLIC_HOME } from './landing'
 import { AUTH_ERRORS, errorKeyOf, loginSchema, translateFieldError, type LoginErrorKey, type LoginValues } from './login-form'
 import { LoginError } from './LoginError'
 import { LoginSignUp } from './LoginSignUp'
-import { SignInButton } from './SignInButton'
+import { RoadButton } from './RoadButton'
 
 /** Chuyến, xe hay kiện còn đọc kho mẫu thì màn đăng nhập bằng máy chủ nói rõ dữ liệu trên màn là dữ liệu mẫu. */
 const SAMPLE_DATA_ON_SCREEN = (['trips', 'fleet', 'packages'] as const).some((feature) => !usesBackend(feature))
@@ -116,7 +116,9 @@ export function LoginPage() {
           </LoginError>
         ) : null}
 
-        <SignInButton busy={form.formState.isSubmitting || status === 'restoring'} />
+        <RoadButton busy={form.formState.isSubmitting || status === 'restoring'} busyLabel={t('auth.login.submitting')} className="w-full">
+          {t('auth.login.submit')}
+        </RoadButton>
 
         {viaKeycloak && SAMPLE_DATA_ON_SCREEN ? <p className={AUTH_TEXT}>{t('auth.login.sso.sampleData')}</p> : null}
       </form>

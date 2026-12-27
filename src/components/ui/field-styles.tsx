@@ -1,4 +1,4 @@
-import { TriangleAlert, type LucideIcon } from 'lucide-react'
+import { Check, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -48,6 +48,23 @@ export function FieldIcon({ icon: Icon, children }: { icon: LucideIcon; children
         aria-hidden
         strokeWidth={1.5}
         className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-n-500 transition-colors duration-(--dur-fast) group-focus-within/field:text-primary"
+      />
+    </div>
+  )
+}
+
+/** Dấu kiểm cuối ô khi giá trị đã dùng được: chỉ để nhìn. */
+export function FieldDone({ done, children }: { done: boolean; children: ReactNode }) {
+  return (
+    <div className="relative">
+      {children}
+      <Check
+        aria-hidden
+        strokeWidth={2}
+        className={cn(
+          'pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-success transition-[opacity,scale] duration-(--dur-md) ease-decelerate',
+          done ? 'scale-100 opacity-100' : 'scale-50 opacity-0',
+        )}
       />
     </div>
   )

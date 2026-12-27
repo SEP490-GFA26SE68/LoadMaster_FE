@@ -24,7 +24,7 @@ test('the demo accounts start folded behind one button and open in place', async
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
   const list = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
   expect(list).toContainElement(screen.getByRole('group', { name: 'Nền tảng' }))
-  expect(screen.getByText('mật khẩu loadmaster')).toBeInTheDocument()
+  expect(screen.getByText('Mật khẩu chung: loadmaster')).toBeInTheDocument()
 
   await user.click(toggle)
   expect(screen.queryByRole('group')).not.toBeInTheDocument()

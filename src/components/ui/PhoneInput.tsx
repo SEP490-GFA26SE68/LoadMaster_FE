@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { disabledClass, fieldBoxClass, focusWithinClass } from './field-styles'
@@ -42,7 +42,11 @@ type PhoneInputProps = {
   placeholder?: string
   disabled?: boolean
   invalid?: boolean
+  /** Id của câu lỗi dưới ô. */
+  describedBy?: string
   className?: string
+  /** Ô số (react-hook-form đưa con trỏ về đây khi số sai). */
+  ref?: Ref<HTMLInputElement>
 }
 
 /**
@@ -57,7 +61,9 @@ export function PhoneInput({
   placeholder,
   disabled,
   invalid = false,
+  describedBy,
   className,
+  ref,
 }: PhoneInputProps) {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -98,8 +104,8 @@ export function PhoneInput({
           disabledClass,
         )}
       >
-        <span className="font-mono text-caption text-ink-2">{currentSpec.code}</span>
-        <span className="font-mono text-small text-ink-strong">{currentSpec.dialCode}</span>
+        <span className="font-mono text-caption text-ink-2 pointer-coarse:text-body-lg">{currentSpec.code}</span>
+        <span className="font-mono text-small text-ink-strong pointer-coarse:text-body-lg">{currentSpec.dialCode}</span>
         <ChevronDown className="size-3.5 text-n-600" strokeWidth={1.75} />
       </button>
 
@@ -109,6 +115,8 @@ export function PhoneInput({
         inputMode="tel"
         disabled={disabled}
         aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        ref={ref}
         placeholder={placeholder ?? currentSpec.placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^0-9+\s.-]/g, ''))}
@@ -137,14 +145,14 @@ export function PhoneInput({
                   setOpen(false)
                 }}
                 className={cn(
-                  'flex h-9 w-full items-center justify-between gap-2.5 rounded-md px-2.5 text-left text-small text-text transition-colors hover:bg-surface',
+                  'flex h-9 w-full items-center justify-between gap-2.5 rounded-md px-2.5 text-left text-small text-text transition-colors hover:bg-surface pointer-coarse:h-14 pointer-coarse:text-body-lg',
                   selected && 'bg-primary-bg font-medium text-ink-strong',
                 )}
               >
                 <span className="flex items-center gap-2.5">
-                  <span className="w-6 font-mono text-caption text-ink-3">{item.code}</span>
+                  <span className="w-6 font-mono text-caption text-ink-3 pointer-coarse:text-body-lg">{item.code}</span>
                   <span>{t(`common.phoneInput.countries.${item.code}`)}</span>
-                  <span className="font-mono text-caption text-ink-3">({item.dialCode})</span>
+                  <span className="font-mono text-caption text-ink-3 pointer-coarse:text-body-lg">({item.dialCode})</span>
                 </span>
                 {selected && <Check className="size-4 shrink-0 text-primary" strokeWidth={1.75} />}
               </button>

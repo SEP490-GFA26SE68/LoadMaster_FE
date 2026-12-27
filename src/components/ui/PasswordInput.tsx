@@ -84,7 +84,8 @@ export function PasswordInput({ className, label, hint, error, required, icon, l
           className={cn(
             'absolute inset-y-0 right-0 grid w-10 place-items-center rounded-r-md text-ink-3 outline-none hover:text-ink-strong focus-visible:text-ink-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:w-14',
             labelledToggle &&
-              'inset-y-1.5 right-1.5 flex w-auto items-center gap-1.5 rounded-md px-2.5 text-small font-semibold transition-colors duration-(--dur-fast) hover:bg-primary-bg hover:text-primary pointer-coarse:w-auto pointer-coarse:text-body-lg',
+              // Vùng chạm rộng hơn nút 6 px mỗi phía: đủ chiều cao của ô nhập
+              'inset-y-1.5 right-1.5 flex w-auto items-center gap-1.5 rounded-md border border-border bg-bg px-2.5 text-small font-semibold transition-colors duration-(--dur-fast) after:absolute after:-inset-1.5 hover:border-cyan-300 hover:bg-primary-bg hover:text-primary focus-visible:outline-offset-0 pointer-coarse:w-auto pointer-coarse:text-body-lg',
           )}
         >
           <ToggleIcon aria-hidden className={labelledToggle ? 'size-4' : 'size-5'} strokeWidth={1.5} />

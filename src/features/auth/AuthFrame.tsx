@@ -19,16 +19,16 @@ export function AuthFrame({ back, children }: { back: { to: string; label: strin
   const t = useT()
   return (
     <div className="relative grid min-h-dvh grid-rows-[230px_1fr] bg-bg lg:grid-cols-[500px_minmax(0,1fr)] lg:grid-rows-1 lg:bg-canvas-1">
-      <div className="auth-panel z-1 flex min-w-0 flex-col bg-bg px-5 py-6 text-text max-lg:row-start-2 lg:px-14 lg:pt-8 lg:pb-6.5">
+      <div className="auth-panel z-1 flex min-w-0 flex-col bg-bg px-5 text-text max-lg:row-start-2 lg:px-14">
         <header className="flex flex-none items-center justify-between gap-3 max-lg:absolute max-lg:inset-x-5 max-lg:top-4">
           <span role="img" aria-label="LoadMaster">
-            <Logo decorative size="sm" className="hidden lg:inline-flex" />
+            <Logo decorative className="hidden lg:inline-flex" />
             <Logo decorative size="sm" tone="dark" className="lg:hidden" />
           </span>
-          <LanguageSwitch className="max-lg:[&>svg]:text-sky-text pointer-coarse:[&_button]:size-14 pointer-coarse:[&_button]:text-body-lg" />
+          <LanguageSwitch className="auth-language pointer-coarse:[&_button]:size-14 pointer-coarse:[&_button]:text-body-lg" />
         </header>
 
-        <main className="my-auto flex w-full flex-col py-5.5 max-lg:mx-auto max-lg:max-w-120 max-lg:pt-0">{children}</main>
+        <main className="my-auto auth-main flex w-full flex-col max-lg:mx-auto max-lg:max-w-120">{children}</main>
 
         <footer className="flex flex-none flex-wrap items-center justify-between gap-1 max-lg:mx-auto max-lg:w-full max-lg:max-w-120">
           <Button asChild variant="secondary" className={cn(AUTH_SMALL_BUTTON, 'auth-back')}>

@@ -41,14 +41,14 @@ export function DemoAccounts({
       {open ? (
         <div
           id={`${labelId}-list`}
-          className="flex flex-col gap-2 rounded-lg border border-border bg-surface px-2 pt-2 pb-2.5 lg:max-h-[max(12rem,calc(100dvh-35.5rem))] lg:overflow-y-auto"
+          className="flex flex-col gap-2 rounded-lg border border-border bg-surface px-2 pt-2 pb-2.5 lg:max-h-[max(12rem,calc(100dvh-37rem))] lg:overflow-y-auto"
         >
-          <span className="px-1.5 font-mono text-caption text-ink-3 pointer-coarse:text-body-lg">
+          <span className="px-1.5 text-caption text-ink-3 pointer-coarse:text-body-lg">
             {t('auth.demo.password', { password: DEMO_PASSWORD })}
           </span>
           {DEMO_GROUPS.map((group) => (
             <div key={group.id} role="group" aria-labelledby={`${labelId}-${group.id}`} className="flex flex-col gap-0.5">
-              <span id={`${labelId}-${group.id}`} className="px-1.5 pt-1 text-caption font-semibold text-ink-3 pointer-coarse:text-body">
+              <span id={`${labelId}-${group.id}`} className="px-1.5 pt-1 text-caption font-semibold text-ink-3 pointer-coarse:text-body-lg">
                 {group.company ?? t('auth.demo.platform')}
               </span>
               <ul className="m-0 flex list-none flex-col p-0">
@@ -64,7 +64,7 @@ export function DemoAccounts({
                         <RoleBadge role={hint.role} />
                       </span>
                       <span className="flex min-w-0 items-center gap-1.5 pointer-coarse:w-full pointer-coarse:justify-between">
-                        <span className="truncate font-mono text-caption text-ink-2 pointer-coarse:text-body">{hint.email}</span>
+                        <span className="truncate font-mono text-caption text-ink-2 pointer-coarse:text-body-lg">{hint.email}</span>
                         <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" strokeWidth={1.5} />
                       </span>
                     </button>
