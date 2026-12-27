@@ -99,7 +99,7 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
     helper.accessor('packageCount', {
       header: t('trips.list.packages'),
       enableSorting: true,
-      meta: { align: 'right', width: '104px' } satisfies TripColumnMeta,
+      meta: { align: 'right', width: '120px' } satisfies TripColumnMeta,
       cell: (info) => <span className="font-mono text-body font-semibold text-ink-strong tabular-nums">{format.integer(info.getValue())}</span>,
     }),
     // Không có phương án thì không có lấp đầy: bỏ cả cột thay vì ghi "Chưa tối ưu" cho mọi chuyến
@@ -122,32 +122,12 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
     ...(routePlan ? [helper.accessor('hasActiveRoutePlan', {
       header: t('trips.list.routeOptimization'),
       enableSorting: true,
-      meta: {
-        width: '150px',
-      } satisfies TripColumnMeta,
-      cell: (info) => {
-        const optimized = info.getValue()
-
-        return optimized ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-caption font-medium text-emerald-700">
-            <span
-              aria-hidden
-              className="size-1.5 rounded-full bg-emerald-500"
-            />
-            {t('trips.list.routeOptimized')}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-caption font-medium text-slate-600">
-            <span
-              aria-hidden
-              className="size-1.5 rounded-full bg-slate-400"
-            />
-            {t('trips.list.routeNotOptimized')}
-          </span>
-        )
-      },
+      meta: { width: '150px' } satisfies TripColumnMeta,
+      // Có tuyến hay chưa là thông tin thường: chữ, không chip — chip của dòng là trạng thái chuyến
+      cell: (info) => info.getValue()
+        ? <span className="text-body text-text-2">{t('trips.list.routeOptimized')}</span>
+        : <span className="text-body text-ink-3">{t('trips.list.routeNotOptimized')}</span>,
     })] : []),
-
     helper.accessor('status', {
       header: t('trips.list.statusColumn'),
       meta: { width: '184px' } satisfies TripColumnMeta,

@@ -221,7 +221,7 @@ describe('Hộp Đổi xe bản máy chủ', () => {
 
     await user.click(dialog.getByRole('radio', { name: 'Isuzu QKR · 51D-200.02' }))
     await user.click(dialog.getByRole('button', { name: 'Đổi xe' }))
-    expect(await dialog.findByText('Máy chủ từ chối xe này:')).toBeInTheDocument()
+    expect(await dialog.findByText('Không dùng được xe này:')).toBeInTheDocument()
     expect(dialog.getByText('Hàng 9,6 m³ lớn hơn thể tích thùng 6,0 m³.')).toBeInTheDocument()
   })
 

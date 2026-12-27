@@ -74,11 +74,11 @@ export const vehicleSuggest = {
     },
     PACKING_SHORT: 'Test-load fell short: {placed} / {total} packages.',
     PACKING_CANNOT_FIT: 'Cannot carry all the cargo (size, weight or obstacles in the cargo area).',
-    unknown: 'The server does not allow this vehicle.',
+    unknown: 'This vehicle cannot be chosen right now.',
   },
   current: 'Current vehicle',
   currentNote: 'This trip already uses this vehicle.',
-  refused: 'The server refused this vehicle:',
+  refused: 'This vehicle cannot be used:',
   card: {
     title: 'Vehicle suggestion',
     description: 'From the current cargo of the trip and the free vehicles at the departure warehouse.',

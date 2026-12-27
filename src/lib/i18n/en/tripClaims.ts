@@ -7,6 +7,8 @@ export const tripClaims = {
   listLoadError: 'Could not load trip claims.',
   retry: 'Try again',
   empty: 'There are no pending trip claims',
+  emptyDescription: 'Drivers send a claim when they want a trip that has no driver yet. New claims appear here for you to approve or reject.',
+  openUnassigned: 'View trips without a driver',
   unnamedTrip: 'Unnamed trip',
   departureAt: 'Departure: {time} · {date}',
   departureUnknown: 'Departure time unavailable',

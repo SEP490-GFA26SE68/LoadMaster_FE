@@ -77,11 +77,11 @@ export const vehicleSuggest = {
     },
     PACKING_SHORT: 'Xếp thử không đủ: {placed} / {total} kiện.',
     PACKING_CANNOT_FIT: 'Chắc chắn không chở được hết hàng (kích thước, khối lượng hoặc vật cản trong thùng).',
-    unknown: 'Máy chủ không cho chọn xe này.',
+    unknown: 'Không chọn được xe này lúc này.',
   },
   current: 'Xe đang dùng',
   currentNote: 'Xe đang dùng cho chuyến này.',
-  refused: 'Máy chủ từ chối xe này:',
+  refused: 'Không dùng được xe này:',
   card: {
     title: 'Gợi ý xe',
     description: 'Theo hàng hiện có của chuyến và xe rảnh ở kho xuất phát.',

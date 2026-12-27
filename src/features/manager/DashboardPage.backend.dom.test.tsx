@@ -82,5 +82,5 @@ test('bảng chuyến chỉ có cột máy chủ trả, mã chuyến mở Chi ti
 test('máy chủ từ chối kỳ: nói đúng lý do', async () => {
   stubBackend({ 'GET /api/manager/dashboard': { status: 400, body: { success: false, code: 'INVALID_INPUT', message: 'Kỳ không hợp lệ' } } })
   renderDashboard()
-  expect(await screen.findByText('Máy chủ chỉ đọc được kỳ tối đa 366 ngày. Chọn kỳ ngắn hơn.')).toBeInTheDocument()
+  expect(await screen.findByText('Kỳ dài tối đa 366 ngày. Chọn kỳ ngắn hơn.')).toBeInTheDocument()
 })

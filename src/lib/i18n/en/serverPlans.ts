@@ -62,7 +62,7 @@ export const serverPlans = {
   },
   setup: {
     title: 'Optimize loading',
-    description: 'One run gives up to three plans (Most compact, Grouped by stop, Most stable) and is charged once at the server price. The server picks the algorithm from the company plan.',
+    description: 'One run gives up to three plans (Most compact, Grouped by stop, Most stable) and is charged only once. The algorithm follows your company’s subscription.',
     run: 'Run optimization',
     locked: 'The trip is already in operation: loading can no longer be optimized.',
     noStops: 'The trip has no delivery stops: add a delivery requirement first.',
@@ -70,7 +70,7 @@ export const serverPlans = {
     pins: {
       title: 'Keep pinned packages',
       switch: { one: 'Keep {count} pinned package in place', other: 'Keep {count} pinned packages in place' },
-      on: 'The plan opened from the Planner has {count} pinned packages. The server keeps their exact position and orientation in every plan and packs only the rest around them. Still counted as one run; if the pins cannot stand on their own the server refuses before running and charges no credit.',
+      on: 'The plan opened from the Planner has {count} pinned packages. They keep their exact position and orientation in every plan and only the rest are packed around them. Still counted as one run; if the pinned packages cannot stand on their own, the run does not start and no credit is charged.',
       off: 'Normal run: every package is packed again from scratch.',
       none: 'The plan opened from the Planner no longer has pinned packages: this is a normal run.',
     },
@@ -201,7 +201,7 @@ export const serverPlans = {
     emptyDescription: 'Run loading optimization in Optimization setup to get plans.',
     approveEdits: 'Approve edits',
     approveEditsTitle: 'Approve these edits?',
-    approveEditsDescription: 'The server rechecks the moved packages and saves them as a new approved version. The previously approved plan of the trip no longer applies.',
+    approveEditsDescription: 'The moved packages are checked again and saved as a new approved version. The previously approved plan of the trip no longer applies.',
     approvedEdits: 'Edits approved',
     editsBlocked: { one: 'Cannot approve yet: the edits cause {count} constraint error.', other: 'Cannot approve yet: the edits cause {count} constraint errors.' },
     staleReason: 'The plan is outdated: optimize again before approving.',

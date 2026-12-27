@@ -336,8 +336,8 @@ export const trips = {
     mapLoading: 'Loading map of plan {label}',
     objectives: {
       SHORTEST: 'Shortest path — stop order already respects deadlines and priority.',
-      AVOID_CONGESTION: 'Avoids rush-hour congestion — same stop order as A, different polyline.',
-      DEADLINE_FIRST: 'Earlier deadlines first; if two stops are equally tight, Urgent before High. Packing LIFO follows the new order.',
+      AVOID_CONGESTION: 'Avoids rush-hour congestion — same stop order as plan A, different roads.',
+      DEADLINE_FIRST: 'Earlier deadlines first; if two stops are equally tight, Urgent before High. Cargo is packed again for the new order.',
     },
   },
   loadingOptimization: {
@@ -840,15 +840,13 @@ export const trips = {
     },
   },
   backend: {
-    emptyDescription: 'The server has no trips for this company yet.',
-    note: 'Trip details come from the server and only cover the trip and its stops. Packages, load plans, warehouse progress and trip history are not available here yet.',
+    emptyDescription: 'Your company has no trips yet.',
     stops: 'Delivery stops',
     stopCount: { one: '{count} delivery stop', other: '{count} delivery stops' },
     noStops: 'This trip has no delivery stops yet.',
     origin: 'Departure depot',
     stopsLabel: 'Departure depot, then the delivery stops in driving order',
     stopStatuses: { PENDING: 'Not reached', ARRIVED: 'Vehicle at stop', COMPLETED: 'Delivered' },
-    liveEta: 'Server ETA {time} {date}',
   },
   server: {
     operations: 'Operations',

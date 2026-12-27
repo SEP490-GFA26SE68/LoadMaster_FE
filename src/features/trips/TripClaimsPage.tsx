@@ -14,6 +14,7 @@ import { useCan } from '@/features/auth/useCan'
 import { usesBackend } from '@/lib/backend-config'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { PendingTripClaimRow } from './trip-claims-api'
+import { UNASSIGNED_DRIVER } from './trip-list'
 import { TripClaimRejectDialog } from './TripClaimRejectDialog'
 import { useApprovePendingTripClaimMutation, usePendingTripClaimsQuery, useRejectPendingTripClaimMutation } from './useTripClaimsQuery'
 
@@ -69,7 +70,16 @@ function BackendTripClaimsPage() {
             {t('tripClaims.listLoadError')} {dataErrorMessage(query.error, t)}
           </Banner>
         ) : rows.length === 0 ? (
-          <EmptyState mascot="empty" title={t('tripClaims.empty')} />
+          <EmptyState
+            mascot="empty"
+            title={t('tripClaims.empty')}
+            description={t('tripClaims.emptyDescription')}
+            action={(
+              <Button asChild variant="secondary">
+                <Link to={`/chuyen?tai-xe=${UNASSIGNED_DRIVER}`}>{t('tripClaims.openUnassigned')}</Link>
+              </Button>
+            )}
+          />
         ) : (
           <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-3">

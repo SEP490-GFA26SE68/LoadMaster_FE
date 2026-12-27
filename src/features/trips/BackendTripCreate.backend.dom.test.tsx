@@ -164,7 +164,7 @@ test('preselects the smallest vehicle that fits, dims excluded vehicles with wri
   expect(rowOf(28)).toHaveTextContent('Chắc chắn không chở được hết hàng (kích thước, khối lượng hoặc vật cản trong thùng).')
   expect(rowOf(28)).not.toHaveTextContent('Xếp thử')
   // Mã lý do lạ: một câu chung, không bao giờ mã thô
-  expect(rowOf(27)).toHaveTextContent('Máy chủ không cho chọn xe này.')
+  expect(rowOf(27)).toHaveTextContent('Không chọn được xe này lúc này.')
   expect(document.body).not.toHaveTextContent('RULE_FROM_THE_FUTURE')
 
   expect(suggestionCalls(calls).at(-1)).toStrictEqual([3, 9])
@@ -252,7 +252,7 @@ test('a server refusal of the vehicle at creation shows the reasons, not a raw c
   await user.type(screen.getByRole('textbox', { name: 'Tên chuyến' }), 'Chuyến sáng')
   await user.selectOptions(screen.getByRole('combobox', { name: 'Chọn kho đích' }), '202')
   await user.click(screen.getByRole('button', { name: 'Tạo chuyến' }))
-  expect(await screen.findByText('Máy chủ từ chối xe này:')).toBeInTheDocument()
+  expect(await screen.findByText('Không dùng được xe này:')).toBeInTheDocument()
   expect(screen.getByText('Hàng nặng 2.600 kg, vượt tải trọng 2.500 kg.')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('VEHICLE_CANNOT_CARRY_CARGO')
 })

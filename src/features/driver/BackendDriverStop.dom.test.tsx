@@ -191,7 +191,7 @@ test('"Thêm" chỉ còn "Sự cố trên đường": báo sự cố gửi lên 
   await user.click(sheet.getByRole('button', { name: 'Sự cố trên đường' }))
 
   const dialog = within(await screen.findByRole('dialog', { name: 'Báo sự cố chuyến TRIP-20261017-94EE14F0' }))
-  expect(dialog.getByText(/Máy chủ ghi lại sự cố/)).toBeInTheDocument()
+  expect(dialog.getByText(/điều phối viên thấy sự cố ở màn Giám sát/)).toBeInTheDocument()
   await user.click(dialog.getByRole('radio', { name: 'Tắc đường' }))
   await user.type(dialog.getByRole('textbox', { name: 'Mô tả' }), 'Kẹt xe cầu Đồng Nai')
   await user.type(dialog.getByRole('textbox', { name: 'Số phút dự kiến chậm' }), '25')

@@ -65,7 +65,7 @@ export const serverPlans = {
   },
   setup: {
     title: 'Tối ưu xếp hàng',
-    description: 'Một lần chạy cho tối đa ba phương án (Gọn nhất, Gom theo điểm giao, Vững nhất) và trừ credit một lần, theo giá của máy chủ. Máy chủ chọn thuật toán theo gói cước của công ty.',
+    description: 'Một lần chạy cho tối đa ba phương án (Gọn nhất, Gom theo điểm giao, Vững nhất) và chỉ trừ credit một lần. Thuật toán được chọn theo gói cước của công ty.',
     run: 'Chạy tối ưu',
     locked: 'Chuyến đã sang pha vận hành: không chạy tối ưu xếp hàng được nữa.',
     noStops: 'Chuyến chưa có điểm giao: đưa yêu cầu giao vào chuyến trước.',
@@ -73,7 +73,7 @@ export const serverPlans = {
     pins: {
       title: 'Giữ kiện đã ghim',
       switch: { one: 'Giữ nguyên chỗ {count} kiện đã ghim', other: 'Giữ nguyên chỗ {count} kiện đã ghim' },
-      on: 'Phương án mở từ Planner có {count} kiện đã ghim. Máy chủ giữ đúng vị trí và hướng của chúng trong mọi phương án, chỉ xếp các kiện còn lại quanh chúng. Vẫn tính là một lần chạy; bộ ghim không đứng vững thì máy chủ từ chối trước khi chạy, không trừ credit.',
+      on: 'Phương án mở từ Planner có {count} kiện đã ghim. Các kiện đó giữ đúng vị trí và hướng trong mọi phương án, chỉ các kiện còn lại được xếp quanh chúng. Vẫn tính là một lần chạy; kiện ghim không đứng vững thì lần chạy không bắt đầu và không trừ credit.',
       off: 'Chạy bình thường: mọi kiện được xếp lại từ đầu.',
       none: 'Phương án mở từ Planner không còn kiện nào đã ghim: lần chạy là bình thường.',
     },
@@ -210,7 +210,7 @@ export const serverPlans = {
     emptyDescription: 'Chạy tối ưu xếp hàng ở Thiết lập tối ưu để có phương án.',
     approveEdits: 'Duyệt bản chỉnh',
     approveEditsTitle: 'Duyệt bản chỉnh này?',
-    approveEditsDescription: 'Máy chủ kiểm lại chỗ các kiện đã dời rồi lưu thành một bản duyệt mới. Phương án đã duyệt trước đó của chuyến thôi hiệu lực.',
+    approveEditsDescription: 'Chỗ của các kiện đã dời được kiểm lại rồi lưu thành một bản duyệt mới. Phương án đã duyệt trước đó của chuyến thôi hiệu lực.',
     approvedEdits: 'Đã duyệt bản chỉnh',
     editsBlocked: { one: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.', other: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.' },
     staleReason: 'Phương án đã lỗi thời: tối ưu lại rồi mới duyệt được.',

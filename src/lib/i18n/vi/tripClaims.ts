@@ -5,6 +5,8 @@ export const tripClaims = {
   listLoadError: 'Không thể tải danh sách phiếu xin chuyến.',
   retry: 'Thử lại',
   empty: 'Chưa có phiếu xin chuyến nào đang chờ',
+  emptyDescription: 'Tài xế gửi phiếu khi muốn nhận một chuyến chưa có tài xế. Phiếu mới hiện ở đây để bạn duyệt hoặc từ chối.',
+  openUnassigned: 'Xem chuyến chưa có tài xế',
   unnamedTrip: 'Chuyến chưa có tên',
   departureAt: 'Xuất phát: {time} · {date}',
   departureUnknown: 'Chưa có giờ xuất phát',

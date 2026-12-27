@@ -7,7 +7,7 @@ export const manager = {
   loading: 'Loading figures…',
   errorTitle: 'Could not load the figures',
   errorDescription: 'The data store did not answer. Try again in a moment.',
-  periodRejected: 'The server reads at most 366 days at a time. Pick a shorter period.',
+  periodRejected: 'A period can be at most 366 days. Pick a shorter period.',
   retry: 'Try again',
   noValue: '—',
   dateTime: '{date} {time}',

@@ -26,7 +26,7 @@ export const monitoring = {
     vehicle: 'trip {trip}, {name} ({source})',
     note: 'The map shows only the route, stops and vehicle of the selected trip.',
     noPosition: 'Trip {id} still has a stop without coordinates, so there is no vehicle position.',
-    pathFailed: 'Could not read the route of trip {id} from the server — the map joins the stops with straight lines.',
+    pathFailed: 'Could not read the route of trip {id} — the map joins the stops with straight lines.',
   },
   list: {
     title: 'Trips in transit',
@@ -142,7 +142,7 @@ export const monitoring = {
   reroute: {
     title: 'Find another route for trip {id}',
     description: 'Other roads to stop {number} · {name}, from the vehicle position at {time}.',
-    note: 'The order of the stops does not change. The options are Goong roads from the vehicle to the next undelivered stop; after you choose one, the server redraws this leg and the remaining stops on the monitoring map.',
+    note: 'The order of the stops does not change. The options are Goong roads from the vehicle to the next undelivered stop; after you choose one, this leg and the remaining stops are redrawn on the monitoring map.',
     loading: 'Looking for routes…',
     options: 'Alternative routes',
     routes: { BYPASS: 'Nearby bypass', RING_ROAD: 'Ring road', HIGHWAY: 'Expressway' },
@@ -196,10 +196,10 @@ export const monitoring = {
   },
   backend: {
     basis: 'Arrival times are estimated from the current vehicle position, without the time spent at each stop.',
-    noPosition: 'The server has not received any position for trip {id} yet.',
+    noPosition: 'No position for trip {id} yet.',
     deadlineNote: 'The deadline is the planned arrival time of the route; for a trip without a route it is the customer deadline. A stop without coordinates has no estimated arrival yet.',
     completed: 'Delivered',
-    reportDescription: 'The server records the incident with the expected delay in minutes.',
-    driverReportDescription: 'The server records the incident with the expected delay in minutes; the dispatcher sees it on the Monitoring screen.',
+    reportDescription: 'The incident is recorded on the trip with the expected delay in minutes.',
+    driverReportDescription: 'The incident is recorded on the trip with the expected delay in minutes; the dispatcher sees it on the Monitoring screen.',
   },
 } satisfies Dictionary<typeof source>

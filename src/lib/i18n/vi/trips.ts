@@ -365,8 +365,8 @@ export const trips = {
     mapLoading: 'Đang tải bản đồ phương án {label}',
     objectives: {
       SHORTEST: 'Đường ngắn nhất — cùng thứ tự điểm đã tôn trọng hạn và ưu tiên.',
-      AVOID_CONGESTION: 'Tránh kẹt giờ cao điểm — cùng thứ tự điểm với A, polyline khác.',
-      DEADLINE_FIRST: 'Hạn sớm hơn trước; hai điểm cùng gấp thì Khẩn trước Cao. LIFO packing theo thứ tự mới.',
+      AVOID_CONGESTION: 'Tránh kẹt giờ cao điểm — cùng thứ tự điểm với phương án A, đi đường khác.',
+      DEADLINE_FIRST: 'Hạn sớm hơn trước; hai điểm cùng gấp thì Khẩn trước Cao. Hàng xếp lại theo thứ tự mới.',
     },
   },
   loadingOptimization: {
@@ -911,16 +911,13 @@ export const trips = {
   },
   /** Danh sách và Chi tiết chuyến khi nhóm `trips` đọc backend: máy chủ mới có thông tin chuyến và điểm giao. */
   backend: {
-    emptyDescription: 'Máy chủ chưa có chuyến nào của công ty.',
-    note: 'Chi tiết chuyến đọc từ máy chủ, mới gồm thông tin chuyến và điểm giao. Kiện, phương án xếp hàng, tiến độ kho và lịch sử của chuyến chưa có ở đây.',
+    emptyDescription: 'Công ty chưa có chuyến nào.',
     stops: 'Điểm giao',
     stopCount: { one: '{count} điểm giao', other: '{count} điểm giao' },
     noStops: 'Chuyến chưa có điểm giao nào.',
     origin: 'Kho xuất phát',
     stopsLabel: 'Kho xuất phát rồi các điểm giao theo thứ tự đi',
     stopStatuses: { PENDING: 'Chưa đến', ARRIVED: 'Xe đang ở điểm', COMPLETED: 'Đã giao xong' },
-    /** Giờ đến máy chủ tính từ vị trí xe (chuyến Đang vận chuyển) — không phải kết quả mock. */
-    liveEta: 'Máy chủ dự kiến đến {time} {date}',
   },
   /** Chi tiết chuyến của máy chủ (`BackendTripDetailPage`): thẻ thông tin vận hành. */
   server: {
