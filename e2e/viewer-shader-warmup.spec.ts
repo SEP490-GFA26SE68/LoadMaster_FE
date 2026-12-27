@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test'
 import { expect, PLANNER_ROUTE, test } from './fixtures'
 import {
-  closeInspector, instancePoint, openInspector, R3F_DEPS, showWholePlan, waitCameraSettled, waitDemandIdle, waitSceneOpen, type R3FModule,
+  closeInspector, instancePoint, openInspector, R3F_DEPS, waitCameraSettled, waitDemandIdle, waitSceneOpen, type R3FModule,
 } from './viewer-helpers'
 
 /**
@@ -127,13 +127,16 @@ for (const { name, uploads, answer } of LATE_MAPS) {
   })
 }
 
-test('a real plan with zone strips plays itself, shows its centre of mass and unloads without a new shader', async ({ page, login, browserErrors }) => {
+test('a real plan with zone strips plays its loading pass, shows its centre of mass and unloads without a new shader', async ({ page, login, browserErrors }) => {
   await login(`${PLANNER_ROUTE}?debug&quality=balanced`)
   await waitSceneOpen(page)
   const opened = await programs(page)
   const slider = page.getByRole('slider', { name: 'Bước xếp', exact: true })
-  await expect.poll(async () => Number(await slider.inputValue()), 'the plan plays itself').toBeGreaterThan(3)
-  await showWholePlan(page)
+  await button(page, 'Phát').click()
+  await expect(slider, 'the pass starts over').not.toHaveValue(await slider.getAttribute('max') ?? '')
+  await expect.poll(async () => Number(await slider.inputValue()), 'the pass moves on').toBeGreaterThan(3)
+  await button(page, 'Tạm dừng').click()
+  await slider.press('End')
   expect(await addedSince(page, opened), 'after playing').toEqual([])
   await openInspector(page, 'display')
   await button(page, 'Hiện trọng tâm hàng (G)').click()

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type { InstancedMesh, Mesh } from 'three'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
 import {
-  cameraPreset, R3F_DEPS, renderCameraChange, selectedPlacementId, showWholePlan, SOURCE_MODULES, waitDemandIdle, type R3FModule, type ScreenPoint,
+  cameraPreset, R3F_DEPS, renderCameraChange, selectedPlacementId, SOURCE_MODULES, waitDemandIdle, type R3FModule, type ScreenPoint,
 } from './viewer-helpers'
 
 /** Tâm của mọi kiện đang vẽ, theo px của trang, xếp từ mép trái sang mép phải màn. */
@@ -42,7 +42,7 @@ async function pick(page: Page, point: ScreenPoint) {
 
 test('seen from the rear door the left wall is on the left of the screen, and nothing in the scene is mirrored', async ({ page, login, browserErrors }, testInfo) => {
   await login(`${PLANNER_ROUTE}?debug&quality=high`)
-  await showWholePlan(page)
+  await waitDemandIdle(page)
   await renderCameraChange(page, () => cameraPreset(page, 'Cửa sau'))
   await waitDemandIdle(page)
   const points = await cargoLeftToRight(page)

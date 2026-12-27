@@ -25,7 +25,6 @@ for (const [width, height] of [[1_366, 768], [1_440, 900]] as const) {
     await page.setViewportSize({ width, height })
     await login(`${PLANNER_ROUTE}?debug&quality=low`)
     await waitSceneOpen(page)
-    await page.getByRole('button', { name: 'Tạm dừng', exact: true }).click()
     await page.getByRole('slider', { name: 'Bước xếp', exact: true }).focus()
     await page.keyboard.press('Home')
     for (let step = 1; step <= 6; step += 1) {

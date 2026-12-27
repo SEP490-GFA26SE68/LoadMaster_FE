@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-/** Đi cùng điều hướng tới bản vừa duyệt: phiên mới mở ra ở trọn xe, cửa đóng một nhịp, không phát lại lượt xếp từ đầu. */
+/** Đi cùng điều hướng tới bản vừa duyệt: phiên mới mở ra ở trọn xe, cửa đóng một nhịp. */
 export const JUST_APPROVED = { justApproved: true } as const
 
 const saysApproved = (state: unknown) => typeof state === 'object' && state !== null && 'justApproved' in state && state.justApproved === true

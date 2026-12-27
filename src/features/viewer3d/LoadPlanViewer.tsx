@@ -28,8 +28,8 @@ const ignoreSelection = () => {}
  * Planner composes the shared renderer with its one edit proxy. Kiện bay vào từ cửa sau ở mọi tier (`entryMotion="always"`, trừ giảm
  * chuyển động). Xe luôn bản đủ (`vehicleDetail="full"`): hạ tier lúc phát không đổi
  * cabin, khung gầm sang bản gọn. `entryMs`: kiện của bước do phát lại đưa tới bay vào theo khoảng chờ tới bước sau.
- * Khung chờ (`ViewerSkeleton`) phủ lên tới khung hình đầu tiên (`FirstFrame`) — lúc dịch shader canvas chưa vẽ gì —, và lượt tự phát
- * cũng chờ khung đó; không vẽ được khung hình nào thì `useFirstFrameLimit` thôi chờ.
+ * Khung chờ (`ViewerSkeleton`) phủ lên tới khung hình đầu tiên (`FirstFrame`) — lúc dịch shader canvas chưa vẽ gì —, và các gói
+ * tải sẵn của Planner cũng chờ khung đó; không vẽ được khung hình nào thì `useFirstFrameLimit` thôi chờ.
  */
 export function LoadPlanViewer({ state, flags, editor, operations, onPerfSample, vehicleBodyStyle, frameInsets, drive = IDLE_DRIVE }: {
   state: LoadPlanViewerState; flags: PerformanceFlags; editor: ManualEditor; operations: OperationsState

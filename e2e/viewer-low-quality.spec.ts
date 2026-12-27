@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, PLANNER_ROUTE, test } from './fixtures'
 import { restDpr } from './viewer-dpr'
-import { drawnFrames, metrics, R3F_DEPS, showWholePlan, waitDemandIdle, type R3FModule } from './viewer-helpers'
+import { drawnFrames, metrics, R3F_DEPS, waitDemandIdle, type R3FModule } from './viewer-helpers'
 
 /**
  * Tier low vẫn vẽ xe và vẽ lại một khung nét khi cảnh nghỉ, rồi nghỉ thật. Planner giữ xe bản đủ ở mọi tier (`vehicleDetail="full"`):
@@ -23,7 +23,6 @@ function vehicleState(page: Page) {
 
 test('low tier keeps the truck and renders a sharp frame once the scene rests', async ({ page, login, browserErrors }) => {
   await login(`${PLANNER_ROUTE}?debug&quality=low`)
-  await showWholePlan(page)
   await page.waitForFunction(() => document.querySelector('[data-viewer-performance]')?.getAttribute('data-quality-tier') === 'low')
   await waitDemandIdle(page)
   const rest = await vehicleState(page)

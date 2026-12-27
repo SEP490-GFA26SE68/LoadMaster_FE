@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { FIRST_FRAME_LIMIT_MS, useFirstFrameLimit } from './useFirstFrameLimit'
 
-/** Khung 3D của Planner không vẽ được khung hình nào thì lượt tự phát thôi chờ (`useFirstFrameLimit`), không kẹt ở bước 1. */
+/** Khung 3D của Planner không vẽ được khung hình nào thì Planner thôi chờ (`useFirstFrameLimit`), không kẹt ở khung chờ. */
 const browser = vi.hoisted(() => ({ webgl: true }))
 vi.mock('./software-renderer', () => ({ canCreateWebGL: () => browser.webgl }))
 
