@@ -7,6 +7,7 @@ type Prefix = Permission extends `${infer Head}.${string}` ? Head : never
 export const PERMISSION_GROUP_IDS = [
   'administration',
   'billing',
+  'payroll',
   'support',
   'assistant',
   'dashboard',
@@ -34,7 +35,7 @@ const PREFIX_GROUP: Readonly<Record<Prefix, PermissionGroupId>> = {
   audit: 'administration',
   subscriptionPlans: 'billing',
   billing: 'billing',
-  payroll: 'billing',
+  payroll: 'payroll',
   support: 'support',
   contacts: 'support',
   trialRequests: 'support',

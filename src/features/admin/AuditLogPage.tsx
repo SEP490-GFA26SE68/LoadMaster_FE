@@ -3,7 +3,6 @@ import { DataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
 import { FilterBar } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { useListUrlState } from '@/components/useListUrlState'
@@ -123,7 +122,6 @@ function AuditLogContent() {
         title={t('audit.log.title')}
         meta={events.data ? t('audit.log.count', { count: rows.length }) : undefined}
         description={t('pageHero.audit')}
-        badge={<Badge>{t('audit.log.readOnly')}</Badge>}
       />
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-shell py-6">

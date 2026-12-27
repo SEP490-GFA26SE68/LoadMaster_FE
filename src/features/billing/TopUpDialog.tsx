@@ -80,7 +80,7 @@ function TopUpChoice({ pending, error, onConfirm, tier, balance, terms }: TopUpP
         {error === null || error === undefined || (!terms.allowed && isExpired(error)) ? null : (
           <Banner tone="danger">{dataErrorMessage(error, t)}</Banner>
         )}
-        <p className="m-0 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-small text-amber-900">
+        <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-small text-amber-700">
           {t('billing.topUpDialog.monthlyResetWarning')}
         </p>
         <RadioGroup value={pack === undefined ? '' : String(pack)} onValueChange={(value) => setCredits(Number(value))} aria-label={t('billing.topUpDialog.title')}>

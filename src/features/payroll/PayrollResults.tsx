@@ -12,6 +12,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { nextMonthPeriod, type PayrollDriverStatement, type PayrollPeriod } from './payroll-api'
 import { DriverPenaltyDialog } from './DriverPenaltyDialog'
 import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } from './payroll-dialog-pager'
+import { PayrollVersionStatusBadge } from './payroll-version-row'
 import { useSetDriverBaseSalaryMutation } from './usePayrollQueries'
 
 type PayrollResultsProps = {
@@ -45,9 +46,7 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
       <Card>
         <CardHeader className="justify-between">
           <CardTitle as="h2" id="payroll-period-title">{t('payroll.results.title', { period: period.period })}</CardTitle>
-          <span className={period.status === 'LOCKED' ? 'rounded-full bg-cyan-50 px-3 py-1 text-small font-semibold text-cyan-800' : 'rounded-full bg-amber-50 px-3 py-1 text-small font-semibold text-amber-800'}>
-            {t(period.status === 'LOCKED' ? 'payroll.statusLocked' : 'payroll.statusDraft')}
-          </span>
+          <PayrollVersionStatusBadge status={period.status} />
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -141,10 +140,10 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
                 <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 py-5">
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     <Metric label={t('payroll.statement.baseSalary')} value={format.currency(statement.baseSalaryVnd)} />
-                    <Metric label={t('payroll.statement.kgRate')} value={`${format.currency(statement.rateVndPerKg)} ${t('payroll.rate.perKgUnit')}`} />
+                    <Metric label={t('payroll.statement.kgRate')} value={t('payroll.rate.perKgValue', { amount: format.currency(statement.rateVndPerKg) })} />
                     <Metric label={t('payroll.statement.kgAmount')} value={format.currency(statement.kgAmountVnd)} />
                     <Metric label={t('payroll.statement.commissionRate')} value={`${statement.commissionPercent}%`} />
-                    <Metric label={t('payroll.statement.handlingRate')} value={`${format.currency(statement.handlingFeeVndPerKg)} ${t('payroll.rate.perKgUnit')} · ${statement.handlingDriverPercent}%`} />
+                    <Metric label={t('payroll.statement.handlingRate')} value={`${t('payroll.rate.perKgValue', { amount: format.currency(statement.handlingFeeVndPerKg) })} · ${statement.handlingDriverPercent}%`} />
                     <Metric label={t('payroll.statement.handlingAmount')} value={format.currency(statement.handlingAmountVnd)} />
                     {(statement.penaltyVnd ?? 0) > 0 ? (
                       <Metric label={t('payroll.statement.penalty')} value={`−${format.currency(statement.penaltyVnd ?? 0)}`} />

@@ -8,8 +8,8 @@ import { tierBesideName } from '@/lib/plan-tier'
 import { BILLING_CAPABILITIES } from './billing-api'
 
 /** Gói đang dùng là xanh lá, đã huỷ nhưng còn hiệu lực là hổ phách (sắp hết), đã hết hạn là đỏ (chặn chạy tối ưu). */
-const STATUS_LOOK: Record<SubscriptionStatus, { tone: BadgeTone; dot: BadgeDot }> = {
-  ACTIVE: { tone: 'success', dot: 'solid' },
+/** Chip cho trạng thái cần để ý; gói đang hiệu lực chỉ có chữ. */
+const STATUS_LOOK: Record<Exclude<SubscriptionStatus, 'ACTIVE'>, { tone: BadgeTone; dot: BadgeDot }> = {
   CANCELLED: { tone: 'warning', dot: 'ring' },
   EXPIRED: { tone: 'danger', dot: 'solid' },
 }
@@ -24,7 +24,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * Gói hiện tại của công ty (FE-8-03): tên, hạng, nhãn "Giá trị tạm" khi gói mang cờ tạm, trạng thái, ngày bắt đầu và hết hạn, tự gia hạn,
+ * Gói hiện tại của công ty (FE-8-03): tên, hạng, trạng thái, ngày bắt đầu và hết hạn, tự gia hạn,
  * giá và credit mỗi tháng. Không có nút Huỷ gói (đã bỏ: gói trả phí tự hết hạn khi không gia hạn, đổi gói thì nâng hạng ở thẻ Chọn gói);
  * gói đã huỷ (chỉ còn ở kho mẫu) hay hết hạn nói rõ hệ quả bằng một dòng. Nối backend thì công ty tự gia hạn gói đang dùng thêm một kỳ
  * (`onRenew`, nút phụ).
@@ -56,7 +56,7 @@ export function PlanSummaryCard({
   const t = useT()
   const format = useFormat()
   const { subscription, plan } = current
-  const look = STATUS_LOOK[subscription.status]
+  const { status } = subscription
   const tier = tierBesideName(plan.name, t(`common.planTiers.${plan.tier}`))
   const purchasedMonths = purchasedMonthsOf(subscription.startedAt, subscription.expiresAt)
   const remainingToYear = Math.max(0, 12 - purchasedMonths)
@@ -68,8 +68,10 @@ export function PlanSummaryCard({
         <CardActions>
           {isTrial ? (
             <Badge tone="warning" dot="ring">{t('billing.plan.status.TRIAL')}</Badge>
+          ) : status === 'ACTIVE' ? (
+            <span className="text-text-2">{t('billing.plan.status.ACTIVE')}</span>
           ) : (
-            <Badge tone={look.tone} dot={look.dot}>{t(`billing.plan.status.${subscription.status}`)}</Badge>
+            <Badge tone={STATUS_LOOK[status].tone} dot={STATUS_LOOK[status].dot}>{t(`billing.plan.status.${status}`)}</Badge>
           )}
         </CardActions>
       </CardHeader>
@@ -77,7 +79,6 @@ export function PlanSummaryCard({
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-display text-h2 leading-7 font-bold text-ink-strong font-stretch-112%">{plan.name}</span>
           {tier === null ? null : <Badge tone="cyan" shape="tag">{tier}</Badge>}
-          {plan.provisional ? <Badge shape="tag" tone="warning" outlined>{t('common.provisionalPlan')}</Badge> : null}
         </div>
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
           <Field label={t('billing.plan.started')}>{format.date(subscription.startedAt)}</Field>

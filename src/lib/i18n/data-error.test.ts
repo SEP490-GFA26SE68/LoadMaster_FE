@@ -3,10 +3,10 @@ import { MockDbError, type MockDbErrorCode, type MockDbErrorParams } from '@/lib
 import { ApiError } from '@/lib/api-client'
 import { createTranslator, dataErrorMessage } from '@/lib/i18n'
 
-test('warehouse saves explain the APIBox failure in each language', () => {
+test('warehouse saves explain a failed region lookup in each language', () => {
   const error = new ApiError('APIBOX_LOOKUP_FAILED', { status: 502 })
-  expect(dataErrorMessage(error, createTranslator('vi'))).toMatch(/APIBox.*vị trí/)
-  expect(dataErrorMessage(error, createTranslator('en'))).toMatch(/APIBox.*location/)
+  expect(dataErrorMessage(error, createTranslator('vi'))).toMatch(/^Chưa xác định được vùng lương.*vị trí/)
+  expect(dataErrorMessage(error, createTranslator('en'))).toMatch(/^The wage region.*location/)
 })
 
 /** Một bộ tham số mẫu cho mỗi mã lỗi của kho — thiếu mã là lỗi kiểu. */

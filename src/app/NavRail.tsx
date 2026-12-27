@@ -58,7 +58,6 @@ export function NavRail() {
   const [supportOpen, setSupportOpen] = useState(false)
   // Mục và thứ tự theo vai trò (`NAV_ITEMS`), chỉ mục vai trò có quyền mở
   let items = user ? navItemsFor(user.role) : []
-  if (!usesBackend('trips')) items = items.filter((item) => item.to !== '/phieu-xin-chuyen')
   // Màn chỉ có khi nhóm của nó nối máy chủ (`NavScreen.backend`): kho mẫu không có mục đó
   items = items.filter((item) => item.backend === undefined || usesBackend(item.backend))
 

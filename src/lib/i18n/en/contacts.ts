@@ -68,7 +68,6 @@ export const contacts = {
     notGiven: 'Not given',
     notResolved: 'Not resolved yet',
     handling: 'Handling',
-    status: 'Status',
     assignee: 'Assignee',
     unassigned: 'Not assigned',
     note: 'Internal note',

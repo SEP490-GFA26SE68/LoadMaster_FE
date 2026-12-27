@@ -161,7 +161,7 @@ describe('van layout and frame key', () => {
 
 describe('van body geometry keeps the cargo visible', () => {
   const box = { length: 2.53, width: 1.76, height: 1.34 }
-  const colors = { floor: [0.5, 0.4, 0.3], wall: [0.8, 0.8, 0.8], seam: [0.3, 0.3, 0.3] } as const
+  const colors = { floor: [0.5, 0.4, 0.3], wall: [0.8, 0.8, 0.8] } as const
 
   test.each([true, false])('the shell lines the box with single faces whose normals point inward (detail %s)', (detail) => {
     const shell = vanShell(box, colors, detail)

@@ -4,7 +4,6 @@ import type { admin as source } from '../vi/admin'
 export const admin = {
   employees: {
     title: 'Employees',
-    count: { one: '{count} employee', other: '{count} employees' },
     tabs: { accounts: 'Employees', permissions: 'Permission matrix' },
     summary: {
       total: 'Total employees',
@@ -38,13 +37,7 @@ export const admin = {
   users: {
     agreementPendingNotice: 'The company has not completed signing the trial service agreement. Please sign the agreement to create new employees.',
     title: 'Users',
-    count: { one: '{count} account', other: '{count} accounts' },
-    heroCount: {
-      roles: { one: '{count} role', other: '{count} roles' },
-      depots: { one: '{count} depot / branch', other: '{count} depots / branches' },
-      companies: { one: '{count} company', other: '{count} companies' },
-    },
-    ownerBadge: 'Company Owner (You)',
+    ownerBadge: 'You',
     neverSignedIn: 'Never signed in',
     noDepot: 'No warehouse or branch',
     platformAccount: 'Platform',
@@ -191,7 +184,7 @@ export const admin = {
     },
   },
   permissions: {
-    description: 'Read-only, built from the permission settings of the system. Screens and buttons of missing permissions are hidden. Some permissions belong to screens this version does not have yet.',
+    description: 'Screens and buttons of a missing permission are hidden from that role.',
     permission: 'Permission',
     granted: 'Yes',
     denied: 'No',
@@ -203,7 +196,8 @@ export const admin = {
     groups: {
       administration: 'Companies, users and log',
       billing: 'Plans and credits',
-      support: 'Customer support and guest contacts',
+      payroll: 'Payroll',
+      support: 'Support and contacts',
       assistant: 'Lumo assistant',
       dashboard: 'Dashboard and reports',
       requirements: 'Delivery requirements',
@@ -219,8 +213,7 @@ export const admin = {
     labels: {
       companies: { manage: 'Create and manage customer companies' },
       companyProfile: { manage: 'View and edit your own company details' },
-      users: {
-    agreementPendingNotice: 'The company has not completed signing the trial service agreement. Please sign the agreement to create new employees.', manage: 'Manage users' },
+      users: { manage: 'Manage users' },
       audit: { view: 'View the system log' },
       subscriptionPlans: { manage: 'Create and edit subscription plans and the credit policy' },
       billing: { manage: 'Buy plans, top up credits, view transactions' },

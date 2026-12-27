@@ -24,18 +24,17 @@ export const fleet = {
     delivering: 'Đang giao',
   },
   maintenanceSince: 'Từ {date}',
-  /** Chân bảng (V2): nói trạng thái đến từ đâu và cái chưa có — không hứa vị trí thời gian thực. */
-  sourceNote: 'Trạng thái lấy từ chuyến và lịch bảo dưỡng trong hệ thống. Chưa có GPS hay vị trí xe thời gian thực.',
+  /** Chân bảng (V2): nói trạng thái đến từ đâu. */
+  sourceNote: 'Trạng thái lấy từ chuyến và lịch bảo dưỡng.',
   columns: {
     name: 'Phương tiện',
     status: 'Trạng thái',
     inner: 'Lòng thùng (D × R × C)',
     payload: 'Tải tối đa',
     obstacles: 'Vật cản',
-    /** Ba cột của đội xe khi đọc máy chủ (`fleet/backend`). */
+    /** Hai cột của đội xe khi đọc máy chủ (`fleet/backend`). */
     licensePlate: 'Biển số',
     vehicleType: 'Loại xe',
-    company: 'Công ty',
   },
   obstacleZones: { one: '{count} vùng', other: '{count} vùng' },
   /** Trạng thái xe (D-53), key trùng `VehicleStatus`. "Đang phục vụ chuyến" gồm cả lúc xe đứng ở kho chờ xếp. */

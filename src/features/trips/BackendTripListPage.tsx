@@ -21,7 +21,7 @@ import {dataErrorMessage} from '@/lib/i18n'
 import type { TripStatus } from '@/types/trip'
 
 const NO_ROWS: TripRow[] = []
-/** Máy chủ chưa trả tên các điểm giao và phương án xếp hàng; có trả chuyến đã có tuyến tối ưu hay chưa. */
+/** Máy chủ chưa trả tên các điểm giao và phương án xếp hàng; có trả chuyến đã có tuyến hay chưa. */
 const BACKEND_COLUMNS = { routeNames: false, plans: false, routePlan: true } as const
 const BY_DATE = 'scheduledDate'
 
@@ -181,6 +181,7 @@ export function BackendTripListPage() {
                   totalRows={totalRows}
                   countsByDate={countsByDate}
                   today={todayInVietnam()}
+                  isFiltering={list.isFiltering}
                   onClearFilters={list.clearAll}
                   onRowClick={(trip) => void navigate(`/chuyen/${trip.id}`)}
                 />

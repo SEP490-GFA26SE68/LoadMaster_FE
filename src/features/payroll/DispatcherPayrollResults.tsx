@@ -14,6 +14,7 @@ import { nextMonthPeriod } from './payroll-api'
 import type { DispatcherPayrollPeriod, DispatcherPayrollStatement, DispatcherPayrollSummary } from './dispatcher-payroll-api'
 import { DispatcherPenaltyDialog } from './DispatcherPenaltyDialog'
 import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } from './payroll-dialog-pager'
+import { PayrollVersionStatusBadge } from './payroll-version-row'
 import { useSetDispatcherBaseSalaryMutation, useUpdateDispatcherPayrollLineMutation } from './useDispatcherPayrollQueries'
 
 type DispatcherPayrollResultsProps = {
@@ -56,9 +57,7 @@ export function DispatcherPayrollResults({
       <Card>
         <CardHeader className="justify-between">
           <CardTitle as="h2" id="dispatcher-payroll-period-title">{t('payroll.results.title', { period: period.period })}</CardTitle>
-          <span className={locked ? 'rounded-full bg-cyan-50 px-3 py-1 text-small font-semibold text-cyan-800' : 'rounded-full bg-amber-50 px-3 py-1 text-small font-semibold text-amber-800'}>
-            {t(locked ? 'payroll.statusLocked' : 'payroll.statusDraft')}
-          </span>
+          <PayrollVersionStatusBadge status={period.status} />
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -128,7 +127,7 @@ export function DispatcherPayrollResults({
                 <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-7 py-5">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Metric label={t('payroll.statement.baseSalary')} value={format.currency(statement.baseSalaryVnd)} />
-                    <Metric label={t('payroll.dispatcher.overtimeHour')} value={`${format.currency(statement.overtimeVndPerHour)} ${t('payroll.dispatcher.overtimeHourUnit')}`} />
+                    <Metric label={t('payroll.dispatcher.overtimeHour')} value={t('payroll.dispatcher.overtimeHourValue', { amount: format.currency(statement.overtimeVndPerHour) })} />
                     <Metric label={t('payroll.dispatcher.overtimeHoursPerDay')} value={`${statement.overtimeHoursPerDay} ${t('payroll.dispatcher.hoursUnit')}`} />
                     <Metric label={t('payroll.dispatcher.overtimeDays')} value={format.integer(statement.overtimeDays)} />
                     <Metric label={t('payroll.dispatcher.overtimeAmount')} value={format.currency(statement.overtimeAmountVnd)} />

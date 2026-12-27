@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { PaginationFooter } from '@/components/DataTablePagination'
 import { Banner } from '@/components/Banner'
-import { HandlingClassChip } from '@/components/HandlingClassChip'
+import { HandlingClassLabel } from '@/features/package-pool/HandlingClassLabel'
 import { CoordinatePicker, StopsCoordinateMap } from '@/components/map'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
@@ -116,7 +116,7 @@ function DetailBody({ row, packagesQuery, pagination, setPagination }: {
                       <span className="font-mono text-note text-ink-3">{pkg.id}</span>
                     </span>
                   </th>
-                  <td className="px-3 py-2"><HandlingClassChip handlingClass={pkg.handlingClass} /></td>
+                  <td className="px-3 py-2"><HandlingClassLabel handlingClass={pkg.handlingClass} /></td>
                   <td className="px-3 py-2 font-mono text-caption text-ink-1 tabular-nums">
                     {format.dimensions(pkg.lengthCm, pkg.widthCm, pkg.heightCm)} · {format.weight(pkg.weightKg)}
                   </td>
@@ -199,11 +199,11 @@ function RequirementDestinationsDetail({ requirement }: { requirement: DeliveryR
                 className={cn(
                   'flex size-9 items-center justify-center rounded-full border text-small font-semibold transition-colors',
                   complete
-                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                    ? 'border-success bg-success text-white'
                     : current
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-border bg-bg text-ink-2 hover:border-primary',
-                  current && complete ? 'ring-2 ring-emerald-600/40 ring-offset-2' : null,
+                  current && complete ? 'ring-2 ring-success/40 ring-offset-2' : null,
                 )}
               >
                 {step + 1}

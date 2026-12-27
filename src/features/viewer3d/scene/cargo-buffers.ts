@@ -1,9 +1,19 @@
 import { Box3, InstancedMesh, Object3D, Sphere, Vector3 } from 'three'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
+import type { CargoAppearance } from '../operations/scene-semantics'
 import { boxCenter, boxCorners, boxSize } from './units'
 import { entryLift, entryStartDx, type CargoInterior } from './cargo-entry'
 
 export const HULL_PADDING = 0.012
+/** Viền của kiện dễ đổ, dễ trượt lúc chạy giả định: dày gần gấp ba, để nhận ra bằng bề dày chứ không chỉ bằng màu. */
+export const RESTRAINT_PADDING = 0.034
+
+/** Bề dày vỏ viền của một kiện; 0 là không vẽ. Viền chung theo tier, hai viền nghiệp vụ (chắn lối dỡ, dễ đổ / trượt) có ở mọi tier. */
+export function hullPadding(visibility: CargoAppearance['visibility'], tone: CargoAppearance['tone'] | undefined, outlines: boolean): number {
+  if (visibility !== 'opaque') return 0
+  if (tone === 'restraint') return RESTRAINT_PADDING
+  return outlines || tone === 'blocker' ? HULL_PADDING : 0
+}
 
 export const DROP_HEIGHT = 0.22
 const dummy = new Object3D()
@@ -26,6 +36,20 @@ export function writeCargoMatrix(
   mesh.setMatrixAt(index, dummy.matrix)
   mesh.instanceMatrix.addUpdateRange(index * 16, 16)
   mesh.instanceMatrix.needsUpdate = true
+}
+
+/**
+ * Chỉ vẽ, và chỉ dò con trỏ, tới chỗ cuối còn hiện (`shownCount`); không còn chỗ nào thì lưới ra khỏi lượt vẽ. Lưới không vẽ thì không tải gì
+ * lên GPU: gộp phần đổi thành cả dãy để danh sách không dài mãi và lần vẽ sau không sót chỗ nào.
+ */
+export function drawInstances(mesh: InstancedMesh, count: number) {
+  mesh.count = count
+  mesh.visible = count > 0
+  if (count > 0) return
+  for (const attribute of [mesh.instanceMatrix, mesh.instanceColor]) {
+    attribute?.clearUpdateRanges()
+    attribute?.addUpdateRange(0, attribute.array.length)
+  }
 }
 
 /**

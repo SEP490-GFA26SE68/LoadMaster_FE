@@ -80,7 +80,7 @@ async function check(page: Page, testInfo: TestInfo, name: string, allowed: stri
   expect(layout.clipped, `${name}: clipped labels`).toStrictEqual([])
 }
 
-/** Chuyến tiếng Anh dựng từ kiện của chuyến mẫu, cùng xe; điểm giao có toạ độ và tuyến đã tối ưu để chạy tối ưu xếp hàng được (FE-5b-05). */
+/** Chuyến tiếng Anh dựng từ kiện của chuyến mẫu, cùng xe; điểm giao có toạ độ và tối ưu tuyến xong (nên đã chốt thứ tự) để chạy tối ưu xếp hàng được. */
 async function createEnglishTrip(page: Page): Promise<string> {
   return page.evaluate(async ({ url, seedId }) => {
     const { getMockDb } = (await import(url)) as typeof import('@/lib/mock-db')

@@ -13,7 +13,8 @@ import { sceneMaterials } from '@/features/viewer3d/scene/materials'
 import { truckBodyShell } from '@/features/viewer3d/scene/truck-body-shells'
 import { truckLayout } from '@/features/viewer3d/scene/truck-layout'
 import { AXIS_DIRECTION, boxCenter, boxCorners, containerCenter, scenePoint, sceneZ } from '@/features/viewer3d/scene/units'
-import { vanDetails } from '@/features/viewer3d/scene/van-details'
+import { vanRibs } from '@/features/viewer3d/scene/van-ribs'
+import { vanSurface } from '@/features/viewer3d/scene/van-surface'
 import type { CameraPreset } from '@/features/viewer3d/viewer-types'
 import { createProjector } from '@/lib/isometric'
 import { twoCartonRequest, twoCartonResult } from '@/test/mock-db-samples'
@@ -115,7 +116,8 @@ describe('chi tiết lệch một bên của xe', () => {
 
   test.each(['VAN_MID', 'VAN_LARGE'] as const)('cửa lùa %s nằm trên vách phải (y = W)', (style) => {
     const van = { innerLengthCm: 300, innerWidthCm: 160, innerHeightCm: 135, maxPayloadKg: 900 }
-    const positions = vanDetails(3, 1.6, 1.35, truckLayout(van, style), sceneMaterials()).getAttribute('position').array
+    const surface = vanSurface(truckLayout(van, style).van!, 1.6, 1.35)
+    const positions = vanRibs(surface, 3, sceneMaterials(), true).getAttribute('position').array
     expect(countNear(positions, 160, 160)).toBeGreaterThan(countNear(positions, 0, 160))
   })
 

@@ -22,6 +22,7 @@ import { warehouse } from './en/warehouse'
 import { viewer } from './en/viewer'
 import { plannerRecovery } from './en/plannerRecovery'
 import { plannerPhysics } from './en/plannerPhysics'
+import { plannerDrive } from './en/plannerDrive'
 import { fields } from './en/fields'
 import { admin } from './en/admin'
 import { designSystem } from './en/designSystem'
@@ -37,6 +38,7 @@ import { qr } from './en/qr'
 import { sourcing } from './en/sourcing'
 import { requirements } from './en/requirements'
 import { readiness } from './en/readiness'
+import { stopOrder } from './en/stopOrder'
 import { vehicleTypes } from './en/vehicleTypes'
 import { tripReport } from './en/tripReport'
 import { planMetrics } from './en/planMetrics'
@@ -109,6 +111,7 @@ export const en = {
   viewer,
   plannerRecovery,
   plannerPhysics,
+  plannerDrive,
   fields,
   admin,
   designSystem,
@@ -124,6 +127,7 @@ export const en = {
   sourcing,
   requirements,
   readiness,
+  stopOrder,
   vehicleTypes,
   tripReport,
   planMetrics,

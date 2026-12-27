@@ -214,3 +214,27 @@ export function containerEdges({ length: L, width: W, height: H }: ContainerBox)
   bottom.forEach((p, i) => values.push(...p, ...top[i]!))
   return new Float32Array(values)
 }
+
+/** Vạch và khoảng hở của cạnh đứt ở phần thùng hở. */
+const DASH = 0.08, DASH_PITCH = 0.26
+
+/** Cạnh lòng thùng của thân hở nóc: đáy và chân cạnh đứng liền nét tới mép thành `board`, phía trên chỉ còn vạch đứt thưa. */
+export function openTopEdges(box: ContainerBox, board: number): Float32Array {
+  const edges = containerEdges(box), values: number[] = []
+  const dashed = (a: readonly number[], b: readonly number[]) => {
+    const length = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!), count = Math.max(1, Math.round(length / DASH_PITCH))
+    const at = (d: number) => a.map((v, k) => v + ((b[k]! - v) * d) / length)
+    for (let i = 0; i < count; i++) {
+      const middle = ((i + 0.5) * length) / count
+      values.push(...at(middle - DASH / 2), ...at(middle + DASH / 2))
+    }
+  }
+  for (let i = 0; i < edges.length; i += 6) {
+    const a = [...edges.subarray(i, i + 3)], b = [...edges.subarray(i + 3, i + 6)]
+    if (a[1] === b[1]) { if (a[1]) dashed(a, b); else values.push(...a, ...b); continue }
+    const rail = [a[0]!, board, a[2]!]
+    values.push(...a, ...rail)
+    dashed(rail, b)
+  }
+  return new Float32Array(values)
+}

@@ -43,7 +43,7 @@ function Line({ item }: { item: ProposalItem }) {
 /**
  * Thẻ đề xuất "đưa N yêu cầu giao vào chuyến" của một câu trả lời (`AiAnswer`). Một nhóm có nhãn là tiêu đề của thẻ (mã chuyến); ngay dưới là một dòng nhỏ
  * tên chuyến (khi máy chủ gửi) và "Soạn lúc {giờ}" — lúc câu trả lời về tới app, chỉ khi thẻ còn chờ bấm hay đang chạy; từng yêu cầu một dòng; chuyến
- * có một câu cảnh báo khi còn mở hay đang chạy: chuyến đang Đã lập kế hoạch (`backToDraft`) thì nói chắc — thêm yêu cầu bỏ tuyến đã tối ưu, làm phương án xếp
+ * có một câu cảnh báo khi còn mở hay đang chạy: chuyến đang Đã lập kế hoạch (`backToDraft`) thì nói chắc — thêm yêu cầu bỏ thứ tự đã chốt và tuyến, làm phương án xếp
  * hàng lỗi thời, đưa chuyến về Nháp, kèm biểu tượng cảnh báo; không thì nói "nếu", bằng chữ nhỏ không biểu tượng (thẻ soạn lúc chuyến còn Nháp vẫn có thể
  * được bấm sau khi chuyến đã Đã lập kế hoạch). **Chưa bấm thì chưa gửi gì**: hai nút "Xác nhận
  * đưa vào chuyến" (chỉ khi người dùng được sửa chuyến — quyền `trips.edit` như nút "Thêm yêu cầu giao" ở màn chuyến; không có quyền thì thẻ chỉ có

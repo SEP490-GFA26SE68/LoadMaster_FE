@@ -69,7 +69,8 @@ test('danh sách từ kho: mọi tài khoản, sắp theo tên, lọc vai trò t
     'HNĐặng Hoài Nam nam.dang@loadmaster.vn', 'VBNgô Văn Bảo bao.ngo@loadmaster.vn', 'QDPhạm Quốc Dũng taixe@loadmaster.vn',
     'VSThái Văn Sơn taixe@phuongnam.vn', 'VLTrương Văn Lộc loc.truong@loadmaster.vn',
   ])
-  expect(screen.getByText('20 tài khoản · 8 vai trò · 2 công ty')).toBeInTheDocument()
+  // Số tài khoản chỉ ở ô số, không lặp ở dòng dưới tiêu đề
+  expect(screen.queryByText(/^20 tài khoản/)).not.toBeInTheDocument()
   expect(screen.getByRole('combobox', { name: 'Vai trò' })).toHaveTextContent('Tài xế')
   expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent))
     .toStrictEqual(['Người dùng', 'Điện thoại', 'Vai trò', 'Công ty', 'Kho / chi nhánh', 'Hoạt động gần nhất', 'Trạng thái', 'Thao tác'])
@@ -270,4 +271,10 @@ test('tab Ma trận quyền mở bảng chỉ đọc dựng từ ROLE_PERMISSION
   // Một dòng tiêu đề, các khu vực (có companyWarehouses), mọi quyền (payroll.manage + payroll.viewOwn) và một dòng tổng; cột đầu là tên quyền, tám cột còn lại là vai trò (FE-0-06)
   expect(within(matrix).getAllByRole('row')).toHaveLength(2 + PERMISSION_GROUPS.length + PERMISSIONS.length)
   expect(within(matrix).getAllByRole('columnheader')).toHaveLength(9)
+})
+
+test('tab Ma trận quyền nằm trên URL: mở thẳng liên kết là vào đúng tab', async () => {
+  renderUsers('/nguoi-dung?tab=ma-tran-quyen')
+  expect(await screen.findByRole('tab', { name: 'Ma trận quyền' })).toHaveAttribute('aria-selected', 'true')
+  expect(within(screen.getByRole('table')).getByText('Giao hàng')).toBeInTheDocument()
 })

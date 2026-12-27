@@ -10,6 +10,11 @@ import type { Vec3 } from './units'
  */
 const registries = new WeakMap<Scene, Map<symbol, ScreenRect | null>>()
 
+/** Phần khung mà mọi nhãn của cảnh phải tránh (HUD nổi của Planner, `HudKeepOut`); cảnh không khai thì không có vùng nào. */
+const keepOuts = new WeakMap<Scene, readonly ScreenRect[]>()
+
+export function keepCalloutsOut(scene: Scene, rects: readonly ScreenRect[]) { keepOuts.set(scene, rects) }
+
 export function useCalloutRegistry() {
   const scene = useThree((state) => state.scene)
   const registry = useMemo(() => {
@@ -24,7 +29,7 @@ export function useCalloutRegistry() {
     return {
       place: (rect: ScreenRect | null) => { rects().set(key, rect) },
       before: () => {
-        const taken: ScreenRect[] = []
+        const taken: ScreenRect[] = [...keepOuts.get(scene) ?? []]
         for (const [other, rect] of rects()) {
           if (other === key) break
           if (rect) taken.push(rect)

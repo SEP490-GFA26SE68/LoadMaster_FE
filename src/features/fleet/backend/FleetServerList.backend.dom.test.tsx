@@ -84,3 +84,26 @@ test('late old response cannot replace a newer search; history restores params',
  await router.navigate(-1);await screen.findByRole('link',{name:'Vehicle 089'})
  await router.navigate(1);await screen.findByRole('link',{name:'Target truck'})
 })
+
+test('the list starts below the sky band and has no legend for a cargo-box figure it does not draw',async()=>{
+ open()
+ await screen.findAllByRole('link',{name:'Same name'})
+ expect(document.querySelector('.sky-overlap')).toBeNull()
+ expect(screen.queryByText('Vật cản')).not.toBeInTheDocument()
+ expect(screen.queryByText(/Chưa có GPS/)).not.toBeInTheDocument()
+})
+test('the total is said once, and no internal vehicle id or one-company column is shown',async()=>{
+ open()
+ await screen.findAllByRole('link',{name:'Same name'})
+ expect(screen.queryByRole('group',{name:'Xe trong danh mục'})).not.toBeInTheDocument()
+ expect(screen.getByText('100 xe trong danh mục')).toBeInTheDocument()
+ expect(screen.queryByRole('columnheader',{name:/Công ty/})).not.toBeInTheDocument()
+ const row=screen.getAllByRole('row')[1]!
+ expect(within(row).queryByText(/^\d+$/)).not.toBeInTheDocument()
+})
+test('the type filter names the vehicle type, never its id',async()=>{
+ open('/doi-xe?q=PLATE-07&trang-thai=bao-duong&loai-xe=2')
+ await screen.findByRole('link',{name:'Vehicle 076'})
+ expect(screen.queryByText(/#2/)).not.toBeInTheDocument()
+ expect(screen.getByText('Loại xe: Cold')).toBeInTheDocument()
+})

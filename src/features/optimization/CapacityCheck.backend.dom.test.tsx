@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend, type FakeRoutes } from '@/test/fake-backend'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
-import { saveOptimizationAction } from './initial-optimization-action'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /**
  * Thẻ "Sức chở" của Thiết lập tối ưu (máy chủ): số của `GET …/capacity-check`, hàng vượt xe là cảnh báo kèm cách sửa
@@ -41,6 +41,8 @@ const setup = (routes: FakeRoutes) => { calls = stubBackend({ ...BASE, ...routes
 const posts = () => calls.filter((call) => call.method === 'POST')
 const runButton = () => screen.getByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => { sessionStorage.clear(); connectApiAuth(() => Promise.resolve('token-1')) })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -60,7 +62,7 @@ test('cargo over the vehicle: figures against the vehicle, how to fix, and the r
   setup({ 'GET /api/trips/42/capacity-check': { body: envelope(CHECK) } })
   renderSetup()
   const card = (await screen.findByRole('heading', { name: 'Sức chở' })).closest('[data-capacity-card]') as HTMLElement
-  expect(within(card).getByText('Hàng của chuyến so với xe Tải 5,5 tấn, theo dữ liệu hiện tại của chuyến.')).toBeInTheDocument()
+  expect(within(card).getByText('Hàng của chuyến so với Tải 5,5 tấn, theo dữ liệu hiện tại của chuyến.')).toBeInTheDocument()
   expect(within(card).getByText('Tổng hàng · 872 kiện')).toBeInTheDocument()
   expect(within(card).getByText('75,7 / 25,7 m³')).toBeInTheDocument()
   expect(within(card).getByText('6.432 kg / 5.500 kg')).toBeInTheDocument()
@@ -87,7 +89,7 @@ test('400 MUST_LOAD_EXCEEDS_VEHICLE: the figures from errors and how to fix, no 
   setup({ 'POST /api/trips/42/optimize-loading': { status: 400, body: { success: false, code: 'MUST_LOAD_EXCEEDS_VEHICLE', message: 'raw server text', errors: CHECK } } })
   renderSetup()
   await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
-  const banner = (await screen.findByText('Chưa chạy: hàng vượt sức chở của xe Tải 5,5 tấn. Lần chạy không được tạo, không trừ credit.')).closest('[data-capacity-rejection]') as HTMLElement
+  const banner = (await screen.findByText('Chưa chạy: hàng vượt sức chở của Tải 5,5 tấn. Lần chạy không được tạo, không trừ credit.')).closest('[data-capacity-rejection]') as HTMLElement
   expect(within(banner).getByText('Tổng hàng chiếm 75,7 m³, lớn hơn thùng xe (25,7 m³).')).toBeInTheDocument()
   expect(within(banner).getByText('Chia hàng ra nhiều chuyến, hoặc đổi sang xe lớn hơn.')).toBeInTheDocument()
   expect(screen.queryByText('raw server text')).not.toBeInTheDocument()
@@ -105,13 +107,14 @@ test.each([
   ['current issues as possible reasons', envelope(WARNING_ONLY), 'Tổng hàng chiếm 75,7 m³, lớn hơn thùng xe (25,7 m³).'],
   ['one general sentence when there is no issue', envelope({ ...CHECK, issues: [] }), 'Theo dữ liệu hiện tại của chuyến, hàng không vượt sức chở của xe. Kiểm lại kích thước kiện, hướng đặt và tải trên tối đa.'],
 ])('NO_SOLUTION run: %s', async (_name, capacity, sentence) => {
-  saveOptimizationAction({ userId: 'test-user', companyId: 'test-company', tripId: '42' }, { key: crypto.randomUUID(), request: { tripId: '42' }, jobId: JOB })
   setup({
     'GET /api/trips/42/capacity-check': { body: capacity },
+    'POST /api/trips/42/optimize-loading': { body: envelope({ jobId: JOB, tripId: 42 }) },
     [`GET /api/trips/optimization-jobs/${JOB}`]: { body: envelope({ jobId: JOB, status: 'NO_SOLUTION' }) },
     [`GET /api/trips/optimization-jobs/${JOB}/plans`]: { body: envelope([]) },
   })
   renderSetup()
+  await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
   const dialog = await screen.findByRole('dialog')
   expect(await within(dialog).findByText(sentence)).toBeInTheDocument()
 })

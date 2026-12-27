@@ -5,46 +5,13 @@ import { PLANK_WIDTH, QuadWriter, scale, type ContainerBox, type Face, type Rgb,
  * = 0 tới cửa sau = L, y cao từ sàn = 0, z ngang từ vách phải = 0 tới vách trái = W. Không import three.
  *
  * - `vanShell`: sàn, vách trước, hai vách bên và trần trong **một** lưới màu theo đỉnh, mặt đơn pháp tuyến hướng vào trong (trần hướng
- *   xuống) — vách gần camera và trần nhìn từ trên tự biến mất, hàng luôn thấy. Tấm phẳng màu thân, không gân; `detail` thêm khe cửa lùa và
- *   rãnh ray cửa lùa (chỉ là màu trên chính mặt vách, không nhô vào lòng thùng).
+ *   xuống) — vách gần camera và trần nhìn từ trên tự biến mất, hàng luôn thấy. Tấm phẳng màu thân; gân và
+ *   khung cửa lùa nằm ở mặt ngoài (`van-ribs.ts`), không vẽ lên vách trong vì vạch đó cắt ngang hàng.
  *
  * Khung thân và vỏ ngoài quanh lòng thùng là mặt cong: `vanFrame`, `vanGhost` (`van-ghost.ts`).
  */
 
-export type VanShellColors = { readonly floor: Rgb; readonly wall: Rgb; readonly seam: Rgb }
-
-/** Rãnh ray cửa lùa chạy ngang ở chừng này chiều cao lòng thùng; cửa lùa dài chừng này phần lòng thùng tính từ vách trước. */
-export const SLIDING_RAIL_RATIO = 0.58
-export const SLIDING_DOOR_RATIO = 0.42
-/** Bề rộng một khe (khe cửa, rãnh ray) vẽ bằng màu trên vách. */
-export const SEAM = 0.014
-
-type Cell = { readonly from: number; readonly to: number }
-const cells = (cuts: number[]): Cell[] => {
-  const sorted = [...new Set(cuts)].sort((a, b) => a - b)
-  return sorted.slice(1).map((to, i) => ({ from: sorted[i]!, to }))
-}
-
-/** Vách bên của van: tấm phẳng; `detail` cắt khe trước / sau cửa lùa và rãnh ray từ sau cửa lùa tới gần cửa sau. */
-function writeSide(out: QuadWriter, face: Face, length: number, height: number, colors: VanShellColors, detail: boolean) {
-  if (!detail) { out.quad(face, 0, length, 0, height, colors.wall); return }
-  const doorFront = 0.05, doorBack = Math.max(doorFront + 0.4, length * SLIDING_DOOR_RATIO)
-  const railY = height * SLIDING_RAIL_RATIO, railEnd = Math.max(doorBack + SEAM, length - 0.06)
-  const top = height - 0.04, bottom = 0.03
-  const seams: [Cell, Cell][] = [
-    [{ from: doorFront, to: doorFront + SEAM }, { from: bottom, to: top }],
-    [{ from: doorBack, to: doorBack + SEAM }, { from: bottom, to: top }],
-    [{ from: doorBack + SEAM, to: railEnd }, { from: railY, to: railY + SEAM }],
-  ]
-  const inside = (value: number, cell: Cell) => value > cell.from && value < cell.to
-  for (const column of cells([0, doorFront, doorFront + SEAM, doorBack, doorBack + SEAM, railEnd, length])) {
-    for (const row of cells([0, bottom, railY, railY + SEAM, top, height])) {
-      const u = (column.from + column.to) / 2, v = (row.from + row.to) / 2
-      const seam = seams.some(([x, y]) => inside(u, x) && inside(v, y))
-      out.quad(face, column.from, column.to, row.from, row.to, seam ? colors.seam : colors.wall)
-    }
-  }
-}
+export type VanShellColors = { readonly floor: Rgb; readonly wall: Rgb }
 
 export function vanShell({ length: L, width: W, height: H }: ContainerBox, colors: VanShellColors, detail: boolean): ShellGeometry {
   const out = new QuadWriter()
@@ -60,8 +27,8 @@ export function vanShell({ length: L, width: W, height: H }: ContainerBox, color
     }
   } else out.quad(floor, 0, W, 0, L, colors.floor)
   out.quad(front, 0, W, 0, H, colors.wall)
-  writeSide(out, left, L, H, colors, detail)
-  writeSide(out, right, L, H, colors, detail)
+  out.quad(left, 0, L, 0, H, colors.wall)
+  out.quad(right, 0, L, 0, H, colors.wall)
   out.quad(ceiling, 0, W, 0, L, scale(colors.wall, 0.86))
   return { positions: new Float32Array(out.positions), normals: new Float32Array(out.normals), colors: new Float32Array(out.colors) }
 }

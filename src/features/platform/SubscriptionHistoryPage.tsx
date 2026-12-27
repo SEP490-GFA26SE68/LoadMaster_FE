@@ -1,24 +1,21 @@
 import { RotateCcw, ScrollText } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Banner } from '@/components/Banner'
 import { DataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
-import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Spinner } from '@/components/ui/Spinner'
 import { useListUrlState } from '@/components/useListUrlState'
-import { usesBackend } from '@/lib/backend-config'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { matchesQuery } from '@/lib/list-filter'
 import { CONTRACT_STATUSES, type ContractStatus, type SubscriptionContract } from './contracts-api'
 import { FactSection, Facts } from './company-facts'
+import { PlanName } from './PlanName'
 import { ContractPrice, ContractStatusBadge, createContractColumns, OpenContractContext } from './subscription-history-table'
 import { useContractsQuery } from './useContractsQuery'
 
-const ON_BACKEND = usesBackend('billing')
 const STATUS_FILTER = 'trang-thai'
 const FILTERS = [STATUS_FILTER] as const
 const STATUS_SLUGS: Record<ContractStatus, string> = { ACTIVE: 'hieu-luc', TRIAL: 'dung-thu', EXPIRED: 'het-han', CANCELLED: 'da-huy' }
@@ -64,7 +61,7 @@ export function SubscriptionHistoryPage() {
   } else {
     body = (
       <div className="flex flex-col gap-4">
-        {ON_BACKEND ? null : <Banner tone="info">{t('platform.subscriptionHistory.mockNote')}</Banner>}
+
         <section aria-label={t('platform.subscriptionHistory.title')} className="relative flex-none overflow-hidden rounded-lg border border-border bg-bg">
           <FilterBar
             layout="toolbar"
@@ -131,12 +128,7 @@ function ContractDialog({ contract, onClose }: { contract: SubscriptionContract 
               <FactSection title={t('platform.subscriptionHistory.detail.plan')}>
                 <Facts
                   items={[
-                    [t('platform.subscriptionHistory.detail.planName'), (
-                      <span key="fact-135" className="flex flex-wrap items-center gap-2">
-                        {contract.planName}
-                        {contract.planTier ? <Badge tone="cyan" shape="tag">{contract.planTier}</Badge> : null}
-                      </span>
-                    )],
+                    [t('platform.subscriptionHistory.detail.planName'), <PlanName key="fact-135" name={contract.planName} tier={contract.planTier} />],
                     [t('platform.subscriptionHistory.detail.price'), <ContractPrice key="fact-140" contract={contract} />],
                     [t('platform.subscriptionHistory.detail.cycle'), contract.billingCycle ? t(`platform.subscriptionHistory.detail.cycles.${contract.billingCycle}`) : '—'],
                     [t('platform.subscriptionHistory.detail.credits'), credits(contract)],

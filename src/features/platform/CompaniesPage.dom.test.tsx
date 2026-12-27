@@ -15,9 +15,9 @@ import { CompaniesPage } from './CompaniesPage'
  */
 const SLOW = { timeout: 5000 }
 
-function renderCompanies() {
+function renderCompanies(role: 'systemAdmin' | 'systemManager' = 'systemAdmin') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  signedInAs('systemAdmin')
+  signedInAs(role)
   render(
     <QueryClientProvider client={client}>
       <I18nProvider>
@@ -57,8 +57,8 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, dialog: HTMLEl
 test('lists the companies with plan, plan status and the number of users', async () => {
   renderCompanies()
   expect(await screen.findByText('2 công ty', {}, SLOW)).toBeInTheDocument()
-  expect(cellsOf(await rowOf('Vận tải Long Bình'))).toStrictEqual(['Công ty TNHH Vận tải Long BìnhLOG-001', 'Pro', 'Đang hoạt động', '12', ''])
-  expect(cellsOf(await rowOf('Giao nhận Phương Nam'))).toStrictEqual(['Công ty CP Giao nhận Phương NamLOG-002', 'Basic', 'Đang hoạt động', '5', ''])
+  expect(cellsOf(await rowOf('Vận tải Long Bình'))).toStrictEqual(['Công ty TNHH Vận tải Long BìnhLOG-001', 'Pro', 'Đang hiệu lực', '12', ''])
+  expect(cellsOf(await rowOf('Giao nhận Phương Nam'))).toStrictEqual(['Công ty CP Giao nhận Phương NamLOG-002', 'Basic', 'Đang hiệu lực', '5', ''])
 })
 
 test('a first admin whose email is already taken is refused with the store message; the dialog stays open with what was typed', async () => {
@@ -111,4 +111,11 @@ test('editing a company changes its name and depot', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'Lưu công ty' }))
   expect(await screen.findByText('Đã lưu công ty Công ty CP Vận tải Biển Hồ', {}, SLOW)).toBeInTheDocument()
   expect(cellsOf(await rowOf('Biển Hồ'))[0]).toBe('Công ty CP Vận tải Biển HồLOG-003')
+})
+
+test('quản lý nền tảng chỉ xem danh sách, không có nút tạo hay sửa', async () => {
+  renderCompanies('systemManager')
+  await rowOf('Vận tải Long Bình')
+  expect(screen.queryByRole('button', { name: 'Tạo công ty' })).toBeNull()
+  expect(screen.queryAllByRole('button', { name: /Vận tải Long Bình/ })).toHaveLength(0)
 })

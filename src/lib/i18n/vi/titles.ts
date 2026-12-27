@@ -42,7 +42,7 @@ export const titles = {
   // FE-8-02 → FE-8-04
   subscriptionPlans: 'Gói cước',
   subscriptionHistory: 'Lịch sử gói cước',
-  trialRequests: 'Đơn yêu cầu tạo tài khoản dùng thử',
+  trialRequests: 'Yêu cầu dùng thử',
   billing: 'Gói cước và credit',
   payroll: 'Bảng lương',
   dispatcherPayroll: 'Phiếu lương',

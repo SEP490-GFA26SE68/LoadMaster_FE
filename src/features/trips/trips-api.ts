@@ -15,7 +15,7 @@
  * fetchTripFormOptions (BE) → GET /api/vehicles · GET /api/vehicle-types · GET /api/trips/driver-options.
  * Dòng kiện gõ / nhập trong chuyến (savePackage, importPackages, deletePackage…): `trip-package-lines-api.ts`.
  * Kiện kho kiện đưa thẳng vào chuyến (addTripPackages, removeTripPackage): `trip-pool-api.ts`.
- * Điểm giao của chuyến (đổi thứ tự, thêm điểm tay, xoá): `trip-stops-api.ts`.
+ * Điểm giao của chuyến (thêm điểm tay, xoá): `trip-stops-api.ts`; chốt thứ tự điểm giao: `stop-order-api.ts`.
  * Đổi xe của chuyến Đã lập kế hoạch (changeTripVehicle → PATCH /api/trips/{id}): `trip-vehicle-api.ts`.
  */
 
@@ -25,6 +25,7 @@ import { usesBackend } from '@/lib/backend-config'
 import {
   getMockDb,
   isMockDbError,
+  isStale,
   latestApproved,
   tripManualSubStatus,
   tripRouteSubStatus,
@@ -197,10 +198,12 @@ export type TripDetail = {
   readonly status: TripStatus
   /** Dòng phụ dưới chip: tiến độ kho hoặc phương án lỗi thời (LM-104). */
   readonly sub: TripSubStatus | null
-  /** Dòng phụ thứ hai: tuyến đã tối ưu có điểm trễ hạn dự kiến (FE-4b-09), hoặc còn xác nhận tay chờ duyệt (FE-6-04). */
+  /** Dòng phụ thứ hai: tuyến của chuyến có điểm trễ hạn dự kiến (FE-4b-09), hoặc còn xác nhận tay chờ duyệt (FE-6-04). */
   readonly extraSub: TripSubStatus | null
   /** Revision Planner mở mặc định (bản đã duyệt mới nhất, không có thì bản mới nhất); `null` khi chưa tối ưu. */
   readonly plan: { readonly jobId: string; readonly revisionId: string } | null
+  /** Còn phương án xếp hàng chưa lỗi thời: đổi thứ tự điểm giao sẽ làm nó lỗi thời nên phải hỏi trước. */
+  readonly hasLivePlan: boolean
 }
 
 /** Chuyến kèm xe, tài xế và trạng thái hiển thị — màn chi tiết, form sửa và màn thiết lập tối ưu của kho mẫu cùng cần. */
@@ -220,6 +223,7 @@ export async function fetchTripDetail(tripId: string): Promise<TripDetail> {
     sub: tripSubStatus(trip, revisions),
     extraSub: tripRouteSubStatus(trip) ?? tripManualSubStatus(trip),
     plan: shown ? { jobId: shown.jobId, revisionId: shown.id } : null,
+    hasLivePlan: revisions.some((revision) => !isStale(revision, trip)),
   }
 }
 

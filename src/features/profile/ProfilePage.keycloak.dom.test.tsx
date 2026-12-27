@@ -101,8 +101,8 @@ test('the profile shows the server account, read again on opening, with the two 
   expect(fetchMock).toHaveBeenCalledTimes(2)
   expect(fetchMock.mock.calls.every(([url]) => String(url).endsWith('/api/users/me'))).toBe(true)
   expect(within(identity).getByText('Nhân viên kho')).toBeInTheDocument()
-  // Số điện thoại của máy chủ thay cho kho trực thuộc — kho đang có là của tài khoản mẫu đứng thay, backend chưa có kho
-  expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn', 'Số điện thoại', '0912 345 678', 'Loại tài khoản', 'Chính thức'])
+  // Số điện thoại chỉ ở form; kho đang có là của tài khoản mẫu đứng thay nên không hiện; tài khoản chính thức là bình thường nên không nói
+  expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn'])
 
   // Form theo bản vừa đọc lại, không theo bản của lúc mở phiên
   const details = screen.getByRole('region', { name: 'Thông tin cá nhân' })
@@ -134,7 +134,7 @@ test('saving sends the name and the bare digits of the phone number, and the acc
   const identity = screen.getByRole('complementary', { name: 'Tài khoản' })
   expect(await within(identity).findByRole('heading', { level: 2, name: 'Trần Văn Khôi' })).toBeInTheDocument()
   expect(sentTo(fetchMock, 'PUT', '/api/users/me')).toStrictEqual([{ fullName: 'Trần Văn Khôi', phoneNumber: '0987654321' }])
-  expect(within(identity).getByText('0987 654 321')).toBeInTheDocument()
+  expect(phone).toHaveValue('0987 654 321')
   expect(toastSuccess).toHaveBeenCalledWith('Đã lưu hồ sơ')
   expect(save).toBeDisabled()
 })
@@ -206,7 +206,7 @@ test('an account without a phone number on the server shows only the email', asy
   backendWith(['Trần Văn Kho'], null)
   renderProfile()
   const identity = await screen.findByRole('complementary', { name: 'Tài khoản' })
-  expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn', 'Loại tài khoản', 'Chính thức'])
+  expect(factsOf(identity)).toStrictEqual(['Email', 'kho@loadmaster.vn'])
 })
 
 test('the company card shows what the server says about the company of the account, with no extra request', async () => {

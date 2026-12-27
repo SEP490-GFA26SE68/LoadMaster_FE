@@ -5,7 +5,7 @@ export const audit = {
   actions: {
     auth: { signedIn: 'Signed in', signedOut: 'Signed out', signInFailed: 'Sign-in failed' },
     vehicle: { created: 'Added vehicle', updated: 'Edited vehicle', deleted: 'Deleted vehicle', retired: 'Retired vehicle', maintenanceOn: 'Put vehicle in maintenance', maintenanceOff: 'Ended vehicle maintenance' },
-    trip: { created: 'Created trip', updated: 'Edited trip', cancelled: 'Cancelled trip', packagesAdded: 'Put pool packages on the trip', packageRemoved: 'Took a package off the trip', segregationOverridden: 'Allowed mixed handling classes', routeOptimized: 'Optimized the route', vehicleChanged: 'Changed the trip vehicle', rerouted: 'Chose an alternative route', stopsReordered: 'Reordered stops while the vehicle is on the road' },
+    trip: { created: 'Created trip', updated: 'Edited trip', cancelled: 'Cancelled trip', packagesAdded: 'Put pool packages on the trip', packageRemoved: 'Took a package off the trip', segregationOverridden: 'Allowed mixed handling classes', routeOptimized: 'Optimized the route', stopOrderConfirmed: 'Confirmed the stop order', vehicleChanged: 'Changed the trip vehicle', rerouted: 'Chose an alternative route', stopsReordered: 'Reordered stops while the vehicle is on the road' },
     optimization: { saved: 'Saved optimization result', failed: 'Optimization run returned no result' },
     revision: { approved: 'Approved plan' },
     loading: {
@@ -76,7 +76,6 @@ export const audit = {
     company: 'Company',
     allCompanies: 'All companies',
     platform: 'Platform',
-    readOnly: 'Read-only',
     summary: {
       region: 'Log summary',
       total: 'Events in the log',

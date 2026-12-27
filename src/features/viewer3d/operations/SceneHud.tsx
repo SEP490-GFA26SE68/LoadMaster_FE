@@ -5,6 +5,8 @@ import type { VehicleConfig } from '@/domain/models'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
+import { DriveButton } from '../drive/DriveSlots'
+import type { DriveStart } from '../drive/useDrive'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
 import type { OperationsState } from './useOperations'
 import { MassCard } from './GravityCards'
@@ -17,12 +19,12 @@ import type { ScenePlacement, SceneStop } from '@/features/viewer3d/scene-input'
 const HUD_BUTTON = cn('pointer-events-auto h-14 px-3 text-body-lg xl:h-8 xl:px-2.5 xl:text-small', GLASS_PRESSED)
 
 /**
- * Nút phụ của hàng góc dưới phải: 56 px dưới `xl`; từ `xl` là icon 40 px, hàng (container `corner`) đủ chỗ thì kèm chữ — từ 48rem, hoặc từ
- * 72rem khi hàng còn mang nhóm kiện đã ghim.
+ * Nút phụ của hàng góc dưới phải: 56 px dưới `xl`; từ `xl` là icon 40 px, hàng (container `corner`) đủ chỗ thì kèm chữ — từ 58rem, hoặc từ
+ * 82rem khi hàng còn mang nhóm kiện đã ghim.
  */
-const CORNER_BUTTON = cn('pointer-events-auto size-14 shrink-0 p-0 glass-dark xl:size-10 @min-[72rem]/corner:w-auto @min-[72rem]/corner:px-3.5',
-  'group-data-[pins=none]/corner:@min-[48rem]/corner:w-auto group-data-[pins=none]/corner:@min-[48rem]/corner:px-3.5')
-const CORNER_LABEL = 'hidden @min-[72rem]/corner:inline group-data-[pins=none]/corner:@min-[48rem]/corner:inline'
+const CORNER_BUTTON = cn('pointer-events-auto size-14 shrink-0 p-0 glass-dark xl:size-10 @min-[82rem]/corner:w-auto @min-[82rem]/corner:px-3.5',
+  'group-data-[pins=none]/corner:@min-[58rem]/corner:w-auto group-data-[pins=none]/corner:@min-[58rem]/corner:px-3.5')
+const CORNER_LABEL = 'hidden @min-[82rem]/corner:inline group-data-[pins=none]/corner:@min-[58rem]/corner:inline'
 /** Nút của hàng góc đang bật (đang xoay, hộp đang mở): `!` vì `.glass-dark` nằm ngoài `@layer` nên thắng mọi utility nền và viền. */
 const CORNER_ON = cn('aria-pressed:border-cyan-300/50! aria-pressed:bg-cyan-400/25! aria-pressed:bg-none!',
   'aria-expanded:border-cyan-300/50! aria-expanded:bg-cyan-400/25! aria-expanded:bg-none!')
@@ -49,7 +51,9 @@ const STOP_ROW = cn('pointer-events-auto flex min-h-9 w-full items-center gap-2.
  * số đổi, chọn kiện chỉ vẽ lại thanh kiện. Nơi gọi giữ tham chiếu cho các hàm và cho `spin`, `assistant`.
  */
 export function SceneHud({ state, operations, onInspect, inspecting, onFocus, onEdit, onResetFocus, onChangeVehicle, onRerunPinned, rerunBlockedReason, assistant, spin,
-  vehicleBodyStyle }: {
+  drive, vehicleBodyStyle }: {
+  /** Nút "Chạy giả định"; vắng là phương án không có kiện nào để chạy. */
+  drive?: DriveStart
   state: LoadPlanViewerState; operations: OperationsState
   /** Mở hộp "Chi tiết / Hiển thị" ở một tab; `null` là đóng. */
   onInspect: (tab: InspectorTab | null) => void
@@ -93,7 +97,7 @@ export function SceneHud({ state, operations, onInspect, inspecting, onFocus, on
     <div className="flex items-end justify-between gap-2">
       <HudPackageBar selectedId={state.selected?.id ?? null} unloading={unloading} onInspect={onInspect} onFocus={onFocus} onEdit={onEdit} />
       <HudCorner pinnedCount={pinnedCount} pinsUnsaved={pinsUnsaved} rerunBlockedReason={rerunBlockedReason} onRerunPinned={onRerunPinned}
-        vehicle={vehicle} bodyStyle={vehicleBodyStyle} onChangeVehicle={onChangeVehicle} assistant={assistant} spin={spin} onInspect={onInspect} inspecting={inspecting} />
+        vehicle={vehicle} bodyStyle={vehicleBodyStyle} onChangeVehicle={onChangeVehicle} assistant={assistant} spin={spin} drive={drive} onInspect={onInspect} inspecting={inspecting} />
     </div>
   </div>
 }
@@ -175,10 +179,10 @@ const HudPackageBar = memo(function HudPackageBar({ selectedId, unloading, onIns
 
 /** Góc dưới phải: kiện đã ghim + chạy lại, thẻ xe, trợ lý, xoay một vòng, "Chi tiết / Hiển thị" (bấm lại là đóng hộp). */
 const HudCorner = memo(function HudCorner({ pinnedCount, pinsUnsaved, rerunBlockedReason, onRerunPinned, vehicle, bodyStyle, onChangeVehicle, assistant, spin,
-  onInspect, inspecting }: {
+  drive, onInspect, inspecting }: {
   pinnedCount: number; pinsUnsaved: boolean; rerunBlockedReason?: string; onRerunPinned?: () => void
   vehicle: VehicleConfig; bodyStyle?: VehicleBodyStyle; onChangeVehicle?: () => void; assistant?: ReactNode
-  spin?: { active: boolean; onToggle: () => void }; onInspect: (tab: InspectorTab | null) => void; inspecting: boolean
+  spin?: { active: boolean; onToggle: () => void }; drive?: DriveStart; onInspect: (tab: InspectorTab | null) => void; inspecting: boolean
 }) {
   const t = useT()
   const spinLabel = t(spin?.active ? 'viewer.hud.stopSpin' : 'viewer.hud.spin')
@@ -191,6 +195,7 @@ const HudCorner = memo(function HudCorner({ pinnedCount, pinsUnsaved, rerunBlock
     {onRerunPinned ? <PinnedRerun count={pinnedCount} unsaved={pinsUnsaved} blockedReason={rerunBlockedReason} onRerun={onRerunPinned} /> : null}
     <VehicleCard vehicle={vehicle} bodyStyle={bodyStyle} onChangeVehicle={onChangeVehicle} />
     {assistant}
+    {drive ? <DriveButton {...drive} className={CORNER_BUTTON} labelClassName={CORNER_LABEL} /> : null}
     {spin ? <Button variant="glass" className={cn(CORNER_BUTTON, CORNER_ON)} aria-pressed={spin.active} aria-label={spinLabel} title={spinLabel} onClick={spin.onToggle}>
       <Rotate3d strokeWidth={1.5} /><span className={CORNER_LABEL}>{spinLabel}</span>
     </Button> : null}

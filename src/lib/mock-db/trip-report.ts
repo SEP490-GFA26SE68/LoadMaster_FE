@@ -22,13 +22,13 @@ export type TripReportStop = {
    */
   returned: number
   issues: number
-  /** Giờ đến dự kiến của tuyến đã tối ưu; `null` khi chuyến chưa tối ưu tuyến. */
+  /** Giờ đến dự kiến của tuyến; `null` khi chuyến chưa có tuyến. */
   plannedEta: string | null
   /** Giờ tài xế bấm "Đã đến"; `null` khi chưa đến. */
   arrivedAt: string | null
   /** Hạn giao của điểm (hạn sớm nhất của các yêu cầu ở điểm, kể cả sau khi quản lý gia hạn); `null` khi điểm không có hạn. */
   deadline: string | null
-  /** Mức hạn theo giờ đến dự kiến của tuyến; `null` khi điểm không có hạn hoặc chuyến chưa tối ưu tuyến. */
+  /** Mức hạn theo giờ đến dự kiến của tuyến; `null` khi điểm không có hạn hoặc chuyến chưa có tuyến. */
   plannedStatus: DeadlineStatus | null
   /** Đến thật có kịp hạn không; `null` khi chưa đến hoặc điểm không có hạn. */
   arrivedOnTime: boolean | null

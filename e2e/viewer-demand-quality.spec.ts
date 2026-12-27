@@ -1,11 +1,9 @@
 import type { Page } from '@playwright/test'
 import { attachJson, expect, PLANNER_ROUTE, test } from './fixtures'
+import { restDpr, type QualityTier } from './viewer-dpr'
 import { drawnFrames, emulateSlowMachine, metrics, waitDemandIdle, waitIdle, type ViewerMetrics } from './viewer-helpers'
 
-type QualityTier = 'low' | 'balanced' | 'high'
 type SampleRecorder = { __viewerSamples?: ViewerMetrics[] }
-/** DPR lúc nghỉ trên thiết bị 2×: low chạy ở 0,5 nhưng vẽ lại một khung nét `REST_DPR_MAX` (1,5) khi cảnh dừng. */
-const EXPECTED_DPR: Record<QualityTier, string> = { low: '1.5', balanced: '1.5', high: '2' }
 /** Tuỳ chọn khi đo tay (`VIEWER_INITIAL_QUALITY=low`), mặc định balanced như bản `.mjs`. */
 const INITIAL_TIER = (process.env.VIEWER_INITIAL_QUALITY ?? 'balanced') as QualityTier
 
@@ -27,6 +25,12 @@ async function recordPublishedSamples(page: Page) {
 /** Đủ cho vài mẫu 500 ms của overlay ở máy thường. */
 const DRAG_BUDGET_MS = 20_000
 
+/** Chờ overlay công bố đúng DPR lúc nghỉ của bậc (low chạy ở 0,5 nhưng vẽ lại một khung nét khi cảnh dừng). */
+async function expectRestDpr(page: Page, tier: QualityTier) {
+  const expected = await restDpr(page, tier)
+  await expect.poll(async () => Number((await metrics(page)).dpr), { message: `rest DPR of ${tier}` }).toBeCloseTo(expected, 3)
+}
+
 const publishedSamples = (page: Page) => page.evaluate(() => (window as SampleRecorder).__viewerSamples ?? [])
 
 test('demand rendering publishes FPS while moving, idles afterwards and switches DPR per tier', async ({ page, login, browserErrors }, testInfo) => {
@@ -38,7 +42,7 @@ test('demand rendering publishes FPS while moving, idles afterwards and switches
   // Scene phải yên hẳn trước khi ghi mẫu: FPS ghi được sau đây chỉ có thể đến từ lần kéo camera, không phải từ animation lúc mở màn
   await waitDemandIdle(page)
   await waitIdle(page)
-  await expect(page.locator('[data-viewer-performance]')).toHaveAttribute('data-dpr', EXPECTED_DPR[INITIAL_TIER])
+  await expectRestDpr(page, INITIAL_TIER)
   report.environment = await page.locator('canvas:not(.maplibregl-canvas)').evaluate((canvas) => {
     const gl = (canvas as HTMLCanvasElement).getContext('webgl2')
     const extension = gl?.getExtension('WEBGL_debug_renderer_info')
@@ -82,7 +86,7 @@ test('demand rendering publishes FPS while moving, idles afterwards and switches
     await page.waitForFunction((quality) => document.querySelector('[data-viewer-performance]')?.getAttribute('data-quality-tier') === quality, tier)
     await waitDemandIdle(page)
     // Khung nét của tier low đến sau lần báo nghỉ đầu tiên: chờ overlay công bố đúng DPR lúc nghỉ
-    await expect(page.locator('[data-viewer-performance]')).toHaveAttribute('data-dpr', EXPECTED_DPR[tier])
+    await expectRestDpr(page, tier)
     await waitIdle(page)
     const sample = await metrics(page)
     expect(sample.placementCount).toBe('1000')

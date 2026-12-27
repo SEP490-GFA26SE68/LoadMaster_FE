@@ -6,6 +6,7 @@ import { Toaster } from 'sonner'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { I18nProvider } from '@/lib/i18n'
+import { getMockDb } from '@/lib/mock-db'
 import { signedInAs } from '@/test/signed-in'
 import type { Role } from '@/types/user'
 import { MonitoringPage } from './MonitoringPage'
@@ -46,6 +47,20 @@ const panel = () => within(screen.getByRole('region', { name: 'Giám sát chuy�
 /** Sau một hộp thoại: phần còn lại của màn chỉ đọc được lại khi hộp đã đóng. */
 const panelAfterDialog = async () => within(await screen.findByRole('region', { name: 'Giám sát chuyến TRIP-009' }, SLOW))
 
+test('a stop already delivered keeps the deadline it had: the column never says it had none', async () => {
+  const db = getMockDb()
+  const listTrips = db.listTrips.bind(db)
+  const spy = vi.spyOn(db, 'listTrips').mockImplementation(async () => (await listTrips()).map((trip) => (
+    trip.id === 'TRIP-009' ? { ...trip, stops: trip.stops.map((stop, index) => (index === 0 ? { ...stop, deadline: '2026-09-14T03:00:00.000Z' } : stop)) } : trip
+  )))
+  renderPage('dispatcher')
+  await screen.findByRole('region', { name: 'Giám sát chuyến TRIP-009' }, SLOW)
+  const rows = within(await panel().findByRole('table', { name: 'Giờ đến từng điểm' }, SLOW)).getAllByRole('row').slice(1)
+  expect(rows[0]).toHaveTextContent(/Đã giao xong lúc 07:35.*10:00/)
+  expect(rows[0]).not.toHaveTextContent('Không có hạn')
+  spy.mockRestore()
+})
+
 test('the dispatcher watches the trip in transit, reports an incident, takes another route and sends it to the manager, who finds it in the tab', async () => {
   const user = userEvent.setup()
   const dispatcher = renderPage('dispatcher')
@@ -72,19 +87,23 @@ test('the dispatcher watches the trip in transit, reports an incident, takes ano
   expect(map.getAllByRole('listitem').filter((item) => /^Điểm \d/.test(item.textContent ?? ''))).toHaveLength(3)
   expect(screen.getAllByText('MOCK RESULT').length).toBeGreaterThan(0)
 
-  // Chi tiết: giờ đến từng điểm so hạn, lịch sử vị trí
+  // Chi tiết: không điểm nào có hạn nên bảng không có hai cột hạn; nút đổi thứ tự mờ nói lý do bằng chữ
+  expect(panel().queryByRole('columnheader', { name: 'Hạn giao' })).not.toBeInTheDocument()
+  expect(panel().queryByRole('columnheader', { name: 'Mức hạn' })).not.toBeInTheDocument()
+  expect(panel().getByRole('button', { name: 'Đổi thứ tự điểm' })).toHaveAccessibleDescription('Cần ít nhất hai điểm chưa giao và xe chưa tới để đổi thứ tự.')
+  expect(panel().getByText('Cần ít nhất hai điểm chưa giao và xe chưa tới để đổi thứ tự.')).not.toHaveClass('sr-only')
   const etaRows = within(panel().getByRole('table', { name: 'Giờ đến từng điểm' })).getAllByRole('row').slice(1)
   expect(etaRows.map((item) => item.textContent)).toStrictEqual([
-    expect.stringMatching(/Đã giao xong lúc 07:35Không có hạn$/),
-    expect.stringMatching(/Đã đến lúc 08:20Không có hạn$/),
-    expect.stringMatching(/12:22 14\/09Không có hạn$/),
+    expect.stringMatching(/Đã giao xong lúc 07:35$/),
+    expect.stringMatching(/Đã đến lúc 08:20$/),
+    expect.stringMatching(/12:22 14\/09$/),
   ])
   expect(await panel().findByText('670 điểm vị trí', undefined, SLOW)).toBeInTheDocument()
   expect(within(panel().getByRole('table', { name: 'Các điểm gần nhất, mới nhất trước.' })).getAllByRole('row')).toHaveLength(7)
   expect(panel().getByText('Chuyến chưa có sự cố nào.')).toBeInTheDocument()
 
   // Lọc "Có nguy cơ trễ": chuyến không có hạn nào nên không khớp
-  await user.click(screen.getByRole('button', { name: 'Có nguy cơ trễ 0' }))
+  await user.click(screen.getByRole('button', { name: 'Có nguy cơ trễ' }))
   expect(screen.getByText('Không có chuyến khớp bộ lọc.')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Giám sát chuyến TRIP-009' })).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Bỏ lọc' }))

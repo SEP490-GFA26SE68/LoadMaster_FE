@@ -2,7 +2,7 @@ import { createColumnHelper, type CellContext } from '@tanstack/react-table'
 import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { DataTable, type BaseTableFeatures, type ColumnMeta } from '@/components/DataTable'
-import { HandlingClassChip } from '@/components/HandlingClassChip'
+import { HandlingClassLabel } from './HandlingClassLabel'
 import type { Formatter } from '@/lib/format'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { PACKAGE_LIMITS } from './package-limits'
@@ -73,7 +73,7 @@ const codeCell = (info: Cell<string>) => (info.getValue() === '' ? <None /> : <s
 const measureCell = (info: Cell<unknown>) => <MeasureCell row={info.row.original} />
 const classCell = (info: Cell<ImportRow['handlingClass']>) => {
   const value = info.getValue()
-  return value === null ? <None /> : <HandlingClassChip handlingClass={value} />
+  return value === null ? <None /> : <HandlingClassLabel handlingClass={value} />
 }
 const destinationCell = (info: Cell<string>) => (info.getValue() === '' ? <None /> : <span className="line-clamp-2 whitespace-normal">{info.getValue()}</span>)
 const checkCell = (info: Cell<unknown>) => <CheckCell row={info.row.original} />

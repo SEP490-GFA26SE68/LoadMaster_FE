@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { Banner } from '@/components/Banner'
-import { HandlingClassChip } from '@/components/HandlingClassChip'
+import { HandlingClassLabel } from './HandlingClassLabel'
 import { QrCode } from '@/components/QrCode'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -84,7 +84,7 @@ export function PackageLookupCard({ item, touch, justFound, onFound, onBack }: {
           <Fact label={t('lookup.fields.dimensions')} touch={touch}><span className={mono}>{format.dimensions(pkg.lengthCm, pkg.widthCm, pkg.heightCm)}</span></Fact>
         ) : null}
         <Fact label={t('lookup.fields.weight')} touch={touch}><span className={mono}>{format.weight(pkg.weightKg)}</span></Fact>
-        <Fact label={t('lookup.fields.handlingClass')} touch={touch}><HandlingClassChip handlingClass={pkg.handlingClass} className={chip} /></Fact>
+        <Fact label={t('lookup.fields.handlingClass')} touch={touch}><HandlingClassLabel handlingClass={pkg.handlingClass} className={chip} /></Fact>
         {pkg.destination === '' ? null : <Fact label={t('lookup.fields.destination')} touch={touch} wide>{pkg.destination}</Fact>}
         <Fact label={t('lookup.fields.trip')} touch={touch}>
           {pkg.tripId === undefined ? t('lookup.fields.notInTrip') : (

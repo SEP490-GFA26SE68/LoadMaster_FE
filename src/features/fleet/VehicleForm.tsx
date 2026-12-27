@@ -5,9 +5,11 @@ import { useBlocker, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { PageHero } from '@/components/PageHero'
+import { WheelArchHint } from '@/components/WheelArchHint'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import type { VehicleConfig } from '@/domain/models'
+import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQuery'
 import { useFormat, useT } from '@/lib/i18n'
 import { MockDbError } from '@/lib/mock-db'
 import { AxleTable } from './AxleTable'
@@ -58,7 +60,9 @@ export function VehicleForm({ vehicle, readOnly = false, status, actions, notice
   })
   const { errors, isDirty } = form.formState
   const issues = flattenFormErrors(errors)
-  const obstacleCount = useWatch({ control: form.control, name: 'obstacles' })?.length ?? 0
+  const obstacles = useWatch({ control: form.control, name: 'obstacles' })
+  // Kiểu thân của loại đang gắn với xe: xem trước vẽ đúng dáng Planner sẽ vẽ, và xe van chưa khai hốc bánh thì nhắc
+  const { bodyStyle } = useVehicleBodyStyle(vehicle?.id)
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -155,8 +159,9 @@ export function VehicleForm({ vehicle, readOnly = false, status, actions, notice
               <VehicleFormSection
                 number={2}
                 title={t('fleet.detail.obstaclesTitle')}
-                meta={t('fleet.detail.obstaclesCount', { count: obstacleCount })}
+                meta={t('fleet.detail.obstaclesCount', { count: obstacles?.length ?? 0 })}
               >
+                <WheelArchHint bodyStyle={bodyStyle} obstacles={obstacles ?? []} className="mb-3 text-small" />
                 <ObstacleTable
                   control={form.control}
                   register={form.register}
@@ -181,6 +186,7 @@ export function VehicleForm({ vehicle, readOnly = false, status, actions, notice
             <div className="p-4">
               <VehiclePreview
                 control={form.control}
+                bodyStyle={bodyStyle}
                 highlightedObstacleId={highlightedObstacle}
                 onHighlightObstacle={setHighlightedObstacle}
               />

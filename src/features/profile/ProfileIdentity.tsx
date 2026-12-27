@@ -1,30 +1,28 @@
-import { AtSign, BadgeCheck, Building2, Lock, Mail, Phone, type LucideIcon } from 'lucide-react'
+import { AtSign, BadgeCheck, Building2, Lock, Mail, type LucideIcon } from 'lucide-react'
 import { RoleBadge } from '@/components/RoleBadge'
 import { UserStatusBadge } from '@/features/admin/user-look'
 import { useT } from '@/lib/i18n'
-import { phoneText } from '@/lib/phone'
 import { initialsOf, type User } from '@/types/user'
 
 /**
  * Thẻ nhận diện của Hồ sơ (V2.3 `HoSo.jpg`): chữ viết tắt trong ô vuông bo góc (ảnh đại diện trong nội dung là ô vuông, hình tròn chỉ ở
  * nút tài khoản), họ tên Archivo, nhãn vai trò, rồi những thông tin chỉ quản trị viên đổi được (email, kho trực thuộc) kèm icon và câu
- * ghi chú. Email chỉ hiện ở đây — form bên cạnh không lặp lại. Không thêm lần đăng nhập, thiết bị hay xác thực hai bước: kho không
+ * ghi chú. Email chỉ hiện ở đây, số điện thoại chỉ ở form bên cạnh. Đang hoạt động là
+ * chuyện hiển nhiên với người đang đăng nhập nên chỉ trạng thái khác mới hiện. Không thêm lần đăng nhập, thiết bị hay xác thực hai bước: kho không
  * có nguồn cho chúng. Tên đọc từ người dùng của phiên, nên đổi theo sau khi lưu chứ không theo từng phím gõ.
  *
- * `serverManaged` (đăng nhập bằng Keycloak): thông tin là của tài khoản trên máy chủ — thêm số điện thoại, tên đăng nhập (khi khác email), loại
- * tài khoản; bỏ kho trực thuộc (backend chưa có kho; giá trị đang có là của tài khoản mẫu đứng thay) và ghi chú nói ai sửa được gì.
+ * `serverManaged` (đăng nhập bằng Keycloak): thông tin là của tài khoản trên máy chủ — thêm tên đăng nhập (khi khác email) và
+ * loại tài khoản khi là dùng thử; bỏ kho trực thuộc (backend chưa có kho; giá trị đang có là của tài khoản mẫu đứng thay) và ghi chú nói ai sửa được gì.
  */
 export function ProfileIdentity({ user, serverManaged = false }: { user: User; serverManaged?: boolean }) {
   const t = useT()
-  const phone = phoneText(user.phone)
   // Không có giá trị thì không có dòng: người dùng nền tảng không thuộc kho nào (FE-0-03), tài khoản máy chủ có thể chưa có số
   const facts: { label: string; value: string | undefined; icon: LucideIcon }[] = [
     { label: t('profile.identity.email'), value: user.email, icon: Mail },
     ...(serverManaged
       ? [
-          { label: t('profile.identity.phone'), value: phone, icon: Phone },
           { label: t('profile.identity.username'), value: user.username, icon: AtSign },
-          { label: t('profile.identity.userType'), value: user.userType && t(`profile.identity.userTypes.${user.userType}`), icon: BadgeCheck },
+          { label: t('profile.identity.userType'), value: user.userType === 'TRIAL' ? t('profile.identity.userTypes.TRIAL') : undefined, icon: BadgeCheck },
         ]
       : [{ label: t('profile.identity.depot'), value: user.depot, icon: Building2 }]),
   ]
@@ -48,7 +46,7 @@ export function ProfileIdentity({ user, serverManaged = false }: { user: User; s
 
         <div className="flex flex-wrap items-center gap-2 pointer-coarse:[&>span]:min-h-7 pointer-coarse:[&>span]:text-body-lg">
           <RoleBadge role={user.role} />
-          <UserStatusBadge status={user.status} />
+          {user.status === 'active' ? null : <UserStatusBadge status={user.status} />}
         </div>
       </div>
 

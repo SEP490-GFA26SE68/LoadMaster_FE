@@ -36,7 +36,7 @@ function mount(w = warehouse) {
 }
 async function open(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByText('Phân công nhân viên kho'))
-  await screen.findByRole('option', { name: 'Worker A (#7)' })
+  await screen.findByRole('option', { name: 'Worker A' })
 }
 beforeEach(() => { auth.user = { id: '12', companyId: '1', role: 'companyManager' }; connectApiAuth(() => Promise.resolve('synthetic')) })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
@@ -58,7 +58,7 @@ test('grant has only userId; double click sends one mutation; success re-reads s
     return original(url, init)
   })
   mount(); const user = userEvent.setup(); await open(user); await user.selectOptions(screen.getByRole('combobox', { name: 'Chọn nhân viên kho' }), '7'); await user.dblClick(screen.getByRole('button', { name: 'Phân công' }))
-  await screen.findByText(/Worker A.*Đang phân công/); expect(writes).toHaveLength(1); expect(JSON.parse(String(writes[0]?.body))).toEqual({ userId: 7 }); expect(screen.getByText('Máy chủ đã ghi nhận thay đổi phân công.')).toBeInTheDocument()
+  await screen.findByText(/Worker A.*Đang phân công/); expect(writes).toHaveLength(1); expect(JSON.parse(String(writes[0]?.body))).toEqual({ userId: 7 }); expect(screen.getByText('Đã lưu thay đổi phân công.')).toBeInTheDocument()
 })
 test('failed grant refetches and never claims success', async () => {
   const { calls } = stubBackend(routes({ [`POST ${path}`]: { status: 409, body: { success: false, code: 'WAREHOUSE_ASSIGNMENT_INVALID' } } })); mount(); const user = userEvent.setup(); await open(user)
@@ -73,7 +73,7 @@ test('revoke requires explicit confirmation; timeout refetches server result', a
     return original(url, init)
   })
   mount(); const user = userEvent.setup(); await user.click(screen.getByText('Phân công nhân viên kho')); await user.click(await screen.findByRole('button', { name: 'Thu hồi phân công' })); expect(writes).toBe(0)
-  await user.click(screen.getByRole('button', { name: 'Hủy' })); expect(writes).toBe(0); await user.click(screen.getByRole('button', { name: 'Thu hồi phân công' })); await user.click(screen.getByRole('button', { name: 'Xác nhận thu hồi' }))
+  await user.click(screen.getByRole('button', { name: 'Huỷ' })); expect(writes).toBe(0); await user.click(screen.getByRole('button', { name: 'Thu hồi phân công' })); await user.click(screen.getByRole('button', { name: 'Xác nhận thu hồi' }))
   await screen.findByText(/Worker A.*Đã thu hồi/); expect(writes).toBe(1); expect(screen.queryByText('Máy chủ đã ghi nhận thay đổi phân công.')).not.toBeInTheDocument()
 })
 test('inactive warehouse disallows grants but permits revocation', async () => {
@@ -88,7 +88,7 @@ test('scope-specific cache is not shared across company accounts', async () => {
 test('history shows actor, UTC time and old/new states without granting access', async () => {
   const event = { id: 1, actorId: 12, actorName: 'Manager A', userId: 7, oldActive: true, newActive: false, recordedAt: '2030-01-01T00:00:00Z' }
   const { calls } = stubBackend(routes({ [`GET ${path}/history`]: { body: envelope([event]) } })); mount(); await open(userEvent.setup())
-  expect(await screen.findByText(/Manager A/)).toBeInTheDocument(); expect(screen.getByText(event.recordedAt)).toHaveAttribute('dateTime', event.recordedAt); expect(calls.every(c => c.method === 'GET')).toBe(true)
+  expect(await screen.findByText(/Manager A/)).toBeInTheDocument(); expect(screen.getByText('07:00 · 01/01/2030')).toHaveAttribute('dateTime', '2030-01-01T00:00:00.000Z'); expect(screen.getByText('Worker A: Đang phân công → Đã thu hồi')).toBeInTheDocument(); expect(calls.every(c => c.method === 'GET')).toBe(true)
 })
 test('failed reads disable mutations until refreshed', async () => {
   stubBackend(routes({ [`GET ${path}`]: { status: 403, body: { success: false, code: 'UNAUTHORIZED' } } })); mount(); await userEvent.setup().click(screen.getByText('Phân công nhân viên kho'))
@@ -98,10 +98,10 @@ test('failed reads disable mutations until refreshed', async () => {
 test('history pagination preserves earlier rows and requests the next page explicitly', async () => {
   const event = (id: number) => ({ id, actorId: 12, actorName: `Manager ${id}`, userId: 7, oldActive: null, newActive: true, recordedAt: '2030-01-01T00:00:00Z' })
   const { calls } = stubBackend(routes({ [`GET ${path}/history`]: call => ({ body: envelope(call.query.page === '0' ? Array.from({ length: 50 }, (_, i) => event(i + 1)) : [event(51)]) }) }))
-  mount(); const user = userEvent.setup(); await open(user); await user.click(await screen.findByRole('button', { name: 'Xem lịch sử trước đó' }))
+  mount(); const user = userEvent.setup(); await open(user); expect(await screen.findByText(/^Manager 3 ·/)).toBeInTheDocument(); expect(screen.queryByText(/^Manager 4 ·/)).toBeNull(); await user.click(screen.getByRole('button', { name: /Xem thêm 47/ })); await user.click(await screen.findByRole('button', { name: 'Xem lịch sử trước đó' }))
   expect(await screen.findByText(/Manager 51/)).toBeInTheDocument(); expect(screen.getByText(/Manager 1 ·/)).toBeInTheDocument(); expect(calls.filter(c => c.path.endsWith('/history')).map(c => c.query.page)).toEqual(['0', '1'])
 })
 test('already assigned workers are excluded from grant choices', async () => {
   stubBackend(routes({ [`GET ${path}`]: { body: envelope([{ ...person, active: true }]) } })); mount(); await userEvent.setup().click(screen.getByText('Phân công nhân viên kho'))
-  await screen.findByRole('button', { name: 'Thu hồi phân công' }); expect(screen.queryByRole('option', { name: 'Worker A (#7)' })).not.toBeInTheDocument(); expect(screen.getByRole('button', { name: 'Phân công' })).toBeDisabled()
+  await screen.findByRole('button', { name: 'Thu hồi phân công' }); expect(screen.queryByRole('option', { name: 'Worker A' })).not.toBeInTheDocument(); expect(screen.getByRole('button', { name: 'Phân công' })).toBeDisabled()
 })

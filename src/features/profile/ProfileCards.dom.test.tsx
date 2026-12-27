@@ -30,9 +30,9 @@ function renderProfile(role: Role) {
   )
 }
 
-test('a company account sees its status and its company', async () => {
+test('a company account sees its company, without being told it is active', async () => {
   renderProfile('dispatcher')
-  expect(within(screen.getByRole('complementary', { name: 'Tài khoản' })).getByText('Đang hoạt động')).toBeInTheDocument()
+  expect(within(screen.getByRole('complementary', { name: 'Tài khoản' })).queryByText('Đang hoạt động')).toBeNull()
   const company = screen.getByRole('region', { name: 'Công ty' })
   expect(await within(company).findByText('LOG-001', undefined, SLOW)).toBeInTheDocument()
   expect(within(company).getByText('Mã công ty')).toBeInTheDocument()

@@ -10,6 +10,8 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 
 import { firstRateMonth } from './payroll-api'
+import { CalculatePayrollButton } from './CalculatePayrollButton'
+import { PayrollConfirmDialogs, type PayrollConfirm } from './PayrollConfirmDialogs'
 import { isFuturePayrollMonth } from './payroll-version-row'
 import type { WarehousePayrollRate } from './warehouse-payroll-api'
 import {
@@ -19,7 +21,6 @@ import {
   type WarehousePayrollRateFormInput,
   type WarehousePayrollRateFormValues,
 } from './warehouse-payroll-rate-form'
-import { WarehousePayrollConfirmDialogs, type WarehouseConfirm } from './WarehousePayrollConfirmDialogs'
 import { WarehousePayrollRateSettings } from './WarehousePayrollRateSettings'
 import { WarehousePayrollResults } from './WarehousePayrollResults'
 import {
@@ -47,7 +48,7 @@ export function WarehousePayrollPanel() {
   const [period, setPeriod] = useState(currentMonth)
   const [selectedWorkerId, setSelectedWorkerId] = useState<string | null>(null)
   const [versionsOpen, setVersionsOpen] = useState(false)
-  const [confirm, setConfirm] = useState<WarehouseConfirm | null>(null)
+  const [confirm, setConfirm] = useState<PayrollConfirm | null>(null)
   const rates = useWarehousePayrollRatesQuery()
   const payroll = useWarehousePayrollPeriodQuery(period)
   const board = payroll.data
@@ -122,13 +123,14 @@ export function WarehousePayrollPanel() {
               <MonthInput label={t('payroll.periodLabel')} value={period} onChange={(value) => showPeriod(value)} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                loading={calculate.isPending}
-                disabled={period.length !== 7 || payroll.data?.status === 'LOCKED' || busy || createRate.isPending}
-                onClick={() => calculate.mutate(period, { onSuccess: () => toast.success(t('payroll.calculated')) })}>
-                {t(payroll.data ? 'payroll.recalculate' : 'payroll.calculate')}
-              </Button>
+              <CalculatePayrollButton
+                period={period}
+                rates={rates.data}
+                calculated={Boolean(payroll.data)}
+                pending={calculate.isPending}
+                disabled={payroll.data?.status === 'LOCKED' || busy || createRate.isPending}
+                onCalculate={() => calculate.mutate(period, { onSuccess: () => toast.success(t('payroll.calculated')) })}
+              />
               {payroll.data?.status === 'DRAFT' ? (
                 <>
                   <Button variant="danger" loading={deleteDraft.isPending} disabled={busy} onClick={() => setConfirm({ kind: 'delete', period })}>
@@ -176,7 +178,7 @@ export function WarehousePayrollPanel() {
         </section>
       </div>
 
-      <WarehousePayrollConfirmDialogs
+      <PayrollConfirmDialogs
         confirm={confirm}
         rates={rates.data ?? []}
         onClose={() => setConfirm(null)}

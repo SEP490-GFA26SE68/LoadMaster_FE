@@ -137,16 +137,31 @@ test('phương án kho đã xếp: khung 3D theo thứ tự dỡ của máy ch�
   expect(driverServerScene({ ...plan, placements: [] })).toBeNull()
 })
 
-test('bao bì của kiện đi trong phương án kho đã xếp và tới khung 3D; giá trị lạ hay máy chủ cũ không trả thì vẽ như trước', async () => {
-  const surfacesOf = async (kinds: readonly (string | null)[] | undefined) => {
+test('bao bì của kiện đi trong phương án kho đã xếp và tới khung 3D; giá trị lạ hay máy chủ cũ không trả thì là chưa khai', async () => {
+  const kindsOf = async (kinds: readonly (string | null)[] | undefined) => {
     const placements = LOAD_PLAN.placements.map((item, index) => (kinds === undefined ? item : { ...item, packagingKind: kinds[index] }))
     backendWith({ 'GET /api/driver/trips/1/load-plan': { body: envelope({ ...LOAD_PLAN, placements }) } })
     const plan = await createDriverBackend().fetchLoadPlan('1')
     return driverServerScene(plan)?.model.placements.map((item) => item.packaging)
   }
-  expect(await surfacesOf(['WOOD_CRATE', 'PALLET'])).toStrictEqual(['crate', 'pallet'])
-  expect(await surfacesOf(['BARREL', null])).toStrictEqual(['carton', 'carton'])
-  expect(await surfacesOf(undefined)).toStrictEqual(['carton', 'carton'])
+  expect(await kindsOf(['WOOD_CRATE', 'PALLET'])).toStrictEqual(['WOOD_CRATE', 'PALLET'])
+  expect(await kindsOf(['BARREL', null])).toStrictEqual([undefined, undefined])
+  expect(await kindsOf(undefined)).toStrictEqual([undefined, undefined])
+})
+
+test('loại hàng, dễ vỡ, giữ thẳng đứng của kiện tới phương án và khung 3D của tài xế; máy chủ cũ hay mã lạ thì vắng', async () => {
+  const traits = [{ handlingClass: 'HIGH_VALUE', fragile: true, keepUpright: true }, { handlingClass: 'LIVE_ANIMALS', fragile: null, keepUpright: false }]
+  const read = async (extra: readonly object[]) => {
+    const placements = LOAD_PLAN.placements.map((item, index) => ({ ...item, ...extra[index] }))
+    backendWith({ 'GET /api/driver/trips/1/load-plan': { body: envelope({ ...LOAD_PLAN, placements }) } })
+    const plan = await createDriverBackend().fetchLoadPlan('1')
+    return { plan, scene: driverServerScene(plan)?.model.placements.map((item) => [item.handlingClass, item.fragile, item.keepUpright]) }
+  }
+  const told = await read(traits)
+  expect(told.plan.placements[0]).toMatchObject({ handlingClass: 'HIGH_VALUE', fragile: true, keepUpright: true })
+  for (const field of ['handlingClass', 'fragile', 'keepUpright']) expect(told.plan.placements[1]).not.toHaveProperty(field)
+  expect(told.scene).toStrictEqual([['HIGH_VALUE', true, true], [undefined, false, undefined]])
+  expect((await read([])).scene).toStrictEqual([[undefined, false, undefined], [undefined, false, undefined]])
 })
 
 test('kiểu thân xe đi trong phương án kho đã xếp và tới khung 3D; giá trị lạ hay máy chủ cũ không trả là tự chọn', async () => {

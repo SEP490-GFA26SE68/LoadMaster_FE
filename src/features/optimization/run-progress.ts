@@ -41,12 +41,3 @@ export function runProgressView(progress: RunProgress | null, fallbackTotal: num
   const reported = plans.some(({ placed }) => placed !== undefined)
   return { total, plans, done, checked, workload, fraction: reported && workload > 0 ? Math.min(1, checked / workload) : null }
 }
-
-/**
- * Số khối hình hiện ra cho phần việc đã xong: mỗi khối là `1 / boxCount` công việc thật, và khối thứ i chỉ hiện khi phần việc tới nó
- * đã xong (làm tròn xuống) — hình không bao giờ đi trước tiến trình. `null` khi tiến trình không xác định.
- */
-export function revealedBoxCount(fraction: number | null, boxCount: number): number | null {
-  if (fraction === null) return null
-  return Math.floor(Math.min(1, Math.max(0, fraction)) * boxCount)
-}

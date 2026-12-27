@@ -64,3 +64,9 @@ test('hai chuyến thì không hiện phân trang', () => {
   expect(screen.queryByRole('navigation', { name: 'Trang danh sách chuyến' })).toBeNull()
   expect(within(screen.getByRole('list', { name: 'Chuyến đang vận chuyển' })).getAllByRole('listitem')).toHaveLength(2)
 })
+
+test('công tắc lọc không có chuyến nào thì chỉ có tên, không kèm số 0', () => {
+  render(<List />)
+  expect(screen.getByRole('button', { name: 'Có nguy cơ trễ' })).toHaveTextContent(/^Có nguy cơ trễ\s*$/)
+  expect(screen.getByRole('button', { name: 'Có sự cố' })).toBeInTheDocument()
+})

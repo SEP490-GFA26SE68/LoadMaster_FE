@@ -1,6 +1,7 @@
 import { Plus, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
@@ -8,7 +9,7 @@ import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
-import { dataErrorMessage, useT } from '@/lib/i18n'
+import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { PlanInput, PlanPatch } from '@/lib/mock-db'
 import { firstFreeTier } from './plan-form'
 import { PlanFormDialog } from './PlanFormDialog'
@@ -24,12 +25,13 @@ import {
 
 /**
  * Danh mục gói cước `/nen-tang/goi` (FE-8-02, D-90) — màn chính của quản lý nền tảng (`subscriptionPlans.manage`). Bảng gói: hạng, giá,
- * credit mỗi tháng, thuật toán, số công ty đang dùng, công tắc đang bán; gói chưa được nhóm chốt giá mang nhãn "Giá trị tạm — chờ chốt"
- * cho tới khi được sửa. Thêm / sửa ở `PlanFormDialog`, xoá gói chỉ khi không còn công ty dùng (mục Xoá mờ kèm lý do). Một nút chính: Thêm gói.
+ * credit mỗi tháng, thuật toán, số công ty đang dùng, công tắc đang bán; các gói chưa chốt giá được nêu tên trong một câu trên
+ * bảng cho tới khi được sửa. Thêm / sửa ở `PlanFormDialog`, xoá gói chỉ khi không còn công ty dùng (mục Xoá mờ kèm lý do). Một nút chính: Thêm gói.
  * Nối backend: cùng công tắc bán và luật mỗi hạng một gói đang bán; mọi hạng, kể cả Ultimate, bắt buộc có credit tháng (`PLAN_CATALOG_CAPABILITIES`).
  */
 export function PlansPage() {
   const t = useT()
+  const format = useFormat()
   const query = useSubscriptionPlansQuery()
   const create = useCreatePlanMutation()
   const update = useUpdatePlanMutation()
@@ -40,6 +42,7 @@ export function PlansPage() {
 
   const rows = useMemo(() => query.data ?? [], [query.data])
   const columns = useMemo(() => createPlanColumns(t), [t])
+  const provisional = rows.filter((row) => row.plan.provisional).map((row) => row.plan.name)
 
   function showError(error: unknown) {
     toast.error(dataErrorMessage(error, t))
@@ -122,6 +125,9 @@ export function PlansPage() {
           <EmptyState mascot="empty" title={t('platform.empty')} description={t('platform.emptyDescription')} action={addButton} />
         ) : (
           <PlansTableContext value={context}>
+            {provisional.length === 0 ? null : (
+              <Banner tone="warning" className="mb-4">{t('platform.provisional', { names: format.list(provisional) })}</Banner>
+            )}
             <Card className="relative flex-none overflow-hidden">
               <DataTable data={rows} columns={columns} getRowId={(row) => row.plan.id} density="spacious" appearance="paper" />
             </Card>
@@ -133,7 +139,7 @@ export function PlansPage() {
         open={editing !== null}
         onOpenChange={(open) => { if (!open) setEditing(null) }}
         plan={editing?.row?.plan ?? null}
-        code={editing?.row?.code ?? ''}
+
         defaultTier={firstFreeTier(rows.map((row) => row.plan))}
         rules={PLAN_CATALOG_CAPABILITIES}
         pending={create.isPending || update.isPending}
@@ -144,7 +150,7 @@ export function PlansPage() {
         open={deleting !== null}
         onOpenChange={(open) => { if (!open) setDeleting(null) }}
         title={deleting ? t('platform.deleteDialog.title', { name: deleting.plan.name }) : ''}
-        description={deleting ? t('platform.deleteDialog.description', { id: deleting.code }) : ''}
+        description={t('platform.deleteDialog.description')}
         cancelLabel={t('platform.deleteDialog.cancel')}
         confirmLabel={t('platform.deleteDialog.confirm')}
         danger

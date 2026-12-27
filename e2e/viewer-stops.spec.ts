@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { attachJson, attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
-import { metrics, openInspector, settle, showWholePlan, waitCameraSettled, waitIdle } from './viewer-helpers'
+import { metrics, openInspector, settle, waitCameraSettled, waitIdle } from './viewer-helpers'
 
 /**
  * Hàng theo điểm giao trong Planner: khung 3D chỉ có kiện theo màu điểm giao, không chia thùng; chỉ số từng điểm, ổn định khi phanh và
@@ -37,7 +37,6 @@ test('a plan costs the same draw calls with 1, 4 and 8 stops, in the balanced an
 
 test('the Details box gives the figures of every stop, the braking and cornering warning, and one table with the arrival and unloading time of every stop', async ({ page, login, browserErrors }, testInfo) => {
   await login(`${PLANNER_ROUTE}?debug&quality=balanced`)
-  await showWholePlan(page)
   await settle(page, 300)
   const panel = await openInspector(page, 'operations')
 

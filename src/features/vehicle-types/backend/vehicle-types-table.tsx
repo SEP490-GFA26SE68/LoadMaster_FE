@@ -22,6 +22,7 @@ import {
   type TFunction,
 } from '@/lib/i18n'
 
+import { DEFAULT_MAX_COG_OFFSET_RATIO } from '@/domain/models'
 import { ratioToPercent } from './vehicle-type-form'
 import type { VehicleType } from './vehicle-types-api'
 import { VehicleTypeMiniPreview } from './VehicleTypeMiniPreview'
@@ -67,14 +68,8 @@ function NameCell({
   type: VehicleType
 }) {
   return (
-    <span className="flex min-w-0 flex-col whitespace-normal">
-      <span className="line-clamp-2 font-medium text-ink-strong">
-        {type.name}
-      </span>
-
-      <span className="font-mono text-caption text-ink-3">
-        {type.id}
-      </span>
+    <span className="line-clamp-2 min-w-0 whitespace-normal font-medium text-ink-strong">
+      {type.name}
     </span>
   )
 }
@@ -139,13 +134,15 @@ function LimitsCell({
         })}
       </span>
 
-      <span className="text-ink-3">
-        {t('vehicleTypes.limits.cogOffset', {
-          percent: format.percent(
-            ratioToPercent(maxCogOffsetRatio),
-          ),
-        })}
-      </span>
+      {maxCogOffsetRatio === DEFAULT_MAX_COG_OFFSET_RATIO ? null : (
+        <span className="text-ink-3">
+          {t('vehicleTypes.limits.cogOffset', {
+            percent: format.percent(
+              ratioToPercent(maxCogOffsetRatio),
+            ),
+          })}
+        </span>
+      )}
     </span>
   )
 }

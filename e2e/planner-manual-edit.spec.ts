@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, PLANNER_ROUTE, test } from './fixtures'
-import { R3F_DEPS, showWholePlan, waitDemandIdle, type CameraControlsImpl, type R3FModule } from './viewer-helpers'
+import { R3F_DEPS, waitDemandIdle, type CameraControlsImpl, type R3FModule } from './viewer-helpers'
 
 /**
  * Chỉnh tay trong Planner (LM-108; FE-0-07): điều phối viên kéo / nhích kiện, trọng lực làm kiện đang tựa lên kiện bị kéo đi rơi xuống,
@@ -144,7 +144,6 @@ function cameraPose(page: Page) {
 test('the camera never moves under the hand: entering edit mode ends a running camera move, grabbing an arrow freezes one', async ({ page, login, browserErrors }) => {
   test.setTimeout(3 * 60_000)
   await login(PLANNER_ROUTE, 'dispatcher')
-  await showWholePlan(page)
   await waitDemandIdle(page)
   await startSlowCameraMove(page)
   await button(page, 'Chỉnh sửa').click()

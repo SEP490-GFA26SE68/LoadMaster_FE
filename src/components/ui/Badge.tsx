@@ -7,14 +7,14 @@ import { cn } from '@/lib/utils'
  *
  * - `shape="chip"` (mặc định): cao 26, chữ 12,5/600, nền tint không viền. Chấm kể trạng thái theo **ngữ pháp chấm**:
  *   `solid` = trạng thái · `ring` (vòng rỗng) = chờ người kế tiếp · `halo` (có quầng) = đang chạy · `spin` = đang tính.
- * - `shape="tag"`: nhãn 20 px, chữ 11,5/600 — phiên bản, "Đã chỉnh tay", MOCK RESULT (`tone="mock"`: viền hổ phách, nền trong).
+ * - `shape="tag"`: nhãn 22 px, chữ 11,5/600 — phiên bản, "Đã chỉnh tay", MOCK RESULT (`tone="mock"`: viền hổ phách, nền trong).
  * - `outlined`: thêm viền cùng tông, cho nhãn cần người dùng xử lý ("Lỗi thời — cần tối ưu lại").
  */
-const badgeVariants = cva(['inline-flex shrink-0 items-center whitespace-nowrap border font-semibold leading-none'], {
+const badgeVariants = cva(['inline-flex shrink-0 items-center whitespace-nowrap border font-semibold'], {
   variants: {
     shape: {
-      chip: 'h-[26px] gap-[7px] rounded-md px-2.5 text-fine',
-      tag: 'h-5 gap-1 rounded-sm px-[7px] text-note',
+      chip: 'h-[26px] gap-[7px] rounded-md px-2.5 text-fine leading-4',
+      tag: 'h-5.5 gap-1 rounded-sm px-[7px] text-note leading-4',
     },
     tone: {
       neutral: 'bg-badge-neutral-bg text-badge-neutral-fg',

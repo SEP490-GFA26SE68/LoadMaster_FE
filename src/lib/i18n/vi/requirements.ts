@@ -12,7 +12,7 @@ export const requirements = {
   loading: 'Đang tải yêu cầu giao',
   add: 'Tạo yêu cầu giao',
   search: 'Tìm theo mã, điểm đến, địa chỉ, chuyến',
-  sourceNote: 'Khối lượng là tổng khối lượng từng kiện của yêu cầu. "Đã giao" và "Giao thiếu" lấy từ trạng thái và cờ của kiện.',
+
   status: {
     PENDING: 'Chờ xếp chuyến',
     ASSIGNED: 'Đã vào chuyến',
@@ -43,7 +43,7 @@ export const requirements = {
 
   },
   packageCount: { one: '{count} kiện', other: '{count} kiện' },
-  createdAt: 'Tạo {date}',
+
   notAssigned: 'Chưa vào chuyến',
   stop: 'Điểm {number}',
   open: 'Xem chi tiết yêu cầu {id}',
@@ -60,7 +60,7 @@ export const requirements = {
     hasPackages: 'Yêu cầu đang giữ kiện: bỏ hết kiện ở form sửa rồi mới xoá được',
     viewTrip: 'Xem chuyến đã gán',
   },
-  customerManagement: { title: 'Khách hàng', description: 'Quản lý khách hàng của công ty.', add: 'Thêm khách hàng', edit: 'Chỉnh sửa khách hàng', search: 'Tìm theo tên, số điện thoại, địa chỉ', empty: 'Chưa có khách hàng', saved: 'Đã lưu khách hàng', backend: 'Chức năng này cần kết nối Backend.', retry: 'Thử lại' },
+  customerManagement: { title: 'Khách hàng', description: 'Quản lý khách hàng của công ty.', add: 'Thêm khách hàng', edit: 'Chỉnh sửa khách hàng', search: 'Tìm theo tên, số điện thoại, địa chỉ', empty: 'Chưa có khách hàng', saved: 'Đã lưu khách hàng', retry: 'Thử lại' },
   customer: {
     add: 'Thêm khách hàng mới',
     created: 'Đã tạo khách hàng thành công',
@@ -188,7 +188,7 @@ export const requirements = {
     title: 'Điền nhanh từ tin nhắn của khách',
     intro: 'Dán tin nhắn, email hay ghi chú điện thoại của khách. Trợ lý AI đọc ra bản nháp và điền sẵn điểm đến, hạn giao, ưu tiên, số kiện và ghi chú; bạn xem lại, chọn khách hàng rồi mới bấm Tạo yêu cầu.',
     text: 'Nội dung khách gửi',
-    disclosure: 'Lumo Assistant — trợ lý AI của LoadMaster — sẽ đọc nội dung bạn dán để soạn bản nháp. Máy chủ không lưu nội dung này. Chỉ dán phần nói về lần giao.',
+    disclosure: 'Lumo Assistant — trợ lý AI của LoadMaster — sẽ đọc nội dung bạn dán để soạn bản nháp. Nội dung này không được lưu lại. Chỉ dán phần nói về lần giao.',
     count: '{count}/{max} ký tự',
     submit: 'Đọc và điền form',
     reading: 'Đang đọc nội dung…',
@@ -269,11 +269,14 @@ export const requirements = {
   },
   /** Bảng yêu cầu giao khi đọc ghi máy chủ (`requirements/backend`). */
   server: {
+    /** Cột đầu của bảng: tên khách, dưới là điểm đến. */
+    customerColumn: 'Khách hàng · điểm đến',
+    open: 'Xem chi tiết yêu cầu {id}: {name}',
     received: '{received} kiện',
     receivedOf: '{received}/{expected} kiện',
-    viewTrip: 'Xem chuyến #{code}',
-    assignDescription: 'Máy chủ chỉ nhận yêu cầu vào chuyến Nháp và tự sinh hoặc gộp điểm giao theo địa chỉ của yêu cầu.',
-    linkedForAssignment: 'Đã liên kết {linkedCount}/{expectedCount} kiện. Máy chủ sẽ kiểm tra lại số kiện và điều kiện phân chuyến; số liên kết chưa bảo đảm mọi kiện đủ điều kiện.',
+    viewTrip: 'Xem chuyến {code}',
+    assignDescription: 'Chỉ đưa được vào chuyến Nháp. Điểm giao của chuyến được tạo hoặc gộp theo địa chỉ của yêu cầu.',
+    linkedForAssignment: 'Đã nhận {linkedCount}/{expectedCount} kiện. Số kiện và điều kiện của từng kiện được kiểm lại khi bấm đưa vào chuyến.',
     noDraftTrips: 'Không có chuyến Nháp nào để nhận yêu cầu.',
   },
 } as const

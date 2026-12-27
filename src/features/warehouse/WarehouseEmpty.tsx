@@ -19,7 +19,7 @@ import { useWarehouseTripsQuery } from './useWarehouseQueries'
  */
 export function WarehouseEmpty({ tripId, label, mascot = 'warehouseWaiting', title, description, action, showTrip = false }: {
   tripId: string
-  /** Chữ ở thanh trên thay mã trên URL — bản máy chủ: mã chuyến, không phải mã số. */
+  /** Mã chuyến ở thanh trên — bản máy chủ: URL chỉ có mã số nội bộ, chưa biết mã chuyến thì truyền chuỗi rỗng. Vắng là mã trên URL. */
   label?: string
   /** Lumo (LM-105): chờ việc (mặc định — chưa có bản duyệt, chờ duyệt lại) hoặc `error` (lỗi tải, chuyến đã huỷ). */
   mascot?: LumoPose
@@ -32,7 +32,7 @@ export function WarehouseEmpty({ tripId, label, mascot = 'warehouseWaiting', tit
   const t = useT()
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg">
-      <PageHero title={label ?? t('warehouse.header.trip')} meta={<span className="text-body-lg">{tripId}</span>} badge={showTrip ? <TripBarTag tripId={tripId} /> : undefined} back={{ to: '/kho', label: t('warehouse.header.exit'), touch: true }} />
+      <PageHero title={t('warehouse.header.trip')} meta={label === '' ? undefined : <span className="text-body-lg">{label ?? tripId}</span>} badge={showTrip ? <TripBarTag tripId={tripId} /> : undefined} back={{ to: '/kho', label: t('warehouse.header.exit'), touch: true }} />
       <main className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-4 sm:p-6">
         <Card className="w-full max-w-200">
           <EmptyState

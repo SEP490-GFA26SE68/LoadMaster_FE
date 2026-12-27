@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -152,4 +152,29 @@ test('403 remains an error and does not expose the raw backend message', async (
   renderPage()
   expect(await screen.findByRole('alert')).not.toHaveTextContent('PRIVATE_FIXTURE_MESSAGE')
   expect(calls.every((call) => call.method === 'GET')).toBe(true)
+})
+
+test('màn nằm trong khung chung: tiêu đề trên dải trời, lỗi tải có Lumo và nút thử lại', async () => {
+  let ok = false
+  stubBackend({ 'GET /api/delivery-requirements': () => ok ? { body: list() } : { status: 500, body: { success: false } } })
+  renderPage()
+  const alert = await screen.findByRole('alert')
+  expect(screen.getByRole('heading', { level: 1, name: 'Khách hàng gửi hàng' }).closest('header')).toHaveClass('sky')
+  ok = true
+  await userEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByRole('button', { name: /Fixture customer/ })).toBeInTheDocument()
+})
+
+test('mỗi khách nói ngay số kiện đã nhận trên tổng dự kiến, không phải mở ra', async () => {
+  stubBackend({ 'GET /api/delivery-requirements': { body: list([REQUIREMENT, { ...REQUIREMENT, id: 42, expectedPackageCount: 6, receivedPackageCount: 1 }]) } })
+  renderPage()
+  expect(await screen.findByRole('button', { name: /Fixture customer/ })).toHaveTextContent('2 yêu cầu giao · Đã nhận 4 / 10 kiện')
+})
+
+test('trạng thái yêu cầu dùng chữ của màn Yêu cầu giao, không bao giờ hiện mã thô', async () => {
+  stubBackend({ 'GET /api/delivery-requirements': { body: list([{ ...REQUIREMENT, status: 'DELIVERED' }]) } })
+  renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: /Fixture customer/ }))
+  expect(screen.getByText('Đã giao')).toBeInTheDocument()
+  expect(screen.queryByText('DELIVERED')).not.toBeInTheDocument()
 })

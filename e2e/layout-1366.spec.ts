@@ -211,16 +211,16 @@ test('app-shell screens scroll with the mouse wheel at 1366 × 768 and the page 
 const NAV_ROLES: readonly { role: Role; labels: Readonly<Record<'vi' | 'en', readonly string[]>> }[] = [
   {
     role: 'dispatcher',
-    labels: { vi: ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển', 'Phiếu lương'], en: ['Trips', 'Monitoring', 'Package pool', 'Requirements', 'Fleet', 'Dashboard', 'Payslip'] },
+    labels: { vi: ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển'], en: ['Trips', 'Monitoring', 'Package pool', 'Requirements', 'Fleet', 'Dashboard'] },
   },
   {
     role: 'companyManager',
-    labels: { vi: ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe', 'Kho bãi', 'Bảng lương'], en: ['Dashboard', 'Requirements', 'Package pool', 'Trips', 'Monitoring', 'Fleet', 'Warehouses', 'Payroll'] },
+    labels: { vi: ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe'], en: ['Dashboard', 'Requirements', 'Package pool', 'Trips', 'Monitoring', 'Fleet'] },
   },
 ]
 const NAV_WIDTHS = [1340, 1366, 1600, 1920] as const
 /** Khay chật nhất có chữ: thanh của khách ở 1.340 px chỉ còn đúng chỗ cho phần lớn các mục. Dùng để buộc có nút "Thêm". */
-const NARROW_SLOT = 640
+const NARROW_SLOT = 520
 
 function measureNav(page: Page) {
   return page.evaluate(() => {
@@ -351,7 +351,7 @@ test('a tight nav tray keeps every item reachable through the More menu (FE-0-04
   // Chọn mục cuối của menu: tới đúng màn, nút mang tên mục đó, chỉ báo kính nghỉ ở nút
   const last = hidden.at(-1)!
   await menu.getByRole('menuitem', { name: last, exact: true }).click()
-  await expect(page).toHaveURL(/\/phieu-luong$/)
+  await expect(page).toHaveURL(/\/tong-quan$/)
   await expect(more).toHaveText(last)
   await expect(more).toHaveAccessibleName(new RegExp(`đang mở: ${last}$`))
   await page.mouse.move(683, 500)

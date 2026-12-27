@@ -73,12 +73,13 @@ function List({ warehouse, scope }: { warehouse?: string; scope: string[] }) {
         </CardActions>
       </CardHeader>
 
-      <div className="border-b border-line-soft px-4.5 py-3">
+      {/* Chưa có yêu cầu nào thì không có gì để lọc; đang lọc ra rỗng thì ô lọc phải ở lại để bỏ lọc */}
+      {status === '' && query.isSuccess && empty ? null : <div className="border-b border-line-soft px-4.5 py-3">
         <NativeSelectField label={t('transfers.filter')} className="max-w-80" value={status} disabled={busy} onChange={e => { setStatus(e.target.value); setPage(0) }}>
           <option value="">{t('transfers.all')}</option>
           {statuses.map(s => <option key={s} value={s}>{t(`transfers.${s}`)}</option>)}
         </NativeSelectField>
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-3 px-4.5 empty:hidden [&:not(:empty)]:pt-3.5">
         {query.isError ? <Banner tone="danger" role="alert">{dataErrorMessage(query.error, t)}</Banner> : null}

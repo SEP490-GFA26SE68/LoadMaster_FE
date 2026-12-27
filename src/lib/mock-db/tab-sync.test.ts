@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { createMockDb, createMockDbParts } from './mock-db'
+import { tripStatus } from './operations'
 import { createTabSync, withTabSync, type TabChannel, type TabSync } from './tab-sync'
 import type { PackageInput } from './package-model'
 import type { MockDb } from './types'
@@ -86,6 +87,20 @@ test('a write in one tab shows up in the other, together with the audit event it
   await settle()
   expect((await a.db.getPackage(created.id)).weightKg).toBe(19)
   expect(fromB.weightKg).toBe(19)
+})
+
+test('a stop order confirmed in one tab makes the trip planned in the other, with the same order and without a route when a stop has no coordinates', async () => {
+  const { a, b } = await pair()
+  a.parts.db.restoreSession('US-0001')
+  b.parts.db.restoreSession('US-0001')
+  const before = await b.db.getTrip('TRIP-014')
+  expect(tripStatus(before)).toBe('DRAFT')
+
+  const order = before.stops.map((stop) => stop.id).reverse()
+  await a.db.confirmStopOrder('TRIP-014', order)
+  await settle()
+  const after = await b.db.getTrip('TRIP-014')
+  expect([tripStatus(after), after.stops.map((stop) => stop.id), after.stopOrder?.stopIds, after.routePlan]).toStrictEqual(['PLANNED', order, order, undefined])
 })
 
 test('an update made in place (a support reply pushed onto the ticket) is detected and sent', async () => {

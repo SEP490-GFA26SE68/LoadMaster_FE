@@ -1,16 +1,20 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { createElement, lazy, Suspense, useEffect } from 'react'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, type RouteObject } from 'react-router'
 import { Spinner } from '@/components/ui/Spinner'
 import { useT, type TFunction } from '@/lib/i18n'
+import { useChunk } from '@/lib/useChunk'
 import type { Permission } from '@/features/auth/permissions'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { GUEST_REGISTRATION, landingPath, PUBLIC_HOME, PUBLIC_PRIVACY, PUBLIC_SAMPLE_PLAN, PUBLIC_TERMS, REGISTRATION_SUCCESS, TRIAL_REGISTRATION } from '@/features/auth/landing'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequirePermission } from '@/features/auth/RequirePermission'
+import { loadOptimizationSetupPage } from '@/features/optimization/setup-page-chunk'
 import { StoreTripRoute } from '@/features/trips/StoreTripRoute'
+import { viewerPageChunk } from '@/features/viewer3d/viewer-page-chunk'
 import { NotFoundPage } from './NotFoundPage'
 import { Providers } from './providers'
 import { useRouteTitle, type RouteHandle, type TitleSource } from './route-title'
+import { ServerOnly } from './ServerOnly'
 
 /**
  * Mỗi màn là một chunk riêng: dispatcher không tải code tài xế, tablet kho
@@ -26,9 +30,8 @@ const TripListPage = lazy(() => import('@/features/trips/TripListPage').then((m)
 const TripFormPage = lazy(() => import('@/features/trips/TripFormPage').then((m) => ({ default: m.TripFormPage })))
 const TripDetailPage = lazy(() => import('@/features/trips/TripDetailPage').then((m) => ({ default: m.TripDetailPage })))
 const TripClaimsPage = lazy(() => import('@/features/trips/TripClaimsPage').then((m) => ({ default: m.TripClaimsPage })))
-const OptimizationSetupPage = lazy(() => import('@/features/optimization/OptimizationSetupPage').then((m) => ({ default: m.OptimizationSetupPage })))
+const OptimizationSetupPage = lazy(loadOptimizationSetupPage)
 const PlanComparisonPage = lazy(() => import('@/features/trips/PlanComparisonPage').then((m) => ({ default: m.PlanComparisonPage })))
-const ViewerPage = lazy(() => import('@/features/viewer3d/ViewerPage').then((m) => ({ default: m.ViewerPage })))
 const VehicleTransferPage = lazy(() => import('@/features/vehicle-transfers/VehicleTransferPage').then(m => ({ default: m.VehicleTransferPage })))
 const WarehouseVehiclesPage = lazy(() => import('@/features/warehouse/WarehouseVehiclesPage').then((m) => ({ default: m.WarehouseVehiclesPage })))
 const WarehousePage = lazy(() => import('@/features/warehouse/WarehousePage').then((m) => ({ default: m.WarehousePage })))
@@ -97,19 +100,28 @@ function RootLandingPage() {
 
 /** Layout của mỗi nhóm route: chờ chunk của màn và đặt tiêu đề tab theo `handle` của route (LM-100). */
 function RouteOutlet() {
-  const t = useT()
   useRouteTitle()
   return (
-    <Suspense
-      fallback={
-        <div className="flex flex-1 items-center justify-center p-8" role="status" aria-label={t('common.loadingScreen')}>
-          <Spinner />
-        </div>
-      }
-    >
+    <Suspense fallback={<ScreenFallback />}>
       <Outlet />
     </Suspense>
   )
+}
+
+/** Chờ chunk của một màn. */
+function ScreenFallback() {
+  const t = useT()
+  return (
+    <div className="flex flex-1 items-center justify-center p-8" role="status" aria-label={t('common.loadingScreen')}>
+      <Spinner />
+    </div>
+  )
+}
+
+/** Planner nạp bằng state (`useChunk`), không `lazy`: màn nặng nhất của app không đứng thêm nhịp 300 ms của `Suspense`. */
+function PlannerScreen() {
+  const ViewerPage = useChunk(viewerPageChunk)
+  return ViewerPage ? createElement(ViewerPage) : <ScreenFallback />
 }
 
 /** Màn đăng nhập tải sẵn khung ứng dụng trong lúc người dùng gõ: đăng nhập xong không phải chờ thêm chunk đó. */
@@ -222,7 +234,7 @@ export const routes: RouteObject[] = [
                   guarded('companyWarehouses.manage', [
                     {
                       path: '/quan-ly-kho',
-                      element: <CompanyWarehousesPage />,
+                      element: <ServerOnly feature="companies"><CompanyWarehousesPage /></ServerOnly>,
                       handle: titled((t) => t('companyWarehouses.title')),
                     },
                   ]),
@@ -243,7 +255,7 @@ export const routes: RouteObject[] = [
                     { path: '/nen-tang/lich-su-goi', element: <SubscriptionHistoryPage />, handle: titled((t) => t('titles.subscriptionHistory')) },
                   ]),
                   // Đơn yêu cầu tạo tài khoản dùng thử
-                  guarded('trialRequests.manage', [{ path: '/nen-tang/yeu-cau-dung-thu', element: <TrialRequestsPage />, handle: titled((t) => t('titles.trialRequests')) }]),
+                  guarded('trialRequests.manage', [{ path: '/nen-tang/yeu-cau-dung-thu', element: <ServerOnly feature="companies"><TrialRequestsPage /></ServerOnly>, handle: titled((t) => t('titles.trialRequests')) }]),
                   // Số đếm xu hướng của trợ lý Lumo ở trang công khai: hai vai trò nền tảng, chỉ khi nhóm `assistant` nối máy chủ (kho mẫu về màn chính)
                   guarded('assistantStats.view', [{ path: '/nen-tang/tro-ly-lumo', element: <AssistantStatsPage />, handle: titled((t) => t('titles.assistantStats')) }]),
                   // Lumo học (xem câu trả lời yếu, soạn nháp, duyệt kiến thức): quản trị hệ thống và hỗ trợ khách hàng, chỉ khi nhóm `assistant` nối máy chủ (kho mẫu về màn chính)
@@ -256,11 +268,11 @@ export const routes: RouteObject[] = [
                   ]),
                   // Bảng lương tài xế, điều phối và kho: quản lý công ty
                   guarded('payroll.manage', [
-                    { path: '/bang-luong', element: <PayrollPage />, handle: titled((t) => t('titles.payroll')) },
+                    { path: '/bang-luong', element: <ServerOnly feature="payroll"><PayrollPage /></ServerOnly>, handle: titled((t) => t('titles.payroll')) },
                   ]),
                   // Phiếu lương: điều phối viên và nhân viên kho xem của mình
                   guarded('payroll.viewOwn', [
-                    { path: '/phieu-luong', element: <PayslipPage />, handle: titled((t) => t('titles.dispatcherPayroll')) },
+                    { path: '/phieu-luong', element: <ServerOnly feature="payroll"><PayslipPage /></ServerOnly>, handle: titled((t) => t('titles.dispatcherPayroll')) },
                   ]),
                   // Hồ sơ cá nhân (LM-096): mọi người đã đăng nhập, không cần quyền riêng.
                   { path: '/ho-so', element: <ProfilePage />, handle: titled((t) => t('titles.profile')) },
@@ -276,7 +288,7 @@ export const routes: RouteObject[] = [
                   guarded('warehouse.operate', [
                     {
                       path: '/kho-khach-hang',
-                      element: <WarehouseCustomersPage />,
+                      element: <ServerOnly feature="trips"><WarehouseCustomersPage /></ServerOnly>,
                       handle: titled((t) => t('warehouseCustomers.title')),
                     },
                     { path: '/kho/xe', element: <WarehouseVehiclesPage />, handle: titled((t) => t('warehouse.presence.pageTitle')) },
@@ -310,7 +322,7 @@ export const routes: RouteObject[] = [
             element: <RouteOutlet />,
             children: [
               guarded('plans.view', [
-                { path: '/chuyen/:tripId/phuong-an', element: <StoreTripRoute><ViewerPage /></StoreTripRoute>, handle: titled((t, s) => t('titles.plan', idParam(s, 'tripId'))) },
+                { path: '/chuyen/:tripId/phuong-an', element: <StoreTripRoute><PlannerScreen /></StoreTripRoute>, handle: titled((t, s) => t('titles.plan', idParam(s, 'tripId'))) },
               ]),
               // `/tai-xe` là "Chuyến của tôi"; `/tai-xe/diem-giao?chuyen=<mã>` là một chuyến; đường dẫn lạ về danh sách (LM-087).
               guarded('driver.operate', [

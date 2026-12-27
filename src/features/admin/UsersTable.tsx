@@ -151,7 +151,7 @@ export function UsersTable({ users, viewer, companies = NO_COMPANIES, scope, onA
               isRowSelected={(user) => user.id === openId}
               getRowClassName={(user) =>
                 viewer !== null && isSameAccount(user, viewer) && viewer.role === 'companyAdmin'
-                  ? 'bg-cyan-50/50 dark:bg-cyan-950/20'
+                  ? 'bg-cyan-50/50'
                   : undefined
               }
               sorting={list.sorting}

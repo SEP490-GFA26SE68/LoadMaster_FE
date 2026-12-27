@@ -44,6 +44,8 @@ export type GeometryResult = {
   manual: boolean
   supportRatio: number
   overlapIds: readonly string[]
+  /** Kiện khác nằm trong lỗi chặn của tư thế này. */
+  blockerIds: readonly string[]
   /** Vật cản kiện chồng lên hoặc tựa lên (`params.obstacleId` của issue), để mô tả vật cản bên cạnh câu lỗi. */
   obstacleIds: readonly string[]
 }

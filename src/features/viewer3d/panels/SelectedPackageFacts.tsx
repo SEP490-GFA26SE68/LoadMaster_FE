@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { cargoFacts } from '@/components/cargo-facts'
 import { effectiveOrientations, type OrientationRules } from '@/domain/geometry'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { useFormat, useT } from '@/lib/i18n'
@@ -10,7 +11,7 @@ import { DARK_SUBCARD, GlassValue, MUTED } from './scene-ui'
 /** Ô tự chia hàng theo bề rộng chữ của chính nó rồi giãn cho kín hàng: số dài thì ô kế tiếp xuống hàng, không số nào bị cắt. */
 const FACTS = 'm-0 flex flex-wrap gap-2 px-4'
 
-/** Thông số chính của kiện, luôn thấy: kích thước, khối lượng, thứ tự xếp, thứ tự dỡ, vị trí. */
+/** Thông số chính của kiện, luôn thấy: kích thước, khối lượng, thứ tự xếp, thứ tự dỡ, vị trí, rồi loại hàng và bao bì khi dữ liệu có. */
 export function PackageMainFacts({ placement, totalSteps, placedCount }: { placement: ScenePlacement; totalSteps: number; placedCount: number }) {
   const t = useT()
   const format = useFormat()
@@ -31,6 +32,8 @@ export function PackageMainFacts({ placement, totalSteps, placedCount }: { place
       <Cell label={t('viewer.selected.position')}>
         <GlassValue value={`${cm(placement.position.x)} · ${cm(placement.position.y)} · ${cm(placement.position.z)}`} unit="cm" mono />
       </Cell>
+      {cargoFacts({ handlingClass: placement.handlingClass, packagingKind: placement.packaging }, t)
+        .map((fact) => <Cell key={fact.key} label={fact.label}><GlassValue value={fact.value} /></Cell>)}
     </dl>
   )
 }

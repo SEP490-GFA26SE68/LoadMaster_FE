@@ -11,10 +11,10 @@ export const subscriptionHistory = {
   empty: 'No plan contracts yet',
   emptyDescription: 'Plans activated for companies will appear here.',
   noMatch: 'No contracts match the filters.',
-  mockNote: 'Sample data only keeps the current plan of each company, not earlier periods.',
+
   search: 'Search by company, company code, plan',
   filters: { status: 'Status', allStatuses: 'All statuses' },
-  status: { ACTIVE: 'Active', TRIAL: 'Trial', EXPIRED: 'Expired', CANCELLED: 'Cancelled', unknown: 'Unknown' },
+  status: { ACTIVE: 'In effect', TRIAL: 'Trial', EXPIRED: 'Expired', CANCELLED: 'Cancelled', unknown: 'Unknown' },
   columns: { company: 'Company', plan: 'Plan', price: 'Price', period: 'Valid', status: 'Status' },
   cycle: { MONTHLY: '/ month', YEARLY: '/ year' },
   open: 'View the plan contract of {name}',

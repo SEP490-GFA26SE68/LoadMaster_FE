@@ -77,7 +77,7 @@ test('the details of a stop without a deadline do not repeat what its row alread
 
 test('a trip whose route is not optimised has no arrival column, only the reason; the unloading time stays', () => {
   const panel = show(STOPS.map(({ number, name, packageCount, deadline }) => ({ number, name, packageCount, ...(deadline ? { deadline } : {}) })))
-  expect(panel.getByText('Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.')).toBeInTheDocument()
+  expect(panel.getByText('Chuyến chưa có giờ đến dự kiến nên chưa so được với hạn giao.')).toBeInTheDocument()
   expect(headers(panel)).toStrictEqual(['Điểm giao', 'Thời gian dỡ'])
   expect(panel.queryByText('MOCK RESULT')).not.toBeInTheDocument()
   expect(panel.getByText('≈ 7 phút')).toBeInTheDocument()

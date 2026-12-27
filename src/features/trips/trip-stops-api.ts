@@ -1,6 +1,6 @@
 /**
  * Hàm → endpoint backend (FE-0-09); nối backend chỉ thay thân hàm.
- *   chưa có ở BE: updateTripStops, addTripStop, removeTripStop (issue BE S4b-01 có `DeliveryStop` nhưng chưa có endpoint cho FE)
+ *   chưa có ở BE: addTripStop, removeTripStop (issue BE S4b-01 có `DeliveryStop` nhưng chưa có endpoint cho FE)
  */
 import { ApiError } from '@/lib/api-client'
 import { usesBackend } from '@/lib/backend-config'
@@ -10,22 +10,12 @@ const ON_BACKEND = usesBackend('trips')
 
 /** Nhóm `trips` nối backend: backend chưa có việc này, màn đã ẩn nút — lỡ gọi tới thì từ chối, không ghi vào kho mẫu. */
 const unsupported = (): Promise<never> => Promise.reject(new ApiError('NOT_SUPPORTED'))
-import { renumberDeliveryStops, stopFields, stopRemoval, type StopRemoval } from './trip-packages'
+import { stopFields, stopRemoval, type StopRemoval } from './trip-packages'
 
 /**
- * Điểm giao của chuyến đang lập kế hoạch (LM-046, FE-4b-04): đổi thứ tự, thêm điểm tay, xoá điểm trống. Điểm của yêu cầu giao tự sinh
+ * Điểm giao của chuyến đang lập kế hoạch (LM-046, FE-4b-04): thêm điểm tay, xoá điểm trống; thứ tự điểm chốt ở `stop-order-api.ts`. Điểm của yêu cầu giao tự sinh
  * ở kho khi đưa yêu cầu vào chuyến (`requirements-api.ts`), không qua các hàm này. Tách khỏi `trips-api.ts` để file đó không quá dài.
  */
-
-/** Đổi thứ tự điểm giao: kiện được đánh số `deliveryStop` lại theo vị trí mới (LM-046). */
-// chưa có ở BE
-export async function updateTripStops(tripId: string, stops: readonly DeliveryStop[]): Promise<Trip> {
-  if (ON_BACKEND) return unsupported()
-  const db = getMockDb()
-  const current = await db.getTrip(tripId)
-  const packages = renumberDeliveryStops(current.packages, current.stops, stops)
-  return db.updateTrip(tripId, { stops: [...stops], packages: [...packages] })
-}
 
 export type ManualStopInput = Pick<DeliveryStop, 'name' | 'address' | 'phone' | 'contactName' | 'lat' | 'lng'>
 

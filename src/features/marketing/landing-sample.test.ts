@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
+import { expandPackages } from '@/domain/cargo'
 import { bestPlanMetrics } from '@/lib/plan-metric-rows'
 import { runMockCandidates } from '@/services/optimization'
 import { DEFAULT_PLAN, firstStopFacts, landingPlans } from './landing-plans'
-import { LANDING_REQUEST, LANDING_STOP_COUNT } from './landing-sample.mock'
+import { LANDING_PACKAGING, LANDING_REQUEST, LANDING_STOP_COUNT } from './landing-sample.mock'
 
 const run = runMockCandidates(LANDING_REQUEST, { clock: () => 0 })
 const plans = landingPlans(LANDING_REQUEST, run.plans)
@@ -49,6 +50,18 @@ test('the three plans really differ: each is the best at its own goal; packages 
   expect([...(best.stopOverlap ?? [])]).toEqual(['B'])
   expect([...(best.weightHeight ?? [])]).toEqual(['C'])
   expect(best.packed).toBeUndefined()
+})
+
+/**
+ * Mặt kiện ở hai khung 3D công khai vẽ theo bao bì đã khai. Bao bì đứng ngoài request như ở kho mẫu: chỉ đổi hình, không đổi mã job hay
+ * kết quả của lần chạy mẫu.
+ */
+test('every package of the sample trip declares its packaging, outside the request', () => {
+  const ids = expandPackages(LANDING_REQUEST.packages).instances.map((instance) => instance.packageInstanceId)
+  expect(Object.keys(LANDING_PACKAGING).sort()).toEqual([...ids].sort())
+  // Bốn dòng hàng, không cùng một mặt
+  expect(new Set(Object.values(LANDING_PACKAGING)).size).toBeGreaterThanOrEqual(3)
+  for (const line of LANDING_REQUEST.packages) expect(Object.keys(line).filter((key) => key.startsWith('packaging'))).toEqual([])
 })
 
 test('stop 1 facts are read from each plan: 96 boxes, the stretch they take up and how far the farthest one is from the door', () => {

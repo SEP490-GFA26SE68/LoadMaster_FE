@@ -185,8 +185,9 @@
     animation-delay: calc(var(--reveal-delay, 0s) + var(--k, 0) * 60ms);
     animation-play-state: var(--reveal-play, running);
   }
+  /* Dấu ngăn hiện cùng lúc chữ số bên cạnh, không để "12 000" giữa chừng */
   [data-motion='on'] .reveal-odo-text {
-    animation: reveal-fade var(--dur-slow) var(--ease-standard) both;
+    animation: reveal-fade var(--dur-fast) var(--ease-standard) both;
     animation-delay: calc(var(--reveal-delay, 0s) + var(--k, 0) * 60ms);
     animation-play-state: var(--reveal-play, running);
   }
@@ -272,8 +273,13 @@
     transform: translateX(var(--ribbon-to));
   }
 }
+/* Ẩn hẳn tới lúc lăn: đứng chờ ở "00 000" thì trông như số sai */
 @keyframes reveal-odo {
   from {
+    opacity: 0;
     transform: translateY(0);
+  }
+  15% {
+    opacity: 1;
   }
 }

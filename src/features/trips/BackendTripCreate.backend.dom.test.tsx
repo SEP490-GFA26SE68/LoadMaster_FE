@@ -41,7 +41,7 @@ const REQUIREMENTS = [
   requirement(8, { region: 'II' }),
 ]
 
-/** Phản hồi gợi ý theo danh sách yêu cầu; danh sách rỗng (lượt hỏi máy chủ có endpoint chưa) bị từ chối như máy chủ mới. */
+/** Phản hồi gợi ý theo danh sách yêu cầu; danh sách rỗng bị từ chối như máy chủ. */
 function suggestionRoute(reply: (ids: readonly number[]) => FakeReply) {
   return (call: FakeCall): FakeReply => {
     const ids = (call.body as { requirementIds: number[] }).requirementIds
@@ -84,7 +84,6 @@ function renderCreate() {
 const suggestionCalls = (calls: readonly FakeCall[]) => calls
   .filter((call) => call.method === 'POST' && call.path === '/api/trips/vehicle-suggestions')
   .map((call) => (call.body as { requirementIds: number[] }).requirementIds)
-  .filter((ids) => ids.length > 0)
 
 async function pickRequirements(user: ReturnType<typeof userEvent.setup>, ids: readonly string[]) {
   for (const id of ids) await user.click(await screen.findByRole('checkbox', { name: `Chọn yêu cầu ${id}` }))
@@ -165,7 +164,7 @@ test('preselects the smallest vehicle that fits, dims excluded vehicles with wri
   expect(rowOf(28)).toHaveTextContent('Chắc chắn không chở được hết hàng (kích thước, khối lượng hoặc vật cản trong thùng).')
   expect(rowOf(28)).not.toHaveTextContent('Xếp thử')
   // Mã lý do lạ: một câu chung, không bao giờ mã thô
-  expect(rowOf(27)).toHaveTextContent('Máy chủ không cho chọn xe này.')
+  expect(rowOf(27)).toHaveTextContent('Không chọn được xe này lúc này.')
   expect(document.body).not.toHaveTextContent('RULE_FROM_THE_FUTURE')
 
   expect(suggestionCalls(calls).at(-1)).toStrictEqual([3, 9])
@@ -253,15 +252,25 @@ test('a server refusal of the vehicle at creation shows the reasons, not a raw c
   await user.type(screen.getByRole('textbox', { name: 'Tên chuyến' }), 'Chuyến sáng')
   await user.selectOptions(screen.getByRole('combobox', { name: 'Chọn kho đích' }), '202')
   await user.click(screen.getByRole('button', { name: 'Tạo chuyến' }))
-  expect(await screen.findByText('Máy chủ từ chối xe này:')).toBeInTheDocument()
+  expect(await screen.findByText('Không dùng được xe này:')).toBeInTheDocument()
   expect(screen.getByText('Hàng nặng 2.600 kg, vượt tải trọng 2.500 kg.')).toBeInTheDocument()
   expect(document.body).not.toHaveTextContent('VEHICLE_CANNOT_CARRY_CARGO')
 })
 
-test('an old server without the suggestion endpoint keeps the old form with the vehicle select', async () => {
-  const { calls } = stubBackend(routes())
-  renderCreate()
-  expect(await screen.findByRole('combobox', { name: 'Xe' })).toBeInTheDocument()
+test('opening the screen asks for no vehicle suggestion until a requirement is chosen', async () => {
+  const { calls } = stubBackend(routes({ 'POST /api/trips/vehicle-suggestions': suggestionRoute(() => ({ body: envelope(suggestionsBody([suggested(LIGHT, { result: 'RECOMMENDED' })])) })) }))
+  const { user } = renderCreate()
+  await screen.findByRole('checkbox', { name: 'Chọn yêu cầu 9' })
+  expect(suggestionCalls(calls)).toStrictEqual([])
+  await pickRequirements(user, ['9'])
+  await vehicleList()
+  expect(suggestionCalls(calls)).toStrictEqual([[9]])
+})
+
+test('an old server without the suggestion endpoint falls back to the old form with the vehicle select', async () => {
+  stubBackend(routes())
+  const { user } = renderCreate()
+  await pickRequirements(user, ['9'])
+  expect(await screen.findByRole('combobox', { name: 'Xe' }, { timeout: 4000 })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Yêu cầu giao' })).not.toBeInTheDocument()
-  expect(calls.filter((call) => call.path === '/api/delivery-requirements')).toHaveLength(0)
 })

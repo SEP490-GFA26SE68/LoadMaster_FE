@@ -79,8 +79,8 @@ export type Permission = (typeof PERMISSIONS)[number]
  * trị công ty cùng có `users.manage`, `audit.view` — phạm vi (toàn hệ thống / trong công ty) do FE-0-08 thêm.
  *
  * `contacts.handle` mở `/lien-he-khach` — yêu cầu liên hệ của khách chưa có tài khoản, gửi từ trang giới thiệu công khai — cho Hỗ trợ
- * khách hàng và Quản trị hệ thống; gửi yêu cầu không cần quyền. `trialRequests.manage` mở Đơn dùng thử `/nen-tang/yeu-cau-dung-thu` cho
- * Quản lý nền tảng và Quản trị hệ thống, như `TrialAccountRequestController` của backend; Hỗ trợ khách hàng chỉ chuyển đơn sang đó.
+ * khách hàng và Quản trị hệ thống; gửi yêu cầu không cần quyền. `trialRequests.manage` mở Yêu cầu dùng thử `/nen-tang/yeu-cau-dung-thu` cho
+ * Quản lý nền tảng và Quản trị hệ thống, như `TrialAccountRequestController` của backend; Hỗ trợ khách hàng chỉ chuyển yêu cầu sang đó.
  *
  * `assistantStats.view` mở số đếm xu hướng của trợ lý Lumo ở trang công khai `/nen-tang/tro-ly-lumo` cho Quản trị hệ thống và Quản lý
  * nền tảng, như `GET /api/assistant/route-stats` của backend; màn chỉ có khi nhóm `assistant` nối máy chủ.

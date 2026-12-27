@@ -39,7 +39,7 @@ test('the manager switches to 7 days and exports a three-sheet report named afte
   const fileName = `bao-cao-van-hanh_${addDays(today, -6)}_${today}.xlsx`
   // Quản lý không lập kế hoạch: xuất báo cáo là hành động chính duy nhất
   const exportButton = page.getByRole('button', { name: 'Xuất báo cáo', exact: true })
-  await expect(page.getByRole('link', { name: 'Tạo kế hoạch xếp', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Tạo chuyến', exact: true })).toHaveCount(0)
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()])
   expect(download.suggestedFilename()).toBe(fileName)
   await expect(page.getByText(`Đã tải xuống ${fileName}`, { exact: true })).toBeVisible()

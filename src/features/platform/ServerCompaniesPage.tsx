@@ -26,6 +26,7 @@ import {
   useServerCompanyStatusMutation,
   useUpdateServerCompanyMutation,
 } from './useCompaniesQuery'
+import { useCompanyWriter } from './useCompanyWriter'
 import { ViewCompanyDetailsDialog } from './ViewCompanyDetailsDialog'
 
 type Dialog =
@@ -42,7 +43,7 @@ type Dialog =
  * "Tạo công ty": tạo công ty rồi tạo quản trị công ty đầu tiên, hiện mật khẩu tạm một lần. Bước tạo quản trị hỏng thì hộp thoại chuyển
  * sang tạo riêng quản trị cho công ty vừa có (backend chưa xoá được công ty); công ty chưa có quản trị cũng tạo được từ menu của dòng.
  * Tạm ngưng / mở lại chỉ ghi trạng thái — hộp xác nhận nói rõ backend chưa chặn đăng nhập. "Xem chi tiết" của dòng mở hồ sơ, gói và thoả
- * thuận dịch vụ (`ViewCompanyDetailsDialog`). Tab thứ hai (`?tab=quan-tri`) là tài khoản Quản trị công ty của mọi công ty (`CompanyAdminsTab`).
+ * thuận dịch vụ (`ViewCompanyDetailsDialog`); quản lý nền tảng chỉ có mục đó (`useCompanyWriter`). Tab thứ hai (`?tab=quan-tri`) là tài khoản Quản trị công ty của mọi công ty (`CompanyAdminsTab`).
  */
 const ADMINS_TAB = 'quan-tri'
 
@@ -53,6 +54,7 @@ export function ServerCompaniesPage() {
   const createAdmin = useCreateServerCompanyAdminMutation()
   const update = useUpdateServerCompanyMutation()
   const status = useServerCompanyStatusMutation()
+  const canWrite = useCompanyWriter()
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === ADMINS_TAB ? 'admins' : 'companies'
@@ -76,6 +78,7 @@ export function ServerCompaniesPage() {
   const context: ServerCompaniesTableValue = {
     plansLoaded: list?.plansLoaded ?? true,
     usersLoaded: list?.usersLoaded ?? true,
+    canWrite,
     onView: (row) => setDialog({ kind: 'view', row }),
     onEdit: (row) => setDialog({ kind: 'edit', company: row.company }),
     onCreateAdmin: (row) => setDialog({ kind: 'admin', company: row.company }),
@@ -129,7 +132,7 @@ export function ServerCompaniesPage() {
         title={t('companies.title')}
         meta={query.isSuccess ? t('companies.count', { count: rows.length }) : undefined}
         description={t('pageHero.companiesServer')}
-        actions={addButton}
+        actions={canWrite ? addButton : undefined}
       >
         <TabsList tone="sky" aria-label={t('companies.server.tabs.label')}>
           <TabsTrigger value="companies">{t('companies.server.tabs.companies')}</TabsTrigger>
@@ -149,7 +152,7 @@ export function ServerCompaniesPage() {
             action={<Button variant="secondary" onClick={() => void query.refetch()}><RotateCcw strokeWidth={1.5} />{t('companies.retry')}</Button>}
           />
         ) : rows.length === 0 ? (
-          <EmptyState mascot="empty" title={t('companies.empty')} description={t('companies.emptyDescription')} />
+          <EmptyState mascot="empty" title={t('companies.empty')} description={canWrite ? t('companies.emptyDescription') : undefined} />
         ) : (
           <div className="flex flex-col gap-4">
             {partial ? (
@@ -173,7 +176,7 @@ export function ServerCompaniesPage() {
         row={dialog?.kind === 'view' ? dialog.row : null}
         plansLoaded={list?.plansLoaded ?? true}
         onClose={() => setDialog(null)}
-        onEdit={(row) => setDialog({ kind: 'edit', company: row.company })}
+        onEdit={canWrite ? (row) => setDialog({ kind: 'edit', company: row.company }) : undefined}
       />
       {dialog?.kind === 'create' || dialog?.kind === 'edit' || dialog?.kind === 'admin' ? (
         <ServerCompanyFormDialog

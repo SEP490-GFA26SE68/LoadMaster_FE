@@ -6,6 +6,7 @@ import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { VehicleConfig } from '@/domain/models'
 import { useT } from '@/lib/i18n'
 import { readToken } from '@/lib/tokens'
+import { LINE_PROGRAM } from '../scene/line-program'
 import { boxCenter, SCENE_SCALE, type Vec3 } from '../scene/units'
 import { SceneCallout } from '../scene/SceneCallout'
 import { SceneTag } from '../scene/SceneTag'
@@ -42,7 +43,7 @@ export function ExtractionCorridor({ target, vehicle, blockers, reducedMotion }:
       <planeGeometry args={[Math.max(0.001, end - start), target.widthCm * SCENE_SCALE]} />
       <animated.meshBasicMaterial color={color} transparent opacity={spring.opacity} depthWrite={false} />
     </mesh>
-    <Line points={points} segments color={color} lineWidth={2} raycast={() => null} />
+    <Line points={points} segments color={color} lineWidth={2} renderOrder={1} raycast={() => null} {...LINE_PROGRAM} />
     {blockers[0] ? <SceneCallout position={boxCenter(blockers[0], innerWidthCm)} offset={[150, 36]} width={180}>
       <SceneTag tone="warn" title={t('viewer.operations.blockers.callout', { count: blockers.length })} />
     </SceneCallout> : null}

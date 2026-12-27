@@ -2,11 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
+import { backendRunDialogChunk } from './run-dialog-chunk'
 
 /**
  * Thiết lập tối ưu bản máy chủ mở từ "Chạy lại giữ ghim" của Planner (`?giu-ghim=<mã phương án>`): thẻ "Giữ kiện đã ghim" bật sẵn, lần chạy
@@ -32,6 +33,8 @@ const PLAN = {
 
 let calls: ReturnType<typeof stubBackend>['calls']
 
+// Hộp chạy là gói tải riêng; lúc gói chưa về đã có ca riêng ở BackendSetupRun.backend.dom.test.tsx
+beforeAll(async () => { await backendRunDialogChunk.load() })
 beforeEach(() => {
   sessionStorage.clear()
   connectApiAuth(() => Promise.resolve('token-1'))
@@ -84,6 +87,21 @@ test('không mở từ Planner thì không có thẻ giữ ghim', async () => {
   renderSetup('')
   expect(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Giữ kiện đã ghim' })).not.toBeInTheDocument()
+})
+
+test('chuyến còn Nháp: chưa chốt thứ tự điểm giao thì không chạy được, lý do nằm trên nút kèm lối về Chi tiết chuyến', async () => {
+  calls = stubBackend({
+    'GET /api/trips/42/detail': { body: envelope({ trip: { id: 42, tripCode: 'TRIP-0042', status: 'DRAFT' }, stops: [{ id: 91, stopSequence: 1 }] }) },
+    'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [] }) },
+  }).calls
+  renderSetup('')
+  const run = await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' })
+  expect(run).toBeDisabled()
+  expect(run).toHaveAccessibleDescription(
+    'Chưa chốt thứ tự điểm giao: chuyến còn Nháp. Chốt ở Chi tiết chuyến trước khi xếp hàng — giữ thứ tự đang có, tự sắp lại hoặc tối ưu tuyến.',
+  )
+  expect(screen.getByRole('link', { name: 'Về Chi tiết chuyến' })).toHaveAttribute('href', '/chuyen/TRIP-0042')
+  expect(optimizeBodies()).toEqual([])
 })
 
 test('mở được màn thì có nút quay lại về chuyến, qua mã chuyến trên đường dẫn', async () => {

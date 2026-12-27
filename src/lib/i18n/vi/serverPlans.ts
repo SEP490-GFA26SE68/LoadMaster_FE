@@ -45,10 +45,14 @@ export const serverPlans = {
   plans: {
     title: 'Phương án xếp hàng',
     empty: 'Chuyến chưa có phương án xếp nào.',
-    run: 'Lần chạy {id}',
+    /** `at` là thời điểm chạy, không đọc được giờ thì là số thứ tự của lần chạy. */
+    run: 'Lần chạy {at}',
     candidate: 'Phương án {label}',
-    unlabeled: 'Phương án #{id}',
+    manual: 'Bản đã chỉnh tay',
+    unlabeled: 'Phương án {number}',
     approved: 'Đã duyệt',
+    alternative: 'Cách xếp kế tiếp',
+    alternativeHint: 'Cách tốt nhất theo tiêu chí này trùng với một phương án khác, nên đây là cách tốt kế tiếp.',
     approvedBy: 'Duyệt bởi {name}',
     volume: 'Thể tích',
     payload: 'Tải trọng',
@@ -61,7 +65,7 @@ export const serverPlans = {
   },
   setup: {
     title: 'Tối ưu xếp hàng',
-    description: 'Một lần chạy cho tối đa ba phương án (Gọn nhất, Gom theo điểm giao, Vững nhất) và trừ credit một lần, theo giá của máy chủ. Máy chủ chọn thuật toán theo gói cước của công ty.',
+    description: 'Một lần chạy cho tối đa ba phương án (Gọn nhất, Gom theo điểm giao, Vững nhất) và chỉ trừ credit một lần. Thuật toán được chọn theo gói cước của công ty.',
     run: 'Chạy tối ưu',
     locked: 'Chuyến đã sang pha vận hành: không chạy tối ưu xếp hàng được nữa.',
     noStops: 'Chuyến chưa có điểm giao: đưa yêu cầu giao vào chuyến trước.',
@@ -69,7 +73,7 @@ export const serverPlans = {
     pins: {
       title: 'Giữ kiện đã ghim',
       switch: { one: 'Giữ nguyên chỗ {count} kiện đã ghim', other: 'Giữ nguyên chỗ {count} kiện đã ghim' },
-      on: 'Phương án mở từ Planner có {count} kiện đã ghim. Máy chủ giữ đúng vị trí và hướng của chúng trong mọi phương án, chỉ xếp các kiện còn lại quanh chúng. Vẫn tính là một lần chạy; bộ ghim không đứng vững thì máy chủ từ chối trước khi chạy, không trừ credit.',
+      on: 'Phương án mở từ Planner có {count} kiện đã ghim. Các kiện đó giữ đúng vị trí và hướng trong mọi phương án, chỉ các kiện còn lại được xếp quanh chúng. Vẫn tính là một lần chạy; kiện ghim không đứng vững thì lần chạy không bắt đầu và không trừ credit.',
       off: 'Chạy bình thường: mọi kiện được xếp lại từ đầu.',
       none: 'Phương án mở từ Planner không còn kiện nào đã ghim: lần chạy là bình thường.',
     },
@@ -178,18 +182,18 @@ export const serverPlans = {
     plan: {
       EP_DBLF: 'EP + DBLF',
       GA: 'GA — giải thuật di truyền (giải mã bằng EP + DBLF)',
-      SA: 'SA — mô phỏng luyện kim (giải mã bằng EP + DBLF)',
+      SA: 'SA — mô phỏng luyện kim',
       EP_LUMO_R1_1: 'EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt',
       LUMO_R1: 'AI · Lumo-R1',
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (bản thử nghiệm)',
-      LUMO_ULTIMATE: 'AI · Lumo Ultimate — tìm kiếm từ kho lời giải học từ dữ liệu',
+      // Lõi tối ưu mới ghi cùng mã này mà không dùng AI hay kho lời giải: tên theo gói, không khẳng định điều màn không biết
+      LUMO_ULTIMATE: 'Tìm kiếm nâng cao của gói Ultimate',
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
       EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
-      // Lumo Ultimate chạy thì SA và Lumo-R1 / R1.1 không chạy; chúng chỉ chạy khi Lumo Ultimate không chạy được
-      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + tìm kiếm nâng cao',
     },
   },
   planner: {
@@ -200,13 +204,13 @@ export const serverPlans = {
     approved: 'Đã duyệt phương án',
     approvedChip: 'Đã duyệt',
     approvedBy: 'Duyệt bởi {name}',
-    draftReason: 'Chuyến còn Nháp: tối ưu tuyến ở Chi tiết chuyến rồi mới duyệt được.',
+    draftReason: 'Chuyến còn Nháp: chốt thứ tự điểm giao ở Chi tiết chuyến rồi mới duyệt được.',
     pinDraftReason: 'Chuyến còn Nháp: chỉ ghim và chạy lại được khi chuyến Đã lập kế hoạch.',
     emptyTitle: 'Chuyến chưa có phương án xếp',
     emptyDescription: 'Chạy tối ưu xếp hàng ở Thiết lập tối ưu để có phương án.',
     approveEdits: 'Duyệt bản chỉnh',
     approveEditsTitle: 'Duyệt bản chỉnh này?',
-    approveEditsDescription: 'Máy chủ kiểm lại chỗ các kiện đã dời rồi lưu thành một bản duyệt mới. Phương án đã duyệt trước đó của chuyến thôi hiệu lực.',
+    approveEditsDescription: 'Chỗ của các kiện đã dời được kiểm lại rồi lưu thành một bản duyệt mới. Phương án đã duyệt trước đó của chuyến thôi hiệu lực.',
     approvedEdits: 'Đã duyệt bản chỉnh',
     editsBlocked: { one: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.', other: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.' },
     staleReason: 'Phương án đã lỗi thời: tối ưu lại rồi mới duyệt được.',

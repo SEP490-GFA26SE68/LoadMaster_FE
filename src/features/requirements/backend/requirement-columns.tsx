@@ -17,34 +17,27 @@ const FOCUS = 'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2
  * (AGENTS mục 5). Phần thay đổi (quyền, thao tác) đọc qua `RequirementsTableContext`.
  */
 
-/** Mã yêu cầu là nút mở chi tiết; dưới là ngày lập. */
+/**
+ * Tên khách là nút mở chi tiết, dưới là điểm đến (tên điểm trùng địa chỉ thì in một lần). Mã số của máy chủ chỉ nằm trong tên truy cập;
+ * chưa có tên khách thì tên điểm đến đứng đầu.
+ */
 function RequirementCell({ row }: { row: RequirementRow }) {
   const t = useT()
-  const format = useFormat()
   const { onAction } = useRequirementsTable()
-  const { id } = row.requirement
+  const { id, customerName, destinationName, address } = row.requirement
+  const title = customerName ?? destinationName
+  const rest = [...new Set([destinationName, address])].filter((text) => text !== title).join(' · ')
   return (
-    <span className="flex min-w-0 flex-col items-start">
+    <span className="flex min-w-0 flex-col items-start whitespace-normal">
       <button
         type="button"
-        aria-label={t('requirements.open', { id })}
+        aria-label={t('requirements.server.open', { id, name: title })}
         onClick={() => onAction('view', row)}
-        className={`cursor-pointer font-mono text-caption font-medium text-primary hover:text-primary-hover ${FOCUS}`}
+        className={`cursor-pointer text-left font-medium text-ink-strong hover:text-primary ${FOCUS}`}
       >
-        {id}
+        <span className="line-clamp-1">{title}</span>
       </button>
-      {' '}
-      <span className="text-note text-ink-3">{t('requirements.createdAt', { date: format.date(row.requirement.createdAt) })}</span>
-    </span>
-  )
-}
-
-function DestinationCell({ row }: { row: RequirementRow }) {
-  return (
-    <span className="flex min-w-0 flex-col whitespace-normal">
-      <span className="line-clamp-1 font-medium text-ink-strong">{row.requirement.destinationName}</span>
-      {' '}
-      <span className="line-clamp-1 text-small text-ink-3">{row.requirement.address}</span>
+      {rest === '' ? null : <span title={rest} className="line-clamp-1 text-small text-ink-3">{rest}</span>}
     </span>
   )
 }
@@ -119,7 +112,7 @@ function ActionsHeader() {
 }
 
 const requirementCell = (info: Cell<string>) => <RequirementCell row={info.row.original} />
-const destinationCell = (info: Cell<string>) => <DestinationCell row={info.row.original} />
+
 const deadlineCell = (info: Cell<string>) => <DeadlineCell value={info.getValue()} />
 const priorityCell = (info: Cell<number>) => <RequirementPriorityTag priority={info.row.original.requirement.priority} />
 const packagesCell = (info: Cell<number>) => <PackagesCell row={info.row.original} />
@@ -129,14 +122,12 @@ const tripCell = (info: Cell<string>) =>
 const actionsCell = (info: Cell<unknown>) => <RequirementRowMenu row={info.row.original} />
 
 /**
- * Cột bảng yêu cầu giao (FE-4b-02): Yêu cầu (mã, ngày lập) · Điểm đến (tên, địa chỉ) · Hạn giao · Ưu tiên · Kiện (số kiện, khối lượng)
- * · Trạng thái · Chuyến / điểm giao · menu. Mọi cột sắp xếp được; hạn so theo thời điểm, ưu tiên từ thấp tới khẩn, trạng thái theo
- * vòng đời. Dựng lại khi đổi ngôn ngữ; hàm ô giữ nguyên.
+ * Cột bảng yêu cầu giao của máy chủ: Khách hàng · điểm đến (máy chủ sắp theo điểm đến) · Hạn giao · Ưu tiên · Kiện (đã nhận / dự kiến,
+ * khối lượng) · Trạng thái · Chuyến · menu. Mọi cột sắp xếp được; hạn so theo thời điểm, ưu tiên từ thấp tới khẩn, trạng thái theo vòng đời. Dựng lại khi đổi ngôn ngữ; hàm ô giữ nguyên.
  */
 export function requirementColumns(t: TFunction) {
   return helper.columns([
-    helper.accessor((row) => row.requirement.id, { id: 'id', header: t('requirements.columns.requirement'), enableSorting: true, meta: { width: '132px' } satisfies ColumnMeta, cell: requirementCell }),
-    helper.accessor((row) => row.requirement.destinationName, { id: 'destination', header: t('requirements.columns.destination'), enableSorting: true, meta: { width: '28%' } satisfies ColumnMeta, cell: destinationCell }),
+    helper.accessor((row) => row.requirement.destinationName, { id: 'destination', header: t('requirements.server.customerColumn'), enableSorting: true, cell: requirementCell }),
     helper.accessor((row) => row.requirement.deadline, { id: 'deadline', header: t('requirements.columns.deadline'), enableSorting: true, sortDescFirst: false, meta: { width: '124px' } satisfies ColumnMeta, cell: deadlineCell }),
     helper.accessor((row) => REQUIREMENT_PRIORITY_ORDER.indexOf(row.requirement.priority), { id: 'priority', header: t('requirements.columns.priority'), enableSorting: true, meta: { width: '120px' } satisfies ColumnMeta, cell: priorityCell }),
     helper.accessor(
@@ -150,7 +141,7 @@ export function requirementColumns(t: TFunction) {
         header: t('requirements.columns.trip'),
         enableSorting: true,
         meta: {
-          width: '120px',
+          width: '150px',
         } satisfies ColumnMeta,
         cell: tripCell,
       },

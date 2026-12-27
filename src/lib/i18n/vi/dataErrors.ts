@@ -75,7 +75,7 @@ export const dataErrors = {
   LATE_STOPS_UNCONFIRMED: 'Điểm giao số {stopNumbers} trễ hạn dự kiến: cần xác nhận trước khi duyệt.',
   PINNED_SET_INVALID: 'Các kiện đã ghim của chuyến {tripId} có {count} lỗi nên không giữ nguyên được: bỏ giữ ghim hoặc sửa lại ghim.',
   TRIP_NOT_PLANNED: 'Chuyến {tripId} chưa ở trạng thái Đã lập kế hoạch nên chưa đổi xe ở đây được.',
-  ROUTE_NOT_PLANNED: 'Chuyến {tripId} chưa tối ưu tuyến nên chưa chạy tối ưu xếp hàng được. Tối ưu tuyến trước.',
+  ROUTE_NOT_PLANNED: 'Chuyến {tripId} chưa chốt thứ tự điểm giao nên chưa chạy tối ưu xếp hàng được. Chốt thứ tự ở Chi tiết chuyến trước.',
   VEHICLE_UNCHANGED: 'Chuyến đang dùng chính xe {vehicleId}.',
   VEHICLE_BUSY: 'Xe {vehicleId} đang chạy chuyến {tripId}, hãy chọn xe sẵn sàng.',
   VEHICLE_UNFIT: 'Xe {vehicleId} không chở được hàng của chuyến này.',
@@ -96,7 +96,7 @@ export const dataErrors = {
   EXCEPTION_STATUS_INVALID: 'Sự cố {exceptionId} không còn ở trạng thái làm được thao tác này. Tải lại để xem trạng thái mới.',
   REROUTE_UNAVAILABLE: 'Chưa tìm được tuyến khác cho chuyến {tripId}: xe chưa có vị trí, hoặc không còn điểm giao nào xe chưa tới.',
   // Đổi thứ tự điểm khi xe đang chạy (FE-BL-03)
-  STOP_ORDER_INVALID: 'Thứ tự điểm giao chưa hợp lệ: phải gồm đúng các điểm của chuyến {tripId} và khác thứ tự hiện tại.',
+  STOP_ORDER_INVALID: 'Điểm giao hoặc thứ tự giao của chuyến {tripId} vừa thay đổi nên thứ tự này không dùng được nữa. Xem lại chuyến rồi thử lại.',
   STOP_NOT_MOVABLE: 'Điểm {stopIds} đã hoàn tất hoặc xe đã tới nên không đổi chỗ được.',
   STOP_ORDER_BLOCKS_CARGO: 'Theo thứ tự này, kiện {packages} bị kiện giao sau che kín lối dỡ nên không dỡ được. Thứ tự điểm giữ nguyên.',
   // Nhập file vào kho kiện (FE-3b-02)

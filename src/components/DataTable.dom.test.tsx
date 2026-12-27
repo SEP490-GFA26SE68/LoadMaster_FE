@@ -131,3 +131,43 @@ test('a screen that names its rows keeps each row on its own node when a filter 
   rerender(<I18nProvider><DataTable data={PLACES.slice(2)} columns={PLAIN_COLUMNS} getRowId={byCode} /></I18nProvider>)
   expect(screen.getByRole('row', { name: /Kho Bình Dương/ })).toBe(before)
 })
+
+/** Phân trang cho `rowCount` dòng ở cỡ trang mặc định. */
+const PAGE = { pageIndex: 0, pageSize: 25, onPageChange: () => {}, onPageSizeChange: () => {} }
+
+test('a sortable header keeps the weight of the table and a line tall enough for Vietnamese accents', () => {
+  renderInVietnamese(<DataTable data={PLACES} columns={SORTABLE_COLUMNS} appearance="paper" />)
+  const header = screen.getByRole('columnheader', { name: 'Tên điểm giao' })
+  expect(header).toHaveClass('text-caption', 'font-semibold')
+  // `truncate` cắt theo dòng cao: `leading-none` xén dấu của "Tuyến", "Lấp đầy"
+  expect(header).not.toHaveClass('leading-none')
+  const button = within(header).getByRole('button')
+  expect(button).not.toHaveClass('font-medium')
+  expect(within(button).getByText('Tên điểm giao')).toHaveClass('truncate', 'leading-4')
+})
+
+test('the sort arrow stays faint until the column is hovered, focused or sorted', async () => {
+  const user = userEvent.setup()
+  renderInVietnamese(<DataTable data={PLACES} columns={SORTABLE_COLUMNS} />)
+  const button = screen.getByRole('button', { name: 'Mã điểm' })
+  const arrow = () => button.querySelector('svg')!
+  expect(arrow()).toHaveClass('opacity-40', 'group-hover/sort:opacity-100', 'group-focus-visible/sort:opacity-100')
+  await user.click(button)
+  expect(arrow()).not.toHaveClass('opacity-40')
+})
+
+test('a short unfiltered list has no pager; a filtered one still says how many rows match', () => {
+  const { rerender } = renderInVietnamese(<DataTable data={MANY.slice(0, 10)} columns={PLAIN_COLUMNS} pagination={PAGE} />)
+  expect(screen.queryByText('Số dòng mỗi trang')).toBeNull()
+
+  rerender(<I18nProvider><DataTable data={MANY.slice(0, 11)} columns={PLAIN_COLUMNS} pagination={PAGE} /></I18nProvider>)
+  expect(screen.getByText('1–11 / 11')).toBeInTheDocument()
+
+  rerender(<I18nProvider><DataTable data={MANY.slice(0, 2)} columns={PLAIN_COLUMNS} pagination={PAGE} isFiltering /></I18nProvider>)
+  expect(screen.getByText('1–2 / 2')).toBeInTheDocument()
+})
+
+test('a server-ordered table does not talk about the server', () => {
+  renderInVietnamese(<DataTable data={PLACES} columns={SORTABLE_COLUMNS} serverPagination totalRows={3} />)
+  expect(screen.queryByRole('status')).toBeNull()
+})

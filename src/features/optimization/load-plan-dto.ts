@@ -10,7 +10,7 @@ export type { JobProgress, JobStage } from './job-progress-dto'
 import { finiteOf as numberOf, type Decimal } from './decimal-dto'
 import { placementWhyOf, type PlacementWhy, type PlacementWhyDto } from './placement-why-dto'
 import { planUnfitOf, serverPlanMetricsOf, type PlanMetricsDto, type PlanUnfitDto } from './plan-metrics-dto'
-import { parsePackagingKind, type PackagingKind } from '@/types/packaging-kind'
+import { cargoTraitsOf, type CargoTraits, type CargoTraitsDto } from '@/types/cargo-traits'
 import type { PlanUnfit } from '@/types/plan-unfit'
 
 /**
@@ -51,6 +51,8 @@ export type OptimizationJobDto = {
   readonly elapsedMs?: number | null
   /** Tiến trình của dịch vụ tối ưu; vắng khi chưa báo gì hoặc máy chủ cũ. */
   readonly progress?: JobProgressDto | null
+  /** Mã lý do của lần chạy `FAILED`; vắng khi lần chạy không hỏng hoặc máy chủ cũ. */
+  readonly failureCode?: string | null
   /** Lần chạy lại với hạt giống mới (`{ rerun: true }`); vắng là lần chạy thường. */
   readonly rerun?: boolean | null
   /** Xe nhỏ hơn liền trước cũng xếp đủ (lớp 3 của gợi ý xe, gói Toàn diện AI); vắng / `null` khi không có hoặc máy chủ cũ. */
@@ -83,8 +85,8 @@ function smallerVehicleOf(dto: SmallerVehicleDto | null | undefined): SmallerVeh
   return { vehicleId: String(dto.vehicleId), name, placed: placed!, total: total! }
 }
 
-/** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu trả. */
-export type PlacementDto = PlacementWhyDto & {
+/** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu trả, và loại hàng, bao bì của kiện (`CargoTraitsDto`). */
+export type PlacementDto = PlacementWhyDto & CargoTraitsDto & {
   readonly id: number
   readonly packageId: number
   readonly packageCode?: string | null
@@ -104,8 +106,6 @@ export type PlacementDto = PlacementWhyDto & {
   readonly stopSequence?: number | null
   /** Mã hướng (0..5) kiện được nhận khi chỉnh tay theo loại kiện; máy chủ cũ không trả. */
   readonly allowedRotations?: readonly number[] | null
-  /** Bao bì đã khai của kiện; vắng khi kiện chưa khai hoặc máy chủ cũ không trả. */
-  readonly packagingKind?: string | null | undefined
 }
 
 export type UnplacedDto = {
@@ -136,6 +136,8 @@ export type LoadPlanDto = {
   readonly planType?: string | null
   /** Mọi kiện của chuyến đã có chỗ; phương án cũ `null`. */
   readonly complete?: boolean | null
+  /** `true` khi cách tốt nhất theo tiêu chí này trùng phương án khác nên đây là cách kế tiếp; phương án khác vắng hoặc `null`. */
+  readonly alternative?: boolean | null
   /** Bảng chỉ số; phương án cũ và bản đã chỉnh tay `null`. */
   readonly planMetrics?: PlanMetricsDto | null
   /** Vì sao không xếp hết; `null` khi đủ kiện hoặc phương án cũ. */
@@ -199,13 +201,15 @@ export type OptimizationJob = {
   readonly elapsedMs?: number | null
   /** Tiến trình của dịch vụ tối ưu; vắng / `null` khi máy chủ không báo gì. */
   readonly progress?: JobProgress | null
+  /** Mã lý do của lần chạy hỏng, nguyên của máy chủ; màn dịch bằng `runFailureKey`. */
+  readonly failureCode?: string | null
   /** Lần chạy lại với hạt giống mới; vắng / `false` là lần chạy thường (máy chủ cũ không trả). */
   readonly rerun?: boolean
   /** Xe nhỏ hơn cũng xếp đủ (gói Toàn diện AI); vắng / `null` khi không có. Job không lưu phương án trên xe đó. */
   readonly smallerVehicle?: SmallerVehicle | null
 }
 
-export type LoadPlacement = {
+export type LoadPlacement = CargoTraits & {
   readonly id: string
   readonly packageId: string
   /** Mã của kiện (mã của bên gửi, không có thì mã vạch, không có nữa thì mã số). */
@@ -230,8 +234,6 @@ export type LoadPlacement = {
   readonly allowedRotations?: readonly number[]
   /** Lý do đặt và số đo của máy chủ; vắng khi máy chủ không trả gì. */
   readonly why?: PlacementWhy
-  /** Bao bì đã khai của kiện; vắng là chưa khai. */
-  readonly packagingKind?: PackagingKind
 }
 
 export type LoadUnplaced = {
@@ -257,6 +259,8 @@ export type LoadPlan = {
   readonly label: PlanLabel | null
   /** Mọi kiện của chuyến đã có chỗ; `null` khi máy chủ không nói. */
   readonly complete: boolean | null
+  /** Cách xếp kế tiếp của tiêu chí: cách tốt nhất đã thuộc một phương án khác. */
+  readonly alternative?: boolean
   /** Bảng chỉ số máy chủ tính (mã kiện là mã số của máy chủ); `null` với phương án cũ và bản đã chỉnh tay. */
   readonly metrics: PlanMetrics | null
   /** Vì sao không xếp hết; `null` khi đủ kiện hoặc máy chủ không nói. */
@@ -313,6 +317,7 @@ export function optimizationJobOf(dto: OptimizationJobDto): OptimizationJob {
     timeLimitSec: typeof dto.timeLimitSec === 'number' && dto.timeLimitSec > 0 ? dto.timeLimitSec : null,
     elapsedMs: elapsedMsOf(dto.elapsedMs),
     progress: jobProgressOf(dto.progress),
+    failureCode: dto.failureCode ?? null,
     rerun: dto.rerun === true,
     smallerVehicle: smallerVehicleOf(dto.smallerVehicle),
   }
@@ -323,7 +328,6 @@ const codeOf = (dto: { packageId: number; packageCode?: string | null; trackingB
 
 function placementOf(dto: PlacementDto): LoadPlacement {
   const why = placementWhyOf(dto)
-  const packagingKind = parsePackagingKind(dto.packagingKind)
   return {
     id: String(dto.id),
     packageId: String(dto.packageId),
@@ -344,7 +348,7 @@ function placementOf(dto: PlacementDto): LoadPlacement {
       ? { allowedRotations: dto.allowedRotations.filter((code) => Number.isInteger(code) && code >= 0 && code <= 5) }
       : {}),
     ...(why ? { why } : {}),
-    ...(packagingKind ? { packagingKind } : {}),
+    ...cargoTraitsOf(dto),
   }
 }
 
@@ -375,6 +379,7 @@ export function loadPlanOf(dto: LoadPlanDto): LoadPlan {
     planType,
     label: PLAN_LABELS.find((item) => item === dto.candidateLabel) ?? null,
     complete: dto.complete ?? null,
+    ...(dto.alternative === true ? { alternative: true } : {}),
     metrics: serverPlanMetricsOf(dto.planMetrics),
     unfit: planUnfitOf(dto.unfit),
     algorithmName: dto.algorithmName?.trim() || null,

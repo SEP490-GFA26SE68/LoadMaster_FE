@@ -60,7 +60,7 @@ export const companies = {
     expires: 'Hết hạn {date}',
     noAdmin: 'Chưa có quản trị',
     notLoaded: 'Chưa đọc được',
-    planStatus: { ACTIVE: 'Đang hoạt động', TRIAL: 'Dùng thử', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã huỷ' },
+    planStatus: { ACTIVE: 'Đang hiệu lực', TRIAL: 'Dùng thử', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã huỷ' },
     status: { ACTIVE: 'Đang hoạt động', SUSPENDED: 'Tạm ngưng', EXPIRED: 'Hết hạn' },
     statusUnknown: 'Không rõ',
     partial: {
@@ -92,7 +92,7 @@ export const companies = {
     adminCreated: 'Đã tạo quản trị công ty cho {name}',
     form: {
       createDescription: 'Mã công ty, thông tin thanh toán và tài khoản Quản trị công ty đầu tiên. Công ty mới chưa có gói cước.',
-      editDescription: 'Sửa tên, mã số thuế và email thanh toán. Máy chủ chưa lưu địa chỉ, số điện thoại hay kho xuất phát của công ty.',
+      editDescription: 'Sửa tên, mã số thuế và email thanh toán.',
       adminTitle: 'Tạo quản trị cho {name}',
       adminDescription: 'Công ty chưa có tài khoản Quản trị công ty. Tài khoản mới nhận mật khẩu tạm, chỉ hiện một lần sau khi tạo.',
       adminFailed: 'Đã tạo công ty {name} nhưng chưa tạo được tài khoản quản trị. Sửa thông tin bên dưới rồi tạo lại.',

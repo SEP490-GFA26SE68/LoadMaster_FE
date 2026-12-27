@@ -3,17 +3,7 @@ import { SPEC_TRUCK_6M } from '@/domain/fixtures/spec-samples'
 import { computeMetrics } from '@/domain/metrics'
 import { obstacleToBox, placementToBox, type VehicleObstacle } from '@/domain/models'
 import type { BenchmarkInput } from './benchmark.mock'
-
-export const BENCHMARK_OBSTACLE_COUNTS = [0, 1, 20] as const
-export type BenchmarkObstacleCount = (typeof BENCHMARK_OBSTACLE_COUNTS)[number]
-
-/** `?debug&packages=N&obstacles=0|1|20` — chỉ để đo draw call của vật cản (LM-033); thiếu `debug` thì bỏ qua. */
-export function benchmarkObstacleCountFromSearch(search: string): BenchmarkObstacleCount | undefined {
-  const params = new URLSearchParams(search)
-  if (!params.has('debug') || !params.has('obstacles')) return undefined
-  const count = Number(params.get('obstacles'))
-  return BENCHMARK_OBSTACLE_COUNTS.find((allowed) => allowed === count)
-}
+import type { BenchmarkObstacleCount } from './benchmark-url'
 
 const TYPES: readonly VehicleObstacle['type'][] = ['WHEEL_ARCH', 'COOLING_UNIT', 'PARTITION', 'RESERVED_ZONE']
 const SLOT_START_CM = 20

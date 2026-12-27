@@ -61,6 +61,14 @@ async function ledgerOf(db: MockDb, userId: string) {
 }
 
 describe('ledger and seed', () => {
+  test.each([LONG_BINH_ADMIN, PHUONG_NAM_ADMIN])('the current period of the seed is exactly one plan period and contains now (%s)', async (user) => {
+    const { db } = open(user)
+    const { startedAt, expiresAt } = (await db.getCurrentSubscription())?.subscription ?? { startedAt: '', expiresAt: '' }
+    expect(Date.parse(expiresAt) - Date.parse(startedAt)).toBe(BILLING_CONSTANTS.periodDays * DAY_MS)
+    expect(Date.parse(startedAt)).toBeLessThan(T0.getTime())
+    expect(Date.parse(expiresAt)).toBeGreaterThan(T0.getTime())
+  })
+
   test.each([
     { user: LONG_BINH_ADMIN, balance: 9_972, rows: 17, usages: 15, plan: 'Pro' },
     { user: PHUONG_NAM_ADMIN, balance: 2, rows: 1_500, usages: 1_499, plan: 'Basic' },

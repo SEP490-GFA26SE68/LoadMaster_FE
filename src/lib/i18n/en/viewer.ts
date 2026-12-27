@@ -86,7 +86,7 @@ export const viewer = {
       stopTimes: 'Expected at {etaTime} {etaDate} · deadline {deadlineTime} {deadlineDate}',
       late: {
         title: 'Approve despite late stops?',
-        description: 'On the optimized route the vehicle reaches the stops below after their deadline. Once approved, the warehouse and the driver follow this plan.',
+        description: 'With the confirmed stop order the vehicle reaches the stops below after their deadline. Once approved, the warehouse and the driver follow this plan.',
         list: 'Stops expected to miss their deadline',
         back: 'Back',
         confirm: 'Approve anyway',
@@ -153,7 +153,7 @@ export const viewer = {
   deadlines: {
     eta: 'Expected {time} {date}',
     noDeadline: 'No deadline',
-    noRoute: 'The route of this trip is not optimized yet, so there are no expected arrival times.',
+    noRoute: 'This trip has no expected arrival times yet, so they cannot be compared with the deadlines.',
     stop: 'Stop {number} · {name}',
   },
   orientation: {
@@ -182,6 +182,11 @@ export const viewer = {
     legendBearing: 'Load-bearing obstacle',
     legendReserved: 'Reserved zone: hatched, see-through',
     legendHint: 'Click an obstacle to see its size and load bearing.',
+  },
+  marks: {
+    title: 'Package marks',
+    upright: 'Keep upright',
+    hiddenLow: 'The light scene has no package marks; see the handling class on the package card.',
   },
   operations: {
     loadingOrder: 'Loading order',
@@ -277,6 +282,7 @@ export const viewer = {
   },
   inspector: {
     title: 'Plan details',
+    loadFailed: 'Could not open the plan details. Check your connection and try again.',
     close: 'Close',
     description: 'Package, operations and display layers. Close to return to the model.',
     tabsLabel: 'Simulation details',
@@ -331,6 +337,8 @@ export const viewer = {
     sourcePackage: 'Source package',
     orientation: 'Orientation',
     position: 'Position (from front wall · left wall · floor)',
+    handlingClass: 'Handling class',
+    packaging: 'Packaging',
     layerOnFloor: 'Layer {layer} · on the floor',
     layerOn: 'Layer {layer} · on top of {id}',
     above: 'above: {id} ({weight})',
@@ -373,7 +381,8 @@ export const viewer = {
     sourcePackage: 'Within a stop, each later source package is one shade darker',
   },
   cues: {
-    rearDoor: 'Rear door · Unloading',
+    rearDoor: 'Rear door',
+    unloading: 'Unloading',
   },
   spec: {
     length: 'Length {value}',
@@ -408,9 +417,13 @@ export const viewer = {
     obstacleCount: '{type} × {count}',
     bodyStyle: 'Body style',
   },
+  vehicle: {
+    illustration: 'Illustration',
+    wheelArchHint: 'Real vans have wheel arches inside the cargo area. Add them under Obstacles so the result matches the vehicle.',
+  },
   hud: {
     stopsTitle: 'Stops · unloading order',
-    stopOf: '{kind} · Stop {number} / {total}',
+    stopOf: '{kind} · Stop {number} / {total}', stopLoaded: 'Stop {number} loaded', truckLoaded: 'Truck fully loaded',
     packagesHere: { one: '{count} package at this stop', other: '{count} packages at this stop' },
     focusStop: { one: 'Focus stop {number} — {name}, {count} package', other: 'Focus stop {number} — {name}, {count} packages' },
     loadingHint: 'Select a stop to see only its cargo',
@@ -435,6 +448,7 @@ export const viewer = {
     modeGroup: 'Interaction mode',
     view: 'View',
     edit: 'Edit',
+    loadFailed: 'Could not open the editor. Check your connection and try again.',
     undo: 'Undo',
     redo: 'Redo',
     panelLabel: 'Edit package',

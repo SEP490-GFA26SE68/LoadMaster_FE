@@ -56,9 +56,12 @@ export function CardFrame({ title, tripName, preparedAt, status, children }: {
  * Hàng nút của thẻ còn mở: "Bỏ qua" luôn có; nút Xác nhận (chữ `confirmLabel`) chỉ khi `canConfirm` — người dùng có quyền của màn tương ứng. Bấm một nút thì `onAct` (focus về vùng
  * trò chuyện để Esc vẫn đóng khung); `onConfirm` trả `false` khi chưa gửi gì (bị chặn), khi đó thẻ giữ nguyên và không gọi `onAct`.
  */
-export function CardButtons({ confirmLabel, canConfirm, onConfirm, onDismiss, onAct }: {
+export function CardButtons({ confirmLabel, canConfirm, confirmDisabled = false, confirmNote, onConfirm, onDismiss, onAct }: {
   confirmLabel: string
   canConfirm: boolean
+  /** Có quyền nhưng chưa bấm được: nút mờ, `confirmNote` là `id` của câu trên thẻ nói vì sao. */
+  confirmDisabled?: boolean
+  confirmNote?: string
   onConfirm: () => boolean
   onDismiss: () => void
   onAct?: () => void
@@ -67,7 +70,7 @@ export function CardButtons({ confirmLabel, canConfirm, onConfirm, onDismiss, on
   return (
     <div className="mt-3 flex flex-wrap gap-2">
       {canConfirm ? (
-        <Button type="button" size="sm" className={ACTION} onClick={() => { if (onConfirm()) onAct?.() }}>
+        <Button type="button" size="sm" className={ACTION} disabled={confirmDisabled} aria-describedby={confirmNote} onClick={() => { if (onConfirm()) onAct?.() }}>
           {confirmLabel}
         </Button>
       ) : null}

@@ -196,7 +196,7 @@ for (const lang of ['vi', 'en'] as const) {
     await expect(matrix.getByRole('columnheader')).toHaveCount(9)
     // Header + current permission groups + every permission + total (payroll.manage, payroll.viewOwn, companyWarehouses.manage).
     await expect(matrix.getByRole('row')).toHaveCount(2 + PERMISSION_GROUPS.length + PERMISSIONS.length)
-    await expect(matrix.getByText('companyWarehouses.manage', { exact: true })).toBeVisible()
+    await expect(matrix.getByText(lang === 'vi' ? 'Quản lý kho của công ty' : 'Manage company warehouses', { exact: true })).toBeVisible()
 
     const layout = await page.evaluate(() => {
       const table = document.querySelector('table')!

@@ -20,6 +20,7 @@ import { warehouse } from './vi/warehouse'
 import { viewer } from './vi/viewer'
 import { plannerRecovery } from './vi/plannerRecovery'
 import { plannerPhysics } from './vi/plannerPhysics'
+import { plannerDrive } from './vi/plannerDrive'
 import { fields } from './vi/fields'
 import { admin } from './vi/admin'
 import { designSystem } from './vi/designSystem'
@@ -35,6 +36,7 @@ import { qr } from './vi/qr'
 import { sourcing } from './vi/sourcing'
 import { requirements } from './vi/requirements'
 import { readiness } from './vi/readiness'
+import { stopOrder } from './vi/stopOrder'
 import { vehicleTypes } from './vi/vehicleTypes'
 import { tripReport } from './vi/tripReport'
 import { planMetrics } from './vi/planMetrics'
@@ -115,6 +117,7 @@ export const vi = {
   viewer,
   plannerRecovery,
   plannerPhysics,
+  plannerDrive,
   fields,
   admin,
   designSystem,
@@ -130,6 +133,7 @@ export const vi = {
   sourcing,
   requirements,
   readiness,
+  stopOrder,
   vehicleTypes,
   tripReport,
   planMetrics,

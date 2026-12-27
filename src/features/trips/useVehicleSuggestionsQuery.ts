@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import {
   fetchNewTripVehicleSuggestions,
   fetchTripVehicleSuggestions,
-  probeVehicleSuggestions,
   type NewTripSuggestionInput,
 } from './vehicle-suggestions-api'
 
@@ -12,17 +11,6 @@ import {
  * nút thử lại. Gợi ý của một chuyến nằm dưới `['trips', tripId]` — gán, gỡ yêu cầu giao, đổi xe làm mới nó; gợi ý của chuyến chưa tạo nằm
  * riêng, khoá theo kho và đúng thứ tự yêu cầu giao.
  */
-
-/** Máy chủ đã có gợi ý xe cho màn lập chuyến chưa; hỏi một lần mỗi phiên. */
-export function useVehicleSuggestionsSupportQuery(enabled: boolean) {
-  return useQuery({
-    queryKey: ['vehicle-suggestions', 'support'],
-    queryFn: probeVehicleSuggestions,
-    enabled,
-    staleTime: Infinity,
-    retry: false,
-  })
-}
 
 /**
  * Gợi ý xe cho chuyến chưa tạo; `input` `null` (chưa chọn kho hay yêu cầu giao nào) thì không gọi. Khoá đổi (đổi kho, danh sách hay thứ tự yêu

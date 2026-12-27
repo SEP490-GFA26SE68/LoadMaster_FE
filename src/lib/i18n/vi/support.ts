@@ -46,7 +46,6 @@ export const support = {
   attachments: {
     choose: 'Ảnh đính kèm',
     count: '{count}/{max} ảnh',
-    hint: 'Chọn tối đa {max} ảnh.',
     maxReached: 'Chỉ được đính kèm tối đa {max} ảnh.',
     invalidType: 'Tệp đính kèm phải là ảnh.',
     readFailed: 'Không đọc được ảnh. Vui lòng thử lại.',

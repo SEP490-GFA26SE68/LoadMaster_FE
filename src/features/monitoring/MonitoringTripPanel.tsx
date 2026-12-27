@@ -14,7 +14,7 @@ import { LiveLocationBar } from './LiveLocationBar'
 import { LocationHistory } from './LocationHistory'
 import type { LiveMonitoring, MonitoringTrip } from './monitoring-api'
 import { DeadlineChip } from './monitoring-chips'
-import { doneWithoutTime, fixedStopCount } from './monitoring-view'
+import { deadlineLevel, doneWithoutTime, fixedStopCount } from './monitoring-view'
 import { ReorderStopsDialog } from './ReorderStopsDialog'
 import { ReportExceptionDialog } from './ReportExceptionDialog'
 import { RerouteDialog } from './RerouteDialog'
@@ -41,7 +41,9 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
   useTripChannel(trip.tripId)
   const etaOf = new Map((live?.stops ?? []).map((stop) => [stop.stopId, stop]))
   const reroute = live?.reroute
-  const stopName = (stopNumber: number) => trip.stops.find((stop) => stop.number === stopNumber)?.name ?? ''
+  // Không điểm nào có hạn thì bảng không có hai cột hạn, thay vì "Không có hạn" ở mọi dòng
+  const deadlineOf = (stop: MonitoringTrip['stops'][number]) => etaOf.get(stop.id)?.deadline ?? stop.deadline
+  const hasDeadline = trip.stops.some((stop) => deadlineOf(stop) !== undefined)
   // Đổi thứ tự cần ít nhất hai điểm chưa giao và chưa tới (FE-BL-03); không thì nút mờ kèm lý do
   const canReorder = trip.stops.length - fixedStopCount(trip.stops) >= 2
   const reorderable = caps.reorderStops && can('routes.optimize')
@@ -73,7 +75,6 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
                 {t('monitoring.reorder.open')}
               </Button>
             ) : null}
-            {reorderable && !canReorder ? <span id={`${trip.tripId}-reorder-reason`} className="sr-only">{t('monitoring.reorder.unavailable')}</span> : null}
             {can('exceptions.report') ? (
               <Button onClick={() => setReporting(true)}>
                 <TriangleAlert strokeWidth={1.5} />
@@ -81,6 +82,9 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
               </Button>
             ) : null}
           </CardActions>
+          {reorderable && !canReorder ? (
+            <p id={`${trip.tripId}-reorder-reason`} className="m-0 basis-full text-right text-note text-ink-3">{t('monitoring.reorder.unavailable')}</p>
+          ) : null}
         </CardHeader>
         <CardBody className="flex flex-col gap-3">
           {live?.location ? <LiveLocationBar location={live.location} isMockResult={live.isMockResult} backend={caps.backend} /> : null}
@@ -91,14 +95,20 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
                 <tr className="border-b border-border text-left text-caption font-semibold text-ink-2">
                   <th scope="col" className="py-2 pr-3 font-semibold">{t('monitoring.panel.stops.columns.stop')}</th>
                   <th scope="col" className="px-3 py-2 font-semibold">{t('monitoring.panel.stops.columns.eta')}</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">{t('monitoring.panel.stops.columns.deadline')}</th>
-                  <th scope="col" className="py-2 pl-3 font-semibold">{t('monitoring.panel.stops.columns.status')}</th>
+                  {hasDeadline ? (
+                    <>
+                      <th scope="col" className="px-3 py-2 font-semibold">{t('monitoring.panel.stops.columns.deadline')}</th>
+                      <th scope="col" className="py-2 pl-3 font-semibold">{t('monitoring.panel.stops.columns.status')}</th>
+                    </>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
                 {trip.stops.map((stop) => {
                   const eta = etaOf.get(stop.id)
-                  const done = caps.backend && doneWithoutTime(stop, live)
+                  const done = doneWithoutTime(stop, live)
+                  const level = eta ? deadlineLevel(eta) : null
+                  const deadline = deadlineOf(stop)
                   return (
                     <tr key={stop.id} className="border-b border-line-soft last:border-b-0">
                       <th scope="row" className="py-2.5 pr-3 text-left font-medium text-ink-1">
@@ -114,19 +124,23 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
                           ? t('monitoring.panel.stops.completed', { time: format.time(stop.completedAt) })
                           : done
                             ? t('monitoring.backend.completed')
-                            : eta === undefined
-                              ? t('monitoring.panel.stops.noEta')
+                            : eta?.eta === undefined
+                              ? t('monitoring.list.noEta')
                               : eta.arrived ? t('monitoring.panel.stops.arrived', { time: format.time(eta.eta) }) : moment(eta.eta)}
                       </td>
-                      <td className="px-3 py-2.5 text-ink-1 tabular-nums">{eta?.deadline === undefined ? t('monitoring.panel.stops.noDeadline') : moment(eta.deadline)}</td>
-                      <td className="py-2.5 pl-3">{stop.completedAt === undefined && !done && eta?.deadlineStatus !== undefined ? <DeadlineChip status={eta.deadlineStatus} /> : null}</td>
+                      {hasDeadline ? (
+                        <>
+                          <td className="px-3 py-2.5 text-ink-1 tabular-nums">{deadline !== undefined ? moment(deadline) : eta === undefined && caps.backend ? '—' : t('monitoring.panel.stops.noDeadline')}</td>
+                          <td className="py-2.5 pl-3">{stop.completedAt === undefined && !done && level !== null ? <DeadlineChip status={level} /> : null}</td>
+                        </>
+                      ) : null}
                     </tr>
                   )
                 })}
               </tbody>
             </table>
           </div>
-          {caps.backend ? <p className="m-0 text-note text-ink-3">{t('monitoring.backend.deadlineNote')}</p> : null}
+          {caps.backend && hasDeadline ? <p className="m-0 text-note text-ink-3">{t('monitoring.backend.deadlineNote')}</p> : null}
         </CardBody>
       </Card>
 
@@ -158,7 +172,7 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
       {caps.manualConfirm ? <ManualConfirmCard tripId={trip.tripId} /> : caps.backend && SERVER_MANUAL_CONFIRMS ? <ManualConfirmCard tripId={trip.tripId} server /> : null}
       <ReportExceptionDialog tripId={trip.tripId} open={reporting} onOpenChange={setReporting} />
       {caps.reorderStops ? <ReorderStopsDialog trip={trip} open={reordering} onOpenChange={setReordering} /> : null}
-      <RerouteDialog tripId={trip.tripId} stopName={stopName} open={rerouting} onOpenChange={setRerouting} />
+      <RerouteDialog trip={trip} open={rerouting} onOpenChange={setRerouting} />
     </section>
   )
 })

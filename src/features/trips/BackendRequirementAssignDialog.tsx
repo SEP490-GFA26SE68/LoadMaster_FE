@@ -97,7 +97,7 @@ export function BackendRequirementAssignDialog({
               <section className="space-y-2" aria-labelledby="assign-unassigned">
                 <h3 id="assign-unassigned" className="font-semibold">{t('trips.assign.unassignedTitle')}</h3>
                 {unassigned.length === 0 ? (
-                  <p className="text-sm text-text-2">{t('trips.assign.unassignedEmpty')}</p>
+                  <p className="text-body text-text-2">{t('trips.assign.unassignedEmpty')}</p>
                 ) : (
                   unassigned.map(({ requirement }) => {
                     const { received, expected } = countsOf(requirement)
@@ -115,7 +115,7 @@ export function BackendRequirementAssignDialog({
                         ].join(' ')}
                       >
                         <RequirementSummary requirement={requirement} badge={`${received}/${expected ?? '—'} ${t('trips.assign.packages')}`} />
-                        <div className="mt-3 text-sm">{t('trips.assign.ready')}</div>
+                        <div className="mt-3 text-body">{t('trips.assign.ready')}</div>
                       </button>
                     )
                   })
@@ -125,7 +125,7 @@ export function BackendRequirementAssignDialog({
               <section className="space-y-2" aria-labelledby="assign-assigned">
                 <h3 id="assign-assigned" className="font-semibold">{t('trips.assign.assignedTitle')}</h3>
                 {assigned.length === 0 ? (
-                  <p className="text-sm text-text-2">{t('trips.assign.assignedEmpty')}</p>
+                  <p className="text-body text-text-2">{t('trips.assign.assignedEmpty')}</p>
                 ) : (
                   assigned.map(({ requirement }) => (
                     <div
@@ -133,7 +133,7 @@ export function BackendRequirementAssignDialog({
                       className="flex items-start justify-between gap-3 rounded-lg border border-border bg-n-50 p-4 text-ink-3"
                     >
                       <RequirementSummary requirement={requirement} muted />
-                      <span className="shrink-0 rounded-md border border-border bg-bg px-2 py-1 text-xs font-medium text-ink-2">
+                      <span className="shrink-0 rounded-md border border-border bg-bg px-2 py-1 text-caption font-medium text-ink-2">
                         {t('trips.assign.alreadyAssigned')}
                       </span>
                     </div>
@@ -144,7 +144,7 @@ export function BackendRequirementAssignDialog({
               <section className="space-y-2" aria-labelledby="assign-not-ready">
                 <h3 id="assign-not-ready" className="font-semibold">{t('trips.assign.notReadyTitle')}</h3>
                 {notReady.length === 0 ? (
-                  <p className="text-sm text-text-2">{t('trips.assign.notReadyEmpty')}</p>
+                  <p className="text-body text-text-2">{t('trips.assign.notReadyEmpty')}</p>
                 ) : (
                   notReady.map(({ requirement }) => {
                     const { received, expected } = countsOf(requirement)
@@ -158,7 +158,7 @@ export function BackendRequirementAssignDialog({
                           muted
                           badge={`${received}/${expected ?? '—'} ${t('trips.assign.packages')}`}
                         />
-                        <div className="mt-3 text-sm">{t('trips.assign.notReady')}</div>
+                        <div className="mt-3 text-body">{t('trips.assign.notReady')}</div>
                       </div>
                     )
                   })
@@ -217,10 +217,10 @@ function RequirementSummary({
         <p className={muted ? 'font-semibold text-ink-2' : 'font-semibold'}>
           #{requirement.id} — {requirement.customerName ?? '—'}
         </p>
-        <p className={muted ? 'mt-1 text-sm' : 'mt-1 text-sm text-text-2'}>{requirement.address}</p>
+        <p className={muted ? 'mt-1 text-body' : 'mt-1 text-body text-text-2'}>{requirement.address}</p>
       </div>
       {badge ? (
-        <span className="shrink-0 rounded-md border border-border bg-bg px-2 py-1 text-xs font-medium text-ink-2">
+        <span className="shrink-0 rounded-md border border-border bg-bg px-2 py-1 text-caption font-medium text-ink-2">
           {badge}
         </span>
       ) : null}

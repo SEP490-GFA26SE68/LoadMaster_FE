@@ -94,6 +94,8 @@ export function PlacedPackageList({ placements, stops, issues, loose = NONE, sel
                 <span className={cn('min-w-0 flex-1 font-mono text-caption', MUTED)}>
                   {format.dimensions(p.lengthCm, p.widthCm, p.heightCm)} · {format.weight(p.weightKg)}
                 </span>
+                {/* Hàng thường là phần lớn danh sách nên không ghi: dòng nào có nhãn là kiện cần để ý */}
+                {p.handlingClass && p.handlingClass !== 'STANDARD' ? <GlassChip tone="grey" size="tag">{t(`common.handlingClasses.${p.handlingClass}`)}</GlassChip> : null}
                 {p.pinned ? <GlassChip tone="cyan" size="tag"><Pin strokeWidth={1.5} aria-hidden />{t('viewer.pins.tag')}</GlassChip> : null}
                 <StabilityTags loose={loose.get(p.id)} />
                 {warn ? <GlassChip tone="warn" size="tag">

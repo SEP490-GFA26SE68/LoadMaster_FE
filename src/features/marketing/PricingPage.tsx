@@ -9,7 +9,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
 import { REGISTRATION_CAPABILITIES } from '@/features/registration/useRegistrationQuery'
 import { usesBackend } from '@/lib/backend-config'
-import { useT } from '@/lib/i18n'
+import { useFormat, useT } from '@/lib/i18n'
 import { BILLING_CONSTANTS, type SubscriptionPlan } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
 import { advise } from './assistant/assistant-advisor'
@@ -19,6 +19,7 @@ import { PlanCard } from './PlanCard'
 import { PlanEssentials } from './PlanEssentials'
 import { planFigures, type PlanCosts } from './plan-figures'
 import { planLoad } from './plan-load'
+import { publicPlanName } from './plan-names'
 import type { TruckEnter } from './PlanTruck'
 import { PricingRunsSlider } from './PricingRunsSlider'
 import { PublicPage } from './PublicPage'
@@ -98,6 +99,20 @@ function PlanGrid({ plans, runs }: { plans: readonly SubscriptionPlan[]; runs: n
   )
 }
 
+/** Gói chưa chốt giá: một câu dưới lưới kèm tên các gói đó, như phần Gói cước của trang giới thiệu — không nhãn lặp trên từng thẻ. */
+function ProvisionalNote({ plans }: { plans: readonly SubscriptionPlan[] }) {
+  const t = useT()
+  const format = useFormat()
+  const names = plans.filter((plan) => plan.provisional).map((plan) => publicPlanName(plan, t))
+  if (names.length === 0) return null
+  return (
+    <p className="m-0 -mt-5 flex items-start gap-2 text-body text-ink-2 pointer-coarse:text-body-lg">
+      <Info aria-hidden className="mt-0.5 size-4 flex-none text-warning" strokeWidth={1.5} />
+      {t('landing.plans.provisional', { names: format.list(names) })}
+    </p>
+  )
+}
+
 /** Trạng thái tải / lỗi / rỗng của danh sách gói — card nền đặc. */
 function PlanStatus({ plans }: { plans: ReturnType<typeof usePublicPlansQuery> }) {
   const t = useT()
@@ -172,12 +187,13 @@ export function PricingPage() {
 
         <div className="flex flex-col gap-10 px-4 pt-8 pb-14 md:px-shell lg:pt-10 lg:pb-18">
           {ready ? <PlanGrid plans={list} runs={advice.runs} /> : <PlanStatus plans={plans} />}
+          <ProvisionalNote plans={list} />
           <PlanEssentials />
           <ul className="m-0 flex max-w-200 list-none flex-col gap-3 p-0 text-body text-ink-2 pointer-coarse:text-body-lg">
             {NOTES.map(({ icon: Icon, key }) => (
               <li key={key} className="flex items-start gap-3">
                 <Icon aria-hidden className="mt-0.5 size-5 flex-none text-primary" strokeWidth={1.5} />
-                {key === 'pricing.creditNote' || key === 'pricing.figuresNote' ? t(key, { count: BILLING_CONSTANTS.optimizationCost }) : t(key)}
+                {key === 'pricing.creditNote' ? t(key, { count: BILLING_CONSTANTS.optimizationCost }) : t(key)}
               </li>
             ))}
           </ul>

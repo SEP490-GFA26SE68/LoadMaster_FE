@@ -50,8 +50,8 @@ function checkSentence(check: ReadinessCheck, t: TFunction, format: Formatter): 
  * "Kiểm tra trước khi tối ưu" (luồng 2, LM-104) — card đầu cột phải của Chi tiết chuyến khi chuyến còn lập kế hoạch. Mỗi mục của
  * `getTripReadiness` một dòng (đạt / cảnh báo / chưa đạt, câu ở nhánh `readiness`); chip tổng "Sẵn sàng tối ưu". Mục chưa đạt có lối
  * sửa ngay tại chỗ theo quyền: sửa chuyến (xe, điểm giao, tải), đưa yêu cầu giao vào chuyến (chưa có kiện, điểm giao trống), xem kiện lỗi ở Thiết
- * lập tối ưu; kiện khác loại hàng chưa có lý do chở chung thì ghi lý do ở thẻ "Phân nhóm hàng" ngay dưới (FE-4b-06); chuyến chưa tối
- * ưu tuyến thì bấm "Tối ưu tuyến" ở card sơ đồ tuyến (FE-5b-05). Kiểm tra chỉ là
+ * lập tối ưu; kiện khác loại hàng chưa có lý do chở chung thì ghi lý do ở thẻ "Phân nhóm hàng" ngay dưới (FE-4b-06); chuyến chưa
+ * chốt thứ tự điểm giao thì bấm "Chốt thứ tự" ở card sơ đồ tuyến. Kiểm tra chỉ là
  * tổng; xếp được hay không vẫn do tối ưu quyết định.
  */
 export function TripReadinessCard({ tripId, onAssignRequirement }: { tripId: string; onAssignRequirement?: () => void }) {
@@ -79,7 +79,7 @@ export function TripReadinessCard({ tripId, onAssignRequirement }: { tripId: str
         // Lý do chở chung ghi ở thẻ "Phân nhóm hàng" ngay dưới thẻ này
         return null
       case 'ROUTE_PLANNED':
-        // Nút "Tối ưu tuyến" nằm ở đầu card sơ đồ tuyến của cùng màn (FE-4b-09)
+        // Nút "Chốt thứ tự" nằm ở đầu card sơ đồ tuyến của cùng màn
         return null
       case 'PACKAGES_VALID':
         return can('optimization.run') ? (

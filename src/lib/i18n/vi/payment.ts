@@ -39,14 +39,14 @@ export const payment = {
   /** Trang xác nhận `/thanh-toan/ket-qua` khi nối backend: cổng thanh toán thử của máy chủ, kết quả đọc lại từ máy chủ. */
   server: {
     title: 'Xác nhận thanh toán',
-    loading: 'Đang xác nhận với máy chủ',
-    notice: 'Máy chủ đang dùng cổng thanh toán thử: không có cổng thật và không có tiền nào bị trừ.',
+    loading: 'Đang xác nhận thanh toán',
+    notice: 'Đây là cổng thanh toán thử: không có tiền nào bị trừ.',
     purposes: { SUBSCRIBE: 'Đăng ký gói', TOPUP: 'Nạp credit' },
-    hint: 'Xác nhận để máy chủ ghi nhận thanh toán thành công: gói được kích hoạt hoặc credit được cộng, đúng một lần. Kết quả đọc lại từ máy chủ.',
+    hint: 'Xác nhận thì gói được kích hoạt hoặc credit được cộng, đúng một lần.',
     confirm: 'Xác nhận thanh toán',
     cancel: 'Huỷ',
     cancelled: 'Chưa thanh toán — gói và số dư không đổi',
-    notConfirmed: 'Máy chủ chưa ghi nhận thanh toán này (mã cổng {code}). Gói và số dư không đổi.',
+    notConfirmed: 'Thanh toán này chưa được ghi nhận (mã cổng {code}). Gói và số dư không đổi.',
     retry: 'Thử lại',
     notFound: 'Đường dẫn thiếu mã giao dịch hoặc loại thanh toán.',
   },

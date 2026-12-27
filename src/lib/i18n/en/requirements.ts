@@ -11,7 +11,7 @@ export const requirements = {
   loading: 'Loading delivery requirements',
   add: 'New requirement',
   search: 'Search by code, destination, address, trip',
-  sourceNote: 'Weight is the total weight of the packages of the requirement. "Delivered" and "Delivered short" come from the status and flags of the packages.',
+
   status: {
     PENDING: 'Waiting for a trip',
     ASSIGNED: 'On a trip',
@@ -41,7 +41,7 @@ export const requirements = {
     actions: 'Actions',
   },
   packageCount: { one: '{count} package', other: '{count} packages' },
-  createdAt: 'Created {date}',
+
   notAssigned: 'Not on a trip',
   stop: 'Stop {number}',
   open: 'View requirement {id}',
@@ -58,7 +58,7 @@ export const requirements = {
     hasPackages: 'The requirement holds packages: remove them in the edit form before deleting it',
     viewTrip: 'View assigned trip',
   },
-  customerManagement: { title: 'Customers', description: 'Manage customers in your company.', add: 'Add customer', edit: 'Edit customer', search: 'Search name, phone or address', empty: 'No customers yet', saved: 'Customer saved', backend: 'This feature requires a Backend connection.', retry: 'Retry' },
+  customerManagement: { title: 'Customers', description: 'Manage customers in your company.', add: 'Add customer', edit: 'Edit customer', search: 'Search name, phone or address', empty: 'No customers yet', saved: 'Customer saved', retry: 'Retry' },
   customer: {
     add: 'Add new customer',
     created: 'Customer created successfully',
@@ -180,7 +180,7 @@ export const requirements = {
     title: 'Fill in from the customer’s message',
     intro: 'Paste the customer’s message, email or phone notes. The AI assistant reads a draft and fills in the destination, deadline, priority, package count and note; you review it, pick the customer, then select Create requirement.',
     text: 'Customer’s message',
-    disclosure: 'Lumo Assistant — LoadMaster’s AI assistant — reads what you paste to prepare the draft. The server does not keep it. Paste only the part about this delivery.',
+    disclosure: 'Lumo Assistant — LoadMaster’s AI assistant — reads what you paste to prepare the draft. It is not kept. Paste only the part about this delivery.',
     count: '{count}/{max} characters',
     submit: 'Read and fill in',
     reading: 'Reading the message…',
@@ -259,11 +259,13 @@ export const requirements = {
     list: 'All delivery requirements',
   },
   server: {
+    customerColumn: 'Customer · destination',
+    open: 'View requirement {id}: {name}',
     received: '{received} packages',
     receivedOf: '{received}/{expected} packages',
-    viewTrip: 'View trip #{code}',
-    assignDescription: 'The server only accepts requirements on Draft trips and creates or merges the delivery stop from the requirement address.',
-    linkedForAssignment: 'Linked {linkedCount}/{expectedCount} packages. The server will recheck counts and assignment eligibility; linked packages may still be ineligible.',
+    viewTrip: 'View trip {code}',
+    assignDescription: 'Only Draft trips can take a requirement. The delivery stop is created or merged by the address of the requirement.',
+    linkedForAssignment: 'Received {linkedCount}/{expectedCount} packages. The count and the condition of each package are checked again when you add the requirement to the trip.',
     noDraftTrips: 'No Draft trip is available to take this requirement.',
   },
 } satisfies Dictionary<typeof source>

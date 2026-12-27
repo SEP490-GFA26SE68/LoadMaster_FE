@@ -25,18 +25,19 @@ describe('SubscriptionHistoryPage — kho mẫu', () => {
     signedInAs('systemManager')
   })
 
-  it('liệt kê gói hiện tại của từng công ty, nói rõ dữ liệu mẫu chưa có kỳ trước, và mở chi tiết hợp đồng', async () => {
+  it('liệt kê gói hiện tại của từng công ty, không in mã hạng thô, và mở chi tiết hợp đồng', async () => {
     const user = userEvent.setup()
     renderPage()
 
     const longBinh = await screen.findByRole('button', { name: /Long Bình/ })
     expect(screen.getByRole('button', { name: /Phương Nam/ })).toBeInTheDocument()
-    expect(screen.getByText('Dữ liệu mẫu chỉ giữ gói hiện tại của mỗi công ty, chưa có các kỳ trước.')).toBeInTheDocument()
+    expect(screen.queryByText('PRO')).not.toBeInTheDocument()
 
     await user.click(longBinh)
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Hợp đồng gói cước của công ty')).toBeInTheDocument()
-    expect(within(dialog).getByText('PRO')).toBeInTheDocument()
+    expect(within(dialog).getByText('Pro')).toBeInTheDocument()
+    expect(within(dialog).queryByText('PRO')).not.toBeInTheDocument()
     expect(within(dialog).getByText('Hằng tháng')).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))

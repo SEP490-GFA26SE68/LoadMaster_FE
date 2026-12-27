@@ -18,7 +18,7 @@ import { compareText } from '@/lib/list-filter'
 import { cn } from '@/lib/utils'
 import { ALIGN, APPEARANCE, CELL_PADDING, ROW_HEIGHT, TOUCH_ROW_HEIGHT } from './data-table-styles'
 import { NoMatchRow, SortHeader } from './DataTableParts'
-import { clampPageIndex, PaginationFooter, type DataTablePagination } from './DataTablePagination'
+import { clampPageIndex, needsPager, PaginationFooter, type DataTablePagination } from './DataTablePagination'
 
 /**
  * Bảng dữ liệu dùng chung (AGENTS.md mục 5).
@@ -30,7 +30,7 @@ import { clampPageIndex, PaginationFooter, type DataTablePagination } from './Da
  * - Sắp xếp: cột khai `enableSorting: true` (cột khác không bấm được); thứ tự do màn giữ qua `sorting` + `onSortingChange`,
  *   không truyền thì bảng tự giữ. Một cột mỗi lần, bấm lại đảo chiều, không có trạng thái "bỏ sắp xếp".
  *   Chữ sắp theo tiếng Việt; cột ngày muốn bấm lần đầu là mới nhất trước thì khai `sortDescFirst: true`.
- * - Phân trang: truyền `pagination`; vắng thì hiện mọi dòng như cũ.
+ * - Phân trang: truyền `pagination`; vắng thì hiện mọi dòng như cũ. Danh sách ngắn hơn cỡ trang nhỏ nhất không có chân bảng (`needsPager`).
  * - Lọc: màn tự lọc `data` (`@/lib/list-filter`) rồi truyền `isFiltering` để bảng rỗng nói "không có kết quả khớp".
  */
 
@@ -208,9 +208,6 @@ export function DataTable<TData extends RowData>({
 
   return (
     <>
-      {serverPagination && !serverSortEnabled ? (
-        <p role="status" className="px-3 py-2 text-caption text-text-2">{t('common.serverOrderOnly')}</p>
-      ) : null}
       <table className="w-full table-fixed border-collapse">
         <thead>
           {table.getHeaderGroups().map((headerGroup) => (
@@ -228,7 +225,7 @@ export function DataTable<TData extends RowData>({
                       'sticky top-0 z-10 border-b border-border',
                       look.head,
                       padX,
-                      'text-caption leading-none',
+                      'text-caption',
                       ALIGN[align],
                     )}
                   >
@@ -282,7 +279,7 @@ export function DataTable<TData extends RowData>({
           })}
         </tbody>
       </table>
-      {pagination && rowCount > 0 ? (
+      {pagination && needsPager(rowCount, pagination.pageSize, isFiltering) ? (
         <PaginationFooter
           {...pagination}
           pageIndex={pageIndex}

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
-import { closeInspector, enterEdit, openInspector, selectPlacement, showWholePlan, SOURCE_MODULES, stopRow } from './viewer-helpers'
+import { closeInspector, enterEdit, openInspector, selectPlacement, SOURCE_MODULES, stopRow } from './viewer-helpers'
 
 /**
  * Planner gọn (LM-094, D-51): từ 1.366 px thanh trên là hàng điều khiển duy nhất; bản đã duyệt không có nút Duyệt mà có
@@ -85,7 +85,6 @@ test('every width has exactly one place to pick a stop; pressing the picked stop
   await page.setViewportSize({ width: 1366, height: 768 })
   await login(PLANNER_ROUTE, 'dispatcher')
   await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
-  await showWholePlan(page)
   const rows = page.locator('[data-hud-stops]').getByRole('button', { name: /^Tập trung điểm \d+ — / })
   for (const width of [1280, 1365, 1366, 1920]) {
     await page.setViewportSize({ width, height: 900 })
@@ -122,7 +121,6 @@ for (const lang of ['vi', 'en'] as const) {
     // `?lang=en` đọc lúc tải trang; phiên đăng nhập nằm trong sessionStorage
     if (lang === 'en') await page.goto(`${PLANNER_ROUTE}?lang=en`)
     await page.locator('canvas:not(.maplibregl-canvas)').waitFor()
-    await showWholePlan(page)
     const camera = header(page).getByRole('combobox')
     await expect(camera).toHaveCount(1)
     const labels: string[] = []

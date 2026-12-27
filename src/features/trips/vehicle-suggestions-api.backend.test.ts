@@ -3,14 +3,14 @@ import { ApiError, connectApiAuth } from '@/lib/api-client'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { excluded, LIGHT, MEDIUM, suggested, suggestionsBody, VAN } from '@/test/vehicle-suggestions'
 import { createBackendTrip } from './trips-backend-api'
-import { cargoRefusalOf, fetchNewTripVehicleSuggestions, fetchTripVehicleSuggestions, probeVehicleSuggestions } from './vehicle-suggestions-api'
+import { cargoRefusalOf, fetchNewTripVehicleSuggestions, fetchTripVehicleSuggestions } from './vehicle-suggestions-api'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
   usesBackend: (feature: string) => feature === 'trips',
 }))
 
-/** Gợi ý xe của máy chủ (Review 3 giai đoạn 5): hỏi máy chủ có endpoint chưa, gửi kho + yêu cầu giao theo thứ tự, đọc chặt phản hồi. */
+/** Gợi ý xe của máy chủ (Review 3 giai đoạn 5): gửi kho + yêu cầu giao theo thứ tự, đọc chặt phản hồi. */
 beforeEach(() => {
   connectApiAuth(() => Promise.resolve('token-1'))
 })
@@ -19,29 +19,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('probeVehicleSuggestions', () => {
-  test('an old server without the endpoint (404 without a business code, or 405) means "not supported"', async () => {
-    stubBackend({})
-    await expect(probeVehicleSuggestions()).resolves.toBe(false)
-    stubBackend({ 'POST /api/trips/vehicle-suggestions': { status: 405, body: { success: false, message: 'Method not allowed' } } })
-    await expect(probeVehicleSuggestions()).resolves.toBe(false)
-  })
-
-  test('a new server refusing the empty probe (400 INVALID_INPUT, 404 with a business code) means "supported"', async () => {
-    const { calls } = stubBackend({ 'POST /api/trips/vehicle-suggestions': { status: 400, body: { success: false, code: 'INVALID_INPUT', message: 'x' } } })
-    await expect(probeVehicleSuggestions()).resolves.toBe(true)
-    expect(calls[0]?.body).toStrictEqual({ originWarehouseId: 0, requirementIds: [] })
-    stubBackend({ 'POST /api/trips/vehicle-suggestions': { status: 404, body: { success: false, code: 'RESOURCE_NOT_FOUND', message: 'x' } } })
-    await expect(probeVehicleSuggestions()).resolves.toBe(true)
-  })
-
-  test('a transient failure is thrown, not read as an answer', async () => {
-    stubBackend({ 'POST /api/trips/vehicle-suggestions': { status: 503, body: { success: false, message: 'x' } } })
-    await expect(probeVehicleSuggestions()).rejects.toBeInstanceOf(ApiError)
-  })
-})
-
 describe('fetchNewTripVehicleSuggestions', () => {
+  test('an old server without the endpoint (404 without a business code, or 405) is NOT_SUPPORTED; a business refusal keeps its code', async () => {
+    const input = { originWarehouseId: '3', requirementIds: ['11'] }
+    stubBackend({})
+    await expect(fetchNewTripVehicleSuggestions(input)).rejects.toMatchObject({ code: 'NOT_SUPPORTED' })
+    stubBackend({ 'POST /api/trips/vehicle-suggestions': { status: 405, body: { success: false, message: 'Method not allowed' } } })
+    await expect(fetchNewTripVehicleSuggestions(input)).rejects.toMatchObject({ code: 'NOT_SUPPORTED' })
+    stubBackend({ 'POST /api/trips/vehicle-suggestions': { status: 404, body: { success: false, code: 'RESOURCE_NOT_FOUND', message: 'x' } } })
+    await expect(fetchNewTripVehicleSuggestions(input)).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' })
+  })
+
   test('waits longer than the server waits for the optimizer (30 seconds) before giving up', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {

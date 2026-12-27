@@ -5,8 +5,8 @@ export const warehouseCustomers = {
   description: 'Track package receiving progress by delivery requirement.',
   requirementCount: '{count} delivery requirements',
   requirement: 'Delivery requirement #{id}',
-  destination: 'Destination: {address}',
   packageCount: '{received} / {expected} packages',
+  receivedOf: '{received} / {expected} packages received',
   receivedCount: '{count} packages received',
   remaining: '{count} packages expected',
   complete: 'Expected package count reached',
@@ -15,10 +15,6 @@ export const warehouseCustomers = {
   unknownCustomer: 'Unnamed customer',
   loading: 'Loading customers...',
   loadError: 'Unable to load customer data',
+  retry: 'Try again',
   empty: 'No customers with delivery requirements yet.',
-  status: {
-    PENDING: 'Pending',
-    ASSIGNED: 'Assigned to trip',
-    IN_TRIP: 'In transit',
-  },
 } satisfies Dictionary<typeof source>

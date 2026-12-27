@@ -22,7 +22,7 @@ test('a clean trip passes every check and reports the numbers each check read', 
   expect([list.errorCount, list.errorGroups, list.canRun, list.route.state]).toStrictEqual([0, [], true, 'pass'])
 })
 
-test('a trip whose route is not optimized yet cannot run: one error in the Route group, counted before the request errors (FE-5b-05)', () => {
+test('a trip whose stop order is not confirmed yet cannot run: one error in the stop order group, counted before the request errors', () => {
   const draft = checklist([SPEC_CARTON_A], false)
   expect([draft.route.state, draft.errorCount, draft.errorGroups, draft.canRun]).toStrictEqual(['fail', 1, ['route'], false])
   const wardrobe: CargoPackage = { ...SPEC_CARTON_A, id: 'PKG-003', lengthCm: 300, widthCm: 300, heightCm: 300, quantity: 1 }

@@ -44,6 +44,17 @@ export type StopRow = DeliveryStop & {
   readonly weightKg: number
 }
 
+/**
+ * Một điểm trên sơ đồ tuyến, chung cho hai nguồn: máy chủ không trả số kiện và khối lượng của điểm nên hai trường đó vắng. `savedNumber`
+ * là lượt giao đang lưu, chỉ có khi điểm bị dời ở bản nháp chưa chốt (`number` lúc đó là lượt mới).
+ */
+export type StopItem = DeliveryStop & {
+  readonly number: number
+  readonly packageCount?: number
+  readonly weightKg?: number
+  readonly savedNumber?: number
+}
+
 /** Điểm giao kèm số kiện và khối lượng suy từ danh sách kiện, không lưu sẵn trong dữ liệu chuyến. */
 export function stopRows(stops: readonly DeliveryStop[], packages: readonly CargoPackage[]): StopRow[] {
   const counts = packageCountByStop(packages)

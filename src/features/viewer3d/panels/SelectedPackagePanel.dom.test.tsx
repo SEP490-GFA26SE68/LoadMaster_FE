@@ -52,6 +52,16 @@ test('the main figures come first; the rest opens from "Xem thêm" and stays ope
   expect(labels()).toStrictEqual(MAIN)
 })
 
+test('the card names the handling class and the declared packaging, only when the data says so', () => {
+  const { rerender } = render(cardOf(sceneBox('A-01', 0, 0, 0, { handlingClass: 'REFRIGERATED', packaging: 'FOAM_BOX' })))
+  expect(labels()).toStrictEqual([...MAIN, 'Loại hàng', 'Bao bì'])
+  const values = within(screen.getByRole('complementary', CARD)).getAllByRole('definition').map((item) => item.textContent)
+  expect(values.slice(-2)).toStrictEqual(['Hàng lạnh', 'Thùng xốp'])
+
+  rerender(cardOf(sceneBox('A-01', 0, 0, 0, { handlingClass: 'STANDARD' })))
+  expect(labels()).toStrictEqual([...MAIN, 'Loại hàng'])
+})
+
 test('a constraint issue shows without opening anything', () => {
   render(cardOf(lower, { issues: [{ code: 'SUPPORT_BELOW_MIN', severity: 'warning', packageInstanceId: 'A-01', params: { ratio: 0.4, required: 0.7 } }] }))
   const issues = within(screen.getByRole('region', { name: 'Ràng buộc' }))

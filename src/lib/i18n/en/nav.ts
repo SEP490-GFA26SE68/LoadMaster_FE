@@ -29,7 +29,7 @@ export const nav = {
   companyProfile: 'Company details',
   support: 'Support',
   supportRequests: 'Support requests',
-  companyWarehouses: 'Warehouses',
+  companyWarehouses: 'Warehouse management',
   contacts: 'Guest contacts',
   more: 'More',
   moreItems: { one: 'More ({count} item)', other: 'More ({count} items)' },

@@ -5,15 +5,15 @@ import { Card } from '@/components/ui/Card'
 import type { DeliveryProgress } from '@/lib/mock-db'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import type { StopState } from './StopCard'
+import type { StopState } from './stop-state'
 import { StopList } from './StopList'
 import { routeProgress, type RouteProgress } from './trip-detail'
-import type { StopRow } from './trip-summary'
+import type { StopItem } from './trip-summary'
 
 type StopListProps = ComponentProps<typeof StopList>
 
 /** Trạng thái giao từng điểm: điểm đã hoàn tất, điểm chưa hoàn tất đầu tiên là điểm đang giao (khi chuyến chưa xong). */
-function stopStates(stops: readonly StopRow[], delivery: DeliveryProgress, progress: RouteProgress): StopState[] {
+function stopStates(stops: readonly StopItem[], delivery: DeliveryProgress, progress: RouteProgress): StopState[] {
   const done = new Map(delivery.stops.map((stop) => [stop.number, stop.completedAt]))
   const current = delivery.completedAt === undefined ? delivery.stops.find((stop) => stop.completedAt === undefined)?.number : undefined
   return stops.map(({ number }) => {
@@ -29,11 +29,11 @@ function stopStates(stops: readonly StopRow[], delivery: DeliveryProgress, progr
  * một mốc màu định danh luôn kèm số, tên, địa chỉ, số kiện và khối lượng. `delivery` chỉ truyền khi chuyến đang giao hoặc đã hoàn
  * thành: card có đầu "Sơ đồ tuyến" gập được với số tổng hợp (điểm đã giao, kiện đã dỡ, sự cố, giờ xuất phát / khoảng thời gian), mỗi
  * điểm có trạng thái giao và đoạn đường nối. Không địa lý, không thư viện bản đồ. `onAddStop` có khi chuyến còn sửa được: chân card
- * nói điểm giao đến từ đâu (tự sinh từ yêu cầu giao, D-73) và có nút thêm điểm giao tay (FE-4b-04). FE-4b-09: `planBar` là thanh tối
- * ưu tuyến ở đầu card (chỉ khi xe chưa rời kho), `map` là bản đồ tuyến dưới hàng điểm giao — card này không tự đọc kho.
+ * nói điểm giao đến từ đâu (tự sinh từ yêu cầu giao, D-73) và có nút thêm điểm giao tay (FE-4b-04). FE-4b-09: `planBar` là khối
+ * thứ tự điểm giao ở đầu card (chỉ khi xe chưa rời kho), `map` là bản đồ tuyến dưới hàng điểm giao — card này không tự đọc kho.
  */
 export function RouteDiagram({ stops, delivery, onAddStop, planBar, map, ...list }: {
-  stops: readonly StopRow[]
+  stops: readonly StopItem[]
   delivery?: DeliveryProgress
   onAddStop?: () => void
   planBar?: ReactNode

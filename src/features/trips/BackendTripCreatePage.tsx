@@ -7,8 +7,8 @@ import { Link, useBlocker, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Spinner } from '@/components/ui/Spinner'
 import { useCompanyWarehousesQuery, useTripDestinationsQuery } from '@/features/company-warehouses/useCompanyWarehousesQuery'
+import { isApiError } from '@/lib/api-client'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendTripFormDepotSection } from './BackendTripFormDepotSection'
 import { BackendTripFormPage } from './BackendTripFormPage'
@@ -24,7 +24,7 @@ import { TripRequirementPicker } from './TripRequirementPicker'
 import type { VehicleOption } from './trips-api'
 import { useDepartureVehicles } from './useDepartureVehicles'
 import { useCreateBackendTripMutation } from './useTripsQuery'
-import { useNewTripVehicleSuggestionsQuery, useSettledKey, useVehicleSuggestionsSupportQuery } from './useVehicleSuggestionsQuery'
+import { useNewTripVehicleSuggestionsQuery, useSettledKey } from './useVehicleSuggestionsQuery'
 import type { SuggestionReason } from './vehicle-suggestion'
 import { cargoRefusalOf } from './vehicle-suggestions-api'
 
@@ -32,21 +32,13 @@ import { cargoRefusalOf } from './vehicle-suggestions-api'
 const SUGGEST_SETTLE_MS = 600
 
 /**
- * `/chuyen/moi` khi nhóm `trips` nối máy chủ: máy chủ có gợi ý xe (Review 3 giai đoạn 5) thì là màn lập chuyến mới — kho → yêu cầu giao và
- * thứ tự → xe gợi ý → tạo chuyến kèm yêu cầu giao trong một lần gọi; máy chủ cũ (chưa có endpoint gợi ý) thì giữ form cũ `BackendTripFormPage`.
- * Không hỏi được (mất mạng) thì vẫn là màn mới: phần gợi ý tự báo lỗi và có nút thử lại.
+ * `/chuyen/moi` khi nhóm `trips` nối máy chủ: màn lập chuyến có gợi ý xe (Review 3 giai đoạn 5) — kho → yêu cầu giao và thứ tự → xe gợi ý →
+ * tạo chuyến kèm yêu cầu giao trong một lần gọi. Mở màn không hỏi gợi ý xe: chỉ khi lượt hỏi thật đầu tiên cho biết máy chủ chưa có endpoint
+ * (`NOT_SUPPORTED`, máy chủ cũ) mới chuyển sang form cũ `BackendTripFormPage`.
  */
 export function BackendTripCreateGate() {
-  const t = useT()
-  const support = useVehicleSuggestionsSupportQuery(true)
-  if (support.isPending) {
-    return (
-      <TripFormShell>
-        <p role="status" className="flex items-center gap-2 text-body text-ink-2"><Spinner />{t('common.loadingScreen')}</p>
-      </TripFormShell>
-    )
-  }
-  return support.data === false ? <BackendTripFormPage /> : <BackendTripCreatePage />
+  const [unsupported, setUnsupported] = useState(false)
+  return unsupported ? <BackendTripFormPage /> : <BackendTripCreatePage onUnsupported={() => setUnsupported(true)} />
 }
 
 /**
@@ -55,7 +47,7 @@ export function BackendTripCreateGate() {
  * `requirementIds` theo thứ tự; máy chủ làm trong một giao dịch và kiểm lại xe (`VEHICLE_CANNOT_CARRY_CARGO`). Chỉ cho tạo khi xe đã chọn nằm
  * trong danh sách gợi ý mới nhất.
  */
-function BackendTripCreatePage() {
+function BackendTripCreatePage({ onUnsupported }: { onUnsupported: () => void }) {
   const t = useT()
   const formId = useId()
   const navigate = useNavigate()
@@ -91,6 +83,10 @@ function BackendTripCreatePage() {
   }, [settledKey])
   const hasInput = suggestionInput !== null
   const suggestionsQuery = useNewTripVehicleSuggestionsQuery(suggestionInput)
+  const unsupported = isApiError(suggestionsQuery.error) && suggestionsQuery.error.code === 'NOT_SUPPORTED'
+  useEffect(() => {
+    if (unsupported) onUnsupported()
+  }, [unsupported, onUnsupported])
   const pending = liveKey !== settledKey
   const vehicleId = useWatch({ control: form.control, name: 'vehicleId' })
   const chosen = hasInput ? suggestionsQuery.data?.vehicles.find((item) => item.vehicle.id === vehicleId) : undefined

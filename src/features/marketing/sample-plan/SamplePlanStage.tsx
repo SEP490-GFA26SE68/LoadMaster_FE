@@ -4,7 +4,7 @@ import type { OptimizationResult } from '@/domain/models'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { CONTROL, STAGE_SURFACE } from '../LandingStageParts'
-import { LANDING_REQUEST } from '../landing-sample.mock'
+import { LANDING_PACKAGING, LANDING_REQUEST } from '../landing-sample.mock'
 import { StageBoundary } from '../StageBoundary'
 import { useStageGate } from '../useStageGate'
 import { SAMPLE_VIEWS, type SamplePlanState, type SampleView } from './sample-plan-url'
@@ -96,7 +96,7 @@ export function SamplePlanStage({ state, result, failed: sampleFailed, autoplay,
         <div className="absolute inset-0 isolate">
           <StageBoundary onError={handleError}>
             <Suspense fallback={null}>
-              <SamplePlanViewer request={LANDING_REQUEST} result={result} stopNames={stopNames} mode={state.mode} stop={state.stop}
+              <SamplePlanViewer request={LANDING_REQUEST} result={result} packaging={LANDING_PACKAGING} stopNames={stopNames} mode={state.mode} stop={state.stop}
                 view={state.view} autoplay={autoplay} label={label} onReady={handleReady} onFail={handleError} />
             </Suspense>
           </StageBoundary>

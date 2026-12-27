@@ -34,7 +34,8 @@
 ## LoadMaster là gì
 
 LoadMaster là hệ thống lập kế hoạch và tối ưu chất xếp hàng hoá 3D cho doanh nghiệp vận tải vừa và nhỏ tại Việt Nam.
-Điều phối viên đưa yêu cầu giao vào chuyến, tối ưu tuyến, chạy tối ưu xếp hàng ra ba phương án và duyệt một phương án.
+Điều phối viên đưa yêu cầu giao vào chuyến, chốt thứ tự điểm giao (giữ nguyên, tự sắp lại hoặc tối ưu tuyến), chạy tối ưu xếp hàng
+ra ba phương án và duyệt một phương án.
 Nhân viên kho soạn và xếp từng kiện theo phương án đó. Tài xế dỡ đúng hàng ở từng điểm giao. Quản lý công ty theo dõi số liệu và
 tính lương. Giao diện tiếng Việt, chuyển sang tiếng Anh ngay trong phiên.
 
@@ -99,7 +100,7 @@ flowchart LR
 
 | Vai trò | Thiết bị | Việc chính |
 |---|---|---|
-| Điều phối viên | Máy tính | Lập yêu cầu giao, tạo chuyến, tối ưu tuyến, chạy tối ưu xếp hàng (ba phương án A · B · C), chỉnh tay trong Planner 3D, duyệt; giám sát xe đang chạy, xử lý sự cố, đổi thứ tự điểm; duyệt xác nhận tay của kho và tài xế; in nhãn QR |
+| Điều phối viên | Máy tính | Lập yêu cầu giao, tạo chuyến, chốt thứ tự điểm giao (tự sắp hoặc tối ưu tuyến), chạy tối ưu xếp hàng (ba phương án A · B · C), chỉnh tay trong Planner 3D, duyệt; giám sát xe đang chạy, xử lý sự cố, đổi thứ tự điểm; duyệt xác nhận tay của kho và tài xế; in nhãn QR |
 | Nhân viên kho | Máy tính bảng | Quản lý kho kiện (thêm, nhập file `.xlsx`), loại kiện, khách gửi hàng; soạn hàng, xếp từng kiện theo phương án kèm khung 3D vị trí, báo thiếu, báo kiện hỏng; xe đang ở kho |
 | Tài xế | Điện thoại | Chuyến của tôi, xuất phát, đã đến, dỡ bằng quét QR / gõ mã / xác nhận tay, báo sự cố, giờ đến dự kiến so hạn giao (app mobile là bản chính) |
 | Quản lý công ty | Máy tính | Bảng điều khiển theo kỳ, biểu đồ, xuất báo cáo; kho bãi; bảng lương tài xế, điều phối, kho; xem chuyến và phương án chỉ đọc; gia hạn giao khi sự cố được chuyển lên |

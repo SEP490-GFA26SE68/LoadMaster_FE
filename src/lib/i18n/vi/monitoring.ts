@@ -12,7 +12,7 @@ export const monitoring = {
     vehicle: '{name} ({source})',
     moving: 'Lúc {time} · đang chạy {speed} km/h',
     standing: 'Lúc {time} · đang dừng',
-    basis: 'Giờ đến của các điểm chưa giao tính lại từ vị trí xe sau mỗi điểm vị trí, theo đường nối thẳng giữa các điểm.',
+    basis: 'Giờ đến ước tính theo vị trí xe hiện tại.',
   },
   title: 'Giám sát',
   /** Dòng số dưới tiêu đề: đếm chuyến Đang vận chuyển của kho. */
@@ -34,7 +34,7 @@ export const monitoring = {
     vehicle: 'chuyến {trip}, {name} ({source})',
     note: 'Bản đồ chỉ hiện tuyến, điểm giao và vị trí xe của chuyến đang chọn.',
     noPosition: 'Chuyến {id} còn điểm giao chưa có toạ độ nên chưa có vị trí xe.',
-    pathFailed: 'Không đọc được tuyến của chuyến {id} từ máy chủ — bản đồ nối thẳng các điểm.',
+    pathFailed: 'Không đọc được tuyến của chuyến {id} — bản đồ nối thẳng các điểm.',
   },
   list: {
     title: 'Chuyến đang vận chuyển',
@@ -48,7 +48,11 @@ export const monitoring = {
     noStop: 'Chưa có giờ đến: xe chưa có vị trí',
     eta: 'Dự kiến đến {time}',
     arrived: 'Đã đến {time}',
+    /** Điểm chưa có toạ độ: máy chủ liệt kê điểm nhưng không tính được giờ đến. */
+    noEta: 'Chưa có giờ đến dự kiến',
     noDeadline: 'Không có hạn',
+    /** Có hạn mà chưa có giờ đến để so: không nói "Không có hạn", cũng không nói "Kịp hạn". */
+    deadlineUnknown: 'Chưa biết có kịp hạn',
     incidents: { one: '{count} sự cố', other: '{count} sự cố' },
     pagination: 'Trang danh sách chuyến',
   },
@@ -61,14 +65,16 @@ export const monitoring = {
       arrived: 'Đã đến lúc {time}',
       completed: 'Đã giao xong lúc {time}',
       noDeadline: 'Không có hạn',
-      noEta: 'Chưa có',
     },
     history: {
       title: 'Lịch sử vị trí',
       count: { one: '{count} điểm vị trí', other: '{count} điểm vị trí' },
       latest: 'Các điểm gần nhất, mới nhất trước.',
-      columns: { time: 'Giờ', position: 'Vĩ độ, kinh độ', speed: 'Tốc độ', source: 'Nguồn' },
+      columns: { time: 'Giờ', state: 'Tình trạng xe', position: 'Toạ độ', source: 'Nguồn' },
       speed: '{speed} km/h',
+      standing: 'Đang dừng',
+      /** Nhiều điểm liền nhau ở cùng một chỗ gộp một dòng. */
+      standingSince: 'Dừng từ {time}',
       empty: 'Chưa có điểm vị trí nào.',
       pagination: 'Trang lịch sử vị trí',
     },
@@ -151,7 +157,7 @@ export const monitoring = {
   reroute: {
     title: 'Tìm tuyến khác cho chuyến {id}',
     description: 'Đường khác tới điểm {number} · {name}, tính từ vị trí xe lúc {time}.',
-    note: 'Thứ tự điểm giao không đổi. Các lựa chọn là đường Goong từ vị trí xe tới điểm chưa giao; chọn xong máy chủ vẽ lại chặng này và các điểm sau trên bản đồ Giám sát.',
+    note: 'Thứ tự điểm giao không đổi. Các lựa chọn là đường Goong từ vị trí xe tới điểm chưa giao; chọn xong, chặng này và các điểm sau được vẽ lại trên bản đồ Giám sát.',
     loading: 'Đang tìm tuyến…',
     options: 'Tuyến thay thế',
     routes: { BYPASS: 'Đường tránh gần', RING_ROAD: 'Đường vành đai', HIGHWAY: 'Cao tốc' },
@@ -160,6 +166,10 @@ export const monitoring = {
     close: 'Đóng',
     confirm: 'Chọn tuyến này',
     done: 'Chuyến {id} đi {route}',
+    missingCoordinates: {
+      title: 'Chưa tìm được tuyến khác: điểm kế tiếp chưa có toạ độ',
+      note: 'Bổ sung toạ độ cho điểm này rồi tìm lại.',
+    },
     current: 'Tuyến đã chọn lúc {time}: {route} · {km} km · {minutes} phút tới điểm {number}',
   },
   /** Tab "Sự cố cần xử lý" của quản lý công ty: sự cố đã chuyển lên. */
@@ -203,12 +213,12 @@ export const monitoring = {
   },
   /** Màn Giám sát khi nhóm `monitoring` đọc backend: giờ đến và hạn do máy chủ tính. */
   backend: {
-    basis: 'Giờ đến do máy chủ tính từ vị trí xe mới nhất theo từng chặng tới các điểm chưa giao, chưa cộng thời gian dừng ở mỗi điểm.',
-    noPosition: 'Máy chủ chưa nhận vị trí nào của chuyến {id}.',
-    deadlineNote: 'Hạn ở đây là giờ đến theo kế hoạch của tuyến — máy chủ chưa trả hạn giao của yêu cầu giao.',
+    basis: 'Giờ đến ước tính theo vị trí xe hiện tại, chưa cộng thời gian dừng ở mỗi điểm.',
+    noPosition: 'Chưa có vị trí nào của chuyến {id}.',
+    deadlineNote: 'Hạn là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách. Điểm chưa có toạ độ thì chưa có giờ đến dự kiến.',
     completed: 'Đã giao xong',
-    reportDescription: 'Máy chủ ghi lại sự cố kèm số phút dự kiến chậm.',
+    reportDescription: 'Sự cố được ghi vào chuyến kèm số phút dự kiến chậm.',
     /** Hộp "Sự cố trên đường" của tài xế khi nhóm `driver` nối backend. */
-    driverReportDescription: 'Máy chủ ghi lại sự cố kèm số phút dự kiến chậm; điều phối viên thấy sự cố ở màn Giám sát.',
+    driverReportDescription: 'Sự cố được ghi vào chuyến kèm số phút dự kiến chậm; điều phối viên thấy sự cố ở màn Giám sát.',
   },
 } as const

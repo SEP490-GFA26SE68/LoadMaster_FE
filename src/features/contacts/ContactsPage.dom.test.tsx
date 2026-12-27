@@ -115,6 +115,9 @@ test('supporter can click "Đảm nhận" on a new contact to assign themselves 
     assignedToId: SUPPORTER,
   })
 
+  // Trạng thái chỉ hiện một chỗ trong khung (chip cạnh tên), phần xử lý không nhắc lại
+  expect(within(panel).getAllByText('Đang xử lý')).toHaveLength(1)
+
   // Sau khi đã đảm nhận: nút "Đảm nhận" không còn, các nút "Đã giải quyết" và "Liên hệ thất bại" xuất hiện
   expect(within(panel).queryByRole('button', { name: 'Đảm nhận' })).not.toBeInTheDocument()
   expect(within(panel).getByRole('button', { name: 'Đã giải quyết' })).toBeInTheDocument()

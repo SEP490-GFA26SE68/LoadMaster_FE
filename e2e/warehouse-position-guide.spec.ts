@@ -45,7 +45,7 @@ test('approved 3D preview is read-only: selection, cameras, measurements, refres
   await login('/kho', 'warehouse')
   await page.getByRole('link', { name: 'Xem phương án 3D', exact: true }).click()
   await expect(page).toHaveURL(/chuyen=7&xem=3d/)
-  await expect(page.getByText('Phương án đã duyệt · Chỉ xem', { exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Phương án xếp hàng 3D đã duyệt', exact: true })).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
   await page.getByRole('button', { name: '#2 · PK-2 Chưa xếp', exact: true }).click()
   const guide = page.getByRole('region', { name: 'Hướng dẫn vị trí và hướng đặt', exact: true })

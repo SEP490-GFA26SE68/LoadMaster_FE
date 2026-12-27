@@ -14,7 +14,7 @@ const FIT_TOLERANCE_CM = 0.5
  * điểm giao (`stopSequence`). Không dựng được — không có xe, lòng thùng không có kích thước, chỗ xếp nào không có kích thước, thiếu số điểm
  * giao hay nằm ngoài lòng thùng (xe đã đổi sau lần chạy) — thì `null`: màn không vẽ ảnh, không vẽ khung rỗng. Thuần.
  */
-export function serverPlanThumbnail(plan: LoadPlan, vehicle: VehicleConfig | undefined): RevisionThumbnail | null {
+export function serverPlanThumbnail(plan: LoadPlan, vehicle: VehicleConfig | undefined, maxBoxes?: number): RevisionThumbnail | null {
   if (!vehicle || !gt(vehicle.innerLengthCm, 0) || !gt(vehicle.innerWidthCm, 0) || !gt(vehicle.innerHeightCm, 0)) return null
   const boxes: IsoBox[] = []
   for (const item of plan.placements) {
@@ -34,5 +34,5 @@ export function serverPlanThumbnail(plan: LoadPlan, vehicle: VehicleConfig | und
       color: stopColor(item.stopSequence),
     })
   }
-  return thumbnailOf(vehicle, boxes, plan.placements.length)
+  return thumbnailOf(vehicle, boxes, plan.placements.length, maxBoxes)
 }

@@ -26,6 +26,11 @@ test('đổi vùng làm việc của tài khoản trong nhật ký máy chủ', 
   expect(row(updated, en).details).toContain('Work region')
 })
 
+test('chốt thứ tự điểm giao: câu của app ở cả hai ngôn ngữ, không mã thô', () => {
+  expect(row(entry('TRIP_STOP_ORDER_CONFIRMED', {})).action).toBe('Chốt thứ tự điểm giao')
+  expect(row(entry('TRIP_STOP_ORDER_CONFIRMED', {}), en).action).toBe('Confirmed the stop order')
+})
+
 test('xếp xong: trạng thái phiên xếp không phải trạng thái chuyến, không có chip', () => {
   const done = row(entry('LOADING_COMPLETED', { status: 'COMPLETED', tripStatus: 'LOADING', driverId: 31 }))
   expect(done.change).toBeNull()

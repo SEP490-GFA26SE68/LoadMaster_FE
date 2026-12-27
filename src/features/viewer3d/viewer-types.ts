@@ -12,6 +12,3 @@ export const PLAYBACK_SPEEDS: readonly PlaybackSpeed[] = [1, 2, 4]
 export type TimeScale = 1 | 2 | 5 | 10
 export const TIME_SCALES: readonly TimeScale[] = [1, 2, 5, 10]
 export const DEFAULT_TIME_SCALE: TimeScale = 10
-
-/** Kiểu bề mặt vẽ cho kiện; kết quả Spec không có trường này nên `adaptResult` dùng một kiểu trung tính. */
-export type Packaging = 'carton' | 'pallet' | 'crate'

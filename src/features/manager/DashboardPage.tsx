@@ -1,4 +1,4 @@
-import { Download, Plus } from 'lucide-react'
+import { CalendarX2, Download, Plus } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
@@ -9,6 +9,7 @@ import { useCan } from '@/features/auth/useCan'
 import { isApiError } from '@/lib/api-client'
 import { dataErrorMessage, useT, type TFunction } from '@/lib/i18n'
 import { DASHBOARD_CAPABILITIES } from './dashboard-capabilities'
+import { DEFAULT_PERIOD } from './dashboard-period'
 import type { DashboardSummary } from './dashboard-summary'
 import { FleetStatusCard } from './FleetStatusCard'
 import { KpiRow } from './KpiRow'
@@ -29,8 +30,8 @@ const WeightByVehicleChart = lazy(() => loadCharts().then((m) => ({ default: m.W
 
 /**
  * Bảng điều khiển (LM-052, LM-090, V2): lọc kỳ trên URL, 5 KPI theo kỳ, 3 biểu đồ, thẻ đội xe, chuyến trong kỳ và xuất báo cáo
- * .xlsx. Mọi số tính từ kho qua `useDashboardQuery` (D-48). Đúng một nút primary (mục 5): người lập kế hoạch (`trips.edit`) có "Tạo kế hoạch
- * xếp", xuất báo cáo là nút phụ; quản lý chỉ xem nên "Xuất báo cáo" là hành động chính.
+ * .xlsx. Mọi số tính từ kho qua `useDashboardQuery` (D-48). Đúng một nút primary (mục 5): người lập kế hoạch (`trips.edit`) có "Tạo
+ * chuyến", xuất báo cáo là nút phụ; quản lý chỉ xem nên "Xuất báo cáo" là hành động chính.
  */
 export function DashboardPage() {
   const t = useT()
@@ -41,6 +42,7 @@ export function DashboardPage() {
   const canCreate = can('trips.edit')
   const canExport = can('reports.export')
   const summary = query.data
+  const nothingToExport = summary?.tripCount === 0
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -53,7 +55,8 @@ export function DashboardPage() {
               <Button
                 variant={canCreate ? 'glass' : 'primary'}
                 loading={exportReport.isPending}
-                disabled={!summary || exportReport.isPending}
+                disabled={!summary || nothingToExport || exportReport.isPending}
+                aria-describedby={nothingToExport ? 'dashboard-export-reason' : undefined}
                 onClick={() => {
                   if (summary) exportReport.mutate(summary)
                 }}
@@ -62,11 +65,12 @@ export function DashboardPage() {
                 {t('manager.export.button')}
               </Button>
             ) : null}
+            {canExport && nothingToExport ? <span id="dashboard-export-reason" className="sr-only">{t('manager.export.nothing')}</span> : null}
             {canCreate ? (
               <Button asChild>
                 <Link to="/chuyen/moi">
                   <Plus strokeWidth={1.5} aria-hidden />
-                  {t('manager.createPlan')}
+                  {t('manager.createTrip')}
                 </Link>
               </Button>
             ) : null}
@@ -95,7 +99,11 @@ export function DashboardPage() {
             }
           />
         ) : (
-          <DashboardContent summary={query.data} />
+          <DashboardContent
+            summary={query.data}
+            canCreate={canCreate}
+            onViewLast30={period.selection.preset === DEFAULT_PERIOD ? undefined : () => period.setPreset(DEFAULT_PERIOD, undefined)}
+          />
         )}
       </div>
     </div>
@@ -109,14 +117,26 @@ const INSIGHTS_GRID = 'grid flex-none gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax
  * Bố cục V2: KPI của kỳ → chuyến theo trạng thái cạnh thẻ đội xe → lấp đầy theo ngày cạnh khối lượng theo xe → bảng chuyến.
  * Thẻ đội xe không theo kỳ nên vẫn hiện khi kỳ không có chuyến.
  */
-function DashboardContent({ summary }: { summary: DashboardSummary }) {
+function DashboardContent({ summary, canCreate, onViewLast30 }: {
+  summary: DashboardSummary
+  canCreate: boolean
+  /** Vắng khi đang xem đúng kỳ đó. */
+  onViewLast30?: () => void
+}) {
   const t = useT()
   if (summary.tripCount === 0) {
     return (
       <>
         <KpiRow summary={summary} />
         <div className={INSIGHTS_GRID}>
-          <EmptyState title={t('manager.empty.title')} description={t('manager.empty.description')} />
+          <section className="grid place-items-center rounded-lg border border-border bg-bg">
+            <EmptyState
+              icon={CalendarX2}
+              title={t('manager.empty.title')}
+              description={t(canCreate ? 'manager.empty.descriptionCreate' : 'manager.empty.description')}
+              action={onViewLast30 ? <Button variant="secondary" onClick={onViewLast30}>{t('manager.empty.viewLast30')}</Button> : undefined}
+            />
+          </section>
           <FleetStatusCard vehicles={summary.vehicles} />
         </div>
       </>

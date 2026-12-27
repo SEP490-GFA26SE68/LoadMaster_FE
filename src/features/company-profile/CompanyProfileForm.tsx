@@ -3,7 +3,7 @@ import { useEffect, useId, type ComponentProps } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
-import { Card, CardBody, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
+import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { dataErrorMessage, useT, type MessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -65,11 +65,10 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
       <Card>
         <CardHeader>
           <CardTitle as="h2" id={titleId}>{t('companyProfile.form.title')}</CardTitle>
-          <CardMeta className="text-ink-3">{t(source === 'server' ? 'companyProfile.form.serverDescription' : 'companyProfile.form.description')}</CardMeta>
         </CardHeader>
 
         <CardBody className="p-5">
-          <form noValidate onSubmit={form.handleSubmit(handleValid)} className="flex flex-col gap-5">
+          <form noValidate onSubmit={form.handleSubmit(handleValid)} className="flex max-w-[560px] flex-col gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
               {PROFILE_FIELDS[source].map((field) => {
                 const { label, wide, ...input } = INPUTS[field]

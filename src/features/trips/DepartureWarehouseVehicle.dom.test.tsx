@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, page, stubBackend, type FakeRoutes } from '@/test/fake-backend'
+import { BackendTripFormPage } from './BackendTripFormPage'
 import { createBackendTrip } from './trips-backend-api'
 import { TripFormPage } from './TripFormPage'
 import type { TripDetailApiResponse } from './trips-api'
@@ -52,7 +53,8 @@ function routes(trip: TripDetailApiResponse, extra: FakeRoutes = {}): FakeRoutes
 function renderAt(path: string) {
   const router = createMemoryRouter(
     [
-      { path: '/chuyen/moi', element: <TripFormPage /> },
+      // Form cũ: màn tạo chuyến chỉ chuyển sang nó khi máy chủ chưa có gợi ý xe, nên dựng thẳng ở đây.
+      { path: '/chuyen/moi', element: <BackendTripFormPage /> },
       { path: '/chuyen/:tripId/sua', element: <TripFormPage /> },
       { path: '/chuyen/:tripId', element: <p>Chi tiết chuyến của máy chủ</p> },
       { path: '/chuyen', element: <p>Danh sách chuyến</p> },

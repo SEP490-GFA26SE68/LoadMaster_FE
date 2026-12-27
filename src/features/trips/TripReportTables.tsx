@@ -128,7 +128,7 @@ function issueColumns(t: TFunction, format: Formatter) {
 
 /**
  * Bảng theo điểm giao của báo cáo chuyến (LM-104, FE-6-14): kế hoạch / đã dỡ / hoàn trả / sự cố, giờ đến dự kiến của tuyến và giờ đến
- * thật, hạn giao kèm mức hạn, giờ hoàn tất — đọc từ tuyến đã tối ưu và tiến độ giao. Bảng rộng hơn thẻ thì cuộn ngang trong thẻ.
+ * thật, hạn giao kèm mức hạn, giờ hoàn tất — đọc từ tuyến của chuyến và tiến độ giao. Bảng rộng hơn thẻ thì cuộn ngang trong thẻ.
  */
 export function TripReportStops({ report }: { report: TripReport }) {
   const t = useT()

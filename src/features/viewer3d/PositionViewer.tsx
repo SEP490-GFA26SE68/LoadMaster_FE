@@ -8,6 +8,7 @@ import type { ScenePlacement, ViewerSceneModel } from '@/features/viewer3d/scene
 import { deriveSceneSemantics } from './operations/scene-semantics'
 import { previewSemantics } from './operations/preview-semantics'
 import { SceneCanvas } from './scene/SceneCanvas'
+import { placementById } from './placement-index'
 import { usePerformanceFlags } from './usePerformanceFlags'
 import { CAMERA_PRESETS, debugQualityTier } from './viewer-options'
 import { createPerfStore, DebugOverlay } from './DebugOverlay'
@@ -40,18 +41,18 @@ export function PositionViewer({ model, current, leftOutIds, preview, vehicleBod
     : deriveSceneSemantics(model.placements, {
       kind: 'loading', step: current.step, isolateId: isolate ? current.id : null, unloadedIds: leftOutIds,
     }), [model, current, preview, selectedId, isolate, leftOutIds])
-  const next = model.placements.find((p) => p.id === semantics.nextId)
+  const next = placementById(model.placements, semantics.nextId)
   return <div className="relative h-full min-h-80 overflow-hidden rounded-lg bg-canvas-1">
     <SceneCanvas experience="warehouse" model={model} placements={model.placements} flags={flags} preset={preset}
       selectedId={selectedId} onSelect={preview?.onSelect ?? (() => {})} step={preview || !current ? Math.max(0, ...model.placements.map((p) => p.step)) : current.step} semantics={semantics}
       decoration={showVehicle} xraySelection onPerfSample={search.has('debug') ? perf.publish : undefined} vehicleBodyStyle={vehicleBodyStyle} />
     {/* Panel và nút nổi trên khung 3D là bề mặt tối ĐẶC (V2.3 đợt 6, không kính — chưa đo ở thiết bị kho) */}
-    <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col gap-1 rounded-lg border border-border-dark bg-panel-dark p-3 text-body-lg text-bg">
-      {preview || !current ? <span className="font-medium">{t(preview?.executionActive ? 'serverWarehouse.guide.executionGuide' : 'serverWarehouse.guide.readOnly')}</span> : <>
+    {preview || !current ? null : (
+      <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col gap-1 rounded-lg border border-border-dark bg-panel-dark p-3 text-body-lg text-bg">
         <span className="font-medium">{t('viewer.position.current', { id: current.id, stop: current.stop })}</span>
         <span className="text-cyan-200">{next ? t('viewer.position.next', { id: next.id, stop: next.stop }) : t('viewer.position.last')}</span>
-      </>}
-    </div>
+      </div>
+    )}
     <div className={preview || !current ? "pointer-events-none absolute inset-x-2 bottom-2 z-10 flex flex-col items-start gap-2" : "pointer-events-none absolute inset-x-2 bottom-2 flex flex-col items-center gap-2"}>
       <div className="pointer-events-auto flex max-w-full gap-2">
         <Button

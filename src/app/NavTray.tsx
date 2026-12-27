@@ -11,13 +11,13 @@ import { visibleNavCount } from './nav-overflow'
 export type NavTrayItem = { readonly to: string; readonly label: string; readonly icon: LucideIcon }
 
 /** Khung chung của mục và nút "Thêm": bản đo ẩn dựng đúng khung này nên đo ra đúng bề rộng của phần tử thật. */
-const ITEM = 'relative z-1 flex h-9 items-center gap-1.5 rounded-md px-2 text-body whitespace-nowrap 2xl:gap-2 2xl:px-3.5'
+const ITEM = 'relative z-1 flex h-9 items-center justify-center gap-1.5 rounded-md px-2 text-body whitespace-nowrap 2xl:gap-2 2xl:px-3.5'
 const INTERACTIVE = cn(
   'transition-colors duration-(--dur-fast) ease-standard',
   'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-300',
 )
-/** Dưới 1.340 px mục chỉ còn icon, tên nằm ở `aria-label`. */
-const LABEL = 'hidden min-[1340px]:inline'
+/** Dưới 1.340 px mục chỉ còn icon, tên nằm ở `aria-label` — trừ máy tính bảng cảm ứng: chạm không có tooltip nên giữ tên, mục dư vào "Thêm". */
+const LABEL = 'hidden min-[1340px]:inline md:pointer-coarse:inline'
 /** Mục đang mở hoặc nút "Thêm" đang chứa mục đang mở: chỉ báo kính nghỉ ở đó khi con trỏ rời thanh. */
 const GLASS_ACTIVE = '[aria-current="page"], [data-nav-current]'
 

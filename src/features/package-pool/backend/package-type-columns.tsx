@@ -10,7 +10,7 @@ import {
   type BaseTableFeatures,
   type ColumnMeta,
 } from '@/components/DataTable'
-import { Badge } from '@/components/ui/Badge'
+
 import { Button } from '@/components/ui/Button'
 import {
   useFormat,
@@ -20,6 +20,7 @@ import {
 
 import { topLoadText } from '@/lib/top-load-text'
 
+import { FragileTag } from '../package-type-columns'
 import type { PackageType } from './package-types-api'
 
 /**
@@ -53,8 +54,9 @@ function NameCell({ row }: { row: PackageTypeRow }) {
         {row.name}
       </span>
 
-      <span className="font-mono text-caption text-ink-3">
-        {row.typeCode || `#${row.id}`}
+      <span className="flex items-center gap-2">
+        {row.typeCode ? <span className="font-mono text-caption text-ink-3">{row.typeCode}</span> : null}
+        {row.isFragile ? <FragileTag /> : null}
       </span>
     </span>
   )
@@ -84,20 +86,6 @@ function WeightCell({ value }: { value: number }) {
   )
 }
 
-function FragilityCell({ row }: { row: PackageTypeRow }) {
-  const t = useT()
-
-  return (
-    <Badge
-      shape="tag"
-      tone={row.isFragile ? 'warning' : 'neutral'}
-    >
-      {row.isFragile
-        ? t('sourcing.packageTypes.fragile')
-        : t('sourcing.packageTypes.notFragile')}
-    </Badge>
-  )
-}
 
 function HandlingCell({ row }: { row: PackageTypeRow }) {
   const t = useT()
@@ -187,9 +175,6 @@ const weightCell = (info: Cell<number>) => (
   <WeightCell value={info.getValue()} />
 )
 
-const fragilityCell = (info: Cell<unknown>) => (
-  <FragilityCell row={info.row.original} />
-)
 
 const handlingCell = (info: Cell<unknown>) => (
   <HandlingCell row={info.row.original} />
@@ -239,14 +224,6 @@ export function packageTypeColumns(
       cell: weightCell,
     }),
 
-    helper.display({
-      id: 'fragility',
-      header: t('sourcing.packageTypes.columns.fragility'),
-      meta: {
-        width: '130px',
-      } satisfies ColumnMeta,
-      cell: fragilityCell,
-    }),
 
     helper.display({
       id: 'handling',

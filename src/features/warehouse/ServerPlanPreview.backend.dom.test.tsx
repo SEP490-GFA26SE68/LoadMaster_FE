@@ -35,7 +35,9 @@ test('refresh observes current plan change and clears old selection even when pl
   await user.click(screen.getByRole('button', { name: 'Làm mới phương án' }))
   expect(await screen.findByText(/Phương án đã thay đổi/)).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Hướng dẫn vị trí và hướng đặt' })).not.toBeInTheDocument()
-  expect(screen.getByText('Phương án #99 · Phiên #90 · Đang xếp hàng')).toBeInTheDocument()
+  // Trạng thái phiên chỉ nằm một chỗ, ở thanh trên; không in mã số nội bộ của phương án và phiên
+  expect(within(screen.getByRole('heading', { level: 1 }).parentElement!).getByText('Đang xếp hàng')).toBeInTheDocument()
+  expect(screen.queryByText(/#99|#90/)).not.toBeInTheDocument()
   expect(screen.getByText('Kiện cần xếp theo phiên: bước 1 · PK-1.')).toBeInTheDocument()
   expect(calls.every((c) => c.method === 'GET')).toBe(true)
 })
@@ -59,7 +61,7 @@ test('negative clearances and invalid rotation are shown as warnings, never clam
   const guide = within(screen.getByRole('region', { name: 'Hướng dẫn vị trí và hướng đặt' }))
   expect(guide.getByText('-30 cm')).toBeInTheDocument()
   expect(guide.getByText(/Kiện vượt giới hạn thùng/)).toBeInTheDocument()
-  expect(guide.getByText(/Thiếu mã rotation hợp lệ/)).toBeInTheDocument()
+  expect(guide.getByText(/Chưa có hướng đặt hợp lệ/)).toBeInTheDocument()
 })
 
 test('geometry updates under the same plan ID clear inspection; outcome updates preserve inspection', async () => {

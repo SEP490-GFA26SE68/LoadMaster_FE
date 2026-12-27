@@ -11,7 +11,7 @@ export const subscriptionHistory = {
   empty: 'Chưa có hợp đồng gói cước nào',
   emptyDescription: 'Gói cước được kích hoạt cho các công ty sẽ hiện ở đây.',
   noMatch: 'Không có hợp đồng nào khớp bộ lọc.',
-  mockNote: 'Dữ liệu mẫu chỉ giữ gói hiện tại của mỗi công ty, chưa có các kỳ trước.',
+
   search: 'Tìm theo công ty, mã công ty, gói',
   filters: { status: 'Trạng thái', allStatuses: 'Mọi trạng thái' },
   status: { ACTIVE: 'Đang hiệu lực', TRIAL: 'Dùng thử', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã huỷ', unknown: 'Không rõ' },

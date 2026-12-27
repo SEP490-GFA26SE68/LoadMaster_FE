@@ -7,8 +7,8 @@ import type { Vec3 } from './units'
 /** Chỗ đứng của camera ở từng góc nhìn, tính từ tâm lòng thùng (gốc thế giới); `CameraRig` nhân lên cho vừa khung. */
 export const PRESET_POSITIONS: Record<CameraPreset, Vec3> = {
   'goc-cheo': [8.5, 5.2, 7],
-  // Đủ cao để nhìn qua nóc cabin vào trong thùng.
-  truoc: [-7.5, 6.5, 0.001],
+  // Chếch ba phần tư từ trước mũi, bên trái xe: thấy mặt cabin (chỗ mỗi loại xe khác nhau nhất) và cả hông thùng có hàng.
+  truoc: [-7.5, 3.4, 4.6],
   'cua-sau': [10.5, 2.5, 0.001],
   'ben-hong': [0.001, 3, 9.5],
   tren: [0.001, 11, 0.01],

@@ -24,7 +24,7 @@ export const billing = {
   },
   plan: {
     title: 'Current plan',
-    status: { ACTIVE: 'Active', CANCELLED: 'Cancelled — still valid', EXPIRED: 'Expired', TRIAL: 'Trial' },
+    status: { ACTIVE: 'In effect', CANCELLED: 'Cancelled — still valid', EXPIRED: 'Expired', TRIAL: 'Trial' },
     started: 'Started',
     expires: 'Expires',
     autoRenew: 'Auto-renew',
@@ -81,7 +81,8 @@ export const billing = {
   },
   credit: {
     balance: 'Balance',
-    note: 'The first optimisation run uses {cost} credits; each re-run that keeps pinned packages uses {rerunCost} credit.',
+    note: 'Credits per optimisation run: {cost}.',
+    noteWithRerun: 'Credits per optimisation run: {cost}. Per re-run: {rerunCost}.',
     unlimitedNote: 'The plan is unlimited, so the balance is not reduced by optimisation runs.',
   },
   activated: 'Plan {plan} is active',

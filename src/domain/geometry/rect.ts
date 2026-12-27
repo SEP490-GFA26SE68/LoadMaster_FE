@@ -15,12 +15,12 @@ function clip(target: Rect, cover: Rect): Rect | null {
   return gt(u2, u1) && gt(v2, v1) ? { u1, u2, v1, v2 } : null
 }
 
-/** Độ dài hợp các đoạn v của những hình phủ dải u [left, right). */
+/** Độ dài hợp các đoạn v của những hình phủ dải u [left, right). `rects` đã xếp theo `v1` tăng dần. */
 function coveredLength(rects: readonly Rect[], left: number, right: number): number {
-  const spans = rects.filter(({ u1, u2 }) => lt(u1, right) && gt(u2, left)).sort((a, b) => a.v1 - b.v1)
   let covered = 0
   let end = -Infinity
-  for (const { v1, v2 } of spans) {
+  for (const { u1, u2, v1, v2 } of rects) {
+    if (!lt(u1, right) || !gt(u2, left)) continue
     covered += Math.max(0, v2 - Math.max(end, v1))
     end = Math.max(end, v2)
   }
@@ -33,12 +33,22 @@ function coveredLength(rects: readonly Rect[], left: number, right: number): num
  * không phủ gì; dải hẹp hơn EPSILON (mép trôi dấu phẩy động) cũng không.
  */
 export function coveredArea(target: Rect, covers: readonly Rect[]): number {
-  const rects = covers.flatMap((cover) => clip(target, cover) ?? [])
-  const edges = [...new Set(rects.flatMap(({ u1, u2 }) => [u1, u2]))].sort((a, b) => a - b)
+  const rects: Rect[] = []
+  for (const cover of covers) {
+    const part = clip(target, cover)
+    if (part) rects.push(part)
+  }
+  const [only] = rects
+  if (!only) return 0
+  // Phần lớn kiện tựa trên một kiện, hoặc bị một kiện che: diện tích là chính phần giao.
+  if (rects.length === 1) return (only.u2 - only.u1) * (only.v2 - only.v1)
+  rects.sort((a, b) => a.v1 - b.v1)
+  const edges = rects.flatMap(({ u1, u2 }) => [u1, u2]).sort((a, b) => a - b)
   let area = 0
-  edges.forEach((right, index) => {
-    const left = edges[index - 1]
-    if (left !== undefined) area += (right - left) * coveredLength(rects, left, right)
-  })
+  let left = edges[0]!
+  for (const right of edges) {
+    if (right > left) area += (right - left) * coveredLength(rects, left, right)
+    left = right
+  }
   return area
 }

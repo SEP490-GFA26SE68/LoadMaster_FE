@@ -10,6 +10,8 @@ import type { UnloadMotionStep } from '../operations/UnloadMotion'
 import type { EntryMotion } from './cargo-step-motion'
 import type { FramePoints, Insets } from './frame-fit'
 import type { PerfSample } from './PerfProbe'
+import type { SceneRig } from './scene-rig'
+import type { SceneCue } from '../scene-cue'
 
 /** Prop của khung 3D dùng chung (`SceneCanvas`): Planner, kho, tài xế, form xe, trang giới thiệu, phương án mẫu và bản nhúng. */
 export type SceneCanvasProps = {
@@ -69,6 +71,13 @@ export type SceneCanvasProps = {
   /** Lề (px) của phần nổi trên khung ở form xe và Planner: camera canh xe vào phần còn lại. */
   frameInsets?: Insets
   /**
+   * Tệp ảnh phản chiếu của xe (`vehicle-environment-map.ts`). Chỉ Planner truyền — nơi gọi nạp chứ không phải khung 3D, để bản nhúng của
+   * app điện thoại và các màn khác không mang tệp đó; vắng thì xe không có ảnh phản chiếu.
+   */
+  environmentUrl?: string
+  /** Mọi shader của cảnh vừa giao cho trình duyệt dịch (`ShaderWarmup`), chưa có khung hình nào. */
+  onShadersSent?: () => void
+  /**
    * `false`: khung hình không nhận con trỏ, chạm hay lăn chuột (trang giới thiệu) — cuộn trang đi xuyên qua, camera chỉ đổi theo
    * `preset`. R3F đặt `pointer-events` ngay trên phần tử bọc canvas nên CSS của phần tử cha không ghi đè được: phải đặt ở `style`.
    */
@@ -92,5 +101,13 @@ export type SceneCanvasProps = {
    * 110° như mọi màn.
    */
   doorsClosed?: boolean
+  /** Tay cầm để hoạt ảnh ghi tư thế thân xe, bánh, cửa và khoá bóng theo khung hình (`scene-rig`); chỉ Planner truyền. */
+  rig?: SceneRig
+  /** Vẽ quanh xe nhưng ngoài thân xe — con đường và phố của Chạy giả định: thân nhún, cảnh này đứng yên. */
+  world?: ReactNode
+  /** Đang Chạy giả định: bỏ mũi tên "Cửa sau · Hướng dỡ"; lúc vào và lúc ra tính là cảnh vừa đổi với phép đo tốc độ khung. */
+  driving?: boolean
+  /** Hoạt ảnh nhỏ vừa được phát (điểm giao xếp xong, cả xe xếp xong, vừa duyệt); mỗi object chạy đúng một lần. */
+  cue?: SceneCue | null
   children?: ReactNode
 }

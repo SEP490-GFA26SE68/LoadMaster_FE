@@ -6,7 +6,9 @@ import { useT } from '@/lib/i18n'
 import { readToken } from '@/lib/tokens'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
+import { placementById } from '../placement-index'
 import { holdCamera, type SceneControls } from '../scene/camera-motion'
+import { LINE_PROGRAM } from '../scene/line-program'
 import { boxCenter, boxSize, toScene } from '../scene/units'
 import { axisDirection, draggedPosition } from './drag-math'
 import { snapPosition } from './snapping'
@@ -14,6 +16,9 @@ import { PLANE_AXES, type ManualEditor } from './useManualEditor'
 import type { Axis, GeometryResult } from './geometry'
 import { EditorAxisHandles } from './EditorAxisHandles'
 import { EditorSpatialFeedback } from './EditorSpatialFeedback'
+import { RejectFlash } from './RejectFlash'
+import { useReturnSlide } from './useReturnSlide'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { SceneCallout } from '../scene/SceneCallout'
 import { SceneTag, type SceneTagTone } from '../scene/SceneTag'
 
@@ -48,15 +53,17 @@ export function EditorProxy({ placement, state, editor }: {
   }
 
   const { innerWidthCm } = state.sceneModel.vehicle
+  const reducedMotion = usePrefersReducedMotion()
+  const slide = useReturnSlide(group, reducedMotion)
   useLayoutEffect(() => {
-    group.current?.position.set(...boxCenter(placement, innerWidthCm))
+    slide.settle(boxCenter(placement, innerWidthCm))
     material.current?.color.set(colorFor(editor.inspect(placement)))
     invalidate()
   })
   useEffect(() => () => { cancel.current?.() }, [])
 
   // Vị trí gốc của kiện trong phương án: kéo về gần thì hút đúng chỗ cũ (LM-108)
-  const home = state.sceneModel.placements.find((item) => item.id === placement.id)?.position
+  const home = placementById(state.sceneModel.placements, placement.id)?.position
 
   /**
    * Bắt đầu kéo. `axis` vắng: kéo thân kiện trên mặt phẳng kéo đang chọn. Có `axis` (nắm mũi tên, LM-108): kiện chỉ chạy theo trục đó —
@@ -76,6 +83,7 @@ export function EditorProxy({ placement, state, editor }: {
     if (placement.pinned || event.button !== 0 || cancel.current) return
     const object = group.current
     if (!object) return
+    slide.stop()
     const canvas = gl.domElement
     const controls = get().controls as SceneControls | null
     const pointerId = event.pointerId
@@ -172,7 +180,9 @@ export function EditorProxy({ placement, state, editor }: {
       canvas.style.removeProperty('cursor')
       const accepted = commit && moved && editor.commitMove(placement.id, candidate.position)
       if (!accepted) {
-        object!.position.set(...boxCenter(placement, innerWidthCm))
+        // Thả sai chỗ thì trượt về chỗ cũ để mắt theo được; huỷ cú kéo (Esc) hay chưa dời gì thì đứng ngay ở đó
+        if (commit && moved) slide.slideTo(boxCenter(placement, innerWidthCm))
+        else object!.position.set(...boxCenter(placement, innerWidthCm))
         material.current?.color.set(colorFor(editor.inspect(placement)))
       }
       if (!commit || !moved) editor.preview.publish(null, true)
@@ -195,12 +205,13 @@ export function EditorProxy({ placement, state, editor }: {
   return (
     <>
     <EditorSpatialFeedback placement={placement} state={state} editor={editor} />
+    <RejectFlash store={editor.preview} placements={state.placements} innerWidthCm={innerWidthCm} reducedMotion={reducedMotion} />
     <group ref={group} name="editor-proxy" position={boxCenter(placement, innerWidthCm)}>
       <EditorAxisHandles size={boxSize(placement)} disabled={placement.pinned} onGrab={handleGrabAxis} />
       <mesh scale={boxSize(placement)} onPointerDown={(event) => handlePointerDown(event)} onClick={(e) => e.stopPropagation()}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial ref={material} transparent opacity={0.85} roughness={0.8} />
-        <Edges color={readToken('--bg')} raycast={() => null} />
+        <Edges color={readToken('--bg')} raycast={() => null} {...LINE_PROGRAM} />
       </mesh>
       <SceneCallout position={[0, toScene(placement.heightCm) / 2, 0]} offset={[-130, -96]} width={190} anchor>
         {LABEL_TONES.map((tone) => <span key={tone} ref={(el) => { labels.current[tone] = el }} className="inline-block" style={{ display: 'none' }}>

@@ -7,10 +7,9 @@ export const profile = {
     email: 'Email',
     depot: 'Kho trực thuộc',
     note: 'Email, vai trò và kho trực thuộc do quản trị viên thay đổi.',
-    phone: 'Số điện thoại',
     username: 'Tên đăng nhập',
     userType: 'Loại tài khoản',
-    userTypes: { OFFICIAL: 'Chính thức', TRIAL: 'Dùng thử' },
+    userTypes: { TRIAL: 'Dùng thử' },
     // Đăng nhập bằng máy chủ
     serverNote: 'Email và vai trò do quản trị viên thay đổi.',
   },
@@ -34,7 +33,7 @@ export const profile = {
     forgot: 'Quên mật khẩu?',
   },
   company: { title: 'Công ty', status: 'Trạng thái', regionUnassigned: 'Chưa gán vùng', open: 'Mở Thông tin công ty' },
-  preferences: { title: 'Tuỳ chọn', language: 'Ngôn ngữ', languageHint: 'Đổi ngay, không phải tải lại trang.' },
+  preferences: { title: 'Tuỳ chọn', language: 'Ngôn ngữ' },
   permissions: {
     title: 'Quyền của bạn',
     count: { one: '{count} quyền theo vai trò', other: '{count} quyền theo vai trò' },
@@ -69,8 +68,8 @@ export const profile = {
     deliveredTrips: 'Chuyến vừa giao',
     deliveredTripsNote: 'Tối đa 5 chuyến gần đây',
     newContacts: 'Liên hệ mới của khách',
-    trialToApprove: 'Đơn dùng thử chờ duyệt',
-    trialToCreate: 'Đơn dùng thử chờ tạo tài khoản',
+    trialToApprove: 'Yêu cầu dùng thử chờ duyệt',
+    trialToCreate: 'Yêu cầu dùng thử chờ tạo tài khoản',
     openTickets: 'Yêu cầu hỗ trợ đang mở',
   },
   /** Lỗi của hai form; schema giữ key, form dịch lúc hiển thị. */

@@ -64,13 +64,13 @@ function CreditsField({ form, error, rules }: { form: UseFormReturn<PlanFormInpu
  * Thêm / sửa gói cước (FE-8-02, D-90). `plan` vắng là thêm gói: chọn hạng (mở sẵn hạng chưa có gói đang bán — `defaultTier`), có
  * công tắc "Mở bán ngay"; `rules` chọn có công tắc "không giới hạn" (kho mẫu) hay bắt buộc credit (backend). Có `plan` là sửa: hạng chỉ đọc (đổi hạng làm lệch thuật toán và
  * tính năng của công ty đang dùng), cờ bán là công tắc ở danh sách. Form nói rõ giá và credit mới áp dụng từ kỳ gia hạn kế tiếp. Kho
- * kiểm lại — `PLAN_TIER_TAKEN`, `PLAN_INVALID` hiện qua toast của màn. `code` là mã hiện ở tiêu đề khi sửa.
+ * kiểm lại — `PLAN_TIER_TAKEN`, `PLAN_INVALID` hiện qua toast của màn.
  */
-export function PlanFormDialog({ open, onOpenChange, plan, code, defaultTier, rules, pending, onCreate, onUpdate }: {
+export function PlanFormDialog({ open, onOpenChange, plan, defaultTier, rules, pending, onCreate, onUpdate }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   plan: SubscriptionPlan | null
-  code: string
+
   defaultTier: PlanTier
   rules: PlanFormRules
   pending: boolean
@@ -104,7 +104,7 @@ export function PlanFormDialog({ open, onOpenChange, plan, code, defaultTier, ru
         <form noValidate onSubmit={form.handleSubmit(handleValid)}>
           <DialogHeader
             icon={Tags}
-            title={plan ? t('platform.form.editTitle', { id: code }) : t('platform.form.createTitle')}
+            title={plan ? t('platform.form.editTitle', { name: plan.name }) : t('platform.form.createTitle')}
             description={t('platform.form.description')}
           />
           <div className="flex max-h-[62vh] flex-col gap-4 overflow-y-auto px-7 py-5">

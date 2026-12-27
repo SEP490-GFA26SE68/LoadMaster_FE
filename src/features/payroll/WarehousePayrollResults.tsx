@@ -11,6 +11,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import { nextMonthPeriod } from './payroll-api'
 import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } from './payroll-dialog-pager'
+import { PayrollVersionStatusBadge } from './payroll-version-row'
 import type { WarehousePayrollPeriod, WarehousePayrollStatement, WarehousePayrollSummary } from './warehouse-payroll-api'
 import { WarehousePenaltyDialog } from './WarehousePenaltyDialog'
 import { Metric, WarehousePayrollStatementDetails } from './WarehousePayrollStatementDetails'
@@ -51,9 +52,7 @@ export function WarehousePayrollResults({
       <Card>
         <CardHeader className="justify-between">
           <CardTitle as="h2" id="warehouse-payroll-period-title">{t('payroll.results.title', { period: period.period })}</CardTitle>
-          <span className={locked ? 'rounded-full bg-cyan-50 px-3 py-1 text-small font-semibold text-cyan-800' : 'rounded-full bg-amber-50 px-3 py-1 text-small font-semibold text-amber-800'}>
-            {t(locked ? 'payroll.statusLocked' : 'payroll.statusDraft')}
-          </span>
+          <PayrollVersionStatusBadge status={period.status} />
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
           <div className="grid gap-3 sm:grid-cols-2">

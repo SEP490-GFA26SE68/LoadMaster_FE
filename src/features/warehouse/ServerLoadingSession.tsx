@@ -13,6 +13,7 @@ import { serverSessionScene } from './server-session-scene'
 import { ServerDeviationDialog } from './ServerDeviationDialog'
 import { ServerLoadingFinished } from './ServerLoadingFinished'
 import { ServerPlacementCard, ServerPlacementList } from './ServerPlacementCard'
+import { ServerSessionNotOpen } from './ServerSessionNotOpen'
 import { ServerStagingStep } from './ServerStagingStep'
 import { StepHeader } from './StepHeader'
 import {
@@ -21,6 +22,7 @@ import {
   useConfirmServerPlacementMutation,
   useReportServerDamagedMutation,
   useServerLoadingSessionQuery,
+  useServerWarehouseTripsQuery,
 } from './useServerWarehouseQuery'
 import { codeMatches, type ServerLoadingSession as Session } from './warehouse-server-api'
 import { WarehouseEmpty } from './WarehouseEmpty'
@@ -40,12 +42,15 @@ const PositionViewer = lazy(() =>
  */
 export function ServerLoadingSession({ tripId }: { tripId: string }) {
   const t = useT()
-  const query = useServerLoadingSessionQuery(tripId)
+  const trips = useServerWarehouseTripsQuery()
+  const row = trips.data?.find((entry) => entry.id === tripId)
+  // Danh sách việc của kho có đủ mọi chuyến còn phiên; không đọc được danh sách thì cứ hỏi thẳng phiên
+  const open = row?.stage === 'loading' || row?.stage === 'loaded'
+  const query = useServerLoadingSessionQuery(tripId, open || trips.isError)
+  if (trips.isSuccess && !open) return <ServerSessionNotOpen tripId={tripId} row={row} />
   if (query.isPending) {
     return (
-      <div role="status" className="grid min-h-0 min-w-0 flex-1 place-items-center bg-bg text-body-lg text-text-2">
-        <span className="inline-flex items-center gap-2"><Spinner />{t('warehouse.loading')}</span>
-      </div>
+      <div role="status" className="flex min-h-0 min-w-0 flex-1 items-center justify-center gap-2 bg-bg text-body-lg text-text-2"><Spinner />{t('warehouse.loading')}</div>
     )
   }
   if (query.isError) {
@@ -53,6 +58,7 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
     return (
       <WarehouseEmpty
         tripId={tripId}
+        label={row?.code ?? ''}
         mascot={unavailable ? 'warehouseWaiting' : 'error'}
         title={t(unavailable ? 'serverWarehouse.session.unavailableTitle' : 'warehouse.loadErrorTitle')}
         description={dataErrorMessage(query.error, t)}
@@ -195,13 +201,7 @@ function SessionView({ tripId, session }: { tripId: string; session: Session }) 
           )}
           {scene !== null && current !== undefined && sceneId !== undefined ? (
             <section aria-label={t('serverWarehouse.session.viewerLabel')} className="h-96 sm:h-120">
-              <Suspense
-                fallback={
-                  <div role="status" aria-label={t('warehouse.viewerLoading')} className="grid h-full place-items-center rounded-lg bg-canvas-1">
-                    <Spinner tone="light" />
-                  </div>
-                }
-              >
+              <Suspense fallback={<div role="status" aria-label={t('warehouse.viewerLoading')} className="grid h-full place-items-center rounded-lg bg-canvas-1"><Spinner tone="light" /></div>}>
                 <PositionViewer model={scene.model} current={{ id: sceneId, step: current.sequence, stop: current.stopSequence ?? 0 }}
                   vehicleBodyStyle={scene.vehicleBodyStyle} />
               </Suspense>

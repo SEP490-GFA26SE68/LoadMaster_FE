@@ -1,5 +1,5 @@
-import { overlaps, type Box } from './box'
-import { EPSILON, gt, lt } from './numeric'
+import type { Box } from './box'
+import { EPSILON } from './numeric'
 
 export type SpatialEntry = { id: string; box: Box }
 
@@ -32,115 +32,179 @@ export const DEFAULT_GRID_CELL_CM = 50
 /** Khe hở tối đa giữa hai mặt vẫn coi là tiếp xúc (đỡ nhau), cm — bằng 2 mm của editor trước đây. */
 export const CONTACT_TOLERANCE_CM = 0.2
 
-/** Đáy hai hộp giao nhau thật trên X–Y; chỉ chạm cạnh thì không. */
-function footprintsOverlap(a: Box, b: Box): boolean {
-  return (
-    lt(a.xCm, b.xCm + b.lengthCm) && gt(a.xCm + a.lengthCm, b.xCm) &&
-    lt(a.yCm, b.yCm + b.widthCm) && gt(a.yCm + a.widthCm, b.yCm)
-  )
+/** Dung sai tiếp xúc kể cả sai số dấu phẩy động, và bề dày lát Z chứa mọi mặt chạm được một mặt phẳng. */
+const CONTACT_REACH_CM = CONTACT_TOLERANCE_CM + EPSILON
+const CONTACT_SLAB_CM = 2 * CONTACT_REACH_CM + EPSILON
+
+/**
+ * Số ô mỗi trục có khoá riêng, nửa mỗi phía gốc toạ độ: khoá của một ô là một số nguyên 30 bit. Hộp ở xa hơn dồn vào ô ngoài
+ * cùng — kết quả vẫn đúng vì ứng viên được lọc chính xác, chỉ phải xét nhiều hơn.
+ */
+const CELLS_PER_AXIS = 1024
+
+/** Một hộp trong lưới. Sáu mép tính sẵn để vòng xét ứng viên chỉ còn phép so số. */
+type GridItem = {
+  id: string
+  /** Thứ tự thêm vào; dời hộp không đổi. */
+  order: number
+  /** Lượt truy vấn gần nhất đã xét hộp này: hộp nằm ở nhiều ô nhưng mỗi lượt chỉ xét một lần. */
+  seenAt: number
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+  minZ: number
+  maxZ: number
 }
 
-/** Mặt cắt Y–Z hai hộp giao nhau thật; chỉ chạm cạnh thì không. */
-function sectionsOverlap(a: Box, b: Box): boolean {
-  return (
-    lt(a.yCm, b.yCm + b.widthCm) && gt(a.yCm + a.widthCm, b.yCm) &&
-    lt(a.zCm, b.zCm + b.heightCm) && gt(a.zCm + a.heightCm, b.zCm)
-  )
+type Buckets = Map<number, GridItem[]>
+
+function dropFrom(buckets: Buckets, key: number, item: GridItem) {
+  const bucket = buckets.get(key)!
+  const last = bucket.pop()!
+  if (last !== item) bucket[bucket.indexOf(item)] = last
 }
 
-function touchesVertically(lowerTop: number, upperBottom: number): boolean {
-  return Math.abs(upperBottom - lowerTop) <= CONTACT_TOLERANCE_CM + EPSILON
+function addTo(buckets: Buckets, key: number, item: GridItem) {
+  const bucket = buckets.get(key)
+  if (bucket) bucket.push(item)
+  else buckets.set(key, [item])
+}
+
+function idsInOrder(found: GridItem[]): string[] {
+  if (found.length > 1) found.sort((a, b) => a.order - b.order)
+  return found.map((item) => item.id)
 }
 
 /**
- * Lưới đều trên mặt sàn X–Y: mỗi hộp đăng ký vào mọi ô mà đáy của nó phủ lên.
- * Truy vấn chỉ xét hộp trong các ô liên quan rồi lọc chính xác, không quét toàn bộ.
+ * Lưới đều ba chiều: mỗi hộp đăng ký vào mọi ô nó chiếm, truy vấn chỉ xét hộp trong các ô liên quan rồi lọc chính xác.
+ * Hành lang dỡ chạy suốt chiều dài thùng nên hỏi các **cột** Y–Z (mọi hộp cùng ô Y–Z, bất kể X) thay vì từng ô dọc X.
+ *
+ * Cổng đo constraint engine nằm ở các vòng xét ứng viên dưới đây: chúng so thẳng với mép đã cộng, trừ sẵn `EPSILON` thay vì gọi
+ * `lt` / `gt` cho từng hộp — cùng phép tính, cùng kết quả (`a < b - EPSILON`, `a > b + EPSILON`).
  */
 export function createSpatialGrid(entries: readonly SpatialEntry[], cellCm = DEFAULT_GRID_CELL_CM): SpatialGrid {
-  const boxes = new Map<string, Box>()
-  const order = new Map<string, number>()
-  const cells = new Map<string, Set<string>>()
-  /** Mặt xa nhất về phía cửa trong số các hộp đã thêm: giới hạn vùng ô của hành lang dỡ. */
+  const items = new Map<string, GridItem>()
+  const cells: Buckets = new Map()
+  const columns: Buckets = new Map()
+  /** Mặt xa nhất về phía cửa trong số các hộp đã thêm; chỉ tăng. Hộp tới sát đó thì không còn gì chắn lối ra. */
   let farthestEndXCm = -Infinity
   /** Chỉ tăng: gỡ rồi thêm hộp khác không làm trùng thứ tự với hộp đang có. */
   let nextOrder = 0
+  let lookup = 0
 
-  function cellRange(start: number, size: number): [number, number] {
-    return [Math.floor(start / cellCm), Math.floor((start + size - EPSILON) / cellCm)]
+  function cellOf(cm: number): number {
+    return Math.min(CELLS_PER_AXIS - 1, Math.max(0, Math.floor(cm / cellCm) + CELLS_PER_AXIS / 2))
   }
 
-  /** Ô 3 chiều: một cột nhiều tầng không dồn vào cùng ô, nên truy vấn chỉ xét đúng lát Z liên quan (LM-023). */
-  function forEachCell(box: Box, visit: (key: string) => void) {
-    const [x0, x1] = cellRange(box.xCm, box.lengthCm)
-    const [y0, y1] = cellRange(box.yCm, box.widthCm)
-    const [z0, z1] = cellRange(box.zCm, box.heightCm)
-    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) visit(`${x}:${y}:${z}`)
+  function forEachBucket(item: GridItem, visit: (buckets: Buckets, key: number, item: GridItem) => void) {
+    const fromX = cellOf(item.minX), toX = cellOf(item.maxX - EPSILON)
+    const fromZ = cellOf(item.minZ), toZ = cellOf(item.maxZ - EPSILON)
+    if (!(fromX <= toX)) return
+    for (let y = cellOf(item.minY), toY = cellOf(item.maxY - EPSILON); y <= toY; y++) {
+      for (let z = fromZ; z <= toZ; z++) {
+        const column = y * CELLS_PER_AXIS + z
+        visit(columns, column, item)
+        for (let x = fromX; x <= toX; x++) visit(cells, (x * CELLS_PER_AXIS + y) * CELLS_PER_AXIS + z, item)
+      }
+    }
   }
 
-  /** Lát mỏng quanh độ cao `zCm` (± dung sai tiếp xúc) trên đáy của `query`: nơi có mặt trên/đáy của hộp chạm nó. */
-  function contactSlab(query: Box, zCm: number): Box {
-    const reach = CONTACT_TOLERANCE_CM + EPSILON
-    return { ...query, zCm: zCm - reach, heightCm: 2 * reach + EPSILON }
+  /** Hộp trong lát Z [fromZCm, toZCm) có đáy giao thật với đáy `query` trên X–Y và mép Z thoả `meetsZ`, theo thứ tự thêm vào. */
+  function matching(query: Box, fromZCm: number, toZCm: number, excludeId: string | undefined, meetsZ: (item: GridItem) => boolean): string[] {
+    const { xCm, yCm } = query
+    const endXCm = xCm + query.lengthCm, endYCm = yCm + query.widthCm
+    const aboveMinX = xCm + EPSILON, belowMaxX = endXCm - EPSILON
+    const aboveMinY = yCm + EPSILON, belowMaxY = endYCm - EPSILON
+    const fromY = cellOf(yCm), toY = cellOf(belowMaxY)
+    const fromZ = cellOf(fromZCm), toZ = cellOf(toZCm - EPSILON)
+    const excluded = excludeId === undefined ? undefined : items.get(excludeId)
+    const found: GridItem[] = []
+    lookup++
+    for (let x = cellOf(xCm), toX = cellOf(belowMaxX); x <= toX; x++) {
+      for (let y = fromY; y <= toY; y++) {
+        for (let z = fromZ; z <= toZ; z++) {
+          const bucket = cells.get((x * CELLS_PER_AXIS + y) * CELLS_PER_AXIS + z)
+          if (!bucket) continue
+          for (let i = 0; i < bucket.length; i++) {
+            const item = bucket[i]!
+            if (item.seenAt === lookup) continue
+            item.seenAt = lookup
+            if (
+              item.minX < belowMaxX && item.maxX > aboveMinX && item.minY < belowMaxY && item.maxY > aboveMinY &&
+              item !== excluded && meetsZ(item)
+            ) found.push(item)
+          }
+        }
+      }
+    }
+    return idsInOrder(found)
   }
 
-  /**
-   * Hộp trong các ô của `region` thoả `keep`, theo thứ tự thêm vào (tất định). Lọc trước rồi mới sắp: hành lang dỡ
-   * phủ nhiều ô nên có hàng trăm ứng viên nhưng chỉ vài hộp đạt — sắp cả ứng viên từng chiếm gần hết thời gian LIFO (LM-020).
-   */
-  function matching(region: Box, { excludeId }: SpatialQueryOptions, keep: (other: Box) => boolean): string[] {
-    const seen = new Set<string>()
-    const found: string[] = []
-    forEachCell(region, (key) =>
-      cells.get(key)?.forEach((id) => {
-        if (id === excludeId || seen.has(id)) return
-        seen.add(id)
-        if (keep(boxes.get(id)!)) found.push(id)
-      }),
-    )
-    return found.sort((a, b) => order.get(a)! - order.get(b)!)
+  function queryRearCorridor(query: Box, options?: SpatialQueryOptions): string[] {
+    const rearFaceXCm = query.xCm + query.lengthCm
+    if (!(farthestEndXCm > rearFaceXCm + EPSILON)) return []
+    const behindRearFace = rearFaceXCm - EPSILON
+    const { yCm, zCm } = query
+    const aboveMinY = yCm + EPSILON, belowMaxY = yCm + query.widthCm - EPSILON
+    const aboveMinZ = zCm + EPSILON, belowMaxZ = zCm + query.heightCm - EPSILON
+    const fromZ = cellOf(zCm), toZ = cellOf(belowMaxZ)
+    const excluded = options?.excludeId === undefined ? undefined : items.get(options.excludeId)
+    const found: GridItem[] = []
+    lookup++
+    for (let y = cellOf(yCm), toY = cellOf(belowMaxY); y <= toY; y++) {
+      for (let z = fromZ; z <= toZ; z++) {
+        const column = columns.get(y * CELLS_PER_AXIS + z)
+        if (!column) continue
+        for (let i = 0; i < column.length; i++) {
+          const item = column[i]!
+          // Hộp bắt đầu trước mặt sau của `query` không nằm trên lối ra; so trước tiên vì nó loại khoảng nửa số hộp của cột.
+          if (item.minX < behindRearFace || item.seenAt === lookup) continue
+          item.seenAt = lookup
+          if (
+            item.minY < belowMaxY && item.maxY > aboveMinY && item.minZ < belowMaxZ && item.maxZ > aboveMinZ && item !== excluded
+          ) found.push(item)
+        }
+      }
+    }
+    return idsInOrder(found)
   }
 
-  function leaveCells(id: string) {
-    const box = boxes.get(id)
-    if (box) forEachCell(box, (key) => cells.get(key)?.delete(id))
+  function update(id: string, { xCm, yCm, zCm, lengthCm, widthCm, heightCm }: Box) {
+    const stored = items.get(id)
+    if (stored) forEachBucket(stored, dropFrom)
+    const item = {
+      id, order: stored?.order ?? nextOrder++, seenAt: 0,
+      minX: xCm, maxX: xCm + lengthCm, minY: yCm, maxY: yCm + widthCm, minZ: zCm, maxZ: zCm + heightCm,
+    }
+    items.set(id, item)
+    farthestEndXCm = Math.max(farthestEndXCm, item.maxX)
+    forEachBucket(item, addTo)
   }
 
-  function place(id: string, box: Box) {
-    leaveCells(id)
-    boxes.set(id, box)
-    if (!order.has(id)) order.set(id, nextOrder++)
-    // Chỉ tăng, không giảm khi hộp dời đi: vùng ô rộng hơn cần thiết vẫn đúng vì kết quả được lọc chính xác.
-    farthestEndXCm = Math.max(farthestEndXCm, box.xCm + box.lengthCm)
-    forEachCell(box, (key) => {
-      const cell = cells.get(key) ?? new Set<string>()
-      cell.add(id)
-      cells.set(key, cell)
-    })
-  }
-
-  for (const { id, box } of entries) place(id, box)
+  for (const { id, box } of entries) update(id, box)
 
   return {
-    queryAabb: (query, options = {}) => matching(query, options, (other) => overlaps(other, query)),
-    queryBelow: (query, options = {}) =>
-      matching(contactSlab(query, query.zCm), options, (other) =>
-        footprintsOverlap(other, query) && touchesVertically(other.zCm + other.heightCm, query.zCm),
-      ),
-    queryAbove: (query, options = {}) =>
-      matching(contactSlab(query, query.zCm + query.heightCm), options, (other) =>
-        footprintsOverlap(other, query) && touchesVertically(query.zCm + query.heightCm, other.zCm),
-      ),
-    queryRearCorridor: (query, options = {}) => {
-      const rearFaceXCm = query.xCm + query.lengthCm
-      if (!gt(farthestEndXCm, rearFaceXCm)) return []
-      const corridor = { ...query, xCm: rearFaceXCm, lengthCm: farthestEndXCm - rearFaceXCm }
-      return matching(corridor, options, (other) => !lt(other.xCm, rearFaceXCm) && sectionsOverlap(other, query))
+    queryAabb: (query, options) => {
+      const topZCm = query.zCm + query.heightCm
+      const aboveMinZ = query.zCm + EPSILON, belowMaxZ = topZCm - EPSILON
+      return matching(query, query.zCm, topZCm, options?.excludeId, (item) => item.minZ < belowMaxZ && item.maxZ > aboveMinZ)
     },
-    update: place,
+    queryBelow: (query, options) => {
+      const { zCm } = query, from = zCm - CONTACT_REACH_CM
+      return matching(query, from, from + CONTACT_SLAB_CM, options?.excludeId, (item) => Math.abs(zCm - item.maxZ) <= CONTACT_REACH_CM)
+    },
+    queryAbove: (query, options) => {
+      const topZCm = query.zCm + query.heightCm, from = topZCm - CONTACT_REACH_CM
+      return matching(query, from, from + CONTACT_SLAB_CM, options?.excludeId, (item) => Math.abs(item.minZ - topZCm) <= CONTACT_REACH_CM)
+    },
+    queryRearCorridor,
+    update,
     remove: (id) => {
-      leaveCells(id)
-      boxes.delete(id)
-      order.delete(id)
+      const stored = items.get(id)
+      if (!stored) return
+      forEachBucket(stored, dropFrom)
+      items.delete(id)
     },
   }
 }

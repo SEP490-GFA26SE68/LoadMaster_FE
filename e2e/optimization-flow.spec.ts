@@ -5,7 +5,7 @@ import { navigateInApp, waitForOtherRevision } from './spec-flow-helpers'
 /**
  * Luồng Thiết lập tối ưu → chạy job (LM-047, LM-048) với ba phương án ứng viên mỗi lần chạy (FE-5b-05, D-77): đang chạy (tiến trình
  * của cả ba), thành công (ba revision của một lần chạy, mở màn So sánh của lần chạy đó rồi duyệt một phương án trong Planner), huỷ
- * (không phương án nào được lưu), lỗi service, kết quả một phần, chuyến chưa tối ưu tuyến.
+ * (không phương án nào được lưu), lỗi service, kết quả một phần, chuyến chưa chốt thứ tự điểm giao.
  * Dữ liệu đọc và sửa trong trình duyệt qua đúng module kho app đang dùng (`/src/lib/mock-db/index.ts`), không giả lập mạng.
  */
 test.use({ collectConsoleErrors: true })
@@ -51,11 +51,15 @@ test('one run reports the progress of three goals, saves each distinct plan as a
   // Tiến trình báo cả ba mục tiêu đang tính
   await expect(dialog.locator('[data-plan-progress]')).toHaveText([/^Gọn nhất/, /^Gom theo điểm giao/, /^Vững nhất/])
   await expect(dialog).toContainText(/Đã xong \d \/ 3 phương án/)
+  // Trình duyệt thử không có card đồ hoạ: kính của thanh điều hướng tắt trong lúc hộp mở, đóng hộp thì có lại
+  await expect(page.locator('.glass-nav')).toHaveCSS('backdrop-filter', 'none')
+  await expect(page.locator('.glass-follow')).toHaveCSS('backdrop-filter', 'none')
 
   // Chạy xong: màn So sánh của đúng lần chạy mới (seed của Long Bình có RUN-001 … RUN-015)
   await page.waitForURL(`/chuyen/${TRIP_ID}/so-sanh?lan-chay=RUN-016`)
   // Mục tiêu "Vững nhất" ra đúng cách xếp của phương án đứng trước nên lần chạy này có hai phương án
   await expect(page.locator('[data-candidate]')).toHaveCount(2)
+  await expect(page.locator('.glass-nav')).toHaveCSS('backdrop-filter', 'blur(18px) saturate(1.6)')
   const after = await stored(page)
   expect(after.revisions.length).toBe(before.revisions.length + 2)
   const added = after.revisions.slice(before.revisions.length)
@@ -142,13 +146,13 @@ test('cargo over the payload gives a partial result notice, and the comparison s
   }
 })
 
-test('a draft trip cannot be optimized: the route check sends the dispatcher to the trip, and the store rejects a run as well', async ({ page, login }) => {
-  // TRIP-014 là chuyến nháp của seed: chưa tối ưu tuyến
+test('a draft trip cannot be optimized: the stop order check sends the dispatcher to the trip, and the store rejects a run as well', async ({ page, login }) => {
+  // TRIP-014 là chuyến nháp của seed: chưa chốt thứ tự điểm giao
   await login('/chuyen/TRIP-014/toi-uu')
   const summary = page.getByRole('region', { name: 'Kiểm tra trước khi tối ưu', exact: true })
-  await expect(summary.getByText('Chuyến còn Nháp. Tối ưu tuyến ở Chi tiết chuyến để chốt thứ tự điểm giao trước khi xếp hàng.', { exact: true })).toBeVisible()
+  await expect(summary.getByText('Chưa chốt thứ tự điểm giao: chuyến còn Nháp. Chốt ở Chi tiết chuyến trước khi xếp hàng — giữ thứ tự đang có, tự sắp lại hoặc tối ưu tuyến.', { exact: true })).toBeVisible()
   await expect(optimize(page)).toBeDisabled()
-  await expect(optimize(page)).toHaveAccessibleDescription('Chưa chạy được: 1 lỗi cần sửa ở Tuyến.')
+  await expect(optimize(page)).toHaveAccessibleDescription('Chưa chạy được: 1 lỗi cần sửa ở Thứ tự giao.')
   const rejected = await page.evaluate(async ({ url }) => {
     const { getMockDb } = (await import(url)) as typeof import('@/lib/mock-db')
     const db = getMockDb()

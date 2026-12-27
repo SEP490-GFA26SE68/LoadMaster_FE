@@ -183,9 +183,9 @@ export type MockDbErrorParams = {
    * từng lý do là `pinnedIssues` của domain — màn Thiết lập tối ưu hiện chúng trước khi chạy.
    */
   PINNED_SET_INVALID: { tripId: string; count: number; codes: string[] }
-  /** Đổi xe khi chuyến chưa Đã lập kế hoạch (còn Nháp: chưa tối ưu tuyến). */
+  /** Đổi xe khi chuyến chưa Đã lập kế hoạch (còn Nháp: chưa chốt thứ tự điểm giao). */
   TRIP_NOT_PLANNED: { tripId: string }
-  /** Chạy tối ưu xếp hàng khi chuyến chưa Đã lập kế hoạch (FE-5b-05): phải tối ưu tuyến trước. */
+  /** Chạy tối ưu xếp hàng khi chuyến chưa Đã lập kế hoạch (FE-5b-05): phải chốt thứ tự điểm giao trước. */
   ROUTE_NOT_PLANNED: { tripId: string }
   /** Đổi sang chính xe chuyến đang dùng. */
   VEHICLE_UNCHANGED: { vehicleId: string }
@@ -266,8 +266,8 @@ export type MockDbErrorParams = {
   BATCH_TOO_LARGE: { max: number; rows: number }
   /** Dòng tiêu đề thiếu cột bắt buộc `columns` (tên cột của backend). */
   IMPORT_COLUMNS_MISSING: { columns: string[] }
-  // Đổi thứ tự điểm khi xe đang chạy (FE-BL-03)
-  /** Thứ tự đề xuất không phải hoán vị của các điểm hiện có, hoặc không khác thứ tự hiện tại. */
+  // Chốt thứ tự điểm giao lúc lập kế hoạch; đổi thứ tự điểm khi xe đang chạy (FE-BL-03)
+  /** Thứ tự đề xuất không phải hoán vị của các điểm hiện có; với xe đang chạy còn là không khác thứ tự hiện tại. */
   STOP_ORDER_INVALID: { tripId: string }
   /** Thứ tự đề xuất dời điểm đã hoàn tất hoặc điểm xe đã tới (`stopIds`). */
   STOP_NOT_MOVABLE: { tripId: string; stopIds: string[] }

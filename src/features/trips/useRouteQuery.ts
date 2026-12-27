@@ -5,7 +5,7 @@ import { getActiveRoutePlan, getTripRoutePath } from './route-plan-api'
 
 /**
  * Hook Query cho tuyến của chuyến (FE-4b-09). Khoá đọc nằm dưới `['trips', tripId]`: đổi thứ tự điểm, thêm / bớt điểm, đưa yêu cầu
- * giao vào chuyến hay đổi giờ xuất phát đều làm mới giờ đến dự kiến. Tối ưu tuyến đổi trạng thái chuyến (Nháp → Đã lập kế hoạch), thứ
+ * giao vào chuyến hay đổi giờ xuất phát đều làm mới giờ đến dự kiến. Tối ưu tuyến của kho mẫu chốt luôn thứ tự (Nháp → Đã lập kế hoạch), đổi thứ
  * tự điểm và số điểm giao của dòng kiện, nên làm mới cả chuyến, danh sách chuyến, bảng điều khiển và màn kho.
  */
 export function useTripEtaQuery(tripId: string) {

@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { expect, test } from 'vitest'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { I18nProvider } from '@/lib/i18n'
+import { getMockDb } from '@/lib/mock-db'
 import { signedInAs } from '@/test/signed-in'
 import type { Role } from '@/types/user'
 import { FleetPage } from './FleetPage'
@@ -131,4 +132,16 @@ test('the manager reads the maintenance note but has no maintenance action', asy
   expect(screen.getByText('Bảo dưỡng')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Kết thúc bảo dưỡng' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
+})
+
+test('a van whose wheel arches are not declared is told so next to the obstacles table', async () => {
+  const db = getMockDb()
+  db.restoreSession('US-0001')
+  const vehicle = (await db.listVehicles()).find((item) => !item.obstacles.some(({ type }) => type === 'WHEEL_ARCH'))
+  const typeId = (await db.listVehicleTypeAssignments()).find((item) => item.vehicleId === vehicle?.id)?.vehicleTypeId
+  if (!vehicle || !typeId) throw new Error('Seed không còn xe đã gắn loại mà chưa khai hốc bánh')
+  await db.updateVehicleType(typeId, { ...(await db.getVehicleType(typeId)), bodyStyle: 'VAN_MID' })
+
+  renderAt(`/doi-xe/${vehicle.id}`)
+  expect(await screen.findByText(/Xe van thật có hốc bánh lấn vào khoang/, {}, SLOW)).toBeInTheDocument()
 })

@@ -2,7 +2,7 @@ import { Printer, X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Banner } from '@/components/Banner'
-import { HandlingClassChip } from '@/components/HandlingClassChip'
+import { HandlingClassLabel } from './HandlingClassLabel'
 import { QrCode } from '@/components/QrCode'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
@@ -103,7 +103,7 @@ function PackageFacts({ detail }: { detail: PackageDetail }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
       <Field label={t('sourcing.detail.poolId')}><span className="font-mono text-caption">{pkg.id}</span></Field>
-      <Field label={t('sourcing.form.handlingClass')}><HandlingClassChip handlingClass={pkg.handlingClass} /></Field>
+      <Field label={t('sourcing.form.handlingClass')}><HandlingClassLabel handlingClass={pkg.handlingClass} /></Field>
       <Field label={t('sourcing.detail.dimensions')}><span className="font-mono text-caption tabular-nums">{format.dimensions(pkg.lengthCm, pkg.widthCm, pkg.heightCm)}</span></Field>
       <Field label={t('sourcing.detail.weight')}><span className="font-mono text-caption tabular-nums">{format.weight(pkg.weightKg)}</span></Field>
       <Field label={t('sourcing.detail.destination')} wide>{pkg.destination === '' ? <None /> : pkg.destination}</Field>

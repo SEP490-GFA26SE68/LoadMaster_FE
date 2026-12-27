@@ -31,7 +31,7 @@ export const warehouse = {
     confirm: 'I confirm the vehicle is here',
     confirmLoading: 'I see the vehicle here — confirm for trip {trip}',
     loadingVerificationHint: 'This trip is loading but vehicle presence is unverified. Confirm only when you physically see the vehicle at its departure warehouse.',
-    saved: 'The server recorded the confirmation.',
+    saved: 'The vehicle is confirmed at the warehouse.',
     changed: 'The vehicle state changed after the original confirmation. Check its latest state; this does not confirm current presence.',
     uncertain: 'Check the state and retry the same confirmation; do not create another action.',
     retry: 'Retry confirmation',

@@ -2,11 +2,14 @@ import type { VehicleConfig } from '@/domain/models'
 import type { LoadPlan } from '@/features/optimization/load-plans-backend-api'
 import { backendPlacementIds, backendPlanScene, type BackendSceneStop } from '@/features/viewer3d/backend-plan-scene'
 import type { ScenePlacement, ViewerSceneModel } from '@/features/viewer3d/scene-types'
-import type { PackagingKind } from '@/types/packaging-kind'
+import { cargoTraitsOf, type CargoTraits } from '@/types/cargo-traits'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 
-/** Một kiện kho đã xếp lên xe theo máy chủ (cm, đã áp hướng đặt; vị trí là chỗ thật nếu kho ghi sai lệch). */
-export type LoadedPlacement = {
+/**
+ * Một kiện kho đã xếp lên xe theo máy chủ (cm, đã áp hướng đặt; vị trí là chỗ thật nếu kho ghi sai lệch); kèm loại hàng, bao bì khi máy
+ * chủ nói (`CargoTraits`).
+ */
+export type LoadedPlacement = CargoTraits & {
   readonly id: string
   readonly packageId: string
   readonly code: string
@@ -23,8 +26,6 @@ export type LoadedPlacement = {
   readonly unloadOrder: number
   readonly stopSequence: number | null
   readonly unloaded: boolean
-  /** Bao bì đã khai của kiện; vắng là chưa khai. */
-  readonly packagingKind?: PackagingKind
 }
 
 /** Phương án kho đã xếp của chuyến tài xế: lòng thùng, cửa, kiện đang trên xe (`GET /api/driver/trips/{id}/load-plan`). */
@@ -86,7 +87,7 @@ export function driverServerScene(plan: DriverLoadedPlan): DriverServerScene | n
       pinned: false,
       stopId: null,
       stopSequence: item.stopSequence,
-      ...(item.packagingKind ? { packagingKind: item.packagingKind } : {}),
+      ...cargoTraitsOf(item),
     })),
   }
   const vehicle: VehicleConfig = {

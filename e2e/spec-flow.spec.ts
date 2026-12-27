@@ -1,4 +1,5 @@
 import { attachJson, expect, test } from './fixtures'
+import { openNavItem } from './nav-helpers'
 import { reopenSession, stageInStore } from './operations-helpers'
 import {
   addPackage, addStop, heightOf, MOCK_DB, navigateInApp, optimizeAndOpenPlanner, optimizeRoute, SEED_TRIP, switchUser, waitForOtherRevision, waitSceneReady,
@@ -42,9 +43,9 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(created).toBeVisible()
     for (const text of ['600 × 240 × 250 cm', '5.000 kg', '1 vùng', 'Sẵn sàng']) await expect(created).toContainText(text)
 
-    // Dashboard → Tạo kế hoạch xếp → form chuyến
-    await page.getByRole('link', { name: 'Bảng điều khiển', exact: true }).click()
-    await page.getByRole('link', { name: 'Tạo kế hoạch xếp', exact: true }).click()
+    // Dashboard → Tạo chuyến → form chuyến
+    await openNavItem(page.getByRole('navigation', { name: 'Điều hướng chính' }), page, 'Bảng điều khiển')
+    await page.getByRole('link', { name: 'Tạo chuyến', exact: true }).click()
     await page.waitForURL(/\/chuyen\/moi$/)
     await page.getByRole('textbox', { name: 'Tên chuyến', exact: true }).fill('Tuyến Dĩ An E2E')
     await page.getByRole('combobox', { name: 'Xe', exact: true }).click()
@@ -55,8 +56,8 @@ for (const device of ['desktop', 'tablet'] as const) {
     await createTrip.click()
     await page.waitForURL(/\/chuyen\/TRIP-015$/)
     await expect(page.getByText('Đã tạo chuyến TRIP-015')).toBeVisible()
-    // FE-4b-04: chuyến mới chưa có điểm giao; kiện gõ tay cần một điểm giao thêm tay. FE-5b-05: xếp 3D theo tuyến nên điểm có toạ độ
-    // và chuyến tối ưu tuyến trước (Nháp → Đã lập kế hoạch)
+    // FE-4b-04: chuyến mới chưa có điểm giao; kiện gõ tay cần một điểm giao thêm tay. Xếp 3D theo thứ tự điểm đã chốt: ở đây chốt
+    // bằng "Tối ưu tuyến" nên điểm có toạ độ (Nháp → Đã lập kế hoạch); chốt không cần tuyến ở `stop-order.spec.ts`
     await addStop(page, { name: 'Kho Bình Dương', place: 'kcn amata' })
     await optimizeRoute(page)
 

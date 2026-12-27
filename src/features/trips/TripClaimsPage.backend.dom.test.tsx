@@ -117,6 +117,15 @@ test('liệt kê phiếu toàn công ty và liên kết đúng chuyến chi ti�
   expect(within(row).getByText(/^Gửi lúc/)).toBeInTheDocument()
 })
 
+test('không có phiếu nào: nói phiếu đến từ đâu và dẫn tới các chuyến chưa có tài xế', async () => {
+  claims = []
+  renderPage()
+
+  expect(await screen.findByText('Chưa có phiếu xin chuyến nào đang chờ')).toBeInTheDocument()
+  expect(screen.getByText(/Tài xế gửi phiếu khi muốn nhận một chuyến chưa có tài xế/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Xem chuyến chưa có tài xế' })).toHaveAttribute('href', '/chuyen?tai-xe=chua-gan')
+})
+
 test('duyệt gọi endpoint theo tripId của phiếu rồi làm mới hàng đợi và chi tiết chuyến', async () => {
   const { user, invalidate } = renderPage()
   const row = await screen.findByRole('listitem')

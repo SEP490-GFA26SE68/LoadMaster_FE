@@ -32,34 +32,43 @@ const clamp = (value: number, half: number, length: number) => {
   return Math.max(inside + EDGE_PX, Math.min(length - inside - EDGE_PX, value))
 }
 
-function overlap(a: ScreenRect, b: ScreenRect) {
-  const x = (a.width + b.width) / 2 - Math.abs(a.x - b.x), y = (a.height + b.height) / 2 - Math.abs(a.y - b.y)
-  return x > 0 && y > 0 ? x * y : 0
+/** Phần nhãn (tâm `x`, `y`) đè lên các vật cản. Chạy hàng trăm lần mỗi khung hình khi nhãn phải tìm chỗ nên không tạo object nào. */
+function covered(x: number, y: number, size: Placement['size'], blockers: readonly ScreenRect[]) {
+  let area = 0
+  for (const rect of blockers) {
+    const dx = (size.width + rect.width) / 2 - Math.abs(x - rect.x)
+    if (dx <= 0) continue
+    const dy = (size.height + rect.height) / 2 - Math.abs(y - rect.y)
+    if (dy > 0) area += dx * dy
+  }
+  return area
 }
 
 export function placeCallout({ anchor, offset, size, frame, avoid, subject, previous }: Placement): ScreenPoint {
-  const inFrame = (point: ScreenPoint) => ({ x: clamp(point.x, size.width / 2, frame.width), y: clamp(point.y, size.height / 2, frame.height) })
-  const wanted = inFrame({ x: anchor.x + offset[0], y: anchor.y + offset[1] })
+  const insideX = (x: number) => clamp(x, size.width / 2, frame.width), insideY = (y: number) => clamp(y, size.height / 2, frame.height)
+  const wantedX = insideX(anchor.x + offset[0]), wantedY = insideY(anchor.y + offset[1])
   const blockers = subject && subject.width * subject.height <= frame.width * frame.height * SUBJECT_MAX_SHARE ? [...avoid, subject] : avoid
-  const blocked = (point: ScreenPoint) => blockers.reduce((sum, rect) => sum + overlap({ ...point, ...size }, rect), 0)
-  if (blocked(wanted) === 0) return wanted
+  if (covered(wantedX, wantedY, size, blockers) === 0) return { x: wantedX, y: wantedY }
 
-  const distance = (point: ScreenPoint) => Math.hypot(point.x - wanted.x, point.y - wanted.y)
   // Chỗ trống gần nhất luôn nằm sát cạnh của một vật cản theo trục X, và (hoặc) của một vật cản theo trục Y
-  const xs = [wanted.x], ys = [wanted.y]
+  const xs = [wantedX], ys = [wantedY]
   for (const rect of blockers) {
     const dx = (rect.width + size.width) / 2 + GAP_PX, dy = (rect.height + size.height) / 2 + GAP_PX
-    xs.push(rect.x - dx, rect.x + dx)
-    ys.push(rect.y - dy, rect.y + dy)
+    xs.push(insideX(rect.x - dx), insideX(rect.x + dx))
+    ys.push(insideY(rect.y - dy), insideY(rect.y + dy))
   }
-  let best = wanted, bestBlocked = Infinity
+  let bestX = wantedX, bestY = wantedY, bestCovered = Infinity, bestDistance = 0
   for (const y of ys) for (const x of xs) {
-    const point = inFrame({ x, y }), area = blocked(point)
-    if (area < bestBlocked || (area === bestBlocked && distance(point) < distance(best))) { best = point; bestBlocked = area }
+    const area = covered(x, y, size, blockers)
+    if (area > bestCovered) continue
+    const distance = Math.hypot(x - wantedX, y - wantedY)
+    if (area < bestCovered || distance < bestDistance) { bestX = x; bestY = y; bestCovered = area; bestDistance = distance }
   }
-  if (!previous) return best
-  const stay = inFrame(previous)
-  return blocked(stay) <= bestBlocked && distance(stay) <= distance(best) + STAY_PX ? stay : best
+  if (previous) {
+    const stayX = insideX(previous.x), stayY = insideY(previous.y)
+    if (Math.hypot(stayX - wantedX, stayY - wantedY) <= bestDistance + STAY_PX && covered(stayX, stayY, size, blockers) <= bestCovered) return { x: stayX, y: stayY }
+  }
+  return { x: bestX, y: bestY }
 }
 
 /** Đầu kia của đường dẫn (tính từ điểm neo): mép nhãn quay về phía điểm neo. */

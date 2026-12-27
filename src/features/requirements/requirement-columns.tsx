@@ -19,25 +19,20 @@ const FOCUS = 'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2
  * (AGENTS mục 5). Phần thay đổi (quyền, thao tác) đọc qua `RequirementsTableContext`.
  */
 
-/** Mã yêu cầu là nút mở chi tiết; dưới là ngày lập. */
+/** Mã yêu cầu là nút mở chi tiết. */
 function RequirementCell({ row }: { row: RequirementRow }) {
   const t = useT()
-  const format = useFormat()
   const { onAction } = useRequirementsTable()
   const { id } = row.requirement
   return (
-    <span className="flex min-w-0 flex-col items-start">
-      <button
-        type="button"
-        aria-label={t('requirements.open', { id })}
-        onClick={() => onAction('view', row)}
-        className={`cursor-pointer font-mono text-caption font-medium text-primary hover:text-primary-hover ${FOCUS}`}
-      >
-        {id}
-      </button>
-      {' '}
-      <span className="text-note text-ink-3">{t('requirements.createdAt', { date: format.date(row.requirement.createdAt) })}</span>
-    </span>
+    <button
+      type="button"
+      aria-label={t('requirements.open', { id })}
+      onClick={() => onAction('view', row)}
+      className={`cursor-pointer font-mono text-caption font-medium text-primary hover:text-primary-hover ${FOCUS}`}
+    >
+      {id}
+    </button>
   )
 }
 
@@ -108,7 +103,7 @@ const tripCell = (info: Cell<string>) => <TripCell row={info.row.original} />
 const actionsCell = (info: Cell<unknown>) => <RequirementRowMenu row={info.row.original} />
 
 /**
- * Cột bảng yêu cầu giao (FE-4b-02): Yêu cầu (mã, ngày lập) · Điểm đến (tên, địa chỉ) · Hạn giao · Ưu tiên · Kiện (số kiện, khối lượng)
+ * Cột bảng yêu cầu giao (FE-4b-02): Yêu cầu (mã) · Điểm đến (tên, địa chỉ) · Hạn giao · Ưu tiên · Kiện (số kiện, khối lượng)
  * · Trạng thái · Chuyến / điểm giao · menu. Mọi cột sắp xếp được; hạn so theo thời điểm, ưu tiên từ thấp tới khẩn, trạng thái theo
  * vòng đời. Dựng lại khi đổi ngôn ngữ; hàm ô giữ nguyên.
  */

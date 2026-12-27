@@ -51,3 +51,13 @@ test('Manager lists, searches, creates and edits customers without a delete acti
   view.unmount()
   client.clear()
 })
+
+test('bảng khách hàng theo mẫu thẻ bảng chung: ô tìm có lề, tiêu đề cột nền bảng, nút sửa dồn phải', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: true, data: [{ id: 1, companyId: 1, name: 'Demo Customer', contactPhone: '0901234567', address: 'Demo address' }], page: 0, size: 25, totalElements: 1, totalPages: 1, last: true })))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<I18nProvider><QueryClientProvider client={client}><MemoryRouter><CustomersPage /></MemoryRouter></QueryClientProvider></I18nProvider>)
+  await screen.findByText('Demo Customer')
+  expect(screen.getByRole('columnheader', { name: 'Tên khách hàng' })).toHaveClass('bg-table-head')
+  expect(screen.getByRole('columnheader', { name: 'Thao tác' })).toHaveClass('text-right')
+  expect(screen.getByRole('searchbox').closest('.px-4')).not.toBeNull()
+})

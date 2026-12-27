@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { I18nProvider } from '@/lib/i18n'
@@ -48,4 +48,17 @@ test('draws the full vehicle when showVehicle is set', () => {
   const props = renderViewer(true)
   expect(props?.decoration).toBe(true)
   expect(props?.xraySelection).toBe(true)
+})
+
+/** Màn xem phương án đã nói tên chuyến và trạng thái ở thanh trên: khung 3D không nhắc lại, để chỗ cho hình. */
+test('shows no caption over the scene while only looking at the plan', () => {
+  render(
+    <I18nProvider>
+      <MemoryRouter>
+        <PositionViewer model={model} preview={{ selectedId: null, confirmedIds: new Set(), onSelect: () => {} }} />
+      </MemoryRouter>
+    </I18nProvider>,
+  )
+  expect(screen.queryByText('Phương án đã duyệt · Chỉ xem')).not.toBeInTheDocument()
+  expect(screen.getByText('Viền sáng: kiện đang xem. Chọn kiện không xác nhận đã xếp.')).toBeInTheDocument()
 })

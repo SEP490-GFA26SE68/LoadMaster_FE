@@ -53,7 +53,8 @@ export function ServerWarehouseTripCard({ row, primary }: { row: ServerWarehouse
   )
 }
 
-function StartButton({ tripId, primary }: { tripId: string; primary: boolean }) {
+/** Bắt đầu soạn hàng rồi mở phiên; dùng ở danh sách và ở màn của chuyến chưa bắt đầu (`ServerSessionNotOpen`). */
+export function StartButton({ tripId, primary }: { tripId: string; primary: boolean }) {
   const t = useT()
   const navigate = useNavigate()
   const start = useStartServerLoadingMutation(tripId)

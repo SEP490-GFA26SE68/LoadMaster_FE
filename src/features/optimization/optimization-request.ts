@@ -33,7 +33,7 @@ export function buildOptimizationRequest(
   return { vehicle, packages: [...trip.packages], settings, ...(pinnedPlacements?.length ? { pinnedPlacements: [...pinnedPlacements] } : {}) }
 }
 
-/** Nhóm của `validateRequest`; danh sách kiểm tra của màn có thêm nhóm `route` (chuyến đã tối ưu tuyến) ở `setup-checklist.ts`. */
+/** Nhóm của `validateRequest`; danh sách kiểm tra của màn có thêm nhóm `route` (chuyến đã chốt thứ tự điểm giao) ở `setup-checklist.ts`. */
 export type IssueGroup = 'vehicle' | 'packages' | 'payload'
 
 /** Một dòng của validation summary: issue và nơi sửa nó. */

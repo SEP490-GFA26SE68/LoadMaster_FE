@@ -56,7 +56,7 @@ export function PackageBasicSection({
         disabled={lockedCodeCount !== undefined}
       />
       {lockedCodeCount !== undefined ? (
-        <p className="text-sm text-ink-3">{t('sourcing.form.packageCodeLockedHint', { count: lockedCodeCount })}</p>
+        <p className="text-fine text-ink-3">{t('sourcing.form.packageCodeLockedHint', { count: lockedCodeCount })}</p>
       ) : null}
       <Input label={t('sourcing.form.packageName')} error={errors.packageName?.message} {...register('packageName')} />
       {!isEditing && <PackageNumberInput form={form} field="quantity" label={t('sourcing.form.quantity')} suffix="" step="1" />}
@@ -92,7 +92,7 @@ export function PackageDimensionSection({ form, selectedType, fixed }: FormProp 
         <PackageNumberInput form={form} field="weightKg" label={t('trips.form.weight')} suffix="kg" step="0.01" />
       </div>
       {selectedType && (
-        <p className="text-sm text-ink-3">
+        <p className="text-fine text-ink-3">
           {t('sourcing.form.fixedDimensions')}:{' '}
           {format.dimensions(selectedType.lengthCm, selectedType.widthCm, selectedType.heightCm)}
         </p>

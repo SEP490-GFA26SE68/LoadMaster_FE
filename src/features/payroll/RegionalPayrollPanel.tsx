@@ -110,11 +110,11 @@ export function RegionalPayrollPanel() {
         )}
       </div>
       {valid && !writable && !missingWages && (
-        <p className="text-sm text-text-2">{t(locked ? 'payroll.regional.locked' : 'payroll.regional.readOnly')}</p>
+        <p className="text-small text-text-2">{t(locked ? 'payroll.regional.locked' : 'payroll.regional.readOnly')}</p>
       )}
       {rates.isLoading && <p role="status">{t('payroll.loading')}</p>}
       {valid && missingWages && (
-        <p role="status" className="rounded-lg border border-border bg-bg p-4 text-sm text-text-2">
+        <p role="status" className="rounded-lg border border-border bg-bg p-4 text-small text-text-2">
           {dataErrorMessage(rates.error, t)}
         </p>
       )}
@@ -129,26 +129,26 @@ export function RegionalPayrollPanel() {
           const { region, effectiveFrom } = rate
           const ownMonth = effectiveFrom === `${period}-01`
           return (
-            <section key={region} className="rounded-xl border border-border bg-bg p-5">
+            <section key={region} className="rounded-lg border border-border bg-bg p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">{t('payroll.regional.region', { region })}</h2>
-                <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
+                <h2 className="font-display text-h3 font-bold">{t('payroll.regional.region', { region })}</h2>
+                <span className="text-smallall text-text-2">
                   {effectiveFrom
                     ? t('payroll.regional.applied', { month: formatMonthText(effectiveFrom.slice(0, 7)) })
                     : t('payroll.regional.defaultRate')}
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-semibold tabular-nums">{format.currency(rate.monthly)}</p>
-              <p className="mt-1 text-sm text-text-2">
+              <p className="mt-4 text-h1 font-semibold tabular-nums">{format.currency(rate.monthly)}</p>
+              <p className="mt-1 text-small text-text-2">
                 {t('payroll.regional.minimum')} · {format.currency(rate.minimumMonthly)}
               </p>
-              <p className="mt-1 text-sm text-text-2">
+              <p className="mt-1 text-small text-text-2">
                 {t('payroll.regional.hourly')} · {format.currency(rate.minimumHourly)}
               </p>
-              <p className="mt-1 text-sm font-semibold text-text-1">
+              <p className="mt-1 text-smallall font-semibold text-ink-1">
                 {t('payroll.regional.hourlyAmount')} · {format.currency(rate.hourly ?? rate.minimumHourly)}
               </p>
-              <p className="mt-1 text-sm text-text-2">
+              <p className="mt-1 text-small text-text-2">
                 {rate.decree} · {rate.minimumEffectiveFrom?.split('-').reverse().join('/')}
               </p>
               {writable && (
@@ -238,7 +238,7 @@ function RateEditor({ rate, period, pending, onCancel, onSave }: {
               error={form.formState.errors.hourly
                 ? t('payroll.regional.invalid', { amount: format.currency(rate.minimumHourly) }) : undefined}
             />
-            <p className="text-sm text-text-2">
+            <p className="text-small text-text-2">
               {t('payroll.regional.hourly')} · {format.currency(rate.minimumHourly)}
             </p>
           </div>

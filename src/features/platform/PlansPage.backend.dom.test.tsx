@@ -45,15 +45,16 @@ function renderPlans() {
   )
 }
 
-test('every plan, stopped ones included, with an on-sale switch and the plan code under the name', async () => {
+test('every plan, stopped ones included, with an on-sale switch that says its state in words, and no internal plan code', async () => {
   backend.routes[LIST] = listOf(PRO, OLD_PRO, BASIC)
   renderPlans()
   const table = await screen.findByRole('table', {}, SLOW)
-  expect(within(table).getByRole('columnheader', { name: 'Đang bán' })).toBeInTheDocument()
+  expect(within(table).getByRole('columnheader', { name: 'Trạng thái bán' })).toBeInTheDocument()
+  expect(within(table).getAllByText('Ngừng bán')).toHaveLength(1)
   expect(within(table).getByRole('switch', { name: 'Đang bán gói Pro cũ' })).not.toBeChecked()
   expect(within(table).getByRole('switch', { name: 'Đang bán gói Pro' })).toBeChecked()
   const basic = within(table).getAllByRole('row').find((row) => row.querySelector('td')?.textContent?.startsWith('Basic'))
-  expect(basic?.querySelector('td')?.textContent).toBe('BasicBASIC')
+  expect(basic?.querySelector('td')?.textContent).toBe('Basic')
   expect(screen.getByRole('button', { name: 'Thêm gói' })).toBeEnabled()
 })
 

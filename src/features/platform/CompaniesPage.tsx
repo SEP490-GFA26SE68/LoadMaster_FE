@@ -15,6 +15,7 @@ import { CompanyFormDialog } from './CompanyFormDialog'
 import { CompaniesTableContext, createCompanyColumns, type CompaniesTableValue } from './companies-table'
 import { ServerCompaniesPage } from './ServerCompaniesPage'
 import { companiesOnServer, useCompaniesQuery, useCreateCompanyMutation, useUpdateCompanyMutation } from './useCompaniesQuery'
+import { useCompanyWriter } from './useCompanyWriter'
 
 type Dialog = { kind: 'create' } | { kind: 'edit'; company: Company } | { kind: 'password'; result: TemporaryPassword }
 
@@ -27,16 +28,18 @@ export function CompaniesPage() {
  * Công ty `/nen-tang/cong-ty` (FE-8-06, D-65) — màn chính của quản trị hệ thống (`companies.manage`). Bảng công ty: tên, gói, trạng thái
  * gói, số người dùng; sửa thông tin và kho xuất phát ở `CompanyFormDialog`. Một nút chính: "Tạo công ty" — tạo công ty chưa có gói cùng
  * Quản trị công ty đầu tiên, rồi hiện mật khẩu tạm của tài khoản đó đúng một lần (`TemporaryPasswordDialog`, như màn Người dùng).
+ * Quản lý nền tảng chỉ xem: không có nút tạo, sửa (`useCompanyWriter`).
  */
 function MockCompaniesPage() {
   const t = useT()
   const query = useCompaniesQuery()
   const create = useCreateCompanyMutation()
   const update = useUpdateCompanyMutation()
+  const canWrite = useCompanyWriter()
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
   const rows = useMemo(() => query.data ?? [], [query.data])
-  const columns = useMemo(() => createCompanyColumns(t), [t])
+  const columns = useMemo(() => createCompanyColumns(t, canWrite), [t, canWrite])
   const context: CompaniesTableValue = { onEdit: (row: CompanyOverview) => setDialog({ kind: 'edit', company: row.company }) }
 
   const addButton = (
@@ -52,7 +55,7 @@ function MockCompaniesPage() {
         title={t('companies.title')}
         meta={query.isSuccess ? t('companies.count', { count: rows.length }) : undefined}
         description={t('pageHero.companies')}
-        actions={addButton}
+        actions={canWrite ? addButton : undefined}
       />
       <div className="min-h-0 flex-1 overflow-auto px-shell py-6">
         {query.isPending ? (
@@ -64,7 +67,7 @@ function MockCompaniesPage() {
             action={<Button variant="secondary" onClick={() => void query.refetch()}><RotateCcw strokeWidth={1.5} />{t('companies.retry')}</Button>}
           />
         ) : rows.length === 0 ? (
-          <EmptyState mascot="empty" title={t('companies.empty')} description={t('companies.emptyDescription')} />
+          <EmptyState mascot="empty" title={t('companies.empty')} description={canWrite ? t('companies.emptyDescription') : undefined} />
         ) : (
           <CompaniesTableContext value={context}>
             <Card className="relative flex-none overflow-hidden">

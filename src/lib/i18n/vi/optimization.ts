@@ -56,24 +56,8 @@ export const optimization = {
     },
 
     "runNew": "Chạy tối ưu xếp hàng mới",
-    "missingJobId": "Không nhận được mã job tối ưu",
-    "jobCreated": "Đã tạo job tối ưu mới",
-    "createFailed": "Không thể tạo job tối ưu",
-    "status": "Trạng thái",
-    "starting": "Đang khởi tạo...",
-    "noJobSelected": "Chuyến #{tripId}: Chưa chọn job tối ưu",
-    "statusFailed": "Không thể lấy trạng thái job tối ưu",
-    "jobFailed": "Job tối ưu thất bại hoặc đã bị hủy",
     "running": "Đang xử lý tối ưu xếp hàng...",
     "plansFailed": "Không thể tải phương án tối ưu",
-    "sceneFailed": "Không thể hiển thị mô hình 3D",
-    "noPlans": "Chưa có phương án xếp hàng",
-    "jobId": "Mã job",
-    "loadPlanId": "Mã phương án",
-    "packages": "Số kiện hàng",
-    "volumeUtilization": "Tỷ lệ sử dụng thể tích",
-    "weightUtilization": "Tỷ lệ sử dụng tải trọng",
-    "placementsReturned": "Số vị trí xếp trả về",
     "jobStatus": {
       "SUCCESS": "Đã kết thúc (trạng thái cũ)",
       "PARTIAL": "Xếp được một phần",
@@ -84,6 +68,7 @@ export const optimization = {
       "RUNNING": "Đang tính toán",
       "COMPLETED": "Hoàn thành",
       "FAILED": "Thất bại",
+      "STOP_ORDER_CHANGED": "Đã dừng vì thứ tự điểm giao vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo thứ tự mới.",
       "CANCELLED": "Đã hủy",
       "UNKNOWN": "Không xác định"
     }
@@ -120,7 +105,7 @@ export const optimization = {
     tiers: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
       EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
-      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + tìm kiếm nâng cao',
     },
     tierNote: 'Hệ thống tự chọn thuật toán trong hạng của gói. Bản demo chạy EP + DBLF (mock) cho mọi hạng.',
     noPlan: 'Công ty chưa có gói cước.',
@@ -165,7 +150,7 @@ export const optimization = {
   seedInteger: 'Nhập số nguyên không âm.',
   summaryTitle: 'Kiểm tra trước khi tối ưu',
   summaryClear: 'Không có lỗi — có thể tối ưu.',
-  groups: { route: 'Tuyến', vehicle: 'Xe', packages: 'Kiện', payload: 'Tải trọng' },
+  groups: { route: 'Thứ tự giao', vehicle: 'Xe', packages: 'Kiện', payload: 'Tải trọng' },
   blocked: 'Còn lỗi: sửa các mục đánh dấu đỏ để tối ưu.',
   /** Lý do nút Tối ưu tắt, ngay trên nút ở dải trời (V2.3 `ThietLapToiUuLoi.jpg`); `places` là tên các nhóm có lỗi. */
   blockedHint: {
@@ -176,9 +161,10 @@ export const optimization = {
   check: {
     warnings: 'Có cảnh báo — vẫn tối ưu được.',
     /** Xếp 3D theo tuyến (FE-5b-05): chỉ chạy khi chuyến Đã lập kế hoạch. */
-    route: 'Chuyến đã tối ưu tuyến',
+    route: 'Đã chốt thứ tự điểm giao',
     routeDetail: { one: '{count} điểm giao theo thứ tự đã chốt', other: '{count} điểm giao theo thứ tự đã chốt' },
-    routeMissing: 'Chuyến còn Nháp. Tối ưu tuyến ở Chi tiết chuyến để chốt thứ tự điểm giao trước khi xếp hàng.',
+    routeMissing:
+      'Chưa chốt thứ tự điểm giao: chuyến còn Nháp. Chốt ở Chi tiết chuyến trước khi xếp hàng — giữ thứ tự đang có, tự sắp lại hoặc tối ưu tuyến.',
     routeFix: 'Tới Chi tiết chuyến',
     vehicle: 'Lòng thùng, cửa và vật cản hợp lệ',
     vehicleDetail: '{vehicle} · cửa {door} không lớn hơn lòng thùng',
@@ -210,10 +196,9 @@ export const optimization = {
       current: 'đang làm',
       pending: 'chưa tới',
     },
-    elapsed: 'Đã chạy {seconds} giây',
+    figure: 'Hình minh hoạ theo số kiện đã xét',
     cancel: 'Huỷ',
     note: 'Huỷ thì không tạo phương án nào.',
-    limit: 'Thời gian giới hạn {seconds} giây',
     trip: 'Chuyến',
     choice: 'Thiết lập',
     choiceValue: '{algorithm} · random seed {seed}',

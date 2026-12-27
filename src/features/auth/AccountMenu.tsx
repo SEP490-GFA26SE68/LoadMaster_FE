@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu'
+import { usesBackend } from '@/lib/backend-config'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { initialsOf } from '@/types/user'
@@ -76,7 +77,7 @@ export function AccountMenu({ className, tone = 'light' }: {
               {t('nav.profile')}
             </Link>
           </DropdownMenuItem>
-          {can(user.role, 'payroll.viewOwn') ? (
+          {can(user.role, 'payroll.viewOwn') && usesBackend('payroll') ? (
             <DropdownMenuItem asChild className={TOUCH_ITEM}>
               <Link to="/phieu-luong">
                 <Banknote strokeWidth={1.5} aria-hidden />

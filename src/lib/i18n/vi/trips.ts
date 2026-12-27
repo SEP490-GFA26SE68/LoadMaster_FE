@@ -27,8 +27,8 @@ export const trips = {
   list: {
     statusColumn: 'Trạng thái',
     routeOptimization: 'Tuyến đường',
-    routeOptimized: 'Đã tối ưu',
-    routeNotOptimized: 'Chưa tối ưu',
+    routeOptimized: 'Đã có tuyến',
+    routeNotOptimized: 'Chưa có tuyến',
     title: 'Chuyến hàng',
     create: 'Tạo chuyến',
     createFirst: 'Tạo chuyến đầu tiên',
@@ -266,7 +266,6 @@ export const trips = {
     deadlineStatusValues: {
       onTime: 'Dự kiến đúng hạn',
       late: 'Có nguy cơ trễ hạn',
-      unknown: 'Chưa xác định'
     },
     stopStatus: {
       PENDING: 'Chờ giao',
@@ -289,6 +288,8 @@ export const trips = {
     runOptimization: 'Chạy tối ưu',
     openPlan: 'Xem phương án 3D',
     loading: 'Đang tải chuyến',
+    /** Lượt đọc lại hỏng vì mạng hay máy chủ: màn giữ dữ liệu của lần đọc trước. */
+    outdated: 'Chưa đọc lại được chuyến. Thông tin trên màn là của lần đọc trước.',
     notFound: 'Không tìm thấy chuyến {id}',
     /** Dòng dưới tiêu đề: ngày chạy · xe · tài xế. */
     runDate: 'Ngày chạy',
@@ -329,25 +330,25 @@ export const trips = {
   },
 
   optimization: {
-    run: 'Tối ưu tuyến đường',
     success: 'Đã có ba phương án tuyến. Chọn A · B hoặc C rồi duyệt.',
     accepted: 'Đã nhận yêu cầu tối ưu tuyến. Đang gọi dịch vụ bản đồ…',
     waitingMaps: 'Đang chờ bản đồ…',
     retrying: 'Dịch vụ bản đồ đang lỗi. Yêu cầu được giữ lại và sẽ tự chạy lại khi bản đồ sống.',
-    failed: 'Không tối ưu được tuyến vì bản đồ không phản hồi.',
   },
   /** Ba phương án tuyến A · B · C (`GET /api/trips/{id}/route-plans`, duyệt `POST /api/route-plans/{id}/approve`). */
   routePlans: {
     title: 'Phương án tuyến',
-    empty: 'Chưa tối ưu tuyến: bấm Tối ưu tuyến đường để có A · B · C.',
-    run: 'Lần tối ưu {id}',
+    empty: 'Chưa có đề xuất tuyến nào. Bấm "Tối ưu tuyến" của chuyến để có ba đề xuất A · B · C (không bắt buộc).',
+    /** Người chỉ xem, hay chuyến đã sang kho: không có nút "Tối ưu tuyến" để chỉ tới. */
+    emptyView: 'Chuyến này chưa có đề xuất tuyến nào.',
+    run: 'Lần tối ưu {at}',
     candidate: 'Phương án {label}',
-    unlabeled: 'Tuyến #{id}',
     approved: 'Đã duyệt',
     compare: 'So sánh',
     compareDescription: 'A và B cùng thứ tự điểm (hạn và ưu tiên). C được đổi thứ tự theo hạn; kiện Khẩn bắt buộc xếp khi tối ưu 3D.',
     approve: 'Duyệt phương án',
     approvedToast: 'Đã duyệt phương án tuyến {label}',
+    outdated: 'Điểm giao của chuyến đã thay đổi sau lần tối ưu này nên không duyệt được nữa. Muốn có đề xuất mới thì bấm "Tối ưu tuyến" của chuyến.',
     sameOrder: 'Cùng thứ tự điểm với A',
     reordered: 'Đổi thứ tự điểm theo hạn',
     distance: 'Quãng đường',
@@ -364,8 +365,8 @@ export const trips = {
     mapLoading: 'Đang tải bản đồ phương án {label}',
     objectives: {
       SHORTEST: 'Đường ngắn nhất — cùng thứ tự điểm đã tôn trọng hạn và ưu tiên.',
-      AVOID_CONGESTION: 'Tránh kẹt giờ cao điểm — cùng thứ tự điểm với A, polyline khác.',
-      DEADLINE_FIRST: 'Hạn sớm hơn trước; hai điểm cùng gấp thì Khẩn trước Cao. LIFO packing theo thứ tự mới.',
+      AVOID_CONGESTION: 'Tránh kẹt giờ cao điểm — cùng thứ tự điểm với phương án A, đi đường khác.',
+      DEADLINE_FIRST: 'Hạn sớm hơn trước; hai điểm cùng gấp thì Khẩn trước Cao. Hàng xếp lại theo thứ tự mới.',
     },
   },
   loadingOptimization: {
@@ -564,7 +565,6 @@ export const trips = {
       other: 'Không xoá được {name}: còn {count} kiện giao tại điểm này.',
     },
     removed: 'Đã xoá điểm giao {name}',
-    reordered: 'Đã đổi thứ tự điểm giao; kiện được đánh số lại theo thứ tự mới.',
     /** Chân card sơ đồ tuyến khi chuyến còn sửa được (FE-4b-04, D-73): điểm giao đến từ đâu. */
     source: 'Điểm giao tự sinh khi đưa yêu cầu giao vào chuyến; điểm tự sinh hết kiện thì tự mất. Kiện lẻ cần một điểm giao thêm tay.',
     sourceEmpty: 'Chuyến chưa có điểm giao. Đưa yêu cầu giao vào chuyến để điểm giao tự sinh, hoặc thêm điểm giao tay cho kiện lẻ.',
@@ -620,13 +620,9 @@ export const trips = {
       saved: 'Đã ghi lý do chở chung.',
     },
   },
-  /** Tối ưu tuyến ở Chi tiết chuyến (FE-4b-09, D-76): thanh đầu card sơ đồ tuyến, giờ đến dự kiến và mức hạn của từng điểm, bản đồ. */
+  /** Tuyến của thứ tự điểm giao ở Chi tiết chuyến (FE-4b-09, D-76): dòng tóm tắt, giờ đến dự kiến và mức hạn của từng điểm, bản đồ. Chữ của ba cách chọn thứ tự ở nhánh `stopOrder`. */
   routePlan: {
     optimize: 'Tối ưu tuyến',
-    optimizeAgain: 'Tối ưu lại tuyến',
-    notOptimized: 'Chưa tối ưu tuyến. Tối ưu để có thứ tự điểm giao, giờ đến dự kiến và mức hạn của từng điểm.',
-    noStops: 'Chuyến chưa có điểm giao nên chưa tối ưu tuyến được.',
-    optimized: 'Tuyến đã tối ưu',
     summary: '{km} km · {duration}',
     duration: '{hours} giờ {minutes} phút',
     minutes: '{minutes} phút',
@@ -634,7 +630,6 @@ export const trips = {
     rests: { one: 'đã gồm {count} lần nghỉ bắt buộc ({duration})', other: 'đã gồm {count} lần nghỉ bắt buộc ({duration})' },
     late: { one: '{count} điểm trễ hạn dự kiến', other: '{count} điểm trễ hạn dự kiến' },
     basis: 'Quãng đường và giờ đến là ước lượng theo đường nối thẳng giữa các điểm.',
-    basisEditable: 'Quãng đường và giờ đến là ước lượng theo đường nối thẳng giữa các điểm. Kéo đổi thứ tự điểm thì giờ đến tính lại và phương án xếp hàng đã có thành lỗi thời.',
     done: { one: 'Đã tối ưu tuyến {count} điểm giao.', other: 'Đã tối ưu tuyến {count} điểm giao.' },
     eta: 'Dự kiến đến {time} {date}',
     etaA11y: 'dự kiến đến {time} {date}',
@@ -866,7 +861,7 @@ export const trips = {
     onlyDifferences: 'Chỉ hiện khác biệt',
     noDifferences: 'Các bản giống nhau ở mọi chỉ số.',
     preview: 'Hình phương án',
-    jobLabel: 'Mã job',
+    jobLabel: 'Mã lần chạy',
     lineageTitle: 'Bản duyệt kế thừa kết quả chạy',
     lineage: '{approved} được duyệt từ {source}.',
     lineageSame: 'Hai bản có cùng chỉ số chất xếp; chỉ khác thời điểm và trạng thái duyệt.',
@@ -899,7 +894,7 @@ export const trips = {
       eta: 'Dự kiến đến {time} {date}',
       deadline: 'Hạn {time} {date}',
       noDeadline: 'Không có hạn',
-      noRoute: 'Chuyến chưa tối ưu tuyến nên chưa có giờ đến dự kiến.',
+      noRoute: 'Chuyến chưa có tuyến nên chưa có giờ đến dự kiến.',
       /** Tên truy cập của thẻ; trên thẻ nhãn A · B · C là ô chữ lớn, tiêu đề là tên loại phương án. */
       card: 'Phương án {label} — {objective}',
       runtime: 'Thời gian chạy',
@@ -916,16 +911,12 @@ export const trips = {
   },
   /** Danh sách và Chi tiết chuyến khi nhóm `trips` đọc backend: máy chủ mới có thông tin chuyến và điểm giao. */
   backend: {
-    emptyDescription: 'Máy chủ chưa có chuyến nào của công ty.',
-    note: 'Chi tiết chuyến đọc từ máy chủ, mới gồm thông tin chuyến và điểm giao. Kiện, phương án xếp hàng, tiến độ kho và lịch sử của chuyến chưa có ở đây.',
     stops: 'Điểm giao',
     stopCount: { one: '{count} điểm giao', other: '{count} điểm giao' },
     noStops: 'Chuyến chưa có điểm giao nào.',
     origin: 'Kho xuất phát',
     stopsLabel: 'Kho xuất phát rồi các điểm giao theo thứ tự đi',
     stopStatuses: { PENDING: 'Chưa đến', ARRIVED: 'Xe đang ở điểm', COMPLETED: 'Đã giao xong' },
-    /** Giờ đến máy chủ tính từ vị trí xe (chuyến Đang vận chuyển) — không phải kết quả mock. */
-    liveEta: 'Máy chủ dự kiến đến {time} {date}',
   },
   /** Chi tiết chuyến của máy chủ (`BackendTripDetailPage`): thẻ thông tin vận hành. */
   server: {

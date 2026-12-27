@@ -1,6 +1,6 @@
 import { createColumnHelper } from '@tanstack/react-table'
 import { useId, useMemo } from 'react'
-import { Box } from 'lucide-react'
+import { ArrowRight, Box } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { DataTable, type BaseTableFeatures, type ColumnMeta } from '@/components/DataTable'
 import { StatusBadge, TripSubStatusTag } from '@/components/StatusBadge'
@@ -105,7 +105,8 @@ function createColumns(t: TFunction, format: Formatter, capabilities: DashboardC
       cell: (info) => {
         const plan = info.getValue()
         // Nút phụ cỡ nhỏ (V2.3 .btn-sm) có icon khối 3D như "Xem phương án 3D": là hành động mở màn khác, không phải chữ liên kết
-        return plan ? (
+        // Chuyến đã huỷ: phương án không còn để làm gì, chi tiết chuyến vẫn mở được bằng tên
+        return plan && info.row.original.status !== 'CANCELLED' ? (
           <Button variant="secondary" size="sm" asChild>
             <Link to={plannerPath(plan)} onClick={stop} aria-label={t('manager.recent.openPlanFor', { name: info.row.original.name })}>
               <Box strokeWidth={1.75} aria-hidden />
@@ -142,7 +143,15 @@ export function RecentTripsTable({ trips, total = trips.length, capabilities = D
           <h2 id={titleId} className="text-h3 font-semibold text-ink-strong">{t('manager.recent.title')}</h2>
           <p className="text-caption text-ink-3">{t('manager.recent.subtitle', { count: RECENT_TRIP_LIMIT })}</p>
         </div>
-        <span className="flex-none text-body text-ink-2 tabular-nums">{t('manager.recent.count', { count: total })}</span>
+        <div className="flex flex-none flex-col items-end gap-1">
+          <span className="text-body text-ink-2 tabular-nums">{t('manager.recent.count', { count: total })}</span>
+          {capabilities.tripLinks ? (
+            <Link to="/chuyen" className={cn('inline-flex items-center gap-1 text-small font-medium text-primary hover:text-primary-hover', LINK_FOCUS)}>
+              {t('manager.recent.viewAll')}
+              <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden />
+            </Link>
+          ) : null}
+        </div>
       </div>
       {/* Khung hẹp hơn bảng (tablet) thì cuộn ngang trong khung, không bóp cột */}
       <div className="relative overflow-x-auto border-t border-border">

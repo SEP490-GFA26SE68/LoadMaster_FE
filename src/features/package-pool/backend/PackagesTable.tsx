@@ -10,6 +10,8 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { createColumnHelper } from '@tanstack/react-table'
 import type { BaseTableFeatures } from '@/components/DataTable'
+import { useCan } from '@/features/auth/useCan'
+import { PackageSelectionBar } from '../PackageSelectionBar'
 import { packageColumns, packageOpenButtonId, PackageTableContext, type PackageTableState } from './package-columns'
 import { PackageSelectionContext, selectionColumn, type PackageSelectionState } from './package-selection'
 import { PackageDetailPanel } from './PackageDetailPanel'
@@ -52,6 +54,7 @@ export function PackagesTable({
   onSelectionChange,
 }: Props) {
   const t = useT()
+  const canPrint = useCan()('labels.print')
   const panelId = useId()
 
   const open = openId !== null && rows.some((row) => row.id === openId) ? openId : null
@@ -113,7 +116,7 @@ export function PackagesTable({
   )
 
   // Cột chỉ dựng lại khi đổi ngôn ngữ hay mở / đóng panel (đổi tập cột); tập đã chọn đi qua context
-  const columns = useMemo(() => helper.columns([selectionColumn, ...packageColumns(t, { panelOpen })]), [t, panelOpen])
+  const columns = useMemo(() => helper.columns([...(canPrint ? [selectionColumn] : []), ...packageColumns(t, { panelOpen })]), [t, canPrint, panelOpen])
   const data = useMemo(() => [...rows], [rows])
 
   const state = useMemo<PackageTableState>(() => ({ openId: open, onOpen: toggleOpen, panelId }), [open, toggleOpen, panelId])
@@ -153,8 +156,10 @@ export function PackagesTable({
           onClear={list.clearAll}
         />
 
+        {canPrint && selectedIds.size > 0 ? <PackageSelectionBar selected={[...selectedIds]} onClear={() => onSelectionChange(new Set())} /> : null}
+
         <div className="relative overflow-x-auto">
-          <div className={panelOpen ? 'min-w-180' : 'min-w-240'}>
+          <div className={panelOpen ? 'min-w-200' : 'min-w-280'}>
             <PackageTableContext value={state}>
               <PackageSelectionContext value={selection}>
                 {pending ? (
