@@ -495,9 +495,6 @@ export const trips = {
     status: 'Status',
   },
   cargoSummary: 'Cargo summary',
-  instances: 'Packages',
-  volume: 'Volume',
-  weight: 'Weight',
   volumeUsage: 'Volume used',
   payloadUsage: 'Payload used',
   overPayload: 'Over the vehicle payload',
@@ -531,7 +528,7 @@ export const trips = {
   segregation: {
     title: 'Cargo groups',
     loading: 'Reading the handling classes of the trip',
-    empty: 'The trip has no packages yet. The handling class of the first package put on it becomes the class of the whole trip.',
+    empty: 'The trip has no packages yet.',
     locked: 'Handling class of the trip',
     groups: 'Packages by handling class',
     conflictBadge: '{count} of another class',
@@ -628,7 +625,6 @@ export const trips = {
   },
   pool: {
     title: 'Packages put straight from the pool',
-    empty: 'No package has been put on this trip straight from the pool.',
     add: 'Add packages from the pool',
     remove: 'Take package {id} off the trip',
     removed: 'Package {id} taken off the trip; it is back in the pool.',

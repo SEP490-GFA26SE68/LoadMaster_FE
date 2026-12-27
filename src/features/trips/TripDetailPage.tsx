@@ -143,14 +143,14 @@ function StoreTripDetailPage() {
         // Vùng cuộn bắt đầu dưới dải trời, không đè lên dải
         <div className="min-h-0 flex-1 overflow-auto px-shell pt-6 pb-8">
           {/*
-            Không chọn kiện: sơ đồ tuyến chiếm cả hàng, dưới là bảng kiện và cột phải 360 px. Chọn một kiện: panel kiện chiếm cột phải
-            452 px từ đỉnh vùng, sơ đồ tuyến thu về cột trái (`ChiTietChuyenKien.jpg`). Hẹp hơn 1.280 px thì xếp chồng một cột.
-            Vị trí đổi bằng grid-template-areas, không dựng thẻ hai lần.
+            Hai cột như bản máy chủ: trái là việc chờ quyết, sơ đồ tuyến rồi kiện; phải là kiểm tra, hàng và xe (360 px), hoặc panel của
+            kiện đang chọn (452 px, `ChiTietChuyenKien.jpg`). Hẹp hơn 1.280 px thì xếp chồng một cột: tuyến, kiện, rồi cột phải.
           */}
-          <div className={cn('grid items-start gap-4', editing
-            ? 'xl:grid-cols-[minmax(0,1fr)_452px] xl:[grid-template-areas:"route_side"_"main_side"]'
-            : 'xl:grid-cols-[minmax(0,1fr)_360px] xl:[grid-template-areas:"route_route"_"main_side"]')}>
-            <div className="min-w-0 xl:[grid-area:route]">
+          <div className={cn('grid items-start gap-4', editing ? 'xl:grid-cols-[minmax(0,1fr)_452px]' : 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
+            <div className="flex min-w-0 flex-col gap-4">
+              {/* Việc chờ điều phối viên đứng trên cùng: còn dòng ở đây thì kho / tài xế chưa đi tiếp được (FE-6-04) */}
+              <MissingPackagesCard tripId={tripId} live={live} />
+              <ManualConfirmCard tripId={tripId} live={live} />
               <TripRouteCard
                 tripId={tripId}
                 trip={trip}
@@ -164,12 +164,6 @@ function StoreTripDetailPage() {
                 selectedStop={stopFilter}
                 onSelectStop={setStopFilter}
               />
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-3 xl:[grid-area:main]">
-              {/* Việc chờ điều phối viên đứng trước bảng kiện: còn dòng ở đây thì kho / tài xế chưa đi tiếp được (FE-6-04) */}
-              <MissingPackagesCard tripId={tripId} live={live} />
-              <ManualConfirmCard tripId={tripId} live={live} />
               <PackagesTable
                 packages={trip.packages}
                 vehicle={vehicle}
@@ -195,8 +189,8 @@ function StoreTripDetailPage() {
             </div>
 
             {editing ? (
-              // Ô lưới giãn hết hai hàng để panel tự dính (sticky, card riêng của panel) khi cuộn bảng kiện; không bọc thêm card
-              <div className="min-w-0 xl:self-stretch xl:[grid-area:side]">
+              // Ô lưới giãn hết hàng để panel tự dính (sticky, card riêng của panel) khi cuộn bảng kiện; không bọc thêm card
+              <div className="min-w-0 xl:self-stretch">
               <PackageFormPanel
                 key={editing.id}
                 tripId={tripId}
@@ -214,7 +208,7 @@ function StoreTripDetailPage() {
               </div>
             ) : (
               // Chuyến còn lập kế hoạch: "Kiểm tra trước khi tối ưu" đứng đầu cột phải (LM-104)
-              <div className="flex min-w-0 flex-col gap-4 xl:[grid-area:side]">
+              <div className="flex min-w-0 flex-col gap-4">
                 {trip.phase === 'planning' ? <TripReadinessCard tripId={tripId} onAssignRequirement={openAssign} /> : null}
                 <SegregationCard tripId={tripId} packages={trip.packages} editable={editable} />
                 <TripDetailSide trip={trip} vehicle={vehicle} driver={query.data?.driver ?? null} summary={summary} editable={editable} />

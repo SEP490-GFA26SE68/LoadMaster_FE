@@ -115,6 +115,8 @@ test('the dispatcher creates a delivery requirement; the manager only reads it; 
   await expect(page.getByRole('region', { name: 'Sơ đồ tuyến' }).getByRole('button', { name: /^Lọc kiện theo điểm/ })).toHaveCount(2)
   await expect(page.getByRole('region', { name: 'Kiện hàng' }).getByRole('row', { name: /Thùng sữa hộp 48 hộp/ })).toBeVisible()
   const readiness = page.getByRole('region', { name: 'Kiểm tra trước khi tối ưu', exact: true })
+  // Thẻ chỉ liệt kê mục chưa đạt; mở đủ để đọc cả mục đã đạt
+  await readiness.getByRole('button', { name: 'Xem đủ 8 mục kiểm tra', exact: true }).click()
   await expect(readiness.getByText('146 kiện', { exact: true })).toBeVisible()
   await expect(readiness.getByText('Chưa sẵn sàng tối ưu', { exact: true })).toBeVisible()
   await expect(readiness.getByText('Chưa chốt thứ tự điểm giao. Bấm "Chốt thứ tự" ở sơ đồ tuyến', { exact: true })).toBeVisible()

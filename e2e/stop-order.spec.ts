@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { confirmStopOrder, MOCK_DB, moveStopRight, optimizeAndCompare, overflowingText, stopOrderPanel } from './spec-flow-helpers'
+import { confirmStopOrder, MOCK_DB, moveStopLater, optimizeAndCompare, overflowingText, stopOrderPanel } from './spec-flow-helpers'
 
 /**
  * Chọn thứ tự điểm giao ở Chi tiết chuyến mà **không tối ưu tuyến**, trên trình duyệt thật. Chuyến `TRIP-014` của seed còn Nháp, đủ mọi
@@ -42,6 +42,9 @@ test('a draft trip is packed after the dispatcher keeps the entered order, witho
   await page.keyboard.press('Enter')
   await expect(header.getByText('Đã lập kế hoạch', { exact: true })).toBeVisible()
   await expect(order.getByText('Đã chốt', { exact: true })).toBeVisible()
+  // Đạt hết: một dòng, mở ra mới thấy từng mục
+  await expect(checks).toContainText('Sẵn sàng tối ưu')
+  await checks.getByRole('button', { name: 'Xem đủ 8 mục kiểm tra', exact: true }).click()
   await expect(checks).toContainText('Đã chốt thứ tự điểm giao (2 điểm)')
   // Không có tuyến thì nói vì sao và làm gì tiếp, không vẽ giờ đến hay quãng đường
   await expect(order).toContainText(`Điểm chưa có toạ độ: ${TAN_AN}.`)
@@ -65,7 +68,7 @@ test('the dispatcher drags a stop with the keyboard, puts the order back, drags 
   const stops = route.getByRole('button', { name: /^Lọc kiện theo điểm/ })
   await expect(stops).toHaveText([new RegExp(TAN_AN), new RegExp(DI_AN)])
 
-  await moveStopRight(page, TAN_AN, 1, 2)
+  await moveStopLater(page, TAN_AN, 1, 2)
   await expect(stops).toHaveText([new RegExp(DI_AN), new RegExp(TAN_AN)])
   await expect(order.getByText('Chưa lưu', { exact: true })).toBeVisible()
   await expect(order).toContainText('Thứ tự mới chưa lưu.')
@@ -75,7 +78,7 @@ test('the dispatcher drags a stop with the keyboard, puts the order back, drags 
   await expect(stops).toHaveText([new RegExp(TAN_AN), new RegExp(DI_AN)])
   await expect(order.getByText('Chưa chốt', { exact: true })).toBeVisible()
 
-  await moveStopRight(page, TAN_AN, 1, 2)
+  await moveStopLater(page, TAN_AN, 1, 2)
   await expect(stops).toHaveText([new RegExp(DI_AN), new RegExp(TAN_AN)])
   await confirmStopOrder(page)
   await expect(page.locator('header').getByText('Đã lập kế hoạch', { exact: true })).toBeVisible()

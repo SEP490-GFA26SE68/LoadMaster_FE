@@ -65,9 +65,7 @@ export const stopOrder = {
     openRequirements: 'Open delivery requirements',
   },
   drag: {
-    instructions: 'Press space to pick up the stop, use the left and right arrow keys to move it, press space again to drop it, Escape to cancel.',
-    /** Danh sách dọc của chuyến trên máy chủ. */
-    instructionsVertical: 'Press space to pick up the stop, use the up and down arrow keys to move it, press space again to drop it, Escape to cancel.',
+    instructions: 'Press space to pick up the stop, use the up and down arrow keys to move it, press space again to drop it, Escape to cancel.',
     picked: 'Picked up {name}, at stop {number} of {total}.',
     over: '{name} is at stop {number} of {total}.',
     dropped: 'Dropped {name} at stop {number} of {total}.',

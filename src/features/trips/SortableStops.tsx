@@ -9,8 +9,8 @@ import {
   type DragEndEvent,
   type UniqueIdentifier,
 } from '@dnd-kit/core'
-import { restrictToHorizontalAxis, restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
-import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { useT } from '@/lib/i18n'
 import type { StopItem } from './trip-summary'
@@ -19,14 +19,12 @@ import type { StopItem } from './trip-summary'
 export type StopMove = (id: string, delta: -1 | 1) => void
 
 /**
- * Vỏ `<ol>` kéo thả đổi thứ tự điểm giao (dnd-kit, chuột và bàn phím), chung cho hàng điểm nằm ngang của sơ đồ tuyến và danh sách dọc của
+ * Vỏ `<ol>` kéo thả đổi thứ tự điểm giao (dnd-kit, chuột và bàn phím), chung cho danh sách điểm của kho mẫu và của
  * chuyến máy chủ: lời đọc cho trình đọc màn hình, và trả tiêu điểm về nút dời (`MoveButton`) sau khi điểm đổi chỗ. Kéo hay bấm chỉ đổi
  * bản nháp của nơi gọi.
  */
-export function SortableStops({ stops, vertical = false, className, onReorder, children }: {
+export function SortableStops({ stops, className, onReorder, children }: {
   stops: readonly StopItem[]
-  /** Danh sách dọc: kéo lên xuống. */
-  vertical?: boolean
   className?: string
   /** Thả một điểm ở chỗ mới: mã các điểm theo thứ tự mới. */
   onReorder?: (ids: readonly string[]) => void
@@ -80,11 +78,11 @@ export function SortableStops({ stops, vertical = false, className, onReorder, c
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      modifiers={[vertical ? restrictToVerticalAxis : restrictToHorizontalAxis, restrictToParentElement]}
-      accessibility={{ announcements, screenReaderInstructions: { draggable: t(vertical ? 'stopOrder.drag.instructionsVertical' : 'stopOrder.drag.instructions') } }}
+      modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      accessibility={{ announcements, screenReaderInstructions: { draggable: t('stopOrder.drag.instructions') } }}
       onDragEnd={handleDragEnd}
     >
-      <SortableContext items={ids} strategy={vertical ? verticalListSortingStrategy : horizontalListSortingStrategy}>
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <ol ref={listRef} aria-label={t('trips.route.label', { count: stops.length })} onClickCapture={handleClickCapture} className={className}>
           {children}
         </ol>

@@ -19,10 +19,17 @@ export type PackageRow = CargoPackage & { readonly errorCount: number; readonly 
 
 /**
  * Cột bảng kiện (LM-044, V2.3 `ChiTietChuyenKien`): Kiện hàng (tên 600, tối đa hai dòng thay vì cắt — LM-095 / mã · D × R × C) · Khối lượng · Số lượng · Điểm giao (mốc +
- * tên) · Yêu cầu (chip đọc được ngay: dễ vỡ hổ phách, giữ đứng, không xếp chồng, được xoay) · Lỗi. Bề rộng cột theo bản mẫu.
+ * tên) · Yêu cầu (chip đọc được ngay: dễ vỡ hổ phách, giữ đứng, không xếp chồng, được xoay) · Lỗi — chỉ khi `withIssues`,
+ * vì cả cột "Không lỗi" không nói được gì. Bề rộng cột theo bản mẫu.
  */
-export function createPackageColumns(t: TFunction, format: Formatter) {
+export function createPackageColumns(t: TFunction, format: Formatter, { withIssues }: { withIssues: boolean }) {
   const helper = createColumnHelper<BaseTableFeatures, PackageRow>()
+  const issues = helper.display({
+    id: 'issues',
+    header: t('trips.packages.columns.issues'),
+    meta: { width: '96px' } satisfies ColumnMeta,
+    cell: ({ row }) => <PackageIssueCell errorCount={row.original.errorCount} warningCount={row.original.warningCount} />,
+  })
   return helper.columns([
     helper.accessor('name', {
       header: t('trips.packages.columns.package'),
@@ -63,12 +70,7 @@ export function createPackageColumns(t: TFunction, format: Formatter) {
       meta: { width: '176px' } satisfies ColumnMeta,
       cell: ({ row }) => <RequirementChips requirements={packageRequirements(row.original)} />,
     }),
-    helper.display({
-      id: 'issues',
-      header: t('trips.packages.columns.issues'),
-      meta: { width: '96px' } satisfies ColumnMeta,
-      cell: ({ row }) => <PackageIssueCell errorCount={row.original.errorCount} warningCount={row.original.warningCount} />,
-    }),
+    ...(withIssues ? [issues] : []),
   ])
 }
 

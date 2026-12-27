@@ -1,5 +1,5 @@
-import { CircleCheck, CircleX, TriangleAlert, type LucideIcon } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { ChevronDown, CircleCheck, CircleX, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -47,8 +47,9 @@ function checkSentence(check: ReadinessCheck, t: TFunction, format: Formatter): 
 }
 
 /**
- * "Kiểm tra trước khi tối ưu" (luồng 2, LM-104) — card đầu cột phải của Chi tiết chuyến khi chuyến còn lập kế hoạch. Mỗi mục của
- * `getTripReadiness` một dòng (đạt / cảnh báo / chưa đạt, câu ở nhánh `readiness`); chip tổng "Sẵn sàng tối ưu". Mục chưa đạt có lối
+ * "Kiểm tra trước khi tối ưu" (luồng 2, LM-104) — card đầu cột phải của Chi tiết chuyến khi chuyến còn lập kế hoạch. Đạt hết thì
+ * thẻ còn đúng một dòng "Sẵn sàng tối ưu"; không thì chỉ liệt kê mục chưa đạt và cảnh báo (câu ở nhánh `readiness`). Nút mũi tên mở đủ
+ * mọi mục của `getTripReadiness`. Mục chưa đạt có lối
  * sửa ngay tại chỗ theo quyền: sửa chuyến (xe, điểm giao, tải), đưa yêu cầu giao vào chuyến (chưa có kiện, điểm giao trống), xem kiện lỗi ở Thiết
  * lập tối ưu; kiện khác loại hàng chưa có lý do chở chung thì ghi lý do ở thẻ "Phân nhóm hàng" ngay dưới (FE-4b-06); chuyến chưa
  * chốt thứ tự điểm giao thì bấm "Chốt thứ tự" ở card sơ đồ tuyến. Kiểm tra chỉ là
@@ -58,10 +59,12 @@ export function TripReadinessCard({ tripId, onAssignRequirement }: { tripId: str
   const t = useT()
   const format = useFormat()
   const can = useCan()
-  const titleId = useId()
   const query = useTripReadinessQuery(tripId)
   const readiness = query.data
   const blocking = readiness?.checks.filter((check) => check.status === 'fail').length ?? 0
+  const [expanded, setExpanded] = useState(false)
+  const shown = readiness?.checks.filter((check) => expanded || check.status !== 'pass') ?? []
+  const listId = useId()
 
   function fixFor(check: ReadinessCheck): ReactNode {
     const editTrip = can('trips.edit') ? (
@@ -90,14 +93,33 @@ export function TripReadinessCard({ tripId, onAssignRequirement }: { tripId: str
     }
   }
 
+  const toggleLabel = expanded ? t('common.showLess') : t('readiness.showAll', { count: readiness?.checks.length ?? 0 })
+
   return (
-    <Card role="region" aria-labelledby={titleId} className="overflow-hidden">
-      <CardHeader>
-        <CardTitle id={titleId}>{t('readiness.title')}</CardTitle>
+    <Card role="region" aria-label={t('readiness.title')} className="overflow-hidden">
+      <CardHeader className={readiness && shown.length === 0 ? 'border-b-0' : undefined}>
+        {readiness?.ready ? (
+          <CardTitle className="flex items-center gap-2">
+            <CircleCheck aria-hidden className="size-4.5 flex-none text-success" strokeWidth={1.75} />
+            {t('readiness.ready')}
+          </CardTitle>
+        ) : (
+          <CardTitle>{t('readiness.title')}</CardTitle>
+        )}
+        {readiness && !readiness.ready ? <Badge tone="warning" dot="ring" outlined>{t('readiness.notReady')}</Badge> : null}
         {readiness ? (
-          <Badge tone={readiness.ready ? 'success' : 'warning'} dot={readiness.ready ? 'solid' : 'ring'} outlined={!readiness.ready}>
-            {readiness.ready ? t('readiness.ready') : t('readiness.notReady')}
-          </Badge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-my-1.5 -mr-2 ml-auto"
+            aria-expanded={expanded}
+            aria-controls={listId}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <ChevronDown aria-hidden strokeWidth={1.5} className={expanded ? 'rotate-180' : undefined} />
+          </Button>
         ) : null}
       </CardHeader>
       {query.isPending ? (
@@ -106,8 +128,8 @@ export function TripReadinessCard({ tripId, onAssignRequirement }: { tripId: str
         <p role="alert" className="p-4.5 text-small text-danger">{dataErrorMessage(query.error, t)}</p>
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-line-soft">
-            {readiness.checks.map((check) => {
+          <ul id={listId} hidden={shown.length === 0} className="flex flex-col divide-y divide-line-soft">
+            {shown.map((check) => {
               const look = ICON[check.status]
               const Icon = look.icon
               const fix = fixFor(check)
@@ -128,9 +150,11 @@ export function TripReadinessCard({ tripId, onAssignRequirement }: { tripId: str
               )
             })}
           </ul>
-          <p className="border-t border-line-soft bg-n-25 px-4.5 py-3 text-note text-ink-3">
-            {readiness.ready ? t('readiness.readyNote') : t('readiness.blocked', { count: blocking })}
-          </p>
+          {!readiness.ready || expanded ? (
+            <p className="border-t border-line-soft bg-n-25 px-4.5 py-3 text-note text-ink-3">
+              {readiness.ready ? t('readiness.readyNote') : t('readiness.blocked', { count: blocking })}
+            </p>
+          ) : null}
         </>
       )}
     </Card>

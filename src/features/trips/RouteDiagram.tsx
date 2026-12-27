@@ -24,13 +24,23 @@ function stopStates(stops: readonly StopItem[], delivery: DeliveryProgress, prog
   })
 }
 
+/** Danh sách điểm cạnh bản đồ từ 1.024 px, bản đồ cao theo danh sách; hẹp hơn thì bản đồ nằm dưới. */
+function StopsAndMap({ map, children }: { map: ReactNode; children: ReactNode }) {
+  return (
+    <div className={cn('grid gap-x-4 gap-y-3 px-3 pt-1 pb-3', map ? 'lg:grid-cols-2' : null)}>
+      <div className="min-w-0">{children}</div>
+      {map ? <div className="flex min-w-0 flex-col gap-2 pt-2 lg:max-h-[36rem]">{map}</div> : null}
+    </div>
+  )
+}
+
 /**
- * Sơ đồ tuyến ở Chi tiết chuyến (LM-097, D-50; V2.3): card đè lên đáy dải trời, kho xuất phát → các điểm theo thứ tự giao, mỗi điểm
+ * Sơ đồ tuyến ở Chi tiết chuyến (LM-097, D-50; V2.3): kho xuất phát → các điểm theo thứ tự giao, mỗi điểm
  * một mốc màu định danh luôn kèm số, tên, địa chỉ, số kiện và khối lượng. `delivery` chỉ truyền khi chuyến đang giao hoặc đã hoàn
  * thành: card có đầu "Sơ đồ tuyến" gập được với số tổng hợp (điểm đã giao, kiện đã dỡ, sự cố, giờ xuất phát / khoảng thời gian), mỗi
- * điểm có trạng thái giao và đoạn đường nối. Không địa lý, không thư viện bản đồ. `onAddStop` có khi chuyến còn sửa được: chân card
+ * điểm có trạng thái giao. `onAddStop` có khi chuyến còn sửa được: chân card
  * nói điểm giao đến từ đâu (tự sinh từ yêu cầu giao, D-73) và có nút thêm điểm giao tay (FE-4b-04). FE-4b-09: `planBar` là khối
- * thứ tự điểm giao ở đầu card (chỉ khi xe chưa rời kho), `map` là bản đồ tuyến dưới hàng điểm giao — card này không tự đọc kho.
+ * thứ tự điểm giao ở đầu card (chỉ khi xe chưa rời kho), `map` là bản đồ tuyến cạnh danh sách điểm giao — card này không tự đọc kho.
  */
 export function RouteDiagram({ stops, delivery, onAddStop, planBar, map, ...list }: {
   stops: readonly StopItem[]
@@ -46,8 +56,7 @@ export function RouteDiagram({ stops, delivery, onAddStop, planBar, map, ...list
       <Card>
         <section aria-label={t('trips.route.title')}>
           {planBar}
-          <StopList stops={stops} {...list} />
-          {map ? <div className="px-3 pb-3">{map}</div> : null}
+          <StopsAndMap map={map}><StopList stops={stops} {...list} /></StopsAndMap>
           {onAddStop ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-soft px-4.5 py-2.5">
               <p className="min-w-0 flex-1 basis-80 text-small text-ink-3">{t(stops.length === 0 ? 'trips.stops.sourceEmpty' : 'trips.stops.source')}</p>
@@ -74,8 +83,7 @@ export function RouteDiagram({ stops, delivery, onAddStop, planBar, map, ...list
           <span className="text-small text-ink-3">{t('trips.route.count', { count: stops.length })}</span>
           <RouteSummary progress={progress} />
         </summary>
-        <StopList stops={stops} states={stopStates(stops, delivery, progress)} departedAt={delivery.startedAt} {...list} />
-        {map ? <div className="px-3 pb-3">{map}</div> : null}
+        <StopsAndMap map={map}><StopList stops={stops} states={stopStates(stops, delivery, progress)} departedAt={delivery.startedAt} {...list} /></StopsAndMap>
       </details>
     </Card>
   )

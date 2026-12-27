@@ -539,9 +539,6 @@ export const trips = {
     status: 'Trạng thái',
   },
   cargoSummary: 'Tóm tắt hàng hoá',
-  instances: 'Kiện',
-  volume: 'Thể tích',
-  weight: 'Khối lượng',
   volumeUsage: 'Thể tích sử dụng',
   payloadUsage: 'Tải trọng sử dụng',
   overPayload: 'Vượt tải trọng xe',
@@ -580,7 +577,7 @@ export const trips = {
   segregation: {
     title: 'Phân nhóm hàng',
     loading: 'Đang đọc loại hàng của chuyến',
-    empty: 'Chuyến chưa có kiện. Loại hàng của kiện đầu tiên đưa vào sẽ là loại hàng của cả chuyến.',
+    empty: 'Chuyến chưa có kiện.',
     locked: 'Loại hàng của chuyến',
     groups: 'Số kiện theo loại hàng',
     conflictBadge: '{count} kiện khác loại',
@@ -684,7 +681,6 @@ export const trips = {
   /** Kiện kho kiện đưa thẳng vào chuyến (FE-4b-05, D-68 đường 2): thẻ ở Chi tiết chuyến và hộp thoại chọn kiện. */
   pool: {
     title: 'Kiện đưa thẳng từ kho kiện',
-    empty: 'Chưa có kiện nào đưa thẳng từ kho kiện vào chuyến này.',
     add: 'Thêm kiện từ kho kiện',
     remove: 'Bỏ kiện {id} khỏi chuyến',
     removed: 'Đã bỏ kiện {id} khỏi chuyến; kiện về kho kiện.',

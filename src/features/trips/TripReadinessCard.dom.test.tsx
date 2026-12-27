@@ -48,7 +48,9 @@ test('a draft trip without packages is not ready; putting a requirement on it ad
   // Chuyến còn Nháp: chưa có kiện và chưa chốt thứ tự điểm giao
   expect(card.getByText('Chưa chốt thứ tự điểm giao. Bấm "Chốt thứ tự" ở sơ đồ tuyến')).toBeInTheDocument()
   expect(card.getByText('2 mục đang chặn tối ưu. Sửa xong rồi chạy tối ưu.')).toBeInTheDocument()
-  expect(within(screen.getByRole('region', { name: 'Yêu cầu giao của chuyến' })).getByText('Chưa có yêu cầu giao nào trên chuyến này.')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Yêu cầu giao của chuyến' })).getByText('0 yêu cầu')).toBeInTheDocument()
+  // Mục đã đạt không nằm trong danh sách; mở đủ để theo dõi từng mục tới lúc đạt
+  await user.click(card.getByRole('button', { name: 'Xem đủ 8 mục kiểm tra' }))
 
   // Lối sửa ngay tại chỗ: đưa yêu cầu giao vào chuyến — chỉ chọn yêu cầu chờ; điểm giao tự sinh. Điểm 2 của chuyến mẫu cùng địa chỉ
   // nhưng chưa có toạ độ nên không gộp: chuyến có thêm điểm 4
@@ -79,7 +81,8 @@ test('the manager sees the check without ways to change the trip', async () => {
 
   const card = within(await screen.findByRole('region', { name: 'Kiểm tra trước khi tối ưu' }, SLOW))
   expect(await card.findByText('Chưa sẵn sàng tối ưu', {}, SLOW)).toBeInTheDocument()
-  expect(card.queryByRole('button')).toBeNull()
+  // Chỉ có nút mở đủ các mục, không có lối sửa nào
+  expect(card.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Xem đủ 8 mục kiểm tra'])
   expect(card.queryByRole('link')).toBeNull()
   expect(screen.queryByRole('region', { name: 'Yêu cầu giao của chuyến' })).toBeNull()
 })

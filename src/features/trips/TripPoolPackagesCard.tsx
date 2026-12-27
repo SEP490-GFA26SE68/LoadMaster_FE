@@ -32,9 +32,12 @@ export function TripPoolPackagesCard({ trip, onAdd }: { trip: Trip; onAdd?: () =
     })
   }
 
+  // Chưa có kiện nào: thẻ còn đúng một dòng — số 0 và nút thêm
+  const empty = query.isSuccess && rows.length === 0
+
   return (
     <Card role="region" aria-labelledby={titleId}>
-      <CardHeader>
+      <CardHeader className={empty ? 'border-b-0' : undefined}>
         <CardTitle id={titleId}>{t('trips.pool.title')}</CardTitle>
         {query.isSuccess ? <CardMeta>{t('common.packageCount', { count: rows.length })}</CardMeta> : null}
         {onAdd ? (
@@ -50,9 +53,7 @@ export function TripPoolPackagesCard({ trip, onAdd }: { trip: Trip; onAdd?: () =
         <div className="grid place-items-center py-5"><Spinner /></div>
       ) : query.isError ? (
         <p role="alert" className="p-4.5 text-small text-danger">{dataErrorMessage(query.error, t)}</p>
-      ) : rows.length === 0 ? (
-        <p className="p-4.5 text-small text-ink-3">{t('trips.pool.empty')}</p>
-      ) : (
+      ) : empty ? null : (
         <ul className="flex flex-col divide-y divide-line-soft">
           {rows.map(({ package: pkg, deliveryStop }) => {
             const stop = trip.stops[deliveryStop - 1]
@@ -91,7 +92,7 @@ export function TripPoolPackagesCard({ trip, onAdd }: { trip: Trip; onAdd?: () =
           })}
         </ul>
       )}
-      {onAdd && query.isSuccess ? <p className="border-t border-line-soft px-4.5 py-2.5 text-note text-ink-3">{t('trips.pool.note')}</p> : null}
+      {onAdd && query.isSuccess && !empty ? <p className="border-t border-line-soft px-4.5 py-2.5 text-note text-ink-3">{t('trips.pool.note')}</p> : null}
     </Card>
   )
 }

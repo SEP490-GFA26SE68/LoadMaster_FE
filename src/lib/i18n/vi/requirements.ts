@@ -259,7 +259,6 @@ export const requirements = {
   },
   trip: {
     title: 'Yêu cầu giao của chuyến',
-    empty: 'Chưa có yêu cầu giao nào trên chuyến này.',
     stop: 'Điểm {number} · {name}',
     deadline: 'Hạn {time} {date}',
     note: 'Điểm giao tự sinh theo địa chỉ và toạ độ của yêu cầu; yêu cầu cùng điểm gộp chung, hạn của điểm là hạn sớm nhất. Gỡ yêu cầu cuối cùng của một điểm tự sinh thì điểm đó tự mất.',

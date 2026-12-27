@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { addStop, confirmStopOrder, moveStopRight, optimizeRoute, stopOrderPanel } from './spec-flow-helpers'
+import { addStop, confirmStopOrder, moveStopLater, optimizeRoute, stopOrderPanel } from './spec-flow-helpers'
 
 /**
  * FE-4b-06, FE-4b-09 — phân tách hàng và tối ưu tuyến ở Chi tiết chuyến, trên kho in-memory của trang (không tải lại trang sau khi
@@ -43,7 +43,8 @@ test('mixed handling classes need a reason; the route of three stops is optimize
   await page.getByRole('option', { name: /^REQ-005 · Siêu thị Co.opmart Bình Dương/ }).click()
   await assign.getByRole('button', { name: 'Đưa vào chuyến', exact: true }).click()
   await expect(assign).toBeHidden()
-  await expect(groups.getByRole('list', { name: 'Số kiện theo loại hàng' })).toHaveText('Thường12 kiện')
+  // Cả chuyến một loại hàng: thẻ còn một dòng nói loại đó
+  await expect(groups.getByText('Thường', { exact: true })).toBeVisible()
 
   // Kiện giá trị cao đưa thẳng từ kho kiện vào điểm tay mới: kho từ chối, hộp vượt luật hỏi lý do (FE-4b-06)
   const pool = page.getByRole('region', { name: 'Kiện đưa thẳng từ kho kiện', exact: true })
@@ -99,7 +100,7 @@ test('mixed handling classes need a reason; the route of three stops is optimize
 
   // Tự sắp lại bằng bàn phím: Dĩ An xuống sau Bình Dương. Chưa chốt thì chưa lưu, giờ đến của thứ tự cũ không còn hiện
   const etaBefore = await items.nth(1).getByText(/^Dự kiến đến/).textContent()
-  await moveStopRight(page, 'Kho Bách Hoá Xanh Dĩ An', 1, 3)
+  await moveStopLater(page, 'Kho Bách Hoá Xanh Dĩ An', 1, 3)
   await expect(stops).toHaveText([/Siêu thị Co.opmart Bình Dương/, /Kho Bách Hoá Xanh Dĩ An/, /Xưởng Tân Bình/])
   await expect(order.getByText('Chưa lưu', { exact: true })).toBeVisible()
   await expect(items.nth(1)).toContainText('trước là điểm 2')

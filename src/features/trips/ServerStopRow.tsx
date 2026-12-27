@@ -119,8 +119,8 @@ export function ServerStopRow({ stop, server, total, eta, departureDay, missingC
         <div className="ml-auto flex flex-none items-center">
           {onMove ? (
             <>
-              <MoveButton vertical stopId={stop.id} direction="earlier" label={t('stopOrder.moveEarlier', { name: stop.name })} disabled={stop.number === 1} onMove={() => onMove(-1)} />
-              <MoveButton vertical stopId={stop.id} direction="later" label={t('stopOrder.moveLater', { name: stop.name })} disabled={stop.number === total} onMove={() => onMove(1)} />
+              <MoveButton stopId={stop.id} direction="earlier" label={t('stopOrder.moveEarlier', { name: stop.name })} disabled={stop.number === 1} onMove={() => onMove(-1)} />
+              <MoveButton stopId={stop.id} direction="later" label={t('stopOrder.moveLater', { name: stop.name })} disabled={stop.number === total} onMove={() => onMove(1)} />
             </>
           ) : null}
           {action}

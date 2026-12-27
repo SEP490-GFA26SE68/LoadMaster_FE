@@ -6,6 +6,7 @@ export const readiness = {
   ready: 'Ready to optimize',
   notReady: 'Not ready to optimize',
   loading: 'Checking the trip',
+  showAll: { one: 'Show all {count} checks', other: 'Show all {count} checks' },
   readyNote: 'The trip can be optimized. Whether every package fits is still decided by the optimization run.',
   blocked: { one: '{count} item blocks optimization. Fix it, then run the optimization.', other: '{count} items block optimization. Fix them, then run the optimization.' },
   status: { pass: 'Passed', warn: 'Warning', fail: 'Not passed' },
