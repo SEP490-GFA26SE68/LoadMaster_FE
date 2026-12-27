@@ -59,6 +59,12 @@ export const serverWarehouse = {
     planChanged: 'The plan changed. The current approved plan was loaded and the old selection cleared; review positions before continuing.',
     backToExecution: 'Back to staging / loading',
   },
+  notOpen: {
+    waitingTitle: 'Staging has not started for this trip',
+    waiting: 'The plan is approved. Start staging to open the staging and loading session.',
+    absentTitle: 'No staging or loading work for this trip yet',
+    absent: 'The trip has no approved plan yet, or the truck has left the depot.',
+  },
   departure: 'Departure',
   vehicle: 'Vehicle',
   packages: 'Packages',

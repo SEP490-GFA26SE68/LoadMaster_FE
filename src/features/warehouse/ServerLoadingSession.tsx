@@ -13,6 +13,7 @@ import { serverSessionScene } from './server-session-scene'
 import { ServerDeviationDialog } from './ServerDeviationDialog'
 import { ServerLoadingFinished } from './ServerLoadingFinished'
 import { ServerPlacementCard, ServerPlacementList } from './ServerPlacementCard'
+import { ServerSessionNotOpen } from './ServerSessionNotOpen'
 import { ServerStagingStep } from './ServerStagingStep'
 import { StepHeader } from './StepHeader'
 import {
@@ -21,6 +22,7 @@ import {
   useConfirmServerPlacementMutation,
   useReportServerDamagedMutation,
   useServerLoadingSessionQuery,
+  useServerWarehouseTripsQuery,
 } from './useServerWarehouseQuery'
 import { codeMatches, type ServerLoadingSession as Session } from './warehouse-server-api'
 import { WarehouseEmpty } from './WarehouseEmpty'
@@ -40,7 +42,12 @@ const PositionViewer = lazy(() =>
  */
 export function ServerLoadingSession({ tripId }: { tripId: string }) {
   const t = useT()
-  const query = useServerLoadingSessionQuery(tripId)
+  const trips = useServerWarehouseTripsQuery()
+  const row = trips.data?.find((entry) => entry.id === tripId)
+  // Danh sách việc của kho có đủ mọi chuyến còn phiên; không đọc được danh sách thì cứ hỏi thẳng phiên
+  const open = row?.stage === 'loading' || row?.stage === 'loaded'
+  const query = useServerLoadingSessionQuery(tripId, open || trips.isError)
+  if (trips.isSuccess && !open) return <ServerSessionNotOpen tripId={tripId} row={row} />
   if (query.isPending) {
     return (
       <div role="status" className="grid min-h-0 min-w-0 flex-1 place-items-center bg-bg text-body-lg text-text-2">
@@ -53,6 +60,7 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
     return (
       <WarehouseEmpty
         tripId={tripId}
+        label={row?.code ?? ''}
         mascot={unavailable ? 'warehouseWaiting' : 'error'}
         title={t(unavailable ? 'serverWarehouse.session.unavailableTitle' : 'warehouse.loadErrorTitle')}
         description={dataErrorMessage(query.error, t)}

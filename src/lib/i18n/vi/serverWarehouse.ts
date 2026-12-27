@@ -61,6 +61,13 @@ export const serverWarehouse = {
     planChanged: 'Phương án đã thay đổi. Đã tải bản duyệt hiện hành và bỏ lựa chọn cũ; hãy xem lại vị trí trước khi làm tiếp.',
     backToExecution: 'Về phiên soạn / xếp',
   },
+  /** Mở thẳng địa chỉ của chuyến chưa có phiên xếp. */
+  notOpen: {
+    waitingTitle: 'Chuyến chưa bắt đầu soạn hàng',
+    waiting: 'Phương án đã duyệt. Bắt đầu soạn hàng để mở phiên soạn, xếp của chuyến.',
+    absentTitle: 'Chưa có việc soạn, xếp cho chuyến này',
+    absent: 'Chuyến chưa có phương án đã duyệt, hoặc xe đã rời kho.',
+  },
   departure: 'Giờ xuất phát',
   vehicle: 'Xe',
   packages: 'Số kiện',
