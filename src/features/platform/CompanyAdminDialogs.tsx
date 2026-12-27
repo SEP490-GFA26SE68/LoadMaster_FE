@@ -24,7 +24,7 @@ function planStatusOf(value: string | null): ServerPlanStatus | null {
 }
 
 /** Chi tiết một tài khoản Quản trị công ty: tài khoản, công ty, gói và số dư, thoả thuận dịch vụ của công ty. */
-export function ViewAdminDialog({ admin, onClose, onEdit }: { admin: CompanyAdminUser | null; onClose: () => void; onEdit: (admin: CompanyAdminUser) => void }) {
+export function ViewAdminDialog({ admin, onClose, onEdit }: { admin: CompanyAdminUser | null; onClose: () => void; onEdit?: (admin: CompanyAdminUser) => void }) {
   const t = useT()
   const format = useFormat()
   const missing = <span className="text-ink-3">{t('platform.companyAdmins.detail.missing')}</span>
@@ -73,7 +73,7 @@ export function ViewAdminDialog({ admin, onClose, onEdit }: { admin: CompanyAdmi
               <DialogClose asChild>
                 <Button variant="secondary">{t('platform.companyAdmins.detail.close')}</Button>
               </DialogClose>
-              <Button variant="primary" onClick={() => onEdit(admin)}>{t('platform.companyAdmins.detail.edit')}</Button>
+              {onEdit && <Button variant="primary" onClick={() => onEdit(admin)}>{t('platform.companyAdmins.detail.edit')}</Button>}
             </DialogFooter>
           </>
         )}

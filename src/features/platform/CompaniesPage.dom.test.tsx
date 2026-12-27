@@ -15,9 +15,9 @@ import { CompaniesPage } from './CompaniesPage'
  */
 const SLOW = { timeout: 5000 }
 
-function renderCompanies() {
+function renderCompanies(role: 'systemAdmin' | 'systemManager' = 'systemAdmin') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  signedInAs('systemAdmin')
+  signedInAs(role)
   render(
     <QueryClientProvider client={client}>
       <I18nProvider>
@@ -111,4 +111,11 @@ test('editing a company changes its name and depot', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'Lưu công ty' }))
   expect(await screen.findByText('Đã lưu công ty Công ty CP Vận tải Biển Hồ', {}, SLOW)).toBeInTheDocument()
   expect(cellsOf(await rowOf('Biển Hồ'))[0]).toBe('Công ty CP Vận tải Biển HồLOG-003')
+})
+
+test('quản lý nền tảng chỉ xem danh sách, không có nút tạo hay sửa', async () => {
+  renderCompanies('systemManager')
+  await rowOf('Vận tải Long Bình')
+  expect(screen.queryByRole('button', { name: 'Tạo công ty' })).toBeNull()
+  expect(screen.queryAllByRole('button', { name: /Vận tải Long Bình/ })).toHaveLength(0)
 })

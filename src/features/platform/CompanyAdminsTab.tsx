@@ -14,6 +14,7 @@ import { matchesQuery } from '@/lib/list-filter'
 import { CompanyAdminStatusBadge, EditAdminDialog, ViewAdminDialog, type AdminFormValues } from './CompanyAdminDialogs'
 import type { CompanyAdminStatus, CompanyAdminUser } from './company-admins-api'
 import { useCompanyAdminsQuery, useSaveCompanyAdminMutation } from './useCompanyAdminsQuery'
+import { useCompanyWriter } from './useCompanyWriter'
 
 const STATUS_FILTER = 'trang-thai'
 const FILTERS = [STATUS_FILTER] as const
@@ -94,6 +95,7 @@ export function CompanyAdminsTab() {
   const t = useT()
   const query = useCompanyAdminsQuery()
   const save = useSaveCompanyAdminMutation()
+  const canWrite = useCompanyWriter()
   const list = useListUrlState<(typeof FILTERS)[number]>({ filters: FILTERS })
   const [viewing, setViewing] = useState<CompanyAdminUser | null>(null)
   const [editing, setEditing] = useState<CompanyAdminUser | null>(null)
@@ -166,10 +168,12 @@ export function CompanyAdminsTab() {
       <ViewAdminDialog
         admin={viewing}
         onClose={() => setViewing(null)}
-        onEdit={(admin) => {
-          setViewing(null)
-          setEditing(admin)
-        }}
+        onEdit={canWrite
+          ? (admin) => {
+              setViewing(null)
+              setEditing(admin)
+            }
+          : undefined}
       />
       {editing === null ? null : (
         <EditAdminDialog key={editing.id} admin={editing} pending={save.isPending} onClose={() => setEditing(null)} onSave={(values) => handleSave(editing, values)} />

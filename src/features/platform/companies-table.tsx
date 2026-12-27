@@ -75,17 +75,19 @@ function ActionsCell({ row }: { row: CompanyOverview }) {
   )
 }
 
-export function createCompanyColumns(t: TFunction) {
+export function createCompanyColumns(t: TFunction, canWrite: boolean) {
   return helper.columns([
     helper.display({ id: 'company', header: t('companies.columns.company'), meta: { width: '34%' } satisfies ColumnMeta, cell: (info) => <CompanyCell row={info.row.original} /> }),
     helper.display({ id: 'plan', header: t('companies.columns.plan'), meta: { width: '24%' } satisfies ColumnMeta, cell: (info) => <PlanCell row={info.row.original} /> }),
     helper.display({ id: 'planStatus', header: t('companies.columns.planStatus'), meta: { width: '24%' } satisfies ColumnMeta, cell: (info) => <StatusCell row={info.row.original} /> }),
     helper.display({ id: 'users', header: t('companies.columns.users'), meta: { align: 'right', width: '130px' } satisfies ColumnMeta, cell: (info) => <UsersCell row={info.row.original} /> }),
-    helper.display({
-      id: 'actions',
-      header: () => <span className="sr-only">{t('companies.columns.actions')}</span>,
-      meta: { align: 'right', width: '64px' } satisfies ColumnMeta,
-      cell: (info) => <ActionsCell row={info.row.original} />,
-    }),
+    ...(canWrite
+      ? [helper.display({
+          id: 'actions',
+          header: () => <span className="sr-only">{t('companies.columns.actions')}</span>,
+          meta: { align: 'right', width: '64px' } satisfies ColumnMeta,
+          cell: (info) => <ActionsCell row={info.row.original} />,
+        })]
+      : []),
   ])
 }

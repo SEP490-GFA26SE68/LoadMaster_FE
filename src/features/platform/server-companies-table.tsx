@@ -16,6 +16,7 @@ import type { ServerCompanyRow, ServerCompanyStatus, ServerPlanStatus } from './
 export type ServerCompaniesTableValue = {
   readonly plansLoaded: boolean
   readonly usersLoaded: boolean
+  readonly canWrite: boolean
   readonly onView: (row: ServerCompanyRow) => void
   readonly onEdit: (row: ServerCompanyRow) => void
   readonly onCreateAdmin: (row: ServerCompanyRow) => void
@@ -146,8 +147,21 @@ function CreatedCell({ row }: { row: ServerCompanyRow }) {
 
 function ActionsCell({ row }: { row: ServerCompanyRow }) {
   const t = useT()
-  const { onView, onEdit, onCreateAdmin, onStatus } = useServerCompaniesTable()
+  const { canWrite, onView, onEdit, onCreateAdmin, onStatus } = useServerCompaniesTable()
   const { status } = row.company
+  if (!canWrite) {
+    return (
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`${t('companies.server.menu.view')}: ${row.company.name}`}
+        title={t('companies.server.menu.view')}
+        onClick={() => onView(row)}
+      >
+        <Eye strokeWidth={1.5} />
+      </Button>
+    )
+  }
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>

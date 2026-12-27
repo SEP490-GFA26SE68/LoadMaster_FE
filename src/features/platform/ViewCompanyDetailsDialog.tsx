@@ -17,7 +17,8 @@ export function ViewCompanyDetailsDialog({ row, plansLoaded, onClose, onEdit }: 
   row: ServerCompanyRow | null
   plansLoaded: boolean
   onClose: () => void
-  onEdit: (row: ServerCompanyRow) => void
+  /** Vắng khi người xem không sửa được công ty. */
+  onEdit?: (row: ServerCompanyRow) => void
 }) {
   const t = useT()
   return (
@@ -35,7 +36,7 @@ export function ViewCompanyDetailsDialog({ row, plansLoaded, onClose, onEdit }: 
               <DialogClose asChild>
                 <Button variant="secondary">{t('platform.companyDetails.close')}</Button>
               </DialogClose>
-              <Button variant="primary" onClick={() => onEdit(row)}>{t('platform.companyDetails.edit')}</Button>
+              {onEdit && <Button variant="primary" onClick={() => onEdit(row)}>{t('platform.companyDetails.edit')}</Button>}
             </DialogFooter>
           </>
         )}

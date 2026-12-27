@@ -17,6 +17,9 @@ vi.mock('@/lib/backend-config', () => ({
   usesBackend: (feature: string) => feature === 'companies',
 }))
 
+const auth = vi.hoisted(() => ({ user: { role: 'systemAdmin' } }))
+vi.mock('@/features/auth/AuthProvider', async (original) => ({ ...(await original<object>()), useAuthSafe: () => auth }))
+
 const SLOW = { timeout: 5000 }
 
 type Company = { id: number; companyCode: string; companyName: string; taxCode: string; billingEmail: string; status: string; createdAt: string }
@@ -69,6 +72,7 @@ beforeEach(() => {
     { id: 7, email: 'taixe@loadmaster.vn', fullName: 'Trần Văn Tài', phoneNumber: '0901234568', userRoleType: 'DRIVER', status: 'ACTIVE', companyId: 1 },
     { id: 2, email: 'quantri@loadmaster.vn', fullName: 'Võ Minh Khoa', phoneNumber: '0905678901', userRoleType: 'SYSTEM_ADMIN', status: 'ACTIVE', companyId: null },
   ]
+  auth.user.role = 'systemAdmin'
   failUsersPost = false
   failContracts = false
   posts = []
@@ -203,4 +207,16 @@ test('plans that cannot be read leave the plan columns empty with a banner, not 
   expect(await screen.findByText(/Chưa đọc được gói của các công ty/, {}, SLOW)).toBeInTheDocument()
   const cells = cellsOf(await rowOf('Long Bình'))
   expect(cells.slice(2, 4)).toStrictEqual(['—Chưa đọc được', '—Chưa đọc được'])
+})
+
+test('quản lý nền tảng chỉ xem: không có nút tạo, không có menu ghi, mở được chi tiết', async () => {
+  auth.user.role = 'systemManager'
+  const user = userEvent.setup()
+  renderCompanies()
+  await rowOf('Long Bình')
+  expect(screen.queryByRole('button', { name: 'Tạo công ty' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Thao tác với Vận tải Long Bình' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Xem chi tiết: Vận tải Long Bình' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Vận tải Long Bình' }, SLOW)
+  expect(within(dialog).queryByRole('button', { name: /sửa/i })).toBeNull()
 })
