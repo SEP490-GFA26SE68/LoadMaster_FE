@@ -1,9 +1,12 @@
-import { animated, easings, useSpring } from '@react-spring/three'
+import { animated, useSpring } from '@react-spring/three'
 import { useThree } from '@react-three/fiber'
 import { useMemo } from 'react'
 import { DOOR_LEAF, doorHardware, type DoorVariant } from './door-hardware'
+import { DOOR_AJAR, DOOR_SWING_MS, doorSwing, leafDelay } from './door-swing'
 import type { SceneMaterials } from './materials'
 import { useDisposeOnChange } from './useDisposeOnChange'
+
+const DOOR_OPEN_RAD = (110 * Math.PI) / 180
 
 export function FloorScale({ length, width, color }: { length: number; width: number; color: string }) {
   const positions = useMemo(() => {
@@ -32,8 +35,8 @@ export function ContainerDoor({ length, height, width, hingeZ, side, materials, 
   variant?: DoorVariant
 }) {
   const invalidate = useThree((state) => state.invalidate)
-  const spring = useSpring({ from: { angle: side * Math.PI / 2 }, angle: closed ? 0 : side * 110 * Math.PI / 180,
-    immediate: reducedMotion, config: { duration: 500, easing: easings.easeOutCubic }, onChange: () => invalidate() })
+  const spring = useSpring({ from: { angle: side * DOOR_OPEN_RAD * DOOR_AJAR }, angle: closed ? 0 : side * DOOR_OPEN_RAD,
+    immediate: reducedMotion, config: { duration: DOOR_SWING_MS, easing: (t) => doorSwing(t, leafDelay(side)) }, onChange: () => invalidate() })
   const hardware = useMemo(() => detail ? doorHardware(height, width, side, variant, materials) : null,
     [detail, height, width, side, variant, materials])
   useDisposeOnChange(hardware)

@@ -12,7 +12,7 @@ import { EditorProxy } from './editor/EditorProxy'
 import { EditorFloorGrid } from './editor/EditorGuides'
 
 /** Hình một kiện rời thùng khi dỡ: cố định trong khoảng 400–700 ms của mục 8, không theo hệ số thời gian thật. */
-const UNLOAD_MOTION_MS = 520
+const UNLOAD_MOTION_MS = 700
 
 /**
  * Planner composes the shared renderer with its one edit proxy. Kiện bay vào từ cửa sau ở mọi tier (`entryMotion="always"`, trừ giảm

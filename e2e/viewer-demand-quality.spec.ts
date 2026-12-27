@@ -24,6 +24,9 @@ async function recordPublishedSamples(page: Page) {
   })
 }
 
+/** Đủ cho vài mẫu 500 ms của overlay ở máy thường. */
+const DRAG_BUDGET_MS = 20_000
+
 const publishedSamples = (page: Page) => page.evaluate(() => (window as SampleRecorder).__viewerSamples ?? [])
 
 test('demand rendering publishes FPS while moving, idles afterwards and switches DPR per tier', async ({ page, login, browserErrors }, testInfo) => {
@@ -52,7 +55,10 @@ test('demand rendering publishes FPS while moving, idles afterwards and switches
   await recordPublishedSamples(page)
   await page.mouse.move(cx, cy)
   await page.mouse.down()
+  // Mỗi bước chờ một khung hình: máy vẽ 0,3 FPS thì đủ 24 bước mất ba phút. Quá hạn mà đã có mẫu FPS thì thôi kéo
+  const dragDeadline = Date.now() + DRAG_BUDGET_MS
   for (let index = 0; index < 24; index++) {
+    if (Date.now() > dragDeadline && (await publishedSamples(page)).some((sample) => Number(sample.fps) > 0)) break
     await page.mouse.move(cx + Math.sin(index / 5) * 120, cy + Math.cos(index / 5) * 60, { steps: 2 })
     await page.waitForTimeout(90)
   }

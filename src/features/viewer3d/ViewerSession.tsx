@@ -25,6 +25,7 @@ import { PlannerTimeline } from './PlannerTimeline'
 import { useLoadPlanViewer } from './useLoadPlanViewer'
 import { usePerformanceFlags } from './usePerformanceFlags'
 import { usePlanApprovalQuery } from './usePlanSourceQuery'
+import { loadLoadPlanViewer } from './load-plan-viewer-chunk'
 import { useHudInsets } from './useHudInsets'
 import { usePlannerSessionControls } from './usePlannerSessionControls'
 import type { PlanSource } from './viewer-api'
@@ -32,8 +33,7 @@ import { ViewerHeader } from './ViewerHeader'
 import { debugQualityTier } from './viewer-options'
 import { ViewerSkeleton } from './ViewerSkeleton'
 
-/** Three.js là chunk nặng nhất — chỉ tải khi mở màn này, các màn khác không gánh. */
-const LoadPlanViewer = lazy(() => import('./LoadPlanViewer').then((module) => ({ default: module.LoadPlanViewer })))
+const LoadPlanViewer = lazy(loadLoadPlanViewer)
 
 /**
  * Một phiên Planner trên một snapshot (LM-049, LM-050, LM-094): hàng điều khiển, thông báo khoá/lỗi thời, scene, inspector,

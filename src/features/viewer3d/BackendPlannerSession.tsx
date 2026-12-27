@@ -35,12 +35,13 @@ import { useLoadPlanViewer } from './useLoadPlanViewer'
 import { usePerformanceFlags } from './usePerformanceFlags'
 import { useHudInsets } from './useHudInsets'
 import { usePlannerSessionControls } from './usePlannerSessionControls'
+import { loadLoadPlanViewer } from './load-plan-viewer-chunk'
 import type { BackendPlanSource } from './viewer-backend-api'
 import { ViewerHeader } from './ViewerHeader'
 import { debugQualityTier } from './viewer-options'
 import { ViewerSkeleton } from './ViewerSkeleton'
 
-const LoadPlanViewer = lazy(() => import('./LoadPlanViewer').then((module) => ({ default: module.LoadPlanViewer })))
+const LoadPlanViewer = lazy(loadLoadPlanViewer)
 
 /** Trạng thái chuyến của máy chủ → lý do khoá của Planner. Nháp và Đã lập kế hoạch còn lập kế hoạch: không khoá theo pha. */
 const STATUS_LOCK: Readonly<Record<TripStatus, PlannerLock | null>> = {

@@ -8,7 +8,11 @@ import { stopColor } from '@/lib/stops'
 import { readToken } from '@/lib/tokens'
 import { boxCenter, boxSize, SCENE_SCALE } from '../scene/units'
 import type { AnimationQuality } from '../usePerformanceFlags'
+import { unloadPath } from './unload-path'
 import { createLifoIndex } from './unloading'
+
+/** Nhấc kiện khỏi mặt đỡ trước khi kéo ra (mét cảnh). */
+const MAX_LIFT_M = 0.08
 
 export type UnloadMotionStep = { placement: ScenePlacement | undefined; cursor: number; durationMs: number }
 
@@ -21,7 +25,7 @@ export function UnloadMotion({ motion, remaining, vehicle, quality, reducedMotio
 }) {
   const mesh = useRef<Mesh>(null), material = useRef<MeshStandardMaterial>(null)
   const previous = useRef({ cursor: motion.cursor, quality, reducedMotion })
-  const active = useRef<{ x: number; distance: number } | null>(null)
+  const active = useRef<{ x: number; y: number; distance: number; lift: number } | null>(null)
   const invalidate = useThree((s) => s.invalidate)
   const [spring, api] = useSpring(() => ({ t: 1 }))
   useLayoutEffect(() => {
@@ -41,16 +45,21 @@ export function UnloadMotion({ motion, remaining, vehicle, quality, reducedMotio
     material.current.opacity = 0.85
     const distance = reducedMotion || blocked ? 0 : quality === 'full'
       ? (vehicle.innerLengthCm + p.lengthCm) * SCENE_SCALE - x : 0.35
-    active.current = { x, distance }
+    // Nhấc nhẹ khỏi mặt đỡ trước khi kéo ra, không bao giờ chạm nóc.
+    const headroom = (vehicle.innerHeightCm - p.position.z - p.heightCm) * SCENE_SCALE
+    const lift = distance === 0 || quality !== 'full' ? 0 : Math.max(0, Math.min(MAX_LIFT_M, headroom))
+    active.current = { x, y, distance, lift }
     void api.start({ from: { t: 0 }, to: { t: 1 },
-      config: { duration: reducedMotion ? 100 : motion.durationMs, easing: easings.easeInOutCubic } })
+      config: { duration: reducedMotion ? 100 : motion.durationMs, easing: easings.linear } })
     invalidate()
   }, [motion, remaining, vehicle, quality, reducedMotion, api, invalidate])
   useFrame(() => {
     if (!active.current || !mesh.current || !material.current) return
     const t = spring.t.get()
-    mesh.current.position.x = active.current.x + active.current.distance * t
-    material.current.opacity = 0.85 * (1 - t * t)
+    const pose = unloadPath(t, active.current)
+    mesh.current.position.x = active.current.x + pose.dx
+    mesh.current.position.y = active.current.y + pose.dy
+    material.current.opacity = 0.85 * pose.opacity
     if (t >= 1) { mesh.current.visible = false; active.current = null }
     else invalidate()
   })
