@@ -6,7 +6,7 @@ import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, stubBackend } from '@/test/fake-backend'
 import { PackageFormDialog } from './PackageFormDialog'
-import type { CargoPackage } from './packages-api'
+import type { CargoPackage, PackageSourceGroupUpdate } from './packages-api'
 
 /**
  * Sửa kiện khi `packages` nối backend: `PUT /api/packages/{id}` không cần yêu cầu giao (ô đó chỉ có ở form thêm kiện), giữ nguyên đơn của
@@ -46,7 +46,7 @@ afterEach(() => {
 function renderEdit(
   onUpdated = vi.fn(),
   editPackage: CargoPackage = EDIT_PACKAGE,
-  extras: { editBatch?: boolean; onBatchUpdated?: ReturnType<typeof vi.fn> } = {},
+  extras: { editBatch?: boolean; onBatchUpdated?: (result: PackageSourceGroupUpdate) => void } = {},
 ) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

@@ -8,7 +8,11 @@ import { envelope, stubBackend } from '@/test/fake-backend'
 import { PackageFormDialog } from './PackageFormDialog'
 import type { CargoPackage } from './packages-api'
 
-/** "Gợi ý quy tắc xếp hàng" ở form sửa kiện của máy chủ: điền các ô bằng số ước tính, không lưu, lý do dưới ô, cảnh báo khi tự mâu thuẫn. */
+/**
+ * "Gợi ý quy tắc xếp hàng" ở form sửa kiện của máy chủ: điền các ô bằng số ước tính, không lưu, lý do dưới ô, cảnh báo khi tự mâu thuẫn.
+ * Form chỉ còn ba ô quy tắc (Hướng đặt, Giữ thẳng đứng, Mức dễ vỡ); xếp chồng, σ, tải đè, số tầng, tỷ lệ đỡ, ưu tiên, bắt buộc xếp và nhóm kiện
+ * không có ô nhưng vẫn là giá trị của form: gợi ý vẫn điền, kiện đang sửa vẫn giữ và Lưu vẫn gửi.
+ */
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['packages']), keycloak: { url: '', realm: '', clientId: '' } },
   usesBackend: (feature: string) => feature === 'packages',
@@ -63,39 +67,33 @@ test('fills the rule fields with estimates and reasons, never saves on its own, 
   await choose(user, 'Hàng bên trong', 'Hàng dễ vỡ')
   await user.click(screen.getByRole('button', { name: 'Điền gợi ý' }))
 
-  // Carton 5 lớp 60 × 40: σ McKee 826,59 kg/m², giảm một nửa vì dễ vỡ → 413,3; × 0,24 m² → 99 kg; 99 ÷ 12,5 → 7 + 1 = 8 tầng
-  expect(spin('Sức chịu nén mặt trên riêng của kiện')).toHaveValue(413.3)
-  expect(spin('Tải đặt phía trên tối đa')).toHaveValue(99)
-  expect(spin('Số tầng tối đa')).toHaveValue(8)
   expect(screen.getByRole('combobox', { name: 'Mức dễ vỡ' })).toHaveTextContent('3')
-  expect(spin('Tỷ lệ đỡ đáy tối thiểu')).toHaveValue(0.7)
   expect(screen.getByRole('combobox', { name: 'Giữ thẳng đứng' })).toHaveTextContent('Có')
-  expect(screen.getByRole('combobox', { name: 'Cho phép xếp chồng' })).toHaveTextContent('Có')
-  expect(screen.getByText('Carton 5 lớp 60 × 40 × 30 cm → khoảng 99 kg đè lên được, đã giảm một nửa vì hàng dễ vỡ (ước tính)')).toBeInTheDocument()
+  expect(screen.getAllByText('Hàng dễ vỡ → chỉ đặt đứng (hướng 0 và 2), giữ thẳng đứng')).toHaveLength(2)
+  expect(screen.getByText('Hàng dễ vỡ → mức 3')).toBeInTheDocument()
   expect(screen.getByText('Đã điền gợi ý. Các số là ước tính — kiểm lại trước khi lưu.')).toBeInTheDocument()
   expect(backend.calls.some((call) => call.method === 'PUT')).toBe(false)
 
   // Sửa một ô thì lý do của ô đó thôi hiện
-  await user.clear(spin('Tải đặt phía trên tối đa'))
-  await user.type(spin('Tải đặt phía trên tối đa'), '80')
-  expect(screen.queryByText(/khoảng 99 kg đè lên được/)).not.toBeInTheDocument()
+  await choose(user, 'Mức dễ vỡ', '4')
+  expect(screen.queryByText('Hàng dễ vỡ → mức 3')).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
   await vi.waitFor(() => expect(onUpdated).toHaveBeenCalledOnce())
+  // Carton 5 lớp 60 × 40: σ McKee 826,59 kg/m², giảm một nửa vì dễ vỡ → 413,3; × 0,24 m² → 99 kg; 99 ÷ 12,5 → 7 + 1 = 8 tầng
   expect(backend.calls.find((call) => call.method === 'PUT')?.body).toMatchObject({
-    orientation: '0,2', uprightOnly: true, fragilityLevel: 3, stackable: true, maxTopLoadKg: 80, maxLayers: 8, minSupportRatio: 0.7,
+    orientation: '0,2', uprightOnly: true, fragilityLevel: 4, stackable: true, maxTopLoadKg: 99, maxLayers: 8, minSupportRatio: 0.7,
     topLoadCapacityKgM2: 413.3,
   })
 })
 
-test('turning stacking off after filling warns about the top load and layers without blocking', async () => {
-  stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
-  renderEdit()
-  const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: 'Điền gợi ý' }))
-  await choose(user, 'Cho phép xếp chồng', 'Không')
+test('a saved package that forbids stacking but keeps a top load and layers is warned about without blocking', async () => {
+  stubBackend({ 'GET /api/package-types': { body: NO_TYPES }, 'PUT /api/packages/5': { body: envelope(PACKAGE_DTO) } })
+  const onUpdated = renderEdit({ ...EDIT_PACKAGE, stackable: false, maxTopLoadKg: 99, maxLayers: 8 })
   expect(screen.getByText('Không cho xếp chồng nhưng "Tải đặt phía trên tối đa" lớn hơn 0.')).toBeInTheDocument()
   expect(screen.getByText('Không cho xếp chồng nhưng "Số tầng tối đa" lớn hơn 1.')).toBeInTheDocument()
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  await vi.waitFor(() => expect(onUpdated).toHaveBeenCalledOnce())
 })
 
 test('without dimensions the button is dimmed with the reason beside it', async () => {
@@ -128,20 +126,16 @@ test('an orientation the server cannot read is caught in the form, nothing is se
 
 test('every number field says its allowed range, and nothing is sent while one is out of range', async () => {
   const backend = stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
-  renderEdit({ ...EDIT_PACKAGE, fragilityLevel: 6, priority: 6 })
+  renderEdit({ ...EDIT_PACKAGE, fragilityLevel: 6 })
   const user = userEvent.setup()
   const typeInto = async (name: string, value: string) => { await user.clear(spin(name)); await user.type(spin(name), value) }
   await typeInto('Dài', '1600')
-  await typeInto('Số tầng tối đa', '21')
-  await typeInto('Tỷ lệ đỡ đáy tối thiểu', '1.5')
-  await typeInto('Tải đặt phía trên tối đa', '50001')
+  await typeInto('Khối lượng', '20001')
   await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
 
   expect(await screen.findByText('Nhập số lớn hơn 0 và tối đa 1.500 cm.')).toBeInTheDocument()
-  expect(screen.getAllByText('Nhập số nguyên từ 0 đến 5.')).toHaveLength(2)
-  expect(screen.getByText('Nhập số nguyên từ 1 đến 20.')).toBeInTheDocument()
-  expect(screen.getByText('Nhập số từ 0 đến 1.')).toBeInTheDocument()
-  expect(screen.getByText('Nhập số từ 0 đến 50.000.')).toBeInTheDocument()
+  expect(screen.getByText('Nhập số lớn hơn 0 và tối đa 20.000 kg.')).toBeInTheDocument()
+  expect(screen.getByText('Nhập số nguyên từ 0 đến 5.')).toBeInTheDocument()
   expect(backend.calls.some((call) => call.method === 'PUT')).toBe(false)
 })
 
@@ -159,29 +153,28 @@ test('a range the server still refuses is told with the app sentence, never the 
   expect(screen.queryByText(/raw/)).not.toBeInTheDocument()
 })
 
-test('stackable with σ or top load 0 warns that nothing can go on top; empty does not', async () => {
+test.each([
+  { saved: 'neither', values: {}, warned: false },
+  { saved: 'σ 0', values: { topLoadCapacityKgM2: 0 }, warned: true },
+  { saved: 'top load 0', values: { maxTopLoadKg: 0 }, warned: true },
+])('stackable with $saved saved: the "nothing can go on top" warning shows = $warned', async ({ values, warned }) => {
   stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
-  renderEdit()
-  const user = userEvent.setup()
-  await choose(user, 'Cho phép xếp chồng', 'Có')
+  renderEdit({ ...EDIT_PACKAGE, stackable: true, ...values })
   const warning = 'σ hoặc tải đặt phía trên bằng 0 nghĩa là kiện này không chịu được hàng đè lên, dù vẫn cho xếp chồng. Để trống nếu chưa biết số đo.'
-  expect(screen.queryByText(warning)).not.toBeInTheDocument()
-  const sigma = screen.getByRole('spinbutton', { name: 'Sức chịu nén mặt trên riêng của kiện' })
-  await user.type(sigma, '0')
-  expect(screen.getByText(warning)).toBeInTheDocument()
-  await user.clear(sigma)
-  expect(screen.queryByText(warning)).not.toBeInTheDocument()
-  await user.type(screen.getByRole('spinbutton', { name: 'Tải đặt phía trên tối đa' }), '0')
-  expect(screen.getByText(warning)).toBeInTheDocument()
+  expect(screen.queryAllByText(warning)).toHaveLength(warned ? 1 : 0)
 })
 
-test('turning "Stackable" off says nothing will be placed on top', async () => {
-  stubBackend({ 'GET /api/package-types': { body: NO_TYPES } })
-  renderEdit()
-  const note = 'Đang tắt: kiện sẽ không cho hàng nào đè lên.'
-  const stackable = screen.getByRole('combobox', { name: 'Cho phép xếp chồng' })
-  expect(stackable).toHaveTextContent('Chưa cấu hình')
-  expect(screen.queryByText(note)).not.toBeInTheDocument()
-  await choose(userEvent.setup(), 'Cho phép xếp chồng', 'Không')
-  expect(screen.getByText(note)).toBeInTheDocument()
+test('rules without a field on the form keep what was saved: Save sends them back unchanged and clears none', async () => {
+  const backend = stubBackend({ 'GET /api/package-types': { body: NO_TYPES }, 'PUT /api/packages/5': { body: envelope(PACKAGE_DTO) } })
+  const saved = {
+    stackable: false, maxTopLoadKg: 0, topLoadCapacityKgM2: 0, maxLayers: 1, minSupportRatio: 0.8, priority: 4, mustLoad: true, packingGroup: 'G1',
+  }
+  const onUpdated = renderEdit({ ...EDIT_PACKAGE, ...saved })
+  const hidden = /Cho phép xếp chồng|Tải đặt phía trên|Sức chịu nén mặt trên|Số tầng tối đa|Tỷ lệ đỡ đáy|Độ ưu tiên|Bắt buộc xếp|Nhóm/
+  for (const role of ['combobox', 'spinbutton', 'textbox']) expect(screen.queryByRole(role, { name: hidden })).not.toBeInTheDocument()
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  await vi.waitFor(() => expect(onUpdated).toHaveBeenCalledOnce())
+  const body = backend.calls.find((call) => call.method === 'PUT')?.body
+  expect(body).toMatchObject(saved)
+  expect(body).not.toHaveProperty('clearFields.0')
 })

@@ -264,6 +264,8 @@ export const trips = {
     noStopsHint: 'Assign delivery requirements to create stops.',
     unnamedStop: 'Unnamed stop',
     requirementId: 'Delivery requirement:',
+    plannedArrival: 'Planned arrival',
+    actualArrival: 'Actual arrival',
 
     runOptimization: 'Run optimization',
     openPlan: 'View 3D plan',
