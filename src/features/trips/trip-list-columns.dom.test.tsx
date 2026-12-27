@@ -12,8 +12,8 @@ const ROW: TripRow = {
   sub: null, extraSub: null, phase: 'planning',
 }
 
-function Table({ rows, routeNames = false }: { rows: TripRow[]; routeNames?: boolean }) {
-  const columns = createTripColumns(useT(), useFormat(), { routeNames, plans: false })
+function Table({ rows, routeNames = false, detailSort = false }: { rows: TripRow[]; routeNames?: boolean; detailSort?: boolean }) {
+  const columns = createTripColumns(useT(), useFormat(), { routeNames, plans: false, detailSort })
   return <DataTable data={rows} columns={columns} />
 }
 
@@ -44,4 +44,15 @@ test('kho mẫu: dòng dưới tên chuyến chỉ có số điểm, tên các �
 
   expect(screen.getByText('3 điểm')).toHaveAttribute('title', route)
   expect(screen.queryByText(/→/)).toBeNull()
+})
+
+test('máy chủ không sắp được theo xe, tài xế, số kiện nên ba cột đó không có nút sắp', () => {
+  const { rerender } = render(<I18nProvider><MemoryRouter><Table rows={[ROW]} /></MemoryRouter></I18nProvider>)
+  const sortable = () => ['Xe', 'Tài xế', 'Kiện'].map((name) => screen.queryByRole('button', { name: new RegExp(`^${name}`) }) !== null)
+
+  expect(sortable()).toEqual([false, false, false])
+  expect(screen.getByRole('button', { name: /^Mã/ })).toBeVisible()
+
+  rerender(<I18nProvider><MemoryRouter><Table rows={[ROW]} detailSort /></MemoryRouter></I18nProvider>)
+  expect(sortable()).toEqual([true, true, true])
 })

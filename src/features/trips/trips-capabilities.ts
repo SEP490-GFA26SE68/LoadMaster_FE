@@ -22,6 +22,8 @@ export type TripsCapabilities = {
   readonly packages: boolean
   /** Tên các điểm giao trên dòng danh sách (cột Tuyến). */
   readonly routeNames: boolean
+  /** Danh sách chuyến sắp được theo xe, tài xế, số kiện. */
+  readonly detailSort: boolean
   /** Vị trí xe và giờ đến trực tiếp ở Chi tiết chuyến: giám sát phải đọc cùng nguồn với chuyến (cùng mã chuyến). */
   readonly liveMonitoring: boolean
 }
@@ -34,6 +36,7 @@ export const TRIPS_CAPABILITIES: TripsCapabilities = {
   plans: !ON_BACKEND,
   packages: !ON_BACKEND,
   routeNames: !ON_BACKEND,
+  detailSort: !ON_BACKEND,
   liveMonitoring: ON_BACKEND === usesBackend('monitoring'),
 }
 

@@ -12,8 +12,11 @@ import { splitVehicleName, type TripRow } from './trip-list'
 const helper = createColumnHelper<BaseTableFeatures, TripRow>()
 const mono = 'font-mono text-caption'
 
-/** Cột theo nguồn dữ liệu (`TripsCapabilities`): backend chưa trả tên các điểm giao và phương án xếp hàng. */
-export type TripColumnOptions = { readonly routeNames: boolean; readonly plans: boolean }
+/**
+ * Cột theo nguồn dữ liệu (`TripsCapabilities`): backend chưa trả tên các điểm giao và phương án xếp hàng. `detailSort`: sắp được theo
+ * xe, tài xế, số kiện — `GET /api/trips` chỉ sắp theo ngày, tên, mã, trạng thái nên bản máy chủ không có nút sắp ở ba cột đó.
+ */
+export type TripColumnOptions = { readonly routeNames: boolean; readonly plans: boolean; readonly detailSort: boolean }
 
 /** `hidden`: cột chỉ để sắp xếp — ngày chạy là dòng nhóm của bảng chứ không phải một cột (V2.3). */
 export type TripColumnMeta = ColumnMeta & { hidden?: boolean }
@@ -23,7 +26,7 @@ export type TripColumnMeta = ColumnMeta & { hidden?: boolean }
  * trạng thái, mũi tên mở. Ngày chạy là cột ẩn để sắp xếp; bảng nhóm dòng theo nó. Cột sắp xếp được khai `enableSorting`. Mã chuyến
  * là liên kết để mở chi tiết bằng bàn phím; bấm cả dòng cũng mở.
  */
-export function createTripColumns(t: TFunction, format: Formatter, { routeNames, plans }: TripColumnOptions) {
+export function createTripColumns(t: TFunction, format: Formatter, { routeNames, plans, detailSort }: TripColumnOptions) {
   return helper.columns([
     helper.accessor('scheduledDate', {
       header: t('trips.list.date'),
@@ -69,7 +72,7 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
     }),
     helper.accessor('vehicleName', {
       header: t('trips.list.vehicle'),
-      enableSorting: true,
+      enableSorting: detailSort,
       meta: { width: '13%' } satisfies TripColumnMeta,
       cell: (info) => {
         const { model, plate } = splitVehicleName(info.getValue())
@@ -83,7 +86,7 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
     }),
     helper.accessor('driverName', {
       header: t('trips.list.driver'),
-      enableSorting: true,
+      enableSorting: detailSort,
       meta: { width: '15%' } satisfies TripColumnMeta,
       cell: (info) => {
         const name = info.getValue()
@@ -101,7 +104,7 @@ export function createTripColumns(t: TFunction, format: Formatter, { routeNames,
     }),
     helper.accessor('packageCount', {
       header: t('trips.list.packages'),
-      enableSorting: true,
+      enableSorting: detailSort,
       meta: { align: 'right', width: '100px' } satisfies TripColumnMeta,
       cell: (info) => <span className="font-mono text-body font-semibold text-ink-strong tabular-nums">{format.integer(info.getValue())}</span>,
     }),
