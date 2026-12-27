@@ -1352,7 +1352,8 @@ chỉ hiện thiết lập và metrics có trong revision đã lưu; không đ�
 Người dùng **không chọn mục tiêu hay thuật toán** (FE-5b-05, FE-5b-06, D-77): một lần chạy ra **một tới ba phương án khác nhau** — "Gọn
 nhất" (`GON_NHAT`), "Gom theo điểm giao" (`GOM_DIEM_GIAO`), "Vững nhất" (`VUNG_NHAT`); tên và câu nói nó ưu tiên gì ở `runs.objectives`,
 là ngôn ngữ của điều phối viên, dùng được ở màn vận hành. **Nhãn A · B · C là thứ tự trong lần chạy**, không gắn cố định với tên phương án;
-gói Basic của máy chủ chỉ ra một phương án. **Tên thuật toán đã chạy** chỉ hiện ở ba chỗ: dòng chỉ đọc trong "Thiết lập nâng cao" và bảng lần
+gói Basic của máy chủ chỉ ra một phương án. Hai tiêu chí chọn trùng một cách xếp thì máy chủ lấy cách đủ kiện tốt kế tiếp cho tiêu chí sau và trả
+`alternative: true`: thẻ ở So sánh và dòng ở danh sách phương án mang nhãn trung tính "Cách xếp kế tiếp", thẻ kèm một câu nói vì sao. **Tên thuật toán đã chạy** chỉ hiện ở ba chỗ: dòng chỉ đọc trong "Thiết lập nâng cao" và bảng lần
 chạy của Thiết lập tối ưu, và thẻ lần chạy của màn So sánh. Mock chạy dưới tên "EP + DBLF" của hạng Basic cho mọi công ty nên nhãn luôn
 kèm chữ **"(mock)"** — `runs.algorithms.EP_DBLF` là "EP + DBLF (mock)"; **hạng thuật toán của gói** (FE-8-05) hiện ở thẻ "Credit" của Thiết lập tối ưu (`optimization.credit.tiers`: "EP-DBLF + Heuristic-4", "… + SA",
 "… + AI Lumo Ultimate" — theo `plan_algorithms_for` của dịch vụ tối ưu) — đó là hạng gói được dùng, **không phải** thuật toán đã chạy. **Hệ thống tự chọn thuật toán** trong hạng của

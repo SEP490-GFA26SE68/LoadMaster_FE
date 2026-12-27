@@ -49,6 +49,8 @@ export const serverPlans = {
     candidate: 'Phương án {label}',
     unlabeled: 'Phương án #{id}',
     approved: 'Đã duyệt',
+    alternative: 'Cách xếp kế tiếp',
+    alternativeHint: 'Cách tốt nhất theo tiêu chí này trùng với một phương án khác, nên đây là cách tốt kế tiếp.',
     approvedBy: 'Duyệt bởi {name}',
     volume: 'Thể tích',
     payload: 'Tải trọng',
