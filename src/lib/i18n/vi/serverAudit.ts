@@ -6,7 +6,7 @@ export const serverAudit = {
   search: 'Tìm theo hành động, đối tượng, người làm',
   action: 'Hành động',
   allActions: 'Mọi hành động',
-  errorDescription: 'Máy chủ không trả lời. Thử lại sau giây lát.',
+  errorDescription: 'Kiểm tra kết nối mạng rồi thử lại sau giây lát.',
   /** Mã `actionType` của máy chủ. */
   actions: {
     TRIP_UPDATED: 'Sửa chuyến',

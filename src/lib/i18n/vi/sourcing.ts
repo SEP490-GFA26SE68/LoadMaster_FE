@@ -151,10 +151,10 @@ export const sourcing = {
       PACKAGE_TYPE_NOT_FOUND: 'Không có loại kiện "{value}"',
       PACKAGE_CODE_EXISTS: 'Mã kiện đã có trong kho kiện ({packageId})',
       /** Bốn mã dưới chỉ có khi máy chủ kiểm file (`package-pool-dto.ts`). */
-      PACKAGE_CODE_EXISTS_ON_SERVER: 'Mã kiện đã có trong kho kiện trên máy chủ',
+      PACKAGE_CODE_EXISTS_ON_SERVER: 'Mã kiện đã có trong kho kiện',
       DUPLICATE_PACKAGE_CODE_IN_FILE: 'Trùng mã kiện với một dòng khác của file',
       ROW_INVALID: 'Dòng không hợp lệ',
-      ROW_WARNING: 'Máy chủ có cảnh báo cho dòng này',
+      ROW_WARNING: 'Dòng này cần kiểm lại',
     },
     dimensionFields: { length: 'Chiều dài', width: 'Chiều rộng', height: 'Chiều cao' },
   },

@@ -50,7 +50,6 @@ test('name, address and phone are editable, code and depot read only; saving upd
   expect(identity).toHaveTextContent('Mã công ty và kho xuất phát do quản trị hệ thống LoadMaster thay đổi.')
 
   const form = within(screen.getByRole('region', { name: 'Thông tin chung' }))
-  expect(form.getByText('Tên, địa chỉ và số điện thoại của công ty.')).toBeInTheDocument()
   const name = form.getByRole('textbox', { name: 'Tên công ty' })
   expect(name).toHaveValue('Công ty TNHH Vận tải Long Bình')
   expect(form.getByRole('textbox', { name: 'Địa chỉ' })).toHaveValue('Kho Long Bình, 9 Đường 3A, KCN Biên Hoà 2, Đồng Nai')

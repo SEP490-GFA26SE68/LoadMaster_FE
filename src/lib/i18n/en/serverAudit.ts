@@ -5,7 +5,7 @@ export const serverAudit = {
   search: 'Search by action, object, actor',
   action: 'Action',
   allActions: 'All actions',
-  errorDescription: 'The server did not respond. Try again in a moment.',
+  errorDescription: 'Check your connection and try again in a moment.',
   actions: {
     TRIP_UPDATED: 'Trip edited',
     TRIP_CANCELLED: 'Trip cancelled',

@@ -188,7 +188,7 @@ export const requirements = {
     title: 'Điền nhanh từ tin nhắn của khách',
     intro: 'Dán tin nhắn, email hay ghi chú điện thoại của khách. Trợ lý AI đọc ra bản nháp và điền sẵn điểm đến, hạn giao, ưu tiên, số kiện và ghi chú; bạn xem lại, chọn khách hàng rồi mới bấm Tạo yêu cầu.',
     text: 'Nội dung khách gửi',
-    disclosure: 'Lumo Assistant — trợ lý AI của LoadMaster — sẽ đọc nội dung bạn dán để soạn bản nháp. Máy chủ không lưu nội dung này. Chỉ dán phần nói về lần giao.',
+    disclosure: 'Lumo Assistant — trợ lý AI của LoadMaster — sẽ đọc nội dung bạn dán để soạn bản nháp. Nội dung này không được lưu lại. Chỉ dán phần nói về lần giao.',
     count: '{count}/{max} ký tự',
     submit: 'Đọc và điền form',
     reading: 'Đang đọc nội dung…',

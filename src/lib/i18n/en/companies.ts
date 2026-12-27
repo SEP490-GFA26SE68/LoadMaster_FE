@@ -89,7 +89,7 @@ export const companies = {
     adminCreated: 'Company administrator created for {name}',
     form: {
       createDescription: 'Company code, billing details and the first company administrator account. A new company has no subscription plan.',
-      editDescription: 'Edit the name, tax code and billing email. The server does not store the company address, phone number or departure depot yet.',
+      editDescription: 'Edit the name, tax code and billing email.',
       adminTitle: 'Create an administrator for {name}',
       adminDescription: 'The company has no company administrator account. The new account gets a temporary password, shown only once after creating.',
       adminFailed: 'Company {name} was created but its administrator account was not. Fix the details below and create it again.',

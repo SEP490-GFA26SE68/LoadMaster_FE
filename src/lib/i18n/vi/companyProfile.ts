@@ -18,9 +18,6 @@ export const companyProfile = {
   },
   form: {
     title: 'Thông tin chung',
-    // Nối backend: máy chủ lưu tên, mã số thuế và email thanh toán
-    serverDescription: 'Tên công ty, mã số thuế và email thanh toán. Máy chủ chưa lưu địa chỉ hay số điện thoại của công ty.',
-    description: 'Tên, địa chỉ và số điện thoại của công ty.',
     name: 'Tên công ty',
     taxCode: 'Mã số thuế',
     billingEmail: 'Email thanh toán',
