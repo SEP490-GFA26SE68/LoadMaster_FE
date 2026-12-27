@@ -33,10 +33,7 @@ export const pricing = {
     other: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra tối đa ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
   },
   /** Nguồn của các số trên thẻ gói. */
-  figuresNote: {
-    one: 'Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói, {count} credit một lần chạy.',
-    other: 'Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói, {count} credit một lần chạy.',
-  },
+  figuresNote: 'Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói.',
   /** Tên gói theo hạng, theo ngôn ngữ đang chọn. */
   planNames: { BASIC: 'Gói Cơ bản', PRO: 'Gói Chuyên nghiệp', ULTIMATE: 'Gói Toàn diện AI' },
   /** Sau giá của gói: "490.000 ₫ / tháng". */

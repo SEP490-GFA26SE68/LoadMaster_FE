@@ -105,7 +105,7 @@ test('only the plans on sale are listed, each saying what it buys: runs per mont
 
   // Kho mẫu: bộ tối ưu mô phỏng chạy một hạng, ghi chú nói vậy; số trên thẻ có câu nguồn
   expect(screen.getByText('Bản demo hiện tối ưu ở hạng Tiêu chuẩn cho mọi gói.')).toBeInTheDocument()
-  expect(screen.getByText('Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói, 2 credit một lần chạy.')).toBeInTheDocument()
+  expect(screen.getByText('Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói.')).toBeInTheDocument()
   // Không lời hứa nào ngoài điều web viết, không nhãn "phổ biến" không có số liệu
   expect(document.body).not.toHaveTextContent(/24\/7|SLA|mock|Phổ biến nhất/)
 

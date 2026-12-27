@@ -68,7 +68,7 @@ test('a subscription the gateway rejects (bad signature): stays, says the server
   })
   renderResult('?ma=VNPAY_B2&loai=goi')
   await user.click(screen.getByRole('button', { name: 'Xác nhận thanh toán' }))
-  expect(await screen.findByText('Máy chủ chưa ghi nhận thanh toán này (mã cổng 97). Gói và số dư không đổi.', {}, SLOW)).toBeInTheDocument()
+  expect(await screen.findByText('Thanh toán này chưa được ghi nhận (mã cổng 97). Gói và số dư không đổi.', {}, SLOW)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Xác nhận thanh toán' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Về gói cước' }))
   expect(await screen.findByText('Màn gói cước')).toBeInTheDocument()

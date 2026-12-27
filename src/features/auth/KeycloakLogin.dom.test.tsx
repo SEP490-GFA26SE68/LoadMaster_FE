@@ -152,7 +152,7 @@ test('a protected page opened first is not bounced to the login screen while the
 test.each([
   ['a wrong password', 'invalid-credentials' as const, 'Email hoặc mật khẩu không đúng'],
   ['a disabled account', 'account-suspended' as const, 'Tài khoản đã bị khoá. Liên hệ quản trị viên của bạn để mở khoá.'],
-  ['a client without in-app login', 'login-not-enabled' as const, 'Máy chủ chưa bật đăng nhập trong ứng dụng. Báo quản trị viên hệ thống.'],
+  ['a client without in-app login', 'login-not-enabled' as const, 'Chưa đăng nhập được ở màn này. Báo quản trị viên hệ thống.'],
 ])('%s refused by Keycloak stays on the login screen with the reason', async (_name, refuse, message) => {
   const fetchMock = backendReturns(200, { userRoleType: 'DISPATCHER' })
   renderApp(fakeSession({ refuse }).session)
@@ -181,9 +181,9 @@ test.each([
     404,
     undefined,
     { code: 'USER_PROFILE_NOT_FOUND', message: 'User profile not found' },
-    'Tài khoản đăng nhập được nhưng chưa gắn với người dùng nào trên máy chủ. Liên hệ quản trị viên của bạn.',
+    'Tài khoản đăng nhập được nhưng chưa gắn với người dùng nào. Liên hệ quản trị viên của bạn.',
   ],
-  ['a server that refuses the token', 401, undefined, { code: 'UNAUTHORIZED', message: 'Unauthorized' }, 'Máy chủ không chấp nhận phiên đăng nhập này. Báo quản trị viên hệ thống.'],
+  ['a server that refuses the token', 401, undefined, { code: 'UNAUTHORIZED', message: 'Unauthorized' }, 'Phiên đăng nhập này không được chấp nhận. Báo quản trị viên hệ thống.'],
 ])('%s after Keycloak accepts the password closes the Keycloak session and shows the reason', async (_name, status, profile, failure, message) => {
   backendReturns(status, profile, failure)
   const { session } = fakeSession()

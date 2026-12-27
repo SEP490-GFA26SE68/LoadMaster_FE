@@ -31,9 +31,9 @@ export const pageHero = {
   dispatcherPayroll: 'Xem lương cứng, tiền tăng ca và KPI tháng của bạn sau khi quản lý tính bảng lương.',
   payment: 'Hoàn tất hoặc huỷ một giao dịch đăng ký gói, gia hạn hay nạp credit.',
   paymentResult: 'Xác nhận thanh toán đăng ký gói hoặc nạp credit của công ty.',
-  companies: 'Công ty dùng LoadMaster: gói cước, số người dùng, kho xuất phát và quản trị công ty đầu tiên.',
-  companiesServer: 'Công ty dùng LoadMaster: thông tin thanh toán, gói cước, số người dùng và quản trị công ty đầu tiên.',
-  companyProfile: 'Tên, liên hệ và thông tin thanh toán của công ty bạn.',
+  companies: 'Theo dõi gói cước và số người dùng của từng công ty; tạo công ty kèm quản trị đầu tiên.',
+  companiesServer: 'Theo dõi gói cước và số người dùng của từng công ty, sửa thông tin thanh toán.',
+  companyProfile: 'Sửa tên và thông tin liên hệ của công ty bạn.',
   support: 'Yêu cầu hỗ trợ của mọi công ty: trả lời và đổi trạng thái.',
   /** `/ho-tro` khi nối backend: chưa có trao đổi và thông tin công ty. */
   supportStatusOnly: 'Yêu cầu hỗ trợ của mọi công ty: đọc nội dung và đổi trạng thái.',

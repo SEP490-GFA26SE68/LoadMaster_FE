@@ -24,10 +24,7 @@ export const pricing = {
     one: 'One 3D load optimization run uses {count} credit and gives up to three plans to compare. Route optimization uses no credits.',
     other: 'One 3D load optimization run uses {count} credits and gives up to three plans to compare. Route optimization uses no credits.',
   },
-  figuresNote: {
-    one: 'Optimizations and price per run are worked out from each plan’s price and monthly credits, at {count} credit per run.',
-    other: 'Optimizations and price per run are worked out from each plan’s price and monthly credits, at {count} credits per run.',
-  },
+  figuresNote: 'Optimizations and price per run are worked out from each plan’s price and monthly credits.',
   planNames: { BASIC: 'Basic', PRO: 'Pro', ULTIMATE: 'Ultimate AI' },
   perMonth: '/ month',
   figures: {

@@ -68,8 +68,8 @@ export const profile = {
     deliveredTrips: 'Chuyến vừa giao',
     deliveredTripsNote: 'Tối đa 5 chuyến gần đây',
     newContacts: 'Liên hệ mới của khách',
-    trialToApprove: 'Đơn dùng thử chờ duyệt',
-    trialToCreate: 'Đơn dùng thử chờ tạo tài khoản',
+    trialToApprove: 'Yêu cầu dùng thử chờ duyệt',
+    trialToCreate: 'Yêu cầu dùng thử chờ tạo tài khoản',
     openTickets: 'Yêu cầu hỗ trợ đang mở',
   },
   /** Lỗi của hai form; schema giữ key, form dịch lúc hiển thị. */

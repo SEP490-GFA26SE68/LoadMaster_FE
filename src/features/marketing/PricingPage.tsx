@@ -193,7 +193,7 @@ export function PricingPage() {
             {NOTES.map(({ icon: Icon, key }) => (
               <li key={key} className="flex items-start gap-3">
                 <Icon aria-hidden className="mt-0.5 size-5 flex-none text-primary" strokeWidth={1.5} />
-                {key === 'pricing.creditNote' || key === 'pricing.figuresNote' ? t(key, { count: BILLING_CONSTANTS.optimizationCost }) : t(key)}
+                {key === 'pricing.creditNote' ? t(key, { count: BILLING_CONSTANTS.optimizationCost }) : t(key)}
               </li>
             ))}
           </ul>

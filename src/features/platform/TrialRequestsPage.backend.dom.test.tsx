@@ -121,7 +121,7 @@ test('rejecting fills reason from standard reason, shows double-check confirmati
   await user.click(within(dialog).getByRole('button', { name: 'Từ chối yêu cầu' }))
 
   // Double check confirmation dialog
-  const confirm = await screen.findByRole('dialog', { name: 'Xác nhận từ chối đơn dùng thử' })
+  const confirm = await screen.findByRole('dialog', { name: 'Xác nhận từ chối yêu cầu dùng thử' })
   expect(confirm).toHaveTextContent('Hoa Logistics')
   await user.click(within(confirm).getByRole('button', { name: 'Xác nhận từ chối' }))
 

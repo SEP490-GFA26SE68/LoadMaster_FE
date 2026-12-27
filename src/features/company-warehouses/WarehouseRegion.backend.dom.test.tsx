@@ -104,7 +104,7 @@ test('blocks saving failed lookups and lets the manager retry the same point', a
   let failed = true
   stubBackend({ [preview]: () => failed ? { status: 429, body: { success: false } } : { body: envelope(result) } })
   mount(true)
-  expect(await screen.findByRole('alert', undefined, timeout)).toHaveTextContent(/APIBox/)
+  expect(await screen.findByRole('alert', undefined, timeout)).toHaveTextContent(/Chưa xác định được vùng lương/)
   expect(save()).toBeDisabled()
   failed = false
   await userEvent.setup().click(screen.getByRole('button', { name: 'Thử lại' }))

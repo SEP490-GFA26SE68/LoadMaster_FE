@@ -24,11 +24,11 @@ export const auth = {
     passwordChangeRequired: 'Tài khoản đang dùng mật khẩu tạm. Đặt mật khẩu mới trước khi đăng nhập.',
     setNewPassword: 'Đặt mật khẩu mới',
     /** Client của realm Keycloak chưa bật đăng nhập bằng mật khẩu — lỗi cấu hình máy chủ. */
-    loginNotEnabled: 'Máy chủ chưa bật đăng nhập trong ứng dụng. Báo quản trị viên hệ thống.',
+    loginNotEnabled: 'Chưa đăng nhập được ở màn này. Báo quản trị viên hệ thống.',
     /** Keycloak nhận tài khoản nhưng máy chủ không có người dùng nào gắn với nó. */
-    accountNotLinked: 'Tài khoản đăng nhập được nhưng chưa gắn với người dùng nào trên máy chủ. Liên hệ quản trị viên của bạn.',
+    accountNotLinked: 'Tài khoản đăng nhập được nhưng chưa gắn với người dùng nào. Liên hệ quản trị viên của bạn.',
     /** Máy chủ không nhận token: máy chủ và app không dùng cùng một Keycloak. */
-    sessionRejected: 'Máy chủ không chấp nhận phiên đăng nhập này. Báo quản trị viên hệ thống.',
+    sessionRejected: 'Phiên đăng nhập này không được chấp nhận. Báo quản trị viên hệ thống.',
     forgotPassword: 'Quên mật khẩu?',
     /** Liên kết về trang giới thiệu công khai `/gioi-thieu`. */
     backToLanding: 'Về trang giới thiệu',
@@ -36,7 +36,7 @@ export const auth = {
     noAccount: 'Công ty bạn chưa có tài khoản LoadMaster?',
     /** Chế độ đăng nhập bằng máy chủ (`VITE_AUTH_SOURCE=keycloak`). */
     sso: {
-      sampleData: 'Tài khoản lấy từ máy chủ. Chuyến, xe và kiện hàng trên màn vẫn là dữ liệu mẫu.',
+      sampleData: 'Tài khoản là thật. Chuyến, xe và kiện hàng trên màn vẫn là dữ liệu mẫu.',
     },
   },
   /** Đặt mật khẩu mới bằng mã gửi qua email `/quen-mat-khau` (chỉ khi đăng nhập bằng máy chủ). */

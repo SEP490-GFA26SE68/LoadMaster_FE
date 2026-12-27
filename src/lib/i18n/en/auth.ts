@@ -20,14 +20,14 @@ export const auth = {
     roleUnknown: 'This account has a role the app does not support yet. Contact your administrator.',
     passwordChangeRequired: 'This account has a temporary password. Set a new password before signing in.',
     setNewPassword: 'Set a new password',
-    loginNotEnabled: 'The server has not enabled in-app sign-in yet. Tell your system administrator.',
-    accountNotLinked: 'This account can sign in but is not linked to any user on the server. Contact your administrator.',
-    sessionRejected: 'The server did not accept this sign-in session. Tell your system administrator.',
+    loginNotEnabled: 'You can’t sign in on this screen yet. Tell your system administrator.',
+    accountNotLinked: 'This account can sign in but is not linked to any user. Contact your administrator.',
+    sessionRejected: 'This sign-in session was not accepted. Tell your system administrator.',
     forgotPassword: 'Forgot password?',
     backToLanding: 'Back to the home page',
     noAccount: 'Your company has no LoadMaster account yet?',
     sso: {
-      sampleData: 'Your account comes from the server. Trips, vehicles and packages on screen are still sample data.',
+      sampleData: 'Your account is real. Trips, vehicles and packages on screen are still sample data.',
     },
   },
   reset: {
