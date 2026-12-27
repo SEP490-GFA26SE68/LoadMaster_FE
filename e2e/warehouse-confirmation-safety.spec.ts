@@ -23,6 +23,8 @@ test('warehouse submits Package Code, reconciles a lost ACK, reloads and complet
     const path = new URL(request.url()).pathname
     const key = request.method() + ' ' + path
     const ok = (data: unknown) => route.fulfill({ json: { success: true, data } })
+    // Màn phiên đọc danh sách trước để biết chuyến đang có phiên xếp hay không
+    if (key === 'GET /api/warehouse/tasks') return ok([{ tripId: 10, tripCode: 'TRIP-FIXTURE', vehicleInfo: 'Fixture truck', totalPackages: 1, loadPlanId: 50, departureTime: '2026-11-06 14:30:00', status: 'LOADING', executionId: 60, executionStatus: completed ? 'COMPLETED' : 'IN_PROGRESS' }])
     if (key === 'GET /api/warehouse/tasks/10') {
       reads++
       return ok({
