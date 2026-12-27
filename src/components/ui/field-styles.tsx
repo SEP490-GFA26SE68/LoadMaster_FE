@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react'
+import { TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -36,6 +36,20 @@ export function FieldLabel({ htmlFor, required, children }: { htmlFor: string; r
       {/* Dấu * chỉ để nhìn: tên truy cập của ô giữ đúng chữ nhãn ("Tên xe"), ô tự báo bắt buộc bằng aria-required */}
       {required ? <span aria-hidden className="text-danger"> *</span> : null}
     </label>
+  )
+}
+
+/** Icon đầu ô của `Input` và `PasswordInput`: chỉ để nhìn, đổi sang `--primary` khi ô nhận focus. Ô bên trong tự chừa lề trái (`pl-11`). */
+export function FieldIcon({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <div className="group/field relative">
+      {children}
+      <Icon
+        aria-hidden
+        strokeWidth={1.5}
+        className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-n-500 transition-colors duration-(--dur-fast) group-focus-within/field:text-primary"
+      />
+    </div>
   )
 }
 

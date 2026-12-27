@@ -1,14 +1,14 @@
-/** Màn đăng nhập, tài khoản demo và nút thoát theo vai trò. */
+/** Màn đăng nhập và đặt mật khẩu mới, tài khoản dùng thử của kho mẫu. */
 export const auth = {
   login: {
     title: 'Đăng nhập',
-    /** Lời chào của linh vật (LM-105); "Lumo" là tên riêng, không dịch. */
-    greeting: 'Xin chào, mình là Lumo!',
-    subtitle: 'Hệ thống lập kế hoạch và tối ưu chất xếp hàng hoá 3D.',
+    subtitle: 'Mở lại các chuyến hàng của bạn.',
     email: 'Email',
     emailPlaceholder: 'ten@loadmaster.vn',
     password: 'Mật khẩu',
     submit: 'Đăng nhập',
+    /** Chữ trên nút trong lúc chờ máy chủ trả lời. */
+    submitting: 'Đang đăng nhập',
     emailRequired: 'Nhập email',
     emailInvalid: 'Email không đúng định dạng',
     passwordRequired: 'Nhập mật khẩu',
@@ -32,8 +32,17 @@ export const auth = {
     forgotPassword: 'Quên mật khẩu?',
     /** Liên kết về trang giới thiệu công khai `/gioi-thieu`. */
     backToLanding: 'Về trang giới thiệu',
-    /** Lối vào hai luồng đăng ký công khai dưới form (chỉ khi nhóm `registration` nối backend); chữ của hai nút ở `landing.header`. */
-    noAccount: 'Công ty bạn chưa có tài khoản LoadMaster?',
+    privacy: 'Bảo mật',
+    terms: 'Điều khoản',
+    /** Lối vào hai luồng đăng ký công khai dưới form (chỉ khi nhóm `registration` nối backend). */
+    noAccount: 'Công ty bạn chưa có tài khoản?',
+    signUp: {
+      // 14 ngày là thời hạn dùng thử mặc định khi nền tảng duyệt đơn
+      trialTitle: 'Dùng thử miễn phí 14 ngày',
+      trialNote: 'Gói Cơ bản, chờ LoadMaster duyệt',
+      nowTitle: 'Đăng ký dùng ngay',
+      nowNote: 'Thanh toán xong là có tài khoản',
+    },
     /** Chế độ đăng nhập bằng máy chủ (`VITE_AUTH_SOURCE=keycloak`). */
     sso: {
       sampleData: 'Tài khoản là thật. Chuyến, xe và kiện hàng trên màn vẫn là dữ liệu mẫu.',
@@ -41,7 +50,6 @@ export const auth = {
   },
   /** Đặt mật khẩu mới bằng mã gửi qua email `/quen-mat-khau` (chỉ khi đăng nhập bằng máy chủ). */
   reset: {
-    title: 'Đặt mật khẩu mới',
     backToLogin: 'Về đăng nhập',
     backToProfile: 'Về hồ sơ',
     email: {
@@ -86,18 +94,18 @@ export const auth = {
       failed: 'Không kết nối được máy chủ. Thử lại sau.',
     },
   },
-  showcase: {
-    tagline: 'Mỗi chuyến xe chở được nhiều hơn, và dỡ hàng đúng thứ tự.',
-    fillRate: 'Tăng tỷ lệ lấp đầy xe, giảm số chuyến phải chạy',
-    reverseOrder: 'Xếp ngược thứ tự giao — tới điểm nào lấy hàng điểm đó',
-    // Không quảng cáo tải trục: số tải trục là ước lượng của mock (MOCK RESULT), chưa phải tính năng để giới thiệu (AGENTS mục 6)
-    sharedPlan: 'Kho xếp và tài xế dỡ theo cùng một phương án 3D đã duyệt',
-    artworkLabel: 'Mô phỏng thùng xe được xếp hàng theo thứ tự dỡ',
+  /** Nút dừng / chạy tiếp cảnh kho cạnh form (`YardScene`). */
+  yard: {
+    pause: 'Tạm dừng cảnh kho',
+    resume: 'Cho cảnh kho chạy tiếp',
   },
   /** Nút hiện / ẩn mật khẩu trong ô nhập (`PasswordInput`): tên nút nói việc sẽ xảy ra khi bấm. */
   passwordToggle: {
     show: 'Hiện mật khẩu',
     hide: 'Ẩn mật khẩu',
+    /** Chữ ngắn hiện trên nút ở màn đăng nhập. */
+    showShort: 'Hiện',
+    hideShort: 'Ẩn',
   },
   demo: {
     title: 'Tài khoản dùng thử',

@@ -1,7 +1,8 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useId } from 'react'
 import { cn } from '@/lib/utils'
-import { disabledClass, FieldLabel, FieldMessage, fieldBoxClass, focusClass, focusWithinClass, readOnlyClass } from './field-styles'
+import { disabledClass, FieldIcon, FieldLabel, FieldMessage, fieldBoxClass, focusClass, focusWithinClass, readOnlyClass } from './field-styles'
 
 /**
  * Ô nhập V2.3 (`field-styles.tsx`): cao 40px, viền `--line-strong`, bo 10px; focus viền cyan + quầng 3px.
@@ -18,9 +19,11 @@ type InputProps = Omit<ComponentProps<'input'>, 'size'> & {
   numeric?: boolean
   /** Hậu tố đơn vị: kg, m³, cm… */
   suffix?: ReactNode
+  /** Icon đầu ô (màn đăng nhập, đăng ký): chỉ để nhìn, tên của ô vẫn là nhãn. Không dùng cùng `suffix`. */
+  icon?: LucideIcon
 }
 
-export function Input({ className, label, hint, error, required, numeric = false, suffix, id, ...props }: InputProps) {
+export function Input({ className, label, hint, error, required, numeric = false, suffix, icon, id, ...props }: InputProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
   const describedById = `${inputId}-mo-ta`
@@ -38,6 +41,7 @@ export function Input({ className, label, hint, error, required, numeric = false
         suffix
           ? 'h-auto w-full min-w-0 border-none bg-transparent px-0 text-body text-text outline-none'
           : cn('h-10 w-full min-w-0 px-3', fieldBoxClass(invalid), focusClass, disabledClass, readOnlyClass),
+        icon && 'pl-11',
         className,
       )}
       {...props}
@@ -57,6 +61,8 @@ export function Input({ className, label, hint, error, required, numeric = false
           {control}
           <span className="shrink-0 text-small text-ink-3">{suffix}</span>
         </div>
+      ) : icon ? (
+        <FieldIcon icon={icon}>{control}</FieldIcon>
       ) : (
         control
       )}
