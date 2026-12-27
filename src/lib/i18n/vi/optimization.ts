@@ -121,7 +121,7 @@ export const optimization = {
     tiers: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
       EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
-      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + tìm kiếm nâng cao',
     },
     tierNote: 'Hệ thống tự chọn thuật toán trong hạng của gói. Bản demo chạy EP + DBLF (mock) cho mọi hạng.',
     noPlan: 'Công ty chưa có gói cước.',

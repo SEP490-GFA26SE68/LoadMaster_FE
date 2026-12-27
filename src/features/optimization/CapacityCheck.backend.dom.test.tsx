@@ -62,7 +62,7 @@ test('cargo over the vehicle: figures against the vehicle, how to fix, and the r
   setup({ 'GET /api/trips/42/capacity-check': { body: envelope(CHECK) } })
   renderSetup()
   const card = (await screen.findByRole('heading', { name: 'Sức chở' })).closest('[data-capacity-card]') as HTMLElement
-  expect(within(card).getByText('Hàng của chuyến so với xe Tải 5,5 tấn, theo dữ liệu hiện tại của chuyến.')).toBeInTheDocument()
+  expect(within(card).getByText('Hàng của chuyến so với Tải 5,5 tấn, theo dữ liệu hiện tại của chuyến.')).toBeInTheDocument()
   expect(within(card).getByText('Tổng hàng · 872 kiện')).toBeInTheDocument()
   expect(within(card).getByText('75,7 / 25,7 m³')).toBeInTheDocument()
   expect(within(card).getByText('6.432 kg / 5.500 kg')).toBeInTheDocument()
@@ -89,7 +89,7 @@ test('400 MUST_LOAD_EXCEEDS_VEHICLE: the figures from errors and how to fix, no 
   setup({ 'POST /api/trips/42/optimize-loading': { status: 400, body: { success: false, code: 'MUST_LOAD_EXCEEDS_VEHICLE', message: 'raw server text', errors: CHECK } } })
   renderSetup()
   await userEvent.click(await screen.findByRole('button', { name: 'Chạy tối ưu xếp hàng mới' }))
-  const banner = (await screen.findByText('Chưa chạy: hàng vượt sức chở của xe Tải 5,5 tấn. Lần chạy không được tạo, không trừ credit.')).closest('[data-capacity-rejection]') as HTMLElement
+  const banner = (await screen.findByText('Chưa chạy: hàng vượt sức chở của Tải 5,5 tấn. Lần chạy không được tạo, không trừ credit.')).closest('[data-capacity-rejection]') as HTMLElement
   expect(within(banner).getByText('Tổng hàng chiếm 75,7 m³, lớn hơn thùng xe (25,7 m³).')).toBeInTheDocument()
   expect(within(banner).getByText('Chia hàng ra nhiều chuyến, hoặc đổi sang xe lớn hơn.')).toBeInTheDocument()
   expect(screen.queryByText('raw server text')).not.toBeInTheDocument()

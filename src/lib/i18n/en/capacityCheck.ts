@@ -3,7 +3,7 @@ import type { capacityCheck as source } from '../vi/capacityCheck'
 
 export const capacityCheck = {
   title: 'Capacity',
-  description: 'Trip cargo against vehicle {vehicle}, from the current trip data.',
+  description: 'Trip cargo against {vehicle}, from the current trip data.',
   descriptionNoVehicle: 'Trip cargo against the trip vehicle, from the current trip data.',
   rows: {
     cargo: { one: 'All cargo · {count} package', other: 'All cargo · {count} packages' },
@@ -33,7 +33,7 @@ export const capacityCheck = {
   },
   warning: 'The cargo exceeds what the vehicle can carry: you can still run, but the plan will leave packages out and cannot be approved.',
   rejection: {
-    title: 'Not run: the cargo exceeds what vehicle {vehicle} can carry. No run was created and no credits were used.',
+    title: 'Not run: the cargo exceeds what {vehicle} can carry. No run was created and no credits were used.',
     titleNoVehicle: 'Not run: the cargo exceeds what the vehicle can carry. No run was created and no credits were used.',
   },
   noSolution: {

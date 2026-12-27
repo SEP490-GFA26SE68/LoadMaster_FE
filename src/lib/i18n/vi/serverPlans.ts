@@ -182,18 +182,18 @@ export const serverPlans = {
     plan: {
       EP_DBLF: 'EP + DBLF',
       GA: 'GA — giải thuật di truyền (giải mã bằng EP + DBLF)',
-      SA: 'SA — mô phỏng luyện kim (giải mã bằng EP + DBLF)',
+      SA: 'SA — mô phỏng luyện kim',
       EP_LUMO_R1_1: 'EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt',
       LUMO_R1: 'AI · Lumo-R1',
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (bản thử nghiệm)',
-      LUMO_ULTIMATE: 'AI · Lumo Ultimate — tìm kiếm từ kho lời giải học từ dữ liệu',
+      // Lõi tối ưu mới ghi cùng mã này mà không dùng AI hay kho lời giải: tên theo gói, không khẳng định điều màn không biết
+      LUMO_ULTIMATE: 'Tìm kiếm nâng cao của gói Ultimate',
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
       EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
-      // Lumo Ultimate chạy thì SA và Lumo-R1 / R1.1 không chạy; chúng chỉ chạy khi Lumo Ultimate không chạy được
-      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + tìm kiếm nâng cao',
     },
   },
   planner: {

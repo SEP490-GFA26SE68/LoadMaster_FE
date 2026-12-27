@@ -3,7 +3,7 @@
  * ` */
 export const capacityCheck = {
   title: 'Sức chở',
-  description: 'Hàng của chuyến so với xe {vehicle}, theo dữ liệu hiện tại của chuyến.',
+  description: 'Hàng của chuyến so với {vehicle}, theo dữ liệu hiện tại của chuyến.',
   descriptionNoVehicle: 'Hàng của chuyến so với xe của chuyến, theo dữ liệu hiện tại của chuyến.',
   rows: {
     cargo: { one: 'Tổng hàng · {count} kiện', other: 'Tổng hàng · {count} kiện' },
@@ -34,7 +34,7 @@ export const capacityCheck = {
   },
   warning: 'Hàng vượt sức chở của xe: vẫn chạy được, nhưng phương án sẽ thiếu kiện và chưa duyệt được.',
   rejection: {
-    title: 'Chưa chạy: hàng vượt sức chở của xe {vehicle}. Lần chạy không được tạo, không trừ credit.',
+    title: 'Chưa chạy: hàng vượt sức chở của {vehicle}. Lần chạy không được tạo, không trừ credit.',
     titleNoVehicle: 'Chưa chạy: hàng vượt sức chở của xe. Lần chạy không được tạo, không trừ credit.',
   },
   noSolution: {

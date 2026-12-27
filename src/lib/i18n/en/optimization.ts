@@ -117,7 +117,7 @@ export const optimization = {
     tiers: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
       EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
-      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + advanced search',
     },
     tierNote: 'The system picks the algorithm within your plan tier. The demo runs EP + DBLF (mock) for every tier.',
     noPlan: 'The company has no plan.',

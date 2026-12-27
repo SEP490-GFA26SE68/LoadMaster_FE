@@ -67,7 +67,7 @@ test('So sánh: thẻ lần chạy ghi hạng của gói, mỗi thẻ ghi thuậ
   const headings = await screen.findAllByRole('heading', { level: 2 })
   const runCard = document.querySelector<HTMLElement>('[data-run-card]')!
   expect(within(runCard).getByText('Thuật toán của gói')).toBeInTheDocument()
-  expect(within(runCard).getByText('EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)')).toBeInTheDocument()
+  expect(within(runCard).getByText('EP-DBLF + Heuristic-4 + tìm kiếm nâng cao')).toBeInTheDocument()
   const rowOf = (index: number) => within(cardOf(headings[index]!)).getByText('Thuật toán tạo phương án').nextElementSibling?.textContent
   expect(rowOf(0)).toBe('GA — giải thuật di truyền (giải mã bằng EP + DBLF)')
   expect(rowOf(1)).toBe('AI · Lumo-R2 (bản thử nghiệm)')
@@ -91,7 +91,7 @@ test('bảng lần chạy: Thiết lập tối ưu ghi thuật toán, Chi tiết
   stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: RUN }) } })
   renderAt('/x', '/x', <><BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms /><div data-detail><BackendLoadPlansCard tripId="42" tripCode="TRIP-42" /></div></>)
 
-  expect(await screen.findByText('Thuật toán của gói: EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)')).toBeInTheDocument()
+  expect(await screen.findByText('Thuật toán của gói: EP-DBLF + Heuristic-4 + tìm kiếm nâng cao')).toBeInTheDocument()
   const rows = [...document.querySelectorAll('[data-plan-algorithm]')].map((node) => node.textContent)
   expect(rows).toEqual([
     'Thuật toán tạo phương án: GA — giải thuật di truyền (giải mã bằng EP + DBLF)',
@@ -117,12 +117,12 @@ test('hộp chạy của Thiết lập tối ưu ghi hạng của gói máy ch�
   expect(within(dialog).getByText('Thuật toán của gói')).toBeInTheDocument()
 })
 
-test('Lumo Ultimate (mã LUMO_ULTIMATE của gói ULTIMATE) có tên đọc được, không hiện nguyên mã', async () => {
+test('mã LUMO_ULTIMATE có tên theo gói: lõi mới dùng chung mã này nên màn không nói AI hay kho lời giải', async () => {
   stubBackend({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: null, plans: [
     plan(1, 'A', 'GON_NHAT', 'LUMO_ULTIMATE', 'EP_DBLF_GA_AI'),
   ] }) } })
   renderAt('/x', '/x', <BackendLoadPlansCard tripId="42" tripCode="TRIP-42" showAlgorithms />)
 
-  expect(await screen.findByText('Thuật toán tạo phương án: AI · Lumo Ultimate — tìm kiếm từ kho lời giải học từ dữ liệu')).toBeInTheDocument()
+  expect(await screen.findByText('Thuật toán tạo phương án: Tìm kiếm nâng cao của gói Ultimate')).toBeInTheDocument()
   expect(screen.queryByText(/LUMO_ULTIMATE/)).not.toBeInTheDocument()
 })

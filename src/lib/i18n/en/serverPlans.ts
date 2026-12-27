@@ -174,17 +174,17 @@ export const serverPlans = {
     plan: {
       EP_DBLF: 'EP + DBLF',
       GA: 'GA — genetic algorithm (decoded with EP + DBLF)',
-      SA: 'SA — simulated annealing (decoded with EP + DBLF)',
+      SA: 'SA — simulated annealing',
       EP_LUMO_R1_1: 'EP + DBLF, Lumo-R1.1 scoring placements',
       LUMO_R1: 'AI · Lumo-R1',
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (experimental)',
-      LUMO_ULTIMATE: 'AI · Lumo Ultimate — search seeded with learned solutions',
+      LUMO_ULTIMATE: 'Advanced search of the Ultimate plan',
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
       EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
-      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate (fallback: SA, Lumo-R1, R1.1)',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + advanced search',
     },
   },
   planner: {
