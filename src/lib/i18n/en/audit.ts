@@ -76,7 +76,6 @@ export const audit = {
     company: 'Company',
     allCompanies: 'All companies',
     platform: 'Platform',
-    readOnly: 'Read-only',
     summary: {
       region: 'Log summary',
       total: 'Events in the log',

@@ -81,12 +81,20 @@ export function describeEvent(event: AuditEvent, directory: AuditDirectory, t: T
   }
 }
 
+/** Mã nội bộ của lần chạy và phương án: người đọc nhật ký không tra được ở màn nào. */
+const INTERNAL_PARAMS: ReadonlySet<string> = new Set(['runId', 'revisionId', 'sourceRevisionId', 'algorithm'])
+
+/** Tham số đáng in ở bảng: bỏ mã nội bộ và số đếm bằng 0 ("Hỏng, bỏ lại kho: 0" không nói gì); số dư 0 thì vẫn là tin. */
+function shownParams(params: AuditEvent['params']): AuditEvent['params'] {
+  return Object.fromEntries(Object.entries(params).filter(([key, value]) => !INTERNAL_PARAMS.has(key) && (value !== 0 || key === 'balance')))
+}
+
 /** Một dòng của bảng `/nhat-ky`: `describeEvent` cộng những gì chỉ bảng cần. Hàm thuần như `describeEvent`. */
 export function describeLogRow(event: AuditEvent, directory: AuditDirectory, t: TFunction, format: Formatter, can: CanOpen): AuditLogRow {
   const name = event.actorId === null ? undefined : directory.users.get(event.actorId)
   const role = event.actorId === null ? undefined : directory.roles?.get(event.actorId)
   return {
-    ...describeEvent(event, directory, t, format, can),
+    ...describeEvent({ ...event, params: shownParams(event.params) }, directory, t, format, can),
     actionCode: event.action,
     actorInitials: name === undefined ? null : actorInitials(name),
     actorRole: role === undefined ? null : t(`roles.${role}`),

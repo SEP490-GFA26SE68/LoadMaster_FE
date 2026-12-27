@@ -55,6 +55,14 @@ test('số trong tham số theo định dạng của ngôn ngữ', () => {
   expect(describe(saved, en).action).toBe('Saved optimization result')
 })
 
+test('dòng của bảng nhật ký bỏ số đếm bằng 0 và mã nội bộ của lần chạy; số dư 0 vẫn nói', () => {
+  const line = (value: AuditEvent) => describeLogRow(value, DIRECTORY, vi.t, vi.format, canOpenAll).details
+  expect(line(event('optimization.saved', { type: 'trip', id: 'TRIP-004' }, { runId: 'RUN-015', revisionId: 'REV-031', algorithm: 'EP_DBLF', placed: 1320, unplaced: 0 })))
+    .toBe('Xếp được: 1.320')
+  expect(line(event('revision.approved', { type: 'trip', id: 'TRIP-004' }, { sourceRevisionId: 'REV-030', edits: 0 }))).toBe('')
+  expect(line(event('credit.lowBalance', { type: 'company', id: 'LOG-001' }, { balance: 0 }, null))).toBe('Số dư: 0')
+})
+
 test('mã trong tham số được dịch: tên trường, loại sự cố, vai trò, lý do khoá', () => {
   const edited = event('trip.updated', { type: 'trip', id: 'TRIP-004' }, { fields: 'packages,scheduledDate' })
   expect(describe(edited).details).toBe('Trường đã sửa: Kiện hàng và Ngày chạy')

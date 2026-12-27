@@ -84,7 +84,6 @@ export const audit = {
     allCompanies: 'Mọi công ty',
     platform: 'Nền tảng',
     /** Nhãn cạnh tiêu đề: màn không có thao tác ghi nào. */
-    readOnly: 'Chỉ đọc',
     /**
      * Ba ô số liệu trên đầu màn (V2), đếm trên cả nhật ký của kho — không theo bộ lọc hay ô tìm. Ô "ngày gần nhất" là công tắc lọc
      * khoảng ngày về đúng ngày đó.
