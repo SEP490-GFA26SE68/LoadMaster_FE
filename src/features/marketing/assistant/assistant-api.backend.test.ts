@@ -13,8 +13,8 @@ vi.mock('@/lib/backend-config', () => ({
 /**
  * Trợ lý khi nhóm `assistant` nối máy chủ: câu gõ cần mô hình đi tới mô hình (`POST /api/assistant/public/messages` ở trang công
  * khai, `POST /api/assistant/messages` trong ứng dụng); câu cơ bản ở trang công khai và câu gợi ý (có chủ đề) là câu soạn sẵn, câu xã
- * giao là câu của từ điển — mỗi lượt đó gửi một lượt đếm không có chữ khách gõ. Máy chủ bận, hết ngân sách hay mất mạng thì khách vẫn
- * nhận câu soạn sẵn của chủ đề như câu trả lời thường; lỗi khác báo lỗi như mọi màn.
+ * giao là câu của từ điển — mỗi lượt đó gửi một lượt đếm không có chữ khách gõ. Mô hình không trả lời được (`ASSISTANT_*`, 5xx, mất mạng)
+ * thì câu soạn sẵn chỉ hiện khi đúng chủ đề khách hỏi, không thì Lumo nói thật là chưa trả lời được; lỗi khác báo lỗi như mọi màn.
  */
 const GUEST_KEY = 'k'.repeat(32)
 const PUBLIC: AssistantAskContext = { surface: 'public', locale: 'vi', conversationId: null, guestKey: GUEST_KEY }
@@ -150,19 +150,51 @@ test('in the app only small talk skips the model', async () => {
   expect(calls.map((call) => call.path)).toStrictEqual(['/api/assistant/messages'])
 })
 
-test('busy, out of budget or unreachable: the prepared answer, like any prepared answer; other failures are errors', async () => {
-  for (const status of [429, 503]) {
-    const code = status === 429 ? 'ASSISTANT_RATE_LIMITED' : 'ASSISTANT_BUDGET_EXCEEDED'
-    stubBackend({ 'POST /api/assistant/public/messages': { status, body: { success: false, code, message: 'thô' } } })
-    await expect(askAssistant({ question: 'Giá các gói đã gồm VAT chưa?' }, PUBLIC)).resolves.toStrictEqual({
-      kind: 'topic', topicId: 'plans', escalatable: false,
-    })
-  }
-  stubBackend({ 'POST /api/assistant/public/messages': { status: 502, body: null } })
-  await expect(askAssistant({ question: 'Viết thơ giúp tôi' }, PUBLIC)).resolves.toStrictEqual({ kind: 'fallback' })
+/** Máy chủ trả lỗi cho lượt hỏi của một bề mặt. */
+const failing = (status: number, code: string | null) =>
+  stubBackend(
+    Object.fromEntries(
+      ['public/messages', 'messages'].map((path) => [`POST /api/assistant/${path}`, { status, body: code === null ? null : { success: false, code, message: 'thô' } }]),
+    ),
+  )
 
-  stubBackend({ 'POST /api/assistant/public/messages': { status: 400, body: { success: false, code: 'INVALID_INPUT', message: 'thô' } } })
+test('the model is down and no prepared answer fits the question: say so, on both surfaces — never an answer about something else', async () => {
+  for (const context of [PUBLIC, { ...APP, locale: 'vi' as const }]) {
+    for (const question of ['Chở cá koi từ Sài Gòn ra Đà Lạt cần chuẩn bị gì?', 'Chuyển trọ thì thuê xe tải cỡ nào?', 'Giá các gói đã gồm VAT chưa?', 'Viết thơ giúp tôi']) {
+      failing(503, 'ASSISTANT_BUDGET_EXCEEDED')
+      await expect(askAssistant({ question }, context)).resolves.toStrictEqual({ kind: 'unavailable', reason: 'DOWN' })
+      failing(502, null)
+      await expect(askAssistant({ question }, context)).resolves.toStrictEqual({ kind: 'unavailable', reason: 'DOWN' })
+      failing(429, 'ASSISTANT_RATE_LIMITED')
+      await expect(askAssistant({ question }, context)).resolves.toStrictEqual({ kind: 'unavailable', reason: 'LIMIT' })
+    }
+  }
+})
+
+test('the model is down and the question is squarely one prepared topic: that topic, even in the middle of a conversation', async () => {
+  const basic = { question: 'Gói Pro giá bao nhiêu?' }
+  for (const context of [APP, { ...APP, locale: 'vi' as const }, { ...PUBLIC, conversationId: 'c-7' }]) {
+    failing(503, 'ASSISTANT_UNAVAILABLE')
+    await expect(askAssistant(basic, context)).resolves.toStrictEqual({ kind: 'topic', topicId: 'plans', escalatable: false })
+  }
+  failing(503, 'ASSISTANT_UNAVAILABLE')
+  await expect(askAssistant({ question: 'Cho mình hỏi kỹ hơn', topicId: 'plans', escalate: true }, PUBLIC)).resolves.toStrictEqual({
+    kind: 'topic', topicId: 'plans', escalatable: false,
+  })
+})
+
+test('a refusal that is not about availability is still an error', async () => {
+  failing(400, 'INVALID_INPUT')
   await expect(askAssistant({ question: 'Giá các gói đã gồm VAT chưa?' }, PUBLIC)).rejects.toMatchObject({ code: 'INVALID_INPUT' })
+})
+
+test('"Try again" sends the very same question straight to the model and counts nothing', async () => {
+  const { calls } = stubBackend({ 'POST /api/assistant/public/messages': { body: reply('c-5') } })
+
+  await expect(askAssistant({ question: 'Gói Pro giá bao nhiêu?', retry: true }, PUBLIC)).resolves.toMatchObject({ kind: 'text', conversationId: 'c-5' })
+  expect(calls.map(({ path, body }) => ({ path, body }))).toStrictEqual([
+    { path: '/api/assistant/public/messages', body: { message: 'Gói Pro giá bao nhiêu?', locale: 'vi', guestKey: GUEST_KEY, supports: ['open_page', 'proposal', 'proposal_v2'] } },
+  ])
 })
 
 test('a reply without links, actions, navigate or handoff reads as empty lists, no screen to open and no offer', async () => {

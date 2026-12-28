@@ -11,6 +11,7 @@ import { TopicAnswer } from './AssistantAnswer'
 import { AssistantAvatar } from './AssistantAvatar'
 import { BriefingAnswer } from './AssistantBriefing'
 import { CHAT_TOUCH, EscalateButton, HandoffButton, TopicChips } from './AssistantChips'
+import { AssistantUnavailable } from './AssistantUnavailable'
 import { AssistantWelcome } from './AssistantWelcome'
 
 /** Sau phép tính gói: tính lại, xem gói, dùng thử. */
@@ -28,6 +29,8 @@ type LogProps = {
   onHandoff: () => void
   /** "Hỏi Lumo chi tiết" dưới câu soạn sẵn: cùng câu hỏi, gửi cho mô hình. */
   onEscalate?: (question: string, topicId: TopicId) => void
+  /** "Thử lại" dưới câu "chưa trả lời được": cùng câu hỏi, gửi lại cho mô hình. */
+  onRetry?: (question: string) => void
   /** Bản tin "Tóm tắt hôm nay" (trong ứng dụng): nút ở màn chào. */
   onBriefing?: (label: string) => void
   onNavigate?: () => void
@@ -75,7 +78,7 @@ function Typing() {
  * cuộn sao cho câu hỏi mới nhất nằm đầu vùng nhìn — câu trả lời dài vẫn đọc được từ đầu. Bấm một nút gợi ý thì nút đó biến mất cùng lượt
  * cũ: focus chuyển vào vùng trò chuyện (không mở bàn phím ảo như khi về ô gõ) để Esc vẫn đóng khung và trình đọc màn hình không lạc.
  */
-export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHandoff, onEscalate, onBriefing, onNavigate }: LogProps) {
+export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHandoff, onEscalate, onRetry, onBriefing, onNavigate }: LogProps) {
   const t = useT()
   const scroller = useRef<HTMLDivElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -110,6 +113,11 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
   function escalate(question: string, topicId: TopicId) {
     onEscalate?.(question, topicId)
     log.current?.focus({ preventScroll: true })
+  }
+
+  function retry(question: string) {
+    onRetry?.(question)
+    focusLog()
   }
 
   /**
@@ -209,6 +217,12 @@ export function AssistantLog({ entries, pending, context, onAsk, onRuns, onHando
         )
       case 'briefing':
         return <LumoBubble key={entry.id} who={says}><BriefingAnswer entry={entry} isLast={isLast} onNavigate={navigated} /></LumoBubble>
+      case 'unavailable':
+        return (
+          <LumoBubble key={entry.id} who={says}>
+            <AssistantUnavailable reason={entry.reason} isLast={isLast} pending={pending} onRetry={() => retry(entry.question)} onHandoff={onHandoff} />
+          </LumoBubble>
+        )
       case 'error': {
         const message = entry.cause === undefined ? t('assistant.panel.error') : dataErrorMessage(entry.cause, t)
         return <LumoBubble key={entry.id} who={says}><p className="m-0">{message}</p></LumoBubble>
