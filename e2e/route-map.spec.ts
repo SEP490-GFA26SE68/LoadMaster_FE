@@ -50,10 +50,12 @@ test('the route map mounts without a map key: canvas, depot and stop markers, ke
   await expect(markers.filter({ hasText: /^\d$/ })).toHaveText(['4', '3', '2', '1'])
   await expect(region.getByRole('listitem')).toHaveCount(5)
 
-  // Canvas phủ kín khung (khung MapLibre cao 0 thì canvas về mặc định 300 px và mọi thứ bị cắt mất); mọi mốc nằm trong khung
-  // bản đồ sau khi canh theo tuyến
-  const frame = await region.boundingBox()
-  expect((await canvas.boundingBox())?.height).toBeCloseTo((frame?.height ?? 0) - 2, 0)
+  // Canvas và câu báo chưa có nền phủ kín khung (khung MapLibre cao 0 thì canvas về mặc định 300 px và mọi thứ bị cắt mất); mọi
+  // mốc nằm trong phần hình sau khi canh theo tuyến, không lấn xuống câu báo
+  const outer = await region.boundingBox()
+  const note = await region.getByText('Vị trí tương đối, chưa bật bản đồ nền.', { exact: true }).boundingBox()
+  const frame = await canvas.boundingBox()
+  expect((frame?.height ?? 0) + (note?.height ?? 0)).toBeCloseTo((outer?.height ?? 0) - 2, 0)
   for (const box of await markers.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON() as DOMRect))) {
     expect(box.x).toBeGreaterThanOrEqual(frame?.x ?? 0)
     expect(box.x + box.width).toBeLessThanOrEqual((frame?.x ?? 0) + (frame?.width ?? 0))
