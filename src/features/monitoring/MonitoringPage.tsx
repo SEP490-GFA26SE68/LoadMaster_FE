@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { useSearchParams } from 'react-router'
-import { Banner } from '@/components/Banner'
+import { Link, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
+import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useCan } from '@/features/auth/useCan'
@@ -72,9 +72,19 @@ export function MonitoringPage() {
         {board.isPending ? (
           <div role="status" aria-label={t('monitoring.loading')} className="flex justify-center py-16"><Spinner /></div>
         ) : board.isError ? (
-          <Banner tone="danger">{dataErrorMessage(board.error, t)}</Banner>
+          <EmptyState
+            mascot="error"
+            title={t('monitoring.errorTitle')}
+            description={dataErrorMessage(board.error, t)}
+            action={<Button variant="secondary" loading={board.isFetching} onClick={() => void board.refetch()}>{t('monitoring.retry')}</Button>}
+          />
         ) : !hasTrips ? (
-          <EmptyState mascot="empty" title={t('monitoring.empty.title')} description={t('monitoring.empty.description')} />
+          <EmptyState
+            mascot="empty"
+            title={t('monitoring.empty.title')}
+            description={t('monitoring.empty.description')}
+            action={can('trips.view') ? <Button asChild><Link to="/chuyen">{t('monitoring.empty.openTrips')}</Link></Button> : undefined}
+          />
         ) : (
           <TabsContent value={tab} className="outline-none">
             {tab === 'escalations' ? (

@@ -191,7 +191,7 @@ test('điều phối viên xem chuyến của backend: không liên kết chuy�
   await waitFor(() => expect(rows[0]).toHaveTextContent('Đã giao xong'))
   expect(rows[1]).toHaveTextContent('10:00')
   expect(rows[1]).toHaveTextContent('Kịp hạn')
-  expect(panel.getByText('Hạn là giờ đến theo kế hoạch của tuyến; chuyến không có tuyến thì là hạn giao của khách. Điểm chưa có toạ độ thì chưa có giờ đến dự kiến.')).toBeInTheDocument()
+  expect(panel.getByText('Giờ đến ước tính theo vị trí xe, chưa cộng thời gian dừng ở mỗi điểm; hạn là giờ kế hoạch của tuyến, chuyến chưa có tuyến thì là hạn của khách.')).toBeInTheDocument()
   expect(screen.queryAllByText('MOCK RESULT')).toHaveLength(0)
 
   expect(await panel.findByRole('button', { name: 'Tìm tuyến khác' })).toBeInTheDocument()
@@ -308,7 +308,9 @@ test('điểm kế tiếp chưa có toạ độ: danh sách nói chưa có giờ
   const row = within(await screen.findByRole('list', { name: 'Chuyến đang vận chuyển' }, SLOW)).getByRole('button', { name: new RegExp(TRIP_B) })
   await waitFor(() => expect(row).toHaveTextContent('Chưa có giờ đến dự kiến'))
   expect(row).toHaveTextContent('Điểm chưa có toạ độ')
-  expect(row).toHaveTextContent('Trễ hạn dự kiến')
+  // chuyến vừa có sự cố vừa trễ hạn: dòng chỉ nói việc cần xử lý trước
+  expect(row).toHaveTextContent('1 sự cố')
+  expect(row).not.toHaveTextContent('Trễ hạn dự kiến')
   await user.click(row)
 
   const panel = within(await screen.findByRole('region', { name: `Giám sát chuyến ${TRIP_B}` }, SLOW))

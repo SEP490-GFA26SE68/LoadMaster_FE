@@ -7,6 +7,7 @@ export const map = {
   stop: 'Stop {number}: {name}',
   vehicle: 'Vehicle position: {name}',
   canvas: 'Interactive map',
+  noBasemap: 'Base map is off. Only relative positions are shown.',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   /** Fit the view to the whole route (Maximize button inside the expanded dialog). */

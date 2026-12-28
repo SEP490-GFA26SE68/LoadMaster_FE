@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { useLocale, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { goongMapTilesKey } from './map-style'
 import type { RouteMapData } from './route-map-model'
 import { RouteMapSketch } from './RouteMapSketch'
 
@@ -11,6 +12,12 @@ const RouteMapCanvas = lazy(() => import('./RouteMapCanvas'))
 
 /** jsdom và trình duyệt tắt WebGL không có lớp này: khi đó không tải chunk MapLibre, chỉ vẽ sơ đồ SVG (như `VehiclePreview`). */
 const HAS_WEBGL = typeof WebGLRenderingContext !== 'undefined'
+
+/**
+ * Nền lưới nhạt khi không có bản đồ nền: chỉ để thấy đây là mặt phẳng vị trí, không phải ảnh lỗi. Nền trống của MapLibre là một màu đục,
+ * nên canvas nhân màu với lưới phía sau (mốc là DOM nên giữ nguyên màu).
+ */
+const GRID = 'isolate bg-[linear-gradient(var(--border)_1px,transparent_1px),linear-gradient(90deg,var(--border)_1px,transparent_1px)] bg-size-[2rem_2rem] [&_.maplibregl-canvas]:mix-blend-multiply'
 
 type RouteMapProps = RouteMapData & {
   /** Tên vùng bản đồ cho trình đọc màn hình: "Bản đồ tuyến TRIP-…". */
@@ -23,8 +30,8 @@ type RouteMapProps = RouteMapData & {
 
 /**
  * Bản đồ tuyến dùng chung (FE-4b-07, D-75): kho xuất phát, điểm giao theo thứ tự đi (màu điểm giao kèm số), đường tuyến (nối thẳng,
- * hoặc `path` khi backend trả polyline) và vị trí xe. MapLibre GL tải lười trên nền Goong; không có khoá thì nền trống, lớp dữ liệu
- * vẫn vẽ. `others` là xe phụ (không dùng trên màn Giám sát — chỉ xe chuyến đang chọn). `followVehicle` canh cả tuyến lẫn GPS.
+ * hoặc `path` khi backend trả polyline) và vị trí xe. MapLibre GL tải lười trên nền Goong; không có khoá thì nền là lưới nhạt
+ * kèm câu nói bản đồ nền chưa bật, lớp dữ liệu vẫn vẽ. `others` là xe phụ (không dùng trên màn Giám sát — chỉ xe chuyến đang chọn). `followVehicle` canh cả tuyến lẫn GPS.
  * Không có WebGL thì là sơ đồ SVG cùng dữ liệu. Hình luôn `aria-hidden`: nội dung tương đương là danh sách điểm `sr-only`.
  *
  * Nút Maximize2 trên canvas (và trên sơ đồ SVG) mở hộp thoại bản đồ lớn để quan sát dễ hơn — mọi chỗ dùng `RouteMap` đều có.
@@ -39,10 +46,16 @@ export function RouteMap({ label, className, depot, stops, vehicle, others, path
   const data = useMemo(() => JSON.parse(json) as RouteMapData, [json])
   const sketch = <RouteMapSketch data={data} />
   const useCanvas = HAS_WEBGL && !unavailable
+  const noBasemap = !useCanvas || goongMapTilesKey() === undefined
+  const basemapNote = noBasemap ? (
+    <p className="pointer-events-none absolute bottom-3 left-3 m-0 max-w-[calc(100%-5rem)] rounded-sm bg-bg px-2 py-1 text-caption text-ink-2 pointer-coarse:text-body-lg">
+      {t('map.noBasemap')}
+    </p>
+  ) : null
 
   return (
     <>
-      <div role="region" aria-label={label} className={cn('relative h-80 overflow-hidden rounded-md border border-border bg-n-100', className)}>
+      <div role="region" aria-label={label} className={cn('relative h-80 overflow-hidden rounded-md border border-border bg-n-100', noBasemap && GRID, className)}>
         {useCanvas ? (
           <Suspense fallback={sketch}>
             <RouteMapCanvas
@@ -71,6 +84,7 @@ export function RouteMap({ label, className, depot, stops, vehicle, others, path
             </div>
           </>
         )}
+        {basemapNote}
         <ol aria-label={t('map.points')} className="sr-only">
           {data.depot ? <li>{t('map.depot', { name: data.depot.name })}</li> : null}
           {data.stops.map((stop) => (
@@ -95,7 +109,7 @@ export function RouteMap({ label, className, depot, stops, vehicle, others, path
               <div
                 role="region"
                 aria-label={t('map.expandMap', { label })}
-                className="relative h-[min(75dvh,48rem)] overflow-hidden rounded-md border border-border bg-n-100"
+                className={cn('relative h-[min(75dvh,48rem)] overflow-hidden rounded-md border border-border bg-n-100', noBasemap && GRID)}
               >
                 {useCanvas ? (
                   <Suspense fallback={sketch}>
@@ -110,6 +124,7 @@ export function RouteMap({ label, className, depot, stops, vehicle, others, path
                 ) : (
                   sketch
                 )}
+                {basemapNote}
               </div>
             </div>
             <DialogFooter>

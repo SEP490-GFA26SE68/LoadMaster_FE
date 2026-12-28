@@ -155,6 +155,7 @@ test('a newly approved revision reaches the driver screen once the warehouse sta
   await expect(page.getByRole('heading', { name: 'Điểm 1 / 4', exact: true })).toBeVisible()
   const expected = await planUnloadOrder(page, SEED_TRIP, 1)
   expect(expected.revisionId).not.toBe('REV-002')
+  await page.getByRole('button', { name: new RegExp(`^${expected.ids.length} × `) }).click()
   await expect.poll(() => rowIds(page)).toStrictEqual(expected.ids.slice(0, 10))
   expect(browserErrors).toStrictEqual([])
 })
