@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { VehicleName } from '@/components/VehicleName'
@@ -54,10 +54,15 @@ export function StartButton({ tripId, primary }: { tripId: string; primary: bool
   const t = useT()
   const navigate = useNavigate()
   const start = useStartServerLoadingMutation(tripId)
+  // Khoá đồng bộ: `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const sent = useRef(false)
   function handleStart() {
+    if (sent.current) return
+    sent.current = true
     start.mutate(undefined, {
       onSuccess: () => void navigate(loadingSessionPath(tripId)),
       onError: (error) => toast.error(dataErrorMessage(error, t)),
+      onSettled: () => { sent.current = false },
     })
   }
   return (
