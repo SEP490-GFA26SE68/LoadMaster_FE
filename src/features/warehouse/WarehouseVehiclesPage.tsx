@@ -11,7 +11,7 @@ import { useWarehouseCapabilities } from './useServerWarehouseQuery'
 /**
  * Xe trong kho (`/kho/xe`): màn trong khung ứng dụng của nhân viên kho — thanh điều hướng chung, dải tiêu đề và
  * nút Làm mới (thẻ xe đặt vào, chỉ khi đã chọn kho). Máy bàn dùng chuột giữ điều khiển 40 px; máy tính bảng ở kho lên 56 px
- * (`pointer-coarse`). Dữ liệu mẫu chưa có màn này: Lumo nói vậy kèm lối về danh sách chuyến.
+ * (`pointer-coarse`). Bản dùng thử không có việc này: Lumo nói vậy kèm lối về danh sách chuyến.
  */
 export function WarehouseVehiclesPage() {
   const t = useT()

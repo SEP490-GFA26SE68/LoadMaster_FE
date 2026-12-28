@@ -25,7 +25,7 @@ export const serverPlans = {
   cancel: {
     open: 'Cancel trip',
     title: 'Cancel trip {code}?',
-    description: 'The trip becomes Cancelled and cannot be reopened. Its delivery requirements and packages return to Pending.',
+    description: 'The trip becomes Cancelled and cannot be reopened. Its delivery requirements return to Waiting for a trip, its packages to Imported.',
     reason: 'Reason',
     reasonPlaceholder: 'For example: the customer postponed the delivery',
     reasonRequired: 'Enter the reason for cancelling',
