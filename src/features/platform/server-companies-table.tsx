@@ -59,9 +59,16 @@ function NotLoaded() {
 }
 
 function CompanyCell({ row }: { row: ServerCompanyRow }) {
+  const { onView } = useServerCompaniesTable()
   return (
     <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
-      <span className="line-clamp-2 font-medium text-ink-strong">{row.company.name}</span>
+      <button
+        type="button"
+        className="line-clamp-2 cursor-pointer text-left font-medium text-ink-strong underline-offset-2 hover:underline focus-visible:underline"
+        onClick={() => onView(row)}
+      >
+        {row.company.name}
+      </button>
       <span className="font-mono text-caption text-ink-3">{row.company.code}</span>
     </span>
   )
