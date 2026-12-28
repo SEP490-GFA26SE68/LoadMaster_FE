@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Textarea'
 import { useT } from '@/lib/i18n'
+import { ownPackageName } from '@/lib/package-name'
 import { MANUAL_CONFIRM_REASONS, MAX_MANUAL_NOTE_LENGTH, type ManualConfirmInput } from '@/lib/mock-db'
 
 /** Một kiện chọn được ở mức 3 của `PackageVerify`. */
@@ -86,7 +87,7 @@ export function PackageVerifyManual({ candidates, pending, onSubmit }: {
               <input type="radio" value={candidate.packageInstanceId} className={RADIO} {...form.register('packageInstanceId')} />
               <span className="flex min-w-0 flex-col">
                 <span className="font-mono font-semibold">{candidate.label ?? candidate.packageInstanceId}</span>
-                <span className="text-text-2">{[candidate.name, candidate.description].filter(Boolean).join(' · ')}</span>
+                <span className="text-text-2">{[ownPackageName(candidate.label ?? candidate.packageInstanceId, candidate.name), candidate.description].filter(Boolean).join(' · ')}</span>
               </span>
             </label>
           ))}

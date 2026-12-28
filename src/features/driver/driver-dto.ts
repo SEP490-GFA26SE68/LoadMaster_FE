@@ -204,7 +204,7 @@ function itemsOf(dto: CurrentStopDto): DeliveryItem[] {
     if (pkg.packageId === null) return []
     const id = String(pkg.packageId)
     const label = labelOf({ ...pkg, packageId: pkg.packageId }, packages)
-    return [{ id, packageId: id, label, name: pkg.packageName ?? label, weightKg: pkg.weight ?? undefined, unloadingOrder: pkg.unloadOrder ?? index + 1 }]
+    return [{ id, packageId: id, label, name: pkg.packageName?.trim() || label, weightKg: pkg.weight ?? undefined, unloadingOrder: pkg.unloadOrder ?? index + 1 }]
   })
 }
 

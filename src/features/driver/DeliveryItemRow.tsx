@@ -1,6 +1,7 @@
 import { CircleCheck, TriangleAlert, Undo2 } from 'lucide-react'
 import { cargoFacts } from '@/components/cargo-facts'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
+import { ownPackageName } from '@/lib/package-name'
 import type { PackageVerification } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
 import type { DeliveryItem } from './driver-plan'
@@ -46,7 +47,7 @@ export function DeliveryItemRow({
     : undefined
   const rejected = !done && verification?.manual?.status === 'MANUAL_REJECTED' ? verification.manual : undefined
   const about = [
-    grouped ? undefined : item.name,
+    grouped ? undefined : ownPackageName(item.label ?? item.id, item.name) ?? undefined,
     grouped || item.weightKg === undefined ? undefined : format.weight(item.weightKg),
     where,
   ].filter((part) => part !== undefined)

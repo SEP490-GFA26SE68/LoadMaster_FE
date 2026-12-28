@@ -15,6 +15,12 @@ test('the row says what kind of cargo it is and how it is packed, when the plan 
   expect(screen.getByRole('listitem')).toHaveTextContent('Loại hàng: Nguy hiểm · Bao bì: Thùng gỗ')
 })
 
+test('a package without a name of its own shows its code once', () => {
+  renderRow({ id: '1010', label: 'LB-0001', name: 'LB-0001' })
+  expect(screen.getAllByText(/LB-0001/)).toHaveLength(1)
+  expect(screen.getByText('12 kg')).toBeInTheDocument()
+})
+
 test('ordinary cargo says nothing about its kind; packaging nobody declared is left out', () => {
   const { unmount } = renderRow({ handlingClass: 'STANDARD' })
   expect(screen.getByRole('listitem')).not.toHaveTextContent('Loại hàng')

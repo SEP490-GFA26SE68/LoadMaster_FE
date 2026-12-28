@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/Badge'
 import { StopDot } from '@/components/StopChip'
 import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { useFormat, useT } from '@/lib/i18n'
+import { ownPackageName } from '@/lib/package-name'
 import { cn } from '@/lib/utils'
 import { PlacementDistances, PlacementOrientation } from './PlacementPosition'
 import { orientationOfRotation } from './warehouse-position-guide'
@@ -37,7 +38,7 @@ export function ServerPlacementCard({ placement, step, total, children }: {
           ) : (
             <h2 className="m-0 text-h1 font-semibold text-ink-strong">{t('serverWarehouse.session.noLabelCode')}</h2>
           )}
-          <span className="text-ink-2">{placement.name}</span>
+          <span className="text-ink-2">{ownPackageName(code, placement.name)}</span>
         </div>
         {placement.stopSequence === null ? null : (
           <span className="inline-flex min-h-10 min-w-0 items-center gap-2 rounded-md border border-line-soft bg-surface py-1 pr-3 pl-1.5 font-semibold text-ink-strong">

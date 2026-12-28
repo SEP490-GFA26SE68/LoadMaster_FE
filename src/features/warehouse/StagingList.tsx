@@ -4,6 +4,7 @@ import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { StopDot } from '@/components/StopChip'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
+import { ownPackageName } from '@/lib/package-name'
 
 /** Một kiện chưa soạn, cùng dạng cho phiên của kho mẫu và của máy chủ. */
 export type StagingItem = {
@@ -61,11 +62,12 @@ export function StagingList({ items, disabled, onReport }: { items: readonly Sta
 function Row({ item, disabled, onReport }: { item: StagingItem; disabled: boolean; onReport: (id: string) => void }) {
   const t = useT()
   const report = t('warehouse.staging.reportShortageOf', { id: item.code })
+  const name = ownPackageName(item.code, item.name)
   return (
     <li data-package-id={item.id} className="flex min-h-16 items-center gap-x-3 border-b border-line-soft py-0.5 pr-2 pl-4 last:border-b-0">
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-mono text-[18px] leading-6 font-semibold break-all text-ink-strong">{item.code}</span>
-        <span title={item.name} className="line-clamp-2 leading-5.5 text-ink-2">{item.name}</span>
+        {name === null ? null : <span title={name} className="line-clamp-2 leading-5.5 text-ink-2">{name}</span>}
         {item.note}
       </div>
       {item.waiting === null ? (

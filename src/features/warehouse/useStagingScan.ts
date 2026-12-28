@@ -6,6 +6,7 @@ import { loadingLabelPath } from '@/features/package-pool/packages-list'
 import { packagePoolReachable } from '@/features/package-pool/usePackagePoolQuery'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { dataErrorMessage, useT } from '@/lib/i18n'
+import { packageText } from '@/lib/package-name'
 import type { ManualConfirmInput } from '@/lib/mock-db'
 import { useConfirmStagingByQrMutation, useConfirmStagingManuallyMutation, useTripLabelsQuery } from './useWarehouseQueries'
 
@@ -56,7 +57,7 @@ export function useStagingScan({ tripId, placements, pending }: {
 
   /** Kho đã trả lời về kiện `id`: nói kết quả; vừa soạn kiện cuối còn chờ thì đóng hộp — màn sang bước xếp. */
   function recorded(id: string, key: 'lastStaged' | 'alreadyStaged', waiting: ReadonlySet<string>) {
-    setResult({ tone: 'success', message: t(`warehouse.staging.${key}`, { id, name: nameById.get(id) ?? '' }) })
+    setResult({ tone: 'success', message: t(`warehouse.staging.${key}`, { package: packageText(id, nameById.get(id)) }) })
     if (waiting.size > 0 && [...waiting].every((item) => item === id)) setOpenState(false)
   }
 

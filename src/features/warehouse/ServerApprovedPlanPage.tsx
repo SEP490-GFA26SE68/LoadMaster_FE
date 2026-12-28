@@ -6,7 +6,6 @@ import { EmptyState } from '@/components/EmptyState'
 import { TouchTopBar } from '@/components/TouchTopBar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { fetchServerApprovedPlan } from './warehouse-server-api'
 import { serverLoadingView } from './server-loading'
@@ -32,7 +31,6 @@ export function ServerApprovedPlanPage({ tripId }: { tripId: string }) {
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg text-ink-strong">
     <TouchTopBar
       leading={<Button asChild variant="skySolid" size="touch" className="w-14 flex-none px-0"><Link to="/kho" aria-label={t('warehouse.backToList')}><ChevronLeft className="size-7" strokeWidth={2} aria-hidden /></Link></Button>}
-      assistant={<TouchAssistant />}
       trailing={<Button variant="skySolid" size="touch" disabled={query.isFetching || writing} onClick={() => void query.refetch()}><RefreshCw strokeWidth={2} aria-hidden />{t('serverWarehouse.guide.refresh')}</Button>}
     >
       <h1 className="m-0 min-w-0 font-display text-h2 leading-6 font-bold text-balance text-sky-text font-stretch-106%">{query.data?.code ?? t('serverWarehouse.guide.sceneTitle')}</h1>

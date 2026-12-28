@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { PackageVerify, type VerifyCode, type VerifyOutcome } from '@/components/PackageVerify'
 import { Button } from '@/components/ui/Button'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { packageText } from '@/lib/package-name'
 import type { ManualConfirmInput } from '@/lib/mock-db'
 import { MissingPackageDialog } from './MissingPackageDialog'
 import { placementLabel, serverStagingView, type ServerStagingRow } from './server-loading'
@@ -53,7 +54,7 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
       // Kiện rời danh sách chưa soạn và số đã soạn tăng ngay trên màn: không toast thành công
       onSuccess: ({ alreadyStaged }) => setResult({
         tone: 'success',
-        message: t(alreadyStaged ? 'warehouse.staging.alreadyStaged' : 'warehouse.staging.lastStaged', { id: label, name: placement.name }),
+        message: t(alreadyStaged ? 'warehouse.staging.alreadyStaged' : 'warehouse.staging.lastStaged', { package: packageText(label, placement.name) }),
       }),
       onError: (error) => setResult({ tone: 'error', message: dataErrorMessage(error, t) }),
       onSettled: () => { stageSent.current = false },

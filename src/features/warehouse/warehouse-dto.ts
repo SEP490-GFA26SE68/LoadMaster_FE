@@ -247,7 +247,7 @@ export function placementOf(dto: PlacementStepDto): ServerPlacement {
   return {
     id: String(dto.placementId),
     packageId,
-    name: dto.packageName?.trim() || barcode || packageId || String(dto.placementId),
+    name: dto.packageName?.trim() || dto.packageCode?.trim() || barcode || packageId || String(dto.placementId),
     barcode,
     packageCode: dto.packageCode?.trim() || null,
     qrToken: dto.qrToken?.trim() || null,

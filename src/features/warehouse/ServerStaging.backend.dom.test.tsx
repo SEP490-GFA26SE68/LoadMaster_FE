@@ -16,7 +16,7 @@ vi.mock('@/lib/backend-config', () => ({
 
 const CODE = 'TRIP-20261106-A1'
 
-type Row = { status: string; staged: boolean; shortageStatus?: string; manualStatus?: string; manualStep?: string }
+type Row = { packageName?: string | null; status: string; staged: boolean; shortageStatus?: string; manualStatus?: string; manualStep?: string }
 let rows: Record<number, Row> = {}
 let completed = false
 let calls: FakeCall[] = []
@@ -94,6 +94,18 @@ async function verify(user: ReturnType<typeof userEvent.setup>, code: string) {
 }
 
 const posts = () => calls.filter((call) => call.method === 'POST').map((call) => call.path)
+
+test('kiện không có tên riêng: danh sách chưa soạn và câu "Đã soạn" chỉ nói mã một lần', async () => {
+  patch(101, { packageName: null })
+  patch(102, { packageName: 'LB-0002' })
+  const user = userEvent.setup()
+  renderWarehouse('/kho?chuyen=7')
+  const list = within(await screen.findByRole('list', { name: 'Kiện chưa soạn' }, LOAD))
+  expect(list.getAllByText('LB-0001')).toHaveLength(1)
+  expect(list.getAllByText('LB-0002')).toHaveLength(1)
+  const dialog = await verify(user, 'LB-0001')
+  expect(await dialog.findByText('Đã soạn LB-0001.', undefined, LOAD)).toBeInTheDocument()
+})
 
 test('soạn hàng: đối chiếu bằng mã gõ không cần thứ tự, báo thiếu, soạn đủ thì sang bước xếp', async () => {
   const user = userEvent.setup()
