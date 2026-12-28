@@ -31,9 +31,9 @@ export function PeriodFilter({
   const format = useFormat()
 
   return (
-    // V2: nhãn đứng cùng hàng với lựa chọn kỳ, khoảng ngày đã giải ngay sau
+    // V2: nhãn đứng cùng hàng với lựa chọn kỳ, khoảng ngày đã giải ngay sau. Dưới 640 px nhãn lên trên, bốn lựa chọn chia đều bề ngang
     <div className="flex flex-none flex-wrap items-center gap-x-4 gap-y-3">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-sm:w-full max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5">
         <span className="text-body text-ink-2">{t('manager.period.label')}</span>
         <SegmentedControl
           ariaLabel={t('manager.period.label')}
@@ -41,11 +41,11 @@ export function PeriodFilter({
           options={PERIOD_PRESETS.map((value) => ({ value, label: t(PRESET_LABELS[value]) }))}
           value={selection.preset}
           onChange={onPresetChange}
-          className="self-start"
+          className="self-start max-sm:self-stretch max-sm:[&>button]:flex-auto max-sm:[&>button]:px-1.5"
         />
       </div>
       {selection.preset === 'tuy-chon' ? (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:w-full">
           <DateField label={t('manager.period.from')} value={selection.from} max={selection.to} onChange={(value) => onDateChange('from', value)} />
           <span aria-hidden className="text-body text-ink-3">–</span>
           <DateField label={t('manager.period.to')} value={selection.to} min={selection.from} onChange={(value) => onDateChange('to', value)} />
@@ -78,7 +78,7 @@ function DateField({ label, value, min, max, onChange }: {
     setDraft(value)
   }
   return (
-    <div className="w-40">
+    <div className="w-40 max-sm:min-w-0 max-sm:flex-1">
       <DateInput
         aria-label={label}
         value={draft}

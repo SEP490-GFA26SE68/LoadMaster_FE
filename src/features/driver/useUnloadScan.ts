@@ -21,7 +21,8 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
   const scan = useConfirmUnloadByQrMutation(tripId)
   const stopScan = useConfirmUnloadStopMutation(tripId)
   const manual = useConfirmUnloadManuallyMutation(tripId)
-  // Khoá đồng bộ của "Dỡ cả điểm": `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  // Khoá đồng bộ của hộp đối chiếu một kiện (nhãn, xác nhận tay) và hộp "Dỡ cả điểm": `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const unloadSent = useRef(false)
   const stopSent = useRef(false)
   const [open, setOpen] = useState(false)
   const [stopOpen, setStopOpen] = useState(false)
@@ -67,12 +68,14 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
   ])
 
   function handleVerify(input: VerifyCode) {
-    if (!view) return
+    if (!view || unloadSent.current) return
+    unloadSent.current = true
     const waiting = waitingIds()
     setResult(null)
     scan.mutate({ stopNumber: view.stop.number, ...input }, {
       onSuccess: ({ packageInstanceId }) => recorded(packageInstanceId, waiting),
       onError: showError,
+      onSettled: () => { unloadSent.current = false },
     })
   }
 
@@ -102,7 +105,8 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
   }
 
   function handleManual(input: ManualConfirmInput) {
-    if (!view) return
+    if (!view || unloadSent.current) return
+    unloadSent.current = true
     const waiting = waitingIds()
     setResult(null)
     manual.mutate({ stopNumber: view.stop.number, input }, {
@@ -111,6 +115,7 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
         recorded(packageInstanceId, waiting)
       },
       onError: showError,
+      onSettled: () => { unloadSent.current = false },
     })
   }
 

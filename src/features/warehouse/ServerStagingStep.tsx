@@ -1,5 +1,5 @@
 import { Hourglass, ScanLine } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { PackageVerify, type VerifyCode, type VerifyOutcome } from '@/components/PackageVerify'
 import { Button } from '@/components/ui/Button'
@@ -27,6 +27,9 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
   const stage = useStageServerPackageMutation(tripId)
   const stageManually = useStageServerPackageManuallyMutation(tripId)
   const report = useReportServerShortageMutation(tripId)
+  // Khoá đồng bộ: `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const stageSent = useRef(false)
+  const reportSent = useRef(false)
   const [verifying, setVerifying] = useState(false)
   const [result, setResult] = useState<VerifyOutcome | null>(null)
   const [target, setTarget] = useState<ServerStagingRow | null>(null)
@@ -43,6 +46,8 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
       setResult({ tone: 'error', message: t('serverWarehouse.staging.codeUnknown', { code: code.trim() }) })
       return
     }
+    if (stageSent.current) return
+    stageSent.current = true
     const label = placementLabel(placement)
     stage.mutate({ packageId: placement.packageId, method, code }, {
       // Kiện rời danh sách chưa soạn và số đã soạn tăng ngay trên màn: không toast thành công
@@ -51,24 +56,28 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
         message: t(alreadyStaged ? 'warehouse.staging.alreadyStaged' : 'warehouse.staging.lastStaged', { id: label, name: placement.name }),
       }),
       onError: (error) => setResult({ tone: 'error', message: dataErrorMessage(error, t) }),
+      onSettled: () => { stageSent.current = false },
     })
   }
 
   function handleManual({ packageInstanceId, reason, note }: ManualConfirmInput) {
     const placement = session.placements.find((item) => item.id === packageInstanceId)
-    if (placement?.packageId == null) return
+    if (placement?.packageId == null || stageSent.current) return
+    stageSent.current = true
     stageManually.mutate({ packageId: placement.packageId, input: { reason, note } }, {
       onSuccess: () => {
         setVerifying(false)
         toast.warning(t('warehouse.staging.manualRecorded', { id: placementLabel(placement) }), { description: t('serverWarehouse.staging.manualDescription') })
       },
       onError: (error) => setResult({ tone: 'error', message: dataErrorMessage(error, t) }),
+      onSettled: () => { stageSent.current = false },
     })
   }
 
   function handleShortage() {
     const row = target
-    if (row?.placement.packageId == null) return
+    if (row?.placement.packageId == null || reportSent.current) return
+    reportSent.current = true
     const label = placementLabel(row.placement)
     report.mutate(row.placement.packageId, {
       onSuccess: () => {
@@ -76,6 +85,7 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
         toast.warning(t('warehouse.staging.shortageRecorded', { id: label }), { description: t('warehouse.staging.shortageRecordedDescription') })
       },
       onError: (error) => toast.error(dataErrorMessage(error, t)),
+      onSettled: () => { reportSent.current = false },
     })
   }
 

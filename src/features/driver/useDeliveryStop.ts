@@ -18,6 +18,8 @@ export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) 
   const report = useReportIssueMutation(tripId)
   const complete = useCompleteStopMutation(tripId)
   // Khoá đồng bộ: `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const arrivalSent = useRef(false)
+  const reportSent = useRef(false)
   const completeSent = useRef(false)
 
   function showError(error: unknown) {
@@ -30,14 +32,16 @@ export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) 
 
   /** Ghi giờ đến điểm đang giao: từ lúc này mới dỡ hàng được. */
   function arrive() {
-    if (view?.mode !== 'delivering') return
+    if (view?.mode !== 'delivering' || arrivalSent.current) return
+    arrivalSent.current = true
     const number = view.stop.number
-    void arrival.mutateAsync(number).catch(showError)
+    void arrival.mutateAsync(number).catch(showError).finally(() => { arrivalSent.current = false })
   }
 
   /** `true` khi kho đã ghi sự cố. */
   async function reportIssue({ packageInstanceId, kind, note }: IssueFormValues): Promise<boolean> {
-    if (!view) return false
+    if (!view || reportSent.current) return false
+    reportSent.current = true
     try {
       await report.mutateAsync({ stopNumber: view.stop.number, packageInstanceId, kind, note })
       toast.warning(t('driver.issue.recorded', { id: labelOf(view, packageInstanceId) }), { description: t('driver.issue.recordedDescription') })
@@ -45,6 +49,8 @@ export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) 
     } catch (error) {
       showError(error)
       return false
+    } finally {
+      reportSent.current = false
     }
   }
 
