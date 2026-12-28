@@ -10,7 +10,7 @@ export type NavScreen = {
   readonly to: string
   readonly labelKey: MessageKey
   readonly icon: LucideIcon
-  /** Quyền của route đích trong `App.tsx` (D-41): mục chỉ hiện khi người đăng nhập mở được màn đó. */
+  /** Quyền của route đích trong `routes/` (D-41): mục chỉ hiện khi người đăng nhập mở được màn đó. */
   readonly permission: Permission
   /** Màn chỉ có khi nhóm này nối máy chủ (kho mẫu không có dữ liệu cho nó): thanh điều hướng bỏ mục khi nhóm còn là kho mẫu, mở thẳng đường dẫn thì về màn chính (`ServerOnly`). */
   readonly backend?: BackendFeature

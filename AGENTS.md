@@ -43,7 +43,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   thống có `companies.manage`, `users.manage`, `audit.view`, `contacts.handle`, `trialRequests.manage`, `assistantStats.view`, `assistantLearning.manage`; quản lý nền tảng `subscriptionPlans.manage`,
   `companies.manage`, `trialRequests.manage`, `assistantStats.view`; hỗ trợ khách hàng `support.handle`, `contacts.handle`, `assistantLearning.manage`. Quản trị công ty có `companyProfile.manage`,
   `users.manage`, `audit.view`, `billing.manage`, `support.create`. Quản lý công ty thêm `companyWarehouses.manage` (`/quan-ly-kho`) và `payroll.manage` (`/bang-luong`). Điều phối viên và nhân viên kho thêm `payroll.viewOwn` (`/phieu-luong`).
-- Mỗi nhóm route bọc `RequirePermission` trong `app/App.tsx`, thiếu quyền là màn 403 (`app/ForbiddenPage.tsx`) có nút về màn chính; thanh
+- Mỗi nhóm route bọc `RequirePermission` (`guarded(…)` trong các file của `app/routes/`, `app/App.tsx` chỉ ghép lại thành `routes`), thiếu quyền là màn 403 (`app/ForbiddenPage.tsx`) có nút về màn chính; thanh
   điều hướng chỉ hiện mục có quyền; nút ghi ẩn qua `useCan()`. Backend thật phải kiểm lại ở server. Màn mới thêm route vào đúng nhóm quyền.
 - **Khách hàng Manager:** `/khach-hang` dùng `customers.manage`, API Customer hiện có (chỉ khi nhóm `trips` nối máy chủ; kho mẫu không có mục điều hướng và mở thẳng là về màn chính); danh sách phân trang, tìm tên/điện thoại/địa chỉ, thêm/sửa, không xoá. Dispatcher giữ luồng thêm khách trong yêu cầu giao.
 - **Quyền theo màn:** `requirements.view` mở `/yeu-cau-giao` (quản lý công ty, điều phối viên; `/don-hang` chuyển hướng sang đó), tạo, sửa, xoá theo
@@ -694,6 +694,8 @@ chủ nằm trong `node_modules/@tanstack/react-table/skills/`.
 src/
   app/                  router, providers, app shell, thanh điều hướng, route-title.ts (tiêu đề tab)
     design-system/      2 trang tài liệu bàn giao (/kieu-dang, /thanh-phan)
+    routes/             bảng route theo nhóm màn (`planning-routes`, `admin-routes`, `goods-routes`, `fullscreen-routes`, `public-routes`), mỗi
+                        file có `lazy()` của màn mình; hàm khai route `route-entry.tsx` (`guarded`, `titled`); `App.tsx` ghép và export `routes`
   components/ui/        primitive tự viết trên Radix
   components/brand/     logo LoadMaster: LogoMark (biểu tượng SVG), Logo (bộ ghép + khẩu hiệu), Lumo (linh vật)
   components/           component dùng chung: StatusBadge, DataTable, FilterBar, EmptyState, TripLockBanner, ConfirmDialog,
@@ -1391,7 +1393,7 @@ format nhận locale đang chọn.
 - Nhãn một mã nghiệp vụ dùng ở nhiều màn (loại sự cố giao: `common.deliveryIssueKinds`; mức hạn của điểm giao:
   `common.deadlineStatuses` — chi tiết chuyến và Planner, FE-5b-07; giờ đến thật so với hạn: `common.arrivalStatuses` — báo cáo chuyến và
   màn điểm giao của tài xế) khai một lần, không chép vào nhánh của từng màn.
-- Tiêu đề tab (LM-100): mỗi route trong `App.tsx` khai `handle: titled(...)` bằng chữ của nhánh `titles` (màn có mã thì kèm mã);
+- Tiêu đề tab (LM-100): mỗi route trong `app/routes/` khai `handle: titled(...)` bằng chữ của nhánh `titles` (màn có mã thì kèm mã);
   `useRouteTitle` chạy trong `RouteOutlet` của mọi nhóm route — trang không tự đặt `document.title`; 404/lỗi router dùng `useDocumentTitle`.
   Thêm màn mới thì thêm tiêu đề.
 - Câu số nhiều tiếng Việt: hai dạng `one`/`other` phải giống hệt nhau (tiếng Việt luôn dùng dạng `other`, LM-087).
@@ -3216,7 +3218,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
 
 ### Chia chunk theo route
 
-Mọi màn trong `app/App.tsx` đều `lazy()`, riêng Planner nạp bằng `useChunk` (mục 7 "Tải khung 3D sớm"). Nhờ đó Three.js chỉ tải khi mở màn 3D, thư viện biểu đồ
+Mọi màn trong `app/routes/` đều `lazy()`, riêng Planner nạp bằng `useChunk` (mục 7 "Tải khung 3D sớm"). Nhờ đó Three.js chỉ tải khi mở màn 3D, thư viện biểu đồ
 chỉ tải khi mở màn cần nó, và máy tính bảng ở kho không gánh code của dispatcher.
 `tests/viewer-static-imports.test.ts` canh Three.js không lọt vào nhánh nhập tĩnh của vỏ Planner, trang giới thiệu, kho, tài xế: hình học mà vỏ màn cần (`truck-layout`,
 `reefer-box`, `frame-fit`) không import `three`, mảnh vẽ để ở tệp khác.

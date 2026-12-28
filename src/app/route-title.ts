@@ -35,7 +35,7 @@ export function routeHandle(handle: unknown): RouteHandle {
 
 /**
  * Tiêu đề tab của route đang mở: `title` của route sâu nhất có khai, tham số lấy từ route lá và URL. Gọi một lần ở layout của
- * mỗi nhóm route (`RouteOutlet` trong `App.tsx`), không gọi ở từng trang. Đổi ngôn ngữ hay đổi mã trên URL thì tiêu đề đổi theo.
+ * mỗi nhóm route (`routes/RouteOutlet.tsx`), không gọi ở từng trang. Đổi ngôn ngữ hay đổi mã trên URL thì tiêu đề đổi theo.
  *
  * Cùng lúc đặt thẻ của màn cho công cụ tìm kiếm và ô xem trước khi chia sẻ (`usePageMeta`): trang công khai trong `SEO_PAGES` — route
  * đã khai tiêu đề và mở được — mang mô tả riêng, canonical và được lập chỉ mục; mọi màn khác mang `noindex`.

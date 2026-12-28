@@ -41,7 +41,7 @@ export type AuditLogRow = AuditRow & {
   readonly actorRole: string | null
 }
 
-/** Quyền mở trang của từng loại đối tượng — cùng nhóm quyền với route của trang đó trong `App.tsx`; `null` khi loại đó không có trang. */
+/** Quyền mở trang của từng loại đối tượng — cùng nhóm quyền với route của trang đó trong `app/routes/`; `null` khi loại đó không có trang. */
 const TARGET_PERMISSION: Readonly<Record<AuditTargetType, Permission | null>> = {
   trip: 'trips.view',
   vehicle: 'fleet.view',
