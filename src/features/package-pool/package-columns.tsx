@@ -50,7 +50,8 @@ function SelectHeader() {
   const t = useT()
   const { selected, visibleIds, setMany } = useTableState()
   const all = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id))
-  return <Checkbox aria-label={t('sourcing.packages.selectAll')} checked={all} disabled={visibleIds.length === 0} onCheckedChange={(checked) => setMany(visibleIds, checked === true)} />
+  const some = visibleIds.some((id) => selected.has(id))
+  return <Checkbox aria-label={t('sourcing.packages.selectAll')} checked={all || (some && 'indeterminate')} disabled={visibleIds.length === 0} onCheckedChange={(checked) => setMany(visibleIds, checked === true)} />
 }
 
 function SelectCell({ id }: { id: string }) {

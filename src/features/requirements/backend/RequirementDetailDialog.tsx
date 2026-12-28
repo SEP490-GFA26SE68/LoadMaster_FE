@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input'
 import { DateInput, TimeInput } from '@/components/ui/TemporalInput'
 import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
+import { packageStatusLabel } from '@/features/package-pool/backend/package-status'
 import { None } from '@/features/package-pool/package-look'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { DeliveryRequirement } from '@/lib/mock-db'
@@ -122,7 +123,7 @@ function DetailBody({ row, packagesQuery, pagination, setPagination }: {
                   <td className="px-3 py-2">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className="text-caption font-medium">
-                        {t(`packageStatus.${pkg.status}`)}
+                        {packageStatusLabel(pkg.status, t)}
                       </span>
                     </span>
                   </td>

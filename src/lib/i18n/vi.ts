@@ -75,7 +75,6 @@ import { serverPlans } from './vi/serverPlans'
 import { serverRun } from './vi/serverRun'
 import { companyWarehouses } from './vi/companyWarehouses'
 import { tripWarehouse } from './vi/tripWarehouse'
-import { packageStatus } from './vi/packageStatus'
 import { serverAudit } from './vi/serverAudit'
 import { serverWarehouse } from './vi/serverWarehouse'
 import { trialRegistration } from './vi/trialRegistration'
@@ -172,7 +171,6 @@ export const vi = {
   serverRun,
   companyWarehouses,
   tripWarehouse,
-  packageStatus,
   serverAudit,
   serverWarehouse,
   trialRegistration,

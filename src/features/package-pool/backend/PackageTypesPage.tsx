@@ -21,9 +21,9 @@ import type { PackageTypeInput } from './package-types-api'
 type Editing = { kind: 'create' } | { kind: 'edit'; row: PackageTypeRow } | null
 
 /**
- * Danh mục loại kiện `/loai-kien` (LM-104; màn của điều phối viên, mở từ màn Kho kiện): bảng loại kiện (kích thước, khối lượng, dễ vỡ,
- * hướng đặt, xếp chồng, số kiện đang dùng) trong một thẻ đè lên dải trời; thêm / sửa trong hộp thoại, xoá qua hộp thoại xác nhận —
- * loại còn kiện của kho kiện dùng thì nút xoá nói lý do thay vì xoá (kho cũng từ chối `PACKAGE_TYPE_IN_USE`).
+ * Danh mục loại kiện `/loai-kien` của máy chủ (mở từ màn Kho kiện): kích thước, khối lượng, dễ vỡ, hướng đặt, xếp chồng; thêm / sửa trong
+ * hộp thoại, xoá qua hộp thoại xác nhận. Máy chủ không trả số kiện đang dùng loại nên nút xoá không mờ trước được: loại còn kiện dùng thì
+ * máy chủ từ chối `PACKAGE_TYPE_IN_USE` và câu lỗi hiện ngay trong hộp xác nhận.
  */
 export function PackageTypesPage() {
   const t = useT()
@@ -48,10 +48,8 @@ export function PackageTypesPage() {
   const columns = useMemo(() => packageTypeColumns(t, canEdit), [t, canEdit])
   const actions = useMemo(() => ({ onEdit: (row: PackageTypeRow) => setEditing({ kind: 'edit', row }), onDelete: setDeleting }), [])
 
-  const pending = typesQuery.isFetching
-  const error = typesQuery.error
   const totalElements = typesQuery.data?.totalElements ?? 0
-  const hasRows = totalElements > 0
+  const listEmpty = typesQuery.isSuccess && !typesQuery.isPlaceholderData && totalElements === 0 && !list.isFiltering
 
   async function handleSubmit(input: PackageTypeInput) {
     const id = editing?.kind === 'edit' ? editing.row.id : undefined
@@ -83,9 +81,7 @@ export function PackageTypesPage() {
         title={t('sourcing.packageTypes.title')}
         meta={
           typesQuery.isSuccess
-            ? t('sourcing.packageTypes.count', {
-              count: typesQuery.data.totalElements,
-            })
+            ? t('sourcing.packageTypes.count', { count: totalElements })
             : undefined
         }
         description={t('pageHero.packageTypes')}
@@ -93,7 +89,7 @@ export function PackageTypesPage() {
         actions={addButton}
       />
       <main className="min-h-0 flex-1 overflow-auto px-shell py-6">
-        {!pending && !error && !hasRows && !list.isFiltering ? (
+        {listEmpty ? (
           <EmptyState mascot="empty" title={t('sourcing.packageTypes.empty')} description={t('sourcing.packageTypes.emptyDescription')} action={addButton ?? undefined} />
         ) : (
           <div className="flex flex-col gap-3">
@@ -109,8 +105,15 @@ export function PackageTypesPage() {
               <div className="relative overflow-x-auto">
                 <div className="min-w-240">
                   <PackageTypeActionsContext value={actions}>
-                    {pending ? <div role="status" className="p-8"><Spinner /></div>
-                      : error ? <Banner tone="danger">{dataErrorMessage(error, t)}</Banner> : <DataTable
+                    {typesQuery.isPending ? <div role="status" className="flex justify-center py-16"><Spinner /></div>
+                      : typesQuery.error ? (
+                        <div className="p-4">
+                          <Banner tone="danger" role="alert" action={<Button size="sm" variant="secondary" onClick={() => void typesQuery.refetch()}>{t('sourcing.server.retry')}</Button>}>
+                            {dataErrorMessage(typesQuery.error, t)}
+                          </Banner>
+                        </div>
+                      ) : <DataTable
+                      isRefreshing={typesQuery.isPlaceholderData}
                       data={rows}
                       columns={columns}
                       getRowId={(row) => row.id}
@@ -118,7 +121,7 @@ export function PackageTypesPage() {
                       appearance="paper"
                       serverPagination
                       serverSorting
-                      totalRows={typesQuery.data?.totalElements ?? 0}
+                      totalRows={totalElements}
                       pagination={{
                         pageIndex: list.pageIndex,
                         pageSize: list.pageSize,

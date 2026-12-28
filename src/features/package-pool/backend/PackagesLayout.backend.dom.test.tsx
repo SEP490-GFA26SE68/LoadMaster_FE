@@ -79,10 +79,10 @@ test('mã kiện của khách chỉ hiện khi khác mã kiện, không mã số
   expect(linked).not.toHaveTextContent('#31')
 })
 
-test('"Chờ xử lý" và "Thường" là chữ thường, trạng thái cần chú ý mới là chip', async () => {
+test('"Đã nhập" và "Thường" là chữ thường, trạng thái cần chú ý mới là chip', async () => {
   open()
   const plain = within((await screen.findByRole('button', { name: 'PKG-011' })).closest('tr')!)
-  for (const text of ['Chờ xử lý', 'Thường']) expect(plain.getByText(text).className).not.toMatch(/\bbg-/)
+  for (const text of ['Đã nhập', 'Thường']) expect(plain.getByText(text).className).not.toMatch(/\bbg-/)
   const returned = within(screen.getByRole('button', { name: 'PKG-012' }).closest('tr')!)
   expect(returned.getByText('Hoàn trả').className).toMatch(/\bbg-/)
 })

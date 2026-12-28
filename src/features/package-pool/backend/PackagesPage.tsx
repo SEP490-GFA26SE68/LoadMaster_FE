@@ -1,3 +1,4 @@
+import { FileUp, PackagePlus, ScanLine, Shapes } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -5,40 +6,33 @@ import { toast } from 'sonner'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { serverSort } from './package-list-query'
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/Tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useListUrlState } from '@/components/useListUrlState'
 import { useCan } from '@/features/auth/useCan'
 import { useT } from '@/lib/i18n'
 
 import { PackageFormDialog } from './PackageFormDialog'
-import { PackagesTable } from './PackagesTable'
-
-import type { CargoPackage } from './packages-api'
-import { FileUp, PackagePlus, ScanLine, Shapes } from 'lucide-react'
 import { PackageImportDialog } from './PackageImportDialog'
-
-
+import { serverSort } from './package-list-query'
+import { packageStatusLabel } from './package-status'
+import type { CargoPackage } from './packages-api'
 import {
   CARGO_PACKAGE_TABS,
   CLASS_FILTER,
   LOOKUP_PATH,
   STATUS_FILTER,
-  cargoPackageRows,
-  cargoTabFromSlug,
-  cargoSlugFromTab,
   cargoFiltersFromUrl,
+  cargoPackageRows,
+  cargoSlugFromTab,
+  cargoTabFromSlug,
 } from './packages-list'
+import { PackagesTable } from './PackagesTable'
+import { useCargoPackagesQuery } from './usePackagePoolQuery'
 
-import {
-  useCargoPackagesQuery,
-} from './usePackagePoolQuery'
-
+/**
+ * Kho kiện `/kien-hang` của máy chủ. Vòng quay chỉ có ở lần đọc đầu; đổi trang, lọc hay sắp xếp giữ dòng cũ và số ở tiêu đề tới khi trang
+ * mới về. "Kho trống" chỉ nói khi máy chủ vừa trả đúng là rỗng, không theo dòng của lần đọc trước.
+ */
 export function PackagesPage() {
   const t = useT()
   const can = useCan()
@@ -63,18 +57,8 @@ export function PackagesPage() {
   const [dialog, setDialog] = useState<'add' | 'import' | null>(null)
   const rows = useMemo(() => cargoPackageRows(packagesQuery.data?.data ?? []), [packagesQuery.data])
 
-  const totalElements =
-    packagesQuery.data?.totalElements ?? 0
-
-  const pending =
-    packagesQuery.isFetching
-
-  const error =
-    packagesQuery.error
-
-  const hasRows = totalElements > 0
-
-
+  const totalElements = packagesQuery.data?.totalElements ?? 0
+  const poolEmpty = packagesQuery.isSuccess && !packagesQuery.isPlaceholderData && totalElements === 0 && !list.isFiltering
 
   function handleAdded(created: CargoPackage[]) {
     setDialog(null)
@@ -102,7 +86,6 @@ export function PackagesPage() {
       }),
     )
   }
-
 
   const addButton = canManage ? (
     <Button
@@ -162,9 +145,7 @@ export function PackagesPage() {
         title={t('sourcing.packages.title')}
         meta={
           packagesQuery.isSuccess
-            ? t('sourcing.packages.count', {
-              count: totalElements,
-            })
+            ? t('sourcing.packages.count', { count: totalElements })
             : undefined
         }
         description={t('pageHero.packages')}
@@ -176,7 +157,7 @@ export function PackagesPage() {
           </>
         }
       >
-        {hasRows || list.isFiltering ? (
+        {!poolEmpty ? (
           <TabsList
             tone="sky"
             aria-label={t('sourcing.packages.tabs.label')}
@@ -188,7 +169,7 @@ export function PackagesPage() {
               >
                 {key === 'all'
                   ? t('sourcing.packages.tabs.all')
-                  : t(`sourcing.server.tabs.${key}`)}
+                  : packageStatusLabel(key, t)}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -198,7 +179,7 @@ export function PackagesPage() {
       <main
         className="min-h-0 flex-1 overflow-auto px-shell py-6"
       >
-        {!pending && !error && !hasRows && !list.isFiltering ? (
+        {poolEmpty ? (
           <EmptyState
             mascot="empty"
             title={t('sourcing.packages.empty')}
@@ -215,9 +196,11 @@ export function PackagesPage() {
             className="flex flex-col gap-3 outline-none"
           >
             <PackagesTable
-              rows={pending || error ? [] : rows}
-              pending={pending}
-              error={error}
+              rows={rows}
+              pending={packagesQuery.isPending}
+              isRefreshing={packagesQuery.isPlaceholderData}
+              error={packagesQuery.error}
+              onRetry={() => void packagesQuery.refetch()}
               list={list}
               totalElements={totalElements}
               tabbed={tab !== 'all'}

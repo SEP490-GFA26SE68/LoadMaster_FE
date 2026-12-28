@@ -33,7 +33,7 @@ test('the warehouse worker adds a package type, adds a package that gets its QR 
   await page.waitForURL(/\/kien-hang$/)
   await expect(page.getByText('2.951 kiện trong kho kiện', { exact: true })).toBeVisible()
   await expect(page.getByRole('tab')).toHaveText([
-    /^Tất cả\s*2\.951$/, /^Đã nhập\s*259$/, /^Đã gán chuyến\s*548$/, /^Đã soạn\s*280$/, /^Đã xếp\s*210$/, /^Đang vận chuyển\s*120$/, /^Đã giao\s*1\.533$/,
+    'Tất cả', /^Đã nhập\s*259$/, /^Đã gán chuyến\s*548$/, /^Đã soạn\s*280$/, /^Đã xếp\s*210$/, /^Đang vận chuyển\s*120$/, /^Đã giao\s*1\.533$/,
     /^Hoàn trả\s*1$/,
   ])
   await expect(page.getByRole('row', { name: /PK-00/ }).first()).toContainText('PK-0088')

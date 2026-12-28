@@ -54,7 +54,7 @@ const facts = (card: HTMLElement) =>
 
 test('the dispatcher types a sender code and gets the package: every field, the flag, and the actions of the role', async () => {
   const { user, container } = renderLookup('dispatcher')
-  expect(await screen.findByText('Quét hoặc nhập mã để xem kiện')).toBeInTheDocument()
+  expect(await screen.findByText('Chưa tra kiện nào')).toBeInTheDocument()
   // Một nút chính trên màn: Quét mã QR
   expect([...container.querySelectorAll('button.text-on-primary, a.text-on-primary')].map((node) => node.textContent)).toStrictEqual(['Quét mã QR'])
   await user.click(screen.getByRole('button', { name: 'Tra cứu' }))
@@ -123,7 +123,7 @@ test('a package in a trip shows its trip and stop; a sender code shared by sever
 
 test('the warehouse works on touch targets; typing the code of a flagged package offers "I found it", which clears the flag and tells the dispatcher', async () => {
   const { user } = renderLookup('warehouse')
-  await screen.findByText('Quét hoặc nhập mã để xem kiện')
+  await screen.findByText('Chưa tra kiện nào')
   // Nút 56 px, ô nhập 56 px chữ 16 px, và lối về màn kho
   for (const name of ['Tra cứu', 'Quét mã QR']) expect(screen.getByRole('button', { name })).toHaveClass('h-14', 'text-body-lg')
   expect(screen.getByRole('textbox', { name: 'Mã QR hoặc mã kiện của bên gửi' })).toHaveClass('h-14', 'text-body-lg')
@@ -154,7 +154,7 @@ test('the warehouse scanning a flagged package clears the flag at once; a code t
   const flagged = await getMockDb().flagPackage('PK-0040', 'NOT_FOUND')
   expect([flagged.flags, flagged.packageCode]).toStrictEqual([['NOT_FOUND'], 'MP-DA12-0914-06'])
   const { user } = renderLookup('warehouse')
-  await screen.findByText('Quét hoặc nhập mã để xem kiện')
+  await screen.findByText('Chưa tra kiện nào')
   await user.click(screen.getByRole('button', { name: 'Quét mã QR' }))
   const dialog = within(await screen.findByRole('dialog', { name: 'Quét mã QR của kiện' }))
   // jsdom không có camera: nhập mã in dưới hình QR

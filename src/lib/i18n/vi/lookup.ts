@@ -9,18 +9,12 @@ export const lookup = {
   scanTitle: 'Quét mã QR của kiện',
   scanDescription: 'Đưa nhãn dán trên kiện vào khung hình, hoặc nhập mã in dưới hình QR.',
   codeLabel: 'Mã QR hoặc mã kiện của bên gửi',
-  codePlaceholder: 'VD: LM-7K3F-9XQ2-M4TD hoặc HK-DNG-2609-01',
-  /** Khi kho kiện đọc từ máy chủ: mã QR là chuỗi dài của máy chủ, không theo mẫu `LM-…`. */
-  codePlaceholderBackend: 'VD: mã in dưới hình QR, hoặc HK-DNG-2609-01',
   codeHint: 'Gõ đủ cả mã như in trên nhãn; chữ hoa hay thường đều được.',
   codeHintBackend: 'Gõ mã in dưới hình QR hoặc mã của bên gửi.',
   codeRequired: 'Nhập mã trước khi tra cứu.',
   submit: 'Tra cứu',
   loading: 'Đang tra cứu',
-  idle: {
-    title: 'Quét hoặc nhập mã để xem kiện',
-    description: 'Mã QR và mã của bên gửi đều in trên nhãn dán ở kiện.',
-  },
+  idle: 'Chưa tra kiện nào',
   notFound: {
     title: 'Không tìm thấy kiện hàng phù hợp',
     description: 'Không có kiện nào của công ty bạn mang mã {code}. Xem lại mã in trên nhãn.',
