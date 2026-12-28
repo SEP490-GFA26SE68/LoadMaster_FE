@@ -177,3 +177,56 @@ test('hai cú bấm "Dỡ cả điểm" cùng một nhịp gửi mỗi kiện m�
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(posts().slice(1)).toStrictEqual(['POST /api/driver/packages/11/unload', 'POST /api/driver/packages/12/unload'])
 }, 15_000)
+
+/** Bấm hai lần cùng nhịp khi máy chủ lỗi: đúng một lượt gửi, rồi bấm lại gửi thêm đúng một lượt. */
+async function expectSentOnceThenRetry(button: HTMLElement, path: string, beforeRetry?: () => Promise<void>) {
+  clickTwiceAtOnce(button)
+  await waitFor(() => expect(posts().length).toBeGreaterThan(0))
+  await new Promise((resolve) => { setTimeout(resolve, 150) })
+  expect(posts()).toStrictEqual([path])
+  await beforeRetry?.()
+  await waitFor(() => expect(button).toBeEnabled())
+  await userEvent.click(button)
+  await waitFor(() => expect(posts()).toStrictEqual([path, path]))
+}
+
+test('hai cú bấm "Đã đến" cùng một nhịp chỉ gửi một; lỗi thì bấm lại được', async () => {
+  arrivedAt = null
+  renderDriver('/tai-xe/diem-giao?chuyen=1')
+  await expectSentOnceThenRetry(await screen.findByRole('button', { name: 'Đã đến điểm 2' }), 'POST /api/driver/stops/2/arrive')
+}, 15_000)
+
+test('hai cú bấm "Đối chiếu mã" của một kiện cùng một nhịp chỉ gửi một; lỗi thì bấm lại được', async () => {
+  renderDriver('/tai-xe/diem-giao?chuyen=1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Đối chiếu kiện dỡ' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  const field = dialog.getByRole<HTMLInputElement>('textbox', { name: 'Mã kiện' })
+  await userEvent.type(field, 'LB-PK-0007')
+  await expectSentOnceThenRetry(dialog.getByRole('button', { name: 'Đối chiếu mã' }), 'POST /api/driver/packages/11/unload', async () => {
+    if (field.value === '') await userEvent.type(field, 'LB-PK-0007')
+  })
+}, 15_000)
+
+test('hai cú bấm "Gửi xác nhận tay" cùng một nhịp chỉ gửi một; lỗi thì bấm lại được', async () => {
+  renderDriver('/tai-xe/diem-giao?chuyen=1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Đối chiếu kiện dỡ' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  await userEvent.click(dialog.getByRole('tab', { name: 'Xác nhận tay' }))
+  await userEvent.click(dialog.getByRole('radio', { name: /LB-PK-0007/ }))
+  await userEvent.click(dialog.getByRole('radio', { name: 'QR không đọc được' }))
+  await expectSentOnceThenRetry(dialog.getByRole('button', { name: 'Gửi xác nhận tay' }), 'POST /api/driver/packages/11/manual-unload')
+}, 15_000)
+
+test('hai cú bấm "Báo sự cố" của kiện cùng một nhịp chỉ gửi một; lỗi thì bấm lại được', async () => {
+  renderDriver('/tai-xe/diem-giao?chuyen=1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Báo sự cố' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  await userEvent.click(dialog.getAllByRole('radio')[0]!)
+  await expectSentOnceThenRetry(dialog.getByRole('button', { name: 'Ghi sự cố' }), 'POST /api/driver/packages/11/issues')
+}, 15_000)
+
+test('hai cú bấm "Xuất phát" cùng một nhịp chỉ gửi một; lỗi thì bấm lại được', async () => {
+  routes['GET /api/driver/trips'] = () => ok([{ ...TRIP, status: 'LOADING', loadingCompleted: true }])
+  renderDriver('/tai-xe')
+  await expectSentOnceThenRetry(await screen.findByRole('button', { name: 'Xuất phát' }), 'POST /api/driver/trips/1/start')
+}, 15_000)
