@@ -220,3 +220,17 @@ test('quản lý nền tảng chỉ xem: không có nút tạo, không có menu 
   const dialog = await screen.findByRole('dialog', { name: 'Vận tải Long Bình' }, SLOW)
   expect(within(dialog).queryByRole('button', { name: /sửa/i })).toBeNull()
 })
+
+test('tên công ty mở chi tiết; ô tìm bỏ dấu và báo khi không công ty nào khớp', async () => {
+  const user = userEvent.setup()
+  renderCompanies()
+  await rowOf('Long Bình')
+  const search = screen.getByRole('searchbox')
+  await user.type(search, 'phuong nam')
+  await waitFor(() => expect(screen.queryByText('Vận tải Long Bình')).toBeNull(), SLOW)
+  await user.click(screen.getByRole('button', { name: 'Logistics Phương Nam' }))
+  expect(await screen.findByRole('dialog', { name: 'Logistics Phương Nam' }, SLOW)).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  await user.type(search, ' xyz')
+  expect(await screen.findByText('Không có công ty nào khớp.', {}, SLOW)).toBeInTheDocument()
+})

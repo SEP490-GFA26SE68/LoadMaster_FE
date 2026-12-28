@@ -41,9 +41,9 @@ function ActionPanel({ scope, disabledReason, describedBy, keepPinsFromPlanId, c
   const format = useFormat()
   const creditId = useId()
   const cost = runCreditCost(credit)
-  // Hết credit không khoá nút: máy chủ mới là nơi quyết (402). Màn nói trước, và nói đúng một câu
+  // Hết credit, chưa có gói: nút mờ kèm đúng một câu lý do; máy chủ vẫn kiểm lại (402). Gói hết hạn còn số dư (`basicOnly`) thì vẫn chạy được
   const creditNote = credit?.block ? t(`optimization.credit.blocked.${credit.block}`) : credit?.basicOnly ? t('optimization.credit.expiredBasic') : null
-  const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes, run } = useBackendOptimizationAction(scope, Boolean(disabledReason))
+  const { initial, jobId, job, plans, terminal, resolved, mayStart, constraintCodes, run } = useBackendOptimizationAction(scope, Boolean(disabledReason) || Boolean(credit?.block))
   const connection = run?.connection ?? null
   const told = summarized && runSummary(run) !== null
   // Hướng đặt không đọc được có dải riêng kèm nút mở Kho kiện

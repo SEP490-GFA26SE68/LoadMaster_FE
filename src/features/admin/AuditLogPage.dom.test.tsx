@@ -145,7 +145,37 @@ test('nút khoảng ngày: mở bảng nhỏ, chọn khoảng thì danh sách l�
   expect(button).toHaveFocus()
 })
 
-test('ba ô tóm tắt đếm cả nhật ký dù đang lọc; ô ngày gần nhất lọc đúng ngày đó, bấm lại thì bỏ', async () => {
+/** Icon hành động của từng dòng có nền đỏ hay không. */
+function redRows() {
+  return within(screen.getByRole('table')).getAllByRole('row').slice(1).map((row) => row.querySelector('td:nth-child(3) .bg-red-50') !== null)
+}
+
+test('vai trò dưới tên người làm là chữ thường; icon hành động xám, chỉ huỷ / xoá / khoá là đỏ', async () => {
+  renderLog('/nhat-ky?q=TRIP-004')
+  await screen.findByText('4 sự kiện', {}, SLOW)
+  const table = screen.getByRole('table')
+  expect(within(table).getAllByText('Điều phối viên')[0]!.closest('[class*="bg-tint"]')).toBeNull()
+  // Huỷ chuyến · Duyệt phương án · Lưu kết quả tối ưu · Tạo chuyến
+  expect(redRows()).toStrictEqual([true, false, false, false])
+  expect(table.querySelectorAll('.bg-tint-blue, .bg-tint-green, .bg-tint-amber, .bg-tint-azure')).toHaveLength(0)
+})
+
+/** Ngày in ra ở cột Thời điểm của từng dòng; ngày chỉ dành cho trình đọc màn hình là null. */
+function shownDates() {
+  return within(screen.getByRole('table')).getAllByRole('row').slice(1).map((row) => {
+    const date = within(row.querySelector('td')!).getByText(/^\d{2}\/\d{2}\/\d{4}$/)
+    return date.classList.contains('sr-only') ? null : date.textContent
+  })
+}
+
+test('cột Thời điểm chỉ in ngày ở dòng đầu của mỗi ngày; các dòng sau vẫn đọc được ngày', async () => {
+  renderLog('/nhat-ky?tu=2026-08-18&den=2026-08-18')
+  await screen.findByText('10 sự kiện', {}, SLOW)
+  expect(shownDates()).toStrictEqual(['18/08/2026', ...Array.from({ length: 9 }, () => null)])
+  expect((await dataRows()).every((row) => row[0]?.endsWith(' 18/08/2026'))).toBe(true)
+})
+
+test('nút ngày gần nhất đếm cả nhật ký dù đang lọc, lọc đúng ngày đó, bấm lại thì bỏ', async () => {
   const user = userEvent.setup()
   // Nhật ký dùng chung giữa các test (test trước ghi thêm sự kiện): đọc kho để biết cả nhật ký lúc này, mới nhất trước
   const all = await getMockDb().listEvents()
@@ -153,28 +183,25 @@ test('ba ô tóm tắt đếm cả nhật ký dù đang lọc; ô ngày gần nh
   const [year, month, day] = latest.split('-')
   renderLog('/nhat-ky?nhom=trip')
 
-  const total = await screen.findByRole('group', { name: 'Sự kiện trong nhật ký' }, SLOW)
-  expect(total).toHaveTextContent(`${new Intl.NumberFormat('vi-VN').format(all.length)}Sự kiện trong nhật ký`)
-  const dayTile = screen.getByRole('group', { name: `Sự kiện ngày ${day}/${month}/${year}` })
-  expect(dayTile).toHaveTextContent(new RegExp(`^${all.filter((event) => vnDate(new Date(event.at)) === latest).length}Sự kiện ngày`))
-  expect(screen.getByRole('group', { name: 'Ghi nhận gần nhất' })).toHaveTextContent(`Ngày ${day}/${month}/${year}`)
-
-  const toggle = within(dayTile).getByRole('button')
+  const count = all.filter((event) => vnDate(new Date(event.at)) === latest).length
+  const toggle = await screen.findByRole('button', { name: `Ngày ${day}/${month}/${year} · ${count} sự kiện` }, SLOW)
+  // Tổng và lần ghi gần nhất đã có ở tiêu đề và dòng đầu bảng: không còn ô số liệu nào
+  expect(screen.queryByRole('group', { name: 'Sự kiện trong nhật ký' })).toBeNull()
+  expect(screen.queryByRole('group', { name: 'Ghi nhận gần nhất' })).toBeNull()
   expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await user.click(toggle)
   expect(screen.getByTestId('search')).toHaveTextContent(`?nhom=trip&tu=${latest}&den=${latest}`)
   expect(toggle).toHaveAttribute('aria-pressed', 'true')
-  // Ô tổng không đổi theo bộ lọc
-  expect(total).toHaveTextContent(new Intl.NumberFormat('vi-VN').format(all.length))
+  // Số của nút không đổi theo bộ lọc
+  expect(toggle).toHaveTextContent(`${count} sự kiện`)
 
   await user.click(toggle)
   expect(screen.getByTestId('search')).toHaveTextContent(/^\?nhom=trip$/)
 })
 
 /** FE-0-08: quản trị hệ thống đọc nhật ký toàn hệ thống và lọc theo công ty của sự kiện. */
-test('lọc theo công ty: bảy sự kiện seed của Phương Nam; bộ lọc nằm trên URL và ô tóm tắt vẫn đếm cả nhật ký', async () => {
+test('lọc theo công ty: bảy sự kiện seed của Phương Nam; bộ lọc nằm trên URL', async () => {
   const user = userEvent.setup()
-  const all = await getMockDb().listEvents()
   renderLog()
   await dataRows()
 
@@ -192,7 +219,6 @@ test('lọc theo công ty: bảy sự kiện seed của Phương Nam; bộ lọc
   expect(rows.map((row) => row[2]).toSorted()).toStrictEqual([
     'Duyệt phương án', 'Lưu kết quả tối ưu', 'Tạo chuyến', 'Tạo chuyến', 'Tạo yêu cầu giao', 'Thêm kiện vào kho kiện', 'Thêm kiện vào kho kiện',
   ].toSorted())
-  expect(screen.getByRole('group', { name: 'Sự kiện trong nhật ký' })).toHaveTextContent(new Intl.NumberFormat('vi-VN').format(all.length))
 })
 
 test('lọc "Nền tảng": chỉ sự kiện không thuộc công ty nào — việc trên tài khoản nền tảng', async () => {

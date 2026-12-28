@@ -124,10 +124,9 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   await waitFor(() => expect(rowsOf()).toHaveLength(2), SLOW)
   await waitFor(() => expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toStrictEqual(['Credit2', 'Hoá đơn1', 'Trừ / Hoàn credit2']))
   expect(within(rowsOf()[0] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('Mua')
-  // Tham chiếu dài của máy chủ cắt trong cột, đủ chữ ở title
-  const reference = within(rowsOf()[0] as HTMLElement).getAllByRole('cell')[3]?.firstElementChild
-  expect(reference).toHaveAttribute('title', 'MOCK_09D3DE34151E4578')
-  expect(reference).toHaveClass('truncate')
+  // Tham chiếu của máy chủ không in ra bảng, chỉ ở title của dòng
+  expect(rowsOf()[0]).toHaveAttribute('title', 'Tham chiếu: MOCK_09D3DE34151E4578')
+  expect(screen.queryByText('MOCK_09D3DE34151E4578')).toBeNull()
 
   await user.click(screen.getByRole('tab', { name: /Hoá đơn/ }))
   await waitFor(() => expect(rowsOf()).toHaveLength(1))
@@ -138,7 +137,7 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   await waitFor(() => expect(rowsOf()).toHaveLength(2))
   expect(within(rowsOf()[0] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('Hoàn')
   expect(within(rowsOf()[1] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('Dùng')
-  expect(within(rowsOf()[1] as HTMLElement).getAllByRole('cell')[4]).toHaveTextContent('Đã trừ')
+  expect(within(rowsOf()[1] as HTMLElement).getAllByRole('cell')[3]).toHaveTextContent('Đã trừ')
 })
 
 test('topping up at the backend price shows monthly reset warning without cap and opens the confirmation page', async () => {

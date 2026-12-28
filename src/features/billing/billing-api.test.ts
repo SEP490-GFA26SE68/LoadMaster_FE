@@ -59,10 +59,10 @@ const pricing = (tier: string, price: number, topUpAllowed = true) =>
 
 test('giá nạp đọc từ bảng giá của máy chủ theo hạng gói, không trần số dư; gói hết hạn thì máy chủ không cho nạp', async () => {
   backend.replies = [pricing('PRO', 326)]
-  expect(await getTopUpTerms()).toStrictEqual({ tier: 'PRO', priceVnd: 326, minCredits: 1, maxBalance: null, allowed: true, runCost: 2, rerunCost: null })
+  expect(await getTopUpTerms()).toStrictEqual({ tier: 'PRO', priceVnd: 326, minCredits: 1, maxBalance: null, allowed: true, runCost: 2, rerunCost: null, lowThreshold: 10 })
   expect(backend.calls.map((call) => `${call.method} ${call.url} ${call.auth}`)).toStrictEqual(['GET http://be.test/api/credits/pricing Bearer token-1'])
   backend.replies = [pricing('BASIC', 400, false)]
-  expect(await getTopUpTerms()).toStrictEqual({ tier: 'BASIC', priceVnd: 400, minCredits: 1, maxBalance: null, allowed: false, runCost: 2, rerunCost: null })
+  expect(await getTopUpTerms()).toStrictEqual({ tier: 'BASIC', priceVnd: 400, minCredits: 1, maxBalance: null, allowed: false, runCost: 2, rerunCost: null, lowThreshold: 10 })
 })
 
 test('ngưỡng "Sắp hết credit" đọc từ bảng giá của máy chủ; gói không giới hạn không có ngưỡng', async () => {

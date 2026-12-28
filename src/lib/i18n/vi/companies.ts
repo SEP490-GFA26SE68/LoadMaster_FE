@@ -8,6 +8,9 @@ export const companies = {
   count: { one: '{count} công ty', other: '{count} công ty' },
   loading: 'Đang tải công ty',
   retry: 'Thử lại',
+  search: 'Tìm theo tên, mã công ty',
+  allPlanStatuses: 'Tất cả',
+  noMatch: 'Không có công ty nào khớp.',
   empty: 'Chưa có công ty nào.',
   emptyDescription: 'Tạo công ty cùng quản trị công ty đầu tiên để họ bắt đầu dùng LoadMaster.',
   add: 'Tạo công ty',
@@ -55,6 +58,7 @@ export const companies = {
   },
   /** Bản nối backend: cột theo dữ liệu máy chủ có (mã số thuế, email thanh toán, trạng thái công ty); không có kho xuất phát. */
   server: {
+    search: 'Tìm theo tên, mã, mã số thuế, email',
     columns: { company: 'Công ty', billing: 'Thanh toán', plan: 'Gói', planStatus: 'Trạng thái gói', users: 'Người dùng', status: 'Trạng thái', createdAt: 'Ngày tạo', actions: 'Thao tác' },
     taxCode: 'MST {taxCode}',
     expires: 'Hết hạn {date}',

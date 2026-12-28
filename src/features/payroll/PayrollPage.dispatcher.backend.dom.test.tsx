@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { I18nProvider } from '@/lib/i18n'
+import { openRateDialog } from '@/test/open-rate-dialog'
 import { envelope, stubBackend } from '@/test/fake-backend'
 
 import { PayrollPage } from './PayrollPage'
@@ -118,7 +119,7 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
 
   renderPayroll()
   await user.click(await screen.findByRole('tab', { name: 'Điều phối' }))
-  expect(await screen.findByText('Mức lương điều phối')).toBeInTheDocument()
+  expect(await screen.findByRole('group', { name: 'Mức lương điều phối' })).toBeInTheDocument()
   expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Tự động lấy lương theo vùng làm việc/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Tiền tăng ca mô phỏng/)).not.toBeInTheDocument()
@@ -155,6 +156,7 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   await user.click(within(details).getByRole('button', { name: 'Đóng' }))
 
+  await openRateDialog(user)
   await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))
   const versions = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
   expect(versions).toHaveTextContent('2026-11')

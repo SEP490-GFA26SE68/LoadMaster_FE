@@ -41,6 +41,7 @@ import {
   type PlanTier,
   type SubscriptionPlan,
 } from '@/lib/mock-db'
+import { lowCreditThreshold } from '@/lib/mock-db/billing-model'
 import { startServerPayment, type PaymentStart } from './server-payment-api'
 
 const ON_BACKEND = usesBackend('billing')
@@ -81,6 +82,8 @@ export type TopUpTerms = {
   readonly allowed: boolean
   readonly runCost: number
   readonly rerunCost: number | null
+  /** Số dư từ mức này trở xuống là sắp hết credit; `null`: gói không giới hạn, chưa có gói, máy chủ cũ. */
+  readonly lowThreshold: number | null
 }
 
 // GET /api/credits/pricing
@@ -90,13 +93,13 @@ export async function getTopUpTerms(): Promise<TopUpTerms> {
     const current = await getMockDb().getCurrentSubscription()
     return {
       tier: null, priceVnd: BILLING_CONSTANTS.creditPriceVnd, minCredits: 1, maxBalance: null, allowed: current?.subscription.status !== 'EXPIRED',
-      runCost: BILLING_CONSTANTS.optimizationCost, rerunCost: null,
+      runCost: BILLING_CONSTANTS.optimizationCost, rerunCost: null, lowThreshold: current === null ? null : lowCreditThreshold(current.plan),
     }
   }
   const pricing = await getCreditPricing()
   return {
     tier: pricing.tier, priceVnd: pricing.priceVnd, minCredits: pricing.minTopUpCredits, maxBalance: null, allowed: pricing.topUpAllowed,
-    runCost: pricing.optimizationCost, rerunCost: pricing.rerunOptimizationCost,
+    runCost: pricing.optimizationCost, rerunCost: pricing.rerunOptimizationCost, lowThreshold: pricing.lowBalanceThreshold,
   }
 }
 

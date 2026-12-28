@@ -54,6 +54,8 @@ type DataTableProps<TData extends RowData> = SortingProps & {
   isRowSelected?: (row: TData) => boolean
   /** Thêm class tuỳ chỉnh cho từng dòng (ví dụ: làm nổi bật tài khoản chủ công ty). */
   getRowClassName?: (row: TData) => string | undefined | false
+  /** Chữ hiện khi rê chuột lên dòng (mã nội bộ không đáng một cột). */
+  getRowTitle?: (row: TData) => string | undefined
   /** Bảng rỗng vì chưa có dữ liệu. */
   emptyMessage?: string
   /** Phân trang ở chân bảng: 25/50/100 dòng, "x–y / n", trước/sau. Vắng thì hiện mọi dòng. */
@@ -85,7 +87,7 @@ export function DataTable<TData extends RowData>({
   onRowClick,
   getRowId,
   isRowSelected,
-  getRowClassName,
+  getRowClassName, getRowTitle,
   emptyMessage,
   sorting,
   onSortingChange,
@@ -205,7 +207,7 @@ export function DataTable<TData extends RowData>({
             const selected = isRowSelected?.(row.original) ?? false
             return (
               <tr
-                key={row.id}
+                key={row.id} title={getRowTitle?.(row.original)}
                 onClick={onRowClick && !isRefreshing ? () => onRowClick(row.original) : undefined}
                 className={cn(
                   rowHeight,

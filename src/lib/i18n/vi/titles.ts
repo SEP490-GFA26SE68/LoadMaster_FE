@@ -1,6 +1,6 @@
 /**
  * Tên màn trên tab trình duyệt (`document.title`, LM-100): "<tên màn> · LoadMaster". Màn có mã thì kèm mã (`{id}`).
- * Khai trên `handle` của route trong `app/App.tsx`, đặt bởi `app/route-title.ts`.
+ * Khai trên `handle` của route trong `app/routes/`, đặt bởi `app/route-title.ts`.
  */
 export const titles = {
   login: 'Đăng nhập',

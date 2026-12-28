@@ -6,6 +6,9 @@ export const companies = {
   count: { one: '{count} company', other: '{count} companies' },
   loading: 'Loading companies',
   retry: 'Try again',
+  search: 'Search by company name or code',
+  allPlanStatuses: 'All',
+  noMatch: 'No companies match.',
   empty: 'No companies yet.',
   emptyDescription: 'Create a company together with its first company administrator so they can start using LoadMaster.',
   add: 'Create company',
@@ -52,6 +55,7 @@ export const companies = {
     },
   },
   server: {
+    search: 'Search by name, code, tax code, email',
     columns: { company: 'Company', billing: 'Billing', plan: 'Plan', planStatus: 'Plan status', users: 'Users', status: 'Status', createdAt: 'Created', actions: 'Actions' },
     taxCode: 'Tax code {taxCode}',
     expires: 'Expires {date}',

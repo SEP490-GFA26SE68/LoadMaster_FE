@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useId, useRef, useState, type Ref } from 'react'
+import { useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { DateInput } from '@/components/ui/TemporalInput'
@@ -49,6 +49,7 @@ export function FilterBar<TName extends string = never>({
   onValueChange,
   onClear,
   layout = 'stacked',
+  actions,
   className,
 }: {
   query: string
@@ -64,6 +65,8 @@ export function FilterBar<TName extends string = never>({
    * nằm cạnh dồn sang phải. Đang thử ở Đội xe (bước 5) trước khi lan sang màn khác.
    */
   layout?: 'stacked' | 'toolbar'
+  /** Bố cục toolbar: điều khiển lọc riêng của màn (nút khoảng ngày của Nhật ký), dồn phải ở hàng của ô tìm. */
+  actions?: ReactNode
   className?: string
 }) {
   const t = useT()
@@ -113,7 +116,7 @@ export function FilterBar<TName extends string = never>({
     <div role="search" aria-label={t('common.filters.region')} className={cn('flex flex-col gap-2', className)}>
       <div className="flex flex-wrap items-center gap-3">
         <SearchField ref={searchRef} value={query} onChange={onQueryChange} label={searchLabel} grow />
-        <div className="ml-auto flex flex-wrap items-center gap-3">{clear}{fields.filter((field) => !field.secondary).map(render)}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-3">{clear}{fields.filter((field) => !field.secondary).map(render)}{actions}</div>
       </div>
       {secondary.length > 0 ? <div className="flex flex-wrap items-center gap-x-5 gap-y-2">{secondary.map(render)}</div> : null}
     </div>

@@ -33,6 +33,7 @@ export function KpiTile({
   unit,
   note,
   badge,
+  meter,
   icon: Icon,
   tone = 'blue',
   pressed,
@@ -45,6 +46,8 @@ export function KpiTile({
   unit?: string
   note?: string
   badge?: ReactNode
+  /** Thanh mức dùng dưới nhãn (`ProgressBar`), khi số có một mức trần thật. */
+  meter?: ReactNode
   icon?: LucideIcon
   tone?: KpiTone
   /** Ô đang là bộ lọc hiện hành. Chỉ có nghĩa khi có `onPress`. */
@@ -64,7 +67,7 @@ export function KpiTile({
         </span>
       ) : null}
 
-      <span className="flex min-w-0 flex-col gap-1">
+      <span className={cn('flex min-w-0 flex-col gap-1', meter ? 'flex-1' : '')}>
         <span className={`font-display text-[26px] leading-[1.1] font-bold tabular-nums font-stretch-112% ${sky ? 'text-sky-text' : 'text-ink-strong'}`}>
           {value}
           {unit ? <span className={`ml-1 font-sans text-body font-normal ${sky ? 'text-sky-text-3' : 'text-ink-2'}`}>{unit}</span> : null}
@@ -73,6 +76,7 @@ export function KpiTile({
           {label}
           {badge}
         </span>
+        {meter}
         {note ? <span className={`text-note ${sky ? 'text-sky-text-2' : 'text-ink-3'}`}>{note}</span> : null}
       </span>
     </>

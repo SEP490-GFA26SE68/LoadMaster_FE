@@ -12,7 +12,7 @@ import { PlanName } from './PlanName'
  * Bảng công ty (FE-8-06). Ô có nút khai một lần ở cấp module; hàm sửa đi qua context — dựng lại mảng cột sẽ gỡ ô đang mở
  * (AGENTS mục 5, Bảng dữ liệu).
  */
-export type CompaniesTableValue = { readonly onEdit: (row: CompanyOverview) => void }
+export type CompaniesTableValue = { readonly canWrite: boolean; readonly onEdit: (row: CompanyOverview) => void }
 
 export const CompaniesTableContext = createContext<CompaniesTableValue | null>(null)
 
@@ -30,10 +30,22 @@ const STATUS_LOOK: Record<Exclude<SubscriptionStatus, 'ACTIVE'>, { tone: BadgeTo
 
 const helper = createColumnHelper<BaseTableFeatures, CompanyOverview>()
 
+/** Tên công ty mở form sửa; người chỉ xem không có màn nào để mở nên tên là chữ. */
 function CompanyCell({ row }: { row: CompanyOverview }) {
+  const { canWrite, onEdit } = useCompaniesTable()
   return (
     <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
-      <span className="line-clamp-2 font-medium text-ink-strong">{row.company.name}</span>
+      {canWrite ? (
+        <button
+          type="button"
+          className="line-clamp-2 cursor-pointer text-left font-medium text-ink-strong underline-offset-2 hover:underline focus-visible:underline"
+          onClick={() => onEdit(row)}
+        >
+          {row.company.name}
+        </button>
+      ) : (
+        <span className="line-clamp-2 font-medium text-ink-strong">{row.company.name}</span>
+      )}
       <span className="font-mono text-caption text-ink-3">{row.company.id}</span>
     </span>
   )
@@ -46,12 +58,22 @@ function PlanCell({ row }: { row: CompanyOverview }) {
   return <PlanName name={plan.name} tier={plan.tier} />
 }
 
+function PlanStatus({ status }: { status: SubscriptionStatus }) {
+  const t = useT()
+  if (status === 'ACTIVE') return <span className="text-text-2">{t('billing.plan.status.ACTIVE')}</span>
+  return <Badge tone={STATUS_LOOK[status].tone} dot={STATUS_LOOK[status].dot}>{t(`billing.plan.status.${status}`)}</Badge>
+}
+
 function StatusCell({ row }: { row: CompanyOverview }) {
   const t = useT()
-  if (row.planStatus === null) return <span className="text-ink-3">—</span>
-  if (row.planStatus === 'ACTIVE') return <span className="text-text-2">{t('billing.plan.status.ACTIVE')}</span>
-  const look = STATUS_LOOK[row.planStatus]
-  return <Badge tone={look.tone} dot={look.dot}>{t(`billing.plan.status.${row.planStatus}`)}</Badge>
+  const format = useFormat()
+  if (row.planStatus === null || row.current === null) return <span className="text-ink-3">—</span>
+  return (
+    <span className="flex min-w-0 flex-col items-start gap-1">
+      <PlanStatus status={row.planStatus} />
+      <span className="text-caption text-ink-3">{t('companies.server.expires', { date: format.date(row.current.subscription.expiresAt) })}</span>
+    </span>
+  )
 }
 
 function UsersCell({ row }: { row: CompanyOverview }) {

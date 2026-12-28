@@ -81,6 +81,9 @@ export const billing = {
   },
   credit: {
     balance: 'Balance',
+    ofPeriod: '/ {credits} credits this period',
+    periodMeter: 'Credits left this period',
+    low: 'Running low',
     note: 'Credits per optimisation run: {cost}.',
     noteWithRerun: 'Credits per optimisation run: {cost}. Per re-run: {rerunCost}.',
     unlimitedNote: 'The plan is unlimited, so the balance is not reduced by optimisation runs.',
@@ -107,7 +110,8 @@ export const billing = {
     tabs: { credit: 'Credits', payments: 'Payments', invoices: 'Invoices', usage: 'Usage / Refunds' },
   },
   ledger: {
-    columns: { time: 'Time', type: 'Type', amount: 'Credits', reference: 'Reference', note: 'Note' },
+    columns: { time: 'Time', type: 'Type', amount: 'Credits', note: 'Note' },
+    reference: 'Reference: {reference}',
     types: { MONTHLY_GRANT: 'Monthly grant', PURCHASE: 'Purchase', USAGE: 'Usage', REFUND: 'Refund' },
     usage: { RESERVED: 'On hold', DEDUCTED: 'Deducted', REFUNDED: 'Refunded' },
     empty: 'No credit transactions yet.',

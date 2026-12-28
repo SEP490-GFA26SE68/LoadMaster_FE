@@ -37,7 +37,7 @@ export function UserAvatar({ fullName, status, size = 'md' }: { fullName: string
   )
 }
 
-/** Vai trò là nhãn ngữ cảnh, không phải trạng thái: dùng chung `RoleBadge` (icon + tên vai trò). */
+/** Vai trò ở panel chi tiết: nhãn nền `RoleBadge`; trong bảng là chữ thường `RoleText`. */
 export function RoleLabel({ role }: { role: Role }) {
   return <RoleBadge role={role} />
 }

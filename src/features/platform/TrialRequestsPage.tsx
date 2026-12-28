@@ -130,12 +130,12 @@ export function TrialRequestsPage() {
         <OpenTrialContext value={handleOpen}>
           {/* Màn nền tảng là màn desktop: khung hẹp hơn bảng thì cuộn ngang trong khung, không bóp cột (như Nhật ký) */}
           <div className="relative overflow-x-auto">
-            <div className="min-w-330">
+            <div className="min-w-240">
               <DataTable
                 data={rows}
                 columns={columns}
                 getRowId={(request) => request.id}
-                density="roomy"
+                density="spacious"
                 appearance="paper"
                 pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
                 emptyMessage={t('platform.trialRequests.empty')}
