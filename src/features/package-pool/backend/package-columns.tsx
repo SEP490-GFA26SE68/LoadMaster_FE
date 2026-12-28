@@ -7,6 +7,7 @@ import { useFormat, useT, type TFunction } from '@/lib/i18n'
 
 import { HandlingClassLabel } from '../HandlingClassLabel'
 import { None } from '../package-look'
+import { packageStatusLabel } from './package-status'
 import type { CargoPackageRow } from './packages-list'
 
 export type PackageTableState = {
@@ -59,7 +60,7 @@ function CodeCell({ row }: { row: CargoPackageRow }) {
   )
 }
 
-/** "Chờ xử lý" là trạng thái thường của kiện trong kho nên chỉ là chữ; kiện đã đi tiếp mới mang chip theo màu của giai đoạn. */
+/** "Đã nhập" là trạng thái thường của kiện trong kho nên chỉ là chữ; kiện đã đi tiếp mới mang chip theo màu của giai đoạn. */
 const STATUS: Record<Exclude<CargoPackageRow['status'], 'PENDING'>, { tone: BadgeTone; dot: BadgeDot }> = {
   PLANNED: { tone: 'cyan', dot: 'solid' },
   LOADED: { tone: 'azure', dot: 'ring' },
@@ -68,9 +69,9 @@ const STATUS: Record<Exclude<CargoPackageRow['status'], 'PENDING'>, { tone: Badg
   CANCELLED: { tone: 'danger', dot: 'solid' },
 }
 
-function StatusCell({ status }: { status: CargoPackageRow['status'] }) {
+export function PackageStatusCell({ status }: { status: CargoPackageRow['status'] }) {
   const t = useT()
-  const label = t(`sourcing.server.statuses.${status}`)
+  const label = packageStatusLabel(status, t)
   if (status === 'PENDING') return <span className="text-text-2">{label}</span>
   return <Badge tone={STATUS[status].tone} dot={STATUS[status].dot}>{label}</Badge>
 }
@@ -117,7 +118,7 @@ function WeightCell({ value }: { value: number }) {
 }
 
 const codeCell = (info: Cell<string>) => <CodeCell row={info.row.original} />
-const statusCell = (info: Cell<CargoPackageRow['status']>) => <StatusCell status={info.getValue()} />
+const statusCell = (info: Cell<CargoPackageRow['status']>) => <PackageStatusCell status={info.getValue()} />
 const customerCell = (info: Cell<unknown>) => <CustomerCell row={info.row.original} />
 const typeCell = (info: Cell<unknown>) => <TypeCell row={info.row.original} />
 const dimensionsCell = (info: Cell<unknown>) => <DimensionsCell row={info.row.original} />

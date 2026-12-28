@@ -7,7 +7,12 @@ import { passableOpening, type PreviewFacts } from './vehicle-preview'
  * Bảng số dưới mô hình ở form xe: đúng những số mô hình đang vẽ (xe hợp lệ gần nhất), cộng tải trọng và khoảng hở — hai số không
  * có hình. Là chữ thật nên nét ở mọi độ phân giải, và là nội dung tương đương của mô hình cho trình đọc màn hình.
  */
-export function VehiclePreviewReadout({ vehicle, facts }: { vehicle: VehicleConfig; facts: PreviewFacts }) {
+export function VehiclePreviewReadout({ vehicle, facts, doorUnknown = false }: {
+  vehicle: VehicleConfig
+  facts: PreviewFacts
+  /** Loại xe của máy chủ chưa khai cửa: hình vẽ cửa bằng lòng thùng nhưng bảng không in con số đó như số đã khai */
+  doorUnknown?: boolean
+}) {
   const t = useT()
   const format = useFormat()
   const volumeCm3 = vehicle.innerLengthCm * vehicle.innerWidthCm * vehicle.innerHeightCm
@@ -19,9 +24,9 @@ export function VehiclePreviewReadout({ vehicle, facts }: { vehicle: VehicleConf
       <Row label={t('fleet.preview.readout.cargoSpace')}>
         {format.dimensions(vehicle.innerLengthCm, vehicle.innerWidthCm, vehicle.innerHeightCm)} · {format.volumeM3(volumeCm3)}
       </Row>
-      <Row label={t('fleet.preview.readout.door')}>
-        {format.widthByHeight(vehicle.doorWidthCm, vehicle.doorHeightCm)}
-        {passable ? (
+      <Row label={t('fleet.preview.readout.door')} muted={doorUnknown}>
+        {doorUnknown ? t('fleet.preview.readout.doorMissing') : format.widthByHeight(vehicle.doorWidthCm, vehicle.doorHeightCm)}
+        {passable && !doorUnknown ? (
           <span className="font-sans text-glass-dark-muted">
             {' · '}{t('fleet.preview.readout.passable', { size: format.widthByHeight(passable.widthCm, passable.heightCm) })}
           </span>

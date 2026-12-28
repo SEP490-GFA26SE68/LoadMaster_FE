@@ -18,8 +18,9 @@ test('bảng loại xe: xe đang dùng là chữ, không chip; bỏ mã nội b�
       </I18nProvider>
     </QueryClientProvider>,
   )
-  const [table] = await screen.findAllByRole('table', {}, { timeout: 5000 })
-  const inTable = within(table!)
+  // Trang chỉ còn một bảng: gắn loại cho xe nằm ở ô "Loại xe" của form xe
+  const table = await screen.findByRole('table', {}, { timeout: 5000 })
+  const inTable = within(table)
   expect(inTable.queryByText(/^VT-/)).not.toBeInTheDocument()
   expect(inTable.queryByText(/Trọng tâm lệch tối đa 15%/)).not.toBeInTheDocument()
   // Seed gắn "Truck 6m" cho một loại: tên xe là chữ thường

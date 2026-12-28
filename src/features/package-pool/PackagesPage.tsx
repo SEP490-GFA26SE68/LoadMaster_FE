@@ -116,7 +116,8 @@ function StorePackagesPage() {
             {TABS.map((key) => (
               <TabsTrigger key={key} value={key}>
                 {key === 'all' ? t('sourcing.packages.tabs.all') : t(`common.packageStatuses.${key}`)}
-                <TabCount>{counts[key]}</TabCount>
+                {/* Tổng số kiện đã nói ở tiêu đề */}
+                {key === 'all' ? null : <TabCount>{counts[key]}</TabCount>}
               </TabsTrigger>
             ))}
           </TabsList>

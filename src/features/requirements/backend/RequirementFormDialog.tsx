@@ -49,6 +49,7 @@ import { RequirementExcelField } from './RequirementExcelField'
 import { RequirementExcelPreviewTable } from './RequirementExcelPreviewTable'
 import { downloadRequirementExcel, type RequirementExcelPreview } from './requirement-writes-api'
 import { useCreateRequirementFromExcelMutation, useUpdateRequirementMutation } from './useRequirementsQuery'
+import { requirementName } from '../requirement-name'
 import { useRequirementSideSaves } from './useRequirementSideSaves'
 
 export function RequirementFormDialog({ open, onOpenChange, row }: { open: boolean; onOpenChange: (open: boolean) => void; row?: RequirementRow }) {
@@ -133,12 +134,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
     customerOptions.unshift({ value: current.customerId, label: current.customerName ?? current.customerId })
   }
 
-  function handleCreateCustomer() {
-    const input = { name: newCustomer.name.trim(), contactPhone: newCustomer.contactPhone.trim(), address: newCustomer.address.trim() }
-    if (!input.name || !input.contactPhone || !input.address || input.name.length > 150 || input.contactPhone.length > 20 || input.address.length > 255) {
-      toast.error(t('requirements.customer.invalid'))
-      return
-    }
+  function handleCreateCustomer(input: CreateCustomerInput) {
     createCustomerMutation.mutate(input, {
       onSuccess: (customer) => {
         form.setValue('customerId', String(customer.id), { shouldDirty: true, shouldValidate: true })
@@ -153,7 +149,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
     if (locked || originUnavailable || submitting.current) return
     submitting.current = true
     const done = (saved: DeliveryRequirement) => {
-      toast.success(current ? t('requirements.form.saved', { id: saved.id }) : t('requirements.form.created', { id: saved.id }))
+      toast.success(t(current ? 'requirements.server.saved' : 'requirements.server.created', { name: requirementName(saved, t) }))
       onClose()
     }
     if (current) {
@@ -208,7 +204,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
       })}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <DialogHeader icon={ClipboardList} title={current ? t('requirements.form.editTitle', { id: current.id }) : t('requirements.form.createTitle')}
+      <DialogHeader icon={ClipboardList} title={current ? t('requirements.server.editTitle', { name: requirementName(current, t) }) : t('requirements.form.createTitle')}
         description={excelPreview || current ? t('requirements.excel.formDescription') : t('requirements.form.description')} />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 lg:grid-cols-2 lg:gap-6">
@@ -277,7 +273,8 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
           ) : null}
 
           {!current && addingCustomer ? (
-            <NewCustomerFields value={newCustomer} onChange={setNewCustomer} onSave={handleCreateCustomer} onCancel={() => setAddingCustomer(false)}
+            <NewCustomerFields className="rounded-lg border border-border p-3" defaultValues={newCustomer} onSave={handleCreateCustomer}
+              onCancel={(typed) => { setNewCustomer(typed); setAddingCustomer(false) }}
               pending={createCustomerMutation.isPending} error={createCustomerMutation.isError ? createCustomerMutation.error : null} />
           ) : null}
 

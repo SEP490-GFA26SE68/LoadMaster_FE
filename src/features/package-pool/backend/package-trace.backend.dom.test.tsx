@@ -47,24 +47,24 @@ function renderAt(role: Role, path: string, ui: ReactNode) {
   )
 }
 
-test('nhãn theo chuyến: trang xem trước PDF máy chủ dựng cho chuyến, có nút In nhãn và lối về chuyến', async () => {
+test('nhãn theo chuyến: trang xem trước PDF máy chủ dựng cho chuyến, có nút Tải file PDF và lối về chuyến', async () => {
   const backend = stubBackend({ 'GET /api/packages/export/labels/trip/TRIP-2026-0914': { text: '%PDF-chuyen' } })
   renderAt('dispatcher', '/kien-hang/nhan?chuyen=TRIP-2026-0914', <PackageLabelsPage />)
 
   expect(await screen.findByTitle('In nhãn QR')).toHaveAttribute('src', 'blob:nhan-chuyen')
-  expect(screen.getByRole('button', { name: 'In nhãn' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Tải file PDF' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Về chuyến TRIP-2026-0914' })).toHaveAttribute('href', '/chuyen/TRIP-2026-0914')
   expect(backend.calls.map((call) => `${call.method} ${call.path}`)).toEqual(['GET /api/packages/export/labels/trip/TRIP-2026-0914'])
 })
 
-test('chuyến chưa có kiện: trang nói rõ thay cho lỗi, không có nút In nhãn', async () => {
+test('chuyến chưa có kiện: trang nói rõ thay cho lỗi, không có nút Tải file PDF', async () => {
   stubBackend({
     'GET /api/packages/export/labels/trip/TRIP-RONG': { status: 409, body: { success: false, code: 'TRIP_HAS_NO_PACKAGES', message: 'Chuyến chưa có kiện' } },
   })
   renderAt('warehouse', '/kien-hang/nhan?chuyen=TRIP-RONG', <PackageLabelsPage />)
 
   expect(await screen.findByText('Chuyến chưa có kiện nào nên chưa có nhãn để in.')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'In nhãn' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Tải file PDF' })).not.toBeInTheDocument()
 })
 
 test('lịch sử kiện: việc mới nhất trước, chi tiết đọc được, người làm hoặc Hệ thống; kiện chưa có việc nào thì một câu', async () => {

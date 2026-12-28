@@ -5,10 +5,10 @@ import { Banner } from '@/components/Banner'
 import { HandlingClassLabel } from '../HandlingClassLabel'
 import { PackageQrImage } from '@/components/PackageQrImage'
 import { Spinner } from '@/components/ui/Spinner'
-import { Badge } from '@/components/ui/Badge'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { useCan } from '@/features/auth/useCan'
+import { PackageStatusCell } from './package-columns'
 import { PackageFlagSection } from './PackageFlagSection'
 import { PackageFormDialog } from './PackageFormDialog'
 import { PackageHistorySection } from './PackageHistorySection'
@@ -84,9 +84,7 @@ export function PackageDetailPanel({
             </h2>
 
             {pkg ? (
-              <Badge>
-                {t(`sourcing.detail.status.${pkg.status}`)}
-              </Badge>
+              <PackageStatusCell status={pkg.status} />
             ) : null}
           </div>
 

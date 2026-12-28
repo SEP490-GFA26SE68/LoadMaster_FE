@@ -49,3 +49,25 @@ test('server sorting opt-in dispatches a request but never reorders the old page
  sorting={[{id:'n',desc:true}]} onSortingChange={change}/></I18nProvider>)
  expect(values()).toEqual(['9','1'])
 })
+
+test('isRefreshing keeps the old rows on screen, marks the table busy and ignores row clicks', async () => {
+  const click = vi.fn()
+  const table = (busy: boolean) => (
+    <I18nProvider>
+      <DataTable data={data} columns={columns} onRowClick={click} isRefreshing={busy} />
+    </I18nProvider>
+  )
+  const view = render(table(true))
+  const body = () => screen.getAllByRole('rowgroup')[1]!
+  expect(values()).toEqual(['1', '9'])
+  expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+  expect(body()).toHaveAttribute('inert')
+  await userEvent.setup().click(screen.getAllByRole('cell')[0]!)
+  expect(click).not.toHaveBeenCalled()
+
+  view.rerender(table(false))
+  expect(screen.getByRole('table')).not.toHaveAttribute('aria-busy')
+  expect(body()).not.toHaveAttribute('inert')
+  await userEvent.setup().click(screen.getAllByRole('cell')[0]!)
+  expect(click).toHaveBeenCalledTimes(1)
+})

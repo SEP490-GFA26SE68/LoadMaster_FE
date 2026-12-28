@@ -3,7 +3,6 @@ import type { VehicleTypeInput } from '@/lib/mock-db'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
 import {
   deleteVehicleType,
-  fetchVehicleAssignmentRows,
   fetchVehicleBodyStyle,
   fetchVehicleTypes,
   saveVehicleType,
@@ -26,11 +25,6 @@ function refreshLimits(client: QueryClient) {
 /** `staleTime: 0`: tên xe và danh sách xe đổi ở màn Đội xe, mở màn là đọc lại. */
 export function useVehicleTypesQuery() {
   return useQuery({ queryKey: [...KEY, 'list'], queryFn: fetchVehicleTypes, staleTime: 0 })
-}
-
-/** Mọi xe của đội kèm loại đang gắn — bảng "Gắn loại cho xe". */
-export function useVehicleAssignmentRowsQuery() {
-  return useQuery({ queryKey: [...KEY, 'vehicles'], queryFn: fetchVehicleAssignmentRows, staleTime: 0 })
 }
 
 /**

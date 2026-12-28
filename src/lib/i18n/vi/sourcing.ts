@@ -202,14 +202,6 @@ export const sourcing = {
     updated: 'Đã cập nhật kiện {code} thành công',
     updatedBatch: 'Đã cập nhật {updated} kiện đồng loại của mã {code}.',
     updatedBatchSkipped: 'Đã cập nhật {updated} kiện đồng loại của mã {code}. Bỏ qua {skipped} kiện không sửa được (đã xếp, đã giao, hoàn trả hoặc đã hủy).',
-    status: {
-      PENDING: 'Chờ xử lý',
-      PLANNED: 'Đã lập kế hoạch',
-      LOADED: 'Đã xếp xe',
-      DELIVERED: 'Đã giao',
-      RETURNED: 'Hoàn trả',
-      CANCELLED: 'Đã hủy',
-    },
     events: {
       created: 'Vào kho kiện: {source}',
       status: '{from} → {to}',
@@ -226,8 +218,8 @@ export const sourcing = {
     search: 'Tìm theo tên hoặc mã loại kiện',
     fragile: 'Dễ vỡ',
 
-    rotationAxes: 'Cho phép xoay trục',
-    noRotation: 'Không cho xoay',
+    /** Hướng đặt được phép của loại kiện máy chủ. */
+    rotation: { any: 'Được xoay', upright: 'Chỉ đặt đứng', none: 'Không xoay' },
     columns: {
       name: 'Loại kiện',
       dimensions: 'Kích thước (D × R × C)',
@@ -320,6 +312,9 @@ export const sourcing = {
   labels: {
     title: 'In nhãn QR',
     print: 'In nhãn',
+    /** Bản máy chủ: file PDF máy chủ dựng, nút tải đúng file đang xem trước. */
+    downloadPdf: 'Tải file PDF',
+    openPool: 'Mở Kho kiện',
     back: 'Về kho kiện',
     backToLookup: 'Về tra cứu kiện',
     backToTrip: 'Về chuyến {id}',
@@ -342,8 +337,9 @@ export const sourcing = {
    */
   /** Màn Kho kiện khi đọc ghi máy chủ (`package-pool/backend`): nhãn, cột, trạng thái kiện của máy chủ, nhập file qua máy chủ. */
   server: {
-    statuses: { PENDING: 'Chờ xử lý', PLANNED: 'Đã lập kế hoạch', LOADED: 'Đã xếp xe', DELIVERED: 'Đã giao', RETURNED: 'Hoàn trả', CANCELLED: 'Đã huỷ' },
-    tabs: { PENDING: 'Chờ xử lý', PLANNED: 'Đã lập kế hoạch', LOADED: 'Đã xếp', DELIVERED: 'Đã giao', RETURNED: 'Hoàn trả', CANCELLED: 'Đã huỷ' },
+    /** Trạng thái chỉ máy chủ có; các trạng thái khác đọc `common.packageStatuses` (`backend/package-status.ts`). */
+    cancelled: 'Đã huỷ',
+    retry: 'Thử lại',
     noCustomerName: 'Chưa có tên khách hàng',
     receivedOf: 'Đã nhận {received}/{expected} kiện',
     overExpected: ' · vượt dự kiến',

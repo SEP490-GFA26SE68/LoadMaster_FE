@@ -33,8 +33,8 @@ const TOUCH_FIELD = '[&_label]:text-body-lg [&_span]:text-body-lg'
  * thẻ kiện có nút xác nhận — gõ mã chưa chắc là đang cầm kiện. Nhân viên kho dùng máy tính bảng: nút 56 px, chữ từ 16 px, dùng thanh điều hướng chung để chuyển màn. "Quét mã QR" là hành động chính của màn.
  * Điều phối viên vẫn có nút quay lại Kho kiện cạnh tiêu đề.
  *
- * Nối backend: điều phối viên và nhân viên kho đọc theo packages.lookup; số thường là business code, ID dùng id:123.
- * Backend không có cờ kiện nên không có bước gỡ cờ "Không tìm thấy".
+ * Nối backend: cùng quyền `packages.lookup` và cùng bước gỡ cờ (`POST /api/packages/{id}/found`); số trần là mã kiện, tra theo mã số của
+ * máy chủ thì gõ `id:123`.
  */
 export function PackageLookupPage() {
   const t = useT()
@@ -92,7 +92,6 @@ export function PackageLookupPage() {
                 <div className={cn('min-w-56 flex-1', touch && TOUCH_FIELD)}>
                   <Input
                     label={t('lookup.codeLabel')}
-                    placeholder={PACKAGE_POOL_SUPPORT.numericIds ? t('lookup.codePlaceholderBackend') : t('lookup.codePlaceholder')}
                     hint={t(PACKAGE_POOL_SUPPORT.numericIds ? 'lookup.codeHintBackend' : 'lookup.codeHint')}
                     error={form.formState.errors.code?.message}
                     autoComplete="off"
@@ -114,7 +113,7 @@ export function PackageLookupPage() {
           )}
 
           {view.kind === 'idle' ? (
-            <EmptyState icon={ScanLine} className={touch ? '[&_span]:text-body-lg' : undefined} title={t('lookup.idle.title')} description={t('lookup.idle.description')} />
+            <EmptyState mascot="empty" className={touch ? '[&_span]:text-body-lg' : undefined} title={t('lookup.idle')} />
           ) : query.isError && !isUnknownPackage(query.error) ? (
             <Banner tone="danger">{dataErrorMessage(query.error, t)}</Banner>
           ) : view.kind === 'pending' ? (

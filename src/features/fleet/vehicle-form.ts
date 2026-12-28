@@ -19,6 +19,9 @@ import type { TFunction } from '@/lib/i18n'
 
 export const OBSTACLE_TYPES = ['WHEEL_ARCH', 'COOLING_UNIT', 'PARTITION', 'RESERVED_ZONE'] as const
 
+/** Mục "Chưa gắn loại" của ô Loại xe (Radix Select không nhận chuỗi rỗng). */
+export const NO_VEHICLE_TYPE = 'NONE'
+
 /** Xe mới bắt đầu từ thùng 6 m phổ biến để người dùng sửa số, không phải từ ô trống. */
 const NEW_VEHICLE = {
   innerLengthCm: 600,
@@ -72,6 +75,8 @@ export function createVehicleFormSchema(t: TFunction) {
   return z.object({
     id: z.string(),
     name: z.string().trim().min(1, t('fleet.form.nameRequired')),
+    /** Loại xe đang gắn, hoặc `NO_VEHICLE_TYPE`. Ngoài `VehicleConfig` (D-04): form lưu bằng lần gọi riêng. */
+    vehicleTypeId: z.string(),
     innerLengthCm: number(),
     innerWidthCm: number(),
     innerHeightCm: number(),
@@ -90,11 +95,12 @@ export type ObstacleFormValues = VehicleFormValues['obstacles'][number]
 export type AxleFormValues = VehicleFormValues['axles'][number]
 
 /** Xe đang sửa, hoặc xe mới khi `vehicle` vắng (`id` rỗng). */
-export function toFormValues(vehicle?: VehicleConfig): VehicleFormValues {
-  if (!vehicle) return { id: '', name: '', ...NEW_VEHICLE, obstacles: [], axles: [] }
+export function toFormValues(vehicle?: VehicleConfig, vehicleTypeId: string = NO_VEHICLE_TYPE): VehicleFormValues {
+  if (!vehicle) return { id: '', name: '', vehicleTypeId, ...NEW_VEHICLE, obstacles: [], axles: [] }
   return {
     id: vehicle.id,
     name: vehicle.name,
+    vehicleTypeId,
     innerLengthCm: vehicle.innerLengthCm,
     innerWidthCm: vehicle.innerWidthCm,
     innerHeightCm: vehicle.innerHeightCm,

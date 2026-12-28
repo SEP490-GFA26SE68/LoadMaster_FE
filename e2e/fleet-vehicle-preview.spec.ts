@@ -90,7 +90,7 @@ test('the fleet list does not request the Three.js chunk; opening a vehicle does
 test('typing 600 into the length re-fits the camera once; editing an obstacle does not move it', async ({ page, login, browserErrors }) => {
   await openPreview(page, login)
   await startFitCounter(page)
-  const length = page.getByRole('spinbutton', { name: 'Chiều dài lòng thùng', exact: true })
+  const length = page.getByRole('textbox', { name: 'Chiều dài lòng thùng', exact: true })
 
   await length.clear()
   await expect(page.getByText('Đang chờ giá trị hợp lệ', { exact: true })).toBeVisible()
@@ -99,8 +99,8 @@ test('typing 600 into the length re-fits the camera once; editing an obstacle do
   await waitCameraSettled(page)
   expect(await fitCount(page)).toBe(1)
 
-  // Dời hốc bánh OBS-001: hình đổi, góc nhìn giữ nguyên
-  await page.getByLabel('X OBS-001', { exact: true }).fill('300')
+  // Dời hốc bánh số 1: hình đổi, góc nhìn giữ nguyên
+  await page.getByLabel('X vật cản 1', { exact: true }).fill('300')
   await page.waitForTimeout(600)
   await waitCameraSettled(page)
   expect(await fitCount(page)).toBe(1)
@@ -111,7 +111,7 @@ test('a new vehicle without obstacles: every intermediate length is valid, the d
   // Xe mới bắt đầu từ thùng 600 cm, chưa có vật cản: "6", "60", "600" đều hợp lệ, không debounce thì camera nhảy 3 lần
   await openPreview(page, login, '/doi-xe/moi')
   await startFitCounter(page)
-  const length = page.getByRole('spinbutton', { name: 'Chiều dài lòng thùng', exact: true })
+  const length = page.getByRole('textbox', { name: 'Chiều dài lòng thùng', exact: true })
   await length.clear()
   await length.pressSequentially('600', { delay: 80 })
   await page.waitForTimeout(600)
@@ -167,14 +167,14 @@ test('clicking an obstacle in 3D highlights its row, and clicking a row highligh
   // Màu làm nổi là token --highlight, đọc từ trang để đổi bảng màu không phải sửa test (V2.3 đổi #FACC15 → #F7CF40)
   const highlight = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--highlight').trim().slice(1).toLowerCase())
 
-  // OBS-002 sát vách phải, phía gần camera ở góc chéo
+  // Vật cản 2 sát vách phải, phía gần camera ở góc chéo
   const point = await instancePoint(page, 1, 'obstacle-body')
   await page.mouse.click(point.x, point.y)
-  await expect(page.locator('tbody[aria-current="true"]')).toContainText('OBS-002')
+  await expect(page.locator('tbody[aria-current="true"]').getByRole('cell', { name: '2', exact: true })).toBeVisible()
   await expect.poll(() => obstacleColor(page, 1)).toBe(highlight)
 
-  await page.getByRole('cell', { name: 'OBS-001', exact: true }).click()
-  await expect(page.locator('tbody[aria-current="true"]')).toContainText('OBS-001')
+  await page.getByRole('cell', { name: '1', exact: true }).click()
+  await expect(page.locator('tbody[aria-current="true"]').getByRole('cell', { name: '1', exact: true })).toBeVisible()
   await expect.poll(() => obstacleColor(page, 0)).toBe(highlight)
   expect(await obstacleColor(page, 1)).toBe(normal)
   expect(browserErrors).toEqual([])

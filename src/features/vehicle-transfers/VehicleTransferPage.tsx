@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Server } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Truck } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ForbiddenPage } from '@/app/ForbiddenPage'
@@ -51,7 +51,7 @@ function Page({ scope }: { scope: string[] }) {
       <PageHero title={t('transfers.title')} description={t('pageHero.vehicleTransfers')} back={{ to: '/doi-xe', label: t('transfers.toFleet') }} />
       <main aria-label={t('transfers.title')} className="min-h-0 flex-1 overflow-auto px-shell py-6">
         {!backend ? (
-          <EmptyState icon={Server} title={t('transfers.backendOnlyTitle')} description={t('transfers.backendOnly')} />
+          <EmptyState icon={Truck} title={t('transfers.backendOnlyTitle')} description={t('transfers.backendOnly')} />
         ) : (
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
             <Card role="region" aria-labelledby={formTitleId} className="min-w-0">

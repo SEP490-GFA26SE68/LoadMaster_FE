@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, type KeyboardEvent } from 'react'
 
 import { Banner } from '@/components/Banner'
+import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { DataTable } from '@/components/DataTable'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
@@ -20,8 +21,12 @@ import { CLASS_FILTER, HANDLING_CLASS_SLUGS, STATUS_FILTER, type CargoPackageRow
 type CargoFilterName = typeof STATUS_FILTER | typeof CLASS_FILTER
 
 type Props = {
-  pending?: boolean
-  error?: Error | null
+  /** Lần đọc đầu: chưa có dòng nào để hiện. */
+  pending: boolean
+  /** Đang đọc trang khác: dòng trên bảng là của lần đọc trước. */
+  isRefreshing: boolean
+  error: Error | null
+  onRetry: () => void
   rows: readonly CargoPackageRow[]
   list: ListUrlState<CargoFilterName>
   totalElements: number
@@ -43,8 +48,10 @@ const helper = createColumnHelper<BaseTableFeatures, CargoPackageRow>()
 
 export function PackagesTable({
   rows,
-  pending = false,
+  pending,
+  isRefreshing,
   error,
+  onRetry,
   list,
   totalElements,
   tabbed,
@@ -163,16 +170,21 @@ export function PackagesTable({
             <PackageTableContext value={state}>
               <PackageSelectionContext value={selection}>
                 {pending ? (
-                  <div role="status" className="p-8">
+                  <div role="status" className="flex justify-center py-16">
                     <Spinner />
                   </div>
                 ) : error ? (
-                  <Banner tone="danger">{dataErrorMessage(error, t)}</Banner>
+                  <div className="p-4">
+                    <Banner tone="danger" role="alert" action={<Button size="sm" variant="secondary" onClick={onRetry}>{t('sourcing.server.retry')}</Button>}>
+                      {dataErrorMessage(error, t)}
+                    </Banner>
+                  </div>
                 ) : (
                   <DataTable
                     data={data}
                     columns={columns}
                     getRowId={(row) => row.id}
+                    isRefreshing={isRefreshing}
                     density="roomy"
                     appearance="paper"
                     serverPagination

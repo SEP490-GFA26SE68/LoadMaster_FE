@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useWatch, type Control } from 'react-hook-form'
 import { useT } from '@/lib/i18n'
 import type { VehicleBodyStyle } from '@/types/vehicle-body-style'
@@ -29,7 +29,7 @@ export function VehiclePreview({
   onHighlightObstacle,
 }: {
   control: Control<VehicleFormValues>
-  /** Kiểu thân của loại xe đang gắn; vắng thì khung 3D tự chọn dáng theo kích thước. */
+  /** Kiểu thân của loại xe đang chọn trong form; vắng thì khung 3D tự chọn dáng theo kích thước. */
   bodyStyle?: VehicleBodyStyle
   highlightedObstacleId: string | null
   onHighlightObstacle: (id: string | null) => void
@@ -48,6 +48,12 @@ export function VehiclePreview({
   }, [values])
 
   const { vehicle, frame, pending } = preview
+  // Khung 3D gọi vật cản bằng số thứ tự của dòng trong bảng, không bằng mã nội bộ; làm nổi và bấm đổi qua lại giữa hai cách gọi
+  const numbered = useMemo(
+    () => vehicle && { ...vehicle, obstacles: vehicle.obstacles.map((row, index) => ({ ...row, id: String(index + 1) })) },
+    [vehicle],
+  )
+  const highlightedIndex = vehicle?.obstacles.findIndex((row) => row.id === highlightedObstacleId) ?? -1
   return (
     <div className="flex flex-col gap-3">
       {/* Cao theo bề rộng cột, thấp lại trên màn thấp: ở 1.366 × 768 cả thẻ dính (hình + bảng số) nằm trọn trong vùng cuộn của form.
@@ -58,7 +64,7 @@ export function VehiclePreview({
         className="relative h-100 overflow-hidden sm:aspect-8/7 sm:h-auto sm:max-h-132 xl:min-h-69 xl:max-h-[min(33rem,calc(100dvh-28.5rem))] rounded-md border border-border-dark bg-canvas-1"
         data-preview-pending={pending}
       >
-        {vehicle && frame && HAS_WEBGL ? (
+        {vehicle && numbered && frame && HAS_WEBGL ? (
           <Suspense
             fallback={
               <div role="status" aria-label={t('fleet.preview.loading')}>
@@ -67,11 +73,11 @@ export function VehiclePreview({
             }
           >
             <VehiclePreviewViewer
-              vehicle={vehicle}
+              vehicle={numbered}
               vehicleBodyStyle={bodyStyle}
               frameVehicle={frame}
-              highlightedObstacleId={highlightedObstacleId}
-              onObstacleSelect={onHighlightObstacle}
+              highlightedObstacleId={highlightedIndex < 0 ? null : String(highlightedIndex + 1)}
+              onObstacleSelect={(id) => onHighlightObstacle(id === null ? null : (vehicle.obstacles[Number(id) - 1]?.id ?? null))}
             />
           </Suspense>
         ) : (

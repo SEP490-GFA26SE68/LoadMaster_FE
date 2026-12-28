@@ -1,10 +1,15 @@
-import type { VehicleConfig } from '@/domain/models'
+import type { VehicleConfig, VehicleObstacle } from '@/domain/models'
 
 /** Một mốc chung cho mọi dòng của danh sách: xe dài hơn thì hình dài hơn, so được bằng mắt (V2.3, DoiXe.jpg). */
 export const TOP_VIEW_PX_PER_CM = 0.14
 /** Bề dày vạch cửa sau và cạnh nhỏ nhất của vật cản, để vật cản mỏng vẫn thấy được trên hình nhỏ. */
 export const TOP_VIEW_DOOR_PX = 2
 export const TOP_VIEW_MIN_PX = 1.5
+
+/** Phần của xe (hay loại xe) mà hình nhìn từ trên cần. */
+export type TopViewSource = Pick<VehicleConfig, 'innerLengthCm' | 'innerWidthCm'> & {
+  readonly obstacles: readonly Pick<VehicleObstacle, 'xCm' | 'yCm' | 'lengthCm' | 'widthCm'>[]
+}
 
 export type TopViewRect = { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 
@@ -24,7 +29,7 @@ const round = (value: number) => Math.round(value * 10) / 10
  * thùng và vị trí vật cản đã khai.
  */
 export function topViewOf(
-  vehicle: Pick<VehicleConfig, 'innerLengthCm' | 'innerWidthCm' | 'obstacles'>,
+  vehicle: TopViewSource,
   scale = TOP_VIEW_PX_PER_CM,
 ): TopView {
   const width = round(vehicle.innerLengthCm * scale)

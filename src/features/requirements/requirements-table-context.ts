@@ -12,6 +12,8 @@ export type RequirementsTableContextValue = {
   readonly canEdit: boolean
   /** Điều phối viên (`trips.edit`): đưa vào chuyến, gỡ khỏi chuyến. */
   readonly canAssign: boolean
+  /** Giờ hiện tại, nhích mỗi phút: dòng "còn 5 giờ" / "quá hạn 2 giờ" của ô Hạn giao. */
+  readonly nowMs: number
   readonly onAction: (action: RequirementAction, row: RequirementRow) => void
 }
 

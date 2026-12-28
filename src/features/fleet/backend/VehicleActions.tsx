@@ -51,23 +51,23 @@ export function VehicleActions({ vehicle, onEdit }: { vehicle: Vehicle; onEdit: 
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button type="button" variant="secondary" onClick={onEdit}>
+      <Button type="button" variant="glass" onClick={onEdit}>
         <Pencil strokeWidth={1.5} />
         {t('fleet.detail.edit')}
       </Button>
       {running ? null : vehicle.status === 'MAINTENANCE' ? (
-        <Button type="button" variant="secondary" loading={maintenance.isPending} onClick={() => handleMaintenance(null)}>
+        <Button type="button" variant="glass" loading={maintenance.isPending} onClick={() => handleMaintenance(null)}>
           <Wrench strokeWidth={1.5} />
           {t('fleet.maintenance.end')}
         </Button>
       ) : (
-        <Button type="button" variant="secondary" onClick={() => setMaintenanceOpen(true)}>
+        <Button type="button" variant="glass" onClick={() => setMaintenanceOpen(true)}>
           <Wrench strokeWidth={1.5} />
           {t('fleet.maintenance.start')}
         </Button>
       )}
       {running ? null : (
-        <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>
+        <Button type="button" variant="glass" onClick={() => setConfirmDelete(true)}>
           <Trash2 strokeWidth={1.5} />
           {t('fleet.detail.delete')}
         </Button>

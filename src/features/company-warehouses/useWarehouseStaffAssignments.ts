@@ -5,9 +5,11 @@ import { assignWarehouseStaff, getAssignmentHistory, getStaffAssignments, getWar
 export function useWarehouseStaffAssignments(scope: string, warehouse: number, open: boolean) {
   const client = useQueryClient()
   const key = ['warehouse-staff', scope, warehouse] as const
-  const enabled = open && usesBackend('companies')
+  const connected = usesBackend('companies')
+  const enabled = open && connected
   const staff = useQuery({ queryKey: ['warehouse-staff-options', scope], queryFn: getWarehouseStaff, enabled })
-  const assignments = useQuery({ queryKey: [...key, 'current'], queryFn: () => getStaffAssignments(warehouse), enabled })
+  // Đọc cả khi phần gập còn đóng: dòng tiêu đề nói số người đang phân công
+  const assignments = useQuery({ queryKey: [...key, 'current'], queryFn: () => getStaffAssignments(warehouse), enabled: connected })
   const history = useInfiniteQuery({
     queryKey: [...key, 'history'], queryFn: ({ pageParam }) => getAssignmentHistory(warehouse, pageParam),
     initialPageParam: 0, getNextPageParam: (last, pages) => last.length === 50 ? pages.length : undefined, enabled,

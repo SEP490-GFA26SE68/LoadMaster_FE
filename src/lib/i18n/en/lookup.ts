@@ -8,17 +8,12 @@ export const lookup = {
   scanTitle: 'Scan the QR code of a package',
   scanDescription: 'Hold the label on the package in the frame, or type the code printed under the QR image.',
   codeLabel: 'QR code or sender package code',
-  codePlaceholder: 'E.g. LM-7K3F-9XQ2-M4TD or HK-DNG-2609-01',
-  codePlaceholderBackend: 'E.g. the code under the QR image, or HK-DNG-2609-01',
   codeHint: 'Type the whole code as printed on the label; case does not matter.',
   codeHintBackend: 'Type the code printed under the QR image, or the sender code.',
   codeRequired: 'Enter a code before looking it up.',
   submit: 'Look up',
   loading: 'Looking up',
-  idle: {
-    title: 'Scan or type a code to see a package',
-    description: 'The QR code and the sender code are both printed on the label of the package.',
-  },
+  idle: 'No package looked up yet',
   notFound: {
     title: 'No matching package found',
     description: 'No package of your company carries the code {code}. Check the code printed on the label.',

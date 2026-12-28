@@ -75,11 +75,9 @@ test('search ignores accents and clearing it restores the complete pool', async 
   // Tìm bỏ dấu theo điểm đến: 5 kiện đi Phú Bài
   await user.type(screen.getByRole('searchbox'), 'phu bai')
   await waitFor(() => expect(poolIds()).toStrictEqual(['PK-0058', 'PK-0057', 'PK-0056', 'PK-0055', 'PK-0054']), SLOW)
-  expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent(/^Tất cả\s*5$/)
   await user.click(screen.getByRole('button', { name: 'Xoá lọc' }))
 
   await waitFor(() => expect(poolIds().slice(0, 3)).toStrictEqual(['PK-0088', 'PK-0087', 'PK-0086']), SLOW)
-  expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent(/^Tất cả\s*2\.951$/)
   expect(screen.getByTestId('url')).toHaveTextContent(/^\/kien-hang$/)
 })
 
@@ -106,9 +104,9 @@ test('the requirement filter lives on the URL, counts every status and respects 
   await user.keyboard('{ArrowDown}')
   await user.click(await screen.findByRole('option', { name: 'Đã vào yêu cầu hoặc chuyến' }))
   // 30 kiện của sáu yêu cầu giao chờ xếp chuyến và 2.692 kiện đang thuộc chuyến; tab trạng thái đếm theo bộ lọc
-  await waitFor(() => expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent(/^Tất cả\s*2\.722$/), SLOW)
+  await waitFor(() => expect(screen.getByRole('tab', { name: /^Đã nhập/ })).toHaveTextContent(/^Đã nhập\s*30$/), SLOW)
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent?.replace(/\s+/g, ' '))).toStrictEqual([
-    'Tất cả2.722', 'Đã nhập30', 'Đã gán chuyến548', 'Đã soạn280', 'Đã xếp210', 'Đang vận chuyển120', 'Đã giao1.533', 'Hoàn trả1',
+    'Tất cả', 'Đã nhập30', 'Đã gán chuyến548', 'Đã soạn280', 'Đã xếp210', 'Đang vận chuyển120', 'Đã giao1.533', 'Hoàn trả1',
   ])
   expect(screen.getByTestId('url')).toHaveTextContent('/kien-hang?gan=da-vao')
   // Nhân viên kho không mở được Yêu cầu giao (`requirements.view`): mã yêu cầu là chữ, không phải liên kết

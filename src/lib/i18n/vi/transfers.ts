@@ -58,8 +58,8 @@ export const transfers = {
   /** Hộp xác nhận trước khi gửi yêu cầu. */
   "requestHint": "Xe được giữ cho điều chuyển tới khi kho đích xác nhận xe đến. Chuyến nháp đang dùng xe này vẫn còn nhưng chưa bắt đầu được.",
   "incomplete": "Chọn kho nguồn, xe, kho đích và ghi lý do để gửi yêu cầu.",
-  "backendOnlyTitle": "Cần kết nối máy chủ",
-  "backendOnly": "Điều chuyển chỉ sử dụng dữ liệu máy chủ.",
+  "backendOnlyTitle": "Chưa dùng được điều chuyển xe",
+  "backendOnly": "Bản dùng thử không có điều chuyển xe giữa các kho.",
   "noCandidates": "Không có xe đủ điều kiện tại kho này.",
   /** Thẻ Điều chuyển xe của màn Xe trong kho khi chưa chọn kho. */
   "selectWarehouseTitle": "Chọn kho để xem điều chuyển",

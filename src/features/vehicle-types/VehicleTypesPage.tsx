@@ -6,44 +6,39 @@ import { DataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
-import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { VehicleTypeInput } from '@/lib/mock-db'
-import type { VehicleAssignmentRow, VehicleTypeRow } from './vehicle-types-api'
-import { createAssignColumns, createTypeColumns, VehicleTypesTableContext, type VehicleTypesTableValue } from './vehicle-types-table'
+import type { VehicleTypeRow } from './vehicle-types-api'
+import { createTypeColumns, VehicleTypesTableContext, type VehicleTypesTableValue } from './vehicle-types-table'
 import { VehicleTypeDialog } from './VehicleTypeDialog'
 import {
   useDeleteVehicleTypeMutation,
   useSaveVehicleTypeMutation,
-  useSetVehicleTypeMutation,
-  useVehicleAssignmentRowsQuery,
   useVehicleTypesQuery,
 } from './useVehicleTypesQuery'
 import { VehicleTypesPage as BackendVehicleTypesPage } from './backend/VehicleTypesPage'
 import { usesBackend } from '@/lib/backend-config'
 
 /**
- * Loại xe `/doi-xe/loai-xe` (LM-104). Bảng loại xe (tên, lòng thùng D × R × C cm, tải trọng kg, xe đang dùng) và bảng gắn loại cho từng
- * xe. Người có `vehicleTypes.edit` thêm / sửa / xoá loại (loại còn gắn xe không xoá được: mục Xoá mờ kèm lý do) và đổi loại của xe; người
- * chỉ có `fleet.view` xem.
+ * Loại xe `/doi-xe/loai-xe` (LM-104). Bảng loại xe (tên, lòng thùng D × R × C cm, tải trọng kg, xe đang dùng). Người có
+ * `vehicleTypes.edit` thêm / sửa / xoá loại (loại còn gắn xe không xoá được: mục Xoá mờ kèm lý do); người chỉ có `fleet.view` xem. Gắn
+ * loại cho một xe là ô "Loại xe" của form xe.
  */
 function StoreVehicleTypesPage() {
   const t = useT()
   const canEdit = useCan()('vehicleTypes.edit')
   const typesQuery = useVehicleTypesQuery()
-  const vehiclesQuery = useVehicleAssignmentRowsQuery()
   const save = useSaveVehicleTypeMutation()
   const remove = useDeleteVehicleTypeMutation()
-  const assign = useSetVehicleTypeMutation()
   const [editing, setEditing] = useState<{ row: VehicleTypeRow | null } | null>(null)
   const [deleting, setDeleting] = useState<VehicleTypeRow | null>(null)
 
   const types = useMemo(() => typesQuery.data ?? [], [typesQuery.data])
   const assigned = types.reduce((sum, row) => sum + row.vehicleIds.length, 0)
   const typeColumns = useMemo(() => createTypeColumns(t), [t])
-  const assignColumns = useMemo(() => createAssignColumns(t), [t])
 
   function showError(error: unknown) {
     toast.error(dataErrorMessage(error, t))
@@ -72,24 +67,11 @@ function StoreVehicleTypesPage() {
     })
   }
 
-  function handleAssign(vehicle: VehicleAssignmentRow['vehicle'], vehicleTypeId: string | null) {
-    assign.mutate({ vehicleId: vehicle.id, vehicleTypeId }, {
-      onSuccess: () => {
-        const type = types.find((row) => row.type.id === vehicleTypeId)?.type.name
-        toast.success(type ? t('vehicleTypes.assign.saved', { vehicle: vehicle.name, type }) : t('vehicleTypes.assign.cleared', { vehicle: vehicle.name }))
-      },
-      onError: showError,
-    })
-  }
-
   // Giá trị đổi chỉ làm ô render lại, không gỡ ô: cột dựng một lần theo ngôn ngữ
   const context: VehicleTypesTableValue = {
     canEdit,
-    types,
-    assigningId: assign.isPending ? (assign.variables?.vehicleId ?? null) : null,
     onEdit: (row) => setEditing({ row }),
     onDelete: setDeleting,
-    onAssign: handleAssign,
   }
 
   const addButton = canEdit ? (
@@ -126,12 +108,9 @@ function StoreVehicleTypesPage() {
           />
         ) : (
           <VehicleTypesTableContext value={context}>
-            <div className="flex flex-col gap-4">
-              <Card className="relative flex-none overflow-hidden">
-                <DataTable data={types} columns={typeColumns} getRowId={(row) => row.type.id} density="spacious" appearance="paper" />
-              </Card>
-              <AssignCard rows={vehiclesQuery.data ?? []} loading={vehiclesQuery.isPending} columns={assignColumns} />
-            </div>
+            <Card className="relative flex-none overflow-hidden">
+              <DataTable data={types} columns={typeColumns} getRowId={(row) => row.type.id} density="spacious" appearance="paper" />
+            </Card>
           </VehicleTypesTableContext>
         )}
       </div>
@@ -155,30 +134,6 @@ function StoreVehicleTypesPage() {
         onConfirm={handleDelete}
       />
     </div>
-  )
-}
-
-/** Bảng "Gắn loại cho xe": mọi xe của đội, mỗi xe một ô chọn loại (chỉ đọc khi không có quyền ghi). */
-function AssignCard({ rows, loading, columns }: {
-  rows: VehicleAssignmentRow[]
-  loading: boolean
-  columns: ReturnType<typeof createAssignColumns>
-}) {
-  const t = useT()
-  const format = useFormat()
-  return (
-    <Card className="relative flex-none overflow-hidden">
-      <CardHeader>
-        <CardTitle as="h2">{t('vehicleTypes.assign.title')}</CardTitle>
-        <CardMeta>{format.integer(rows.length)}</CardMeta>
-        <p className="m-0 basis-full text-small text-ink-3">{t('vehicleTypes.assign.description')}</p>
-      </CardHeader>
-      {loading ? (
-        <div className="flex justify-center py-8"><Spinner /></div>
-      ) : (
-        <DataTable data={rows} columns={columns} getRowId={(row) => row.vehicle.id} density="roomy" appearance="paper" />
-      )}
-    </Card>
   )
 }
 

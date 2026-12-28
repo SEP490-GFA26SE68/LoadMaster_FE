@@ -9,12 +9,14 @@ import { Input } from '@/components/ui/Input'
 import { DateInput, TimeInput } from '@/components/ui/TemporalInput'
 import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
+import { packageStatusLabel } from '@/features/package-pool/backend/package-status'
 import { None } from '@/features/package-pool/package-look'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { DeliveryRequirement } from '@/lib/mock-db'
 import type { RequirementDetailRow } from './requirements-api'
 import { RequirementPriorityTag, RequirementStatusBadge } from '../requirement-look'
 import { editStopSchedulesOf, isExcelStopComplete, requirementDestinationsOf } from './requirement-form'
+import { requirementName } from '../requirement-name'
 import { useRequirementQuery, useRequirementPackagesQuery } from './useRequirementsQuery'
 
 
@@ -40,7 +42,7 @@ function Detail({ requirementId, onClose }: { requirementId: string; onClose: ()
   const row = query.data
   return (
     <>
-      <DialogHeader title={t('requirements.detail.title', { id: requirementId })} description={row?.requirement.destinationName} className="px-7 pb-1 pt-6" />
+      <DialogHeader title={row ? requirementName(row.requirement, t) : t('requirements.server.detailTitle')} description={row && row.requirement.address !== row.requirement.destinationName ? row.requirement.address : undefined} className="px-7 pb-1 pt-6" />
       {query.isPending ? (
         <div className="grid place-items-center py-12"><Spinner /></div>
       ) : !row ? (
@@ -111,10 +113,7 @@ function DetailBody({ row, packagesQuery, pagination, setPagination }: {
               {packagesQuery.data?.data.map(({ package: pkg }) => (
                 <tr key={pkg.id} className="border-t border-line-soft align-top">
                   <th scope="row" className="px-3 py-2 font-normal">
-                    <span className="flex flex-col">
-                      <span className="font-mono text-caption font-medium text-ink-strong">{pkg.packageCode}</span>
-                      <span className="font-mono text-note text-ink-3">{pkg.id}</span>
-                    </span>
+                    <span className="font-mono text-caption font-medium text-ink-strong">{pkg.packageCode}</span>
                   </th>
                   <td className="px-3 py-2"><HandlingClassLabel handlingClass={pkg.handlingClass} /></td>
                   <td className="px-3 py-2 font-mono text-caption text-ink-1 tabular-nums">
@@ -124,7 +123,7 @@ function DetailBody({ row, packagesQuery, pagination, setPagination }: {
                   <td className="px-3 py-2">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span className="text-caption font-medium">
-                        {t(`packageStatus.${pkg.status}`)}
+                        {packageStatusLabel(pkg.status, t)}
                       </span>
                     </span>
                   </td>

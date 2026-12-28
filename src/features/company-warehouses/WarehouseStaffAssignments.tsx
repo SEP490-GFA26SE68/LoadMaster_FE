@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
@@ -43,12 +44,16 @@ function StaffPanel({ scope, warehouse }: { scope: string; warehouse: CompanyWar
   const people = [...(staff.data ?? []), ...rows.filter(row => !staff.data?.some(person => person.userId === row.userId))]
   const nameOf = (userId: number) => {
     const name = people.find(person => person.userId === userId)?.fullName
-    if (!name) return t('companyWarehouses.staffUnknown', { id: userId })
+    if (!name) return t('companyWarehouses.staffUnknown')
     return people.filter(person => person.fullName === name).length > 1 ? `${name} (#${userId})` : name
   }
   const stateLabel = (active: boolean | null) => t(active === null ? 'companyWarehouses.staffNotAssigned' : active ? 'companyWarehouses.staffAssigned' : 'companyWarehouses.staffRevoked')
-  return <details className="border-t border-line-soft pt-3" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary className="cursor-pointer py-1.5 text-body font-semibold text-ink-1 pointer-coarse:py-4">{t('companyWarehouses.staffTitle')}</summary>
+  return <details className="group border-t border-line-soft pt-3" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="flex cursor-pointer list-none items-center gap-2 py-1.5 text-body font-semibold text-ink-1 pointer-coarse:py-4 [&::-webkit-details-marker]:hidden">
+      <span>{t('companyWarehouses.staffTitle')}</span>
+      {assignments.data && <span className="font-normal text-text-2">{t('companyWarehouses.staffCount', { count: rows.filter(row => row.active).length })}</span>}
+      <ChevronDown aria-hidden className="ml-auto size-5 flex-none text-ink-3 group-open:rotate-180" strokeWidth={1.5} />
+    </summary>
     {open && <div className="flex flex-col gap-4 pt-2 text-body">
       <p className="text-text-2">{t(warehouse.region ? 'companyWarehouses.staffHint' : 'companyWarehouses.staffNeedsRegion')}</p>
       {loading && <p role="status">{t('companyWarehouses.staffLoading')}</p>}

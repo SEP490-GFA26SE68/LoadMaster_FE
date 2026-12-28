@@ -77,7 +77,6 @@ import { serverPlans } from './en/serverPlans'
 import { serverRun } from './en/serverRun'
 import { companyWarehouses } from './en/companyWarehouses'
 import { tripWarehouse } from './en/tripWarehouse'
-import { packageStatus } from './en/packageStatus'
 import { serverAudit } from './en/serverAudit'
 import { serverWarehouse } from './en/serverWarehouse'
 import { trialRegistration } from './en/trialRegistration'
@@ -166,7 +165,6 @@ export const en = {
   serverRun,
   companyWarehouses,
   tripWarehouse,
-  packageStatus,
   serverAudit,
   serverWarehouse,
   trialRegistration,

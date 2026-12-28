@@ -283,7 +283,7 @@ test('Dispatcher retains merged edit/delete support for an unassigned pending re
   const menu = within(await screen.findByRole('menu'))
   expect(menu.getByRole('menuitem', { name: 'Xoá yêu cầu' })).toBeInTheDocument()
   await userEvent.click(menu.getByRole('menuitem', { name: 'Sửa yêu cầu' }))
-  const dialog = within(await screen.findByRole('dialog', { name: 'Sửa yêu cầu 741' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /^Sửa yêu cầu giao tới Khách fixture \(/ }))
   expect(dialog.getByLabelText(/^Địa chỉ/)).not.toHaveAttribute('readonly')
   expect(dialog.getByRole('button', { name: 'Lưu yêu cầu' })).toBeInTheDocument()
   expect(dialog.queryByRole('button', { name: 'Lưu hạn giao và ưu tiên' })).not.toBeInTheDocument()

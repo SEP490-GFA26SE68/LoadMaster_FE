@@ -7,8 +7,8 @@ test('the top view is the cargo space to scale, obstacles at their declared corn
     innerLengthCm: 720,
     innerWidthCm: 235,
     obstacles: [
-      { id: 'OBS-001', type: 'WHEEL_ARCH', xCm: 420, yCm: 0, zCm: 0, lengthCm: 110, widthCm: 25, heightCm: 32, loadBearing: false },
-      { id: 'OBS-002', type: 'WHEEL_ARCH', xCm: 420, yCm: 210, zCm: 0, lengthCm: 110, widthCm: 25, heightCm: 32, loadBearing: false },
+      { xCm: 420, yCm: 0, lengthCm: 110, widthCm: 25 },
+      { xCm: 420, yCm: 210, lengthCm: 110, widthCm: 25 },
     ],
   })
   expect(view.width).toBe(100.8)

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/
 import { FieldLabel, FieldMessage } from '@/components/ui/field-styles'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import type { RequirementRow } from './requirements-api'
+import { requirementName } from '../requirement-name'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { useAssignableTripsQuery, useAssignRequirementMutation } from './useRequirementsQuery'
@@ -43,6 +44,7 @@ function AssignForm({ requirementId, requirement, onClose }: { requirementId: st
   const tripsQuery = useAssignableTripsQuery()
   const assign = useAssignRequirementMutation()
   const submitting = useRef(false)
+  const name = requirement ? requirementName(requirement, t) : ''
   const schema = useMemo(() => z.object({ tripId: z.string().min(1, t('requirements.assign.tripRequired')) }), [t])
   const form = useForm<AssignValues>({ resolver: zodResolver(schema), defaultValues: { tripId: '' } })
   const trips = tripsQuery.data ?? []
@@ -56,7 +58,7 @@ function AssignForm({ requirementId, requirement, onClose }: { requirementId: st
     assign.mutate({ requirementId, tripId }, {
       onSettled: () => { submitting.current = false },
       onSuccess: (stop) => {
-        toast.success(t('requirements.assign.done', { id: requirementId, trip: trip?.code ?? tripId, number: stop.stopSequence }))
+        toast.success(t('requirements.server.assigned', { name, trip: trip?.code ?? '', number: stop.stopSequence }))
         onClose()
       },
     })
@@ -64,7 +66,7 @@ function AssignForm({ requirementId, requirement, onClose }: { requirementId: st
 
   return (
     <form noValidate onSubmit={form.handleSubmit(handleSubmit)}>
-      <DialogHeader icon={Link2} title={t('requirements.assign.titleFor', { id: requirementId })} description={t('requirements.server.assignDescription')} />
+      <DialogHeader icon={Link2} title={name ? t('requirements.server.assignTitle', { name }) : t('requirements.assign.title')} description={t('requirements.server.assignDescription')} />
       <div className="flex flex-col gap-4 px-7 py-5">
         {requirement?.receivedPackageCount != null && requirement.expectedPackageCount != null ? (
           <p className="text-body text-ink-2">{t('requirements.server.linkedForAssignment', {

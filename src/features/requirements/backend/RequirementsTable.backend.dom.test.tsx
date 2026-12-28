@@ -23,16 +23,19 @@ const REQUIREMENT = {
 beforeEach(() => {
   connectApiAuth(async () => 'token')
   signedInAs('dispatcher')
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-12T22:30:00+07:00') })
   const rows = [
     REQUIREMENT,
-    { ...REQUIREMENT, id: 16, customerName: null, priority: 'URGENT', destinations: [{ stopName: 'Kho Dĩ An', address: '215 Quốc lộ 1K', packageCount: 1 }] },
+    { ...REQUIREMENT, id: 16, customerName: null, priority: 'URGENT', destinations: [{ stopName: 'Kho Dĩ An', address: '215 Quốc lộ 1K', packageCount: 1 }], status: 'ASSIGNED', tripId: 4, tripCode: 'TRIP-2026-1101' },
+    { ...REQUIREMENT, id: 17, status: 'IN_TRIP', tripId: 5, tripCode: 'TRIP-2026-1102' },
   ]
-  stubBackend({ 'GET /api/delivery-requirements': { body: { ...envelope(rows), page: 0, size: 25, totalElements: 2, totalPages: 1, last: true } } })
+  stubBackend({ 'GET /api/delivery-requirements': { body: { ...envelope(rows), page: 0, size: 25, totalElements: 3, totalPages: 1, last: true } } })
 })
 
 afterEach(() => {
   connectApiAuth(async () => null)
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 test('a requirement row leads with the customer, prints the address once and keeps ordinary values out of chips', async () => {
@@ -45,7 +48,7 @@ test('a requirement row leads with the customer, prints the address once and kee
   )
   const open = await screen.findByRole('button', { name: /^Xem chi tiết yêu cầu 15/ })
   expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent))
-    .toStrictEqual(['Khách hàng · điểm đến', 'Hạn giao', 'Ưu tiên', 'Kiện', 'Trạng thái', 'Chuyến', 'Thao tác'])
+    .toStrictEqual(['Khách hàng · điểm đến', 'Hạn giao', 'Ưu tiên', 'Kiện', 'Trạng thái', 'Thao tác'])
   expect(open).toHaveTextContent('Nước Suối An Phú')
   const first = open.closest('tr')!
   expect(within(first).getAllByText('12 Lê Lợi, Quận 1')).toHaveLength(1)
@@ -57,6 +60,13 @@ test('a requirement row leads with the customer, prints the address once and kee
   const second = screen.getByRole('button', { name: /^Xem chi tiết yêu cầu 16/ }).closest('tr')!
   expect(within(second).getByText('Kho Dĩ An')).toBeInTheDocument()
   expect(within(second).getByText('215 Quốc lộ 1K')).toBeInTheDocument()
+  // Mã chuyến nằm ngay dưới chip trạng thái, không còn cột Chuyến; chưa vào chuyến thì không có dòng đó
+  const status = within(second).getByText('Đã vào chuyến').closest('td')!
+  expect(within(status).getByRole('button', { name: 'TRIP-2026-1101' })).toBeInTheDocument()
+  expect(within(within(first).getByText('Chờ xếp chuyến').closest('td')!).queryByRole('button')).toBeNull()
+  // Hạn đã qua thì nói quá bao lâu; xe đã chạy thì thôi vì máy chủ không có trạng thái đã giao của yêu cầu
+  expect(within(first).getByText('quá hạn 5 giờ').className).toMatch(/text-danger/)
+  expect(screen.getByRole('button', { name: /^Xem chi tiết yêu cầu 17/ }).closest('tr')).not.toHaveTextContent('quá hạn')
   expect(within(second).getByText('Khẩn').className).toMatch(/badge/)
   expect(screen.queryByText(/Khối lượng là tổng khối lượng/)).toBeNull()
 })

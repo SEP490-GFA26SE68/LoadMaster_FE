@@ -1,6 +1,6 @@
-import { Printer } from 'lucide-react'
+import { FileDown, PackageOpen } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
@@ -28,7 +28,7 @@ function sourceOf(search: URLSearchParams): LabelsPdfSource | null {
  * nơi bấm in (`labelsBackTarget`). Nhân viên kho dùng máy tính bảng: nút cỡ cảm ứng.
  *
  * Khi đọc máy chủ, nhãn là file PDF máy chủ dựng (`POST /api/packages/export/labels`, theo chuyến
- * `GET /api/packages/export/labels/trip/{tripId}`): trang xem trước file đó và "In nhãn" tải đúng file đang xem. Không dựng tờ nhãn từ
+ * `GET /api/packages/export/labels/trip/{tripId}`): trang xem trước file đó và "Tải file PDF" tải đúng file đang xem. Không dựng tờ nhãn từ
  * kho mẫu. Chuyến chưa có kiện nào thì nói rõ thay cho lỗi.
  */
 export function PackageLabelsPage() {
@@ -38,6 +38,7 @@ export function PackageLabelsPage() {
   const source = useMemo(() => sourceOf(search), [search])
   const back = labelsBackTarget(search, can)
   const touch = can('warehouse.operate')
+  const canOpenPool = source === null && can('packages.view')
   const pdf = useLabelsPdfQuery(source)
   const previewUrl = useMemo(() => (pdf.data ? URL.createObjectURL(pdf.data) : null), [pdf.data])
   useEffect(() => () => {
@@ -50,7 +51,7 @@ export function PackageLabelsPage() {
     : back.kind === 'loading' ? t('sourcing.labels.backToLoading', { id: back.tripId })
       : back.kind === 'lookup' ? t('sourcing.labels.backToLookup') : t('sourcing.labels.back')
 
-  function handlePrint() {
+  function handleDownload() {
     if (pdf.data) downloadBlob(pdf.data, `${t('sourcing.labels.pdfFile')}.pdf`)
   }
 
@@ -62,9 +63,9 @@ export function PackageLabelsPage() {
         description={t('pageHero.labels')}
         back={{ to: back.to, label: backLabel }}
         actions={pdf.data ? (
-          <Button variant="primary" size={touch ? 'touch' : 'md'} onClick={handlePrint}>
-            <Printer strokeWidth={1.5} />
-            {t('sourcing.labels.print')}
+          <Button variant="primary" size={touch ? 'touch' : 'md'} onClick={handleDownload}>
+            <FileDown strokeWidth={1.5} />
+            {t('sourcing.labels.downloadPdf')}
           </Button>
         ) : null}
       />
@@ -73,7 +74,12 @@ export function PackageLabelsPage() {
           <EmptyState
             mascot="empty"
             title={noPackages ? dataErrorMessage(pdf.error, t) : t('sourcing.labels.empty')}
-            description={noPackages ? undefined : t('sourcing.labels.emptyDescription')}
+            description={noPackages ? undefined : t(canOpenPool ? 'sourcing.labels.emptyDescription' : 'sourcing.labels.emptyLookup')}
+            action={canOpenPool ? (
+              <Button variant="primary" size={touch ? 'touch' : 'md'} asChild>
+                <Link to="/kien-hang"><PackageOpen strokeWidth={1.5} />{t('sourcing.labels.openPool')}</Link>
+              </Button>
+            ) : undefined}
           />
         ) : pdf.error ? (
           <Banner tone="danger">{dataErrorMessage(pdf.error, t)}</Banner>

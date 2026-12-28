@@ -14,7 +14,7 @@ const VANS: Record<string, Dims> = { mid: { l: 253, w: 176, h: 134, kg: 1000 }, 
 test.use({ collectConsoleErrors: true })
 
 async function fill(page: Page, d: Dims, van: boolean) {
-  const set = (name: string, value: number) => page.getByRole('spinbutton', { name, exact: true }).fill(String(value))
+  const set = (name: string, value: number) => page.getByRole('textbox', { name, exact: true }).fill(String(value))
   await set('Chiều dài lòng thùng', d.l)
   await set('Chiều rộng lòng thùng', d.w)
   await set('Chiều cao lòng thùng', d.h)
