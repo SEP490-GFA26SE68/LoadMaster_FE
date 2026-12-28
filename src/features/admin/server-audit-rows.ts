@@ -12,7 +12,7 @@ import { TRIP_STATUSES } from '@/types/trip'
 import type { Role } from '@/types/user'
 import type { ServerAuditEntry } from './audit-backend-api'
 import type { AuditChange } from './audit-change'
-import { actorInitials } from './audit-look'
+import { actorInitials, isRemovalAction } from './audit-look'
 import { notificationParts, positive, reasonPart } from './server-audit-parts'
 
 /** Mã hành động máy chủ đang ghi (`actionType`), theo thứ tự của ô lọc "Hành động". */
@@ -43,7 +43,7 @@ const USER_STATUSES = ['ACTIVE', 'INACTIVE', 'LOCKED'] as const
 
 const isOneOf = <T extends string>(list: readonly T[], value: string): value is T => (list as readonly string[]).includes(value)
 
-/** Icon theo việc, tint theo nghĩa cố định (AGENTS mục 4): xanh dương vận hành, xanh lá xong, hổ phách cần xem lại, xanh lam phân tích. */
+/** Icon theo việc; tint (chỉ chuông thông báo dùng) theo nghĩa cố định (AGENTS mục 4): xanh dương vận hành, xanh lá xong, hổ phách cần xem lại, xanh lam phân tích. */
 const LOOK: Readonly<Record<ServerAuditAction, { icon: LucideIcon; tone: KpiTone }>> = {
   TRIP_UPDATED: { icon: Route, tone: 'blue' },
   TRIP_STATUS_TRANSITION: { icon: Route, tone: 'blue' },
@@ -100,6 +100,8 @@ export type ServerAuditRow = {
   readonly action: string
   readonly icon: LucideIcon
   readonly tone: KpiTone
+  /** Xoá, khoá, huỷ: icon đỏ ở bảng nhật ký. */
+  readonly removal: boolean
   readonly target: string
   /** Mã chuyến (`TRIP-…`) khi máy chủ trả; không thì `#42` theo mã số; vắng với mã không đọc được (`batch`). */
   readonly targetRef: string | null
@@ -217,6 +219,7 @@ export function serverAuditRow(entry: ServerAuditEntry, t: TFunction, format: Fo
     action: serverActionLabel(entry.actionType, t),
     icon: look.icon,
     tone: look.tone,
+    removal: isRemovalAction(entry.actionType),
     target: isOneOf<ServerAuditEntity>(ENTITIES, entity) ? t(`serverAudit.entities.${entity}`) : entity,
     targetRef: entry.entityCode ?? (entry.entityId !== null && /^\d+$/.test(entry.entityId) ? `#${entry.entityId}` : null),
     company: entry.companyName ?? t('audit.log.platform'),

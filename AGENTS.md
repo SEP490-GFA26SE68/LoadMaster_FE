@@ -1071,8 +1071,9 @@ Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanC
 
 Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `MaTranQuyen.jpg`, `NhatKy.jpg`, `DangNhap.jpg`, `HoSo.jpg`.
 
-- **Vai trò** hiện bằng `components/RoleBadge` (nhãn slate, icon theo vai trò, tên từ từ điển; `size` `sm` | `md`): bảng và panel người dùng,
-  dưới tên người làm ở Nhật ký, hộp tài khoản dùng thử, thẻ nhận diện của Hồ sơ.
+- **Vai trò** đứng một mình hiện bằng `components/RoleBadge` (nhãn slate, icon theo vai trò, tên từ từ điển; `size` `sm` | `md`): panel người
+  dùng, hộp tài khoản dùng thử, thẻ nhận diện của Hồ sơ. **Trong bảng** (cột Vai trò của Người dùng, dưới tên người làm ở Nhật ký) là
+  `components/RoleText`: cùng icon, chữ thường, không nền.
 - **Đội xe**: dòng dưới tiêu đề là số đếm từ danh sách xe (`FleetHeroSummary`). Cột lòng thùng vẽ hình nhìn từ trên bằng SVG, cùng tỉ lệ cho
   mọi dòng (`vehicle-top-view.ts`; vật cản xám, cạnh cửa sau cyan) kèm thể tích m³. Cột trạng thái ghi mã chuyến kèm pha của chuyến
   (`fetchVehicleStates` đọc thêm `listTrips` khi có xe đang chạy) hoặc "Từ ngày · ghi chú bảo dưỡng". Bốn `KpiTile` vẫn là công tắc lọc.
@@ -1087,7 +1088,10 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
   (không liệt kê được tài khoản nền tảng, ghi "0" là sai).
 - **Nhật ký** vẫn là bảng. Khoảng ngày là nút `AuditDateRange` mở bảng nhỏ (Dialog Radix không modal; tham số `tu`, `den` giữ nguyên); nút ghi
   ngày bằng `format` của app, hai ô nhập bên trong là ô ngày của trình duyệt. Sự kiện có `before` + `after` hiện chip "trước → sau"
-  (`audit-change.ts`, chữ đầy đủ ở `sr-only`). Không có nhãn "Chỉ đọc": màn không có nút ghi nào.
+  (`audit-change.ts`, chữ đầy đủ ở `sr-only`). Không có nhãn "Chỉ đọc": màn không có nút ghi nào. Ô icon của cột Hành động xám, chỉ xoá /
+  khoá / huỷ là đỏ (`isRemovalAction`); tint theo nghĩa của từng hành động chỉ còn ở chuông. Bảng sắp theo thời điểm thì chỉ dòng đầu của
+  mỗi ngày in ngày, dòng sau giữ ngày ở `sr-only` (`TimeCell`). Không có ô số liệu trên bảng: kho mẫu có công tắc "Ngày … · n sự kiện"
+  (`AuditLatestDay`, đếm trên cả nhật ký) cạnh nút khoảng ngày, bấm là lọc đúng ngày đó. Ô của hai bảng (mẫu, máy chủ) ở `audit-cells.tsx`.
 - **Đăng nhập** và **Quên mật khẩu** (`AuthFrame`): từ 1.024 px hai cột — cột form trắng đặc bên trái, cảnh kho (mục 1) tràn hết phần còn lại;
   hẹp hơn thì cảnh là dải 230 px trên cùng, logo và nút ngôn ngữ nằm đè lên. Không chữ giới thiệu, không card, không kính. Trang không cuộn dọc ở
   1.366×768, kể cả khi mở danh sách tài khoản dùng thử (danh sách tự cuộn); màn thấp tới 820 px thì khoảng cách gọn lại (`auth.css`). Nút "VI | EN"

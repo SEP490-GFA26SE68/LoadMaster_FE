@@ -5,7 +5,8 @@ import { useT, type TFunction } from '@/lib/i18n'
 import type { UserScope } from '@/lib/mock-db'
 import type { User } from '@/types/user'
 import { accountGuards, isSameAccount } from './account-guards'
-import { LastActive, RoleLabel, UserAvatar, UserCompany, UserDepot, UserStatusBadge } from './user-look'
+import { RoleText } from '@/components/RoleText'
+import { LastActive, UserAvatar, UserCompany, UserDepot, UserStatusBadge } from './user-look'
 import { UserRowMenu } from './UserRowMenu'
 import { useUsersTable } from './users-table-context'
 
@@ -77,7 +78,7 @@ function ActionsHeader() {
 
 const nameCell = (info: Cell<string>) => <NameCell user={info.row.original} />
 const phoneCell = (info: Cell<string>) => <span className="font-mono text-caption text-ink-1">{info.getValue()}</span>
-const roleCell = (info: Cell<string>) => <RoleLabel role={info.row.original.role} />
+const roleCell = (info: Cell<string>) => <RoleText role={info.row.original.role} />
 const companyCell = (info: Cell<string | undefined>) => <CompanyCell user={info.row.original} />
 const depotCell = (info: Cell<string | undefined>) => <UserDepot value={info.getValue()} className="line-clamp-2 whitespace-normal" />
 const lastActiveCell = (info: Cell<string | null>) => <LastActive value={info.getValue()} />

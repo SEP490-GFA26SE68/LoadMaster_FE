@@ -18,8 +18,8 @@ import { describeChange, type AuditTableRow } from './audit-change'
 import { auditColumns } from './audit-columns'
 import { describeLogRow, type AuditDirectory } from './audit-log'
 import { ServerAuditLogPage } from './ServerAuditLogPage'
-import { AuditSummary } from './AuditSummary'
-import { auditLogAvailable, useAuditDirectoryQuery, useAuditEventsQuery, useAuditSummaryQuery } from './useAuditLogQuery'
+import { AuditLatestDay } from './AuditLatestDay'
+import { auditLogAvailable, useAuditDirectoryQuery, useAuditEventsQuery, useLatestAuditDayQuery } from './useAuditLogQuery'
 import { useCompanyNamesQuery } from './useUsersQuery'
 
 /** Bộ lọc trên URL (D-52): khoảng ngày, người làm, nhóm hành động; ô tìm (`q`) là mã đối tượng. */
@@ -38,8 +38,8 @@ function isAuditGroup(value: string): value is AuditGroup {
 }
 
 /**
- * Nhật ký hệ thống `/nhat-ky` (LM-091, D-43, V2) cho quản trị viên: ba ô tóm tắt cả nhật ký, rồi một thẻ gồm thanh tìm/lọc và bảng
- * mọi thao tác ghi của kho, mới nhất trước, lọc theo kỳ, người làm, nhóm hành động và mã đối tượng, phân trang. Màn chỉ đọc nên
+ * Nhật ký hệ thống `/nhat-ky` (LM-091, D-43, V2) cho quản trị viên: một thẻ gồm thanh tìm/lọc và bảng mọi
+ * thao tác ghi của kho, mới nhất trước, lọc theo kỳ, người làm, nhóm hành động và mã đối tượng, phân trang. Màn chỉ đọc nên
  * không có nút primary. Quản trị hệ thống và quản trị công ty (FE-0-03) không xem được chuyến, xe: đối tượng chỉ là liên kết khi người
  * xem có quyền mở trang đích.
  *
@@ -76,7 +76,7 @@ function AuditLogContent() {
     ...(company ? { company: company === PLATFORM_EVENTS ? null : company } : {}),
   }), [from, to, actorId, targetId, group, company])
   const events = useAuditEventsQuery(filter)
-  const summary = useAuditSummaryQuery()
+  const latestDay = useLatestAuditDayQuery().data ?? null
   const directoryQuery = useAuditDirectoryQuery()
   const companies = useCompanyNamesQuery(platform)
 
@@ -96,7 +96,8 @@ function AuditLogContent() {
       : []),
     [events.data, directory, t, format, can],
   )
-  const columns = useMemo(() => auditColumns(t, format), [t, format])
+  const byTime = list.sorting[0]?.id === 'at'
+  const columns = useMemo(() => auditColumns(t, byTime), [t, byTime])
   const actorOptions = useMemo(() => (directoryQuery.data?.users ?? [])
     .map((user) => ({ value: user.id, label: user.fullName }))
     .toSorted((a, b) => compareText(a.label, b.label)), [directoryQuery.data])
@@ -106,15 +107,16 @@ function AuditLogContent() {
     { value: PLATFORM_EVENTS, label: t('audit.log.platform') },
   ]
 
-  // Ô "ngày gần nhất" lọc đúng một ngày: hai đầu khoảng ngày cùng là ngày đó
-  const latestDate = summary.data?.latestDay?.date
-  function handleDayFilterChange(date: string | null) {
-    list.setFilter('tu', date ?? '')
-    list.setFilter('den', date ?? '')
+  // Nút "ngày gần nhất" lọc đúng một ngày: hai đầu khoảng ngày cùng là ngày đó; bấm lại thì bỏ
+  const dayFiltered = latestDay !== null && from === latestDay.date && to === latestDay.date
+  function handleLatestDayPress() {
+    const date = dayFiltered ? '' : latestDay?.date ?? ''
+    list.setFilter('tu', date)
+    list.setFilter('den', date)
   }
 
-  const failed = events.isError || directoryQuery.isError || summary.isError
-  const loading = !failed && (events.isPending || directoryQuery.isPending || summary.isPending)
+  const failed = events.isError || directoryQuery.isError
+  const loading = !failed && (events.isPending || directoryQuery.isPending)
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -133,77 +135,71 @@ function AuditLogContent() {
             action={
               <Button
                 variant="secondary"
-                onClick={() => void Promise.all([events.refetch(), directoryQuery.refetch(), summary.refetch()])}
+                onClick={() => void Promise.all([events.refetch(), directoryQuery.refetch()])}
               >
                 {t('audit.log.retry')}
               </Button>
             }
           />
-        ) : loading || summary.data === undefined ? (
+        ) : loading ? (
           <div role="status" aria-label={t('audit.log.loading')} className="flex h-24 items-center justify-center">
             <Spinner />
           </div>
         ) : (
-          <>
-            <AuditSummary
-              summary={summary.data}
-              dayFiltered={latestDate !== undefined && from === latestDate && to === latestDate}
-              onDayFilterChange={handleDayFilterChange}
-            />
-            {/* Một thẻ: thanh tìm/lọc là đầu thẻ, bảng ngay dưới (V2). flex-none: con overflow-hidden của cột flex không được co —
-                thiếu nó bảng bị cắt còn chiều cao khung, vùng cuộn không có gì để cuộn. */}
-            <section className="relative flex-none overflow-hidden rounded-lg border border-border bg-bg">
-              {/* Khoảng ngày là một nút mở bảng nhỏ (V2.3) nằm cạnh thanh lọc; `values` vẫn mang `tu`, `den` để "Xoá lọc" biết đang lọc ngày */}
-              <div className="flex items-start gap-3 border-b border-border px-4 py-3">
-                <FilterBar
-                  layout="toolbar"
-                  className="min-w-0 flex-1"
-                  query={list.query}
-                  onQueryChange={list.setQuery}
-                  searchLabel={t('audit.log.search')}
-                  fields={[
-                    { kind: 'select', name: 'nguoi-lam', label: t('audit.log.actor'), options: actorOptions, allLabel: t('audit.log.allActors') },
-                    { kind: 'select', name: 'nhom', label: t('audit.log.group'), options: groupOptions, allLabel: t('audit.log.allGroups') },
-                    ...(platform ? [{
-                      kind: 'select' as const, name: 'cong-ty' as const, label: t('audit.log.company'), options: companyOptions,
-                      allLabel: t('audit.log.allCompanies'), secondary: true,
-                    }] : []),
-                  ]}
-                  values={list.filters}
-                  onValueChange={list.setFilter}
-                  onClear={list.clearAll}
-                />
-                <AuditDateRange
-                  from={from}
-                  to={to}
-                  onFromChange={(value) => list.setFilter('tu', value)}
-                  onToChange={(value) => list.setFilter('den', value)}
+          // Một thẻ: thanh tìm/lọc là đầu thẻ, bảng ngay dưới (V2). flex-none: con overflow-hidden của cột flex không được co —
+          // thiếu nó bảng bị cắt còn chiều cao khung, vùng cuộn không có gì để cuộn
+          <section className="relative flex-none overflow-hidden rounded-lg border border-border bg-bg">
+            {/* Khoảng ngày là một nút mở bảng nhỏ (V2.3) nằm cạnh thanh lọc; `values` vẫn mang `tu`, `den` để "Xoá lọc" biết đang lọc ngày */}
+            <div className="flex items-start gap-3 border-b border-border px-4 py-3">
+              <FilterBar
+                layout="toolbar"
+                className="min-w-0 flex-1"
+                query={list.query}
+                onQueryChange={list.setQuery}
+                searchLabel={t('audit.log.search')}
+                fields={[
+                  { kind: 'select', name: 'nguoi-lam', label: t('audit.log.actor'), options: actorOptions, allLabel: t('audit.log.allActors') },
+                  { kind: 'select', name: 'nhom', label: t('audit.log.group'), options: groupOptions, allLabel: t('audit.log.allGroups') },
+                  ...(platform ? [{
+                    kind: 'select' as const, name: 'cong-ty' as const, label: t('audit.log.company'), options: companyOptions,
+                    allLabel: t('audit.log.allCompanies'), secondary: true,
+                  }] : []),
+                ]}
+                values={list.filters}
+                onValueChange={list.setFilter}
+                onClear={list.clearAll}
+              />
+              {latestDay ? <AuditLatestDay day={latestDay} pressed={dayFiltered} onPress={handleLatestDayPress} /> : null}
+              <AuditDateRange
+                from={from}
+                to={to}
+                onFromChange={(value) => list.setFilter('tu', value)}
+                onToChange={(value) => list.setFilter('den', value)}
+              />
+            </div>
+            {/* Màn quản trị là màn desktop: khung hẹp hơn bảng thì cuộn ngang trong khung, không bóp cột */}
+            <div
+              aria-busy={events.isFetching || undefined}
+              className={cn('relative overflow-x-auto', events.isPlaceholderData && 'opacity-60')}
+            >
+              <div className="min-w-285">
+                <DataTable
+                  data={rows}
+                  columns={columns}
+                  getRowId={(event) => event.id}
+                  density="roomy"
+                  appearance="paper"
+                  sorting={list.sorting}
+                  onSortingChange={list.setSorting}
+                  pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
+                  emptyMessage={t('audit.log.empty')}
+                  isFiltering={list.isFiltering}
+                  onClearFilters={list.clearAll}
+                  noMatchMessage={t('audit.log.noMatch')}
                 />
               </div>
-              {/* Màn quản trị là màn desktop: khung hẹp hơn bảng thì cuộn ngang trong khung, không bóp cột */}
-              <div
-                aria-busy={events.isFetching || undefined}
-                className={cn('relative overflow-x-auto', events.isPlaceholderData && 'opacity-60')}
-              >
-                <div className="min-w-285">
-                  <DataTable
-                    data={rows}
-                    columns={columns}
-                    getRowId={(event) => event.id}
-                    density="roomy"
-                    appearance="paper"
-                    sorting={list.sorting}
-                    onSortingChange={list.setSorting}
-                    pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
-                    emptyMessage={t('audit.log.empty')}
-                    isFiltering={list.isFiltering}
-                    onClearFilters={list.clearAll}
-                    noMatchMessage={t('audit.log.noMatch')}
-                  />
-                </div>
-              </div>
-            </section>
-          </>
+            </div>
+          </section>
         )}
       </div>
     </div>

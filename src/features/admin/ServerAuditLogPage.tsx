@@ -29,8 +29,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 /**
  * Nhật ký `/nhat-ky` khi nhóm `users` nối backend (`GET /api/audit-logs`). Máy chủ quyết phạm vi (quản trị công ty chỉ đọc công ty
- * mình), sắp mới nhất trước và phân trang: màn chỉ đọc một trang, không cột nào sắp xếp được, số đếm là tổng của máy chủ. Không có ba ô
- * tóm tắt của bản kho mẫu (máy chủ không trả số đó) và không có liên kết tới đối tượng: cột Đối tượng ghi mã chuyến khi máy chủ trả (`entityCode`), không thì mã số.
+ * mình), sắp mới nhất trước và phân trang: màn chỉ đọc một trang, không cột nào sắp xếp được, số đếm là tổng của máy chủ. Không có nút
+ * "ngày gần nhất" của bản kho mẫu (máy chủ không trả số đó) và không có liên kết tới đối tượng: cột Đối tượng ghi mã chuyến khi máy chủ trả (`entityCode`), không thì mã số.
  */
 export function ServerAuditLogPage() {
   const t = useT()
@@ -60,7 +60,7 @@ export function ServerAuditLogPage() {
   const companies = useUserCompanyNamesQuery(platform)
 
   const rows = useMemo(() => (log.data?.entries ?? []).map((entry) => serverAuditRow(entry, t, format)), [log.data, t, format])
-  const columns = useMemo(() => serverAuditColumns(t, format, platform), [t, format, platform])
+  const columns = useMemo(() => serverAuditColumns(t, platform), [t, platform])
   // Danh sách người làm đọc được hay không, bảng vẫn hiện; ô lọc chỉ có khi có danh sách
   const actorOptions = useMemo(() => (users.data ?? [])
     .map((person) => ({ value: person.id, label: person.fullName }))
