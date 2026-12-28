@@ -89,6 +89,10 @@ export const billing = {
   },
   credit: {
     balance: 'Số dư',
+    /** Đứng ngay sau số dư: "3.200 / 10.000 credit của kỳ". */
+    ofPeriod: '/ {credits} credit của kỳ',
+    periodMeter: 'Credit còn lại của kỳ',
+    low: 'Sắp hết credit',
     note: 'Mỗi lần chạy tối ưu dùng {cost} credit.',
     noteWithRerun: 'Mỗi lần chạy tối ưu dùng {cost} credit, chạy lại dùng {rerunCost} credit.',
     unlimitedNote: 'Gói không giới hạn nên số dư không bị trừ khi chạy tối ưu.',
@@ -118,7 +122,9 @@ export const billing = {
     tabs: { credit: 'Credit', payments: 'Thanh toán', invoices: 'Hoá đơn', usage: 'Trừ / Hoàn credit' },
   },
   ledger: {
-    columns: { time: 'Thời gian', type: 'Loại', amount: 'Số credit', reference: 'Tham chiếu', note: 'Ghi chú' },
+    columns: { time: 'Thời gian', type: 'Loại', amount: 'Số credit', note: 'Ghi chú' },
+    /** Hiện khi rê chuột lên dòng: mã lần chạy hoặc mã giao dịch. */
+    reference: 'Tham chiếu: {reference}',
     types: { MONTHLY_GRANT: 'Cấp theo tháng', PURCHASE: 'Mua', USAGE: 'Dùng', REFUND: 'Hoàn' },
     usage: { RESERVED: 'Đang giữ', DEDUCTED: 'Đã trừ', REFUNDED: 'Đã hoàn' },
     empty: 'Chưa có giao dịch credit nào.',

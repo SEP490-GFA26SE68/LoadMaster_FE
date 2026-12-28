@@ -3048,9 +3048,11 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   đang bán), và luôn ghi rõ giá, credit mới áp dụng từ kỳ gia hạn kế tiếp của từng công ty. Lớp API `subscription-plans-api.ts` →
   `useSubscriptionPlansQuery.ts`, khoá `['billing', 'plans']`; mọi lần ghi làm mới cả `['billing']`.
 - **Gói cước và credit của công ty `/goi-cuoc`** (FE-8-03, FE-8-04; `features/billing`, `billing.manage`, mục "Gói và credit" của quản trị công ty): thẻ
-  Gói hiện tại (không nhãn giá tạm: nhãn đó chỉ ở thẻ "Chọn gói", lúc công ty quyết mua; nút phụ "Huỷ gói" kèm hộp xác nhận nói gói còn dùng tới hết kỳ), Số dư (`KpiTile`;
-  gói không giới hạn ghi "Không giới hạn"), "Chọn gói" **chỉ khi chưa có gói hoặc gói đã hết hạn**, Lịch sử hai tab (`?lich-su=thanh-toan`, vắng là
-  credit: `CreditLedgerTable`, `PaymentsTable`; thanh toán còn chờ có nút Trả; phân trang bằng `useListUrlState`). **Một nút chính của màn: "Nạp
+  Gói hiện tại (không nhãn giá tạm: nhãn đó chỉ ở thẻ "Chọn gói", lúc công ty quyết mua; không có nút Huỷ gói: gói không gia hạn thì tự hết hạn), Số dư (`BalanceCard`: "3.200 / 10.000 credit của kỳ" kèm
+  thanh; từ ngưỡng `TopUpTerms.lowThreshold` trở xuống thì thanh hổ phách kèm chip "Sắp hết credit"; nạp quá mức của kỳ thì thanh đầy; gói không
+  giới hạn ghi "Không giới hạn", gói đã hết hạn chỉ có số, đều không có thanh), "Chọn gói" **chỉ khi chưa có gói hoặc gói đã hết hạn**, Lịch sử hai tab (`?lich-su=thanh-toan`, vắng là
+  credit: `CreditLedgerTable`, `PaymentsTable`; sổ credit không có cột tham chiếu — mã giao dịch / lần chạy ở `title` của dòng —, mã chuyến là chữ, cột
+  Ghi chú chỉ có khi có dòng mang ghi chú; thanh toán còn chờ có nút Trả; phân trang bằng `useListUrlState`). **Một nút chính của màn: "Nạp
   credit"** → `TopUpDialog` (gói 50 hoặc 500, 1.000 đ mỗi credit, `format.currency`). Đăng ký và nạp chỉ tạo thanh toán `PENDING` rồi mở
   `paymentPath(mã thanh toán)`; thanh toán gia hạn (hoặc đăng ký dở) đang chờ có banner kèm nút Trả. Khoá Query `['billing', …]`, `staleTime: 0`; mọi
   lần ghi làm mới `['billing']` và `['notifications']`. **Trang thanh toán giả lập `/thanh-toan/gia-lap?giao-dich=<mã thanh toán>`** (cùng quyền

@@ -18,7 +18,7 @@ function signed(format: Formatter, amount: number): string {
   return amount < 0 ? `−${format.integer(-amount)}` : format.integer(0)
 }
 
-function columnsOf(t: TFunction, format: Formatter) {
+function columnsOf(t: TFunction, format: Formatter, withNote: boolean) {
   return helper.columns([
     helper.accessor('createdAt', {
       id: 'time',
@@ -42,35 +42,35 @@ function columnsOf(t: TFunction, format: Formatter) {
       meta: { align: 'right', width: '120px' } satisfies ColumnMeta,
       cell: (info) => <span className={mono}>{signed(format, info.getValue())}</span>,
     }),
-    helper.accessor('reference', {
-      id: 'reference',
-      header: t('billing.ledger.columns.reference'),
-      meta: { width: '150px' } satisfies ColumnMeta,
-      // Tham chiếu của máy chủ có thể là mã giao dịch dài hay UUID: cắt trong cột, đủ chữ ở title, không tràn sang cột Ghi chú
-      cell: (info) => <span className={`${mono} block truncate`} title={info.getValue()}>{info.getValue()}</span>,
-    }),
-    helper.display({
-      id: 'note',
-      header: t('billing.ledger.columns.note'),
-      cell: (info) => {
-        const { usageStatus, tripId } = info.row.original
-        const note = [usageStatus === undefined ? '' : t(`billing.ledger.usage.${usageStatus}`), tripId ?? ''].filter((part) => part !== '').join(' · ')
-        return <span className="text-ink-2">{note}</span>
-      },
-    }),
+    ...(withNote
+      ? [helper.display({
+          id: 'note',
+          header: t('billing.ledger.columns.note'),
+          cell: (info) => <span className="text-ink-2">{noteOf(t, info.row.original)}</span>,
+        })]
+      : []),
   ])
 }
 
-/** Sổ cái credit của công ty (FE-8-03): mới nhất trước, phân trang theo `useListUrlState` của màn. */
+/** Lượt dùng đang giữ, đã trừ hay đã hoàn, kèm mã chuyến (chữ thường: quản trị công ty không mở được chuyến). */
+const noteOf = (t: TFunction, { usageStatus, tripId }: CreditTransaction): string =>
+  [usageStatus === undefined ? '' : t(`billing.ledger.usage.${usageStatus}`), tripId ?? ''].filter((part) => part !== '').join(' · ')
+
+/**
+ * Sổ cái credit của công ty (FE-8-03): mới nhất trước, phân trang theo `useListUrlState` của màn. Tham chiếu (mã giao dịch, mã lần chạy)
+ * chỉ ở `title` của dòng; cột Ghi chú chỉ có khi có dòng mang ghi chú.
+ */
 export function CreditLedgerTable({ rows, pagination }: { rows: CreditTransaction[]; pagination: DataTablePagination }) {
   const t = useT()
   const format = useFormat()
-  const columns = useMemo(() => columnsOf(t, format), [t, format])
+  const withNote = rows.some((row) => noteOf(t, row) !== '')
+  const columns = useMemo(() => columnsOf(t, format, withNote), [t, format, withNote])
   return (
     <DataTable
       data={rows}
       columns={columns}
       getRowId={(row) => row.id}
+      getRowTitle={(row) => (row.reference === '' ? undefined : t('billing.ledger.reference', { reference: row.reference }))}
       density="roomy"
       appearance="paper"
       pagination={pagination}
