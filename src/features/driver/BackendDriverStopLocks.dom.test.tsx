@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { renderDriver } from './driver-test-utils'
 
@@ -53,8 +54,10 @@ beforeEach(() => {
   return () => vi.unstubAllGlobals()
 })
 
-// Hai cú bấm cách nhau 20 ms như bấm đúp thật; hai cú trong cùng một nhịp thì màn chưa kịp khoá nút (có từ trước)
+// Hai cú bấm cách nhau 20 ms như bấm đúp thật; hai cú trong cùng một nhịp là `clickTwiceAtOnce`
 const person = userEvent.setup({ delay: 20 })
+/** Hai cú bấm trước khi màn kịp vẽ lại nút mờ. */
+const clickTwiceAtOnce = (button: HTMLElement) => act(() => { button.click(); button.click() })
 const posts = () => calls.filter((call) => call.startsWith('POST'))
 const row = (container: HTMLElement, id: number) => container.querySelector(`li[data-package-id="${id}"]`) as HTMLElement
 
@@ -129,4 +132,48 @@ test('"Dỡ cả điểm": một nhãn đúng gửi lần lượt từng kiện 
   expect(bodies).toStrictEqual([{ method: 'CODE' }, { method: 'CODE' }])
   expect(calls.lastIndexOf('GET /api/driver/trips/1/current-stop')).toBeGreaterThan(calls.lastIndexOf('POST /api/driver/packages/12/unload'))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toBeEnabled())
+}, 15_000)
+
+test('hai cú bấm "Hoàn tất" cùng một nhịp chỉ gửi một; máy chủ lỗi thì bấm lại gửi lần nữa', async () => {
+  unloaded = new Set([11, 12])
+  let fail = true
+  routes['POST /api/driver/stops/2/complete'] = () => fail ? { status: 500, body: { success: false, message: 'x' } } : ok({ stopId: 2, tripCompleted: false, nextStopId: 3 })
+  renderDriver('/tai-xe/diem-giao?chuyen=1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tất điểm giao' }))
+  const confirm = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Hoàn tất' })
+  clickTwiceAtOnce(confirm)
+  await waitFor(() => expect(toast.error).toHaveBeenCalled())
+  await waitFor(() => expect(confirm).toBeEnabled())
+  expect(posts()).toStrictEqual(['POST /api/driver/stops/2/complete'])
+  fail = false
+  await userEvent.click(confirm)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(posts()).toHaveLength(2)
+}, 15_000)
+
+test('hai cú bấm "Dỡ cả điểm" cùng một nhịp gửi mỗi kiện một lần; máy chủ lỗi thì bấm lại gửi lần nữa', async () => {
+  let fail = true
+  for (const id of [11, 12]) {
+    routes[`POST /api/driver/packages/${id}/unload`] = () => {
+      if (fail) return { status: 500, body: { success: false, message: 'x' } }
+      unloaded.add(id)
+      return ok({ packageId: id })
+    }
+  }
+  renderDriver('/tai-xe/diem-giao?chuyen=1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Dỡ cả điểm' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Dỡ hết kiện tại điểm 2' }))
+  const field = dialog.getByRole('textbox', { name: 'Mã kiện' })
+  const submit = dialog.getByRole('button', { name: 'Đối chiếu mã' })
+  await userEvent.type(field, 'LB-PK-0008')
+  clickTwiceAtOnce(submit)
+  expect(await dialog.findByRole('alert')).toBeInTheDocument()
+  await waitFor(() => expect(submit).toBeEnabled())
+  expect(posts()).toStrictEqual(['POST /api/driver/packages/11/unload'])
+  fail = false
+  await userEvent.clear(field)
+  await userEvent.type(field, 'LB-PK-0008')
+  await userEvent.click(submit)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(posts().slice(1)).toStrictEqual(['POST /api/driver/packages/11/unload', 'POST /api/driver/packages/12/unload'])
 }, 15_000)
