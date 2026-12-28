@@ -22,6 +22,19 @@ export const dispatcherPayrollRateFormSchema = z.object({
 export type DispatcherPayrollRateFormInput = z.input<typeof dispatcherPayrollRateFormSchema>
 export type DispatcherPayrollRateFormValues = z.output<typeof dispatcherPayrollRateFormSchema>
 
+/** Giá trị form của một phiên bản mức lương — khi chọn bản đã lưu, khi mở hộp và ngay sau khi lưu. */
+export function dispatcherRateFormValues(
+  effectiveFrom: string,
+  rate: { readonly overtimeHoursPerDay: number; readonly overtimeDaysPerMonth: number; readonly kpiAmountVnd?: number | null },
+): DispatcherPayrollRateFormInput {
+  return {
+    effectiveFrom: effectiveFrom.slice(0, 7),
+    overtimeHoursPerDay: String(rate.overtimeHoursPerDay),
+    overtimeDaysPerMonth: String(rate.overtimeDaysPerMonth),
+    kpiAmountVnd: String(rate.kpiAmountVnd ?? 0),
+  }
+}
+
 export function hoursPerDayIssue(raw: string): 'required' | 'range' | 'decimals' {
   const value = raw.trim()
   if (value === '') return 'required'

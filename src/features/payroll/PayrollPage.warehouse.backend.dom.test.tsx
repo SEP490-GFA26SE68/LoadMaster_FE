@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { I18nProvider } from '@/lib/i18n'
+import { openRateDialog } from '@/test/open-rate-dialog'
 import { envelope, stubBackend } from '@/test/fake-backend'
 
 import { PayrollPage } from './PayrollPage'
@@ -95,7 +96,7 @@ test('manager calculates warehouse payroll, locks it, then reads a worker statem
 
   renderPayroll()
   await user.click(await screen.findByRole('tab', { name: 'Kho' }))
-  expect(await screen.findByText('Mức lương nhân viên kho')).toBeInTheDocument()
+  expect(await screen.findByRole('group', { name: 'Mức lương nhân viên kho' })).toBeInTheDocument()
   expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Tự động lấy lương theo vùng làm việc/)).not.toBeInTheDocument()
   expect(await screen.findByText('Tháng này chưa chốt lương')).toBeInTheDocument()
@@ -126,6 +127,7 @@ test('manager calculates warehouse payroll, locks it, then reads a worker statem
   expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   await user.click(within(details).getByRole('button', { name: 'Đóng' }))
 
+  await openRateDialog(user)
   await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))
   const versions = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
   expect(within(versions).getByRole('button', { name: `Chọn phiên bản ${period}` })).toBeInTheDocument()
@@ -240,6 +242,7 @@ test('warehouse KPI bonus input appears only when a valid target is entered', as
 
   renderPayroll()
   await user.click(await screen.findByRole('tab', { name: 'Kho' }))
+  await openRateDialog(user)
   const target = await screen.findByLabelText('Chỉ tiêu KPI (kg đã xếp/tháng)')
   expect(screen.queryByLabelText(/Tiền thưởng KPI/)).not.toBeInTheDocument()
   await user.type(target, '300')
