@@ -47,7 +47,7 @@ test('no company means no assignment UI or requests', () => {
   auth.user.companyId = ''; const { calls } = stubBackend(routes()); mount(); expect(screen.queryByText('Phân công nhân viên kho')).not.toBeInTheDocument(); expect(calls).toHaveLength(0)
 })
 test('opening is read-only and excludes inactive worker choices', async () => {
-  const { calls } = stubBackend(routes()); mount(); expect(calls).toHaveLength(0); await open(userEvent.setup())
+  const { calls } = stubBackend(routes()); mount(); await screen.findByText('0 người'); expect(calls.map(c => c.path)).toEqual([path]); await open(userEvent.setup())
   expect(screen.queryByRole('option', { name: /Inactive worker/ })).not.toBeInTheDocument(); expect(calls.every(c => c.method === 'GET')).toBe(true)
 })
 test('grant has only userId; double click sends one mutation; success re-reads state', async () => {
@@ -104,4 +104,10 @@ test('history pagination preserves earlier rows and requests the next page expli
 test('already assigned workers are excluded from grant choices', async () => {
   stubBackend(routes({ [`GET ${path}`]: { body: envelope([{ ...person, active: true }]) } })); mount(); await userEvent.setup().click(screen.getByText('Phân công nhân viên kho'))
   await screen.findByRole('button', { name: 'Thu hồi phân công' }); expect(screen.queryByRole('option', { name: 'Worker A' })).not.toBeInTheDocument(); expect(screen.getByRole('button', { name: 'Phân công' })).toBeDisabled()
+})
+test('phần gập đóng vẫn nói số người đang phân công; người đã rời danh sách không hiện mã số', async () => {
+  stubBackend(routes({ [`GET ${path}`]: { body: envelope([{ ...person, active: true }, { userId: 12, fullName: '', status: 'ACTIVE', region: 'II', active: true }, { ...person, userId: 9, fullName: 'Worker C', active: false }]) } })); mount()
+  expect(await screen.findByText('2 người')).toBeInTheDocument()
+  await userEvent.setup().click(screen.getByText('Phân công nhân viên kho'))
+  expect(await screen.findByText(/^Nhân viên không còn trong danh sách · Đang phân công/)).toBeInTheDocument(); expect(screen.queryByText(/#12/)).toBeNull()
 })
