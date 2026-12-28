@@ -134,12 +134,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
     customerOptions.unshift({ value: current.customerId, label: current.customerName ?? current.customerId })
   }
 
-  function handleCreateCustomer() {
-    const input = { name: newCustomer.name.trim(), contactPhone: newCustomer.contactPhone.trim(), address: newCustomer.address.trim() }
-    if (!input.name || !input.contactPhone || !input.address || input.name.length > 150 || input.contactPhone.length > 20 || input.address.length > 255) {
-      toast.error(t('requirements.customer.invalid'))
-      return
-    }
+  function handleCreateCustomer(input: CreateCustomerInput) {
     createCustomerMutation.mutate(input, {
       onSuccess: (customer) => {
         form.setValue('customerId', String(customer.id), { shouldDirty: true, shouldValidate: true })
@@ -278,7 +273,8 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
           ) : null}
 
           {!current && addingCustomer ? (
-            <NewCustomerFields value={newCustomer} onChange={setNewCustomer} onSave={handleCreateCustomer} onCancel={() => setAddingCustomer(false)}
+            <NewCustomerFields className="rounded-lg border border-border p-3" defaultValues={newCustomer} onSave={handleCreateCustomer}
+              onCancel={(typed) => { setNewCustomer(typed); setAddingCustomer(false) }}
               pending={createCustomerMutation.isPending} error={createCustomerMutation.isError ? createCustomerMutation.error : null} />
           ) : null}
 

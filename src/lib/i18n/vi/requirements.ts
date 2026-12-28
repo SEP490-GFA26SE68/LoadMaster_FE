@@ -77,7 +77,7 @@ export const requirements = {
     phone: 'Số điện thoại liên hệ',
     address: 'Địa chỉ khách hàng',
     save: 'Lưu khách hàng',
-    invalid: 'Vui lòng nhập thông tin khách hàng hợp lệ'
+    errors: { name: 'Nhập tên khách hàng', phone: 'Nhập số điện thoại liên hệ', address: 'Nhập địa chỉ khách hàng', tooLong: 'Tối đa {max} ký tự' },
   },
 
   excel: {

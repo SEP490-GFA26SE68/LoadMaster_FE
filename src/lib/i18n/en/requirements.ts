@@ -75,7 +75,7 @@ export const requirements = {
     phone: 'Contact phone',
     address: 'Customer address',
     save: 'Save customer',
-    invalid: 'Please enter valid customer information'
+    errors: { name: 'Enter the customer name', phone: 'Enter the contact phone', address: 'Enter the customer address', tooLong: '{max} characters at most' },
   },
 
   excel: {
