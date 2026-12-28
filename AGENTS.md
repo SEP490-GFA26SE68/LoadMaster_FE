@@ -2540,7 +2540,7 @@ lỗi thời. Nhật ký: nhóm `requirement` (`created`, `updated`, `deleted`, 
 (`RequirementsPage`, hàm thuần `requirement-list.ts`): mặc định sắp theo hạn gần nhất trước; lọc `trang-thai`, `uu-tien`, khoảng hạn
 `han-tu` / `han-den` (ngày theo giờ Việt Nam) là slug trên URL; bấm mã yêu cầu mở `RequirementDetailDialog`. Mã chuyến là dòng thứ hai của cột
 Trạng thái, không có cột riêng; dưới hạn có "Còn …" (hổ phách) hay "Quá hạn …" (đỏ) chỉ khi yêu cầu chưa giao và còn dưới 24 giờ hoặc đã quá
-(`deadline-note.ts`, thuần, dùng cho cả bản máy chủ). Form (`RequirementFormDialog`,
+(`deadline-note.ts`, thuần; bản máy chủ chỉ nói tới lúc xe xuất phát vì yêu cầu giao xong vẫn ở `IN_TRIP`). Form (`RequirementFormDialog`,
 luật thuần ở `requirement-form.ts`, schema zod chỉ gắn câu lỗi vào ô): hạn nhập bằng ô ngày + ô giờ theo giờ của máy; ô chọn kiện có ô lọc
 theo điểm đến ghi trong file; hai **cảnh báo không chặn lưu** (`packageWarnings`) — kiện khác loại hàng, điểm đến trong file khác điểm đến của
 yêu cầu; yêu cầu đã vào chuyến thì chỉ ô hạn và ưu tiên còn sửa. Ô theo dõi giá trị đang gõ (`useWatch`) đặt trong component con để thân form
