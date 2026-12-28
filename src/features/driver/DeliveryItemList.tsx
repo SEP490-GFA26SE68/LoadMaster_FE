@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { cargoFacts } from '@/components/cargo-facts'
 import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { useFormat, useT } from '@/lib/i18n'
+import { pageOfIndex } from '@/lib/page-slice'
 import { cn } from '@/lib/utils'
 import { groupDelivery } from './delivery-groups'
 import { DeliveryItemRow } from './DeliveryItemRow'
@@ -25,6 +26,15 @@ export function DeliveryItemList({ items, stopName, traitsOf }: {
   const t = useT()
   const { attention, waiting, done } = groupDelivery(traitsOf ? items.map((row) => ({ ...row, item: { ...row.item, ...traitsOf(row.item.packageId) } })) : items)
   const slice = usePageSlice([...attention.map((row) => ({ key: row.item.id, rows: [row] })), ...waiting])
+  // Kiện vừa thành "cần chú ý" (báo sự cố, chờ duyệt) nhảy lên đầu danh sách: màn theo về trang của nó.
+  const attentionKey = attention.map((row) => row.item.id).join('|')
+  const [seenAttention, setSeenAttention] = useState(attentionKey)
+  if (attentionKey !== seenAttention) {
+    setSeenAttention(attentionKey)
+    const seen = new Set(seenAttention.split('|'))
+    const added = attention.findIndex((row) => !seen.has(row.item.id))
+    if (added >= 0) slice.setPage(pageOfIndex(added))
+  }
   if (items.length === 0) return <p className="m-0 flex-none rounded-lg border border-border bg-bg p-4 text-ink-2 shadow-card">{t('driver.noItems')}</p>
 
   return (
@@ -37,7 +47,7 @@ export function DeliveryItemList({ items, stopName, traitsOf }: {
           <Foldable title={t('driver.group.done', { count: done.length })} rows={done} className="bg-badge-success-bg text-badge-success-fg" />
         ) : null}
       </ul>
-      <PackageListPager slice={slice} onPage={slice.setPage} />
+      <PackageListPager slice={slice} onPage={slice.setPage} rows={waiting.some((group) => group.rows.length > 1)} />
     </div>
   )
 }

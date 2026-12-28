@@ -33,15 +33,15 @@ export function usePageSlice<T>(list: readonly T[], follow?: Follow<T>, size = P
 
 /**
  * Thanh chuyển trang dưới danh sách kiện: "Trang 2 / 5 · kiện 11–20 / 46" và hai nút Trang trước / Trang sau (56 px).
- * Chỉ một trang thì không vẽ gì.
+ * `rows`: danh sách có dòng gộp nhiều kiện, nên đếm dòng chứ không đếm kiện. Chỉ một trang thì không vẽ gì.
  */
-export function PackageListPager({ slice, onPage }: { slice: PageSlice<unknown>; onPage: (page: number) => void }) {
+export function PackageListPager({ slice, onPage, rows = false }: { slice: PageSlice<unknown>; onPage: (page: number) => void; rows?: boolean }) {
   const t = useT()
   if (slice.pages <= 1) return null
   return (
     <div role="toolbar" aria-label={t('common.pager.label')} className="flex flex-col gap-2 pt-3">
       <p aria-live="polite" className="m-0 text-center text-ink-2">
-        {t('common.pager.status', { page: slice.page, pages: slice.pages, from: slice.from, to: slice.to, total: slice.total })}
+        {t(rows ? 'common.pager.rowStatus' : 'common.pager.status', { page: slice.page, pages: slice.pages, from: slice.from, to: slice.to, total: slice.total })}
       </p>
       <div className="flex gap-2">
         <Button variant="secondary" size="touch" className="min-w-0 flex-1" disabled={slice.page <= 1} onClick={() => onPage(slice.page - 1)}>

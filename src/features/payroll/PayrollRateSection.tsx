@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader } from '@/components/ui/Dialog'
 import { useFormat, useT } from '@/lib/i18n'
 
 /** Mức lương đang áp dụng cho kỳ đang xem, gói trong một dòng; form sửa (children) nằm trong hộp thoại. Dùng chung ba tab của Bảng lương. */
-export function PayrollRateSection({ title, from, terms, hasRates, loading, loadError, open, onOpenChange, children }: {
+export function PayrollRateSection({ title, from, terms, hasRates, loading, loadError, open, pending, onOpenChange, children }: {
   title: string
   /** Tháng bắt đầu của mức đang áp dụng ("YYYY-MM…"); `null` khi kỳ này chưa có mức nào. */
   from: string | null
@@ -14,6 +14,8 @@ export function PayrollRateSection({ title, from, terms, hasRates, loading, load
   loading: boolean
   loadError: string | null
   open: boolean
+  /** Đang lưu: hộp thoại không đóng được, để lỗi máy chủ trả về muộn vẫn hiện và không gửi được lần hai. */
+  pending: boolean
   onOpenChange: (open: boolean) => void
   children: ReactNode
 }) {
@@ -36,7 +38,7 @@ export function PayrollRateSection({ title, from, terms, hasRates, loading, load
       {loading || loadError ? null : (
         <Button variant="secondary" size="sm" onClick={() => onOpenChange(true)}>{t(hasRates ? 'payroll.rate.edit' : 'payroll.rate.setUp')}</Button>
       )}
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={(next) => { if (next || !pending) onOpenChange(next) }}>
         <DialogContent>
           <DialogHeader title={title} />
           <div className="px-7 pt-5 pb-7">{children}</div>

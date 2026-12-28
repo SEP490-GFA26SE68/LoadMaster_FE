@@ -206,7 +206,9 @@ test('warehouse vehicles uses the shared warehouse navigation rather than a seco
   openAt('/kho/xe', 'warehouse')
   await screen.findByRole('heading', { name: 'Xe trong kho', level: 1 }, SLOW)
   expect(screen.getByRole('link', { name: /^Kho$/ })).toHaveAttribute('href', '/kho')
-  expect(screen.queryByRole('link', { name: 'Về chuyến cần xếp' })).not.toBeInTheDocument()
+  // Nút của trạng thái rỗng nằm trong nội dung; dải tiêu đề không có lối về hay nút đăng xuất thứ hai.
+  const header = screen.getByRole('heading', { name: 'Xe trong kho', level: 1 }).closest('header') as HTMLElement
+  expect(within(header).queryByRole('link', { name: 'Về chuyến cần xếp' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Đăng xuất' })).not.toBeInTheDocument()
 })
 

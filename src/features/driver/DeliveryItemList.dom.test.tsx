@@ -39,3 +39,24 @@ test('a package with an issue stays on its own line, and special cargo is named 
   expect(within(document.querySelector('li[data-package-id="PKG-003"]') as HTMLElement).getByText(/^Sự cố: /)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^2 × Thùng nước 24 chai/ })).toHaveTextContent('Nguy hiểm · ')
 })
+
+test('the pager counts lines when packages are grouped, and a newly reported package brings its page into view', async () => {
+  const different = (order: number, extra: Partial<ItemProgress> = {}) => row(order, extra, { name: `Kiện ${order}` })
+  const twins = [row(100), row(101)]
+  const list = (reported?: number) => (
+    <I18nProvider>
+      <DeliveryItemList
+        items={[...Array.from({ length: 11 }, (_, index) => different(index + 1, index + 1 === reported ? { issue: { kind: 'damaged' } as ItemProgress['issue'] } : {})), ...twins]}
+        stopName="Kho Dĩ An"
+      />
+    </I18nProvider>
+  )
+  const { rerender } = render(list())
+  expect(screen.getByText('Trang 1 / 2 · dòng 1–10 / 12')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Trang sau' }))
+  expect(ids()).toStrictEqual(['PKG-0011'])
+
+  rerender(list(11))
+  expect(screen.getByText('Trang 1 / 2 · dòng 1–10 / 12')).toBeInTheDocument()
+  expect(ids()[0]).toBe('PKG-0011')
+})

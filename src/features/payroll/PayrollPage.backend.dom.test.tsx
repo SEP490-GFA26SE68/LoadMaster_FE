@@ -1100,3 +1100,36 @@ test('a locked payroll shows the penalty but does not let anyone change it', asy
   expect(screen.queryByRole('button', { name: /^Nhập tiền phạt của Nguyen Van An, hiện / })).not.toBeInTheDocument()
   expect(screen.getByText(/50\.000/)).toBeInTheDocument()
 })
+
+test('the rate dialog stays open while saving, so a late rejection is still shown', async () => {
+  const user = userEvent.setup()
+  const { calls } = stubBackend({
+    'GET /api/company/payroll/settings': reply([]),
+    'PUT /api/company/payroll/settings': { status: 400, body: { success: false, code: 'PAYROLL_KPI_BONUS_REQUIRED', message: 'invalid KPI bonus' } },
+  })
+  // Lượt lưu đứng chờ tới khi test mở cổng.
+  const answer = globalThis.fetch
+  let open = () => {}
+  const gate = new Promise<void>((resolve) => { open = resolve })
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+    const response = await answer(input, init)
+    if (init.method === 'PUT') await gate
+    return response
+  })
+
+  renderPayroll()
+  await openRateDialog(user)
+  await user.type(await screen.findByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
+  await user.type(screen.getByRole('spinbutton', { name: 'Hoa hồng tài xế trên cước' }), '15')
+  await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
+  await user.type(screen.getByRole('spinbutton', { name: 'Tài xế hưởng phí bốc dỡ' }), '85')
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
+  await waitFor(() => expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1))
+
+  await user.keyboard('{Escape}')
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  open()
+  expect(await screen.findByText('Đã nhập chỉ tiêu KPI thì phải nhập tiền thưởng KPI lớn hơn 0')).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+})

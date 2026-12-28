@@ -65,7 +65,7 @@ function Row({ item, disabled, onReport }: { item: StagingItem; disabled: boolea
     <li data-package-id={item.id} className="flex min-h-16 items-center gap-x-3 border-b border-line-soft py-0.5 pr-2 pl-4 last:border-b-0">
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-mono text-[18px] leading-6 font-semibold break-all text-ink-strong">{item.code}</span>
-        <span title={item.name} className="truncate text-ink-2">{item.name}</span>
+        <span title={item.name} className="line-clamp-2 leading-5.5 text-ink-2">{item.name}</span>
         {item.note}
       </div>
       {item.waiting === null ? (

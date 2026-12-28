@@ -159,6 +159,7 @@ export function DispatcherPayrollPanel() {
           loading={rates.isPending}
           loadError={rates.isError ? dataErrorMessage(rates.error, t) : null}
           open={rateOpen}
+          pending={createRate.isPending}
           onOpenChange={handleRateOpenChange}
         >
           <DispatcherPayrollRateSettings
