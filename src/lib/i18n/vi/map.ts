@@ -6,7 +6,7 @@ export const map = {
   vehicle: 'Vị trí xe: {name}',
   canvas: 'Bản đồ tương tác',
   /** Chưa có khoá bản đồ nền, hoặc trình duyệt không vẽ được bản đồ: chỉ còn vị trí các điểm so với nhau. */
-  noBasemap: 'Bản đồ nền chưa bật, chỉ hiện vị trí tương đối.',
+  noBasemap: 'Vị trí tương đối, chưa bật bản đồ nền.',
   zoomIn: 'Phóng to',
   zoomOut: 'Thu nhỏ',
   /** Canh khung nhìn toàn tuyến (nút Maximize trong modal phóng lớn). */

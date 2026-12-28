@@ -118,7 +118,6 @@ export const warehouse = {
     title: 'Packages not staged ({count})',
     hint: 'Bring each package to the staging area and verify its label, in any order. Report a package you cannot find as missing.',
     listLabel: 'Packages not staged',
-    reportShortage: 'Report missing',
     reportShortageOf: 'Report missing {id}',
     stopLeft: { one: '{count} package left', other: '{count} packages left' },
     noStop: 'No delivery stop yet',

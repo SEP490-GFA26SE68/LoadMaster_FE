@@ -216,7 +216,7 @@ test('tablet: the warehouse runs in English and switching language mid-session k
   // Bước Soạn hàng bằng tiếng Anh: chữ không tràn ở tablet dọc
   await expect(page.getByRole('heading', { level: 1, name: `Packages not staged (${plan.total})`, exact: true })).toBeVisible()
   await expect(page.getByText(`Staged 0 / ${plan.total}`)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Report missing', exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Report missing / }).first()).toBeVisible()
   expect(await overflowingText(page)).toStrictEqual([])
   await attachScreenshot(page, testInfo, 'warehouse-staging-en-tablet-portrait')
   await stageInStore(page, SEED_TRIP)

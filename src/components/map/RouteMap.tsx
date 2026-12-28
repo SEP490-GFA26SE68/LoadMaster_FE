@@ -48,42 +48,45 @@ export function RouteMap({ label, className, depot, stops, vehicle, others, path
   const useCanvas = HAS_WEBGL && !unavailable
   const noBasemap = !useCanvas || goongMapTilesKey() === undefined
   const basemapNote = noBasemap ? (
-    <p className="pointer-events-none absolute bottom-3 left-3 m-0 max-w-[calc(100%-5rem)] rounded-sm bg-bg px-2 py-1 text-caption text-ink-2 pointer-coarse:text-body-lg">
+    <p className="m-0 flex-none border-t border-border bg-bg px-3 py-1.5 text-caption text-ink-2 pointer-coarse:text-body-lg">
       {t('map.noBasemap')}
     </p>
   ) : null
 
   return (
     <>
-      <div role="region" aria-label={label} className={cn('relative h-80 overflow-hidden rounded-md border border-border bg-n-100', noBasemap && GRID, className)}>
-        {useCanvas ? (
-          <Suspense fallback={sketch}>
-            <RouteMapCanvas
-              key={locale}
-              data={data}
-              followVehicle={followVehicle}
-              onUnavailable={() => setUnavailable(true)}
-              onExpand={() => setExpanded(true)}
-            />
-          </Suspense>
-        ) : (
-          <>
-            {sketch}
-            <div className="pointer-events-none absolute top-3 right-3">
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                className="pointer-events-auto pointer-coarse:size-12"
-                aria-label={t('map.expand')}
-                title={t('map.expand')}
-                onClick={() => setExpanded(true)}
-              >
-                <Maximize2 strokeWidth={1.75} />
-              </Button>
-            </div>
-          </>
-        )}
+      <div role="region" aria-label={label} className={cn('relative flex h-80 flex-col overflow-hidden rounded-md border border-border bg-n-100', noBasemap && GRID, className)}>
+        {/* Câu báo là dải dưới hình, không nổi đè lên mốc điểm giao. */}
+        <div className="relative min-h-0 flex-1">
+          {useCanvas ? (
+            <Suspense fallback={sketch}>
+              <RouteMapCanvas
+                key={locale}
+                data={data}
+                followVehicle={followVehicle}
+                onUnavailable={() => setUnavailable(true)}
+                onExpand={() => setExpanded(true)}
+              />
+            </Suspense>
+          ) : (
+            <>
+              {sketch}
+              <div className="pointer-events-none absolute top-3 right-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="pointer-events-auto pointer-coarse:size-12"
+                  aria-label={t('map.expand')}
+                  title={t('map.expand')}
+                  onClick={() => setExpanded(true)}
+                >
+                  <Maximize2 strokeWidth={1.75} />
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
         {basemapNote}
         <ol aria-label={t('map.points')} className="sr-only">
           {data.depot ? <li>{t('map.depot', { name: data.depot.name })}</li> : null}
@@ -109,21 +112,23 @@ export function RouteMap({ label, className, depot, stops, vehicle, others, path
               <div
                 role="region"
                 aria-label={t('map.expandMap', { label })}
-                className={cn('relative h-[min(75dvh,48rem)] overflow-hidden rounded-md border border-border bg-n-100', noBasemap && GRID)}
+                className={cn('relative flex h-[min(75dvh,48rem)] flex-col overflow-hidden rounded-md border border-border bg-n-100', noBasemap && GRID)}
               >
-                {useCanvas ? (
-                  <Suspense fallback={sketch}>
-                    {/* Không truyền onExpand: nút Maximize2 trong modal = canh toàn tuyến. */}
-                    <RouteMapCanvas
-                      key={`expanded-${locale}`}
-                      data={data}
-                      followVehicle={followVehicle}
-                      onUnavailable={() => setUnavailable(true)}
-                    />
-                  </Suspense>
-                ) : (
-                  sketch
-                )}
+                <div className="relative min-h-0 flex-1">
+                  {useCanvas ? (
+                    <Suspense fallback={sketch}>
+                      {/* Không truyền onExpand: nút Maximize2 trong modal = canh toàn tuyến. */}
+                      <RouteMapCanvas
+                        key={`expanded-${locale}`}
+                        data={data}
+                        followVehicle={followVehicle}
+                        onUnavailable={() => setUnavailable(true)}
+                      />
+                    </Suspense>
+                  ) : (
+                    sketch
+                  )}
+                </div>
                 {basemapNote}
               </div>
             </div>

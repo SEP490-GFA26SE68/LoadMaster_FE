@@ -36,7 +36,7 @@ test('without WebGL the route is an SVG sketch: depot, numbered stops in their s
 })
 
 test('without a basemap the map says positions are relative only', () => {
-  expect(renderMap()).toHaveTextContent('Bản đồ nền chưa bật, chỉ hiện vị trí tương đối.')
+  expect(renderMap()).toHaveTextContent('Vị trí tương đối, chưa bật bản đồ nền.')
 })
 
 test('screen readers get the same points as a list, in visiting order', () => {

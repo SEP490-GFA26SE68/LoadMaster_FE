@@ -131,7 +131,6 @@ export const warehouse = {
     title: 'Kiện chưa soạn ({count})',
     hint: 'Đưa từng kiện vào khu chờ và đối chiếu nhãn của nó, không cần theo thứ tự. Không tìm thấy kiện nào thì báo thiếu kiện đó.',
     listLabel: 'Kiện chưa soạn',
-    reportShortage: 'Báo thiếu',
     reportShortageOf: 'Báo thiếu {id}',
     stopLeft: { one: 'còn {count} kiện', other: 'còn {count} kiện' },
     noStop: 'Chưa có điểm giao',
