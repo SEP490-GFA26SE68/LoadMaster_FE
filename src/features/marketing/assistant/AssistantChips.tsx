@@ -71,7 +71,13 @@ export function HandoffButton({ onHandoff, strong = false, plain = false }: { on
       variant={strong ? 'secondary' : 'ghost'}
       size="sm"
       onClick={onHandoff}
-      className={cn('self-start', !strong && 'px-2 text-primary hover:text-primary-hover', 'pointer-coarse:h-12 in-[.assistant-touch]:h-14', CHAT_TOUCH)}
+      // Chữ dài (bản tiếng Anh ở 390 px) xuống dòng thay vì tràn khỏi bong bóng
+      className={cn(
+        'h-auto min-h-8 max-w-full shrink self-start py-1 text-left whitespace-normal',
+        !strong && 'px-2 text-primary hover:text-primary-hover',
+        'pointer-coarse:min-h-12 in-[.assistant-touch]:min-h-14',
+        CHAT_TOUCH,
+      )}
     >
       <MessageSquareText aria-hidden />
       {t(strong || plain ? 'assistant.handoff.ask' : 'assistant.handoff.notRight')}

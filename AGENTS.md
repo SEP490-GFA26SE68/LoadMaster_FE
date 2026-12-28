@@ -295,7 +295,8 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   sẵn** (`assistant-kb.ts`, 16 chủ đề; câu ở nhánh `assistant` của từ điển), **không phải AI** và không bao giờ nói mình là AI; dòng nhỏ dưới ô
   gõ — cũng là mô tả của hộp thoại — nói Lumo trả lời từ tài liệu của LoadMaster, không phải nhân viên tư vấn. Khớp câu hỏi bằng từ khoá vi +
   en không dấu (`assistant-match.ts`, dưới ngưỡng thì nói thẳng là chưa có câu trả lời). **Nối máy chủ**: Lumo là **trợ lý AI** và
-  dòng dưới ô gõ nói vậy, kèm "có thể nhầm" (`panel.disclaimerAi`, trong ứng dụng `disclaimerAiApp`). Câu cần mô hình đi tới mô hình qua
+  dòng dưới ô gõ nói vậy, kèm "có thể nhầm" (`panel.disclaimerAi`: tư vấn cả chuyện vận chuyển hàng hoá lẫn LoadMaster, giá cước chỉ để tham
+  khảo — chủ dự án chốt 28/12/2026; trong ứng dụng `disclaimerAiApp`). Câu cần mô hình đi tới mô hình qua
   `askAssistant` (`assistant-api.ts`, giới hạn 45 giây): khách `POST /api/assistant/public/messages` kèm `guestKey` — mã ngẫu nhiên 32 ký tự giữ
   ở `sessionStorage` `loadmaster.tro-ly-lumo` —, người đã đăng nhập `POST /api/assistant/messages` kèm đường dẫn và tiêu đề của màn đang mở; cả hai yêu cầu kèm `supports: ['open_page', 'proposal', 'proposal_v2']` (một hằng `ASSISTANT_SUPPORTS` ở `assistant-dto.ts`: bản web này mở được màn Lumo bảo mở, vẽ được thẻ đưa yêu cầu vào chuyến (`proposal`) và các thẻ một việc có chi tiết, cảnh báo, bước tiếp (`proposal_v2`) — máy chủ chỉ đưa công cụ `open_page` và các công cụ soạn thẻ cho mô hình khi yêu cầu nói vậy, nên Mobile và bản web cũ không nhận `navigate` hay `proposal`; máy chủ cũ bỏ qua trường lạ);
   lượt sau gửi `conversationId` máy chủ trả về, "Bắt đầu lại" mở hội thoại mới. **Trong ứng dụng, cuộc trò chuyện sống qua tải lại trang**: mã hội thoại của bề mặt `app` lưu ở
@@ -308,10 +309,10 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   kèm câu hỏi gợi ý ở trang công khai; không gọi mô hình ở mọi bề mặt, kể cả khi đang nói tiếp với mô hình và ở kho mẫu) · `PREPARED` (câu
   soạn sẵn của một chủ đề) · `MODEL`. **Chất lượng trước**: thà gọi mô hình còn hơn trả câu soạn sẵn qua loa hay sai chủ đề — `PREPARED` chỉ
   khi không đang nói tiếp với mô hình, khớp đúng một chủ đề (chủ đề thứ hai dưới `MIN_SCORE`), câu ngắn (`MAX_PREPARED_WORDS`) một ý, không
-  có tín hiệu sâu (bực / báo lỗi / gấp, cố lừa, hỏi tiếp lượt trước, nhiều ý, có số, so sánh, điều kiện, kể về công ty mình, "tại sao", "tính
-  thế nào", "là gì") và mọi chữ đều là chữ chức năng hoặc chữ câu soạn sẵn của chủ đề đã nói tới (`assistant-route-words.ts`). Chữ viết tắt
+  có tín hiệu sâu (bực / báo lỗi / gấp, cố lừa, hỏi tiếp lượt trước, nhiều ý, có số, so sánh, điều kiện, kể về công ty mình, chuyện chở hàng
+  đời thường như đóng gói, xếp vào thùng (`HAULAGE`), "tại sao", "tính thế nào", "là gì") và mọi chữ đều là chữ chức năng hoặc chữ câu soạn sẵn của chủ đề đã nói tới (`assistant-route-words.ts`). Chữ viết tắt
   kiểu nhắn tin ("ko", "dc", "bn", "thx") mở ở bước chuẩn hoá chung `chatText` (`assistant-chat-text.ts`) của cả bộ khớp và bộ định
-  tuyến. Cổng: `assistant-route-corpus.ts` (199 câu khách gõ đã gắn nhãn) — không câu sâu nào bị trả sẵn, không câu soạn sẵn nào sai chủ
+  tuyến. Cổng: `assistant-route-corpus.ts` (222 câu khách gõ đã gắn nhãn) — không câu sâu nào bị trả sẵn, không câu soạn sẵn nào sai chủ
   đề, và tỷ lệ câu cơ bản trả sẵn không rớt dưới mức đã chốt; sửa luật thì chạy `assistant-route.test.ts`, không sửa nhãn cho dễ qua. Nối
   máy chủ, trang công khai: câu gõ đi qua bộ định tuyến; câu gợi ý (chủ đề) là câu soạn sẵn; dưới câu soạn sẵn (khi mô hình dùng được) có nút
   phụ "Chưa đúng ý? Hỏi Lumo chi tiết" gửi lại **đúng câu đó** cho mô hình, bỏ qua bộ định tuyến (`escalate`), focus vào vùng trò chuyện như
@@ -321,7 +322,10 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   token, gửi rồi quên, lỗi bỏ qua, không bao giờ có chữ khách gõ hay mã khách; kho mẫu không gửi. Số đếm đó đọc ở màn
   `/nen-tang/tro-ly-lumo` (mục 9 "Nối backend", ý "Số đếm xu hướng của trợ lý Lumo"). Trong ứng dụng chỉ câu xã giao không gọi
   mô hình. Trang Chính sách bảo mật nói đúng điều này. Máy chủ bận, hết
-  ngân sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn của chủ đề như câu trả lời thường: không dòng nào nói trợ lý bận hay không gọi được mô hình (chủ dự án chốt 28/11), không hiện thông điệp thô.
+  ngân sách (`ASSISTANT_*`) hay không tới được thì **Lumo nói thật khi không khớp** (chủ dự án chốt 28/12/2026, thay quyết định 28/11; `assistant-unavailable.ts`, cả hai
+  bề mặt): câu soạn sẵn chỉ hiện khi câu hỏi kèm sẵn chủ đề hoặc bộ định tuyến, xét riêng câu đó, chọn `PREPARED`; không thì một câu "Mình chưa trả
+  lời được câu này lúc này…" (`assistant.unavailable`; quá trần lượt là câu riêng) — không hứa thời gian, không mã lỗi hay thông điệp thô. Dòng
+  cuối có nút phụ "Thử lại" gửi lại đúng câu đó thẳng tới mô hình (`retry`, không ghi lượt đếm) và, chỉ ở trang công khai, "Gửi câu hỏi cho đội LoadMaster".
   Câu trả lời của mô hình vẽ bằng phần tử thường (`assistant-text.ts`: đoạn, gạch đầu dòng, bước — bỏ dấu Markdown, không bao giờ đưa HTML vào
   trang); liên kết máy chủ gợi ý chỉ giữ đường dẫn trong app mà người xem mở được (`openableLinks` + `canOpenRoute` của `app/route-access.ts`,
   tối đa ba). **Lumo tự mở màn** (chỉ khi người dùng vừa bảo mở — "mở trang đội xe giúp tôi" — hay vừa bấm Xác nhận ở thẻ đề xuất (bên dưới); không bao giờ tự mở khung chat hay tự đưa người dùng đi nơi họ không
@@ -466,8 +470,8 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   "Hỏi đội LoadMaster" mở form liên hệ (Hỏi thông tin) và điền sẵn câu hỏi qua `state` của điều hướng (không lên URL;
   `ContactSection` đọc một lần mỗi lần điều hướng) — không hứa thời gian trả lời. Cuộc trò chuyện chỉ trong bộ nhớ
   (`assistant-session.ts`): giữ qua hai trang, tải lại là mất (riêng bề mặt `app` giữ mã hội thoại ở `sessionStorage` để nạp lại chữ cũ — xem "Trong ứng dụng, cuộc trò chuyện sống qua tải lại trang"); không `localStorage` (nối máy chủ thì máy chủ lưu hội thoại — Chính sách bảo
-  mật nói vậy và nêu nhà cung cấp mô hình AI của trợ lý là bên nhận dữ liệu, không nêu tên). Thêm điều sản phẩm làm được thì thêm chủ đề, chỉ nói
-  điều đang đúng; điều theo nguồn dữ liệu đi qua `AssistantContext` (luật nghỉ bắt buộc chỉ khi giờ đến là của mock).
+  mật nói vậy và nêu nhà cung cấp mô hình AI của trợ lý là bên nhận dữ liệu, không nêu tên). Thêm điều sản phẩm làm được thì thêm chủ đề; câu
+  soạn sẵn chỉ nói điều đang đúng của sản phẩm (tư vấn vận chuyển nói chung là việc của mô hình); điều theo nguồn dữ liệu đi qua `AssistantContext` (luật nghỉ bắt buộc chỉ khi giờ đến là của mock).
 - **Số trên trang giới thiệu** đều có nguồn, mỗi số kèm câu nguồn: số dưới bộ chọn của khung 3D, bảng ba phương án và số của điểm 1 ở "Một
   chuyến hàng" — đều của lần chạy mẫu vừa tính; hai số cố định cạnh bảng — credit một lần chạy (`BILLING_CONSTANTS.optimizationCost`) và cổng
   bench 1.000 kiện, đủ ba phương án, dưới 1 giây (chép từ `services/optimization/mock-optimization.bench.ts`; đổi cổng thì sửa `JourneyPlans`

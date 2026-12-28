@@ -8,6 +8,7 @@ export const assistant = {
   },
   panel: {
     subtitle: 'Questions about LoadMaster',
+    subtitleAi: 'Freight and LoadMaster',
     close: 'Close the assistant',
     restart: 'Start over',
     expand: 'Enlarge the chat',
@@ -20,7 +21,7 @@ export const assistant = {
     edges: { left: 'left', right: 'right', top: 'top', bottom: 'bottom' },
     log: 'Conversation with {name}',
     disclaimer: '{name} answers from the LoadMaster documentation — not a sales or support person.',
-    disclaimerAi: '{name} is an AI assistant that answers from the LoadMaster documentation and can be wrong — ask the LoadMaster team about anything important.',
+    disclaimerAi: '{name} is an AI assistant for freight questions and LoadMaster. It can be wrong; any freight price is only a rough guide.',
     disclaimerAiApp: '{name} is an AI assistant that answers from the documentation and the data you can see, and can be wrong — check before acting on anything important.',
     introHintApp: 'Ask me about the screen you have open or the data you can see in LoadMaster.',
     appStarters: {
@@ -36,6 +37,7 @@ export const assistant = {
     },
     greeting: 'Hi, I’m {name}.',
     introHint: 'Ask me about plans, credits, how LoadMaster plans a load or how to try it.',
+    introHintAi: 'Ask me about moving goods, choosing a truck, packing, or about plans and how to use LoadMaster.',
     starters: 'Suggested questions',
     followUps: 'Ask next',
     typing: '{name} is answering…',
@@ -120,6 +122,8 @@ export const assistant = {
       chip: 'Who are you?',
       answer:
         'I am the LoadMaster mascot, answering from the product documentation — not a sales or support person. I forget everything when you reload the page. For anything unclear, send it to the LoadMaster team.',
+      answerAi:
+        'I am the LoadMaster AI assistant, here for freight questions and how to use LoadMaster — not a sales or support person. I can be wrong, and any freight price I give is only a rough guide. For anything important, send your question to the LoadMaster team.',
     },
   },
   facts: {
@@ -293,6 +297,17 @@ export const assistant = {
     generatedAt: 'Figures as of {time}.',
   },
   fallback: 'I have no answer for that in the LoadMaster documentation yet. Pick a question below, or send your question to the LoadMaster team.',
+  unavailable: {
+    public: {
+      DOWN: 'I can’t answer this one right now. Please try again, or leave your question for the LoadMaster team.',
+      LIMIT: 'You have asked me a lot of questions in the past hour, so I can’t answer for now. Try again later, or leave your question for the LoadMaster team.',
+    },
+    app: {
+      DOWN: 'I can’t answer this one right now. Please try again.',
+      LIMIT: 'You have asked me a lot of questions in the past hour, so I can’t answer for now. Please try again later.',
+    },
+    retry: 'Try again',
+  },
   smallTalk: {
     GREETING: 'Hi! I’m {name}. Ask me anything about LoadMaster.',
     THANKS: 'You’re welcome! Ask me any time you have another question.',

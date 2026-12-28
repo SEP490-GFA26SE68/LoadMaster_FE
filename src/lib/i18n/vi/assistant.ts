@@ -1,7 +1,7 @@
 /**
  * Trợ lý "Hỏi Lumo" của hai trang công khai `/gioi-thieu`, `/bang-gia` (`features/marketing/assistant`). Lumo trả lời từ bộ câu trả lời
  * soạn sẵn (`assistant-kb.ts`), không phải AI và không phải nhân viên — dòng nhỏ dưới ô gõ (`disclaimer`) nói rõ điều đó. Khi nhóm
- * `assistant` nối máy chủ, câu gõ do mô hình trả lời: dòng đó thành `disclaimerAi` / `disclaimerAiApp` (Lumo là trợ lý AI, có thể nhầm). Tên Lumo là tên riêng, không vào từ
+ * `assistant` nối máy chủ, câu gõ do mô hình trả lời: dòng đó thành `disclaimerAi` / `disclaimerAiApp` (Lumo là trợ lý AI, tư vấn cả chuyện vận chuyển, có thể nhầm). Tên Lumo là tên riêng, không vào từ
  * điển: câu nói về Lumo nhận tham số `{name}`. Mỗi câu trả lời tối đa ba câu ngắn; số (credit, số luật, số mục tiêu) đi qua tham số từ
  * hằng của code, giá gói đọc từ danh mục gói.
  */
@@ -13,6 +13,8 @@ export const assistant = {
   },
   panel: {
     subtitle: 'Hỏi đáp về LoadMaster',
+    /** Trang công khai khi nối máy chủ. */
+    subtitleAi: 'Vận chuyển và LoadMaster',
     close: 'Đóng trợ lý',
     restart: 'Bắt đầu lại',
     expand: 'Phóng to khung chat',
@@ -29,7 +31,7 @@ export const assistant = {
     /** Dòng nhỏ dưới ô gõ, cũng là mô tả của khung chat cho trình đọc màn hình. */
     disclaimer: '{name} trả lời từ tài liệu của LoadMaster — không phải nhân viên tư vấn.',
     /** Hai câu thay `disclaimer` khi nhóm `assistant` nối máy chủ: Lumo là trợ lý AI và có thể nhầm. */
-    disclaimerAi: '{name} là trợ lý AI, trả lời từ tài liệu của LoadMaster và có thể nhầm — việc quan trọng hãy hỏi đội LoadMaster.',
+    disclaimerAi: '{name} là trợ lý AI, tư vấn vận chuyển và LoadMaster. {name} có thể nhầm; giá cước chỉ để tham khảo.',
     disclaimerAiApp: '{name} là trợ lý AI, trả lời từ tài liệu và dữ liệu bạn được xem, và có thể nhầm — kiểm lại trước khi làm việc quan trọng.',
     introHintApp: 'Hỏi mình về màn đang mở hay dữ liệu bạn được xem trong LoadMaster.',
     /** Câu hỏi gợi ý của màn chào trong ứng dụng (`app-starters.ts`): mỗi vai trò chỉ thấy câu máy chủ trả lời được cho họ. */
@@ -47,6 +49,8 @@ export const assistant = {
     /** Màn chào khi chưa hỏi gì. */
     greeting: 'Chào bạn, mình là {name}.',
     introHint: 'Hỏi mình về gói cước, credit, cách LoadMaster xếp hàng hay cách dùng thử.',
+    /** Trang công khai khi nối máy chủ: Lumo tư vấn cả chuyện vận chuyển, không riêng sản phẩm. */
+    introHintAi: 'Hỏi mình về vận chuyển hàng hoá, chọn xe, đóng gói, hay về gói cước và cách dùng LoadMaster.',
     starters: 'Câu hỏi gợi ý',
     followUps: 'Hỏi tiếp',
     typing: '{name} đang trả lời…',
@@ -133,6 +137,9 @@ export const assistant = {
       chip: 'Bạn là ai?',
       answer:
         'Mình là linh vật của LoadMaster, trả lời từ tài liệu của sản phẩm — không phải nhân viên tư vấn. Mình không ghi nhớ gì sau khi bạn tải lại trang. Câu nào chưa rõ, bạn gửi cho đội LoadMaster.',
+      /** Nối máy chủ: khớp với dòng dưới ô gõ (`panel.disclaimerAi`). */
+      answerAi:
+        'Mình là trợ lý AI của LoadMaster, tư vấn vận chuyển hàng hoá và cách dùng LoadMaster — không phải nhân viên tư vấn. Mình có thể nhầm và giá cước mình nói chỉ để tham khảo. Việc quan trọng, bạn gửi câu hỏi cho đội LoadMaster.',
     },
   },
   /** Phần trả lời dựng từ dữ liệu: danh mục gói, hằng của code. */
@@ -342,6 +349,21 @@ export const assistant = {
     generatedAt: 'Số liệu lúc {time}.',
   },
   fallback: 'Mình chưa có câu trả lời cho câu này trong tài liệu của LoadMaster. Bạn chọn một câu hỏi bên dưới, hoặc gửi câu hỏi cho đội LoadMaster.',
+  /**
+   * Nối máy chủ, mô hình chưa trả lời được và không câu soạn sẵn nào đúng chủ đề: nói thật, không hứa thời gian, không mã lỗi. `LIMIT` là khách
+   * đã hỏi quá trần lượt trong một giờ. `app` không nhắc đội LoadMaster vì khung chat trong ứng dụng không có lối sang form liên hệ.
+   */
+  unavailable: {
+    public: {
+      DOWN: 'Mình chưa trả lời được câu này lúc này. Bạn thử lại giúp mình, hoặc để lại câu hỏi cho đội LoadMaster.',
+      LIMIT: 'Bạn đã hỏi mình nhiều câu trong giờ qua nên mình tạm chưa trả lời được. Bạn thử lại sau, hoặc để lại câu hỏi cho đội LoadMaster.',
+    },
+    app: {
+      DOWN: 'Mình chưa trả lời được câu này lúc này. Bạn thử lại giúp mình nhé.',
+      LIMIT: 'Bạn đã hỏi mình nhiều câu trong giờ qua nên mình tạm chưa trả lời được. Bạn thử lại sau nhé.',
+    },
+    retry: 'Thử lại',
+  },
   /** Câu xã giao (bộ định tuyến `assistant-route.ts`): chào, cảm ơn, tạm biệt, "ok" — trả ngay, không gọi mô hình. */
   smallTalk: {
     GREETING: 'Chào bạn! Mình là {name}. Bạn cần hỏi gì về LoadMaster cứ nhắn nhé.',

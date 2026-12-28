@@ -19,7 +19,7 @@ vi.mock('@/lib/backend-config', () => ({
 /**
  * Trợ lý khi nhóm `assistant` nối máy chủ: câu cơ bản là câu soạn sẵn kèm nút "Hỏi Lumo chi tiết" (gửi đúng câu đó cho mô hình), câu xã
  * giao là câu của từ điển — cả hai không gọi mô hình, chỉ gửi một lượt đếm không có chữ khách gõ; câu cần mô hình đi tới mô hình, lượt sau nói tiếp cùng hội thoại với cùng mã khách; câu trả lời vẽ
- * bằng phần tử thường, chỉ giữ liên kết trong app mà người xem mở được; máy chủ hết ngân sách thì câu soạn sẵn kèm một dòng nói rõ; trợ lý
+ * bằng phần tử thường, chỉ giữ liên kết trong app mà người xem mở được; mô hình không trả lời được thì Lumo nói thật kèm nút thử lại; trợ lý
  * mời chuyển cho đội hỗ trợ thì có hai nút trả lời. jsdom không có `matchMedia` nên khung chat ở dạng máy tính.
  */
 const ANSWER = { timeout: 4000 }
@@ -80,7 +80,8 @@ test('a typed question gets the model answer; the next turn continues the same c
     },
   })
   const { user, panel, ask } = await openAssistant()
-  expect(panel.getByText('Lumo là trợ lý AI, trả lời từ tài liệu của LoadMaster và có thể nhầm — việc quan trọng hãy hỏi đội LoadMaster.')).toBeInTheDocument()
+  expect(panel.getByText('Hỏi mình về vận chuyển hàng hoá, chọn xe, đóng gói, hay về gói cước và cách dùng LoadMaster.')).toBeInTheDocument()
+  expect(panel.getByText('Lumo là trợ lý AI, tư vấn vận chuyển và LoadMaster. Lumo có thể nhầm; giá cước chỉ để tham khảo.')).toBeInTheDocument()
 
   await ask('Gói Pro hơn gói Basic ở điểm nào?')
   expect(await panel.findByText('Gói Pro giá 3.500.000 đ mỗi tháng.', {}, ANSWER)).toBeInTheDocument()
@@ -133,6 +134,14 @@ test('a basic question gets the prepared answer without the model; "ask Lumo for
   expect(bodyOf(calls[3])).toMatchObject({ conversationId: 'c-3', message: 'Gói Basic giá bao nhiêu?' })
 })
 
+test('"who are you" is a prepared answer that says Lumo is an AI assistant, matching the line under the input', async () => {
+  stubBackend({})
+  const { panel, ask } = await openAssistant()
+  await ask('Bạn là ai?')
+  expect(await panel.findByText(/^Mình là trợ lý AI của LoadMaster, tư vấn vận chuyển hàng hoá/, {}, ANSWER)).toBeInTheDocument()
+  expect(panel.queryByText(/trả lời từ tài liệu của sản phẩm/)).not.toBeInTheDocument()
+})
+
 test('small talk gets a short reply and suggested questions, never the model', async () => {
   const { calls } = stubBackend({})
   const { panel, ask } = await openAssistant()
@@ -145,17 +154,55 @@ test('small talk gets a short reply and suggested questions, never the model', a
   ])
 })
 
-test('out of budget: the prepared answer as a normal answer, saying nothing about the server; the guest can still ask the team', async () => {
-  stubBackend({
-    'POST /api/assistant/public/messages': { status: 503, body: { success: false, code: 'ASSISTANT_BUDGET_EXCEEDED', message: 'thô' } },
-  })
+const DOWN = { status: 503, body: { success: false, code: 'ASSISTANT_BUDGET_EXCEEDED', message: 'thô' } }
+const DOWN_PUBLIC = 'Mình chưa trả lời được câu này lúc này. Bạn thử lại giúp mình, hoặc để lại câu hỏi cho đội LoadMaster.'
+
+test('the model is down: Lumo says so; "Try again" resends the same question once, then the answer takes over', async () => {
+  let down = true
+  const { calls } = stubBackend({ 'POST /api/assistant/public/messages': () => (down ? DOWN : reply('c-6', 'Cá koi cần túi oxy và thùng giữ nhiệt.')) })
+  const { user, panel, ask } = await openAssistant()
+
+  await ask('Chở cá koi đi Đà Lạt thế nào?')
+  expect(await panel.findByText(DOWN_PUBLIC, {}, ANSWER)).toBeInTheDocument()
+  expect(panel.getByRole('button', { name: 'Gửi câu hỏi cho đội LoadMaster' })).toBeInTheDocument()
+  expect(panel.queryByText(/thô|ASSISTANT_/)).not.toBeInTheDocument()
+
+  // Vẫn chưa được: thêm một câu báo, và chỉ câu cuối có nút
+  await user.click(panel.getByRole('button', { name: 'Thử lại' }))
+  await vi.waitFor(() => expect(panel.getAllByText(DOWN_PUBLIC)).toHaveLength(2), ANSWER)
+  expect(panel.getAllByRole('button', { name: 'Thử lại' })).toHaveLength(1)
+
+  down = false
+  await user.dblClick(panel.getByRole('button', { name: 'Thử lại' }))
+  expect(panel.getByRole('log')).toHaveFocus()
+  expect(await panel.findByText('Cá koi cần túi oxy và thùng giữ nhiệt.', {}, ANSWER)).toBeInTheDocument()
+  expect(panel.queryByRole('button', { name: 'Thử lại' })).not.toBeInTheDocument()
+  // Đúng câu đó, không thêm lượt hỏi vào cuộc trò chuyện, không lượt đếm nào
+  expect(calls.map(({ path, body }) => ({ path, message: (body as Record<string, unknown>).message }))).toStrictEqual(
+    Array.from({ length: 3 }, () => ({ path: '/api/assistant/public/messages', message: 'Chở cá koi đi Đà Lạt thế nào?' })),
+  )
+  expect(panel.getAllByText('Chở cá koi đi Đà Lạt thế nào?')).toHaveLength(1)
+}, 20_000)
+
+test('too many questions in an hour: the reason is the limit, not the service', async () => {
+  stubBackend({ 'POST /api/assistant/public/messages': { status: 429, body: { success: false, code: 'ASSISTANT_RATE_LIMITED', message: 'thô' } } })
   const { panel, ask } = await openAssistant()
 
-  await ask('Giá các gói đã gồm VAT chưa?')
-  expect(await panel.findByText('Mỗi gói tính theo tháng và kèm credit để chạy tối ưu xếp hàng 3D. Đây là các gói đang bán:', {}, ANSWER)).toBeInTheDocument()
-  expect(panel.getByRole('button', { name: 'Chưa đúng ý? Hỏi đội LoadMaster' })).toBeInTheDocument()
-  // Không nói với khách là trợ lý bận / không gọi được mô hình, không hiện thông điệp thô của máy chủ
-  expect(panel.queryByText(/đang bận|soạn sẵn|thô/)).not.toBeInTheDocument()
+  await ask('Đóng gói gốm sứ thế nào?')
+  expect(
+    await panel.findByText('Bạn đã hỏi mình nhiều câu trong giờ qua nên mình tạm chưa trả lời được. Bạn thử lại sau, hoặc để lại câu hỏi cho đội LoadMaster.', {}, ANSWER),
+  ).toBeInTheDocument()
+  expect(panel.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+})
+
+test('in the app the model is down: only "Try again", no way out to the public contact form', async () => {
+  stubBackend({ 'POST /api/assistant/messages': DOWN })
+  const { panel, ask } = await openAssistant('app')
+
+  await ask('Chở cá koi đi Đà Lạt thế nào?')
+  expect(await panel.findByText('Mình chưa trả lời được câu này lúc này. Bạn thử lại giúp mình nhé.', {}, ANSWER)).toBeInTheDocument()
+  expect(panel.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+  expect(panel.queryByRole('button', { name: 'Gửi câu hỏi cho đội LoadMaster' })).not.toBeInTheDocument()
 })
 
 test('in the app: the model offers to pass the question on; "Yes" is sent as a reply and the created request is named', async () => {

@@ -99,6 +99,13 @@ export function useAssistantChat(onLeave: () => void, phone: boolean) {
     mutate({ question, topicId, escalate: true, generation: assistantSession.generation(), context: askContext(), askedAt: pathname })
   }
 
+  /** "Thử lại" dưới câu "chưa trả lời được": cùng câu đó, gửi thẳng cho mô hình (không thêm lượt hỏi mới, không lượt đếm). `pending` đặt ngay nên bấm đúp chỉ gửi một lần. */
+  function retry(question: string) {
+    if (assistantSession.get().pending) return
+    assistantSession.setPending(true)
+    mutate({ question, retry: true, generation: assistantSession.generation(), context: askContext(), askedAt: pathname })
+  }
+
   function sendRuns(label: string, runs: number) {
     if (assistantSession.get().pending) return
     assistantSession.append({ kind: 'user', text: label }, { kind: 'advisor', runs })
@@ -110,5 +117,5 @@ export function useAssistantChat(onLeave: () => void, phone: boolean) {
     void navigate(contactPath({ type: 'INQUIRY' }), { state: handoffState(questions) })
   }
 
-  return { send, escalate, sendRuns, handoff, briefing }
+  return { send, escalate, retry, sendRuns, handoff, briefing }
 }
