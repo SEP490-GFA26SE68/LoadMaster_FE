@@ -24,7 +24,7 @@ test('phone: real GPS is off until the trip is in transit; turned on it sends th
   await expect(toggle).not.toBeChecked()
   const section = page.getByRole('region', { name: 'Vị trí xe', exact: true })
   await expect(section).toContainText('Mô phỏng')
-  await expect(section).toContainText('Chưa có máy chủ: vị trí từ điện thoại chỉ hiện trong trình duyệt này.')
+  await expect(section).toContainText('Vị trí chỉ hiện trong trình duyệt này.')
   // Hàng công tắc là vùng chạm 56 px
   expect(await heightOf(section.getByText('Dùng GPS thật', { exact: true }))).toBeGreaterThanOrEqual(56)
 

@@ -50,10 +50,13 @@ test('a trip the warehouse is staging: preview of stop 1 in the approved unloadi
   expect(screen.getByRole('status')).toHaveTextContent('Kho chưa xếp xong chuyến này: bạn xem trước được, chưa xuất phát được.')
   const expected = await approvedUnloadOrder(SEED_TRIP, 1)
   expect(expected).toHaveLength(38)
+  // 38 kiện giống nhau là một dòng; mở ra mới thấy mã từng kiện, đúng thứ tự dỡ
+  expect(rowIds(container)).toStrictEqual([])
+  await userEvent.click(screen.getByRole('button', { name: /^38 × / }))
   expect(rowIds(container)).toStrictEqual(expected.slice(0, 10))
   expect(screen.getByRole('toolbar', { name: 'Chuyển trang danh sách kiện' })).toHaveTextContent('Trang 1 / 4 · kiện 1–10 / 38')
   // Dòng kiện chỉ hiện trạng thái: không có nút đánh dấu tay (FE-6-06)
-  expect(container.querySelector('li[data-package-id]')?.closest('ul, ol')?.querySelector('button')).toBeNull()
+  expect(container.querySelector('li[data-package-id] button')).toBeNull()
   expect(screen.getByRole('link', { name: 'Gọi Chị Hương' })).toHaveAttribute('href', 'tel:02837751122')
   expect(screen.getByText('Chị Hương · 0283 775 1122')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Chỉ đường tới Công ty TNHH Thực phẩm Sài Gòn' })).toBeInTheDocument()
@@ -106,8 +109,9 @@ test('the driver delivers a trip (FE-6-06): depart, arrive, unload by verificati
   await userEvent.click(screen.getByRole('button', { name: 'Đối chiếu kiện dỡ' }))
   await typeCode('pkg-002-01')
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), WRITE)
+  await userEvent.click(await screen.findByRole('button', { name: 'Đã dỡ 1 kiện' }, WRITE))
   const row = container.querySelector('li[data-package-id="PKG-002-01"]') as HTMLElement
-  await waitFor(() => expect(row).toHaveAttribute('data-state', 'unloaded'), WRITE)
+  expect(row).toHaveAttribute('data-state', 'unloaded')
   expect(row).toHaveClass('bg-badge-success-bg')
   expect(within(row).getByText('Đã dỡ · gõ mã')).toBeInTheDocument()
   await waitFor(() => expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toBeEnabled(), WRITE)
@@ -221,7 +225,8 @@ test('verification at a stop (FE-6-03, FE-6-04): a package of another stop is ex
   expect(rejected).toHaveAttribute('data-state', 'pending')
   expect(within(rejected).getByRole('alert')).toHaveTextContent('Điều phối viên từ chối xác nhận tay, kiểm lại kiện này. Lý do: Gọi khách đếm lại số kiện')
   expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).not.toHaveAccessibleDescription()
+  // Không còn xác nhận tay chờ duyệt: lý do trên nút là số kiện còn phải dỡ
+  expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toHaveAccessibleDescription('Còn 1 kiện chưa dỡ')
 
   // Gõ mã của bên gửi (duy nhất trong chuyến): kiểm như quét, không cần duyệt
   await userEvent.click(screen.getByRole('button', { name: 'Đối chiếu kiện dỡ' }))
@@ -229,7 +234,7 @@ test('verification at a stop (FE-6-03, FE-6-04): a package of another stop is ex
   await userEvent.type(again.getByRole('textbox', { name: 'Mã QR hoặc mã bên gửi' }), 'pkg-002-01')
   await userEvent.click(again.getByRole('button', { name: 'Đối chiếu mã' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), WRITE)
-  await waitFor(() => expect(container.querySelector('li[data-package-id="PKG-002-01"]')).toHaveAttribute('data-state', 'unloaded'), WRITE)
+  await userEvent.click(await screen.findByRole('button', { name: 'Đã dỡ 1 kiện' }, WRITE))
   expect(within(container.querySelector('li[data-package-id="PKG-002-01"]') as HTMLElement).getByText('Đã dỡ · gõ mã')).toBeInTheDocument()
   await waitFor(() => expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toBeEnabled(), WRITE)
   const unloading = (await db.getTrip(tripId)).verifications?.filter((entry) => entry.context === 'UNLOADING')
@@ -243,6 +248,7 @@ test('reopening a trip in delivery resumes at the first stop not completed', asy
   const { container } = renderDriver('/tai-xe/diem-giao?chuyen=TRIP-009', 'US-0006')
   expect(await screen.findByRole('heading', { level: 1, name: 'Điểm 2 / 3' }, LOAD)).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent(/^Đã đến điểm 2 lúc \d{2}:\d{2}\.$/)
+  await userEvent.click(screen.getByRole('button', { name: 'Đã dỡ 25 kiện' }))
   expect(within(container.querySelector('li[data-state="unloaded"]') as HTMLElement).getByText('Đã dỡ · quét QR')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Hoàn tất điểm giao' })).toBeDisabled()
   expect(screen.getByText('Cần dỡ 50 kiện · Đã dỡ 25 · Sự cố 0')).toBeInTheDocument()

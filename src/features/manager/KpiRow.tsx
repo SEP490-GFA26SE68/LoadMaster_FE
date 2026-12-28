@@ -2,6 +2,7 @@ import { Boxes, CircleCheck, PackageCheck, Truck, Weight } from 'lucide-react'
 import { KpiTile } from '@/components/KpiTile'
 import { Badge } from '@/components/ui/Badge'
 import { useFormat, useT } from '@/lib/i18n'
+import { KPI_GRID } from './dashboard-layout'
 import type { DashboardSummary } from './dashboard-summary'
 
 /**
@@ -17,7 +18,7 @@ export function KpiRow({ summary }: { summary: DashboardSummary }) {
   const { fill, delivery, vehicles } = summary
 
   return (
-    <div className="grid flex-none grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
+    <div className={KPI_GRID}>
       <KpiTile
         icon={CircleCheck}
         tone="green"

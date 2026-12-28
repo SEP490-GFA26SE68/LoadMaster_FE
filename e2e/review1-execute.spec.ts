@@ -124,7 +124,7 @@ test('phone: the driver departs, taps Arrived, verifies a package of another sto
   await expect(page.getByText(/^Đã đến điểm 1 lúc \d\d:\d\d\.$/)).toBeVisible()
   expect(await heightOf(scan)).toBeGreaterThanOrEqual(56)
   // Dòng kiện không có nút đánh dấu tay: dỡ chỉ qua đối chiếu
-  await expect(page.getByRole('list', { name: 'Cửa hàng Bách Hoá Xanh Thủ Đức' }).getByRole('button')).toHaveCount(0)
+  await expect(page.locator('li[data-package-id] button')).toHaveCount(0)
 
   await scan.tap()
   const dialog = page.getByRole('dialog', { name: 'Đối chiếu kiện dỡ tại điểm 1' })
@@ -141,6 +141,7 @@ test('phone: the driver departs, taps Arrived, verifies a package of another sto
   await input.fill(token['PKG-002-01'] ?? '')
   await input.press('Enter')
   await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: 'Đã dỡ 1 kiện', exact: true }).tap()
   const row = page.locator('li[data-package-id="PKG-002-01"]')
   await expect(row).toHaveAttribute('data-state', 'unloaded')
   await expect(row).toContainText('Đã dỡ · gõ mã')

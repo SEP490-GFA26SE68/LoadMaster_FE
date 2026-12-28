@@ -1,19 +1,19 @@
-import { ArrowRight, ArrowUp, Package, TriangleAlert } from 'lucide-react'
+import { Package, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cargoFacts } from '@/components/cargo-facts'
 import { Card } from '@/components/ui/Card'
 import type { VehicleConfig } from '@/domain/models'
 import type { ScenePlacement, SceneStop } from '@/features/viewer3d/scene-input'
 import { useFormat, useT } from '@/lib/i18n'
-import { stopColor } from '@/lib/stops'
 import { cn } from '@/lib/utils'
 import { measureStep, nearestObstacle, stepNote } from './describe-step'
-import { OrientationFigure } from './OrientationFigure'
+import { PlacementDistances, PlacementOrientation } from './PlacementPosition'
 import { StopChip } from '@/components/StopChip'
 
 /**
- * Thẻ hướng dẫn xếp một kiện (V2.3 đợt 6, `KhoXepHang.jpg`): mã kiện, điểm giao (chip sáng, số trên màu điểm giao), vị trí
- * và khối lượng cạnh nhau, hướng đặt kèm hình minh hoạ, ghi chú, khoảng cách cm theo locale ba cột và vật cản gần nhất. Chữ tối thiểu 16px trên tablet (mục 10).
+ * Thẻ hướng dẫn xếp một kiện (V2.3 đợt 6, `KhoXepHang.jpg`): mã kiện, điểm giao, ba khoảng cách cần khi đặt và hướng đặt
+ * (`PlacementPosition`, chung với bản máy chủ), ghi chú, rồi các số tra thêm. Mỗi khoảng cách nói một lần; không hiện mã hướng đặt
+ * hay mã vật cản. Chữ tối thiểu 16px trên tablet (mục 10).
  * Lệch có chủ ý: nhãn "Kiện cần xếp" trong design viết hoa — mục 5 cấm.
  */
 export function PackageInstructionCard({
@@ -34,13 +34,6 @@ export function PackageInstructionCard({
   const measured = measureStep(placement, placements, vehicle)
   const obstacle = nearestObstacle(placement, vehicle.obstacles)
   const facts = cargoFacts({ handlingClass: placement.handlingClass, packagingKind: placement.packaging }, t)
-  const distances = [
-    [t('warehouse.distances.front'), measured.frontCm],
-    [t('warehouse.distances.left'), measured.leftCm],
-    [t('warehouse.distances.right'), measured.rightCm],
-    [t('warehouse.distances.rear'), measured.rearCm],
-    [t('warehouse.distances.floor'), measured.floorCm],
-  ] as const
 
   return (
     <Card className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto p-4">
@@ -64,40 +57,8 @@ export function PackageInstructionCard({
         </dl>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3">
-        <Tile label={t('warehouse.tiles.position')}>
-          {t('warehouse.layer', { layer: format.integer(measured.layer), rear: format.length(measured.rearCm) })}
-        </Tile>
-        <Tile label={t('warehouse.tiles.weight')}>
-          <span className="font-mono">{format.weight(placement.weightKg)}</span>
-        </Tile>
-      </div>
-
-      <div className="flex flex-col gap-3 rounded-lg border border-line-soft bg-surface p-4">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-body-lg text-ink-3">{t('warehouse.tiles.orientation')}</span>
-          <span className="text-h3 leading-6 font-semibold text-pretty text-ink-strong">
-            <span className="font-mono">{placement.orientation}</span> · {t(`warehouse.orientations.${placement.orientation}`)}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <OrientationFigure placement={placement} />
-          <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0 text-body-lg text-ink-2">
-            <li className="flex items-center gap-2.5">
-              <span aria-hidden className="size-3 flex-none rounded-[3px]" style={{ background: stopColor(placement.stop) }} />
-              <span className="font-mono">{format.dimensions(placement.lengthCm, placement.widthCm, placement.heightCm)}</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <ArrowRight className="size-4 flex-none" strokeWidth={2} aria-hidden />
-              {t('warehouse.figure.doorArrow')}
-            </li>
-            <li className="flex items-center gap-2.5">
-              <ArrowUp className="size-4 flex-none text-primary" strokeWidth={2} aria-hidden />
-              {t('warehouse.figure.topArrow')}
-            </li>
-          </ul>
-        </div>
-      </div>
+      <PlacementDistances front={format.length(measured.frontCm)} left={format.length(measured.leftCm)} floor={format.length(measured.floorCm)} />
+      <PlacementOrientation placement={placement} size={format.dimensions(placement.lengthCm, placement.widthCm, placement.heightCm)} />
 
       <div
         role="note"
@@ -117,16 +78,16 @@ export function PackageInstructionCard({
       </div>
 
       <dl className="m-0 grid grid-cols-3 gap-x-4 gap-y-3 rounded-lg border border-line-soft p-4 text-body-lg">
-        {distances.map(([label, value]) => (
-          <div key={label}><dt className="text-ink-3">{label}</dt><dd className="m-0 font-mono font-medium text-ink-strong">{format.length(value)}</dd></div>
-        ))}
-        <div><dt className="text-ink-3">{t('warehouse.distances.below')}</dt><dd className="m-0 font-mono font-medium text-ink-strong">{measured.belowId ?? t('warehouse.distances.noneBelow')}</dd></div>
+        <Fact label={t('warehouse.tiles.weight')}>{format.weight(placement.weightKg)}</Fact>
+        <Fact label={t('warehouse.distances.rear')}>{format.length(measured.rearCm)}</Fact>
+        <Fact label={t('warehouse.distances.right')}>{format.length(measured.rightCm)}</Fact>
+        <Fact label={t('warehouse.tiles.layer')}>{format.integer(measured.layer)}</Fact>
+        <Fact label={t('warehouse.distances.below')} className="col-span-2">{measured.belowId ?? t('warehouse.distances.noneBelow')}</Fact>
         {obstacle ? (
           <div className="col-span-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line-soft pt-3">
             <dt className="text-ink-3">{t('warehouse.distances.obstacle')}</dt>
             <dd className="m-0 font-medium text-ink-strong">{t('warehouse.distances.obstacleValue', {
               type: t(`viewer.obstacles.types.${obstacle.obstacle.type}`),
-              id: obstacle.obstacle.id,
               gap: format.length(obstacle.gapCm),
             })}</dd>
           </div>
@@ -136,11 +97,11 @@ export function PackageInstructionCard({
   )
 }
 
-function Tile({ label, children }: { label: string; children: ReactNode }) {
+function Fact({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg border border-line-soft bg-surface p-4">
-      <span className="text-body-lg text-ink-3">{label}</span>
-      <span className="font-display text-h2 leading-6 font-bold text-pretty text-ink-strong">{children}</span>
+    <div className={cn('min-w-0', className)}>
+      <dt className="text-ink-3">{label}</dt>
+      <dd className="m-0 font-mono font-medium break-words text-ink-strong">{children}</dd>
     </div>
   )
 }

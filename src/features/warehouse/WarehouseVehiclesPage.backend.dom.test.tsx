@@ -41,18 +41,15 @@ async function chooseWarehouse(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => { auth.user = { id: '7', companyId: '1', role: 'warehouse' }; connectApiAuth(() => Promise.resolve('synthetic')) })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
-test('shared navigation replaces the header return link; Refresh appears once a warehouse is chosen and only reads again', async () => {
+test('shared navigation replaces the header return link; the only warehouse is preselected, then Refresh appears and only reads again', async () => {
   const { calls } = stubBackend(routes())
   mount()
   const user = userEvent.setup()
   const header = screen.getByRole('heading', { level: 1, name: 'Xe trong kho' }).closest('header') as HTMLElement
   expect(within(header).queryByRole('link', { name: 'Về chuyến cần xếp' })).not.toBeInTheDocument()
   expect(within(header).queryByRole('button', { name: 'Làm mới' })).not.toBeInTheDocument()
-  // Chưa chọn kho: hai thẻ nói cần chọn kho, không có bảng
-  expect(screen.getByText('Chưa chọn kho')).toBeInTheDocument()
-  expect(screen.getByText('Chọn kho để xem điều chuyển')).toBeInTheDocument()
 
-  await chooseWarehouse(user)
+  // Chỉ một kho được phân công: chọn sẵn, không phải bấm
   await screen.findByText('TEST-6 · V6')
   const reads = () => calls.filter(call => call.path === `${path}/101/vehicles`).length
   const before = reads()

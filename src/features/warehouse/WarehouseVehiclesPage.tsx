@@ -1,7 +1,9 @@
-import { Server } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
+import { TOUCH_CONTROL } from '@/components/touch-control'
+import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import { WarehouseVehicleCheckIn } from './WarehouseVehicleCheckIn'
 import { useWarehouseCapabilities } from './useServerWarehouseQuery'
@@ -9,7 +11,7 @@ import { useWarehouseCapabilities } from './useServerWarehouseQuery'
 /**
  * Xe trong kho (`/kho/xe`): màn trong khung ứng dụng của nhân viên kho — thanh điều hướng chung, dải tiêu đề và
  * nút Làm mới (thẻ xe đặt vào, chỉ khi đã chọn kho). Máy bàn dùng chuột giữ điều khiển 40 px; máy tính bảng ở kho lên 56 px
- * (`pointer-coarse`). Chỉ có ở bản máy chủ; kho mẫu nói màn cần kết nối máy chủ.
+ * (`pointer-coarse`). Bản dùng thử không có việc này: Lumo nói vậy kèm lối về danh sách chuyến.
  */
 export function WarehouseVehiclesPage() {
   const t = useT()
@@ -26,7 +28,12 @@ export function WarehouseVehiclesPage() {
         {caps.backend ? (
           <WarehouseVehicleCheckIn actionsHost={actionsHost} />
         ) : (
-          <EmptyState icon={Server} title={t('warehouse.presence.backendOnlyTitle')} description={t('warehouse.presence.backendOnly')} />
+          <EmptyState
+            mascot="empty"
+            title={t('warehouse.presence.sampleTitle')}
+            description={t('warehouse.presence.sampleHint')}
+            action={<Button asChild variant="secondary" className={TOUCH_CONTROL}><Link to="/kho">{t('warehouse.presence.backToTrips')}</Link></Button>}
+          />
         )}
       </main>
     </div>

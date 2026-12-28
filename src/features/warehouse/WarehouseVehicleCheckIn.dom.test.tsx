@@ -33,6 +33,10 @@ test('double click sends one action; failed response never marks success; retry 
  vi.stubGlobal('fetch',(url:string,init:RequestInit={})=>{if(init.method==='POST'){actions.push({key:new Headers(init.headers).get('Idempotency-Key'),body:init.body});if(actions.length===1)return Promise.reject(new TypeError('synthetic offline'))}return fetch(url,init)})
  mount();const user=userEvent.setup();await search(user);await user.dblClick(screen.getByRole('button',{name:'Tôi xác nhận xe đang tại kho'}));expect(actions).toHaveLength(1);expect(screen.queryByText('Đã xác nhận xe có mặt tại kho.')).not.toBeInTheDocument();await user.click(await screen.findByRole('button',{name:'Thử lại lần xác nhận'}));await screen.findByText('Đã xác nhận xe có mặt tại kho.');expect(actions).toHaveLength(2);expect(actions[0]).toEqual(actions[1]);expect(actions[0]?.key).toMatch(/^[0-9a-f-]{36}$/)
 })
+test('a single assigned warehouse is preselected and only reads; several warehouses wait for a choice, with one hint', async () => {
+ const {calls}=stubBackend(routes());const view=mount();await screen.findByText('TEST-6 · V6');expect(screen.getByRole('combobox',{name:'Kho được phân công'})).toHaveValue('101');expect(calls.every(c=>c.method==='GET')).toBe(true);view.unmount()
+ const several=stubBackend(routes({[`GET ${path}/warehouses`]:{body:envelope([{id:101,name:'A1'},{id:102,name:'A2'}])}}));mount();await screen.findByRole('option',{name:'A2'});expect(screen.getByRole('combobox',{name:'Kho được phân công'})).toHaveValue('');expect(screen.getByText('Chưa chọn kho')).toBeInTheDocument();expect(screen.queryByRole('heading',{name:'Điều chuyển xe'})).not.toBeInTheDocument();expect(several.calls.map(c=>c.path)).toStrictEqual([`${path}/warehouses`])
+})
 test('unassigned worker cannot choose a warehouse or confirm',async()=>{
  stubBackend(routes({[`GET ${path}/warehouses`]:{body:envelope([])}}));mount();await userEvent.setup().click(screen.getByText('Xác nhận xe có mặt tại kho'));expect(await screen.findByText('Bạn chưa được phân công quản lý kho. Liên hệ quản lý để được phân công.')).toBeInTheDocument();expect(screen.getByRole('button',{name:'Tìm xe'})).toBeDisabled()
 })

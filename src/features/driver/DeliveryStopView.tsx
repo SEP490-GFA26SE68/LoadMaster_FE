@@ -1,7 +1,6 @@
 import { ScanLine, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PackageVerify } from '@/components/PackageVerify'
-import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { Button } from '@/components/ui/Button'
 import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQuery'
 import { adaptResult } from '@/features/viewer3d/scene-input'
@@ -9,7 +8,7 @@ import { useT } from '@/lib/i18n'
 import { leftOutIds, type Revision, type Trip } from '@/lib/mock-db'
 import type { PackagingKind } from '@/types/packaging-kind'
 import { CargoPositionDialog } from './CargoPositionDialog'
-import { DeliveryItemRow } from './DeliveryItemRow'
+import { DeliveryItemList } from './DeliveryItemList'
 import { deliveryView } from './delivery-progress'
 import { DriverGpsToggle } from './DriverGpsToggle'
 import { DriverNavigation } from './DriverNavigation'
@@ -68,11 +67,6 @@ export function DeliveryStopView({ trip, plan, packaging }: {
     () => new Set([...(delivery?.stops.flatMap((stop) => stop.unloadedIds) ?? []), ...leftOutIds({ loading })]),
     [delivery, loading],
   )
-  const items = view?.items ?? []
-  const slice = usePageSlice(items, {
-    keyOf: (row) => row.item.id,
-    stateOf: (row) => `${row.unloaded}:${row.returned}:${row.issue?.kind ?? ''}:${row.verification ?? ''}`,
-  })
   // Chuyến không có điểm giao nào: vẫn giữ lối về danh sách (mục 10)
   if (!view) return <DriverNotice title={t('driver.noItems')} description="" />
 
@@ -108,31 +102,7 @@ export function DeliveryStopView({ trip, plan, packaging }: {
           {view.mode === 'delivering' ? <StopMoreActions tripId={trip.id} /> : null}
         </div>
 
-        {view.items.length > 0 ? (
-          <div className="flex-none">
-            <ul aria-label={view.stop.name} className="m-0 flex list-none flex-col overflow-hidden rounded-lg border border-border bg-bg p-0 shadow-card">
-              {slice.items.map(({ item, unloaded, issue, returned, verification }) => (
-                <DeliveryItemRow
-                  key={item.id}
-                  item={item}
-                  done={unloaded}
-                  verification={verification}
-                  issueLabel={issue ? t(`common.deliveryIssueKinds.${issue.kind}`) : undefined}
-                  returned={returned}
-                />
-              ))}
-            </ul>
-            <PackageListPager slice={slice} onPage={slice.setPage} />
-          </div>
-        ) : (
-          <p className="m-0 flex-none rounded-lg border border-border bg-bg p-4 text-ink-2 shadow-card">{t('driver.noItems')}</p>
-        )}
-
-        {arrived ? (
-          <span className="flex-none py-1 text-center text-ink-3">
-            {view.remaining > 0 ? t('driver.remaining', { count: view.remaining }) : t('driver.allHandled')}
-          </span>
-        ) : null}
+        <DeliveryItemList items={view.items} stopName={view.stop.name} />
       </div>
 
       <StopFooter view={view} stops={stops} actions={actions} scanPending={scan.pending} />

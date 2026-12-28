@@ -69,15 +69,16 @@ test('the dispatcher watches the trip in transit, reports an incident, takes ano
   // Điều phối viên không có tab "Sự cố cần xử lý"
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
 
-  // Danh sách — cũng là bản thay thế bản đồ: xe, tài xế, điểm tiếp, giờ đến, mức hạn, nguồn vị trí
+  // Danh sách — cũng là bản thay thế bản đồ: xe, tài xế, điểm tiếp, giờ đến; không có gì cần xử lý thì không chip
   const tripRow = () => within(screen.getByRole('list', { name: 'Chuyến đang vận chuyển' })).getByRole('listitem')
   await screen.findByRole('list', { name: 'Chuyến đang vận chuyển' }, SLOW)
-  await within(tripRow()).findByText('Mô phỏng', undefined, SLOW)
+  await within(tripRow()).findByText(/Đã đến 08:20/, undefined, SLOW)
   const row = tripRow()
   expect(row).toHaveTextContent('TRIP-009')
   expect(row).toHaveTextContent('Thaco Ollin 720 · 61C-339.05 · Tài xế Ngô Văn Bảo')
   expect(row).toHaveTextContent(/Đang ở điểm 2 · .+ · Đã đến 08:20/)
-  expect(row).toHaveTextContent('Không có hạn')
+  expect(row).not.toHaveTextContent('Không có hạn')
+  expect(row).not.toHaveTextContent('Mô phỏng')
   expect(row).not.toHaveTextContent('sự cố')
 
   // Bản đồ: xe kèm nhãn mã chuyến và nguồn vị trí; ba điểm giao của chuyến đang chọn
@@ -96,7 +97,7 @@ test('the dispatcher watches the trip in transit, reports an incident, takes ano
   expect(etaRows.map((item) => item.textContent)).toStrictEqual([
     expect.stringMatching(/Đã giao xong lúc 07:35$/),
     expect.stringMatching(/Đã đến lúc 08:20$/),
-    expect.stringMatching(/12:22 14\/09$/),
+    expect.stringMatching(/12:22$/),
   ])
   expect(await panel().findByText('670 điểm vị trí', undefined, SLOW)).toBeInTheDocument()
   expect(within(panel().getByRole('table', { name: 'Các điểm gần nhất, mới nhất trước.' })).getAllByRole('row')).toHaveLength(7)
@@ -121,7 +122,7 @@ test('the dispatcher watches the trip in transit, reports an incident, takes ano
   expect(await screen.findByText('Đã báo sự cố EXC-001', undefined, SLOW)).toBeInTheDocument()
   const incident = (await (await panelAfterDialog()).findByText('Kẹt xe ở ngã tư Sở Sao', undefined, SLOW)).closest('li')
   expect(incident).toHaveTextContent('EXC-001Tắc đườngChưa xử lý')
-  expect(incident).toHaveTextContent('Báo lúc 12:00 14/09 bởi Nguyễn Thanh Tùng · Dự kiến chậm 20 phút · Xe đang tới điểm 2')
+  expect(incident).toHaveTextContent('Báo lúc 12:00 bởi Nguyễn Thanh Tùng · Dự kiến chậm 20 phút · Xe đang tới điểm 2')
   // (danh sách đã dựng lại sau khi bỏ lọc: lấy lại dòng)
   await within(tripRow()).findByText('1 sự cố', undefined, SLOW)
   expect(screen.getByRole('button', { name: 'Có sự cố 1' })).toBeInTheDocument()
@@ -145,7 +146,7 @@ test('the dispatcher watches the trip in transit, reports an incident, takes ano
 
   // Không có tuyến khả thi — chuyển quản lý
   await user.click(panel().getByRole('button', { name: 'Không có tuyến khả thi — chuyển quản lý' }))
-  expect(await panel().findByText('Chuyển quản lý lúc 12:00 14/09: không có tuyến khả thi', undefined, SLOW)).toBeInTheDocument()
+  expect(await panel().findByText('Chuyển quản lý lúc 12:00: không có tuyến khả thi', undefined, SLOW)).toBeInTheDocument()
   expect(incident).toHaveTextContent('Đã chuyển quản lý')
   expect(panel().queryByRole('button', { name: 'Không có tuyến khả thi — chuyển quản lý' })).not.toBeInTheDocument()
   expect(panel().getByRole('button', { name: 'Đã xử lý' })).toBeInTheDocument()
@@ -166,10 +167,22 @@ test('the dispatcher watches the trip in transit, reports an incident, takes ano
   expect(escalated.getByRole('heading', { name: 'Tắc đường' })).toBeInTheDocument()
   expect(escalated.getByRole('link', { name: 'Chuyến TRIP-009' })).toHaveAttribute('href', '/chuyen/TRIP-009')
   // chuyến không có điểm nào có hạn: dòng nói điểm xe đang đứng
-  expect(escalated.getByText(/^Điểm 2 · /).closest('li')).toHaveTextContent(/Đã đến 08:20 14\/09Không có hạn$/)
+  expect(escalated.getByText(/^Điểm 2 · /).closest('li')).toHaveTextContent(/Đã đến 08:20Không có hạn$/)
   // Chuyến seed không chở yêu cầu giao nào: hộp nói rõ không có gì để gia hạn
   await user.click(escalated.getByRole('button', { name: 'Nhập hạn mới' }))
   const renegotiate = within(await screen.findByRole('dialog', { name: 'Liên hệ khách và nhập hạn mới' }))
   expect(await renegotiate.findByText('Chuyến này không có yêu cầu giao nào đang giao để gia hạn.', undefined, SLOW)).toBeInTheDocument()
   expect(renegotiate.queryByRole('button', { name: 'Lưu hạn mới' })).not.toBeInTheDocument()
 }, 40_000)
+
+test('no trip in transit: the page points to the trip list; a failed read can be retried', async () => {
+  const user = userEvent.setup()
+  const db = getMockDb()
+  const listTrips = db.listTrips.bind(db)
+  const spy = vi.spyOn(db, 'listTrips').mockRejectedValueOnce(new Error('Kho không đọc được')).mockImplementation(async () => (await listTrips()).filter((trip) => trip.id !== 'TRIP-009'))
+  renderPage('dispatcher')
+  await user.click(await screen.findByRole('button', { name: 'Thử lại' }, SLOW))
+  expect(await screen.findByText('Chưa có chuyến nào đang vận chuyển', undefined, SLOW)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Mở Chuyến hàng' })).toHaveAttribute('href', '/chuyen')
+  spy.mockRestore()
+})

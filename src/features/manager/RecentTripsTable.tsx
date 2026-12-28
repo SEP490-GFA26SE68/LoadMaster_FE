@@ -101,16 +101,20 @@ function createColumns(t: TFunction, format: Formatter, capabilities: DashboardC
     })] : []),
     ...(plannerLinks ? [helper.accessor('plan', {
       header: t('manager.recent.plan'),
-      meta: { width: '164px' } satisfies ColumnMeta,
+      meta: { width: '104px' } satisfies ColumnMeta,
       cell: (info) => {
         const plan = info.getValue()
-        // Nút phụ cỡ nhỏ (V2.3 .btn-sm) có icon khối 3D như "Xem phương án 3D": là hành động mở màn khác, không phải chữ liên kết
+        // Tiêu đề cột đã nói "Phương án": nút chỉ còn icon khối 3D, tên đầy đủ ở `aria-label` và `title`
         // Chuyến đã huỷ: phương án không còn để làm gì, chi tiết chuyến vẫn mở được bằng tên
         return plan && info.row.original.status !== 'CANCELLED' ? (
-          <Button variant="secondary" size="sm" asChild>
-            <Link to={plannerPath(plan)} onClick={stop} aria-label={t('manager.recent.openPlanFor', { name: info.row.original.name })}>
+          <Button variant="ghost" size="icon" className="size-10 text-primary" asChild>
+            <Link
+              to={plannerPath(plan)}
+              onClick={stop}
+              title={t('manager.recent.openPlan')}
+              aria-label={t('manager.recent.openPlanFor', { name: info.row.original.name })}
+            >
               <Box strokeWidth={1.75} aria-hidden />
-              {t('manager.recent.openPlan')}
             </Link>
           </Button>
         ) : null
@@ -137,7 +141,7 @@ export function RecentTripsTable({ trips, total = trips.length, capabilities = D
 
   return (
     // flex-none: con overflow-hidden của cột flex bị co về 0 (AGENTS mục 5, "Cuộn trong khung ứng dụng")
-    <section aria-labelledby={titleId} className="relative flex flex-none flex-col overflow-hidden rounded-lg border border-border bg-bg">
+    <section aria-labelledby={titleId} className="relative flex flex-none flex-col overflow-hidden rounded-lg border border-border bg-bg shadow-card">
       <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 id={titleId} className="text-h3 font-semibold text-ink-strong">{t('manager.recent.title')}</h2>

@@ -35,6 +35,10 @@ test('without WebGL the route is an SVG sketch: depot, numbered stops in their s
   expect(sketch?.querySelector('[data-marker="vehicle"]')).toBeNull()
 })
 
+test('without a basemap the map says positions are relative only', () => {
+  expect(renderMap()).toHaveTextContent('Vị trí tương đối, chưa bật bản đồ nền.')
+})
+
 test('screen readers get the same points as a list, in visiting order', () => {
   const region = renderMap({ vehicle: { name: '60C-123.45', lat: 10.92, lng: 106.85 } })
   const items = within(within(region).getByRole('list', { name: 'Các điểm trên bản đồ, theo thứ tự đi' })).getAllByRole('listitem')

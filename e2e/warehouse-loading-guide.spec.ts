@@ -68,6 +68,7 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 820, height: 118
     await login('/kho?chuyen=7&xem=3d', 'warehouse')
     await expect(page.locator('canvas')).toBeVisible()
     await page.getByRole('button', { name: '#2 · PK-2 Chưa xếp', exact: true }).click()
+    await page.getByText('Chi tiết kỹ thuật', { exact: true }).click()
     await expect(page.getByText('320 cm', { exact: true })).toBeVisible()
     await page.getByRole('combobox', { name: 'Góc nhìn thùng xe', exact: true }).selectOption('tren')
     await page.locator('canvas').click({ position: { x: 200, y: 200 } })

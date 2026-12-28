@@ -122,7 +122,7 @@ test('soạn hàng: đối chiếu bằng mã gõ không cần thứ tự, báo 
   await screen.findByRole('heading', { level: 1, name: 'Kiện chưa soạn (1)' }, LOAD)
 
   const list = within(screen.getByRole('list', { name: 'Kiện chưa soạn' }))
-  await user.click(list.getByRole('button', { name: 'Báo thiếu' }))
+  await user.click(list.getByRole('button', { name: 'Báo thiếu LB-0002' }))
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Báo thiếu' }))
   expect(await screen.findByText('Đã báo thiếu — chờ điều phối', undefined, LOAD)).toBeInTheDocument()
   expect(screen.getByText(/Thiếu 1 kiện — chờ điều phối viên quyết/)).toBeInTheDocument()
@@ -145,7 +145,7 @@ test('soạn hàng: xác nhận tay chờ điều phối viên duyệt chưa tí
   expect(screen.getByText('1 kiện xác nhận tay chờ điều phối viên duyệt. Soạn tiếp các kiện còn lại.')).toBeInTheDocument()
   const list = within(screen.getByRole('list', { name: 'Kiện chưa soạn' }))
   expect(list.getByText('Xác nhận tay chờ điều phối viên duyệt — chưa tính là đã soạn.')).toBeInTheDocument()
-  expect(list.queryByRole('button', { name: 'Báo thiếu' })).not.toBeInTheDocument()
+  expect(list.queryByRole('button', { name: /^Báo thiếu/ })).not.toBeInTheDocument()
   // Chưa sang bước xếp
   expect(screen.queryByRole('region', { name: /Kiện cần xếp/ })).not.toBeInTheDocument()
 })

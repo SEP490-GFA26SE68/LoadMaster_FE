@@ -53,7 +53,8 @@ export function PositionViewer({ model, current, leftOutIds, preview, vehicleBod
         <span className="text-cyan-200">{next ? t('viewer.position.next', { id: next.id, stop: next.stop }) : t('viewer.position.last')}</span>
       </div>
     )}
-    <div className={preview || !current ? "pointer-events-none absolute inset-x-2 bottom-2 z-10 flex flex-col items-start gap-2" : "pointer-events-none absolute inset-x-2 bottom-2 flex flex-col items-center gap-2"}>
+    {/* Sát trái: góc chéo có cửa sau ở bên phải, điều khiển ở giữa che nhãn "Cửa sau · Hướng dỡ" */}
+    <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex flex-col items-start gap-2">
       <div className="pointer-events-auto flex max-w-full gap-2">
         <Button
           variant="skySolid"

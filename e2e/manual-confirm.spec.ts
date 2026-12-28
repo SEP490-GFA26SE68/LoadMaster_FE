@@ -126,7 +126,7 @@ test('one tab: a manual confirmation blocks finishing; the dispatcher rejects it
   // Kho hoàn tất xếp
   await switchUser(page, 'warehouse')
   await openNavItem(page.getByRole('navigation', { name: 'Điều hướng chính' }), page, 'Kho')
-  await tripCard.getByRole('link', { name: 'Tiếp tục xếp (2/2)', exact: true }).click()
+  await tripCard.getByRole('link', { name: 'Tiếp tục xếp', exact: true }).click()
   await expect(complete).toBeEnabled()
   await complete.click()
   await expect(page.getByRole('heading', { level: 1, name: `Đã xếp xong chuyến ${tripId}` })).toBeVisible()

@@ -1,14 +1,13 @@
-import { Hourglass, PackageX, ScanLine } from 'lucide-react'
+import { Hourglass, ScanLine } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { PackageVerify, type VerifyCode, type VerifyOutcome } from '@/components/PackageVerify'
-import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
-import { StopChip } from '@/components/StopChip'
 import { Button } from '@/components/ui/Button'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { ManualConfirmInput } from '@/lib/mock-db'
 import { MissingPackageDialog } from './MissingPackageDialog'
 import { placementLabel, serverStagingView, type ServerStagingRow } from './server-loading'
+import { StagingList } from './StagingList'
 import { StepHeader } from './StepHeader'
 import { useReportServerShortageMutation, useStageServerPackageManuallyMutation, useStageServerPackageMutation } from './useServerWarehouseQuery'
 import { codeMatches, type ServerLoadingSession } from './warehouse-server-api'
@@ -19,7 +18,7 @@ import { codeMatches, type ServerLoadingSession } from './warehouse-server-api'
  * thiếu, điều phối viên quyết tìm tiếp hay bỏ kiện ở Chi tiết chuyến. Soạn đủ thì máy chủ cho xếp và màn tự sang bước Xếp.
  *
  * `/kho` nằm trong `AppShell`: gốc flex chiếm phần chiều cao còn lại để nút đối chiếu neo đáy, vùng `main` cuộn bằng
- * lăn chuột. Không `overflow-hidden` trên danh sách — Chrome nuốt bánh xe trên phần tử đó nên danh sách không trượt.
+ * lăn chuột.
  */
 export function ServerStagingStep({ tripId, session }: { tripId: string; session: ServerLoadingSession }) {
   const t = useT()
@@ -32,7 +31,6 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
   const [result, setResult] = useState<VerifyOutcome | null>(null)
   const [target, setTarget] = useState<ServerStagingRow | null>(null)
   const pending = stage.isPending || stageManually.isPending
-  const slice = usePageSlice(view.pending, { keyOf: (row) => row.placement.id, stateOf: (row) => `${row.shortage}:${row.manualPending}` })
 
   function handleVerifyOpen(next: boolean) {
     setResult(null)
@@ -113,12 +111,19 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
           <h1 className="font-display text-h2 font-bold text-ink-strong font-stretch-106%">{t('warehouse.staging.title', { count: format.integer(view.pending.length) })}</h1>
           <p className="m-0 text-pretty text-ink-2">{t('warehouse.staging.hint')}</p>
         </div>
-        <ul aria-label={t('warehouse.staging.listLabel')} className="m-0 flex list-none flex-col rounded-lg border border-border bg-bg p-0 shadow-card">
-          {slice.items.map((row) => (
-            <StagingRow key={row.placement.id} row={row} disabled={report.isPending} onReport={() => setTarget(row)} />
-          ))}
-        </ul>
-        <PackageListPager slice={slice} onPage={slice.setPage} />
+        <StagingList
+          items={view.pending.map((row) => ({
+            id: row.placement.id,
+            code: placementLabel(row.placement),
+            name: row.placement.name,
+            stop: row.placement.stopSequence,
+            stopName: row.placement.stopName ?? null,
+            waiting: row.manualPending ? t('serverWarehouse.staging.manualPending') : row.shortage === 'open' ? t('warehouse.staging.reported') : null,
+            note: <StagingNote row={row} />,
+          }))}
+          disabled={report.isPending}
+          onReport={(id) => setTarget(view.pending.find((row) => row.placement.id === id) ?? null)}
+        />
       </main>
 
       <div className="flex-none border-t border-border bg-app px-3 py-3">
@@ -156,38 +161,15 @@ export function ServerStagingStep({ tripId, session }: { tripId: string; session
   )
 }
 
-function StagingRow({ row, disabled, onReport }: { row: ServerStagingRow; disabled: boolean; onReport: () => void }) {
+/** Điều kho cần biết về kiện trước khi soạn lại: xác nhận tay bị từ chối, hoặc điều phối viên bảo tìm tiếp. */
+function StagingNote({ row }: { row: ServerStagingRow }) {
   const t = useT()
-  const { placement } = row
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-soft py-3 pr-3 pl-4 last:border-b-0">
-      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-        <span className="font-mono text-[18px] leading-6 font-semibold break-all text-ink-strong">{placementLabel(placement)}</span>
-        <span className="text-pretty text-ink-2">{placement.name}</span>
-        {row.rejectReason === null ? null : (
-          <span className="text-pretty font-medium text-badge-warning-fg">{t('serverWarehouse.staging.rejected', { reason: row.rejectReason })}</span>
-        )}
-        {row.shortage === 'keepSearching' ? <span className="text-pretty text-ink-2">{t('serverWarehouse.staging.keepSearching')}</span> : null}
-      </div>
-      {placement.stopSequence === null ? null : (
-        <StopChip stop={placement.stopSequence} label={t('common.stop', { number: placement.stopSequence })} name={placement.stopName ?? undefined} className="flex-none" />
+    <>
+      {row.rejectReason === null ? null : (
+        <span className="text-pretty font-medium text-badge-warning-fg">{t('serverWarehouse.staging.rejected', { reason: row.rejectReason })}</span>
       )}
-      {row.manualPending ? (
-        <span className="inline-flex min-h-14 max-w-80 items-center gap-2 text-pretty font-medium text-badge-warning-fg">
-          <Hourglass className="size-5 flex-none" strokeWidth={2} aria-hidden />
-          {t('serverWarehouse.staging.manualPending')}
-        </span>
-      ) : row.shortage === 'open' ? (
-        <span className="inline-flex min-h-14 items-center gap-2 font-medium text-badge-warning-fg">
-          <Hourglass className="size-5 flex-none" strokeWidth={2} aria-hidden />
-          {t('warehouse.staging.reported')}
-        </span>
-      ) : (
-        <Button variant="secondary" size="touch" className="flex-none" disabled={disabled} onClick={onReport}>
-          <PackageX strokeWidth={2} />
-          {t('warehouse.staging.reportShortage')}
-        </Button>
-      )}
-    </li>
+      {row.shortage === 'keepSearching' ? <span className="text-pretty text-ink-2">{t('serverWarehouse.staging.keepSearching')}</span> : null}
+    </>
   )
 }

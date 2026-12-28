@@ -1,11 +1,10 @@
 import { ExternalLink, ListOrdered, TriangleAlert } from 'lucide-react'
 import { memo, useState } from 'react'
 import { Link } from 'react-router'
-import { VehicleName } from '@/components/VehicleName'
 import { StopMarker } from '@/components/map'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Card, CardActions, CardBody, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
+import { Card, CardActions, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { useCan } from '@/features/auth/useCan'
 import { ManualConfirmCard } from '@/features/trips/ManualConfirmCard'
 import { SERVER_MANUAL_CONFIRMS } from '@/features/trips/manual-confirm-backend-api'
@@ -23,7 +22,7 @@ import { useMonitoringCapabilities, useTripChannel } from './useMonitoringQuery'
 import { useMoment } from './useMoment'
 
 /**
- * Chi tiết giám sát của chuyến đang chọn (FE-6-10, FE-6-11): giờ đến dự kiến của từng điểm so với hạn, sự cố của chuyến, lịch sử vị
+ * Chi tiết giám sát của chuyến đang chọn (FE-6-10, FE-6-11; mã, tuyến và xe nằm ở dòng đang chọn của danh sách, không lặp lại): giờ đến dự kiến của từng điểm so với hạn, sự cố của chuyến, lịch sử vị
  * trí và các xác nhận tay chờ duyệt (thẻ của Chi tiết chuyến, dùng lại). Người có `exceptions.report` (điều phối viên) có nút chính của
  * màn — "Báo sự cố". Thành phần nghe kênh cập nhật của chuyến (`useTripChannel`) để lịch sử vị trí theo kịp xe. `memo`: lần đọc giám sát
  * mới chỉ vẽ lại phần này khi chính chuyến đang chọn có điều gì đổi. Dữ liệu từ backend: không liên kết tới Chi tiết chuyến, không đổi
@@ -52,8 +51,7 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
     <section aria-label={t('monitoring.panel.label', { id: trip.tripId })} className="flex flex-col gap-3">
       <Card>
         <CardHeader>
-          <CardTitle as="h2"><span className="font-mono tabular-nums">{trip.tripId}</span>{trip.name === '' ? null : <> · {trip.name}</>}</CardTitle>
-          <CardMeta><VehicleName name={trip.vehicleName} /></CardMeta>
+          <CardTitle as="h2">{t('monitoring.panel.stops.title')}</CardTitle>
           <CardActions className="flex-wrap">
             {caps.openTrip ? (
               <Button asChild variant="secondary" size="sm">
@@ -87,10 +85,10 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
           ) : null}
         </CardHeader>
         <CardBody className="flex flex-col gap-3">
-          {live?.location ? <LiveLocationBar location={live.location} isMockResult={live.isMockResult} backend={caps.backend} /> : null}
+          {live?.location ? <LiveLocationBar location={live.location} isMockResult={live.isMockResult} basis={!caps.backend} /> : null}
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-160 border-collapse text-body">
-              <caption className="pb-2 text-left font-display text-h3 font-[650] text-ink-strong">{t('monitoring.panel.stops.title')}</caption>
+              <caption className="sr-only">{t('monitoring.panel.stops.title')}</caption>
               <thead>
                 <tr className="border-b border-border text-left text-caption font-semibold text-ink-2">
                   <th scope="col" className="py-2 pr-3 font-semibold">{t('monitoring.panel.stops.columns.stop')}</th>
@@ -121,16 +119,16 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
                       </th>
                       <td className="px-3 py-2.5 text-ink-1 tabular-nums">
                         {stop.completedAt !== undefined
-                          ? t('monitoring.panel.stops.completed', { time: format.time(stop.completedAt) })
+                          ? t('monitoring.panel.stops.completed', { time: moment(stop.completedAt) })
                           : done
                             ? t('monitoring.backend.completed')
                             : eta?.eta === undefined
                               ? t('monitoring.list.noEta')
-                              : eta.arrived ? t('monitoring.panel.stops.arrived', { time: format.time(eta.eta) }) : moment(eta.eta)}
+                              : eta.arrived ? t('monitoring.panel.stops.arrived', { time: moment(eta.eta) }) : moment(eta.eta)}
                       </td>
                       {hasDeadline ? (
                         <>
-                          <td className="px-3 py-2.5 text-ink-1 tabular-nums">{deadline !== undefined ? moment(deadline) : eta === undefined && caps.backend ? '—' : t('monitoring.panel.stops.noDeadline')}</td>
+                          <td className="px-3 py-2.5 text-ink-1 tabular-nums">{deadline === undefined ? '—' : moment(deadline)}</td>
                           <td className="py-2.5 pl-3">{stop.completedAt === undefined && !done && level !== null ? <DeadlineChip status={level} /> : null}</td>
                         </>
                       ) : null}
@@ -140,7 +138,7 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
               </tbody>
             </table>
           </div>
-          {caps.backend && hasDeadline ? <p className="m-0 text-note text-ink-3">{t('monitoring.backend.deadlineNote')}</p> : null}
+          {caps.backend ? <p className="m-0 text-note text-ink-3">{t('monitoring.backend.basis')}</p> : null}
         </CardBody>
       </Card>
 

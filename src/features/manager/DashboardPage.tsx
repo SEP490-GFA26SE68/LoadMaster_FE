@@ -4,13 +4,14 @@ import { Link } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Skeleton } from '@/components/ui/Skeleton'
 import { useCan } from '@/features/auth/useCan'
 import { isApiError } from '@/lib/api-client'
 import { dataErrorMessage, useT, type TFunction } from '@/lib/i18n'
 import { DASHBOARD_CAPABILITIES } from './dashboard-capabilities'
+import { CHART_HEIGHT, INSIGHTS_GRID } from './dashboard-layout'
 import { DEFAULT_PERIOD } from './dashboard-period'
 import type { DashboardSummary } from './dashboard-summary'
+import { ChartSkeleton, DashboardSkeleton } from './DashboardSkeleton'
 import { FleetStatusCard } from './FleetStatusCard'
 import { KpiRow } from './KpiRow'
 import { PeriodFilter } from './PeriodFilter'
@@ -86,7 +87,7 @@ export function DashboardPage() {
           onDateChange={period.setCustomDate}
         />
         {query.isPending ? (
-          <p className="text-body text-text-2">{t('manager.loading')}</p>
+          <DashboardSkeleton />
         ) : query.isError ? (
           <EmptyState
             mascot="error"
@@ -110,9 +111,6 @@ export function DashboardPage() {
   )
 }
 
-/** Lưới V2: cột phân tích rộng bên trái, cột hẹp bên phải (đội xe, theo xe). Dưới 1.280 px xếp một cột. */
-const INSIGHTS_GRID = 'grid flex-none gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'
-
 /**
  * Bố cục V2: KPI của kỳ → chuyến theo trạng thái cạnh thẻ đội xe → lấp đầy theo ngày cạnh khối lượng theo xe → bảng chuyến.
  * Thẻ đội xe không theo kỳ nên vẫn hiện khi kỳ không có chuyến.
@@ -129,7 +127,7 @@ function DashboardContent({ summary, canCreate, onViewLast30 }: {
       <>
         <KpiRow summary={summary} />
         <div className={INSIGHTS_GRID}>
-          <section className="grid place-items-center rounded-lg border border-border bg-bg">
+          <section className="grid place-items-center rounded-lg border border-border bg-bg shadow-card">
             <EmptyState
               icon={CalendarX2}
               title={t('manager.empty.title')}
@@ -146,14 +144,14 @@ function DashboardContent({ summary, canCreate, onViewLast30 }: {
     <>
       <KpiRow summary={summary} />
       <div className={INSIGHTS_GRID}>
-        <Suspense fallback={<ChartSkeleton />}>
+        <Suspense fallback={<ChartSkeleton className={CHART_HEIGHT.top} />}>
           <TripsByStatusChart entries={summary.tripsByStatus} total={summary.tripCount} />
         </Suspense>
         <FleetStatusCard vehicles={summary.vehicles} />
-        <Suspense fallback={<ChartSkeleton />}>
+        <Suspense fallback={<ChartSkeleton className={CHART_HEIGHT.bottom} />}>
           <FillByDayChart days={summary.fillByDay} isMockResult={summary.fill.isMockResult} />
         </Suspense>
-        <Suspense fallback={<ChartSkeleton />}>
+        <Suspense fallback={<ChartSkeleton className={CHART_HEIGHT.bottom} />}>
           <WeightByVehicleChart vehicles={summary.byVehicle} />
         </Suspense>
       </div>
@@ -167,14 +165,4 @@ function errorDescription(error: unknown, t: TFunction): string {
   if (!DASHBOARD_CAPABILITIES.backend) return t('manager.errorDescription')
   if (isApiError(error) && (error.code === 'INVALID_INPUT' || error.code === 'BAD_REQUEST')) return t('manager.periodRejected')
   return dataErrorMessage(error, t)
-}
-
-/** Giữ chỗ đúng khung một biểu đồ trong lúc tải chunk `recharts`, để bảng bên dưới không nhảy. */
-function ChartSkeleton() {
-  return (
-    <div className="flex flex-col gap-5 rounded-lg border border-border bg-bg p-5">
-      <Skeleton className="h-6 w-48" />
-      <Skeleton className="h-60 w-full" />
-    </div>
-  )
 }
