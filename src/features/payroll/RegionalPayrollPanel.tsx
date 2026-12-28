@@ -1,15 +1,10 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { z } from 'zod'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/Button'
 import { formatMonthText } from '@/components/ui/date-text'
-import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
-import { Input } from '@/components/ui/Input'
 import { MonthInput } from '@/components/ui/TemporalInput'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { ApiError } from '@/lib/api-client'
@@ -18,7 +13,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { nextMonthPeriod, REGIONAL_PAYROLL_START as firstMonth } from './payroll-api'
 import { currentPayrollMonth } from './payroll-version-row'
 import { changeRegionalRate, fetchRegionalRates, resetRegionalRates, syncMinimumWages, type RegionalRate } from './regional-payroll-api'
-
+import { RegionalRateEditor } from './RegionalRateEditor'
 
 const syncErrors = {
   LIMIT: 'payroll.regional.syncLimit',
@@ -132,7 +127,7 @@ export function RegionalPayrollPanel() {
             <section key={region} className="rounded-lg border border-border bg-bg p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-h3 font-bold">{t('payroll.regional.region', { region })}</h2>
-                <span className="text-smallall text-text-2">
+                <span className="text-small text-text-2">
                   {effectiveFrom
                     ? t('payroll.regional.applied', { month: formatMonthText(effectiveFrom.slice(0, 7)) })
                     : t('payroll.regional.defaultRate')}
@@ -145,7 +140,7 @@ export function RegionalPayrollPanel() {
               <p className="mt-1 text-small text-text-2">
                 {t('payroll.regional.hourly')} · {format.currency(rate.minimumHourly)}
               </p>
-              <p className="mt-1 text-smallall font-semibold text-ink-1">
+              <p className="mt-1 text-small font-semibold text-ink-1">
                 {t('payroll.regional.hourlyAmount')} · {format.currency(rate.hourly ?? rate.minimumHourly)}
               </p>
               <p className="mt-1 text-small text-text-2">
@@ -179,7 +174,7 @@ export function RegionalPayrollPanel() {
         />
       )}
       {editing && (
-        <RateEditor
+        <RegionalRateEditor
           rate={editing} period={period} pending={change.isPending}
           onCancel={() => setEditing(null)}
           onSave={values => change.mutate({ region: editing.region, period, ...values })}
@@ -196,60 +191,5 @@ export function RegionalPayrollPanel() {
         />
       )}
     </div>
-  )
-}
-
-function RateEditor({ rate, period, pending, onCancel, onSave }: {
-  rate: RegionalRate
-  period: string
-  pending: boolean
-  onCancel: () => void
-  onSave: (values: { monthly: number; hourly: number }) => void
-}) {
-  const t = useT()
-  const format = useFormat()
-  const schema = z.object({
-    monthly: z.string().trim().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(rate.minimumMonthly)),
-    hourly: z.string().trim().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(rate.minimumHourly)),
-  })
-  const form = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: { monthly: String(rate.monthly), hourly: String(rate.hourly ?? rate.minimumHourly) },
-  })
-  const minimum = format.currency(rate.minimumMonthly)
-  const title = rate.effectiveFrom === `${period}-01` ? 'payroll.regional.edit' : 'payroll.regional.create'
-  return (
-    <Dialog open onOpenChange={open => { if (!open && !pending) onCancel() }}>
-      <DialogContent>
-        <form onSubmit={form.handleSubmit(onSave)} className="space-y-5">
-          <DialogHeader
-            title={t(title, { region: rate.region })}
-            description={`${formatMonthText(period)} · ${t('payroll.regional.minimum')} ${minimum}`}
-          />
-          <div className="space-y-4 px-7">
-            <Input
-              {...form.register('monthly')} required numeric inputMode="numeric" disabled={pending}
-              label={t('payroll.regional.amount')}
-              error={form.formState.errors.monthly ? t('payroll.regional.invalid', { amount: minimum }) : undefined}
-            />
-            <Input
-              {...form.register('hourly')} required numeric inputMode="numeric" disabled={pending}
-              label={t('payroll.regional.hourlyAmount')}
-              error={form.formState.errors.hourly
-                ? t('payroll.regional.invalid', { amount: format.currency(rate.minimumHourly) }) : undefined}
-            />
-            <p className="text-small text-text-2">
-              {t('payroll.regional.hourly')} · {format.currency(rate.minimumHourly)}
-            </p>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="secondary" disabled={pending} onClick={onCancel}>
-              {t('payroll.cancel')}
-            </Button>
-            <Button type="submit" loading={pending}>{t('payroll.regional.save')}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }

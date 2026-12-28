@@ -1,21 +1,20 @@
 import { Wallet } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
-import { toast } from 'sonner'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
-import { Input } from '@/components/ui/Input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
-import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { useFormat, useT } from '@/lib/i18n'
 
-import { nextMonthPeriod } from './payroll-api'
-import type { DispatcherPayrollPeriod, DispatcherPayrollStatement, DispatcherPayrollSummary } from './dispatcher-payroll-api'
+import { BaseSalaryAdjustment } from './BaseSalaryAdjustment'
+import type { DispatcherPayrollPeriod, DispatcherPayrollStatement } from './dispatcher-payroll-api'
+import { DispatcherPayrollRow } from './DispatcherPayrollRow'
 import { DispatcherPenaltyDialog } from './DispatcherPenaltyDialog'
+import { Metric } from './payroll-cells'
 import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } from './payroll-dialog-pager'
 import { PayrollVersionStatusBadge } from './payroll-version-row'
-import { useSetDispatcherBaseSalaryMutation, useUpdateDispatcherPayrollLineMutation } from './useDispatcherPayrollQueries'
+import { useSetDispatcherBaseSalaryMutation } from './useDispatcherPayrollQueries'
 
 type DispatcherPayrollResultsProps = {
   period: DispatcherPayrollPeriod
@@ -148,11 +147,7 @@ export function DispatcherPayrollResults({
                       days: format.integer(statement.overtimeDays),
                     })}
                   </p>
-                  <DispatcherBaseSalaryAdjustment
-                    period={statement.period}
-                    dispatcherId={statement.dispatcherId}
-                    currentBaseSalary={statement.baseSalaryVnd}
-                  />
+                  <DispatcherBaseSalary key={statement.dispatcherId} statement={statement} />
                 </div>
               </>
             ) : (
@@ -170,233 +165,18 @@ export function DispatcherPayrollResults({
   )
 }
 
-function DispatcherPayrollRow({
-  period,
-  dispatcher,
-  kpiBonus,
-  locked,
-  selected,
-  onSelect,
-  onEditPenalty,
-}: {
-  period: string
-  dispatcher: DispatcherPayrollSummary
-  kpiBonus: number
-  locked: boolean
-  selected: boolean
-  onSelect: () => void
-  onEditPenalty: () => void
-}) {
+/** Lương cứng riêng — lần ghi sống cùng hộp thoại nên mở người khác là sạch lỗi cũ. */
+function DispatcherBaseSalary({ statement }: { statement: { dispatcherId: number; period: string; baseSalaryVnd: number } }) {
   const t = useT()
-  const format = useFormat()
-  const update = useUpdateDispatcherPayrollLineMutation()
-  const [overtimeDays, setOvertimeDays] = useState(String(dispatcher.overtimeDays))
-  const [kpiAchieved, setKpiAchieved] = useState(dispatcher.kpiAmountVnd > 0)
-
-  useEffect(() => {
-    setOvertimeDays(String(dispatcher.overtimeDays))
-    setKpiAchieved(dispatcher.kpiAmountVnd > 0)
-  }, [dispatcher.overtimeDays, dispatcher.kpiAmountVnd])
-
-  function revertLine() {
-    setOvertimeDays(String(dispatcher.overtimeDays))
-    setKpiAchieved(dispatcher.kpiAmountVnd > 0)
-  }
-
-  function save(nextDays = overtimeDays, nextAchieved = kpiAchieved) {
-    const days = Number(nextDays)
-    const kpi = nextAchieved ? kpiBonus : 0
-    if (!Number.isInteger(days) || days < 0) return
-    if (days === dispatcher.overtimeDays && kpi === dispatcher.kpiAmountVnd) return
-    update.mutate(
-      { period, dispatcherId: dispatcher.dispatcherId, input: { overtimeDays: days, kpiAmountVnd: kpi } },
-      {
-        onError: (error) => {
-          revertLine()
-          toast.error(dataErrorMessage(error, t))
-        },
-      },
-    )
-  }
-
-  function changeKpi(value: string) {
-    const nextAchieved = value === 'achieved'
-    if (nextAchieved && kpiBonus <= 0) {
-      toast.error(t('payroll.dispatcher.kpiBonusRequired'))
-      return
-    }
-    setKpiAchieved(nextAchieved)
-    save(overtimeDays, nextAchieved)
-  }
-
+  const setBaseSalary = useSetDispatcherBaseSalaryMutation()
   return (
-    <tr className="border-b border-line-soft">
-      <td className="px-3 py-2">
-        <button
-          type="button"
-          className="text-left font-semibold text-primary underline-offset-2 hover:underline"
-          aria-pressed={selected}
-          onClick={onSelect}>
-          {dispatcher.dispatcherName}
-        </button>
-      </td>
-      <td className="px-3 py-2 text-right">{format.currency(dispatcher.baseSalaryVnd)}</td>
-      <td className="px-3 py-2 text-right">
-        <input
-          aria-label={t('payroll.dispatcher.overtimeDaysOf', { name: dispatcher.dispatcherName })}
-          type="number"
-          min="0"
-          max="31"
-          step="1"
-          className="w-20 rounded-md border border-line-soft bg-surface px-2 py-1 text-right disabled:opacity-60"
-          disabled={update.isPending}
-          value={overtimeDays}
-          onChange={(event) => setOvertimeDays(event.currentTarget.value)}
-          onBlur={() => save()}
-        />
-      </td>
-      <td className="px-3 py-2 text-right">{format.currency(dispatcher.overtimeAmountVnd)}</td>
-      <td className="px-3 py-2 text-right">
-        <Select
-          value={kpiAchieved ? 'achieved' : 'missed'}
-          onValueChange={changeKpi}
-          disabled={update.isPending}
-        >
-          <SelectTrigger
-            aria-label={t('payroll.dispatcher.kpiOf', { name: dispatcher.dispatcherName })}
-            className="ml-auto h-8 w-36 px-2 text-small"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="missed">{t('payroll.dispatcher.kpiMissed')}</SelectItem>
-            <SelectItem value="achieved">{t('payroll.dispatcher.kpiAchieved')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </td>
-      <td className="px-3 py-2 text-right">
-        <PenaltyCell
-          locked={locked}
-          amount={format.currency(dispatcher.penaltyVnd ?? 0)}
-          hasPenalty={(dispatcher.penaltyVnd ?? 0) > 0}
-          note={dispatcher.penaltyNote ?? null}
-          editLabel={t('payroll.results.penaltyEdit', { name: dispatcher.dispatcherName, amount: format.currency(dispatcher.penaltyVnd ?? 0) })}
-          onEdit={onEditPenalty}
-        />
-      </td>
-      <td className="px-3 py-2 text-right font-semibold">{format.currency(dispatcher.totalSalaryVnd)}</td>
-    </tr>
-  )
-}
-
-function DispatcherBaseSalaryAdjustment({
-  period,
-  dispatcherId,
-  currentBaseSalary,
-}: {
-  period: string
-  dispatcherId: number
-  currentBaseSalary: number
-}) {
-  const t = useT()
-  const year = Number(period.slice(0, 4))
-  const month = Number(period.slice(5, 7))
-  const nextMonthAfterSelectedPeriod = nextMonthPeriod(new Date(year, month - 1, 1))
-  const nextMonthAfterCurrentPeriod = nextMonthPeriod()
-  const nextMonth = nextMonthAfterSelectedPeriod > nextMonthAfterCurrentPeriod
-    ? nextMonthAfterSelectedPeriod
-    : nextMonthAfterCurrentPeriod
-  const [amount, setAmount] = useState('')
-  const [saved, setSaved] = useState(false)
-  const mutation = useSetDispatcherBaseSalaryMutation()
-
-  function handleSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const numericAmount = Number(amount)
-    if (isNaN(numericAmount) || numericAmount < 0) return
-    mutation.mutate(
-      {
-        dispatcherId,
-        effectiveFrom: `${nextMonth}-01`,
-        baseSalaryVnd: numericAmount,
-      },
-      {
-        onSuccess: () => {
-          setSaved(true)
-          toast.success(t('payroll.dispatcher.baseSalarySaved'))
-        },
-      },
-    )
-  }
-
-  return (
-    <section className="rounded-md border border-line-soft p-4" aria-label={t('payroll.statement.editBaseSalary')}>
-      <h3 className="font-semibold">{t('payroll.statement.editBaseSalary')}</h3>
-      <p className="mt-1 text-small text-ink-2">
-        {t('payroll.dispatcher.baseSalaryOverrideHelp')} ({t('payroll.statement.effectiveFromNextMonth', { month: nextMonth })})
-      </p>
-      <form onSubmit={handleSave} className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="w-56">
-          <Input
-            label={t('payroll.statement.newBaseSalary')}
-            type="number"
-            min="0"
-            step="1"
-            placeholder={String(currentBaseSalary)}
-            value={amount}
-            onChange={(event) => {
-              setSaved(false)
-              setAmount(event.currentTarget.value)
-            }}
-            required
-            suffix={t('payroll.vnd')}
-          />
-        </div>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="sm"
-          loading={mutation.isPending}
-          disabled={!amount || isNaN(Number(amount)) || Number(amount) < 0 || mutation.isPending}
-        >
-          {t('payroll.statement.saveBaseSalary')}
-        </Button>
-      </form>
-      {saved ? <p className="mt-2 text-small text-cyan-800">{t('payroll.dispatcher.baseSalarySaved')}</p> : null}
-      {mutation.error ? <p role="alert" className="mt-2 text-small text-danger">{dataErrorMessage(mutation.error, t)}</p> : null}
-    </section>
-  )
-}
-
-/** Ô tiền phạt của một dòng: bảng nháp là nút mở hộp nhập (tên đọc được nói rõ của ai), bảng chốt chỉ là số. Lý do hiện khi rê chuột. */
-function PenaltyCell({ locked, amount, hasPenalty, note, editLabel, onEdit }: {
-  locked: boolean
-  amount: string
-  hasPenalty: boolean
-  note: string | null
-  editLabel: string
-  onEdit: () => void
-}) {
-  const text = <span className={hasPenalty ? 'text-danger' : 'text-ink-3'}>{amount}</span>
-  if (locked) return <span title={note ?? undefined}>{text}</span>
-  return (
-    <button
-      type="button"
-      aria-label={editLabel}
-      title={note ?? undefined}
-      onClick={onEdit}
-      className="rounded-sm underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-primary"
-    >
-      {text}
-    </button>
-  )
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-surface-2 p-3">
-      <p className="text-small text-ink-2">{label}</p>
-      <p className="mt-1 font-display text-h3 font-bold text-ink-strong">{value}</p>
-    </div>
+    <BaseSalaryAdjustment
+      period={statement.period}
+      currentBaseSalary={statement.baseSalaryVnd}
+      help={t('payroll.dispatcher.baseSalaryOverrideHelp')}
+      savedMessage={t('payroll.dispatcher.baseSalarySaved')}
+      mutation={setBaseSalary}
+      onSave={(change, options) => setBaseSalary.mutate({ dispatcherId: statement.dispatcherId, ...change }, options)}
+    />
   )
 }
