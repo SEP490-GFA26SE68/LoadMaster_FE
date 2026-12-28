@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { VerifyCandidate, VerifyCode, VerifyOutcome } from '@/components/PackageVerify'
 import { isApiError } from '@/lib/api-client'
@@ -21,6 +21,8 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
   const scan = useConfirmUnloadByQrMutation(tripId)
   const stopScan = useConfirmUnloadStopMutation(tripId)
   const manual = useConfirmUnloadManuallyMutation(tripId)
+  // Khoá đồng bộ của "Dỡ cả điểm": `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const stopSent = useRef(false)
   const [open, setOpen] = useState(false)
   const [stopOpen, setStopOpen] = useState(false)
   const [result, setResult] = useState<VerifyOutcome | null>(null)
@@ -75,7 +77,8 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
   }
 
   function handleStopVerify(input: VerifyCode) {
-    if (!view) return
+    if (!view || stopSent.current) return
+    stopSent.current = true
     const waiting = waitingIds()
     setStopResult(null)
     stopScan.mutate({ stopNumber: view.stop.number, ...input }, {
@@ -94,6 +97,7 @@ export function useUnloadScan(tripId: string, view: DeliveryView | undefined, st
         if ([...waiting].every((id) => id === only)) setStopOpenState(false)
       },
       onError: (failure) => setStopResult({ tone: 'error', message: unloadScanErrorMessage(failure, t, labelById, stops) }),
+      onSettled: () => { stopSent.current = false },
     })
   }
 

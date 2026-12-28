@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { toast } from 'sonner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { DeliveryView } from './delivery-progress'
@@ -16,6 +17,8 @@ export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) 
   const arrival = useArriveMutation(tripId)
   const report = useReportIssueMutation(tripId)
   const complete = useCompleteStopMutation(tripId)
+  // Khoá đồng bộ: `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const completeSent = useRef(false)
 
   function showError(error: unknown) {
     toast.error(dataErrorMessage(error, t))
@@ -47,13 +50,16 @@ export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) 
 
   /** `true` khi kho đã hoàn tất điểm đang giao; lỗi thì toast và `false` — hộp hỏi lại giữ nguyên. Không có toast thành công: màn sang điểm kế tiếp. */
   async function completeStop(): Promise<boolean> {
-    if (!view) return false
+    if (!view || completeSent.current) return false
+    completeSent.current = true
     try {
       await complete.mutateAsync(view.stop.number)
       return true
     } catch (error) {
       showError(error)
       return false
+    } finally {
+      completeSent.current = false
     }
   }
 
