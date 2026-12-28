@@ -149,17 +149,16 @@ function AuditLogContent() {
           // Một thẻ: thanh tìm/lọc là đầu thẻ, bảng ngay dưới (V2). flex-none: con overflow-hidden của cột flex không được co —
           // thiếu nó bảng bị cắt còn chiều cao khung, vùng cuộn không có gì để cuộn
           <section className="relative flex-none overflow-hidden rounded-lg border border-border bg-bg">
-            {/* Khoảng ngày là một nút mở bảng nhỏ (V2.3) nằm cạnh thanh lọc; `values` vẫn mang `tu`, `den` để "Xoá lọc" biết đang lọc ngày */}
-            <div className="flex items-start gap-3 border-b border-border px-4 py-3">
+            {/* Khoảng ngày là một nút mở bảng nhỏ (V2.3) ở hàng của ô tìm, các ô chọn ở hàng dưới; `values` vẫn mang `tu`, `den` để "Xoá lọc" biết đang lọc ngày */}
+            <div className="border-b border-border px-4 py-3">
               <FilterBar
                 layout="toolbar"
-                className="min-w-0 flex-1"
                 query={list.query}
                 onQueryChange={list.setQuery}
                 searchLabel={t('audit.log.search')}
                 fields={[
-                  { kind: 'select', name: 'nguoi-lam', label: t('audit.log.actor'), options: actorOptions, allLabel: t('audit.log.allActors') },
-                  { kind: 'select', name: 'nhom', label: t('audit.log.group'), options: groupOptions, allLabel: t('audit.log.allGroups') },
+                  { kind: 'select', name: 'nguoi-lam', label: t('audit.log.actor'), options: actorOptions, allLabel: t('audit.log.allActors'), secondary: true },
+                  { kind: 'select', name: 'nhom', label: t('audit.log.group'), options: groupOptions, allLabel: t('audit.log.allGroups'), secondary: true },
                   ...(platform ? [{
                     kind: 'select' as const, name: 'cong-ty' as const, label: t('audit.log.company'), options: companyOptions,
                     allLabel: t('audit.log.allCompanies'), secondary: true,
@@ -168,13 +167,17 @@ function AuditLogContent() {
                 values={list.filters}
                 onValueChange={list.setFilter}
                 onClear={list.clearAll}
-              />
-              {latestDay ? <AuditLatestDay day={latestDay} pressed={dayFiltered} onPress={handleLatestDayPress} /> : null}
-              <AuditDateRange
-                from={from}
-                to={to}
-                onFromChange={(value) => list.setFilter('tu', value)}
-                onToChange={(value) => list.setFilter('den', value)}
+                actions={
+                  <>
+                    {latestDay ? <AuditLatestDay day={latestDay} pressed={dayFiltered} onPress={handleLatestDayPress} /> : null}
+                    <AuditDateRange
+                      from={from}
+                      to={to}
+                      onFromChange={(value) => list.setFilter('tu', value)}
+                      onToChange={(value) => list.setFilter('den', value)}
+                    />
+                  </>
+                }
               />
             </div>
             {/* Màn quản trị là màn desktop: khung hẹp hơn bảng thì cuộn ngang trong khung, không bóp cột */}
