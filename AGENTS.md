@@ -649,7 +649,7 @@ dnd-kit                  — kéo thả thứ tự điểm giao, ghim kiện
 qrcode-generator         — mã hoá QR (MIT, không phụ thuộc) cho components/QrCode; quét QR dùng BarcodeDetector gốc
                            của trình duyệt trong components/QrScanDialog, không thêm thư viện quét
 maplibre-gl              — bản đồ (FE-4b-07, D-75), khoá đúng một version; CHỈ import trong src/components/map — chạy thư viện,
-                           CSS và đặt URL worker ở đúng một file maplibre-runtime.ts, hai chunk lười của bản đồ lấy từ đó (không CDN). Nền Goong qua VITE_GOONG_MAPTILES_KEY; không có khoá thì nền trống
+                           CSS và đặt URL worker ở đúng một file maplibre-runtime.ts, hai chunk lười của bản đồ lấy từ đó (không CDN). Nền Goong qua VITE_GOONG_MAPTILES_KEY; không có khoá thì nền là lưới kèm dải chữ dưới hình nói đó là vị trí tương đối
 lucide-react             — icon, KHÔNG dùng bộ khác
 sonner                   — toast
 ```
@@ -1548,6 +1548,7 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
 - **Kho** (`/kho`, LM-086, FE-6-01 → FE-6-05): danh sách chuyến chia **nhóm theo trạng thái và dòng phụ** (`WAREHOUSE_STAGES`): Đang xếp hàng (tiến
   độ) · Chờ soạn (Đã lập kế hoạch, bản duyệt còn hiệu lực) · Xếp xong — chờ xuất phát (kho không ghi số seal: bỏ theo quyết định của chủ sản phẩm 19/11/2026) · Chờ điều
   phối tối ưu lại (bản duyệt lỗi thời, không có nút); nút chính của màn là chuyến đang xếp dở, không thì chuyến chờ soạn sớm nhất.
+  Tiêu đề nhóm đã nói trạng thái nên thẻ chuyến không có `StatusBadge`; chip chỉ cho thiếu kiện và xác nhận tay chờ duyệt, tiến độ là thanh kèm "x / y".
   `/kho?chuyen=<mã>` là phiên của chuyến theo bản duyệt chốt lúc `startLoading` — bước Soạn hàng rồi bước Xếp, tiến độ ghi vào kho qua các hàm
   đối chiếu (mục 9), mở lại tiếp tục ở kiện chưa ghi đầu tiên; bản duyệt lỗi thời **không** vào phiên (chờ điều phối duyệt lại). Scene cm đưa cho
   `PositionViewer`; kiện hỏng bị bỏ lại kho (`leftOutIds`) vẽ như kiện đã gỡ (`unloadedIds` của `deriveSceneSemantics`), như khung 3D tài xế.
@@ -1565,6 +1566,8 @@ kết quả tối ưu; không có nguồn thì **bỏ hẳn phần đó**, khôn
   cho từng điểm; chữ, chip và dòng nguồn dùng chung ở `StopTimingParts`): điểm chưa hoàn tất có dòng "Dự kiến HH:mm" hoặc "Đã đến HH:mm" dưới tên,
   mức hạn bằng chữ chỉ khi điểm có hạn; điểm đã hoàn tất giữ dấu xong, không giờ; cả danh sách một dòng nguồn kèm MOCK RESULT; chuyến không có
   tuyến thì không điểm nào có giờ dự kiến, điểm đã đến vẫn giữ giờ đến thật. Chỉ chuyến Đang vận chuyển đã có tuyến bật nhịp đọc lại vị trí xe, qua cùng hook đó.
+  Danh sách kiện của điểm giao (`DeliveryItemList`, chia nhóm thuần ở `delivery-groups.ts`): kiện có sự cố, hoàn trả, xác nhận tay chờ duyệt hay bị từ
+  chối luôn hiện riêng ở đầu; kiện chưa dỡ giống nhau gộp một dòng "40 × tên" mở ra mới thấy mã; kiện đã dỡ thu gọn. Gộp chỉ là cách bày, không đổi thứ tự dỡ.
 - Kích thước placement **đã áp orientation**. Xoay luôn áp mã đích lên kích thước danh nghĩa `baseDimensionsById` (lấy từ `CargoPackage`), không đảo ngược kích thước đã xoay (`orientedSize` trong `scene-input.ts`). Xoay giữ nguyên góc vị trí của kiện.
 - Cả ba vai trò dùng chung `SceneCanvas` với `frameloop="demand"`. CameraControls tự invalidate khi chuyển động; mọi thay đổi buffer imperative phải gọi invalidate. Spring chỉ ghi ma trận/proxy kiện đang chạy, không đưa state từng frame qua React.
 - **Ranh giới vẽ lại của Planner** (độ mượt): bước phát lại và chọn kiện chỉ vẽ lại cảnh, thanh tiến trình và phần đọc bước hiện tại.
@@ -2337,6 +2340,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`ServerStagingStep`, như `StagingStepPage`): đối chiếu không cần thứ tự `POST …/tasks/{tripId}/staging/packages/{packageId}/confirm` (quét lại
   là `alreadyStaged`, không ghi), xác nhận tay `…/manual` (chỉ tính là đã soạn khi điều phối viên duyệt; còn chờ thì dòng ghi "chờ duyệt" và bước soạn chưa xong, bị từ
   chối thì về chưa soạn), "Báo thiếu" `…/shortage`; soạn đủ thì màn tự sang bước xếp (`STAGING_INCOMPLETE`).
+  Cả hai nguồn dùng chung `StagingList`: danh sách phẳng, mỗi điểm giao một dòng đầu mục, "Báo thiếu" là nút icon 56 px có tên kèm mã kiện.
   Step 6 regression: Driver useMyTripsQuery đọc GET mỗi 10s chỉ khi backend-mode còn preparing, foreground,
   tối đa 20 phút/lần mở; lỗi/hết preparing thì dừng. Nút làm mới GET có cả khi danh sách rỗng.
   loadingCompleted luôn từ server, start bị từ chối không navigate thành công; IN_TRANSIT/DELIVERED giữ nguyên nhóm.
@@ -2344,6 +2348,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   GET /api/warehouse/tasks/{tripId}/plan, không start/confirm/complete khi chỉ xem. Mọi thẻ chuyến không stale có link mở 3D. Chọn kiện là inspection,
   không phải tiến độ; PositionViewer preview không ẩn kiện phía sau theo selected step. Kết quả/kiện cần xếp lấy riêng từ backend.
   Position Guide dùng minimum-corner XYZ và packed dimensions theo cm; sáu mặt = x, L-(x+l), y, W-(y+w), z, H-(z+h).
+  Màn hiện ngay ba số cần đặt (cách vách trước, cách vách trái, cao so với sàn — `PlacementPosition`, dùng chung với thẻ kiện cần xếp) và hình hướng đặt;
+  toạ độ, trục và ba khoảng còn lại nằm trong phần gập "Chi tiết kỹ thuật". Danh sách kiện phân trang (`ServerPlanPackageList`), có nút lọc "Chưa xếp".
   Không clamp số âm; thiếu/sai geometry hoặc rotation 0–5 thì cảnh báo, không bịa số đo/hướng nhãn. Giữ đúng 3=WHL, 4=HLW.
   Scene giữ loadPlanId thật và obstacles thật; thiếu metadata cần thiết thì không dựng scene thay thế. Poll GET 10s khi foreground,
   tối đa 20 phút/lần mở, có nút làm mới. Plan đổi thì bỏ selection cũ và thông báo; stale/lỗi refresh ẩn scene cache.
@@ -2372,10 +2378,10 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`placements[].weightKg`) và tải trọng xe (`maxPayloadKg`) vào khung, thẻ kiện cần xếp hiện khối lượng như kho mẫu (không có tổng tải; máy chủ
   không trả thì bỏ dòng). Chuông `variant="touch"` chỉ khi `notifications` nối (`WAREHOUSE_CAPABILITIES.notifications`).
 - **Xe trong kho, điều chuyển xe** (`warehouse/vehicle-presence-api.ts`, `vehicle-transfers/vehicle-transfer-api.ts`; kho mẫu chỉ có trạng
-  thái rỗng nói màn cần máy chủ). `/kho/xe` (`warehouse.operate`, mục "Xe trong kho") là màn **trong khung ứng dụng**, không phải màn cảm ứng
+  thái rỗng nói dữ liệu mẫu chưa có màn này, kèm nút về chuyến cần xếp). `/kho/xe` (`warehouse.operate`, mục "Xe trong kho") là màn **trong khung ứng dụng**, không phải màn cảm ứng
   toàn màn hình: thanh điều hướng, `PageHero` có nút về `/kho` và "Làm mới" (thẻ xe đặt vào `actions` bằng portal, chỉ khi đã chọn kho; chỉ
   đọc lại xe và điều chuyển). Điều khiển 40 px trên máy bàn, 56 px và chữ 16 px trên máy cảm ứng (`components/touch-control.ts`); ô chọn là
-  `NativeSelectField`. Từ 1.536 px hai cột: trái thẻ "Xác nhận xe có mặt tại kho" — một hàng công cụ (kho được phân công, tìm xe, công tắc "Chỉ
+  `NativeSelectField`. Từ 1.536 px hai cột: trái thẻ "Xác nhận xe có mặt tại kho" — một hàng công cụ (kho được phân công — chỉ một kho thì chọn sẵn —, tìm xe, công tắc "Chỉ
   xe đang ở kho đã chọn"), bảng `PresenceTable` (ô khai ở cấp module, giá trị đổi qua context; xe · hiện diện kèm tên kho · trạng thái khai thác
   · lần ghi nhận gần nhất · lịch sử + xác nhận), phân trang 20 xe —; phải thẻ "Điều chuyển xe" (`TransferList`, nhóm rỗng thì ẩn). Hẹp hơn là
   một cột, bảng cuộn ngang trong thẻ. Lịch sử xác nhận là hộp thoại (`PresenceHistoryDialog`). Luật khoá nút xác nhận là hàm thuần
@@ -2969,7 +2975,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   `memo`, và `RouteMap` giữ mốc theo khoá — xe chạy chỉ dời mốc của nó (`setLngLat`), không dựng lại mốc kho và điểm giao. Bản đồ chỉ vẽ
   **chuyến đang chọn**: tuyến, kho, điểm giao và xe GPS của chuyến đó (`followVehicle` canh cả tuyến lẫn xe, nhãn "mã chuyến · nguồn vị trí"); chọn dòng khác thì
   xe kia biến;
-  danh sách cạnh nó là bản thay thế bản đồ cho trình đọc màn hình. Tab, chuyến đang chọn và hai công tắc lọc nằm trên URL
+  danh sách cạnh nó là bản thay thế bản đồ cho trình đọc màn hình; mỗi chuyến tối đa một chip (sự cố, rồi trễ hạn, rồi sát hạn), kịp hạn là chữ thường. Tab, chuyến đang chọn và hai công tắc lọc nằm trên URL
   (`tab=su-co-can-xu-ly`, `chuyen`, `nguy-co-tre`, `co-su-co`). `subscribeTrip` (`monitoring-api.ts` → `monitoring-events.ts`) là kênh sự kiện
   **trong bộ nhớ** thay WebSocket của backend: sự kiện (`LocationUpdate`, `EtaUpdate`, `EtaRiskAlert`, `ExceptionUpdate`, `TripCompleted`) phát khi
   một lần đọc giám sát trả về điều gì mới; lịch sử vị trí của chuyến đang chọn làm mới theo kênh đó (`useTripChannel`), không có hẹn giờ riêng.
