@@ -49,6 +49,7 @@ import { RequirementExcelField } from './RequirementExcelField'
 import { RequirementExcelPreviewTable } from './RequirementExcelPreviewTable'
 import { downloadRequirementExcel, type RequirementExcelPreview } from './requirement-writes-api'
 import { useCreateRequirementFromExcelMutation, useUpdateRequirementMutation } from './useRequirementsQuery'
+import { requirementName } from '../requirement-name'
 import { useRequirementSideSaves } from './useRequirementSideSaves'
 
 export function RequirementFormDialog({ open, onOpenChange, row }: { open: boolean; onOpenChange: (open: boolean) => void; row?: RequirementRow }) {
@@ -153,7 +154,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
     if (locked || originUnavailable || submitting.current) return
     submitting.current = true
     const done = (saved: DeliveryRequirement) => {
-      toast.success(current ? t('requirements.form.saved', { id: saved.id }) : t('requirements.form.created', { id: saved.id }))
+      toast.success(t(current ? 'requirements.server.saved' : 'requirements.server.created', { name: requirementName(saved, t) }))
       onClose()
     }
     if (current) {
@@ -208,7 +209,7 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
       })}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <DialogHeader icon={ClipboardList} title={current ? t('requirements.form.editTitle', { id: current.id }) : t('requirements.form.createTitle')}
+      <DialogHeader icon={ClipboardList} title={current ? t('requirements.server.editTitle', { name: requirementName(current, t) }) : t('requirements.form.createTitle')}
         description={excelPreview || current ? t('requirements.excel.formDescription') : t('requirements.form.description')} />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 lg:grid-cols-2 lg:gap-6">

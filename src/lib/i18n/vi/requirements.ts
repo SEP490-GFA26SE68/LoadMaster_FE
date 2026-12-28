@@ -10,6 +10,17 @@ export const requirements = {
   emptyDescription: 'Tạo yêu cầu giao từ kiện ở kho kiện: điểm đến, hạn giao, ưu tiên. Điều phối viên sẽ đưa yêu cầu vào chuyến.',
   emptyReadOnly: 'Quản lý công ty tạo yêu cầu giao. Khi có yêu cầu, bạn đưa yêu cầu vào chuyến từ màn này.',
   loading: 'Đang tải yêu cầu giao',
+  noMatch: 'Không có yêu cầu khớp bộ lọc',
+  noMatchDescription: 'Đổi từ khoá hay bộ lọc, hoặc bỏ lọc để xem mọi yêu cầu giao.',
+  clearFilters: 'Bỏ lọc',
+  /** Dòng dưới hạn giao khi yêu cầu chưa giao mà hạn còn dưới 24 giờ hoặc đã qua. */
+  deadlineNote: {
+    soon: 'còn {duration}',
+    late: 'quá hạn {duration}',
+    minutes: { one: '{count} phút', other: '{count} phút' },
+    hours: { one: '{count} giờ', other: '{count} giờ' },
+    days: { one: '{count} ngày', other: '{count} ngày' },
+  },
   add: 'Tạo yêu cầu giao',
   search: 'Tìm theo mã, điểm đến, địa chỉ, chuyến',
 
@@ -38,9 +49,7 @@ export const requirements = {
     priority: 'Ưu tiên',
     packages: 'Kiện',
     status: 'Trạng thái',
-    trip: 'Chuyến',
     actions: 'Thao tác',
-
   },
   packageCount: { one: '{count} kiện', other: '{count} kiện' },
 
@@ -268,6 +277,18 @@ export const requirements = {
   },
   /** Bảng yêu cầu giao khi đọc ghi máy chủ (`requirements/backend`). */
   server: {
+    /** Tên yêu cầu trong toast và hộp thoại: khách (điểm đến); mã số của máy chủ không in ra. */
+    name: '{customer} ({destination})',
+    detailTitle: 'Chi tiết yêu cầu giao',
+    editTitle: 'Sửa yêu cầu giao tới {name}',
+    created: 'Đã tạo yêu cầu giao tới {name}.',
+    saved: 'Đã lưu yêu cầu giao tới {name}.',
+    assignTitle: 'Đưa {name} vào chuyến',
+    assigned: 'Đã đưa {name} vào {trip}, điểm {number}.',
+    unassigned: 'Đã gỡ {name} khỏi chuyến.',
+    removeTitle: 'Xoá yêu cầu giao tới {name}?',
+    removed: 'Đã xoá yêu cầu giao tới {name}.',
+    retry: 'Thử lại',
     /** Cột đầu của bảng: tên khách, dưới là điểm đến. */
     customerColumn: 'Khách hàng · điểm đến',
     open: 'Xem chi tiết yêu cầu {id}: {name}',

@@ -22,6 +22,7 @@ import { RequirementDetailDialog } from './RequirementDetailDialog'
 import { RequirementFormDialog } from './RequirementFormDialog'
 import type { RequirementRow } from './requirements-api'
 import { RequirementsTableContext, type RequirementAction, type RequirementsTableContextValue } from './requirements-table-context'
+import { useMinuteClock } from './useMinuteClock'
 import { useDeleteRequirementMutation, useRequirementsQuery, useUnassignRequirementMutation } from './useRequirementsQuery'
 import { RequirementsPage as BackendRequirementsPage } from './backend/RequirementsPage'
 import { usesBackend } from '@/lib/backend-config'
@@ -51,11 +52,13 @@ function StoreRequirementsPage() {
   const all = useMemo(() => query.data ?? [], [query.data])
   const rows = useMemo(() => filterRequirementRows(all, list.query, list.filters), [all, list.query, list.filters])
   const columns = useMemo(() => requirementColumns(t), [t])
+  const nowMs = useMinuteClock()
   const pending = all.filter((row) => row.status === 'PENDING').length
 
   const table = useMemo<RequirementsTableContextValue>(() => ({
     canEdit,
     canAssign,
+    nowMs,
     onAction: (action: RequirementAction, row: RequirementRow) => {
       const { id } = row.requirement
       if (action === 'view') setViewing(id)
@@ -69,12 +72,12 @@ function StoreRequirementsPage() {
         })
       }
     },
-  }), [canEdit, canAssign, unassign, t])
+  }), [canEdit, canAssign, nowMs, unassign, t])
 
   const fields: FilterField<RequirementFilterName>[] = [
     { kind: 'select', name: STATUS_FILTER, label: t('requirements.filters.status'), options: REQUIREMENT_STATUS_ORDER.map((value) => ({ value: REQUIREMENT_STATUS_SLUGS[value], label: t(`requirements.status.${value}`) })) },
     { kind: 'select', name: PRIORITY_FILTER, label: t('requirements.filters.priority'), options: REQUIREMENT_PRIORITY_ORDER.map((value) => ({ value: REQUIREMENT_PRIORITY_SLUGS[value], label: t(`requirements.priority.${value}`) })) },
-    { kind: 'dateRange', label: t('requirements.filters.deadline'), from: DUE_FROM_FILTER, to: DUE_TO_FILTER, secondary: true },
+    { kind: 'dateRange', label: t('requirements.filters.deadline'), from: DUE_FROM_FILTER, to: DUE_TO_FILTER },
   ]
 
   function handleDelete() {
@@ -120,7 +123,8 @@ function StoreRequirementsPage() {
             <section className="relative flex-none overflow-hidden rounded-lg border border-border bg-bg shadow-card">
               <FilterBar
                 layout="toolbar"
-                className="min-h-14 border-b border-border px-4 py-2"
+                /* Ô chọn 160 px: thêm nút "Xoá lọc" mà hai ô ngày hạn vẫn cùng hàng ở 1.366 px. */
+                className="min-h-14 border-b border-border px-4 py-2 [&_[role=combobox]]:w-40"
                 query={list.query}
                 onQueryChange={list.setQuery}
                 searchLabel={t('requirements.search')}
@@ -130,7 +134,7 @@ function StoreRequirementsPage() {
                 onClear={list.clearAll}
               />
               <div className="relative overflow-x-auto">
-                <div className="min-w-280">
+                <div className="min-w-240">
                   <RequirementsTableContext value={table}>
                     <DataTable
                       data={rows}
