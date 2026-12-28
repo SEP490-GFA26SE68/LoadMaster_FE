@@ -20,7 +20,7 @@ export const driver = {
   exit: 'Leave driver screen',
   list: {
     refresh: 'Refresh trip list',
-    freshnessHint: 'The list updates by itself while the warehouse prepares a trip. After a while, use Refresh trip list.',
+    freshnessHint: 'The list updates by itself while the warehouse prepares a trip.',
     title: 'My trips',
     groups: {
       inTransit: 'In transit',
@@ -60,7 +60,7 @@ export const driver = {
   gps: {
     title: 'Vehicle position',
     toggle: 'Use real GPS',
-    localOnly: 'No server yet: the position from this phone only shows in this browser.',
+    localOnly: 'The position only shows in this browser.',
     requesting: 'Waiting for location permission and a GPS signal…',
     sent: 'Position sent at {time}. Sent again every 30 seconds.',
     retrying: 'The position could not be sent yet — retrying.',
@@ -117,7 +117,13 @@ export const driver = {
   viewCargo: 'View cargo positions',
   noItems: 'No package for this stop is on the vehicle.',
   remaining: { one: '{count} package not unloaded yet', other: '{count} packages not unloaded yet' },
-  allHandled: 'Every package of this stop is unloaded.',
+  group: {
+    same: '{count} × {name}',
+    weightEach: '{weight} each',
+    orderRange: 'Unload #{from}–{to}',
+    orderFrom: 'Unload from #{from}',
+    done: { one: '{count} package unloaded', other: '{count} packages unloaded' },
+  },
   complete: 'Complete stop',
   completeConfirm: {
     title: 'Complete stop {number} — {name}?',

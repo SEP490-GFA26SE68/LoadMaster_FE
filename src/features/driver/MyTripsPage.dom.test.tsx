@@ -19,10 +19,10 @@ test('the demo driver, grouped by status (FE-6-01): the loaded trip to open and 
   expect(screen.queryByRole('heading', { level: 3, name: 'TRIP-2026-0914' })).not.toBeInTheDocument()
 
   expect(ready.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toStrictEqual(['TRIP-010'])
-  // Chip trạng thái và dòng phụ như mọi màn (FE-0-05)
+  // Tên nhóm đã nói trạng thái: thẻ không lặp lại bằng chip
   const loaded = card(ready, 'TRIP-010')
-  expect(loaded.getByText('Đang xếp hàng')).toBeInTheDocument()
-  expect(loaded.getByText('Xếp xong — chờ xuất phát')).toBeInTheDocument()
+  expect(loaded.queryByText('Đang xếp hàng')).not.toBeInTheDocument()
+  expect(loaded.queryByText('Xếp xong — chờ xuất phát')).not.toBeInTheDocument()
   expect(loaded.getByText('14/09/2026 · 3 điểm giao · 210 kiện')).toBeInTheDocument()
   expect(loaded.getByText('Isuzu NQR 550 · 51C-284.19')).toBeInTheDocument()
   expect(loaded.getByRole('link', { name: 'Mở chuyến' })).toHaveAttribute('href', '/tai-xe/diem-giao?chuyen=TRIP-010')
@@ -46,7 +46,9 @@ test('the driver of a trip in transit continues it at its current stop; another 
   const delivering = renderDriver('/tai-xe', 'US-0006')
   const ready = within(await screen.findByRole('region', { name: 'Đang vận chuyển' }, LOAD))
   expect(ready.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toStrictEqual(['TRIP-009'])
-  expect(card(ready, 'TRIP-009').getByText('Đang giao điểm 2 / 3')).toBeInTheDocument()
+  // Danh sách điểm đã đánh dấu điểm đang giao, nên không có thêm dòng "Đang giao điểm 2 / 3"
+  expect(card(ready, 'TRIP-009').queryByText('Đang giao điểm 2 / 3')).not.toBeInTheDocument()
+  expect(card(ready, 'TRIP-009').getAllByRole('listitem')).toHaveLength(3)
   expect(card(ready, 'TRIP-009').getByRole('link', { name: 'Tiếp tục giao' })).toHaveClass('text-on-primary')
   delivering.unmount()
 

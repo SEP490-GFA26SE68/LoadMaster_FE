@@ -82,13 +82,14 @@ test('phone: the demo driver departs, arrives at every stop before unloading, ha
 
   // Một kiện dỡ bằng hộp đối chiếu (gõ mã của bên gửi); dòng kiện không có nút đánh dấu tay
   const typed = first[1] ?? ''
-  await expect(page.getByRole('list', { name: 'Cửa hàng Bách Hoá Xanh Thủ Đức' }).getByRole('button')).toHaveCount(0)
+  await expect(page.locator('li[data-package-id] button')).toHaveCount(0)
   expect(await heightOf(scan)).toBeGreaterThanOrEqual(56)
   await scan.tap()
   const verify = page.getByRole('dialog', { name: 'Đối chiếu kiện dỡ tại điểm 1' })
   await typeVerifyCode(verify, typed.toLowerCase())
   await expect(verify.getByText(new RegExp(`^Vừa dỡ ${typed} · `))).toBeVisible()
   await verify.getByRole('button', { name: 'Đóng', exact: true }).tap()
+  await page.getByRole('button', { name: 'Đã dỡ 1 kiện', exact: true }).tap()
   await expect(page.locator(`li[data-package-id="${typed}"]`)).toContainText('Đã dỡ · gõ mã')
 
   // Các kiện còn lại của từng điểm dỡ thẳng trong kho của trang; mở lại chuyến để màn đọc lại, rồi hoàn tất điểm bằng giao diện
@@ -104,7 +105,7 @@ test('phone: the demo driver departs, arrives at every stop before unloading, ha
     }
     await unloadStopInStore(page, TRIP, stop)
     await reopen()
-    await expect(page.getByText('Mọi kiện của điểm này đã dỡ.', { exact: true })).toBeVisible()
+    await expect(page.getByText(/^Còn .* chưa dỡ$/)).toHaveCount(0)
     await expect(complete).toBeEnabled()
     await complete.tap()
     // Hoàn tất hỏi lại trong tờ trượt từ đáy: nói điều sẽ ghi vào kho; ghi xong tờ tự đóng, không có toast thành công
