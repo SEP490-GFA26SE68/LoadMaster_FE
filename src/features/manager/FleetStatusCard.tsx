@@ -30,7 +30,7 @@ export function FleetStatusCard({ vehicles, className }: { vehicles: DashboardSu
   const titleId = useId()
 
   return (
-    <section aria-labelledby={titleId} className={cn('flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-bg p-5', className)}>
+    <section aria-labelledby={titleId} className={cn('flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-bg p-5 shadow-card', className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id={titleId} className="text-h3 font-semibold text-ink-strong">{t('manager.fleet.title')}</h2>
         <span className="text-small text-ink-3 tabular-nums">{t('manager.fleet.total', { total: format.integer(vehicles.total) })}</span>

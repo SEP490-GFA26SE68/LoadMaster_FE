@@ -33,7 +33,7 @@ export function ChartCard({
 }) {
   const titleId = useId()
   return (
-    <section className={cn('relative flex min-w-0 flex-col rounded-lg border border-border bg-bg', className)}>
+    <section className={cn('relative flex min-w-0 flex-col rounded-lg border border-border bg-bg shadow-card', className)}>
       <figure aria-labelledby={titleId} className="m-0 flex flex-1 flex-col gap-5 p-5">
         <figcaption className="flex flex-col gap-0.5">
           <span className="flex items-baseline justify-between gap-3">
