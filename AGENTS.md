@@ -1075,9 +1075,12 @@ Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `M
   dưới tên người làm ở Nhật ký, hộp tài khoản dùng thử, thẻ nhận diện của Hồ sơ.
 - **Đội xe**: dòng dưới tiêu đề là số đếm từ danh sách xe (`FleetHeroSummary`). Cột lòng thùng vẽ hình nhìn từ trên bằng SVG, cùng tỉ lệ cho
   mọi dòng (`vehicle-top-view.ts`; vật cản xám, cạnh cửa sau cyan) kèm thể tích m³. Cột trạng thái ghi mã chuyến kèm pha của chuyến
-  (`fetchVehicleStates` đọc thêm `listTrips` khi có xe đang chạy) hoặc "Từ ngày · ghi chú bảo dưỡng". Bốn `KpiTile` vẫn là công tắc lọc.
+  (`fetchVehicleStates` đọc thêm `listTrips` khi có xe đang chạy) hoặc "Từ ngày · ghi chú bảo dưỡng". Bảng máy chủ có cùng cột lòng thùng, số
+  lấy từ loại xe (`FleetTypesContext`); trang một xe của máy chủ là `PageHero` + khung 3D và `VehiclePreviewReadout` cạnh nhau (`VehicleModelCard`). Bốn `KpiTile` vẫn là công tắc lọc.
 - **Form xe**: `PageHero` (crumbs, chip trạng thái ở `badge`, nút Lưu là nút chính duy nhất), một thẻ ba phần đánh số (`VehicleFormSection`),
-  thẻ xem trước 3D nền tối đặc, tóm tắt lỗi đánh số; bảng vật cản giữ hai dòng mỗi vật cản. Mọi ô bắt buộc có dấu `*` (`aria-hidden`):
+  thẻ xem trước 3D nền tối đặc, tóm tắt lỗi đánh số; bảng vật cản giữ hai dòng mỗi vật cản và gọi vật cản bằng số thứ tự
+  (mã `OBS-…` không hiện ở form). Ô số viết theo nhóm nghìn (`NumberField`, ô chữ `inputMode="decimal"`). Loại xe gắn ở ô "Loại xe" của form
+  (`vehicleTypes.edit`), không ở trang Loại xe. Lưu mờ kèm lý do khi chưa đổi gì; Xoá nằm trong menu "Thao tác". Mọi ô bắt buộc có dấu `*` (`aria-hidden`):
   test tìm ô bằng role + `name`, không bằng `getByLabel` khớp cả chuỗi.
 - **Người dùng**: không có dòng số đếm dưới tiêu đề (bảng đã nói số dòng); tab Ma trận quyền nằm trên URL (`?tab=ma-tran-quyen`); dòng đang chọn có vạch cyan bên trái; nút thao tác của panel
   rộng hết panel. Kho không lưu ai khoá và khoá lúc nào nên panel không có dòng "Khoá lúc … bởi …".
@@ -2622,7 +2625,7 @@ mọi vai trò công ty đọc được) → `useVehicleBodyStyle` (khoá `['veh
 gắn loại xe làm khung đang mở vẽ lại) → prop `vehicleBodyStyle` của `SceneCanvas`; Planner và phiên xếp ở kho chờ lần đọc đầu rồi mới dựng
 khung 3D (`settled`) để xe không đổi dáng ngay sau khi hiện; tài xế đọc khi mở màn điểm giao (khung chỉ dựng khi bấm "Xem vị trí hàng"). Màn của máy chủ không
 qua hàm đó (`fetchVehicleBodyStyle` trả `null` khi nhóm `fleet` nối): Planner, kho, tài xế đọc `bodyStyle` ngay trong cấu hình xe, phiên
-xếp, phương án của tài xế (mục 9), vắng là khung tự chọn dáng; xem trước ở form xe kho mẫu vẽ kiểu của loại xe đang gắn với xe đó (xe chưa gắn loại hay xe mới:
+xếp, phương án của tài xế (mục 9), vắng là khung tự chọn dáng; xem trước ở form xe kho mẫu vẽ kiểu của loại xe đang chọn ở ô "Loại xe" của form (chưa gắn loại:
   `undefined`); trang giới thiệu không truyền. Bảng thông số xe của Planner có dòng "Kiểu thân xe" chỉ khi loại xe đã khai (`vehicleFacts(xe, kiểu)`), kèm chữ "Hình minh hoạ".
 Loại kiện (`PackageType`) có `maxStackWeightKg`, `rotationAllowed`, `fragile` — hình chiếu của `maxTopLoadKg` / `stackable`, `allowedOrientations`, `fragilityLevel`, kho ghi lại mỗi lần lưu (`backendLimitsOf`); chiều backend → Spec là `specFieldsOf`
 (`package-type-limits.ts`). Form loại kiện có công tắc "Cho phép xoay kiện": bật khi còn hơn một hướng đặt, tắt đưa hướng đặt về riêng `LWH`.

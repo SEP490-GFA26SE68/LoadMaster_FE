@@ -28,14 +28,14 @@ for (const device of ['desktop', 'tablet'] as const) {
     await page.getByRole('link', { name: 'Thêm xe', exact: true }).click()
     await page.getByRole('textbox', { name: 'Tên xe', exact: true }).fill('Truck 6m')
     // §15 "Tạo xe bằng cm/kg" + "Mọi field hiển thị đơn vị": ô lòng thùng là cm, tải trọng là kg
-    const lengthField = page.getByRole('spinbutton', { name: 'Chiều dài lòng thùng', exact: true })
+    const lengthField = page.getByRole('textbox', { name: 'Chiều dài lòng thùng', exact: true })
     await expect(lengthField).toHaveValue('600')
     await expect(lengthField.locator('xpath=..')).toContainText('cm')
-    await expect(page.getByRole('spinbutton', { name: 'Tải trọng tối đa', exact: true }).locator('xpath=..')).toContainText('kg')
+    await expect(page.getByRole('textbox', { name: 'Tải trọng tối đa', exact: true }).locator('xpath=..')).toContainText('kg')
     await page.getByRole('button', { name: 'Thêm vật cản', exact: true }).click()
     // Loại mặc định của dòng vật cản mới là hốc bánh xe (WHEEL_ARCH)
-    await expect(page.getByRole('combobox', { name: 'Loại OBS-001', exact: true })).toHaveText('Hốc bánh xe')
-    await expect(page.getByRole('spinbutton', { name: 'Dài OBS-001', exact: true }).locator('xpath=..')).toContainText('cm')
+    await expect(page.getByRole('combobox', { name: 'Loại vật cản 1', exact: true })).toHaveText('Hốc bánh xe')
+    await expect(page.getByRole('spinbutton', { name: 'Dài vật cản 1', exact: true }).locator('xpath=..')).toContainText('cm')
     await page.getByRole('button', { name: 'Lưu', exact: true }).click()
     await page.waitForURL(/\/doi-xe$/)
     // Seed có 8 xe (LM-083) nên xe mới là VEHICLE-009; dòng của nó: tên · lòng thùng kèm thể tích · tải · vật cản · trạng thái

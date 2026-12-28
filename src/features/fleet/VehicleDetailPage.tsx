@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
+import { useVehicleTypesQuery } from '@/features/vehicle-types/useVehicleTypesQuery'
+import type { VehicleTypeRow } from '@/features/vehicle-types/vehicle-types-api'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { MaintenanceDialog } from './MaintenanceDialog'
 import { useVehicleMaintenanceMutation, useVehicleQuery, useVehicleStateQuery } from './useVehiclesQuery'
@@ -22,23 +24,32 @@ import { usesBackend } from '@/lib/backend-config'
  */
 function StoreVehicleDetailPage() {
   const { vehicleId } = useParams()
-  if (vehicleId === undefined) return <VehicleForm />
-  return <VehicleDetail vehicleId={vehicleId} />
+  // Ô "Loại xe" của form mở ở loại đang gắn nên chờ danh mục loại; đọc lỗi thì form vẫn mở, chỉ không có ô đó
+  const typesQuery = useVehicleTypesQuery()
+  if (typesQuery.isPending) return <VehicleLoading />
+  const types = typesQuery.data ?? null
+  if (vehicleId === undefined) return <VehicleForm types={types} />
+  return <VehicleDetail vehicleId={vehicleId} types={types} />
 }
 
-function VehicleDetail({ vehicleId }: { vehicleId: string }) {
+function VehicleLoading() {
+  const t = useT()
+  return (
+    <div className="flex flex-1 items-center justify-center p-8" role="status" aria-label={t('fleet.detail.loading')}>
+      <Spinner />
+    </div>
+  )
+}
+
+type TypeRows = readonly VehicleTypeRow[] | null
+
+function VehicleDetail({ vehicleId, types }: { vehicleId: string; types: TypeRows }) {
   const t = useT()
   const query = useVehicleQuery(vehicleId)
   const stateQuery = useVehicleStateQuery(vehicleId)
 
   // Chờ cả trạng thái: form của xe đang chạy chuyến không được hiện ô nhập mở rồi mới khoá.
-  if (query.isPending || stateQuery.isPending) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-8" role="status" aria-label={t('fleet.detail.loading')}>
-        <Spinner />
-      </div>
-    )
-  }
+  if (query.isPending || stateQuery.isPending) return <VehicleLoading />
 
   if (query.isError || !query.data) {
     return (
@@ -55,10 +66,10 @@ function VehicleDetail({ vehicleId }: { vehicleId: string }) {
   }
 
   // `key` để form nạp lại giá trị mặc định khi chuyển sang xe khác
-  return <ExistingVehicle key={query.data.id} vehicle={query.data} state={stateQuery.data ?? null} />
+  return <ExistingVehicle key={query.data.id} vehicle={query.data} types={types} state={stateQuery.data ?? null} />
 }
 
-function ExistingVehicle({ vehicle, state }: { vehicle: FleetVehicle; state: FleetVehicleState | null }) {
+function ExistingVehicle({ vehicle, types, state }: { vehicle: FleetVehicle; types: TypeRows; state: FleetVehicleState | null }) {
   const t = useT()
   const canEdit = useCan()('fleet.edit')
   const maintenance = useVehicleMaintenanceMutation()
@@ -93,6 +104,7 @@ function ExistingVehicle({ vehicle, state }: { vehicle: FleetVehicle; state: Fle
     <>
       <VehicleForm
         vehicle={vehicle}
+        types={types}
         readOnly={!canEdit || running}
         status={state ? <VehicleStatusBadge status={state.status} /> : null}
         actions={action}

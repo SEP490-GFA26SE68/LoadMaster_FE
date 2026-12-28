@@ -23,7 +23,8 @@ export const vehicleTypes = {
   },
   noVehicles: 'Chưa gắn xe nào',
   limits: {
-    axles: 'Trục trước {front} · trục sau {rear}',
+    front: 'Trục trước',
+    rear: 'Trục sau',
     noAxleLimit: 'chưa khai',
     cogOffset: 'Trọng tâm lệch tối đa {percent}',
   },
@@ -112,17 +113,6 @@ export const vehicleTypes = {
     cancel: 'Giữ lại',
   },
   deleted: 'Đã xoá loại xe {name}',
-  assign: {
-    title: 'Gắn loại cho xe',
-    description: 'Mỗi xe gắn tối đa một loại. Gắn loại không đổi kích thước khai trong cấu hình xe; xe lấy giới hạn trục và độ lệch trọng tâm của loại.',
-    /** Nhóm `fleet` đọc từ backend. */
-    vehicle: 'Xe',
-    type: 'Loại xe',
-    none: 'Chưa gắn loại',
-    select: 'Loại xe của {name}',
-    saved: 'Đã gắn {vehicle} với {type}',
-    cleared: 'Đã gỡ loại xe khỏi {vehicle}',
-  },
   /** Danh mục loại xe khi đọc máy chủ (`vehicle-types/backend`). */
   server: {
     count: '{count} loại xe',

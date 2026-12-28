@@ -52,7 +52,7 @@ const SCREENS: readonly Screen[] = [
     route: '/doi-xe/VEHICLE-002',
     ready: async (page) => {
       await expect(page.getByRole('heading', { name: 'Vật cản trong thùng', exact: true })).toBeVisible()
-      await expect(page.getByLabel('Loại OBS-002', { exact: true })).toBeVisible()
+      await expect(page.getByLabel('Loại vật cản 2', { exact: true })).toBeVisible()
       await expect(page.locator('canvas:not(.maplibregl-canvas)')).toBeVisible()
     },
   },

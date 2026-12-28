@@ -11,6 +11,7 @@ import { useListUrlState } from '@/components/useListUrlState'
 import { useCan } from '@/features/auth/useCan'
 import { useT } from '@/lib/i18n'
 import { createFleetColumns } from './fleet-columns'
+import { TopViewKey } from './FleetCells'
 import { FleetHeroSummary } from './FleetHeroSummary'
 import { FleetSummary } from './FleetSummary'
 import { useVehicleStatesQuery, useVehiclesQuery } from './useVehiclesQuery'
@@ -29,16 +30,7 @@ function FleetLegend() {
         <Info aria-hidden className="mt-0.5 size-4 flex-none" strokeWidth={1.5} />
         <span>{t('fleet.sourceNote')} {t('fleet.legend.scale')}</span>
       </p>
-      <p className="flex flex-none items-center gap-4">
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="h-1 w-3.5 rounded-xs bg-(--obstacle)" />
-          {t('fleet.legend.obstacle')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="h-3.5 w-1 rounded-xs bg-cyan-500" />
-          {t('fleet.legend.door')}
-        </span>
-      </p>
+      <TopViewKey />
     </footer>
   )
 }
