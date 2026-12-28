@@ -14,7 +14,6 @@ import { ConfirmedOverlay } from './ConfirmedOverlay'
 import { ConfirmNotices } from './ConfirmNotices'
 import { DamagedPackageDialog } from './DamagedPackageDialog'
 import { PackageInstructionCard } from './PackageInstructionCard'
-import { PlanNotices } from './PlanNotices'
 import { StepHeader } from './StepHeader'
 import { useLoadingScan } from './useLoadingScan'
 import { useLoadingSession } from './useLoadingSession'
@@ -61,8 +60,7 @@ export function LoadingSessionView({ trip, plan, packaging }: {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-app text-body-lg">
-      <StepHeader step={current?.step ?? session.total} totalSteps={session.total} recorded={session.recorded} tripId={trip.id} />
-      <PlanNotices model={model} />
+      <StepHeader step={current?.step ?? session.total} totalSteps={session.total} recorded={session.recorded} tripId={trip.id} mock={model.isMockResult} />
       <ConfirmNotices trip={trip} />
 
       <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">

@@ -48,7 +48,7 @@ test('tablet: stage in any order with a shortage found again, load in order by v
   await expect(page.getByText('Đã soạn 2 / 132', { exact: true })).toBeVisible()
 
   // Báo thiếu kiện xếp đầu tiên: hỏi lại trước, rồi chờ điều phối viên quyết — kho soạn tiếp
-  const report = row(at(1)).getByRole('button', { name: 'Báo thiếu', exact: true })
+  const report = row(at(1)).getByRole('button', { name: `Báo thiếu ${at(1)}`, exact: true })
   expect(await heightOf(report)).toBeGreaterThanOrEqual(56)
   await report.tap()
   const confirmShortage = page.getByRole('dialog', { name: `Báo thiếu ${at(1)}?` }).getByRole('button', { name: 'Báo thiếu', exact: true })
@@ -62,7 +62,7 @@ test('tablet: stage in any order with a shortage found again, load in order by v
   await page.waitForURL((url) => url.pathname === '/kho' && url.search === '')
   await expect(page.getByRole('list', { name: 'Đang xếp hàng', exact: true }).getByRole('heading', { name: SEED_TRIP, exact: true })).toBeVisible()
   await expect(card.getByText('Thiếu kiện — chờ điều phối', { exact: true })).toBeVisible()
-  await card.getByRole('link', { name: 'Tiếp tục soạn (2/132)', exact: true }).tap()
+  await card.getByRole('link', { name: 'Tiếp tục soạn', exact: true }).tap()
   await expect(page.getByRole('heading', { level: 1, name: 'Kiện chưa soạn (130)', exact: true })).toBeVisible()
 
   // Tìm thấy lại kiện đang báo thiếu: quét là soạn, báo thiếu tự đóng
@@ -98,8 +98,8 @@ test('tablet: stage in any order with a shortage found again, load in order by v
   // Rời phiên rồi vào lại: tiếp tục đúng bước xếp
   await page.getByRole('link', { name: 'Thoát phiên xếp hàng', exact: true }).tap()
   await page.waitForURL((url) => url.pathname === '/kho' && url.search === '')
-  await expect(card.getByText('Đang xếp 2 / 132', { exact: true })).toBeVisible()
-  await card.getByRole('link', { name: 'Tiếp tục xếp (2/132)', exact: true }).tap()
+  await expect(card.getByText('Đã xong 2 / 132', { exact: true })).toBeVisible()
+  await card.getByRole('link', { name: 'Tiếp tục xếp', exact: true }).tap()
   await expect(heading(at(3))).toBeVisible()
 
   // Kiện hỏng: bước 9 là kiện đầu tiên của phương án seed không có kiện nào tựa lên — kho bỏ kiện lại và xếp tiếp

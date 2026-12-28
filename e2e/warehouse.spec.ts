@@ -51,7 +51,7 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(exit).toBeVisible()
     if (device === 'tablet') {
       expect(await heightOf(verify)).toBeGreaterThanOrEqual(56)
-      expect(await heightOf(page.getByRole('button', { name: 'Báo thiếu', exact: true }).first())).toBeGreaterThanOrEqual(56)
+      expect(await heightOf(page.getByRole('button', { name: /^Báo thiếu / }).first())).toBeGreaterThanOrEqual(56)
       expect(await heightOf(exit)).toBeGreaterThanOrEqual(56)
       expect(await smallestText([exit.locator('xpath=ancestor::header[1]'), page.getByRole('main'), verify.locator('..')]), 'staging text is at least 16 px on tablet').toBeGreaterThanOrEqual(16)
       expect(await overflowingText(page)).toStrictEqual([])
@@ -64,9 +64,8 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(heading).toBeVisible()
     await expect(page.getByText(`Bước 1 / ${approved.total}`)).toBeVisible()
     await expect(page.getByText('MOCK RESULT', { exact: true })).toBeVisible()
-    await expect(page.getByText('Thứ tự xếp tính lại khi duyệt', { exact: true })).toBeVisible()
     await expect(page.getByText(/^Cách cửa sau$/)).toBeVisible()
-    await expect(page.getByRole('img', { name: /^Minh hoạ hướng đặt (LWH|WLH|LHW|WHL|HLW|HWL)/ })).toBeVisible()
+    await expect(page.getByRole('img', { name: /^Minh hoạ hướng đặt \(/ })).toBeVisible()
     // Mỗi kiện phải đối chiếu: không có nút xác nhận không đối chiếu
     await expect(page.getByRole('button', { name: 'Xác nhận đã xếp', exact: true })).toHaveCount(0)
 
@@ -113,7 +112,7 @@ test('one tab: the warehouse reports a package missing, the dispatcher drops it,
     await expect(staging.getByText(new RegExp(`^Đã soạn ${id} · `))).toBeVisible()
   }
   await staging.getByRole('button', { name: 'Đóng', exact: true }).click()
-  await page.locator(`li[data-package-id="${missing}"]`).getByRole('button', { name: 'Báo thiếu', exact: true }).click()
+  await page.locator(`li[data-package-id="${missing}"]`).getByRole('button', { name: `Báo thiếu ${missing}`, exact: true }).click()
   await page.getByRole('dialog', { name: `Báo thiếu ${missing}?` }).getByRole('button', { name: 'Báo thiếu', exact: true }).click()
   await expect(page.locator(`li[data-package-id="${missing}"]`)).toContainText('Đã báo thiếu — chờ điều phối')
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 })

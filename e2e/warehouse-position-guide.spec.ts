@@ -49,6 +49,7 @@ test('approved 3D preview is read-only: selection, cameras, measurements, refres
   await expect(page.locator('canvas')).toBeVisible()
   await page.getByRole('button', { name: '#2 · PK-2 Chưa xếp', exact: true }).click()
   const guide = page.getByRole('region', { name: 'Hướng dẫn vị trí và hướng đặt', exact: true })
+  await guide.getByText('Chi tiết kỹ thuật', { exact: true }).click()
   await expect(guide.getByText('320 cm', { exact: true })).toBeVisible()
   await expect(guide.getByText('H — chiều cao gốc nằm theo chiều dọc xe (+X).', { exact: true })).toBeVisible()
   await expect(page.getByText('Phiên xếp đã ghi kết quả 0 / 2 kiện.', { exact: true })).toBeVisible()
