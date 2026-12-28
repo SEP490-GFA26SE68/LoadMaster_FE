@@ -61,7 +61,7 @@ function MockCompaniesPage() {
       <PageHero
         title={t('companies.title')}
         meta={query.isSuccess ? t('companies.count', { count: rows.length }) : undefined}
-        description={t('pageHero.companies')}
+        description={t(canWrite ? 'pageHero.companies' : 'pageHero.companiesView')}
         actions={canWrite ? addButton : undefined}
       />
       <div className="min-h-0 flex-1 overflow-auto px-shell py-6">

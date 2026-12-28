@@ -122,7 +122,7 @@ test('manager can create, edit and remove a regional rate above the 2027 floor',
   })
   const user = userEvent.setup()
   renderPayroll()
-  expect(screen.getByText(/Cấu hình lương vùng/)).toBeInTheDocument()
+  expect(screen.getByText('Đặt đơn giá, tính lương cho tài xế, điều phối viên và nhân viên kho, rồi chốt từng tháng.')).toBeInTheDocument()
   await user.click(screen.getByRole('tab', { name: 'Lương vùng' }))
   expect(screen.queryByText(/chưa có vùng/)).toBeNull()
   expect(await screen.findByText(/Tối thiểu theo giờ.*27\.400/)).toBeInTheDocument()

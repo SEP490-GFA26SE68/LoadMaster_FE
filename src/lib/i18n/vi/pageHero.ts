@@ -15,7 +15,7 @@ export const pageHero = {
   profile: 'Thông tin cá nhân, việc của bạn và mật khẩu đăng nhập.',
   // Review 1 (LM-104)
   packageTypes: 'Khuôn kích thước, khối lượng và cách xếp gắn cho kiện của kho kiện.',
-  packages: 'Kiện của công ty: thêm lẻ hoặc nhập file, in nhãn QR, theo dõi trạng thái tới khi giao.',
+  packages: 'Mọi kiện hàng của công ty: tìm, lọc và xem kiện đang ở đâu.',
   labels: 'Nhãn QR của kiện trong kho kiện, in để dán lên từng kiện.',
   lookup: 'Quét hoặc gõ mã để xem kiện đang ở trạng thái nào, thuộc chuyến nào và in lại nhãn.',
   requirements: 'Việc cần giao, theo hạn gần nhất.',
@@ -26,11 +26,13 @@ export const pageHero = {
   tripReport: 'Kiện đã giao, sự cố và thời gian xếp, giao của chuyến.',
   subscriptionPlans: 'Danh mục gói cước bán cho công ty: giá, credit mỗi tháng và hạng thuật toán của từng gói.',
   billing: 'Gói cước của công ty, số dư credit, lịch sử và thanh toán.',
-  payroll: 'Cấu hình lương vùng và các khoản theo vai trò, tính lương cho tài xế, điều phối viên và nhân viên kho, rồi chốt từng tháng.',
+  payroll: 'Đặt đơn giá, tính lương cho tài xế, điều phối viên và nhân viên kho, rồi chốt từng tháng.',
   warehousePayroll: 'Xem lương cứng, số kg đã xếp và KPI tháng của bạn sau khi quản lý chốt bảng lương.',
   dispatcherPayroll: 'Xem lương cứng, tiền tăng ca và KPI tháng của bạn sau khi quản lý tính bảng lương.',
   payment: 'Hoàn tất hoặc huỷ một giao dịch đăng ký gói, gia hạn hay nạp credit.',
   paymentResult: 'Xác nhận thanh toán đăng ký gói hoặc nạp credit của công ty.',
+  /** `companies` và `companiesServer` cho người tạo, sửa được công ty (`useCompanyWriter`); quản lý nền tảng chỉ xem nên đọc `companiesView`. */
+  companiesView: 'Theo dõi gói cước và số người dùng của từng công ty.',
   companies: 'Theo dõi gói cước và số người dùng của từng công ty; tạo công ty kèm quản trị đầu tiên.',
   companiesServer: 'Theo dõi gói cước và số người dùng của từng công ty, sửa thông tin thanh toán.',
   companyProfile: 'Sửa tên và thông tin liên hệ của công ty bạn.',
@@ -38,6 +40,6 @@ export const pageHero = {
   /** `/ho-tro` khi nối backend: chưa có trao đổi và thông tin công ty. */
   supportStatusOnly: 'Yêu cầu hỗ trợ của mọi công ty: đọc nội dung và đổi trạng thái.',
   contacts: 'Yêu cầu khách gửi từ trang giới thiệu: nhận việc, đổi trạng thái và ghi chú nội bộ.',
-  assistantStats: 'Khách hỏi Lumo gì ở trang công khai, bao nhiêu câu trả lời ngay không cần mô hình, và chủ đề nào nên sửa câu soạn sẵn.',
+  assistantStats: 'Khách hỏi Lumo điều gì và chủ đề nào nên sửa câu soạn sẵn.',
   assistantLearning: 'Xem những câu Lumo trả lời yếu, soạn nháp kiến thức từ đó và duyệt trước khi Lumo dùng để trả lời khách.',
 } as const

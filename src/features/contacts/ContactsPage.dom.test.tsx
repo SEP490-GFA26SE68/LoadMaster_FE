@@ -53,8 +53,8 @@ test('lists every guest request newest first with the count of new ones; status 
   const rows = await dataRows()
   expect(rows.map((row) => within(row).getAllByRole('cell').slice(1).map((cell) => cell.textContent))).toStrictEqual([
     ['Lê Hoàng NamLH-001 · Công ty TNHH Vận tải Minh Phát', 'nam.le@vantaiminhphat.vn0903 412 875', 'Hỗ trợ tư vấn', 'Pro', 'Mới', 'Chưa ai nhận'],
-    ['Phạm Thu TrangLH-002 · Giao nhận Hoà An', 'trang.pham@giaonhanhoaan.com0938 220 641', 'Đăng ký tài khoản dùng thử', 'Chưa chọn', 'Đang xử lý', 'Tạ Thị Ngọc Ánh'],
-    ['Trần Quốc BảoLH-003', 'bao.tran@logisticsvietbac.vn', 'Hỏi thông tin', 'Chưa chọn', 'Đã giải quyết', 'Tạ Thị Ngọc Ánh'],
+    ['Phạm Thu TrangLH-002 · Giao nhận Hoà An', 'trang.pham@giaonhanhoaan.com0938 220 641', 'Đăng ký tài khoản dùng thử', '—', 'Đang xử lý', 'Tạ Thị Ngọc Ánh'],
+    ['Trần Quốc BảoLH-003', 'bao.tran@logisticsvietbac.vn', 'Hỏi thông tin', '—', 'Đã giải quyết', 'Tạ Thị Ngọc Ánh'],
   ])
 
   await user.click(screen.getByRole('combobox', { name: 'Trạng thái' }))

@@ -139,7 +139,7 @@ export function ServerCompaniesPage() {
       <PageHero
         title={t('companies.title')}
         meta={query.isSuccess ? t('companies.count', { count: rows.length }) : undefined}
-        description={t('pageHero.companiesServer')}
+        description={t(canWrite ? 'pageHero.companiesServer' : 'pageHero.companiesView')}
         actions={canWrite ? addButton : undefined}
       >
         <TabsList tone="sky" aria-label={t('companies.server.tabs.label')}>
