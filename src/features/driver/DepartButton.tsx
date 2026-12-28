@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -13,10 +14,15 @@ export function DepartButton({ tripId, href, primary, blockedBy }: { tripId: str
   const t = useT()
   const navigate = useNavigate()
   const start = useStartDeliveryMutation(tripId)
+  // Khoá đồng bộ: `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const sent = useRef(false)
   function handleDepart() {
+    if (sent.current) return
+    sent.current = true
     start.mutate(undefined, {
       onSuccess: () => void navigate(href),
       onError: (error) => toast.error(dataErrorMessage(error, t)),
+      onSettled: () => { sent.current = false },
     })
   }
   return (

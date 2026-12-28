@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { ListQuery, CargoListQuery } from './package-list-query'
 import { downloadBlob } from '@/features/trips/download-file'
 import {
@@ -58,6 +58,7 @@ export function usePackageTypesQuery(
       query,
     ],
     queryFn: ({ signal }) => fetchPackageTypes(page, size, query, signal),
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -192,6 +193,8 @@ export function useCargoPackagesQuery(
       query,
     ],
     queryFn: ({ signal }) => fetchCargoPackages(page, size, query, signal),
+    // Đổi trang, lọc, sắp xếp: giữ dòng cũ (mờ, không bấm được) tới khi trang mới về
+    placeholderData: keepPreviousData,
     staleTime: 0,
   })
 }

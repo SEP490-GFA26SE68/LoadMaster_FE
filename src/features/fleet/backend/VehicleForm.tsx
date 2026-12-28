@@ -95,13 +95,13 @@ export function VehicleForm({
         crumbs={[
           { label: t('fleet.title'), to: FLEET_PATH },
           vehicle
-            ? { label: vehicle.id, mono: true }
+            ? { label: vehicle.licensePlate, mono: true }
             : { label: t('fleet.detail.newTitle') },
         ]}
         badge={status}
         description={
           vehicle
-            ? `${vehicle.licensePlate} · ${vehicle.vehicleTypeName}`
+            ? vehicle.vehicleTypeName
             : t('fleet.detail.newDescription')
         }
       />

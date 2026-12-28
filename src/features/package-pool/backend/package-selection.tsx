@@ -33,8 +33,6 @@ function SelectPageHeader() {
     <Checkbox
       aria-label={t('sourcing.server.selectAll')}
       checked={allPageSelected || (somePageSelected && 'indeterminate')}
-      // Mới chọn một phần trang: ô tô nhạt, không dấu tích
-      className="data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-cyan-200 data-[state=indeterminate]:[&_svg]:invisible"
       onCheckedChange={(checked) => togglePage(checked === true)}
     />
   )

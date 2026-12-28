@@ -43,7 +43,7 @@ function SenderCell({ row }: { row: ContactRow }) {
         aria-label={t('contacts.page.open', { name: contact.fullName, id: contact.id })}
         // Dòng cũng mở khi bấm: không để cú bấm vào tên chạy cả hai lần
         onClick={(event) => event.stopPropagation()}
-        className={`line-clamp-2 font-medium text-ink-strong hover:text-primary ${FOCUS}`}
+        className={`line-clamp-2 font-medium text-ink-strong underline-offset-2 hover:text-primary hover:underline focus-visible:underline ${FOCUS}`}
       >
         {contact.fullName}
       </Link>
@@ -94,7 +94,7 @@ export function createContactColumns(t: TFunction, compact: boolean) {
   })
   const plan = helper.display({
     id: 'plan', header: t('contacts.page.columns.plan'), meta: { width: '120px' } satisfies ColumnMeta,
-    cell: (info) => <ContactPlan row={info.row.original} />,
+    cell: (info) => (info.row.original.contact.interestedPlanId === undefined ? <span className="text-ink-3">—</span> : <ContactPlan row={info.row.original} />),
   })
   const status = helper.display({
     id: 'status', header: t('contacts.page.columns.status'), meta: { width: '148px' } satisfies ColumnMeta,

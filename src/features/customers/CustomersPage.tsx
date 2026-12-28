@@ -32,20 +32,12 @@ function CustomerManagement() {
   const query = useCustomerPage(list.query, list.pageIndex, list.pageSize)
   const save = useSaveCustomer()
   const [editing, setEditing] = useState<Customer | null | undefined>(undefined)
-  const [value, setValue] = useState<CreateCustomerInput>(EMPTY)
   function open(customer: Customer | null) {
     save.reset()
-    setValue(customer ? { name: customer.name, contactPhone: customer.contactPhone, address: customer.address } : EMPTY)
     setEditing(customer)
   }
   function close() { if (!save.isPending) setEditing(undefined) }
-  function submit() {
-    if (save.isPending) return
-    const input = { name: value.name.trim(), contactPhone: value.contactPhone.trim(), address: value.address.trim() }
-    if (!input.name || !input.contactPhone || !input.address || input.name.length > 150 || input.contactPhone.length > 20 || input.address.length > 255) {
-      toast.error(t('requirements.customer.invalid'))
-      return
-    }
+  function submit(input: CreateCustomerInput) {
     save.mutate({ id: editing?.id, input }, { onSuccess: () => {
       setEditing(undefined)
       toast.success(t('requirements.customerManagement.saved'))
@@ -58,7 +50,7 @@ function CustomerManagement() {
       <span className="font-mono text-ink-2 tabular-nums">{getValue()}</span> }),
     helper.accessor('address', { header: t('requirements.customer.address'), cell: ({ getValue }) =>
       <span className="line-clamp-2 text-ink-2">{getValue()}</span> }),
-    helper.display({ id: 'actions', header: t('requirements.columns.actions'), meta: { width: '100px', align: 'right' }, cell: ({ row }) =>
+    helper.display({ id: 'actions', header: () => <span className="sr-only">{t('requirements.columns.actions')}</span>, meta: { width: '72px', align: 'right' }, cell: ({ row }) =>
       <Button variant="ghost" size="icon" onClick={() => open(row.original)} aria-label={`${t('requirements.customerManagement.edit')}: ${row.original.name}`}><Pencil className="size-4" strokeWidth={1.5} /></Button> }),
   ])
   return <div className="flex min-w-0 flex-1 flex-col">
@@ -69,8 +61,9 @@ function CustomerManagement() {
         <FilterBar className="min-h-14 border-b border-border px-4 py-2" query={list.query} onQueryChange={list.setQuery} searchLabel={t('requirements.customerManagement.search')} onClear={list.clearAll} layout="toolbar" />
         {query.isPending ? <div role="status" className="grid place-items-center py-12"><Spinner /></div> : query.isError ?
           <EmptyState mascot="error" title={dataErrorMessage(query.error, t)} action={<Button variant="secondary" onClick={() => void query.refetch()}>{t('requirements.customerManagement.retry')}</Button>} /> :
-          query.data.totalElements === 0 && !list.isFiltering ? <EmptyState mascot="empty" title={t('requirements.customerManagement.empty')} /> :
-          <DataTable appearance="paper" density="roomy" data={query.data.data} columns={columns} getRowId={(row) => String(row.id)} serverPagination totalRows={query.data.totalElements}
+          query.data.totalElements === 0 && !list.isFiltering ? <EmptyState mascot="empty" title={t('requirements.customerManagement.empty')}
+            action={<Button variant="secondary" onClick={() => open(null)}><Plus className="size-4" />{t('requirements.customerManagement.add')}</Button>} /> :
+          <DataTable appearance="paper" density="roomy" data={query.data.data} columns={columns} getRowId={(row) => String(row.id)} isRefreshing={query.isPlaceholderData} serverPagination totalRows={query.data.totalElements}
             pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
             emptyMessage={t('requirements.customerManagement.empty')} isFiltering={list.isFiltering} onClearFilters={list.clearAll} />}
       </Card>
@@ -78,7 +71,8 @@ function CustomerManagement() {
     <Dialog open={editing !== undefined} onOpenChange={(next) => { if (!next) close() }}>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader title={t(editing ? 'requirements.customerManagement.edit' : 'requirements.customerManagement.add')} />
-        <div className="p-6"><NewCustomerFields value={value} onChange={setValue} pending={save.isPending} error={save.error} onSave={submit} onCancel={close} /></div>
+        <NewCustomerFields key={editing?.id ?? 'new'} className="p-6" defaultValues={editing ? { name: editing.name, contactPhone: editing.contactPhone, address: editing.address } : EMPTY}
+          onSave={submit} onCancel={close} pending={save.isPending} error={save.error} />
       </DialogContent>
     </Dialog>
   </div>

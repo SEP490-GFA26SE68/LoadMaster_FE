@@ -28,7 +28,7 @@ export const serverPlans = {
   cancel: {
     open: 'Huỷ chuyến',
     title: 'Huỷ chuyến {code}?',
-    description: 'Chuyến chuyển sang Đã huỷ và không mở lại được. Yêu cầu giao và kiện của chuyến về Chờ xử lý.',
+    description: 'Chuyến chuyển sang Đã huỷ và không mở lại được. Yêu cầu giao của chuyến về Chờ xếp chuyến, kiện về Đã nhập.',
     reason: 'Lý do huỷ',
     reasonPlaceholder: 'Ví dụ: khách hoãn nhận hàng',
     reasonRequired: 'Nhập lý do huỷ chuyến',

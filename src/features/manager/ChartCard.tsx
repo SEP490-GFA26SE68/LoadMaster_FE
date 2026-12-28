@@ -33,7 +33,7 @@ export function ChartCard({
 }) {
   const titleId = useId()
   return (
-    <section className={cn('relative flex min-w-0 flex-col rounded-lg border border-border bg-bg', className)}>
+    <section className={cn('relative flex min-w-0 flex-col rounded-lg border border-border bg-bg shadow-card', className)}>
       <figure aria-labelledby={titleId} className="m-0 flex flex-1 flex-col gap-5 p-5">
         <figcaption className="flex flex-col gap-0.5">
           <span className="flex items-baseline justify-between gap-3">
@@ -66,20 +66,23 @@ export function ChartTable({ title, headers, rows }: {
 }) {
   const t = useT()
   return (
-    <table className="sr-only">
-      <caption>{t('manager.charts.tableCaption', { title })}</caption>
-      <thead>
-        <tr>
-          {headers.map((header) => <th key={header} scope="col">{header}</th>)}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row[0]}>
-            {row.map((cell, index) => (index === 0 ? <th key={index} scope="row">{cell}</th> : <td key={index}>{cell}</td>))}
+    // `sr-only` đặt ở khung bọc: bảng không co về 1 px theo `width`, để thẳng trên bảng thì màn hẹp cuộn ngang
+    <div className="sr-only">
+      <table>
+        <caption>{t('manager.charts.tableCaption', { title })}</caption>
+        <thead>
+          <tr>
+            {headers.map((header) => <th key={header} scope="col">{header}</th>)}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row[0]}>
+              {row.map((cell, index) => (index === 0 ? <th key={index} scope="row">{cell}</th> : <td key={index}>{cell}</td>))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

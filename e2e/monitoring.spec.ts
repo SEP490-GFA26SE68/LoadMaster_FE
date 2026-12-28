@@ -88,8 +88,8 @@ test('1.366 px: an incident on a trip in transit goes from the dispatcher to the
   await expect(row).toBeVisible()
   await row.getByRole('button').click()
   await expect(row).toContainText('Điểm tiếp: điểm 1 · KCN Trà Nóc')
-  await expect(row).toContainText('Kịp hạn')
-  await expect(row).toContainText('Mô phỏng')
+  await expect(row).toContainText(/Dự kiến đến \d{2}:\d{2}/)
+  await expect(row).not.toContainText('Kịp hạn')
   const panel = tripPanel(page, tripId)
   await expect(panel.getByRole('status', { name: 'Vị trí xe', exact: true })).toContainText('đang chạy 50 km/h')
 
@@ -130,7 +130,7 @@ test('1.366 px: an incident on a trip in transit goes from the dispatcher to the
   await page.getByRole('button', { name: 'Có sự cố 1', exact: true }).click()
   await expect(tripRow(page, 'TRIP-009')).toBeVisible()
   await expect(panel.getByRole('status', { name: 'Vị trí xe', exact: true })).toContainText('đang dừng')
-  await expect(row).toContainText(/Sát hạn|Trễ hạn dự kiến/, { timeout: 90_000 })
+  await expect(panel.getByRole('table', { name: 'Giờ đến từng điểm', exact: true })).toContainText(/Sát hạn|Trễ hạn dự kiến/, { timeout: 90_000 })
   await expect(page.getByRole('button', { name: 'Có nguy cơ trễ 1', exact: true })).toBeVisible()
 
   // Tìm tuyến khác: ba lựa chọn mock tới điểm kế tiếp; chọn một thì màn ghi tuyến đã chọn
@@ -189,7 +189,7 @@ test('1.366 px: an incident on a trip in transit goes from the dispatcher to the
   await expect(page.getByRole('menu').getByRole('menuitem').filter({ hasText: 'Liên hệ khách, nhập hạn mới' })).toHaveCount(1)
   await page.keyboard.press('Escape')
   await navigateInApp(page, `/giam-sat?chuyen=${tripId}`)
-  await expect(tripRow(page, tripId)).toContainText('Kịp hạn')
+  await expect(tripPanel(page, tripId).getByRole('table', { name: 'Giờ đến từng điểm', exact: true })).toContainText('Kịp hạn')
   const handled = tripPanel(page, tripId).getByRole('listitem').filter({ hasText: 'Tai nạn chắn hai làn trên quốc lộ 1A' })
   await expect(handled).toContainText('Quản lý đã liên hệ khách lúc')
   await handled.getByRole('button', { name: 'Đã xử lý', exact: true }).click()

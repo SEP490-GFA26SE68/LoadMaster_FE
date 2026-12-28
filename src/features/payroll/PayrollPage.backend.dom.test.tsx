@@ -6,10 +6,14 @@ import { toast } from 'sonner'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { I18nProvider } from '@/lib/i18n'
+import { openRateDialog } from '@/test/open-rate-dialog'
 import { envelope, stubBackend } from '@/test/fake-backend'
 
 import { nextMonthPeriod } from './payroll-api'
 import { PayrollPage } from './PayrollPage'
+
+// "2026-12" → "12/2026", như tiêu đề màn.
+const monthLabel = (period: string) => period.split('-').reverse().join('/')
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['payroll']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -121,7 +125,7 @@ test('manager can create, edit and remove a regional rate above the 2027 floor',
   })
   const user = userEvent.setup()
   renderPayroll()
-  expect(screen.getByText(/Cấu hình lương vùng/)).toBeInTheDocument()
+  expect(screen.getByText('Đặt đơn giá, tính lương cho tài xế, điều phối viên và nhân viên kho, rồi chốt từng tháng.')).toBeInTheDocument()
   await user.click(screen.getByRole('tab', { name: 'Lương vùng' }))
   expect(screen.queryByText(/chưa có vùng/)).toBeNull()
   expect(await screen.findByText(/Tối thiểu theo giờ.*27\.400/)).toBeInTheDocument()
@@ -183,6 +187,7 @@ function reply(data: unknown) {
 }
 
 async function chooseSavedVersion(user: ReturnType<typeof userEvent.setup>, month: string) {
+  await openRateDialog(user)
   await user.click(await screen.findByRole('button', { name: 'Xem phiên bản đã lưu' }))
   const dialog = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
   await user.click(within(dialog).getByRole('button', { name: `Chọn phiên bản ${month}` }))
@@ -317,6 +322,7 @@ test('calculates and shows a future draft but does not allow locking it', async 
   await user.click(lockButton)
   expect(calls.map(({ method, path }) => `${method} ${path}`)).not.toContain(`POST /api/company/payroll/periods/${futurePeriod}/lock`)
 
+  await openRateDialog(user)
   await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))
   const versionsDialog = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
   expect(within(versionsDialog).getByRole('button', { name: `Chốt phiên bản ${futurePeriod}` })).toBeDisabled()
@@ -461,6 +467,7 @@ const monthPicker = (input: HTMLElement) => input.parentElement?.querySelector('
 const monthText = (period: string) => `${period.slice(5)}/${period.slice(0, 4)}`
 
 test('new role rates start no earlier than regional payroll and respect the next month rule', async () => {
+  const user = userEvent.setup()
   const date = new Date()
   const currentMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
   const nextMonth = nextMonthPeriod(date)
@@ -474,6 +481,7 @@ test('new role rates start no earlier than regional payroll and respect the next
   })
 
   const { unmount } = renderPayroll()
+  await openRateDialog(user)
   const inputNew = await screen.findByLabelText(/Áp dụng từ tháng/)
   const firstMonth = currentMonth < '2026-01' ? '2026-01' : currentMonth
   expect(monthPicker(inputNew)).toHaveAttribute('min', firstMonth)
@@ -492,6 +500,7 @@ test('new role rates start no earlier than regional payroll and respect the next
   })
 
   renderPayroll()
+  await openRateDialog(user)
   const inputExisting = await screen.findByLabelText(/Áp dụng từ tháng/)
   await waitFor(() => expect(monthPicker(inputExisting)).toHaveAttribute('min', nextMonth))
   expect(inputExisting).toHaveValue(monthText(nextMonth))
@@ -515,6 +524,7 @@ test('displays translated error message when createPayrollRate fails because eff
   })
 
   renderPayroll()
+  await openRateDialog(user)
   const perKgInput = await screen.findByLabelText(/Cước theo khối lượng/)
   expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
   expect(screen.queryByText(/Tự động lấy lương theo vùng làm việc/)).not.toBeInTheDocument()
@@ -545,6 +555,7 @@ test('rate form says what is wrong: required, too many decimals, above 100', asy
   })
 
   renderPayroll()
+  await openRateDialog(user)
   await user.type(await screen.findByLabelText(/Cước theo khối lượng/), '40000')
   await user.type(screen.getByLabelText(/Hoa hồng tài xế trên cước/), '0.2222')
   await user.type(screen.getByLabelText(/Tài xế hưởng phí bốc dỡ/), '101')
@@ -696,7 +707,7 @@ test('refreshes a later draft after its saved company rate changes', async () =>
   })
 
   renderPayroll()
-  await screen.findByRole('button', { name: 'Xem phiên bản đã lưu' })
+  await screen.findByRole('button', { name: 'Sửa mức lương' })
   fireEvent.change(screen.getByLabelText('Kỳ lương'), { target: { value: nextMonth } })
   expect(await screen.findByRole('button', { name: 'Nguyen Van An' })).toBeInTheDocument()
   expect(screen.getAllByText('20.000 ₫').length).toBeGreaterThan(0)
@@ -741,7 +752,8 @@ test('does not allow locking a later saved version before its month starts', asy
   })
 
   renderPayroll()
-  expect(await screen.findByText(`Bảng lương tháng ${currentMonth}`)).toBeInTheDocument()
+  expect(await screen.findByText(`Bảng lương tháng ${monthLabel(currentMonth)}`)).toBeInTheDocument()
+  await openRateDialog(user)
   await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))
   const versions = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
   expect(versions).toHaveTextContent('Đã chốt')
@@ -764,6 +776,7 @@ test('shows KPI target and bonus on the same row as commission in the saved vers
   })
 
   renderPayroll()
+  await openRateDialog(user)
   await user.click(await screen.findByRole('button', { name: 'Xem phiên bản đã lưu' }))
   const dialog = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
 
@@ -797,14 +810,14 @@ test('lets the manager look back at any locked month while several months stay l
   })
 
   renderPayroll()
-  expect(await screen.findByText(`Bảng lương tháng ${currentMonth}`)).toBeInTheDocument()
+  expect(await screen.findByText(`Bảng lương tháng ${monthLabel(currentMonth)}`)).toBeInTheDocument()
 
   fireEvent.change(screen.getByLabelText('Kỳ lương'), { target: { value: nextMonth } })
-  expect(await screen.findByText(`Bảng lương tháng ${nextMonth}`)).toBeInTheDocument()
+  expect(await screen.findByText(`Bảng lương tháng ${monthLabel(nextMonth)}`)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Tai xe thang sau' })).toBeInTheDocument()
 
   fireEvent.change(screen.getByLabelText('Kỳ lương'), { target: { value: currentMonth } })
-  expect(await screen.findByText(`Bảng lương tháng ${currentMonth}`)).toBeInTheDocument()
+  expect(await screen.findByText(`Bảng lương tháng ${monthLabel(currentMonth)}`)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Tai xe thang nay' })).toBeInTheDocument()
 })
 
@@ -822,6 +835,7 @@ test('shows the KPI bonus field for a positive target and sends both KPI values 
   })
 
   renderPayroll()
+  await openRateDialog(user)
   const target = await screen.findByRole('spinbutton', { name: 'Chỉ tiêu KPI (kg/tháng)' })
   expect(screen.queryByRole('spinbutton', { name: 'Tiền thưởng KPI (₫)' })).not.toBeInTheDocument()
 
@@ -862,6 +876,7 @@ test('rate form gives a separate correction for each invalid KPI field', async (
   })
 
   renderPayroll()
+  await openRateDialog(user)
   await user.type(await screen.findByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
   await user.type(screen.getByRole('spinbutton', { name: 'Hoa hồng tài xế trên cước' }), '15')
   await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
@@ -907,6 +922,7 @@ test('shows the translated backend error when KPI bonus is rejected', async () =
   })
 
   renderPayroll()
+  await openRateDialog(user)
   await user.type(await screen.findByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
   await user.type(screen.getByRole('spinbutton', { name: 'Hoa hồng tài xế trên cước' }), '15')
   await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
@@ -1083,4 +1099,37 @@ test('a locked payroll shows the penalty but does not let anyone change it', asy
   expect(screen.getByRole('columnheader', { name: 'Tiền phạt' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Nhập tiền phạt của Nguyen Van An, hiện / })).not.toBeInTheDocument()
   expect(screen.getByText(/50\.000/)).toBeInTheDocument()
+})
+
+test('the rate dialog stays open while saving, so a late rejection is still shown', async () => {
+  const user = userEvent.setup()
+  const { calls } = stubBackend({
+    'GET /api/company/payroll/settings': reply([]),
+    'PUT /api/company/payroll/settings': { status: 400, body: { success: false, code: 'PAYROLL_KPI_BONUS_REQUIRED', message: 'invalid KPI bonus' } },
+  })
+  // Lượt lưu đứng chờ tới khi test mở cổng.
+  const answer = globalThis.fetch
+  let open = () => {}
+  const gate = new Promise<void>((resolve) => { open = resolve })
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+    const response = await answer(input, init)
+    if (init.method === 'PUT') await gate
+    return response
+  })
+
+  renderPayroll()
+  await openRateDialog(user)
+  await user.type(await screen.findByRole('spinbutton', { name: 'Cước theo khối lượng' }), '100')
+  await user.type(screen.getByRole('spinbutton', { name: 'Hoa hồng tài xế trên cước' }), '15')
+  await user.type(screen.getByRole('spinbutton', { name: 'Phí bốc dỡ' }), '150')
+  await user.type(screen.getByRole('spinbutton', { name: 'Tài xế hưởng phí bốc dỡ' }), '85')
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
+  await waitFor(() => expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1))
+
+  await user.keyboard('{Escape}')
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  open()
+  expect(await screen.findByText('Đã nhập chỉ tiêu KPI thì phải nhập tiền thưởng KPI lớn hơn 0')).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 })

@@ -52,6 +52,7 @@ export const common = {
   pager: {
     label: 'Package list pages',
     status: 'Page {page} of {pages} · packages {from}–{to} of {total}',
+    rowStatus: 'Page {page} of {pages} · lines {from}–{to} of {total}',
     previous: 'Previous page',
     next: 'Next page',
   },

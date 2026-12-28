@@ -105,7 +105,7 @@ test('the dispatcher creates a delivery requirement; the manager only reads it; 
   await expect(page.getByText('6 yêu cầu chờ xếp chuyến', { exact: true })).toBeVisible()
 
   // Chi tiết chuyến: yêu cầu trên chuyến, dòng kiện mới ở điểm 1; kiểm tra trước tối ưu chỉ còn chờ chốt thứ tự (chuyến nháp)
-  await row.getByRole('link', { name: 'Tuyến Tân An – Dĩ An', exact: true }).click()
+  await row.getByRole('link', { name: 'TRIP-014 · Điểm 1', exact: true }).click()
   await page.waitForURL(/\/chuyen\/TRIP-014$/)
   const onTrip = page.getByRole('region', { name: 'Yêu cầu giao của chuyến', exact: true })
   await expect(onTrip).toContainText('REQ-007')

@@ -2,7 +2,7 @@ import { Clock, TriangleAlert } from 'lucide-react'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { DepartButton } from './DepartButton'
-import { StatusBadge, TripSubStatusTag } from '@/components/StatusBadge'
+import { TripSubStatusTag } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { calendarDate } from '@/lib/calendar-date'
 import { useFormat, useT } from '@/lib/i18n'
@@ -18,7 +18,7 @@ export function driverTripPath(tripId: string): string {
 const SUB_TOUCH = 'h-8 px-3 text-body-lg'
 
 /**
- * Một chuyến ở "Chuyến của tôi" (LM-087, FE-6-01; V2.3 đợt 6): mã chuyến và chip trạng thái trên một dòng (dòng phụ xuống hàng khi hết chỗ),
+ * Một chuyến ở "Chuyến của tôi" (LM-087, FE-6-01; V2.3 đợt 6): mã chuyến kèm dòng phụ khi nhóm chưa nói đủ,
  * tuyến là tiêu đề, ngày chạy · số điểm · số kiện, xe, các điểm của chuyến kèm giờ đến (chỉ nhóm đang vận chuyển và xếp xong — `MyTripStops`)
  * và một nút 56px rộng hết thẻ theo nhóm — "Tiếp tục giao" (đang vận chuyển), "Mở chuyến" (xếp xong), "Xem tổng kết" (đã giao). Chuyến kho đang
  * soạn / xếp chỉ xem: nói lý do và có nút phụ "Xem trước" (màn điểm giao ở chế độ chỉ xem). Chuyến có xác nhận tay bị điều phối viên từ
@@ -39,12 +39,17 @@ export function MyTripCard({ row, primary = false }: { row: MyTripRow; primary?:
     row.packageCount === undefined ? null : t('common.packageCount', { count: row.packageCount }),
   ].filter((fact) => fact !== null)
 
+  // Danh sách điểm đã cho thấy đang ở điểm nào; dòng này chỉ thay khi chưa có danh sách
+  const atStop = row.status === 'IN_TRANSIT' && row.currentStop !== undefined
+    ? <p className="m-0 font-semibold text-ink-strong">{t('driver.list.atStop', { number: row.currentStop, total: row.stopCount })}</p>
+    : null
+
   return (
     <li className="flex flex-col gap-3 rounded-lg border border-border bg-bg p-4 shadow-card">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="font-mono text-body-lg leading-6 font-semibold text-ink-1">{row.code ?? row.id}</h3>
-        <StatusBadge status={row.status} className={SUB_TOUCH} />
-        <TripSubStatusTag sub={row.sub} className={SUB_TOUCH} />
+        {/* Tên nhóm đã nói trạng thái: thẻ chỉ thêm điều nhóm chưa nói (kho xếp tới đâu, xác nhận tay chờ duyệt) */}
+        {row.sub?.kind === 'loaded' ? null : <TripSubStatusTag sub={row.sub} className={SUB_TOUCH} />}
         <TripSubStatusTag sub={row.manualSub} className={SUB_TOUCH} />
       </div>
       {row.name === undefined ? null : (
@@ -54,16 +59,13 @@ export function MyTripCard({ row, primary = false }: { row: MyTripRow; primary?:
       {/* Tên xe có biển số: dòng riêng để biển số không bị ngắt ở dấu gạch trên điện thoại */}
       <p className="m-0 text-ink-3">{row.vehicleName}</p>
 
-      {row.status === 'IN_TRANSIT' && row.currentStop !== undefined ? (
-        <p className="m-0 font-semibold text-ink-strong">{t('driver.list.atStop', { number: row.currentStop, total: row.stopCount })}</p>
-      ) : null}
       {caps.backend ? (
         row.status === 'IN_TRANSIT' || row.sub?.kind === 'loaded' ? (
-          <ServerMyTripStops tripId={row.id} tripCode={row.code ?? row.id} />
+          <ServerMyTripStops tripId={row.id} tripCode={row.code ?? row.id} fallback={atStop} />
         ) : null
       ) : row.stops.length > 0 ? (
         <MyTripStops row={row} />
-      ) : null}
+      ) : atStop}
       {row.recheck > 0 ? (
         <p className="m-0 flex items-start gap-2 rounded-lg border border-badge-danger-border bg-badge-danger-bg px-3 py-2 font-medium text-badge-danger-fg">
           <TriangleAlert className="mt-0.5 size-5 flex-none" strokeWidth={2} aria-hidden />

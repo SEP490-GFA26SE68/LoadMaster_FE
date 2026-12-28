@@ -118,7 +118,7 @@ test('the warehouse scans a package flagged "not found": the flag is cleared and
 
   await page.getByRole('link', { name: 'Tra cứu kiện', exact: true }).click()
   await page.waitForURL(/\/tra-cuu-kien$/)
-  await expect(page.getByText('Quét hoặc nhập mã để xem kiện', { exact: true })).toBeVisible()
+  await expect(page.getByText('Chưa tra kiện nào', { exact: true })).toBeVisible()
 
   // Kiện của công ty khác: "Không tìm thấy", không lộ dữ liệu — theo mã QR lẫn mã của bên gửi
   for (const code of [foreign.qrToken, foreign.packageCode]) {
@@ -160,7 +160,7 @@ test('tablet: the warehouse lookup has 56 px targets and 16 px text, and a packa
   expect(await heightOf(open)).toBeGreaterThanOrEqual(56)
   await open.tap()
   await page.waitForURL(/\/tra-cuu-kien$/)
-  await expect(page.getByText('Quét hoặc nhập mã để xem kiện', { exact: true })).toBeVisible()
+  await expect(page.getByText('Chưa tra kiện nào', { exact: true })).toBeVisible()
 
   // Kiện đầu tiên của chuyến đã duyệt TRIP-2026-0914, tra bằng mã QR của nó
   const label = await page.evaluate(async (db) => {

@@ -3,7 +3,6 @@ import { History } from 'lucide-react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import { Button } from '@/components/ui/Button'
-import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
 import { MonthInput } from '@/components/ui/TemporalInput'
@@ -59,33 +58,28 @@ export function WarehousePayrollRateSettings({
     : undefined
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2">{t('payroll.warehouse.rateTitle')}</CardTitle>
-      </CardHeader>
-      <CardBody className="flex flex-col gap-5">
-        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-          <Controller control={form.control} name="effectiveFrom" render={({ field }) => <MonthInput label={t('payroll.rate.effectiveFrom')} min={minMonth} required error={errors.effectiveFrom ? t('payroll.rate.invalidMonth') : undefined} {...field} />} />
-          <Input label={t('payroll.warehouse.perKg')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.rate.perKgUnit')} error={amountMessage('rateVndPerKg')} {...register('rateVndPerKg')} />
-          <Input label={t('payroll.warehouse.kpiTarget')} type="number" min="0" step="0.01" inputMode="decimal" hint={t('payroll.warehouse.kpiHelp')} error={kpiTargetMessage} {...register('kpiTargetKg')} />
-          {showKpiBonus ? (
-            <Input label={t('payroll.rate.kpiBonus')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.vnd')} error={kpiBonusMessage} {...register('kpiBonusVnd')} />
-          ) : null}
-          {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" loading={pending} disabled={!isDirty || pending}>{t('payroll.rate.save')}</Button>
-            {loading ? (
-              <div role="status" aria-label={t('payroll.loading')} className="flex items-center px-2"><Spinner /></div>
-            ) : loadError ? (
-              <p role="alert" className="self-center text-small text-danger">{loadError}</p>
-            ) : rates.length === 0 ? (
-              <p className="self-center text-small text-ink-2">{t('payroll.rate.noVersions')}</p>
-            ) : (
-              <Button type="button" variant="secondary" onClick={() => onVersionsOpenChange(true)}>{t('payroll.rate.openVersions')}</Button>
-            )}
-          </div>
-        </form>
-      </CardBody>
+    <>
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+        <Controller control={form.control} name="effectiveFrom" render={({ field }) => <MonthInput label={t('payroll.rate.effectiveFrom')} min={minMonth} required error={errors.effectiveFrom ? t('payroll.rate.invalidMonth') : undefined} {...field} />} />
+        <Input label={t('payroll.warehouse.perKg')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.rate.perKgUnit')} error={amountMessage('rateVndPerKg')} {...register('rateVndPerKg')} />
+        <Input label={t('payroll.warehouse.kpiTarget')} type="number" min="0" step="0.01" inputMode="decimal" hint={t('payroll.warehouse.kpiHelp')} error={kpiTargetMessage} {...register('kpiTargetKg')} />
+        {showKpiBonus ? (
+          <Input label={t('payroll.rate.kpiBonus')} type="number" min="0" step="0.01" inputMode="decimal" required suffix={t('payroll.vnd')} error={kpiBonusMessage} {...register('kpiBonusVnd')} />
+        ) : null}
+        {error ? <p role="alert" className="text-small text-danger">{error}</p> : null}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" loading={pending} disabled={!isDirty || pending}>{t('payroll.rate.save')}</Button>
+          {loading ? (
+            <div role="status" aria-label={t('payroll.loading')} className="flex items-center px-2"><Spinner /></div>
+          ) : loadError ? (
+            <p role="alert" className="self-center text-small text-danger">{loadError}</p>
+          ) : rates.length === 0 ? (
+            <p className="self-center text-small text-ink-2">{t('payroll.rate.noVersions')}</p>
+          ) : (
+            <Button type="button" variant="secondary" onClick={() => onVersionsOpenChange(true)}>{t('payroll.rate.openVersions')}</Button>
+          )}
+        </div>
+      </form>
 
       <Dialog open={versionsOpen} onOpenChange={onVersionsOpenChange}>
         {versionsOpen ? (
@@ -99,7 +93,7 @@ export function WarehousePayrollRateSettings({
           />
         ) : null}
       </Dialog>
-    </Card>
+    </>
   )
 }
 

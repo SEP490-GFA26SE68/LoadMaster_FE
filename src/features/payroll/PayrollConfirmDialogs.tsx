@@ -5,7 +5,7 @@ import { useT } from '@/lib/i18n'
 
 import type { PayrollVersionStatus } from './payroll-version-row'
 
-/** Việc đang chờ người dùng xác nhận ở tab Tài xế hoặc Kho: xoá / chốt bản nháp của kỳ đang xem, chốt / mở chốt một phiên bản đã lưu. */
+/** Việc đang chờ người dùng xác nhận ở một tab của Bảng lương: xoá / chốt bản nháp của kỳ đang xem, chốt / mở chốt một phiên bản đã lưu. */
 export type PayrollConfirm = {
   readonly kind: 'delete' | 'lock' | 'lockVersion' | 'unlockVersion'
   readonly period: string
@@ -19,7 +19,7 @@ type PeriodMutation = {
 
 type Mutations = Readonly<Record<'calculate' | 'lock' | 'unlock' | 'deleteDraft', PeriodMutation>>
 
-/** Bốn hộp xác nhận dùng chung cho tab Tài xế và tab Kho — cùng chữ và cùng luồng với tab Điều phối. */
+/** Bốn hộp xác nhận dùng chung cho ba tab Tài xế, Điều phối và Kho. */
 export function PayrollConfirmDialogs({ confirm, rates, mutations, onClose, onDone }: {
   confirm: PayrollConfirm | null
   rates: readonly { readonly effectiveFrom: string; readonly periodStatus?: PayrollVersionStatus }[]

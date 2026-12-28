@@ -1,15 +1,15 @@
 import { Wallet } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
-import { toast } from 'sonner'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
-import { Input } from '@/components/ui/Input'
 import { Spinner } from '@/components/ui/Spinner'
-import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { useFormat, useT } from '@/lib/i18n'
 
-import { nextMonthPeriod, type PayrollDriverStatement, type PayrollPeriod } from './payroll-api'
+import { BaseSalaryAdjustment } from './BaseSalaryAdjustment'
+import type { PayrollDriverStatement, PayrollPeriod } from './payroll-api'
+import { Metric, PenaltyCell } from './payroll-cells'
 import { DriverPenaltyDialog } from './DriverPenaltyDialog'
 import { PAYROLL_TABLE_PAGE_SIZE, PayrollDialogPager, usePagedPayrollItems } from './payroll-dialog-pager'
 import { PayrollVersionStatusBadge } from './payroll-version-row'
@@ -45,7 +45,7 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
     <div className="flex min-w-0 flex-col gap-4">
       <Card>
         <CardHeader className="justify-between">
-          <CardTitle as="h2" id="payroll-period-title">{t('payroll.results.title', { period: period.period })}</CardTitle>
+          <CardTitle as="h2" id="payroll-period-title">{t('payroll.results.title', { period: format.monthYear(period.period) })}</CardTitle>
           <PayrollVersionStatusBadge status={period.status} />
         </CardHeader>
         <CardBody className="flex flex-col gap-4">
@@ -153,7 +153,7 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
                   {(statement.penaltyVnd ?? 0) > 0 && statement.penaltyNote ? (
                     <p className="m-0 text-small text-ink-2">{t('payroll.statement.penaltyNote', { note: statement.penaltyNote })}</p>
                   ) : null}
-                  <DriverBaseSalaryAdjustment period={statement.period} driverId={statement.driverId} currentBaseSalary={statement.baseSalaryVnd} />
+                  <DriverBaseSalary key={statement.driverId} statement={statement} />
                   {statement.trips.map((trip) => (
                     <PayrollTripSummary key={trip.tripId} trip={trip} driverName={statement.driverName} />
                   ))}
@@ -204,114 +204,18 @@ function PayrollTripSummary({
   )
 }
 
-function DriverBaseSalaryAdjustment({
-  period,
-  driverId,
-  currentBaseSalary,
-}: {
-  period: string
-  driverId: number
-  currentBaseSalary: number
-}) {
+/** Lương cứng riêng — lần ghi sống cùng hộp thoại nên mở người khác là sạch lỗi cũ. */
+function DriverBaseSalary({ statement }: { statement: { driverId: number; period: string; baseSalaryVnd: number } }) {
   const t = useT()
-  const year = Number(period.slice(0, 4))
-  const month = Number(period.slice(5, 7))
-  const nextMonthAfterSelectedPeriod = nextMonthPeriod(new Date(year, month - 1, 1))
-  const nextMonthAfterCurrentPeriod = nextMonthPeriod()
-  const effectiveMonth = nextMonthAfterSelectedPeriod > nextMonthAfterCurrentPeriod
-    ? nextMonthAfterSelectedPeriod
-    : nextMonthAfterCurrentPeriod
-  const [amount, setAmount] = useState('')
-  const [saved, setSaved] = useState(false)
-  const mutation = useSetDriverBaseSalaryMutation()
-
-  function handleSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const numericAmount = Number(amount)
-    if (isNaN(numericAmount) || numericAmount < 0) return
-    mutation.mutate(
-      {
-        driverId,
-        effectiveFrom: `${effectiveMonth}-01`,
-        baseSalaryVnd: numericAmount,
-      },
-      {
-        onSuccess: () => {
-          setSaved(true)
-          toast.success(t('payroll.statement.baseSalarySaved'))
-        },
-      },
-    )
-  }
-
+  const setBaseSalary = useSetDriverBaseSalaryMutation()
   return (
-    <section className="rounded-md border border-line-soft p-4" aria-label={t('payroll.statement.editBaseSalary')}>
-      <h3 className="font-semibold">{t('payroll.statement.editBaseSalary')}</h3>
-      <p className="mt-1 text-small text-ink-2">
-        {t('payroll.statement.baseSalaryOverrideHelp')} ({t('payroll.statement.effectiveFromNextMonth', { month: effectiveMonth })})
-      </p>
-      <form onSubmit={handleSave} className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="w-56">
-          <Input
-            label={t('payroll.statement.newBaseSalary')}
-            type="number"
-            min="0"
-            step="1"
-            placeholder={String(currentBaseSalary)}
-            value={amount}
-            onChange={(e) => {
-              setSaved(false)
-              setAmount(e.currentTarget.value)
-            }}
-            required
-            suffix={t('payroll.vnd')}
-          />
-        </div>
-        <Button
-          type="submit"
-          variant="secondary"
-          size="sm"
-          loading={mutation.isPending}
-          disabled={!amount || isNaN(Number(amount)) || Number(amount) < 0 || mutation.isPending}
-        >
-          {t('payroll.statement.saveBaseSalary')}
-        </Button>
-      </form>
-      {saved ? <p className="mt-2 text-small text-cyan-800">{t('payroll.statement.baseSalarySaved')}</p> : null}
-      {mutation.error ? <p role="alert" className="mt-2 text-small text-danger">{dataErrorMessage(mutation.error, t)}</p> : null}
-    </section>
-  )
-}
-
-/** Ô tiền phạt của một dòng: bảng nháp là nút mở hộp nhập (tên đọc được nói rõ của ai), bảng chốt chỉ là số. Lý do hiện khi rê chuột. */
-function PenaltyCell({ locked, amount, hasPenalty, note, editLabel, onEdit }: {
-  locked: boolean
-  amount: string
-  hasPenalty: boolean
-  note: string | null
-  editLabel: string
-  onEdit: () => void
-}) {
-  const text = <span className={hasPenalty ? 'text-danger' : 'text-ink-3'}>{amount}</span>
-  if (locked) return <span title={note ?? undefined}>{text}</span>
-  return (
-    <button
-      type="button"
-      aria-label={editLabel}
-      title={note ?? undefined}
-      onClick={onEdit}
-      className="rounded-sm underline decoration-dotted underline-offset-4 hover:decoration-solid focus-visible:outline-2 focus-visible:outline-primary"
-    >
-      {text}
-    </button>
-  )
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-surface-2 p-3">
-      <p className="text-small text-ink-2">{label}</p>
-      <p className="mt-1 font-display text-h3 font-bold text-ink-strong">{value}</p>
-    </div>
+    <BaseSalaryAdjustment
+      period={statement.period}
+      currentBaseSalary={statement.baseSalaryVnd}
+      help={t('payroll.statement.baseSalaryOverrideHelp')}
+      savedMessage={t('payroll.statement.baseSalarySaved')}
+      mutation={setBaseSalary}
+      onSave={(change, options) => setBaseSalary.mutate({ driverId: statement.driverId, ...change }, options)}
+    />
   )
 }

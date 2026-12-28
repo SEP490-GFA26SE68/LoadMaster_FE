@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/Dialog'
 import { Textarea } from '@/components/ui/Textarea'
 import { useT } from '@/lib/i18n'
+import { packageText } from '@/lib/package-name'
 import { DELIVERY_ISSUE_KINDS } from '@/lib/mock-db'
 import type { ItemProgress } from './delivery-progress'
 import { ISSUE_NOTE_MAX, isIssueFormError, issueFormSchema, type IssueFormInput, type IssueFormValues } from './issue-form.schema'
@@ -70,7 +71,7 @@ function IssueForm({ stopNumber, items, pending, onSubmit }: IssueFormProps) {
             className="h-14 w-full rounded-md border border-line-strong bg-bg px-3 font-mono text-body-lg outline-none focus-visible:border-cyan-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             {...form.register('packageInstanceId')}
           >
-            {items.map(({ item }) => <option key={item.id} value={item.id}>{item.label ?? item.id} · {item.name}</option>)}
+            {items.map(({ item }) => <option key={item.id} value={item.id}>{packageText(item.label ?? item.id, item.name)}</option>)}
           </select>
           {packageError ? <span className="text-danger">{packageError}</span> : null}
         </div>

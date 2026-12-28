@@ -66,9 +66,9 @@ test('a trip the dispatcher cancels tops the system log and the log of its compa
   expect(await rowCells(page, 0)).toStrictEqual(['Võ Minh Khoa Quản trị hệ thống', 'Đăng nhập', 'Võ Minh Khoa US-0005', ''])
   expect(await rowCells(page, 1)).toStrictEqual(['Nguyễn Thanh Tùng Điều phối viên', 'Đăng xuất', 'Nguyễn Thanh Tùng US-0001', ''])
   expect(await rowCells(page, 2)).toStrictEqual(cancelled)
-  // Ba ô tóm tắt (V2): lần ghi gần nhất là lần quản trị vừa đăng nhập — cùng giờ với dòng đầu bảng (giờ theo múi giờ máy)
-  const [latestTime] = (await readableTexts(page.locator('tbody tr').first().locator('td'))).map((text) => text.split(' ')[0])
-  await expect(page.getByRole('group', { name: 'Ghi nhận gần nhất', exact: true })).toContainText(latestTime!)
+  // Nút ngày gần nhất nói đúng ngày của dòng đầu bảng (lần quản trị vừa đăng nhập)
+  const [latestDate] = (await readableTexts(page.locator('tbody tr').first().locator('td'))).map((text) => text.split(' ')[1])
+  await expect(page.getByRole('button', { name: `Ngày ${latestDate!} ·` })).toHaveAttribute('aria-pressed', 'false')
 
   await page.getByRole('combobox', { name: 'Người làm', exact: true }).click()
   await page.getByRole('option', { name: 'Nguyễn Thanh Tùng', exact: true }).click()

@@ -1,6 +1,5 @@
 import type { Dictionary } from '../types'
 import type { warehouse as source } from '../vi/warehouse'
-
 export const warehouse = {
   presence: {
     pageTitle: 'Warehouse vehicles',
@@ -8,8 +7,8 @@ export const warehouse = {
     backToTrips: 'Back to loading tasks',
     title: 'Confirm vehicles at the warehouse',
     description: 'Choose an assigned warehouse to view company vehicles. A vehicle available for operation is not necessarily at the warehouse: confirm only after physically seeing it at the selected warehouse.',
-    backendOnlyTitle: 'Backend connection required',
-    backendOnly: 'Warehouse vehicles require a backend connection.',
+    sampleTitle: 'Vehicles at the warehouse are not available',
+    sampleHint: 'The demo version has no vehicle check-in. Staging and loading are in the list of trips to load.',
     warehouse: 'Assigned warehouse',
     choose: 'Choose a warehouse',
     search: 'Plate or vehicle name',
@@ -66,7 +65,6 @@ export const warehouse = {
     DAMAGED: 'Other packages rest on the damaged package in the plan, so trip {tripId} must be loaded again by a new plan. Wait for the dispatcher to optimize and approve it.',
     unload: 'Unload the loaded packages back to the staging area.',
   },
-  ordersRecomputed: 'Loading order recalculated at approval',
   list: {
     title: 'Trips to load',
     summary: { one: '{count} trip · {date}', other: '{count} trips · {date}' },
@@ -74,7 +72,6 @@ export const warehouse = {
     date: 'Run date',
     vehicle: 'Vehicle',
     packages: 'Packages',
-    progress: 'Progress',
     damaged: { one: '{count} damaged package left out', other: '{count} damaged packages left out' },
     progressLabel: 'Loading progress of trip {tripId}',
     groups: {
@@ -84,7 +81,8 @@ export const warehouse = {
       stale: 'Waiting for the dispatcher to optimize again',
     },
     start: 'Start staging',
-    resume: { staging: 'Continue staging ({done}/{total})', loading: 'Continue loading ({done}/{total})' },
+    resume: { staging: 'Continue staging', loading: 'Continue loading' },
+    done: { staging: '{done} / {total} staged', loading: '{done} / {total} done' },
     openLoaded: 'View the loaded trip',
     recheck: {
       one: 'The dispatcher rejected {count} manual confirmation: open the trip to check the package again.',
@@ -120,7 +118,9 @@ export const warehouse = {
     title: 'Packages not staged ({count})',
     hint: 'Bring each package to the staging area and verify its label, in any order. Report a package you cannot find as missing.',
     listLabel: 'Packages not staged',
-    reportShortage: 'Report missing',
+    reportShortageOf: 'Report missing {id}',
+    stopLeft: { one: '{count} package left', other: '{count} packages left' },
+    noStop: 'No delivery stop yet',
     reported: 'Reported missing — dispatcher to decide',
     shortages: {
       one: '{count} package missing — waiting for the dispatcher to decide. Keep staging the rest.',
@@ -130,8 +130,8 @@ export const warehouse = {
     shortageRecordedDescription: 'The dispatcher has been notified. Keep staging the other packages.',
     scanTitle: 'Verify a package into the staging area',
     scanDescription: 'Scan the QR label of the package you just staged, or type the code printed on the label. Staged {done} / {total} packages.',
-    lastStaged: 'Staged {id} · {name}.',
-    alreadyStaged: 'Package {id} · {name} is already staged; nothing was recorded.',
+    lastStaged: 'Staged {package}.',
+    alreadyStaged: 'Package {package} is already staged; nothing was recorded.',
     scanStop: 'Stage the stop',
     scanStopTitle: 'Stage every package of a stop',
     scanStopDescription: 'Scan or type one label of a delivery stop to stage every remaining package of that stop. Staged {done} / {total} packages.',
@@ -190,21 +190,19 @@ export const warehouse = {
     rejectReason: 'Reason: {reason}',
   },
   tiles: {
-    position: 'Position',
-    orientation: 'Orientation',
     weight: 'Weight',
+    layer: 'Layer',
   },
-  layer: 'Layer {layer} · {rear} from the door',
   distances: {
     front: 'From front wall',
     left: 'From left wall',
     right: 'From right wall',
     rear: 'From rear door',
-    floor: 'From floor',
+    floor: 'Above the floor',
     below: 'Nearest package below',
     noneBelow: 'None',
     obstacle: 'Nearest obstacle',
-    obstacleValue: '{type} {id} · gap {gap}',
+    obstacleValue: '{type} · gap {gap}',
   },
   orientations: {
     LWH: 'Upright · long side along the truck',
@@ -222,7 +220,7 @@ export const warehouse = {
     default: 'Original top facing up, place tight against neighbours',
   },
   figure: {
-    label: 'Orientation {code}: black arrow points to the rear door, blue arrow points to the original top of the package',
+    label: 'Orientation figure ({orientation}): black arrow points to the rear door, blue arrow points to the original top of the package',
     front: 'Front wall',
     door: 'Rear door',
     doorArrow: 'Black arrow: towards the rear door',

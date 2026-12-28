@@ -64,6 +64,7 @@ export const common = {
   pager: {
     label: 'Chuyển trang danh sách kiện',
     status: 'Trang {page} / {pages} · kiện {from}–{to} / {total}',
+    rowStatus: 'Trang {page} / {pages} · dòng {from}–{to} / {total}',
     previous: 'Trang trước',
     next: 'Trang sau',
   },

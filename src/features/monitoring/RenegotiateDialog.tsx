@@ -143,7 +143,7 @@ function RenegotiateForm({ row, requirements, header, onDone }: { row: Escalatio
 /** Hạn hiện tại của yêu cầu đang chọn và giờ đến dự kiến của điểm giao của nó — con số quản lý cần khi thoả thuận hạn mới. */
 function CurrentDeadline({ control, row, requirements }: { control: Control<RenegotiateValues>; row: EscalationRow; requirements: readonly RenegotiableRequirement[] }) {
   const t = useT()
-  const moment = useMoment()
+  const moment = useMoment({ withDate: true })
   const requirementId = useWatch({ control, name: 'requirementId' })
   const chosen = requirements.find((item) => item.id === requirementId)
   if (!chosen) return null

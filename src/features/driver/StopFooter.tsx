@@ -19,13 +19,14 @@ type StopFooterProps = {
 /**
  * Chân màn điểm giao: **đúng một nút chính** theo bước của luồng giao nhiều điểm (D-84) — "Xuất phát" khi kho đã xếp xong; đang vận
  * chuyển thì "Đã đến điểm n" (ghi giờ đến thật), rồi "Hoàn tất điểm giao" / "Hoàn tất điểm nhận" (FE-7-05). Xem trước (kho chưa xếp xong)
- * thì không có chân. Xác nhận tay của điểm còn chờ duyệt (FE-6-04): kho chặn hoàn tất điểm — nút mờ, lý do ngay trên nút.
+ * thì không có chân. Xác nhận tay của điểm còn chờ duyệt (FE-6-04): kho chặn hoàn tất điểm; còn kiện chưa dỡ cũng vậy — nút mờ, lý do ngay trên nút.
  * Bấm hoàn tất mở hộp hỏi lại (`CompleteStopDialog`) — hoàn tất không mở lại được; hộp gắn với điểm đang hỏi nên điểm đổi (đã hoàn tất)
  * hoặc điểm hết hoàn tất được (điều phối viên vừa từ chối một xác nhận tay) thì hộp tự đóng, và không tự mở lại.
  */
 export function StopFooter({ view, stops, actions, scanPending }: StopFooterProps) {
   const t = useT()
   const blockedId = useId()
+  const remainingId = useId()
   const [asking, setAsking] = useState<number | null>(null)
   if (view.mode === 'preview') return null
   const arrived = view.arrivedAt !== undefined
@@ -56,12 +57,13 @@ export function StopFooter({ view, stops, actions, scanPending }: StopFooterProp
               <span id={blockedId}>{t('driver.confirms.blocked', { count: view.pendingConfirms })}</span>
             </Banner>
           ) : null}
+          {view.remaining > 0 ? <p id={remainingId} className="m-0 text-center text-ink-2">{t('driver.remaining', { count: view.remaining })}</p> : null}
           <Button
             variant="primary"
             block
             className="h-15 gap-2.5 text-[18px] [&_svg]:size-5.5"
             disabled={!completable || actions.completing}
-            aria-describedby={view.pendingConfirms > 0 ? blockedId : undefined}
+            aria-describedby={[view.pendingConfirms > 0 ? blockedId : '', view.remaining > 0 ? remainingId : ''].filter(Boolean).join(' ') || undefined}
             aria-haspopup="dialog"
             onClick={() => setAsking(view.stop.number)}
           >

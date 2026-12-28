@@ -26,9 +26,6 @@ export type VehicleTypeEntry = Omit<VehicleType, 'companyId' | 'createdAt'>
 /** Loại xe kèm các xe đang gắn (mã và tên, theo tên xe). */
 export type VehicleTypeRow = { readonly type: VehicleTypeEntry; readonly vehicleIds: readonly string[]; readonly vehicles: readonly VehicleRef[] }
 
-/** Một xe của đội và loại đang gắn (`null` khi chưa gắn) — bảng "Gắn loại cho xe". */
-export type VehicleAssignmentRow = { readonly vehicle: VehicleRef; readonly vehicleTypeId: string | null }
-
 export async function fetchVehicleTypes(): Promise<VehicleTypeRow[]> {
   const db = getMockDb()
   const [types, assignments, vehicles] = await Promise.all([db.listVehicleTypes(), db.listVehicleTypeAssignments(), db.listVehicles()])
@@ -42,16 +39,6 @@ export async function fetchVehicleTypes(): Promise<VehicleTypeRow[]> {
 
 export function fetchVehicleTypeAssignments(): Promise<VehicleTypeAssignment[]> {
   return getMockDb().listVehicleTypeAssignments()
-}
-
-/** Mọi xe của đội (theo tên) kèm loại đang gắn. */
-export async function fetchVehicleAssignmentRows(): Promise<VehicleAssignmentRow[]> {
-  const db = getMockDb()
-  const [vehicles, assignments] = await Promise.all([db.listVehicles(), db.listVehicleTypeAssignments()])
-  const typeOf = new Map(assignments.map((item) => [item.vehicleId, item.vehicleTypeId]))
-  return vehicles
-    .map((vehicle) => ({ vehicle: { id: vehicle.id, name: vehicle.name }, vehicleTypeId: typeOf.get(vehicle.id) ?? null }))
-    .toSorted((a, b) => compareText(a.vehicle.name, b.vehicle.name))
 }
 
 /** `id` vắng là loại mới (`VT-NNN`). Sai dữ liệu: `VEHICLE_TYPE_INVALID` kèm tên trường. */

@@ -22,40 +22,35 @@ test('trips grouped by status (FE-6-01): loading with Continue (110/280), waitin
     ['TRIP-011'], ['TRIP-2026-0914'], ['TRIP-010'], ['TRIP-013'],
   ])
 
-  // Chip trạng thái và dòng phụ như mọi màn (FE-0-05)
+  // Tiêu đề nhóm nói trạng thái; tiến độ chỉ nói một lần, cạnh thanh
   const loading = cardOf('TRIP-011')
-  expect(loading.getByText('Đang xếp hàng')).toBeInTheDocument()
-  expect(loading.getByText('Đang xếp 110 / 280')).toBeInTheDocument()
-  expect(loading.getByRole('link', { name: 'Tiếp tục xếp (110/280)' })).toHaveAttribute('href', '/kho?chuyen=TRIP-011')
+  expect(loading.queryByText('Đang xếp hàng')).not.toBeInTheDocument()
+  expect(loading.getAllByText(/110/).map((node) => node.textContent)).toStrictEqual(['Đã xong 110 / 280'])
+  expect(loading.getByRole('link', { name: 'Tiếp tục xếp' })).toHaveAttribute('href', '/kho?chuyen=TRIP-011')
   expect(loading.getByRole('progressbar', { name: 'Tiến độ xếp chuyến TRIP-011' })).toHaveAttribute('aria-valuenow', '39')
 
   const approved = cardOf('TRIP-2026-0914')
-  expect(approved.getByText('Đã lập kế hoạch')).toBeInTheDocument()
-  expect(approved.getByText('Đã duyệt')).toBeInTheDocument()
   expect(approved.getByText('14/09/2026')).toBeInTheDocument()
   // `VehicleName` tách biển số thành phần không bẻ dòng: tên và biển số là hai text node
   expect(approved.getByText('Hyundai HD210 ·')).toBeInTheDocument()
   expect(approved.getByText('60C-446.32')).toBeInTheDocument()
   expect(approved.getByText('132')).toBeInTheDocument()
-  expect(approved.getByText('0/132')).toBeInTheDocument()
+  expect(approved.queryByRole('progressbar')).not.toBeInTheDocument()
   expect(approved.getByRole('link', { name: 'Bắt đầu soạn hàng' })).toHaveAttribute('href', '/kho?chuyen=TRIP-2026-0914')
 
   // Xếp xong chờ tài xế xuất phát: kho vẫn mở lại được chuyến đã xếp
   const loaded = cardOf('TRIP-010')
-  expect(loaded.getByText('Xếp xong — chờ xuất phát')).toBeInTheDocument()
-  expect(loaded.getByText('210/210')).toBeInTheDocument()
+  expect(loaded.getByText('210')).toBeInTheDocument()
   expect(loaded.getByRole('link', { name: 'Xem chuyến đã xếp' })).toHaveAttribute('href', '/kho?chuyen=TRIP-010')
   expect(loaded.getByRole('link', { name: 'Xem chuyến đã xếp' })).toHaveClass('h-14')
 
   const stale = cardOf('TRIP-013')
-  expect(stale.getByText('Đã lập kế hoạch')).toBeInTheDocument()
-  expect(stale.getByText('Lỗi thời — cần tối ưu lại')).toBeInTheDocument()
   expect(stale.getByText(/^Phương án đã duyệt lỗi thời/)).toBeInTheDocument()
   expect(stale.queryByRole('link')).not.toBeInTheDocument()
 
   // Một nút primary: chuyến đang xếp dở
   expect(container.querySelectorAll('a.text-on-primary, button.text-on-primary')).toHaveLength(1)
-  expect(loading.getByRole('link', { name: 'Tiếp tục xếp (110/280)' })).toHaveClass('text-on-primary')
+  expect(loading.getByRole('link', { name: 'Tiếp tục xếp' })).toHaveClass('text-on-primary')
   // The shared shell owns navigation, notifications and the account menu.
   expect(screen.queryByRole('button', { name: 'Đăng xuất' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Tra cứu kiện' })).not.toBeInTheDocument()
@@ -75,9 +70,9 @@ test('a trip being staged shows its staging progress and a reported shortage; dr
   await screen.findByRole('list', { name: 'Đang xếp hàng' }, LOAD)
   expect(tripsIn('Đang xếp hàng')).toStrictEqual(['TRIP-011', 'TRIP-2026-0914'])
   const card = cardOf('TRIP-2026-0914')
-  expect(card.getByText('1/132')).toBeInTheDocument()
+  expect(card.getByText('Đã soạn 1 / 132')).toBeInTheDocument()
   expect(card.getByText('Thiếu kiện — chờ điều phối')).toBeInTheDocument()
-  expect(card.getByRole('link', { name: 'Tiếp tục soạn (1/132)' })).toBeInTheDocument()
+  expect(card.getByRole('link', { name: 'Tiếp tục soạn' })).toBeInTheDocument()
   view.unmount()
 
   db.restoreSession('US-0001')
@@ -86,7 +81,6 @@ test('a trip being staged shows its staging progress and a reported shortage; dr
   await screen.findByRole('list', { name: 'Chờ điều phối tối ưu lại' }, LOAD)
   expect(tripsIn('Chờ điều phối tối ưu lại')).toStrictEqual(['TRIP-2026-0914', 'TRIP-013'])
   const waiting = cardOf('TRIP-2026-0914')
-  expect(waiting.getByText('Lỗi thời — cần tối ưu lại')).toBeInTheDocument()
   expect(waiting.getByText(/^Điều phối viên đã bỏ kiện thiếu khỏi chuyến TRIP-2026-0914\. Kiện đã soạn giữ nguyên ở khu chờ/)).toBeInTheDocument()
   expect(waiting.queryByRole('link')).not.toBeInTheDocument()
 }, 20_000)

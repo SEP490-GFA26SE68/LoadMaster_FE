@@ -67,8 +67,8 @@ export function CompanyWarehousesPage() {
     }
   }
 
-  const addButton = (
-    <Button type="button" onClick={openCreate}>
+  const addButton = (variant: 'primary' | 'secondary') => (
+    <Button type="button" variant={variant} onClick={openCreate}>
       <Plus className="size-4" aria-hidden />
       {t('companyWarehouses.add')}
     </Button>
@@ -82,7 +82,7 @@ export function CompanyWarehousesPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <PageHero title={t('companyWarehouses.title')} description={t('companyWarehouses.pageDescription')} actions={addButton} />
+      <PageHero title={t('companyWarehouses.title')} description={t('companyWarehouses.pageDescription')} actions={addButton('primary')} />
       <div className="min-h-0 flex-1 overflow-auto px-shell py-6">
         {warehousesQuery.isPending ? (
           <div className="grid min-h-64 place-items-center" role="status">
@@ -94,7 +94,7 @@ export function CompanyWarehousesPage() {
           </Card>
         ) : warehouses.length === 0 ? (
           <Card>
-            <EmptyState mascot="empty" title={t('companyWarehouses.empty')} />
+            <EmptyState mascot="empty" title={t('companyWarehouses.empty')} action={addButton('secondary')} />
           </Card>
         ) : (
           <div className="grid items-start gap-4 lg:grid-cols-2">

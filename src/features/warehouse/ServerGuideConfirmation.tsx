@@ -100,7 +100,6 @@ export function ServerGuideConfirmation({ tripId, session, fetching, refresh, se
         busy.current = false; setPending(false); setWriting(false)
       })
     }}>{t('serverWarehouse.guide.reconcile')}</Button> : null}
-    <p>{t('serverWarehouse.guide.exceptionsLink')}</p>
     {result && openTarget !== next?.id ? <p role={result.tone === 'error' ? 'alert' : 'status'}>{result.message}</p> : null}
     {allowed && next ? <PackageVerify key={next.id} open={openTarget === next.id}
       onOpenChange={open => { if (!busy.current) setOpenTarget(open ? next.id : null) }}

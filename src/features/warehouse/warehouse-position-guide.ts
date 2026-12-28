@@ -1,3 +1,4 @@
+import type { OrientationCode } from '@/domain/geometry'
 import type { ServerCargoBox, ServerLoadingSession } from './warehouse-dto'
 
 type Geometry = { readonly [K in 'x' | 'y' | 'z' | 'lengthCm' | 'widthCm' | 'heightCm']?: number | null } & { readonly rotation?: number | null }
@@ -16,6 +17,13 @@ const AXES: readonly (readonly OriginalEdge[])[] = [
   ['L', 'W', 'H'], ['W', 'L', 'H'], ['L', 'H', 'W'],
   ['W', 'H', 'L'], ['H', 'L', 'W'], ['H', 'W', 'L'],
 ]
+/** Mã hướng đặt của Spec theo số `rotation` của máy chủ; `null` khi thiếu hay ngoài bảng. */
+export function orientationOfRotation(rotation: number | null | undefined): OrientationCode | null {
+  return axesOf(rotation)?.join('') as OrientationCode | undefined ?? null
+}
+const axesOf = (rotation: number | null | undefined) =>
+  typeof rotation === 'number' && Number.isInteger(rotation) ? AXES[rotation] ?? null : null
+
 export type PositionGuideResult = {
   readonly issue: 'missing' | 'invalid' | 'outside' | null
   readonly distances: Readonly<Record<GuideFace, number>> | null
@@ -23,8 +31,7 @@ export type PositionGuideResult = {
 }
 /** Business cm only. Packed dimensions already describe X/Y/Z; never rotate them again. */
 export function positionGuide(box: ServerCargoBox | null, item: Geometry): PositionGuideResult {
-  const rotation = item.rotation
-  const axes = typeof rotation === 'number' && Number.isInteger(rotation) ? AXES[rotation] ?? null : null
+  const axes = axesOf(item.rotation)
   const values = [item.x, item.y, item.z, item.lengthCm, item.widthCm, item.heightCm,
     box?.innerLengthCm, box?.innerWidthCm, box?.innerHeightCm]
   if (values.some((v) => v == null)) return { issue: 'missing', distances: null, axes }

@@ -191,14 +191,6 @@ export const sourcing = {
     updated: 'Package {code} updated successfully',
     updatedBatch: 'Updated {updated} matching packages for code {code}.',
     updatedBatchSkipped: 'Updated {updated} matching packages for code {code}. Skipped {skipped} packages that cannot be edited (loaded, delivered, returned, or cancelled).',
-    status: {
-      PENDING: 'Pending',
-      PLANNED: 'Planned',
-      LOADED: 'Loaded',
-      DELIVERED: 'Delivered',
-      RETURNED: 'Returned',
-      CANCELLED: 'Cancelled',
-    },
     events: {
       created: 'Entered the pool: {source}',
       status: '{from} → {to}',
@@ -215,8 +207,8 @@ export const sourcing = {
     search: 'Search by package type name or code',
     fragile: 'Fragile',
 
-    rotationAxes: 'Rotation allowed on axes',
-    noRotation: 'No rotation',
+    /** Hướng đặt được phép của loại kiện máy chủ. */
+    rotation: { any: 'Can be rotated', upright: 'Upright only', none: 'No rotation' },
     columns: {
       name: 'Package type',
       dimensions: 'Size (L × W × H)',
@@ -308,6 +300,9 @@ export const sourcing = {
   labels: {
     title: 'Print QR labels',
     print: 'Print labels',
+    /** Bản máy chủ: file PDF máy chủ dựng, nút tải đúng file đang xem trước. */
+    downloadPdf: 'Download PDF',
+    openPool: 'Open Package pool',
     back: 'Back to the package pool',
     backToLookup: 'Back to package lookup',
     backToTrip: 'Back to trip {id}',
@@ -325,8 +320,9 @@ export const sourcing = {
     pdfFile: 'package-labels',
   },
   server: {
-    statuses: { PENDING: 'Pending', PLANNED: 'Planned', LOADED: 'Loaded', DELIVERED: 'Delivered', RETURNED: 'Returned', CANCELLED: 'Cancelled' },
-    tabs: { PENDING: 'Pending', PLANNED: 'Planned', LOADED: 'Loaded', DELIVERED: 'Delivered', RETURNED: 'Returned', CANCELLED: 'Cancelled' },
+    /** Trạng thái chỉ máy chủ có; các trạng thái khác đọc `common.packageStatuses` (`backend/package-status.ts`). */
+    cancelled: 'Cancelled',
+    retry: 'Try again',
     noCustomerName: 'No customer name yet',
     receivedOf: 'Received {received}/{expected} packages',
     overExpected: ' · over the expected count',

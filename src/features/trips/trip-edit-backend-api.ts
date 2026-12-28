@@ -44,7 +44,7 @@ export async function updateBackendTrip(tripId: string, changes: BackendTripChan
 }
 
 /**
- * Huỷ chuyến Nháp / Đã lập kế hoạch / Đang xếp hàng (yêu cầu giao và kiện về Chờ xử lý), hoặc Đang vận chuyển khi chuyến có sự cố cấp
+ * Huỷ chuyến Nháp / Đã lập kế hoạch / Đang xếp hàng (yêu cầu giao về Chờ xếp chuyến, kiện về Đã nhập), hoặc Đang vận chuyển khi chuyến có sự cố cấp
  * chuyến chưa xử lý (không có: 409 `TRIP_CANCEL_NEEDS_OPEN_EXCEPTION`; kiện chưa giao thành Hoàn trả). Trả số kiện hoàn trả, `null` khi
  * máy chủ không ghi.
  */

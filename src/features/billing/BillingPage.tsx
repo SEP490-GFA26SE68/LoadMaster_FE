@@ -27,6 +27,7 @@ import { useMyAgreementQuery, useSignAgreementMutation } from './useAgreementQue
 import { ViewAgreementDialog } from './ViewAgreementDialog'
 import {
   useCreditBalanceQuery,
+  useTopUpTermsQuery,
   usePaymentsQuery,
   usePlansOnSaleQuery,
   useRenewalQuery,
@@ -91,6 +92,7 @@ export function BillingPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const subscription = useSubscriptionQuery()
   const balance = useCreditBalanceQuery()
+  const topUpTerms = useTopUpTermsQuery()
   const plans = usePlansOnSaleQuery()
   const payments = usePaymentsQuery()
   const subscribe = useSubscribeMutation()
@@ -326,7 +328,11 @@ export function BillingPage() {
                 </Card>
               )}
               <div className="flex flex-col gap-4">
-                <BalanceCard credit={balance.data} />
+                <BalanceCard
+                  credit={balance.data}
+                  monthlyCredits={current && current.subscription.status !== 'EXPIRED' ? current.plan.monthlyCredits : null}
+                  terms={topUpTerms.data}
+                />
                 {agreement ? <AgreementCard agreement={agreement} onSign={() => setAgreementDialog('sign')} onView={() => setAgreementDialog('view')} /> : null}
               </div>
             </div>

@@ -38,7 +38,7 @@ const search = () => screen.getByTestId('search').textContent
 function renderDashboard(role: Role, url = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   signedInAs(role)
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <AuthProvider>
         <I18nProvider>
@@ -73,6 +73,16 @@ test('kỳ mặc định 30 ngày: KPI theo kỳ lấy từ kho, mỗi ô nói n
   expect(fill.getByText(/^\d{1,3},\d%$/)).toBeInTheDocument()
   expect(screen.getByText('16/08/2026 – 14/09/2026')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '30 ngày' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('đang tải: khung chờ năm ô số và bốn thẻ, thay cho một dòng chữ', async () => {
+  const { container } = renderDashboard('companyManager')
+  expect(screen.getByRole('status')).toHaveTextContent('Đang tải số liệu…')
+  expect(container.querySelectorAll('[data-skeleton="kpi"]')).toHaveLength(5)
+  expect(container.querySelectorAll('[data-skeleton="chart"]')).toHaveLength(4)
+
+  await kpi('Chuyến hoàn thành')
+  expect(container.querySelectorAll('[data-skeleton="kpi"]')).toHaveLength(0)
 })
 
 test('đổi kỳ: KPI tính lại ngay và kỳ nằm trên URL', async () => {

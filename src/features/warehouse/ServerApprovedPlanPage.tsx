@@ -1,11 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { ChevronLeft, RefreshCw } from 'lucide-react'
+import { EmptyState } from '@/components/EmptyState'
+import { TouchTopBar } from '@/components/TouchTopBar'
 import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { fetchServerApprovedPlan } from './warehouse-server-api'
 import { serverLoadingView } from './server-loading'
 import { ServerPlanPreview } from './ServerPlanPreview'
+import { ServerPlanPackageList } from './ServerPlanPackageList'
 import { ServerPositionGuide } from './ServerPositionGuide'
 import { ServerGuideConfirmation } from './ServerGuideConfirmation'
 import { previewGeometryKey } from './warehouse-position-guide'
@@ -24,13 +29,18 @@ export function ServerApprovedPlanPage({ tripId }: { tripId: string }) {
   const state = (['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED'] as const).find((value) => value === query.data?.executionStatus)
   const stateLabel = state ? t(`serverWarehouse.guide.states.${state}`) : null
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-app text-body-lg text-ink-strong">
-    <section className="sky flex flex-none flex-wrap items-center gap-3 px-4 py-3">
-      <Button asChild variant="skySolid" size="touch"><Link to="/kho">{t('warehouse.backToList')}</Link></Button>
-      <h1 className="m-0 min-w-0 flex-1 text-body-lg font-semibold text-sky-text">{query.data?.code ?? t('serverWarehouse.guide.sceneTitle')}</h1>
-      {stateLabel ? <span className="text-sky-text">{stateLabel}</span> : null}
-      <Button variant="skySolid" size="touch" disabled={query.isFetching || writing} onClick={() => void query.refetch()}>{t('serverWarehouse.guide.refresh')}</Button>
-    </section>
-    {query.isError ? <main className="grid flex-1 place-items-center p-6"><p role="alert">{dataErrorMessage(query.error, t)}</p></main> :
+    <TouchTopBar
+      leading={<Button asChild variant="skySolid" size="touch" className="w-14 flex-none px-0"><Link to="/kho" aria-label={t('warehouse.backToList')}><ChevronLeft className="size-7" strokeWidth={2} aria-hidden /></Link></Button>}
+      trailing={<Button variant="skySolid" size="touch" disabled={query.isFetching || writing} onClick={() => void query.refetch()}><RefreshCw strokeWidth={2} aria-hidden />{t('serverWarehouse.guide.refresh')}</Button>}
+    >
+      <h1 className="m-0 min-w-0 font-display text-h2 leading-6 font-bold text-balance text-sky-text font-stretch-106%">{query.data?.code ?? t('serverWarehouse.guide.sceneTitle')}</h1>
+      {stateLabel ? <span className="text-sky-text-2">{stateLabel}</span> : null}
+    </TouchTopBar>
+    {query.isError ? <main className="grid min-h-0 flex-1 place-items-center overflow-y-auto p-4">
+        <Card role="alert" className="w-full max-w-200">
+          <EmptyState mascot="error" className="[&_span+span]:text-body-lg" title={t('serverWarehouse.guide.loadErrorTitle')} description={dataErrorMessage(query.error, t)} />
+        </Card>
+      </main> :
       query.data ? <PlanView tripId={tripId} session={query.data} fetching={query.isFetching || writing} setWriting={setWriting}
         refresh={async () => {
           const result = await query.refetch({ throwOnError: true })
@@ -67,8 +77,6 @@ function PlanView({ tripId, session, fetching, setWriting, refresh }: {
         <h2 className="m-0 text-h3 font-semibold">{t('serverWarehouse.guide.selection')}</h2>
         <p className="my-2">{t('serverWarehouse.guide.backendProgress', { count: view.done, total: view.total })}</p>
         <p className="my-2">{session.stagingRequired && !session.stagingComplete ? t('serverWarehouse.guide.stagingFirst') : actualNext ? t('serverWarehouse.guide.actualNext', { code: actualNext.packageCode ?? actualNext.name, step: actualNext.sequence }) : t('serverWarehouse.guide.noNext')}</p>
-        <p className="my-2 text-ink-2">{t('serverWarehouse.guide.selectionHint')}</p>
-        <p className="my-2 text-ink-2">{t('serverWarehouse.guide.freshnessHint')}</p>
         <Button variant="secondary" size="touch" aria-pressed={selectedId === null} onClick={() => setSelection({ ...selection, id: null })}>{t('serverWarehouse.guide.allPackages')}</Button>
       </section>
       {review.identity !== identity || !review.accepted ? <section role="status" className="rounded-lg border border-border bg-bg p-4">
@@ -77,19 +85,7 @@ function PlanView({ tripId, session, fetching, setWriting, refresh }: {
       </section> : <ServerGuideConfirmation key={identity} tripId={tripId} session={session} fetching={fetching} refresh={refresh} setWriting={setWriting} />}
       <Button asChild variant="secondary" size="touch"><Link to={session.executionId ? '/kho?chuyen=' + encodeURIComponent(tripId) : '/kho'}>{t(session.executionId ? 'serverWarehouse.guide.backToExecution' : 'serverWarehouse.guide.startFromList')}</Link></Button>
       {selected ? <ServerPositionGuide box={session.box} placement={selected} /> : null}
-      <section aria-label={t('serverWarehouse.session.list')} className="rounded-lg border border-border bg-bg p-4">
-        <h2 className="m-0 mb-3 text-h3 font-semibold">{t('serverWarehouse.session.list')}</h2>
-        {session.placements.length === 0 ? <p>{t('serverWarehouse.session.noPlacements')}</p> : null}
-        <ol className="m-0 flex list-none flex-col gap-2 p-0">
-          {session.placements.map((p) => <li key={p.id}>
-            <Button variant="secondary" size="touch" className="h-auto min-h-14 w-full justify-start whitespace-normal text-left" aria-pressed={selectedId === p.id} onClick={() => setSelection({ ...selection, id: p.id })}>
-              <span>#{p.sequence} · {p.packageCode ?? p.name}<br />{' '}<span className="font-normal text-ink-2">{t(`serverWarehouse.session.outcomes.${session.outcomes[p.id] ?? 'pending'}`)}
-                {session.staging[p.id]?.manual?.status === 'PENDING' ? ' · ' + t('serverWarehouse.session.manualPending') : ''}</span></span>
-            </Button>
-          </li>)}
-        </ol>
-      </section>
-
+      <ServerPlanPackageList key={geometryKey} session={session} selectedId={selectedId} onSelect={(id) => setSelection({ ...selection, id })} />
     </aside>
   </main>
 }

@@ -11,7 +11,8 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import { WAREHOUSE_PAYROLL_CAPABILITIES } from './warehouse-payroll-api'
-import { Metric, WarehousePayrollStatementDetails } from './WarehousePayrollStatementDetails'
+import { Metric } from './payroll-cells'
+import { WarehousePayrollStatementDetails } from './WarehousePayrollStatementDetails'
 import { useOwnWarehousePayrollQuery } from './useWarehousePayrollQueries'
 
 /** Chữ 16 px cho nhãn, gợi ý và lỗi của ô nhập ở màn cảm ứng (mặc định 13 / 12,5 px). */

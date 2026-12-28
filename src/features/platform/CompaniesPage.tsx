@@ -3,13 +3,16 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
+import { FilterBar } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { useListUrlState } from '@/components/useListUrlState'
 import { TemporaryPasswordDialog } from '@/features/admin/TemporaryPasswordDialog'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { Company, CompanyOverview, TemporaryPassword } from '@/lib/mock-db'
+import { COMPANY_FILTERS, filterCompanies, planStatusField, type CompanyFilter } from './company-list'
 import { toCompanyInfo, toNewCompany } from './company-form'
 import { CompanyFormDialog } from './CompanyFormDialog'
 import { CompaniesTableContext, createCompanyColumns, type CompaniesTableValue } from './companies-table'
@@ -39,8 +42,12 @@ function MockCompaniesPage() {
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
   const rows = useMemo(() => query.data ?? [], [query.data])
+  const listState = useListUrlState<CompanyFilter>({ filters: COMPANY_FILTERS })
+  const { query: search, filters } = listState
+  const shown = useMemo(() => filterCompanies(rows, { query: search, filters }), [rows, search, filters])
+  const fields = useMemo(() => [planStatusField(t, 'mock')], [t])
   const columns = useMemo(() => createCompanyColumns(t, canWrite), [t, canWrite])
-  const context: CompaniesTableValue = { onEdit: (row: CompanyOverview) => setDialog({ kind: 'edit', company: row.company }) }
+  const context: CompaniesTableValue = { canWrite, onEdit: (row: CompanyOverview) => setDialog({ kind: 'edit', company: row.company }) }
 
   const addButton = (
     <Button variant="primary" onClick={() => setDialog({ kind: 'create' })}>
@@ -54,7 +61,7 @@ function MockCompaniesPage() {
       <PageHero
         title={t('companies.title')}
         meta={query.isSuccess ? t('companies.count', { count: rows.length }) : undefined}
-        description={t('pageHero.companies')}
+        description={t(canWrite ? 'pageHero.companies' : 'pageHero.companiesView')}
         actions={canWrite ? addButton : undefined}
       />
       <div className="min-h-0 flex-1 overflow-auto px-shell py-6">
@@ -71,7 +78,27 @@ function MockCompaniesPage() {
         ) : (
           <CompaniesTableContext value={context}>
             <Card className="relative flex-none overflow-hidden">
-              <DataTable data={rows} columns={columns} getRowId={(row) => row.company.id} density="spacious" appearance="paper" />
+              <FilterBar
+                layout="toolbar"
+                className="min-h-14 border-b border-border px-4 py-2"
+                query={listState.query}
+                onQueryChange={listState.setQuery}
+                searchLabel={t('companies.search')}
+                fields={fields}
+                values={listState.filters}
+                onValueChange={listState.setFilter}
+                onClear={listState.clearAll}
+              />
+              <DataTable
+                data={shown}
+                columns={columns}
+                getRowId={(row) => row.company.id}
+                density="spacious"
+                appearance="paper"
+                isFiltering={listState.isFiltering}
+                onClearFilters={listState.clearAll}
+                noMatchMessage={t('companies.noMatch')}
+              />
             </Card>
           </CompaniesTableContext>
         )}

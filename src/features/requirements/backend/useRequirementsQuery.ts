@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { RequirementChanges } from '@/lib/mock-db'
 import {
   assignRequirementToTrip,
@@ -35,8 +35,12 @@ export function useRequirementsQuery({ enabled = true }: { enabled?: boolean } =
   return useQuery({ queryKey: REQUIREMENTS_LIST_KEY, queryFn: listDeliveryRequirements, staleTime: 0, enabled })
 }
 
+/** Đổi trang, lọc, sắp xếp thì giữ dòng cũ (`isPlaceholderData`, bảng làm mờ) tới khi trang mới về. */
 export function useRequirementsPageQuery(params: RequirementListParams) {
-  return useQuery({ queryKey: ['requirements', 'list', 'paged', params], queryFn: ({ signal }) => fetchRequirementsPage(params, signal), staleTime: 0 })
+  return useQuery({
+    queryKey: ['requirements', 'list', 'paged', params], queryFn: ({ signal }) => fetchRequirementsPage(params, signal), staleTime: 0,
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useRequirementQuery(id: string) {

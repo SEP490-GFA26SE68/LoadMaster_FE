@@ -51,8 +51,8 @@ export const transfers = {
   "stepArrival": "The destination warehouse confirms it arrived: the vehicle can be used there.",
   "requestHint": "The vehicle is held until the destination warehouse confirms its arrival. Draft trips using it are kept but cannot start yet.",
   "incomplete": "Choose the source warehouse, vehicle and destination, and enter a reason to send the request.",
-  "backendOnlyTitle": "Backend connection required",
-  "backendOnly": "Transfers require the backend connection.",
+  "backendOnlyTitle": "Vehicle transfers are not available",
+  "backendOnly": "The demo version has no vehicle transfers between warehouses.",
   "noCandidates": "No eligible vehicles at this warehouse.",
   "selectWarehouseTitle": "Choose a warehouse to see transfers",
   "selectWarehouse": "Vehicles awaiting departure, expected arrivals and transfer history of the selected warehouse appear here."

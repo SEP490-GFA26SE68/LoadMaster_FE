@@ -47,7 +47,8 @@ const GROUP_ICON: Record<AuditGroup, LucideIcon> = {
 }
 
 /**
- * Tint nói hành động có nghĩa gì, theo nghĩa cố định của AGENTS mục 4 — không mượn màu của nhóm: xanh dương = việc vận hành,
+ * Tint của **chuông thông báo** (bảng nhật ký không dùng: ở đó icon xám, xem `isRemovalAction`). Tint nói hành động có nghĩa gì, theo
+ * nghĩa cố định của AGENTS mục 4 — không mượn màu của nhóm: xanh dương = việc vận hành,
  * xanh lá = xong / sẵn sàng, hổ phách = cần người xem lại, xanh lam = kết quả phân tích (tối ưu), xám = ngữ cảnh (phiên, tài khoản,
  * xoá bản ghi). Khai theo từng mã nên thêm mã vào kho mà chưa chọn tint là lỗi kiểu.
  */
@@ -135,6 +136,17 @@ const ACTION_TONE: Record<AuditAction, KpiTone> = {
   // Khách mới gửi là việc chờ người nhận; cập nhật là việc vận hành
   'contact.received': 'amber',
   'contact.updated': 'blue',
+}
+
+/** Việc xoá, khoá, huỷ — mã của kho mẫu và mã của máy chủ: icon đỏ ở bảng nhật ký, mọi hành động khác icon xám. */
+const REMOVAL_ACTIONS: ReadonlySet<string> = new Set([
+  'vehicle.deleted', 'vehicleType.deleted', 'packageType.deleted', 'requirement.deleted', 'user.deleted', 'user.locked', 'trip.cancelled',
+  'subscription.cancelled',
+  'TRIP_CANCELLED', 'USER_LOCKED', 'USER_DELETED',
+])
+
+export function isRemovalAction(code: string): boolean {
+  return REMOVAL_ACTIONS.has(code)
 }
 
 /** Icon (theo nhóm) và tint (theo nghĩa) của một mã hành động nhật ký. */

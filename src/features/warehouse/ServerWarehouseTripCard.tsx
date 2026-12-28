@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { StatusBadge } from '@/components/StatusBadge'
 import { VehicleName } from '@/components/VehicleName'
 import { Button } from '@/components/ui/Button'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
@@ -10,7 +9,7 @@ import type { ServerWarehouseTrip } from './warehouse-server-api'
 import { loadingSessionPath } from './warehouse-trips'
 
 /**
- * Một chuyến ở danh sách kho bản máy chủ: mã chuyến, trạng thái, giờ xuất phát, xe, số kiện và một nút 56 px theo nhóm — "Bắt đầu xếp hàng"
+ * Một chuyến ở danh sách kho bản máy chủ: mã chuyến, giờ xuất phát, xe, số kiện (tiêu đề nhóm đã nói trạng thái) và nút 56 px theo nhóm — "Bắt đầu xếp hàng"
  * (chờ xếp: máy chủ chuyển chuyến sang Đang xếp hàng và trả danh sách kiện), "Tiếp tục xếp" (mở lại phiên của máy chủ, ở
  * thiết bị nào cũng được), "Xem chuyến đã xếp"; chuyến chờ điều phối tối ưu lại chỉ có một dòng lý do, không nút. Máy chủ không trả tên tuyến, tiến độ: không vẽ.
  */
@@ -20,10 +19,7 @@ export function ServerWarehouseTripCard({ row, primary }: { row: ServerWarehouse
   return (
     <li className="flex flex-col gap-4 rounded-lg border border-border bg-bg p-5 shadow-card md:flex-row md:items-center md:gap-6">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h3 className="font-mono text-[18px] leading-6 font-semibold text-ink-1">{row.code}</h3>
-          <StatusBadge status={row.status} className="h-8 px-3 text-body-lg" />
-        </div>
+        <h3 className="font-mono text-[18px] leading-6 font-semibold text-ink-1">{row.code}</h3>
         {row.stage === 'stale' ? (
           <p className="m-0 text-pretty font-medium text-badge-warning-fg">{t(`serverWarehouse.replan.${row.replanReason ?? 'unknown'}`)}</p>
         ) : null}
@@ -43,7 +39,7 @@ export function ServerWarehouseTripCard({ row, primary }: { row: ServerWarehouse
             <Link to={loadingSessionPath(row.id) + '&xem=3d'}>{t('serverWarehouse.guide.open')}</Link>
           </Button>
           {row.stage === 'waiting' ? <StartButton tripId={row.id} primary={primary} /> : (
-            <Button asChild variant={primary ? 'primary' : 'secondary'} size="touch" className={primary ? 'h-16 w-full' : 'w-full'}>
+            <Button asChild variant={primary ? 'primary' : 'secondary'} size="touch" className="w-full">
               <Link to={loadingSessionPath(row.id)}>{t(row.stage === 'loading' ? 'serverWarehouse.resume' : 'serverWarehouse.openLoaded')}</Link>
             </Button>
           )}
@@ -58,14 +54,19 @@ export function StartButton({ tripId, primary }: { tripId: string; primary: bool
   const t = useT()
   const navigate = useNavigate()
   const start = useStartServerLoadingMutation(tripId)
+  // Khoá đồng bộ: `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const sent = useRef(false)
   function handleStart() {
+    if (sent.current) return
+    sent.current = true
     start.mutate(undefined, {
       onSuccess: () => void navigate(loadingSessionPath(tripId)),
       onError: (error) => toast.error(dataErrorMessage(error, t)),
+      onSettled: () => { sent.current = false },
     })
   }
   return (
-    <Button variant={primary ? 'primary' : 'secondary'} size="touch" className={primary ? 'h-16 w-full' : 'w-full'} loading={start.isPending} onClick={handleStart}>
+    <Button variant={primary ? 'primary' : 'secondary'} size="touch" className="w-full" loading={start.isPending} onClick={handleStart}>
       {t('serverWarehouse.start')}
     </Button>
   )

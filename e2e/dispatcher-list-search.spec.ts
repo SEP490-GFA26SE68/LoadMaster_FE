@@ -72,3 +72,15 @@ test('assignment dialog includes eligible DRAFT trip from later lookup page with
  await page.screenshot({path:info.outputPath('assignment-later-trip.png')})
  expect(browserErrors).toEqual([])
 })
+test('Requirement filters share one row at 1366 px, filtered or not, and the table does not scroll sideways @desktop',async({page})=>{
+ await page.setViewportSize({width:1366,height:768})
+ for(const path of ['/yeu-cau-giao','/yeu-cau-giao?trang-thai=giao-thieu&han-tu=2026-11-12']){
+  await open(page,path)
+  await expect(page.getByRole('table')).toBeVisible()
+  const tops=await page.locator('section').first().evaluate((node)=>[...node.querySelectorAll('input:not([type=hidden]),button[role=combobox]')].slice(0,5).filter((el)=>el.getBoundingClientRect().width>20).map((el)=>Math.round(el.getBoundingClientRect().top+el.getBoundingClientRect().height/2)))
+  expect(tops.length).toBeGreaterThanOrEqual(5)
+  expect(Math.max(...tops)-Math.min(...tops)).toBeLessThanOrEqual(4)
+  expect(await page.getByRole('table').evaluate((node)=>{const box=node.closest('.overflow-x-auto')!;return box.scrollWidth-box.clientWidth})).toBeLessThanOrEqual(0)
+  await page.screenshot({path:`test-results/yeu-cau-giao-${path.length}.png`})
+ }
+})

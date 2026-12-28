@@ -33,7 +33,7 @@ test('the warehouse worker adds a package type, adds a package that gets its QR 
   await page.waitForURL(/\/kien-hang$/)
   await expect(page.getByText('2.951 kiện trong kho kiện', { exact: true })).toBeVisible()
   await expect(page.getByRole('tab')).toHaveText([
-    /^Tất cả\s*2\.951$/, /^Đã nhập\s*259$/, /^Đã gán chuyến\s*548$/, /^Đã soạn\s*280$/, /^Đã xếp\s*210$/, /^Đang vận chuyển\s*120$/, /^Đã giao\s*1\.533$/,
+    'Tất cả', /^Đã nhập\s*259$/, /^Đã gán chuyến\s*548$/, /^Đã soạn\s*280$/, /^Đã xếp\s*210$/, /^Đang vận chuyển\s*120$/, /^Đã giao\s*1\.533$/,
     /^Hoàn trả\s*1$/,
   ])
   await expect(page.getByRole('row', { name: /PK-00/ }).first()).toContainText('PK-0088')
@@ -93,7 +93,7 @@ test('the warehouse worker adds a package type, adds a package that gets its QR 
   await labelsHero.getByRole('link', { name: 'Về kho kiện', exact: true }).click()
   await page.waitForURL(/\/kien-hang$/)
   const poolHero = page.getByRole('heading', { level: 1, name: 'Kho kiện', exact: true }).locator('xpath=ancestor::header[1]')
-  await expect(nav.getByRole('link')).toHaveText(['Tra cứu kiện', 'Kho', 'Xe trong kho', 'Kho kiện'])
+  await expect(nav.getByRole('link')).toHaveText(['Kho', 'Tra cứu kiện', 'Kho kiện'])
   await poolHero.getByRole('link', { name: 'Loại kiện', exact: true }).click()
   await page.waitForURL(/\/loai-kien$/)
   await expect(page.getByRole('button', { name: /^Xoá Thùng nước mắm 12 chai\. Còn 1 kiện dùng loại này/ })).toHaveAttribute('aria-disabled', 'true')

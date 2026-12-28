@@ -83,24 +83,9 @@ export const audit = {
     company: 'Công ty',
     allCompanies: 'Mọi công ty',
     platform: 'Nền tảng',
-    /** Nhãn cạnh tiêu đề: màn không có thao tác ghi nào. */
-    /**
-     * Ba ô số liệu trên đầu màn (V2), đếm trên cả nhật ký của kho — không theo bộ lọc hay ô tìm. Ô "ngày gần nhất" là công tắc lọc
-     * khoảng ngày về đúng ngày đó.
-     */
-    summary: {
-      region: 'Tóm tắt nhật ký',
-      total: 'Sự kiện trong nhật ký',
-      totalNote: 'Cả nhật ký, không theo bộ lọc',
-      latestDay: 'Sự kiện ngày {date}',
-      latestDayNote: 'Ngày gần nhất có ghi nhận · bấm để lọc',
-      latestDayNone: 'Sự kiện ngày gần nhất',
-      latestAt: 'Ghi nhận gần nhất',
-      latestAtNote: 'Ngày {date}',
-      /** Nhật ký rỗng: không có ngày, không có giờ để hiện. */
-      noEvents: 'Chưa có sự kiện',
-      noValue: '—',
-    },
+    /** Công tắc cạnh bộ lọc: ngày gần nhất có ghi nhận, đếm trên cả nhật ký; `events` là `count` đã ghép số. */
+    latestDay: 'Ngày {date} · {events}',
+    latestDayHint: 'Ngày gần nhất có ghi nhận, bấm để lọc',
     columns: { at: 'Thời điểm', actor: 'Người làm', action: 'Hành động', target: 'Đối tượng', details: 'Chi tiết' },
     /** Ngày giờ ghép từ hai phần đã format theo ngôn ngữ. */
     dateTime: '{time} {date}',

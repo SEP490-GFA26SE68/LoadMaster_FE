@@ -11,10 +11,10 @@ export function useOptimizationSetupQuery(tripId: string, pinRevisionId?: string
 
 /**
  * Gói và credit của công ty cho lần chạy (FE-8-05): số dư đổi theo từng lần chạy nên không giữ cache (`staleTime: 0`), và lần chạy
- * xong làm mới nó. Khoá dưới `['billing']` để màn gói cước (FE-8-03) làm mới cùng.
+ * xong làm mới nó; quay lại cửa sổ thì đọc lại, vì quản trị công ty nạp credit ở máy khác. Khoá dưới `['billing']` để màn gói cước (FE-8-03) làm mới cùng.
  */
 export function useOptimizationCreditQuery(enabled = true) {
-  return useQuery({ queryKey: ['billing', 'optimization-credit'], queryFn: fetchOptimizationCredit, staleTime: 0, enabled })
+  return useQuery({ queryKey: ['billing', 'optimization-credit'], queryFn: fetchOptimizationCredit, staleTime: 0, refetchOnWindowFocus: true, enabled })
 }
 
 /** Đổi xe của chuyến: đầu vào tối ưu đổi nên làm mới chuyến, revision và bảng điều khiển. */

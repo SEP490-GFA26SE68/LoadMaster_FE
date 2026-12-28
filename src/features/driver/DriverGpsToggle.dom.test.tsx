@@ -93,7 +93,7 @@ test('turned on, the first fix is sent at once and the latest position every 30 
   const toggle = await screen.findByRole('switch', SWITCH, LOAD)
   expect(toggle).not.toBeChecked()
   expect(screen.getByText('Mô phỏng', { exact: true })).toBeInTheDocument()
-  expect(screen.getByText('Chưa có máy chủ: vị trí từ điện thoại chỉ hiện trong trình duyệt này.')).toBeInTheDocument()
+  expect(screen.getByText('Vị trí chỉ hiện trong trình duyệt này.')).toBeInTheDocument()
 
   await userEvent.click(toggle)
   expect(toggle).toBeChecked()

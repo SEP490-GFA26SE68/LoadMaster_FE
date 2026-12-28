@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import {
   deleteVehicle,
@@ -54,6 +54,8 @@ export function useVehiclesQuery(
         options,
         signal,
       ),
+    // Đổi trang, lọc hay sắp xếp: bảng giữ dòng cũ (mờ, không bấm được) tới khi trang mới về
+    placeholderData: keepPreviousData,
   })
 }
 

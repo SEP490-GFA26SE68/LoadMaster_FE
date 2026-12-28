@@ -52,7 +52,7 @@ const SCREENS: readonly Screen[] = [
     route: '/doi-xe/VEHICLE-002',
     ready: async (page) => {
       await expect(page.getByRole('heading', { name: 'Vật cản trong thùng', exact: true })).toBeVisible()
-      await expect(page.getByLabel('Loại OBS-002', { exact: true })).toBeVisible()
+      await expect(page.getByLabel('Loại vật cản 2', { exact: true })).toBeVisible()
       await expect(page.locator('canvas:not(.maplibregl-canvas)')).toBeVisible()
     },
   },
@@ -322,6 +322,40 @@ test('the nav bar of the roles with the most items never scrolls: items that do 
   await attachJson(testInfo, 'nav-widths', measures)
   expect(browserErrors).toStrictEqual([])
 })
+
+/**
+ * Điện thoại 390 px: khay `overflow-hidden` nên mục hay nút "Thêm" nào thò ra ngoài khay là phần không bấm được. Mục trên khay cộng mục
+ * trong "Thêm" phải đủ danh sách của vai trò.
+ */
+for (const { role, route, labels } of [
+  { role: 'warehouse', route: '/kien-hang', labels: ['Kho', 'Tra cứu kiện', 'Kho kiện'] },
+  { role: 'dispatcher', route: '/chuyen', labels: NAV_ROLES[0]!.labels.vi },
+] as const) {
+  test(`every control of the nav tray can be reached on a 390 px phone: ${role}`, async ({ page, login, browserErrors }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await login(route, role)
+    const nav = page.locator('header nav')
+    await expect(nav.locator('a').first()).toBeVisible()
+    await attachScreenshot(page, testInfo, `nav-390-${role}`, { clip: { x: 0, y: 0, width: 390, height: 300 } })
+    const tray = (await nav.boundingBox())!
+    expect(tray.x + tray.width).toBeLessThanOrEqual(390)
+    for (const control of await nav.locator('a, button').all()) {
+      const box = (await control.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(tray.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(tray.x + tray.width + 0.5)
+    }
+    const items = await nav.locator('a').evaluateAll((links) => links.map((link) => link.getAttribute('aria-label') ?? link.textContent?.trim()))
+    const more = nav.getByRole('button', { name: /^Thêm \d+ mục/ })
+    if (await more.count()) {
+      await more.click()
+      const hidden = page.getByRole('menuitem')
+      await expect(hidden.first()).toBeVisible()
+      items.push(...(await hidden.allInnerTexts()).map((label) => label.trim()))
+    }
+    expect(items).toStrictEqual([...labels])
+    expect(browserErrors).toStrictEqual([])
+  })
+}
 
 /**
  * Khay chật (giả bằng cách thu khung của khay, như khi máy chủ thêm mục hay nút trợ lý): có nút "Thêm", bàn phím mở được menu, chọn một

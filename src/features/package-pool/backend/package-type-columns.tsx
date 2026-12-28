@@ -1,23 +1,12 @@
 
-import {
-  createColumnHelper,
-  type CellContext,
-} from '@tanstack/react-table'
+import { createColumnHelper, type CellContext } from '@tanstack/react-table'
 import { Pencil, Trash2 } from 'lucide-react'
 import { createContext, use } from 'react'
 
-import {
-  type BaseTableFeatures,
-  type ColumnMeta,
-} from '@/components/DataTable'
-
+import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
+import { TOUCH_ICON_BUTTON } from '@/components/touch-control'
 import { Button } from '@/components/ui/Button'
-import {
-  useFormat,
-  useT,
-  type TFunction,
-} from '@/lib/i18n'
-
+import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { topLoadText } from '@/lib/top-load-text'
 
 import { FragileTag } from '../package-type-columns'
@@ -86,27 +75,17 @@ function WeightCell({ value }: { value: number }) {
   )
 }
 
+/**
+ * Hướng đặt được phép. Máy chủ lưu ba công tắc trục; chỉ còn trục đứng (Z) thì kiện chỉ quay được trên mặt sàn, tức luôn giữ mặt trên ở trên.
+ */
+function rotationOf(row: PackageTypeRow): 'any' | 'upright' | 'none' {
+  if (!row.rotationAllowed || !(row.allowRotateX || row.allowRotateY || row.allowRotateZ)) return 'none'
+  return row.allowRotateX || row.allowRotateY ? 'any' : 'upright'
+}
 
 function HandlingCell({ row }: { row: PackageTypeRow }) {
   const t = useT()
-
-  const allowedAxes = [
-    row.allowRotateX,
-    row.allowRotateY,
-    row.allowRotateZ,
-  ].filter(Boolean).length
-
-  return (
-    <span className="flex min-w-0 flex-col whitespace-normal text-ink-1">
-      {row.rotationAllowed
-        ? (
-          <span>
-            {t('sourcing.packageTypes.rotationAxes')}: {allowedAxes}/3
-          </span>
-        )
-        : t('sourcing.packageTypes.noRotation')}
-    </span>
-  )
+  return <span className="whitespace-normal text-ink-1">{t(`sourcing.packageTypes.rotation.${rotationOf(row)}`)}</span>
 }
 
 function StackCell({ row }: { row: PackageTypeRow }) {
@@ -131,9 +110,8 @@ function ActionsCell({ row }: { row: PackageTypeRow }) {
       <Button
         variant="ghost"
         size="icon"
-        aria-label={t('sourcing.packageTypes.edit', {
-          name: row.name,
-        })}
+        className={TOUCH_ICON_BUTTON}
+        aria-label={t('sourcing.packageTypes.edit', { name: row.name })}
         onClick={() => actions.onEdit(row)}
       >
         <Pencil strokeWidth={1.5} />
@@ -142,9 +120,8 @@ function ActionsCell({ row }: { row: PackageTypeRow }) {
       <Button
         variant="ghost"
         size="icon"
-        aria-label={t('sourcing.packageTypes.delete', {
-          name: row.name,
-        })}
+        className={TOUCH_ICON_BUTTON}
+        aria-label={t('sourcing.packageTypes.delete', { name: row.name })}
         onClick={() => actions.onDelete(row)}
       >
         <Trash2 strokeWidth={1.5} />
@@ -174,7 +151,6 @@ const measureCell = (info: Cell<number>) => (
 const weightCell = (info: Cell<number>) => (
   <WeightCell value={info.getValue()} />
 )
-
 
 const handlingCell = (info: Cell<unknown>) => (
   <HandlingCell row={info.row.original} />
@@ -207,39 +183,28 @@ export function packageTypeColumns(
 
     helper.accessor('lengthCm', {
       header: t('sourcing.packageTypes.columns.dimensions'),
-      meta: {
-        align: 'right',
-        width: '190px',
-      } satisfies ColumnMeta,
+      meta: { align: 'right', width: '190px' } satisfies ColumnMeta,
       cell: measureCell,
     }),
 
     helper.accessor('weightKg', {
       header: t('sourcing.packageTypes.columns.weight'),
       enableSorting: true,
-      meta: {
-        align: 'right',
-        width: '130px',
-      } satisfies ColumnMeta,
+      meta: { align: 'right', width: '130px' } satisfies ColumnMeta,
       cell: weightCell,
     }),
-
 
     helper.display({
       id: 'handling',
       header: t('sourcing.packageTypes.columns.handling'),
-      meta: {
-        width: '170px',
-      } satisfies ColumnMeta,
+      meta: { width: '170px' } satisfies ColumnMeta,
       cell: handlingCell,
     }),
 
     helper.display({
       id: 'stack',
       header: t('sourcing.packageTypes.columns.stack'),
-      meta: {
-        width: '180px',
-      } satisfies ColumnMeta,
+      meta: { width: '180px' } satisfies ColumnMeta,
       cell: stackCell,
     }),
 
@@ -249,7 +214,7 @@ export function packageTypeColumns(
             id: 'actions',
             header: actionsHeader,
             meta: {
-              width: '96px',
+              width: '136px',
               align: 'right',
             } satisfies ColumnMeta,
             cell: actionsCell,

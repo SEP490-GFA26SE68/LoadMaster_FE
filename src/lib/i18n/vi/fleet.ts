@@ -26,7 +26,9 @@ export const fleet = {
   maintenanceSince: 'Từ {date}',
   /** Chân bảng (V2): nói trạng thái đến từ đâu. */
   sourceNote: 'Trạng thái lấy từ chuyến và lịch bảo dưỡng.',
+  clearTypeFilter: 'Bỏ lọc loại xe',
   columns: {
+    cargoSpace: 'Lòng thùng · tải trọng',
     name: 'Phương tiện',
     status: 'Trạng thái',
     inner: 'Lòng thùng (D × R × C)',
@@ -35,6 +37,9 @@ export const fleet = {
     /** Hai cột của đội xe khi đọc máy chủ (`fleet/backend`). */
     licensePlate: 'Biển số',
     vehicleType: 'Loại xe',
+    /** Form xe của kho mẫu: loại xe tuỳ chọn. */
+    vehicleTypeNone: 'Chưa gắn loại',
+    vehicleTypeLimitsHint: 'Xe lấy giới hạn trục và độ lệch trọng tâm của loại; kích thước khai bên dưới không đổi.',
   },
   obstacleZones: { one: '{count} vùng', other: '{count} vùng' },
   /** Trạng thái xe (D-53), key trùng `VehicleStatus`. "Đang phục vụ chuyến" gồm cả lúc xe đứng ở kho chờ xếp. */
@@ -76,9 +81,11 @@ export const fleet = {
   detail: {
     newTitle: 'Thêm xe',
     newDescription: 'Khai báo kích thước lòng thùng, tải trọng và vật cản để chạy tối ưu cho chuyến.',
-    facts: 'Lòng thùng {inner} · tải tối đa {payload} · cửa {door}',
     back: 'Quay lại đội xe',
     save: 'Lưu',
+    /** Lưu mờ khi xe chưa sửa gì; menu cạnh nó chứa Xoá xe. */
+    unchanged: 'Chưa có thay đổi để lưu',
+    actions: 'Thao tác',
     delete: 'Xoá xe',
     loading: 'Đang tải cấu hình xe',
     notFound: 'Không tìm thấy xe {id}.',
@@ -86,6 +93,7 @@ export const fleet = {
     saved: 'Đã lưu xe {name}',
     deleted: 'Đã xoá xe {name}',
     saveFailed: 'Không lưu được xe. Thử lại.',
+    typeNotSaved: 'Đã lưu xe {name} nhưng chưa gắn được loại xe. {reason}',
     inUse: 'Xe còn ở chuyến chưa kết thúc {trips}, không xoá được.',
     deleteFailed: 'Không xoá được xe. Thử lại.',
     specTitle: 'Kích thước và tải trọng',
@@ -95,6 +103,11 @@ export const fleet = {
     obstaclesCount: { one: '{count} vùng', other: '{count} vùng' },
     axlesHint: 'tuỳ chọn, dùng để ước lượng tải trục',
     detailNotAvailable: 'Chưa đọc được thông tin chi tiết của xe này.',
+    modelTitle: 'Mô hình và thông số',
+    modelLabel: 'Mô hình 3D của xe',
+    modelHint: 'Kéo để xoay, lăn chuột để phóng to, bấm vật cản để làm nổi.',
+    unavailableTitle: 'Chưa mở được xe',
+    retry: 'Thử lại',
     edit: 'Sửa thông tin xe',
     cancelEdit: 'Huỷ sửa',
     retiredInstead: 'Xe {name} còn trong lịch sử chuyến nên đã chuyển sang Ngừng sử dụng',
@@ -112,8 +125,7 @@ export const fleet = {
       label: 'Số đang vẽ trong mô hình',
       cargoSpace: 'Lòng thùng',
       door: 'Cửa sau',
-      width: 'Rộng cửa',
-      heigh: 'Cao cửa',
+      doorMissing: 'Chưa khai — hình vẽ cửa bằng lòng thùng',
       passable: 'kiện lọt tối đa {size}',
       payload: 'Tải trọng tối đa',
       payloadMissing: 'Chưa nhập',
@@ -140,6 +152,9 @@ export const fleet = {
     vehicleTypeRequired: 'Chọn loại xe.',
     licensePlate: 'Biển số xe',
     vehicleType: 'Loại xe',
+    /** Form xe của kho mẫu: loại xe tuỳ chọn. */
+    vehicleTypeNone: 'Chưa gắn loại',
+    vehicleTypeLimitsHint: 'Xe lấy giới hạn trục và độ lệch trọng tâm của loại; kích thước khai bên dưới không đổi.',
     vehicleTypePlaceholder: 'Chọn loại xe',
     vehicleTypeHint: 'Kích thước lòng thùng, tải trọng và vật cản sẽ được kế thừa từ loại xe đã chọn.',
   },
@@ -147,7 +162,9 @@ export const fleet = {
     add: 'Thêm vật cản',
     remove: 'Xoá vật cản dòng {row}',
     empty: 'Chưa khai báo vật cản nào trong thùng.',
-    code: 'Mã',
+    /** Số thứ tự của dòng — cũng là cách câu lỗi và khung 3D gọi vật cản. */
+    order: 'STT',
+    cell: '{field} vật cản {row}',
     type: 'Loại',
     x: 'X',
     y: 'Y',

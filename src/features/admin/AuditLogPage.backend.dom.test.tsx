@@ -120,6 +120,11 @@ test('bảng là bản ghi của máy chủ: hành động dịch theo mã, mã 
   expect(table.getAllByText('Phạm Minh Khôi').length).toBeGreaterThan(0)
   expect(table.getAllByText('Điều phối viên').length).toBeGreaterThan(0)
   expect(table.getByText('Hệ thống')).toBeInTheDocument()
+  // Vai trò là chữ thường; icon hành động xám, chỉ dòng khoá tài khoản đỏ
+  expect(table.getAllByText('Điều phối viên')[0]!.closest('[class*="bg-tint"]')).toBeNull()
+  const red = screen.getByRole('table').querySelectorAll('td .bg-red-50')
+  expect([...red].map((icon) => icon.closest('td')?.textContent)).toStrictEqual(['Khoá tài khoản'])
+  expect(screen.getByRole('table').querySelectorAll('.bg-tint-blue, .bg-tint-green, .bg-tint-amber, .bg-tint-azure')).toHaveLength(0)
   // Đối tượng là chữ, không liên kết
   expect(table.getAllByText('Chuyến').length).toBeGreaterThan(0)
   expect(table.queryByRole('link')).not.toBeInTheDocument()

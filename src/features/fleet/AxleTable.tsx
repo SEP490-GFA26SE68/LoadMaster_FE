@@ -4,8 +4,9 @@ import { useFieldArray, useFormState, useWatch, type Control, type UseFormRegist
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useT } from '@/lib/i18n'
+import { NumberField } from './NumberField'
 import { newAxle, type VehicleFormValues } from './vehicle-form'
-import { CM_STEP, KG_STEP, NUMERIC_FIELD_PROPS } from './VehicleSpecFields'
+import { CM_STEP, NUMERIC_FIELD_PROPS } from './VehicleSpecFields'
 
 /** Cột kg của một trục, kèm key nhãn trong từ điển. */
 const KG_COLUMNS = [
@@ -76,14 +77,12 @@ export function AxleTable({
                     </td>
                     {KG_COLUMNS.map(([column, heading]) => (
                       <td key={column} className="px-2.5 py-2">
-                        <Input
-                          aria-label={`${t(`fleet.axles.${heading}`)} ${index + 1}`}
+                        <NumberField
+                          control={control}
+                          name={`axles.${index}.${column}`}
+                          ariaLabel={`${t(`fleet.axles.${heading}`)} ${index + 1}`}
                           suffix="kg"
-                          step={KG_STEP}
                           className="w-24"
-                          error={rowError?.[column]?.message}
-                          {...NUMERIC_FIELD_PROPS}
-                          {...register(`axles.${index}.${column}`, { valueAsNumber: true })}
                         />
                       </td>
                     ))}

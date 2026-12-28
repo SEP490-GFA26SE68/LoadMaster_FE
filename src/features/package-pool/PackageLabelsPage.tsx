@@ -1,7 +1,7 @@
-import { Printer } from 'lucide-react'
+import { PackageOpen, Printer } from 'lucide-react'
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
@@ -43,6 +43,7 @@ function StorePackageLabelsPage() {
   const selection = useMemo(() => labelSelection(search), [search])
   const back = labelsBackTarget(search, can)
   const touch = can('warehouse.operate')
+  const canOpenPool = can('packages.view')
   const chosen = selection.ids !== undefined || selection.tripId !== undefined
   const query = usePackageLabelsQuery(selection)
   const labels = query.data ?? []
@@ -73,7 +74,16 @@ function StorePackageLabelsPage() {
         ) : labels.length === 0 ? (
           <div className="flex flex-col gap-4">
             {missing > 0 ? <Banner tone="warning">{t('sourcing.labels.missing', { count: missing })}</Banner> : null}
-            <EmptyState mascot="empty" title={t('sourcing.labels.empty')} description={back.kind === 'lookup' ? t('sourcing.labels.emptyLookup') : t('sourcing.labels.emptyDescription')} />
+            <EmptyState
+              mascot="empty"
+              title={t('sourcing.labels.empty')}
+              description={t(canOpenPool ? 'sourcing.labels.emptyDescription' : 'sourcing.labels.emptyLookup')}
+              action={canOpenPool ? (
+                <Button variant="primary" size={touch ? 'touch' : 'md'} asChild>
+                  <Link to="/kien-hang"><PackageOpen strokeWidth={1.5} />{t('sourcing.labels.openPool')}</Link>
+                </Button>
+              ) : undefined}
+            />
           </div>
         ) : (
           <div className={touch ? 'flex flex-col gap-4 text-body-lg' : 'flex flex-col gap-4'}>

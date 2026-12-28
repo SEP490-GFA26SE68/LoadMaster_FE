@@ -47,7 +47,6 @@ test('chỉ sự kiện của công ty mình: 156 trên 163, không có bộ l�
   renderLog()
   await dataRows()
   expect(screen.getByText('156 sự kiện')).toBeInTheDocument()
-  expect(screen.getByRole('group', { name: 'Sự kiện trong nhật ký' })).toHaveTextContent('156Sự kiện trong nhật ký')
   expect(screen.queryByRole('combobox', { name: 'Công ty' })).toBeNull()
   // Người làm chọn được: người của Long Bình và quản trị hệ thống đã làm việc trên tài khoản của Long Bình — không ai của Phương Nam
   const user = userEvent.setup()
@@ -61,7 +60,8 @@ test('chỉ sự kiện của công ty mình: 156 trên 163, không có bộ l�
 test('chuyến của công ty khác không có trong nhật ký; tham số công ty trên URL không mở rộng phạm vi', async () => {
   renderLog('/nhat-ky?q=TRIP-PN-001&cong-ty=LOG-002')
   expect(await screen.findByText('Không có sự kiện khớp bộ lọc.', {}, SLOW)).toBeInTheDocument()
-  expect(screen.getByRole('group', { name: 'Sự kiện trong nhật ký' })).toHaveTextContent('156')
+  // Nút ngày gần nhất đếm trên nhật ký đọc được: 25 sự kiện của Long Bình ngày 14/09, không có 3 sự kiện của Phương Nam
+  expect(screen.getByRole('button', { name: 'Ngày 14/09/2026 · 25 sự kiện' })).toBeInTheDocument()
 })
 
 test('việc quản trị hệ thống làm trên tài khoản của công ty: đọc được, kèm tên người làm và liên kết tới người dùng', async () => {

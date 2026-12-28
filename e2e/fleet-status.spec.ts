@@ -54,8 +54,8 @@ test('a vehicle becomes "on a trip" when the warehouse starts loading, and its c
   const banner = page.getByRole('status').filter({ hasText: 'Xe đang chạy chuyến' })
   await expect(banner).toContainText(`Xe đang chạy chuyến ${SEED_TRIP}: cấu hình bị khoá tới khi chuyến kết thúc`)
   await expect(banner.getByRole('link', { name: `Xem chuyến ${SEED_TRIP}`, exact: true })).toHaveAttribute('href', `/chuyen/${SEED_TRIP}`)
-  await expect(page.getByRole('spinbutton', { name: 'Chiều rộng cửa', exact: true })).toBeDisabled()
-  for (const name of ['Lưu', 'Xoá xe', 'Đưa vào bảo dưỡng']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: 'Chiều rộng cửa', exact: true })).toBeDisabled()
+  for (const name of ['Lưu', 'Thao tác', 'Đưa vào bảo dưỡng']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Quay lại đội xe', exact: true }).click()
   await expect(row(page, 'VEHICLE-002')).toContainText('Đang phục vụ chuyến')

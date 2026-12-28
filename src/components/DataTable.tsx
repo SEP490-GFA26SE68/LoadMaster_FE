@@ -1,21 +1,14 @@
 import {
-  constructSortFn,
-  createPaginatedRowModel,
-  createSortedRowModel,
   functionalUpdate,
-  rowPaginationFeature,
-  rowSortingFeature,
-  tableFeatures,
   useTable,
   type RowData,
   type SortingState,
-  type TableOptions,
   type Updater,
 } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { useT } from '@/lib/i18n'
-import { compareText } from '@/lib/list-filter'
 import { cn } from '@/lib/utils'
+import { baseTableFeatures, type ColumnMeta, type DataTableColumns } from './data-table-features'
 import { ALIGN, APPEARANCE, CELL_PADDING, ROW_HEIGHT, TOUCH_ROW_HEIGHT } from './data-table-styles'
 import { NoMatchRow, SortHeader } from './DataTableParts'
 import { clampPageIndex, needsPager, PaginationFooter, type DataTablePagination } from './DataTablePagination'
@@ -32,37 +25,10 @@ import { clampPageIndex, needsPager, PaginationFooter, type DataTablePagination 
  *   Chữ sắp theo tiếng Việt; cột ngày muốn bấm lần đầu là mới nhất trước thì khai `sortDescFirst: true`.
  * - Phân trang: truyền `pagination`; vắng thì hiện mọi dòng như cũ. Danh sách ngắn hơn cỡ trang nhỏ nhất không có chân bảng (`needsPager`).
  * - Lọc: màn tự lọc `data` (`@/lib/list-filter`) rồi truyền `isFiltering` để bảng rỗng nói "không có kết quả khớp".
+ * - Đọc lại từ máy chủ (đổi trang, lọc, sắp xếp): truyền `isRefreshing` để dòng cũ ở lại, mờ và không bấm được, tới khi có dòng mới.
  */
 
-/** Chữ theo thứ tự tiếng Việt, số trong chuỗi theo giá trị — thay hai hàm so chữ mặc định vốn so mã Unicode (Đ sau Z). */
-const sortFn_vietnamese = constructSortFn({
-  resolveDataValue: (value) => (typeof value === 'string' ? value : value == null ? '' : String(value)),
-  sort: (a: string, b: string) => compareText(a, b),
-})
-
-/** Tính năng mọi `DataTable` đăng ký. Cột của màn khai bằng `createColumnHelper<BaseTableFeatures, Row>()`. */
-export const baseTableFeatures = tableFeatures({
-  rowSortingFeature,
-  rowPaginationFeature,
-  sortedRowModel: createSortedRowModel(),
-  paginatedRowModel: createPaginatedRowModel(),
-  sortFns: { text: sortFn_vietnamese, alphanumeric: sortFn_vietnamese },
-})
-
-export type BaseTableFeatures = typeof baseTableFeatures
-
-/** Kiểu mảng cột lấy thẳng từ options của useTable, tránh tự dựng generic. */
-export type DataTableColumns<TData extends RowData> = TableOptions<
-  BaseTableFeatures,
-  TData
->['columns']
-
-export type ColumnMeta = {
-  align?: 'left' | 'right' | 'center'
-  /** Chiều rộng cố định, ví dụ '130px' */
-  width?: string
-}
-
+export { baseTableFeatures, type BaseTableFeatures, type ColumnMeta, type DataTableColumns } from './data-table-features'
 export type { DataTablePagination }
 
 /** Không cột nào sắp xếp được trừ khi màn khai `enableSorting: true` (TanStack mặc định bật cho mọi cột). */
@@ -88,6 +54,8 @@ type DataTableProps<TData extends RowData> = SortingProps & {
   isRowSelected?: (row: TData) => boolean
   /** Thêm class tuỳ chỉnh cho từng dòng (ví dụ: làm nổi bật tài khoản chủ công ty). */
   getRowClassName?: (row: TData) => string | undefined | false
+  /** Chữ hiện khi rê chuột lên dòng (mã nội bộ không đáng một cột). */
+  getRowTitle?: (row: TData) => string | undefined
   /** Bảng rỗng vì chưa có dữ liệu. */
   emptyMessage?: string
   /** Phân trang ở chân bảng: 25/50/100 dòng, "x–y / n", trước/sau. Vắng thì hiện mọi dòng. */
@@ -105,6 +73,8 @@ type DataTableProps<TData extends RowData> = SortingProps & {
   onClearFilters?: () => void
   /** Thay câu "Không có kết quả khớp bộ lọc". */
   noMatchMessage?: string
+  /** Dòng trên màn là của lần đọc trước (`query.isPlaceholderData`), không phải mọi lần đọc ngầm. */
+  isRefreshing?: boolean
 }
 
 export function DataTable<TData extends RowData>({
@@ -117,19 +87,18 @@ export function DataTable<TData extends RowData>({
   onRowClick,
   getRowId,
   isRowSelected,
-  getRowClassName,
+  getRowClassName, getRowTitle,
   emptyMessage,
   sorting,
   onSortingChange,
   pagination,
-
   serverPagination = false,
   serverSorting = false,
   totalRows,
-
   isFiltering = false,
   onClearFilters,
   noMatchMessage,
+  isRefreshing = false,
 }: DataTableProps<TData>) {
   const t = useT()
   const serverSortEnabled = serverSorting && sorting !== undefined && onSortingChange !== undefined
@@ -137,25 +106,11 @@ export function DataTable<TData extends RowData>({
   const visibleRowCount = data.length
 
   // Tổng số bản ghi để phân trang
-  const rowCount = serverPagination
-    ? (totalRows ?? data.length)
-    : data.length
-
-  const pageIndex = pagination
-  ? clampPageIndex(
-      pagination.pageIndex,
-      rowCount,
-      pagination.pageSize,
-    )
-  : 0
-
+  const rowCount = serverPagination ? (totalRows ?? data.length) : data.length
+  const pageIndex = pagination ? clampPageIndex(pagination.pageIndex, rowCount, pagination.pageSize) : 0
   const pageSize = pagination?.pageSize
-
   const page = useMemo(
-    () =>
-      pageSize === undefined
-        ? undefined
-        : { pageIndex, pageSize },
+    () => (pageSize === undefined ? undefined : { pageIndex, pageSize }),
     [pageIndex, pageSize],
   )
   // Chỉ gắn khi màn giữ thứ tự: gắn `undefined` sẽ đè hàm ghi state mặc định và bảng tự giữ không sắp được nữa.
@@ -208,7 +163,7 @@ export function DataTable<TData extends RowData>({
 
   return (
     <>
-      <table className="w-full table-fixed border-collapse">
+      <table aria-busy={isRefreshing || undefined} className="w-full table-fixed border-collapse">
         <thead>
           {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id}>
@@ -242,15 +197,18 @@ export function DataTable<TData extends RowData>({
             </tr>
           ))}
         </thead>
-        <tbody>
+        <tbody
+          inert={isRefreshing}
+          className={cn('transition-opacity duration-(--dur-fast) ease-standard', isRefreshing && 'opacity-50 delay-150')}
+        >
           {visibleRowCount === 0 ? (
             <NoMatchRow columnCount={table.getAllLeafColumns().length} message={noMatchMessage} onClear={onClearFilters} />
           ) : table.getRowModel().rows.map((row) => {
             const selected = isRowSelected?.(row.original) ?? false
             return (
               <tr
-                key={row.id}
-                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                key={row.id} title={getRowTitle?.(row.original)}
+                onClick={onRowClick && !isRefreshing ? () => onRowClick(row.original) : undefined}
                 className={cn(
                   rowHeight,
                   selected ? 'bg-primary-bg' : 'hover:bg-surface',

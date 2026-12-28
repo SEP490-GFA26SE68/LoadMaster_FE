@@ -67,11 +67,16 @@ export function ObstacleTable({
     .map((_row, index) => ({ index, message: errors.obstacles?.[index]?.message }))
     .filter((row): row is { index: number; message: string } => typeof row.message === 'string' && row.message !== '')
 
-  function cmCell(index: number, id: string, [column, heading]: readonly [CmField, CmLabel]) {
+  /** Tên truy cập của ô: vật cản gọi bằng số thứ tự của dòng, như cột đầu bảng — mã nội bộ không hiện ở đâu. */
+  function cellLabel(heading: 'type' | 'loadBearing' | 'maxTopLoad' | CmLabel, index: number) {
+    return t('fleet.obstacles.cell', { field: t(`fleet.obstacles.${heading}`), row: index + 1 })
+  }
+
+  function cmCell(index: number, [column, heading]: readonly [CmField, CmLabel]) {
     return (
       <td key={column} className={CELL}>
         <Input
-          aria-label={`${t(`fleet.obstacles.${heading}`)} ${id}`}
+          aria-label={cellLabel(heading, index)}
           suffix="cm"
           step={CM_STEP}
           className={CELL_INPUT}
@@ -93,7 +98,7 @@ export function ObstacleTable({
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                <Th rowSpan={2}>{t('fleet.obstacles.code')}</Th>
+                <Th rowSpan={2}>{t('fleet.obstacles.order')}</Th>
                 <Th>{t('fleet.obstacles.type')}</Th>
                 {POSITION_COLUMNS.map(([column, heading]) => <Th key={column}>{t(`fleet.obstacles.${heading}`)}</Th>)}
                 <Th rowSpan={2}>
@@ -117,7 +122,7 @@ export function ObstacleTable({
                   className={cn('border-t border-border align-top', field.id === highlightedId && 'bg-primary-bg')}
                 >
                   <tr>
-                    <td rowSpan={2} className="px-2 py-3.5 font-mono text-caption text-text-2">{field.id}</td>
+                    <td rowSpan={2} className="px-2 py-3.5 font-mono text-caption text-text-2">{index + 1}</td>
                     <td className={CELL}>
                       <Controller
                         control={control}
@@ -127,7 +132,7 @@ export function ObstacleTable({
                             <SelectTrigger
                               ref={select.ref}
                               onBlur={select.onBlur}
-                              aria-label={`${t('fleet.obstacles.type')} ${field.id}`}
+                              aria-label={cellLabel('type', index)}
                               className="w-44"
                             >
                               <SelectValue />
@@ -143,7 +148,7 @@ export function ObstacleTable({
                         )}
                       />
                     </td>
-                    {POSITION_COLUMNS.map((column) => cmCell(index, field.id, column))}
+                    {POSITION_COLUMNS.map((column) => cmCell(index, column))}
                     <td rowSpan={2} className={CELL}>
                       <Button
                         type="button"
@@ -171,7 +176,7 @@ export function ObstacleTable({
                                 toggle.onChange(checked)
                                 if (!checked) setValue(`obstacles.${index}.maxTopLoadKg`, null)
                               }}
-                              aria-label={`${t('fleet.obstacles.loadBearing')} ${field.id}`}
+                              aria-label={cellLabel('loadBearing', index)}
                             />
                           )}
                         />
@@ -180,7 +185,7 @@ export function ObstacleTable({
                           name={`obstacles.${index}.maxTopLoadKg`}
                           render={({ field: load }) => (
                             <Input
-                              aria-label={`${t('fleet.obstacles.maxTopLoad')} ${field.id}`}
+                              aria-label={cellLabel('maxTopLoad', index)}
                               suffix="kg"
                               step={KG_STEP}
                               className="w-16"
@@ -200,7 +205,7 @@ export function ObstacleTable({
                         />
                       </div>
                     </td>
-                    {SIZE_COLUMNS.map((column) => cmCell(index, field.id, column))}
+                    {SIZE_COLUMNS.map((column) => cmCell(index, column))}
                   </tr>
                 </tbody>
               )

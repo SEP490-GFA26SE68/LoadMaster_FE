@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/Dialog'
 import { useT } from '@/lib/i18n'
+import { ownPackageName } from '@/lib/package-name'
 import { cn } from '@/lib/utils'
 import type { DeliveryView } from './delivery-progress'
 import type { StopDelivery } from './driver-plan'
@@ -53,7 +54,8 @@ export function CompleteStopDialog({ open, onOpenChange, view, stops, pending, o
                 <ul className="m-0 flex list-none flex-col gap-0.5 p-0 pl-7.5 text-ink-strong">
                   {returned.map((item) => (
                     <li key={item.id} className="text-pretty">
-                      <span className="font-mono">{item.label ?? item.id}</span> · {item.name}
+                      <span className="font-mono">{item.label ?? item.id}</span>
+                      {ownPackageName(item.label ?? item.id, item.name) === null ? null : ` · ${item.name}`}
                     </li>
                   ))}
                 </ul>

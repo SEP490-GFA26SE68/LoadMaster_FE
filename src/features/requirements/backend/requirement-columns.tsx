@@ -1,6 +1,7 @@
 import { createColumnHelper, type CellContext } from '@tanstack/react-table'
 import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
+import { DeadlineCell } from '../DeadlineCell'
 import type { RequirementRow } from './requirements-api'
 import { REQUIREMENT_PRIORITY_ORDER, REQUIREMENT_STATUS_ORDER } from './requirement-list'
 import { RequirementPriorityTag, RequirementStatusBadge } from '../requirement-look'
@@ -42,15 +43,14 @@ function RequirementCell({ row }: { row: RequirementRow }) {
   )
 }
 
-function DeadlineCell({ value }: { value: string }) {
-  const format = useFormat()
-  return (
-    <span className="flex flex-col font-mono text-caption tabular-nums">
-      <span className="text-ink-1">{format.date(value)}</span>
-      {' '}
-      <span className="text-ink-3">{format.time(value)}</span>
-    </span>
-  )
+/**
+ * Máy chủ không có trạng thái "đã giao" của yêu cầu: xe đã chạy thì yêu cầu ở mãi `IN_TRIP`, kể cả khi giao xong. Vì vậy chỉ nói còn /
+ * quá hạn tới lúc xe xuất phát — nói tiếp sau đó là báo quá hạn cho hàng đã giao.
+ */
+function RowDeadline({ row }: { row: RequirementRow }) {
+  const { nowMs } = useRequirementsTable()
+  const { deadline, status } = row.requirement
+  return <DeadlineCell deadline={deadline} delivered={status === 'IN_TRIP'} nowMs={nowMs} />
 }
 
 function PackagesCell({ row }: { row: RequirementRow }) {
@@ -80,31 +80,27 @@ function PackagesCell({ row }: { row: RequirementRow }) {
 }
 
 
-function TripCell({ row }: { row: RequirementRow }) {
+/** Chip trạng thái; yêu cầu đã vào chuyến thì dòng dưới là mã chuyến, bấm mở chuyến. */
+function StatusCell({ row }: { row: RequirementRow }) {
   const t = useT()
   const { onAction } = useRequirementsTable()
-  const tripCode = row.requirement.tripCode
-
-  if (!tripCode) {
-    return (
-      <span className="text-small text-ink-3">
-        —
-      </span>
-    )
-  }
-
+  const { tripCode } = row.requirement
   return (
-    <button
-      type="button"
-      onClick={() => onAction('viewTrip', row)}
-      className={`font-mono text-caption font-medium text-primary hover:text-primary-hover ${FOCUS}`}
-      title={t('requirements.server.viewTrip', { code: tripCode })}
-    >
-      {tripCode}
-    </button>
+    <span className="flex min-w-0 flex-col items-start gap-0.5">
+      <RequirementStatusBadge status={row.status} />
+      {tripCode ? (
+        <button
+          type="button"
+          onClick={() => onAction('viewTrip', row)}
+          className={`cursor-pointer font-mono text-caption font-medium text-primary hover:text-primary-hover ${FOCUS}`}
+          title={t('requirements.server.viewTrip', { code: tripCode })}
+        >
+          {tripCode}
+        </button>
+      ) : null}
+    </span>
   )
 }
-
 
 function ActionsHeader() {
   const t = useT()
@@ -113,41 +109,25 @@ function ActionsHeader() {
 
 const requirementCell = (info: Cell<string>) => <RequirementCell row={info.row.original} />
 
-const deadlineCell = (info: Cell<string>) => <DeadlineCell value={info.getValue()} />
+const deadlineCell = (info: Cell<string>) => <RowDeadline row={info.row.original} />
 const priorityCell = (info: Cell<number>) => <RequirementPriorityTag priority={info.row.original.requirement.priority} />
 const packagesCell = (info: Cell<number>) => <PackagesCell row={info.row.original} />
-const statusCell = (info: Cell<number>) => <RequirementStatusBadge status={info.row.original.status} />
-const tripCell = (info: Cell<string>) =>
-  <TripCell row={info.row.original} />
+const statusCell = (info: Cell<number>) => <StatusCell row={info.row.original} />
 const actionsCell = (info: Cell<unknown>) => <RequirementRowMenu row={info.row.original} />
 
 /**
  * Cột bảng yêu cầu giao của máy chủ: Khách hàng · điểm đến (máy chủ sắp theo điểm đến) · Hạn giao · Ưu tiên · Kiện (đã nhận / dự kiến,
- * khối lượng) · Trạng thái · Chuyến · menu. Mọi cột sắp xếp được; hạn so theo thời điểm, ưu tiên từ thấp tới khẩn, trạng thái theo vòng đời. Dựng lại khi đổi ngôn ngữ; hàm ô giữ nguyên.
+ * khối lượng) · Trạng thái (kèm mã chuyến) · menu. Mọi cột sắp xếp được; hạn so theo thời điểm, ưu tiên từ thấp tới khẩn, trạng thái theo vòng đời. Dựng lại khi đổi ngôn ngữ; hàm ô giữ nguyên.
  */
 export function requirementColumns(t: TFunction) {
   return helper.columns([
     helper.accessor((row) => row.requirement.destinationName, { id: 'destination', header: t('requirements.server.customerColumn'), enableSorting: true, cell: requirementCell }),
-    helper.accessor((row) => row.requirement.deadline, { id: 'deadline', header: t('requirements.columns.deadline'), enableSorting: true, sortDescFirst: false, meta: { width: '124px' } satisfies ColumnMeta, cell: deadlineCell }),
+    helper.accessor((row) => row.requirement.deadline, { id: 'deadline', header: t('requirements.columns.deadline'), enableSorting: true, sortDescFirst: false, meta: { width: '152px' } satisfies ColumnMeta, cell: deadlineCell }),
     helper.accessor((row) => REQUIREMENT_PRIORITY_ORDER.indexOf(row.requirement.priority), { id: 'priority', header: t('requirements.columns.priority'), enableSorting: true, meta: { width: '120px' } satisfies ColumnMeta, cell: priorityCell }),
     helper.accessor(
       (row) => row.requirement.receivedPackageCount ?? row.packages.length,
       { id: 'packages', header: t('requirements.columns.packages'), enableSorting: true, meta: { width: '110px' } satisfies ColumnMeta, cell: packagesCell }),
-    helper.accessor((row) => REQUIREMENT_STATUS_ORDER.indexOf(row.status), { id: 'status', header: t('requirements.columns.status'), enableSorting: true, sortDescFirst: false, meta: { width: '168px' } satisfies ColumnMeta, cell: statusCell }),
-    helper.accessor(
-      (row) => row.requirement.tripId ?? '',
-      {
-        id: 'trip',
-        header: t('requirements.columns.trip'),
-        enableSorting: true,
-        meta: {
-          width: '150px',
-        } satisfies ColumnMeta,
-        cell: tripCell,
-      },
-    ),
-
+    helper.accessor((row) => REQUIREMENT_STATUS_ORDER.indexOf(row.status), { id: 'status', header: t('requirements.columns.status'), enableSorting: true, sortDescFirst: false, meta: { width: '184px' } satisfies ColumnMeta, cell: statusCell }),
     helper.display({ id: 'actions', header: ActionsHeader, meta: { width: '56px', align: 'right' } satisfies ColumnMeta, cell: actionsCell }),
-
   ])
 }
