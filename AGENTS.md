@@ -45,7 +45,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   `users.manage`, `audit.view`, `billing.manage`, `support.create`. Quản lý công ty thêm `companyWarehouses.manage` (`/quan-ly-kho`) và `payroll.manage` (`/bang-luong`). Điều phối viên và nhân viên kho thêm `payroll.viewOwn` (`/phieu-luong`).
 - Mỗi nhóm route bọc `RequirePermission` trong `app/App.tsx`, thiếu quyền là màn 403 (`app/ForbiddenPage.tsx`) có nút về màn chính; thanh
   điều hướng chỉ hiện mục có quyền; nút ghi ẩn qua `useCan()`. Backend thật phải kiểm lại ở server. Màn mới thêm route vào đúng nhóm quyền.
-- **Khách hàng Manager:** `/khach-hang` dùng `customers.manage`, API Customer hiện có (chỉ khi nhóm `trips` nối máy chủ; kho mẫu không có mục điều hướng và mở thẳng là về màn chính); danh sách phân trang, tìm tên/điện thoại/địa chỉ, thêm/sửa, không xoá. Dispatcher giữ luồng thêm khách trong yêu cầu giao.
+- **Khách hàng Manager:** `/khach-hang` dùng `customers.manage`, API Customer hiện có (chỉ khi nhóm `trips` nối máy chủ; kho mẫu không có mục điều hướng và mở thẳng là về màn chính); danh sách phân trang, tìm tên/điện thoại/địa chỉ, thêm/sửa, không xoá. Dispatcher giữ luồng thêm khách trong yêu cầu giao; hai nơi dùng chung form `NewCustomerFields` (`customer-form.ts`, zod): lỗi nhập nằm dưới ô, không toast.
 - **Quyền theo màn:** `requirements.view` mở `/yeu-cau-giao` (quản lý công ty, điều phối viên; `/don-hang` chuyển hướng sang đó), tạo, sửa, xoá theo
   `requirements.edit` — của **điều phối viên** (như backend); đưa yêu cầu vào chuyến / gỡ khỏi chuyến là sửa chuyến, theo `trips.edit` của điều
   phối viên; kho không xét vai trò cho các hàm yêu cầu giao (D-72). `packages.view` mở Kho kiện `/kien-hang` (nhân viên kho, điều phối viên, quản lý
@@ -1307,7 +1307,7 @@ icon/badge (tên + mã có icon xe; trạng thái + mã chuyến / ghi chú tố
 
 Danh sách có tìm/lọc/sắp xếp/phân trang (LM-085, D-52) ghép `FilterBar` + `@/lib/list-filter` (tìm bỏ dấu: "bien hoa" khớp "Biên Hoà") + `DataTable` +
 `useListUrlState`. Cột chỉ sắp xếp được khi khai `enableSorting: true`; tiêu đề là nút có `aria-sort`, mũi tên mờ tới khi rê / focus / đang sắp. Phân trang 25/50/100 qua prop `pagination`; tổng số dòng không vượt cỡ trang nhỏ nhất thì không có chân phân trang (trừ khi đang lọc).
-Với `serverPagination=true`, DataTable luôn dùng manualSorting và giữ thứ tự server; mặc định không có nút sort. Chỉ bật `serverSorting=true` cùng controlled `sorting`/`onSortingChange` khi API/caller thực sự hỗ trợ sort toàn tập. Bảng client vẫn sort trước pagination. TripListTable có manualSorting riêng, không đổi.
+Với `serverPagination=true`, DataTable luôn dùng manualSorting và giữ thứ tự server; mặc định không có nút sort. Chỉ bật `serverSorting=true` cùng controlled `sorting`/`onSortingChange` khi API/caller thực sự hỗ trợ sort toàn tập. Bảng client vẫn sort trước pagination. Bảng đọc theo trang của máy chủ giữ dòng cũ khi đổi trang / lọc: `placeholderData: keepPreviousData` trên truy vấn, `isRefreshing={query.isPlaceholderData}` cho `DataTable` (không phải `isFetching`: đọc ngầm không làm mờ bảng); vòng quay chỉ ở lần đọc đầu. TripListTable có manualSorting riêng, không đổi.
 Kho kiện và Loại kiện bản backend gửi search/filter/sortBy/sortDir trước pagination; query key chứa đủ params, dùng serverSorting. Không lọc hoặc sort current page; exact packageCode lookup và Warehouse CODE/QR confirmation là contract riêng. Search danh sách không fuzzy QR token mã hóa.
 Đội xe bản backend lọc effective status bằng CASE/EXISTS trước paging (RETIRED/MAINTENANCE ưu tiên, còn lại theo Trip LOADING/IN_TRANSIT), sort theo whitelist và ID tie. Query key chứa status/type/sort; DataTable dùng serverSorting, không filter/sort current page. Không suy diễn BUSY/IN_USE thành mã API mới và không dùng list AVAILABLE thay cho guard assignment.
 Requirements bản backend gửi search/status/priority/deadline/sort trước pagination; PARTIAL là trip còn gắn và có dropped/RETURNED package, không phải enum persisted. Search dùng requirement.tripCode/customer thật, không dựa row.trip. Ngày hạn cuối dùng < midnight ngày kế tiếp, không đổi deadline sang UTC. Query key đủ params và giữ toolbar/CREATE khi empty/error; caller cần all rows dùng fetchAllPages có completeness/error rõ. Trip filter options lấy GET vehicles (complete hoặc lỗi) và driver-options (Dispatcher, company + DRIVER + ACTIVE), không lấy từ current Trip page; không nới quyền Manager. Assignment giữ DRAFT lookup có giới hạn/completeness và POST/locks/eligibility/error mapping hiện hành.
@@ -2040,7 +2040,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   nhập file kiện cho nhân viên kho và điều phối viên (nút ghi của màn vẫn theo `packages.manage`), ghi loại kiện cho nhân viên kho. Điểm đến và
   chuyến của kiện chỉ có ở `GET /api/packages/scan/{qrToken}`, mã QR phân biệt hoa thường nên luôn gửi chữ thường (`toBackendToken`). Nhập
   file qua máy chủ (xem trước, xác nhận, tối đa 1 MB, mẫu `.xlsx`; 400 không mã của bước xem trước là `IMPORT_FILE_REJECTED`); nhãn in
-  là file PDF máy chủ dựng (1–200 kiện), trang nhãn chỉ xem trước và tải đúng file đó; `?chuyen=<mã chuyến>` là PDF mọi kiện chuyến đang giữ
+  là file PDF máy chủ dựng (1–200 kiện), trang nhãn chỉ xem trước và tải đúng file đó (nút "Tải file PDF"); `?chuyen=<mã chuyến>` là PDF mọi kiện chuyến đang giữ
   (`GET /api/packages/export/labels/trip/{tripId}`; chuyến chưa có kiện `TRIP_HAS_NO_PACKAGES` thì trang nói rõ thay cho lỗi; mở từ nút "In nhãn QR" của Chi tiết chuyến máy chủ theo
   `labels.print`, chuyến chưa huỷ và đã có điểm giao). Chỉ xoá kiện Đã
   nhập; không liên kết tới chuyến.
@@ -2059,7 +2059,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   loại —, 0 là không đặt gì lên trên). App không có ô và không gửi sức chịu nén mặt trên, số tầng, nhóm kiện, độ ưu tiên, bắt buộc xếp hay mức dễ
   vỡ 0–5: công tắc dễ vỡ ghi đúng mức `FRAGILE_LEVEL_MIN` (3) khi bật, 0 khi tắt. Kiện máy chủ trả `stackable: false` đọc thành tải trên 0. Máy
   chủ bỏ qua `null` khi sửa, nên xoá giá trị đã lưu đi qua `clearFields` (kiện: `orientation`, `uprightOnly`, `stackable`, `maxTopLoadKg`,
-  `packagingKind`; loại kiện: `maxStackingWeightKg`). Form loại kiện: mã, tên, kích thước, khối lượng, tải trên tối đa, cờ dễ vỡ và các trục được xoay.
+  `packagingKind`; loại kiện: `maxStackingWeightKg`). Form loại kiện: mã, tên, kích thước, khối lượng, tải trên tối đa, cờ dễ vỡ và các trục được xoay;
+  bảng loại kiện nói "Được xoay" / "Chỉ đặt đứng" / "Không xoay", không nói số trục. Tên trạng thái kiện chỉ có ở `common.packageStatuses`
+  (`packageStatusLabel`), màn không có bộ tên riêng.
   **Bao bì** (`packagingKind`, danh sách `PACKAGING_KINDS` ở `types/packaging-kind.ts`: thùng carton 3 / 5 lớp, thùng gỗ, pallet, thùng xốp, bao mềm)
   là trường tuỳ chọn của kiện: ô `PackagingKindField` ngay sau Loại hàng, "Chưa cấu hình" là chưa khai. Nó chỉ đổi bề mặt kiện ở khung 3D; bộ tối ưu,
   file nhập và nhãn không dùng. Máy chủ chưa có trường này, hay trả giá trị lạ, thì ô là chưa khai, không báo lỗi (`parsePackagingKind`).
@@ -2375,7 +2377,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   (`placements[].weightKg`) và tải trọng xe (`maxPayloadKg`) vào khung, thẻ kiện cần xếp hiện khối lượng như kho mẫu (không có tổng tải; máy chủ
   không trả thì bỏ dòng). Chuông `variant="touch"` chỉ khi `notifications` nối (`WAREHOUSE_CAPABILITIES.notifications`).
 - **Xe trong kho, điều chuyển xe** (`warehouse/vehicle-presence-api.ts`, `vehicle-transfers/vehicle-transfer-api.ts`; kho mẫu chỉ có trạng
-  thái rỗng nói màn cần máy chủ). `/kho/xe` (`warehouse.operate`, mục "Xe trong kho") là màn **trong khung ứng dụng**, không phải màn cảm ứng
+  thái rỗng nói màn chưa dùng được). `/kho/xe` (`warehouse.operate`, mục "Xe trong kho") là màn **trong khung ứng dụng**, không phải màn cảm ứng
   toàn màn hình: thanh điều hướng, `PageHero` có nút về `/kho` và "Làm mới" (thẻ xe đặt vào `actions` bằng portal, chỉ khi đã chọn kho; chỉ
   đọc lại xe và điều chuyển). Điều khiển 40 px trên máy bàn, 56 px và chữ 16 px trên máy cảm ứng (`components/touch-control.ts`); ô chọn là
   `NativeSelectField`. Từ 1.536 px hai cột: trái thẻ "Xác nhận xe có mặt tại kho" — một hàng công cụ (kho được phân công, tìm xe, công tắc "Chỉ
@@ -2536,7 +2538,9 @@ lỗi thời. Nhật ký: nhóm `requirement` (`created`, `updated`, `deleted`, 
 
 **Màn Yêu cầu giao** (`features/requirements`, FE-4b-02): `requirements-api.ts` → `useRequirementsQuery.ts`; ghi yêu cầu làm mới `['requirements']`, `['package-pool']`, và — khi sửa, đưa vào hay gỡ khỏi chuyến — `['trips']`, `['dashboard']`, `['warehouse']`. Bảng
 (`RequirementsPage`, hàm thuần `requirement-list.ts`): mặc định sắp theo hạn gần nhất trước; lọc `trang-thai`, `uu-tien`, khoảng hạn
-`han-tu` / `han-den` (ngày theo giờ Việt Nam) là slug trên URL; bấm mã yêu cầu mở `RequirementDetailDialog`. Form (`RequirementFormDialog`,
+`han-tu` / `han-den` (ngày theo giờ Việt Nam) là slug trên URL; bấm mã yêu cầu mở `RequirementDetailDialog`. Mã chuyến là dòng thứ hai của cột
+Trạng thái, không có cột riêng; dưới hạn có "Còn …" (hổ phách) hay "Quá hạn …" (đỏ) chỉ khi yêu cầu chưa giao và còn dưới 24 giờ hoặc đã quá
+(`deadline-note.ts`, thuần, dùng cho cả bản máy chủ). Form (`RequirementFormDialog`,
 luật thuần ở `requirement-form.ts`, schema zod chỉ gắn câu lỗi vào ô): hạn nhập bằng ô ngày + ô giờ theo giờ của máy; ô chọn kiện có ô lọc
 theo điểm đến ghi trong file; hai **cảnh báo không chặn lưu** (`packageWarnings`) — kiện khác loại hàng, điểm đến trong file khác điểm đến của
 yêu cầu; yêu cầu đã vào chuyến thì chỉ ô hạn và ưu tiên còn sửa. Ô theo dõi giá trị đang gõ (`useWatch`) đặt trong component con để thân form
