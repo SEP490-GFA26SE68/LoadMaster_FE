@@ -57,50 +57,27 @@ function PlanCell({ request }: { request: TrialRequest }) {
   return <span className="line-clamp-2 break-words whitespace-normal text-ink-1">{request.interestedPlanName}</span>
 }
 
-function PrecheckCell({ request }: { request: TrialRequest }) {
-  const t = useT()
-  if (request.aiPrecheckStatus === 'PASSED') {
-    return <Badge tone="success" shape="tag">{t('platform.trialRequests.detail.aiPassBadge')}</Badge>
+/** Dòng phụ dưới trạng thái: ai đã xử lý, hoặc rà soát tự động ra sao. Email và chi tiết ở hộp mở từ tên khách. */
+function statusNote(request: TrialRequest, t: TFunction): string | null {
+  if (request.status === 'APPROVED' && request.approvedByName) return t('platform.trialRequests.note.provisioned', { name: request.approvedByName })
+  if (request.status === 'PENDING_ADMIN_CREATION' && request.managerReviewedByName) {
+    return t('platform.trialRequests.note.reviewed', { name: request.managerReviewedByName })
   }
-  if (request.aiPrecheckStatus === 'FAILED') {
-    return <Badge tone="danger" shape="tag">{t('platform.trialRequests.detail.aiFailBadge')}</Badge>
-  }
-  return <span className="text-ink-3 text-caption">—</span>
+  if (request.aiPrecheckStatus === 'FAILED') return t('platform.trialRequests.note.precheckFailed')
+  if (request.status === 'PENDING' && request.aiPrecheckStatus === 'PASSED') return t('platform.trialRequests.note.precheckPassed')
+  const rejectedBy = request.status === 'REJECTED' ? (request.approvedByName ?? request.managerReviewedByName) : null
+  return rejectedBy === null ? null : t('platform.trialRequests.note.rejected', { name: rejectedBy })
 }
 
-function ManagerReviewCell({ request }: { request: TrialRequest }) {
+function StatusCell({ request }: { request: TrialRequest }) {
   const t = useT()
-  if (request.managerReviewedByName) {
-    return (
-      <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
-        <span className="line-clamp-2 font-medium break-words text-ink-1">{request.managerReviewedByName}</span>
-        {request.managerReviewedByEmail ? <span className="line-clamp-2 text-caption break-all text-ink-3">{request.managerReviewedByEmail}</span> : null}
-      </span>
-    )
-  }
-  if (request.handledByName?.startsWith('AI') || request.handledByName === t('platform.trialRequests.detail.aiHandledBadge')) {
-    return <Badge tone="neutral" shape="tag">{t('platform.trialRequests.detail.aiHandledBadge')}</Badge>
-  }
-  if (request.status === 'PENDING') {
-    return <Badge tone="warning" shape="tag">{t('platform.trialRequests.detail.unreviewed')}</Badge>
-  }
-  return <span className="text-ink-3 text-caption">—</span>
-}
-
-function AdminProvisionCell({ request }: { request: TrialRequest }) {
-  const t = useT()
-  if (request.approvedByName) {
-    return (
-      <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
-        <span className="line-clamp-2 font-medium break-words text-ink-1">{request.approvedByName}</span>
-        {request.approvedByEmail ? <span className="line-clamp-2 text-caption break-all text-ink-3">{request.approvedByEmail}</span> : null}
-      </span>
-    )
-  }
-  if (request.status === 'PENDING_ADMIN_CREATION') {
-    return <Badge tone="cyan" shape="tag">{t('platform.trialRequests.detail.unprovisioned')}</Badge>
-  }
-  return <span className="text-ink-3 text-caption">—</span>
+  const note = statusNote(request, t)
+  return (
+    <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
+      <TrialStatusBadge status={request.status} />
+      {note === null ? null : <span className="line-clamp-2 text-caption break-words text-ink-3">{note}</span>}
+    </span>
+  )
 }
 
 /** Ngày trên, giờ dưới: hai dòng mono không tràn sang cột Trạng thái. */
@@ -114,60 +91,21 @@ function CreatedCell({ request }: { request: TrialRequest }) {
   )
 }
 
+/** Nút phụ mở hộp chi tiết: nhãn nói việc đang chờ người xem, việc duyệt hay tạo tài khoản (nút chính) nằm trong hộp đó. */
 function ActionsCell({ request }: { request: TrialRequest }) {
   const t = useT()
   const open = use(OpenTrialContext)
-  const auth = useAuthSafe()
-  const role = auth?.user?.role
-  const isManager = role === 'systemManager'
-  const isAdmin = role === 'systemAdmin'
-
-  const canReview = isManager && request.status === 'PENDING'
-  const canProvision = isAdmin && request.status === 'PENDING_ADMIN_CREATION'
-
-  // Đơn có thể duyệt/tạo thì chỉ hiện 1 nút chính ngoài bảng;
-  // Bấm nút sẽ mở màn hình thông tin chi tiết trước, từ đó người dùng mới bấm nút để vào form cấu hình và Double Check.
-  if (canReview) {
-    return (
-      <div className="flex items-center whitespace-nowrap">
-        <Button
-          type="button"
-          size="sm"
-          variant="primary"
-          onClick={() => open?.(request, 'detail')}
-        >
-          {t('platform.trialRequests.columns.reviewBtn')}
-        </Button>
-      </div>
-    )
-  }
-
-  if (canProvision) {
-    return (
-      <div className="flex items-center whitespace-nowrap">
-        <Button
-          type="button"
-          size="sm"
-          variant="primary"
-          onClick={() => open?.(request, 'detail')}
-        >
-          {t('platform.trialRequests.columns.provisionBtn')}
-        </Button>
-      </div>
-    )
-  }
-
+  const role = useAuthSafe()?.user?.role
+  const waiting =
+    role === 'systemManager' && request.status === 'PENDING'
+      ? t('platform.trialRequests.columns.reviewBtn')
+      : role === 'systemAdmin' && request.status === 'PENDING_ADMIN_CREATION'
+        ? t('platform.trialRequests.columns.provisionBtn')
+        : null
   return (
-    <div className="flex items-center whitespace-nowrap">
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        onClick={() => open?.(request, 'detail')}
-      >
-        {t('platform.trialRequests.columns.detailBtn')}
-      </Button>
-    </div>
+    <Button type="button" size="sm" variant={waiting === null ? 'ghost' : 'secondary'} onClick={() => open?.(request, 'detail')}>
+      {waiting ?? t('platform.trialRequests.columns.detailBtn')}
+    </Button>
   )
 }
 
@@ -177,15 +115,12 @@ export function createTrialColumns(t: TFunction) {
   const column = (id: string, header: string, meta: ColumnMeta, Cell: (props: { request: TrialRequest }) => ReactNode) =>
     helper.display({ id, header, meta, cell: (info) => <Cell request={info.row.original} /> })
   return helper.columns([
-    // Khách hàng và Liên hệ không khai bề rộng: chia đều phần còn lại của bảng (tối thiểu 1.320 px, TrialRequestsPage)
+    // Khách hàng và Liên hệ không khai bề rộng: chia đều phần còn lại của bảng (tối thiểu 960 px, TrialRequestsPage)
     column('customer', t('platform.trialRequests.columns.customer'), {}, CustomerCell),
     column('contact', t('platform.trialRequests.columns.contact'), {}, ContactCell),
-    column('plan', t('platform.trialRequests.columns.plan'), { width: '128px' }, PlanCell),
-    column('precheck', t('platform.trialRequests.columns.precheck'), { width: '112px' }, PrecheckCell),
-    column('managerReviewed', t('platform.trialRequests.columns.managerReviewed'), { width: '176px' }, ManagerReviewCell),
-    column('adminProvisioned', t('platform.trialRequests.columns.adminProvisioned'), { width: '176px' }, AdminProvisionCell),
+    column('plan', t('platform.trialRequests.columns.plan'), { width: '136px' }, PlanCell),
     column('createdAt', t('platform.trialRequests.columns.createdAt'), { width: '112px' }, CreatedCell),
-    column('status', t('platform.trialRequests.columns.status'), { width: '148px' }, ({ request }) => <TrialStatusBadge status={request.status} />),
-    column('actions', t('platform.trialRequests.columns.actions'), { width: '136px' }, ActionsCell),
+    column('status', t('platform.trialRequests.columns.status'), { width: '240px' }, StatusCell),
+    column('actions', t('platform.trialRequests.columns.actions'), { width: '148px' }, ActionsCell),
   ])
 }
