@@ -45,7 +45,7 @@ export function PayrollResults({ period, hasKpi, statement, statementLoading, st
     <div className="flex min-w-0 flex-col gap-4">
       <Card>
         <CardHeader className="justify-between">
-          <CardTitle as="h2" id="payroll-period-title">{t('payroll.results.title', { period: period.period })}</CardTitle>
+          <CardTitle as="h2" id="payroll-period-title">{t('payroll.results.title', { period: format.monthYear(period.period) })}</CardTitle>
           <PayrollVersionStatusBadge status={period.status} />
         </CardHeader>
         <CardBody className="flex flex-col gap-4">

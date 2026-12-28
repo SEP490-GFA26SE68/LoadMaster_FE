@@ -12,6 +12,9 @@ import { envelope, stubBackend } from '@/test/fake-backend'
 import { nextMonthPeriod } from './payroll-api'
 import { PayrollPage } from './PayrollPage'
 
+// "2026-12" → "12/2026", như tiêu đề màn.
+const monthLabel = (period: string) => period.split('-').reverse().join('/')
+
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['payroll']), keycloak: { url: '', realm: '', clientId: '' } },
   usesBackend: (feature: string) => feature === 'payroll',
@@ -749,7 +752,7 @@ test('does not allow locking a later saved version before its month starts', asy
   })
 
   renderPayroll()
-  expect(await screen.findByText(`Bảng lương tháng ${currentMonth}`)).toBeInTheDocument()
+  expect(await screen.findByText(`Bảng lương tháng ${monthLabel(currentMonth)}`)).toBeInTheDocument()
   await openRateDialog(user)
   await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))
   const versions = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
@@ -807,14 +810,14 @@ test('lets the manager look back at any locked month while several months stay l
   })
 
   renderPayroll()
-  expect(await screen.findByText(`Bảng lương tháng ${currentMonth}`)).toBeInTheDocument()
+  expect(await screen.findByText(`Bảng lương tháng ${monthLabel(currentMonth)}`)).toBeInTheDocument()
 
   fireEvent.change(screen.getByLabelText('Kỳ lương'), { target: { value: nextMonth } })
-  expect(await screen.findByText(`Bảng lương tháng ${nextMonth}`)).toBeInTheDocument()
+  expect(await screen.findByText(`Bảng lương tháng ${monthLabel(nextMonth)}`)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Tai xe thang sau' })).toBeInTheDocument()
 
   fireEvent.change(screen.getByLabelText('Kỳ lương'), { target: { value: currentMonth } })
-  expect(await screen.findByText(`Bảng lương tháng ${currentMonth}`)).toBeInTheDocument()
+  expect(await screen.findByText(`Bảng lương tháng ${monthLabel(currentMonth)}`)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Tai xe thang nay' })).toBeInTheDocument()
 })
 

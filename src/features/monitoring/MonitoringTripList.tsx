@@ -137,12 +137,12 @@ const TripRow = memo(function TripRow({ trip, live, selected, onSelect }: {
           {trip.vehicleName === '' ? null : <><VehicleName name={trip.vehicleName} />{' · '}</>}
           {trip.driverName === null ? t('monitoring.list.noDriver') : t('monitoring.list.driver', { name: trip.driverName })}
         </span>
-        <span className="flex text-small text-ink-1">
-          <span title={stopLine} className="min-w-0 truncate">{stopLine}</span>
+        <span className="text-small text-ink-1">
+          <span>{stopLine}</span>
           {next === null ? null : (
             <>
-              <span aria-hidden className="flex-none whitespace-pre">{' · '}</span>
-              <span className="flex-none tabular-nums">
+              <span aria-hidden>{' · '}</span>
+              <span className="whitespace-nowrap tabular-nums">
                 {next.eta === undefined ? t('monitoring.list.noEta') : t(next.arrived ? 'monitoring.list.arrived' : 'monitoring.list.eta', { time: format.time(next.eta) })}
               </span>
             </>
