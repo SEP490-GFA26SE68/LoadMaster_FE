@@ -516,14 +516,14 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
 **Điều hướng**
 
 - Mục điều hướng khai **theo vai trò** ở `app/nav-items.ts` (FE-0-04): `NAV_SCREENS` là các màn có mục — chỉ màn đang có route (D-20) — và
-  `NAV_ITEMS` là danh sách của từng vai trò theo thứ tự của vai trò đó, màn chính đứng đầu; quyền vẫn là cổng (`navItemsFor` bỏ mục thiếu quyền).
+  `NAV_ITEMS` là danh sách của từng vai trò theo thứ tự của vai trò đó, màn chính đứng đầu (riêng nhân viên kho: Kho đứng đầu, màn chính Tra cứu kiện ngay sau); quyền vẫn là cổng (`navItemsFor` bỏ mục thiếu quyền).
   Quản trị hệ thống: Công ty · Người dùng · Nhật ký · Liên hệ của khách · Yêu cầu dùng thử · Trợ lý Lumo. Quản trị công ty: Người dùng · Nhật ký · Gói và credit ·
   Thông tin công ty. Quản lý công ty: Bảng điều khiển · Yêu cầu giao · Kho kiện (chỉ đọc) · Chuyến hàng · Giám sát · Đội xe · Quản lý kho (`/quan-ly-kho`) · Bảng lương (`/bang-luong`). Mục không vừa thanh dồn vào nút "Thêm" (mục "Thanh ngang 60 px" dưới). Điều phối
-  viên: Chuyến hàng · Giám sát · Kho kiện (chỉ đọc) · Yêu cầu giao · Đội xe · Bảng điều khiển · Phiếu lương (`/phieu-luong`). Nhân viên kho: Kho · Xe trong kho · Kho kiện · Khách hàng · Phiếu lương (`/phieu-luong`). Tài xế: một
+  viên: Chuyến hàng · Giám sát · Kho kiện (chỉ đọc) · Yêu cầu giao · Đội xe · Bảng điều khiển · Phiếu lương (`/phieu-luong`). Nhân viên kho: Kho · Tra cứu kiện (màn mở sau đăng nhập) · Xe trong kho · Kho kiện · Khách hàng · Phiếu lương (`/phieu-luong`). Tài xế: một
   mục về màn của mình (thanh chỉ hiện ở màn hồ sơ). Quản lý nền tảng: Gói cước · Lịch sử gói cước · Công ty (chỉ xem danh sách; tạo, sửa công ty là của quản trị hệ thống) · Yêu cầu dùng thử · Trợ lý Lumo. Hỗ trợ khách hàng: Hỗ trợ ·
   Liên hệ của khách (không có nút đổi gói của khách trên thanh). Màn chính của ba vai trò nền tảng vẫn là màn riêng của từng vai trò. Màn mới
   thêm một dòng vào `NAV_SCREENS` và mã của nó vào `NAV_ITEMS`, trong issue của màn đó. Màn chỉ có khi một nhóm nối máy chủ khai `backend`
-  ở dòng `NAV_SCREENS` ("Trợ lý Lumo": `assistant`; Bảng lương, Phiếu lương: `payroll`; Quản lý kho, Yêu cầu dùng thử: `companies`; Khách hàng của
+  ở dòng `NAV_SCREENS` ("Trợ lý Lumo": `assistant`; Bảng lương, Phiếu lương: `payroll`; Quản lý kho, Yêu cầu dùng thử: `companies`; Xe trong kho: `warehouse`; Khách hàng của
   kho, Phiếu xin chuyến: `trips`): `NavRail` bỏ mục khi nhóm đó còn là kho mẫu, và mở thẳng đường dẫn thì màn chuyển về màn chính của vai trò
   (`app/ServerOnly.tsx`).
 - Loại kiện và In nhãn không có mục riêng, mở từ màn Kho kiện (nút "Loại kiện" trên dải tiêu đề, nút quay lại ở hai màn kia); Loại xe mở từ màn
@@ -534,7 +534,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
 - Nhật ký và chuông chỉ biến đối tượng thành liên kết khi người xem có quyền mở trang đích (`describeEvent(…, can)`) — quản trị viên đọc nhật
   ký nhưng không xem được chuyến, xe. Màn kho và tài xế chỉ còn vai trò của chính nó mở được.
 - Logo mở `/tong-quan` khi có quyền bảng điều khiển, không thì màn chính của vai trò. Đăng nhập xong mở màn của vai trò (`features/auth/landing.ts`,
-  `ROLE_HOME`: điều phối `/chuyen`, quản lý `/tong-quan`, kho `/kho`, tài xế `/tai-xe`, quản trị hệ thống `/nen-tang/cong-ty`, quản trị công ty
+  `ROLE_HOME`: điều phối `/chuyen`, quản lý `/tong-quan`, kho `/tra-cuu-kien`, tài xế `/tai-xe`, quản trị hệ thống `/nen-tang/cong-ty`, quản trị công ty
   `/nguoi-dung`, quản lý nền tảng `/nen-tang/goi`, hỗ trợ khách hàng `/ho-tro`) — màn chính phải là màn vai trò đó mở được, vì nút "Về màn
   chính" của 403 / 404, logo và nút thoát đều dẫn tới đó; liên kết sâu mở trước khi đăng nhập được giữ, gốc `/` thì không (khách mở `/` là sang
   trang giới thiệu). Đăng xuất không ghi
@@ -555,7 +555,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   `components/NavRailButton.tsx`. Nhóm `assistant` nối máy chủ thì sau Tìm nhanh có nút "Trợ lý AI" 36 px (mục 1 "Trợ lý"); để thanh còn chỗ cho
   nhiều mục trên khay, chữ "LoadMaster" cạnh logo ẩn ở 1.340–1.439 px và ô tìm nhanh chỉ rộng (176 px kèm "Ctrl K") từ 1.680 px thay vì
   1.536 px (`QuickSearch wideFrom`). **Khay mục không bao giờ cuộn ngang** — mẫu "priority+" (`app/NavTray.tsx`, hàm thuần
-  `visibleNavCount` ở `app/nav-overflow.ts`): khay hiện những mục vừa chỗ theo thứ tự của `NAV_ITEMS` (màn chính đứng đầu nên luôn hiện),
+  `visibleNavCount` ở `app/nav-overflow.ts`): khay hiện những mục vừa chỗ theo thứ tự của `NAV_ITEMS` (mục đầu luôn hiện),
   mục còn lại dồn vào nút "Thêm" cuối khay (`MoreHorizontal` + "Thêm" + mũi tên; tên truy cập "Thêm n mục") mở `DropdownMenu` trắng — mục 36 px,
   icon + tên như trên thanh, mục đang mở có `aria-current="page"` và dấu tích. Mục đang mở nằm trong "Thêm" thì nút mang icon và tên của mục đó
   (chữ trắng 600, `data-nav-current`, chỉ báo kính nghỉ ở nút). Bề rộng thật của từng mục đọc từ bản đo ẩn cạnh khay (cùng khung với mục thật,
@@ -2210,7 +2210,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   `rerunOptimizationCost` của bảng giá; gói không giới hạn chỉ "Chạy lại tối ưu") gửi `POST …/optimize-loading` thân `{ rerun: true }` — hạt
   giống mới ở máy chủ, các phương án mới, lần chạy đang xem giữ nguyên. Chỉ có nút khi người xem có `optimization.run`, chuyến Đã lập kế hoạch,
   phương án của lần chạy đang xem không `stale` và bảng giá có `rerunOptimizationCost`; hết credit / chưa có gói thì nút mờ kèm lý do của thẻ
-  Credit (nút "Chạy tối ưu" của Thiết lập tối ưu máy chủ thì vẫn bấm được: lý do hiện sẵn dưới nút, máy chủ quyết bằng 402); job khác của chuyến chưa xong thì mờ kèm `serverRun.rerun.busy`. Bấm mở hộp xác nhận (tốn n credit · số dư, kết quả có thể giống lần
+  Credit (nút "Chạy tối ưu" của Thiết lập tối ưu máy chủ cũng vậy: hết credit hay chưa có gói thì mờ kèm lý do dưới nút, "Thử lại" không bị khoá, máy chủ vẫn quyết bằng 402); job khác của chuyến chưa xong thì mờ kèm `serverRun.rerun.busy`. Bấm mở hộp xác nhận (tốn n credit · số dư, kết quả có thể giống lần
   trước), rồi hộp chạy `BackendRunDialog` (đầu vào từ `runInputsOf`), xong mở So sánh của job mới; đóng hộp giữa chừng thì ở lại
   màn với cùng dải `RunBackgroundBar` (mở lại hộp, xong thì liên kết sang job mới). Hành động là cùng hành động của chuyến với
   Thiết lập tối ưu (`useBackendOptimizationAction`, mục "INITIAL optimization request identity": khoá lưu trước lời gọi, `request.rerun`

@@ -71,7 +71,7 @@ export const NAV_SCREENS = {
   payrollOwn: { to: '/phieu-luong', labelKey: 'nav.payrollOwn', icon: Banknote, permission: 'payroll.viewOwn', backend: 'payroll' },
   audit: { to: '/nhat-ky', labelKey: 'nav.audit', icon: ScrollText, permission: 'audit.view' },
   packageLookup: { to: '/tra-cuu-kien', labelKey: 'titles.lookup', icon: ScanLine, permission: 'packages.lookup' },
-  warehouseVehicles: { to: '/kho/xe', labelKey: 'nav.warehouseVehicles', icon: Truck, permission: 'warehouse.operate' },
+  warehouseVehicles: { to: '/kho/xe', labelKey: 'nav.warehouseVehicles', icon: Truck, permission: 'warehouse.operate', backend: 'warehouse' },
   warehouse: { to: '/kho', labelKey: 'nav.warehouse', icon: Tablet, permission: 'warehouse.operate' },
   driver: { to: '/tai-xe', labelKey: 'nav.driver', icon: Box, permission: 'driver.operate' },
 } as const satisfies Record<string, NavScreen>
@@ -79,7 +79,8 @@ export const NAV_SCREENS = {
 export type NavScreenId = keyof typeof NAV_SCREENS
 
 /**
- * Mục điều hướng của từng vai trò, theo thứ tự của vai trò đó (FE-0-04): màn chính của vai trò đứng đầu. Danh sách là phần chọn lọc
+ * Mục điều hướng của từng vai trò, theo thứ tự của vai trò đó (FE-0-04): màn chính của vai trò đứng đầu; riêng nhân viên kho là Kho (việc
+ * của ca), màn mở sau đăng nhập là Tra cứu kiện đứng thứ hai. Danh sách là phần chọn lọc
  * và thứ tự; quyền vẫn là cổng — `navItemsFor` bỏ mục vai trò không còn quyền mở.
  *
  * - Quản trị hệ thống: Công ty (FE-8-06) · Người dùng · Nhật ký · Liên hệ của khách · Yêu cầu dùng thử · Trợ lý Lumo · Lumo học. Quản trị công ty: Người
@@ -93,7 +94,7 @@ export const NAV_ITEMS: Readonly<Record<Role, readonly NavScreenId[]>> = {
   companyAdmin: ['users', 'audit', 'billing', 'companyProfile'],
   companyManager: ['dashboard', 'requirements', 'customers', 'packages', 'trips', 'tripClaims', 'monitoring', 'fleet', 'companyWarehouses', 'payroll'],
   dispatcher: ['trips', 'tripClaims', 'monitoring', 'packages', 'requirements', 'fleet', 'dashboard', 'payrollOwn'],
-  warehouse: ['packageLookup', 'warehouse', 'warehouseVehicles', 'packages', 'warehouseCustomers', 'payrollOwn'],
+  warehouse: ['warehouse', 'packageLookup', 'warehouseVehicles', 'packages', 'warehouseCustomers', 'payrollOwn'],
   driver: ['driver'],
 }
 

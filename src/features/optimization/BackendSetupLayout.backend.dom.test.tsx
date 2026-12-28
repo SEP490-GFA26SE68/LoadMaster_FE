@@ -10,7 +10,7 @@ import { BackendOptimizationSetupRoute } from './BackendOptimizationSetupPage'
 
 /**
  * Bố cục Thiết lập tối ưu của máy chủ: phần đánh số bên trái, thẻ tóm tắt bên phải có sức chở theo thước đo, số dư credit và nút chính ghi
- * giá của lần chạy; lịch sử gọn, thuật toán gom vào phần gập. Hết credit thì cảnh báo ngay cạnh nút, điều kiện khoá nút giữ như cũ.
+ * giá của lần chạy; lịch sử gọn, thuật toán gom vào phần gập. Hết credit thì nút mờ, lý do ngay cạnh nút.
  */
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips', 'billing']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -77,12 +77,17 @@ test('nút chính ghi giá của lần chạy, số dư nằm ngay trên nút', 
   expect(screen.getByText('Số dư 2.412 credit')).toBeInTheDocument()
 })
 
-test('hết credit: cảnh báo cạnh nút nói trước, nút mô tả bằng câu đó và vẫn theo điều kiện khoá cũ', async () => {
+test('hết credit: nút mờ, lý do nằm cạnh nút và là mô tả của nút', async () => {
   open(credit(1))
   const run = await screen.findByRole('button', { name: 'Chạy tối ưu · 2 credit' })
-  expect(run).toBeEnabled()
+  expect(run).toBeDisabled()
   expect(run).toHaveAccessibleDescription('Không đủ credit cho lần chạy này — liên hệ quản trị công ty')
   expect(screen.getByText('Số dư 1 credit')).toBeInTheDocument()
+})
+
+test('số dư vừa đủ một lần chạy thì nút vẫn bấm được', async () => {
+  open(credit(2))
+  expect(await screen.findByRole('button', { name: 'Chạy tối ưu · 2 credit' })).toBeEnabled()
 })
 
 test('sức chở là thước đo kèm phần trăm, không chỉ chữ', async () => {
