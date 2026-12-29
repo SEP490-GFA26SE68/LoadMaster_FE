@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useCan } from '@/features/auth/useCan'
 import { useSubscriptionQuery } from '@/features/billing/useBillingQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { isPlatformRole, type User } from '@/types/user'
 import { ProfileCard, ProfileFacts, type ProfileFact } from './ProfileCard'
 import { PROFILE_LINK } from './profile-styles'
@@ -78,6 +79,20 @@ function CompanyTier() {
   return <TierChip tier={current.plan.algorithmTier}>{t(`common.planTiers.${current.plan.tier}`)}</TierChip>
 }
 
+/** Năm dòng nhãn trên giá trị, cùng nhịp với `ProfileFacts`: thẻ không cao thêm khi dữ liệu về. */
+function CompanyFactsSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-3">
+      {['w-3/4', 'w-24', 'w-28', 'w-4/5', 'w-2/3'].map((width) => (
+        <span key={width} className="flex h-9.5 flex-col justify-around">
+          <Skeleton className="h-2.5 w-20" />
+          <Skeleton className={cn('h-3.5', width)} />
+        </span>
+      ))}
+    </div>
+  )
+}
+
 /** Chưa có `facts` là đang tải; có `problem` thì chỉ thẻ này báo lỗi, phần còn lại của màn vẫn dùng được. */
 function CompanyCard({ facts, problem }: { facts: readonly ProfileFact[] | undefined; problem?: string | undefined }) {
   const t = useT()
@@ -85,7 +100,7 @@ function CompanyCard({ facts, problem }: { facts: readonly ProfileFact[] | undef
   const canOpen = can('companyProfile.manage')
   return (
     <ProfileCard title={t('profile.company.title')} aside={can('billing.manage') ? <CompanyTier /> : null} className="flex flex-col gap-3">
-      {problem ? <Banner tone="danger">{problem}</Banner> : facts ? <ProfileFacts facts={facts} /> : <Skeleton className="h-24" />}
+      {problem ? <Banner tone="danger">{problem}</Banner> : facts ? <ProfileFacts facts={facts} /> : <CompanyFactsSkeleton />}
       {canOpen ? (
         <Link to="/cong-ty" className={PROFILE_LINK}>
           {t('profile.company.open')}

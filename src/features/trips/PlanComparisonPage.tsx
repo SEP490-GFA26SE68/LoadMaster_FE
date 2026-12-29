@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
-import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
 import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
 import { useT } from '@/lib/i18n'
@@ -10,6 +9,7 @@ import { BackendRunComparisonPage } from './BackendRunComparisonPage'
 import { CandidateComparison } from './CandidateComparison'
 import { PlanCompareEmpty } from './PlanCompareEmpty'
 import { PlanCompareHero } from './PlanCompareHero'
+import { PlanCompareSkeleton } from './PlanCompareSkeleton'
 import { revisionCards } from './revision-comparison'
 import { RevisionComparison } from './RevisionComparison'
 import { TRIPS_CAPABILITIES } from './trips-capabilities'
@@ -45,11 +45,9 @@ function RunComparisonView({ tripId, runId }: { tripId: string; runId: string })
   const detail = useTripDetailQuery(tripId)
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <PlanCompareHero tripId={tripId} detail={detail.data} runPlans={query.data?.run ? query.data.run.plans?.length ?? 0 : undefined} />
+      <PlanCompareHero tripId={tripId} detail={detail.data} runPlans={query.data?.run ? query.data.run.plans?.length ?? 0 : undefined} loading={query.isPending || detail.isPending} />
       {query.isPending ? (
-        <div role="status" aria-label={t('trips.compare.loading')} className="grid flex-1 place-items-center">
-          <Spinner />
-        </div>
+        <div className="min-h-0 flex-1 overflow-hidden px-shell py-6"><PlanCompareSkeleton kind="run" /></div>
       ) : query.isError ? (
         <div className="flex flex-col items-start gap-4 px-shell py-6">
           <span className="text-body-lg font-semibold">{t('trips.compare.errorTitle')}</span>
@@ -77,12 +75,10 @@ function SavedPlansView({ tripId }: { tripId: string }) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <PlanCompareHero tripId={tripId} detail={detail.data} revisionCount={query.data ? cards.length : undefined} />
+      <PlanCompareHero tripId={tripId} detail={detail.data} revisionCount={query.data ? cards.length : undefined} loading={query.isPending || detail.isPending} />
 
       {query.isPending ? (
-        <div role="status" aria-label={t('trips.compare.loading')} className="grid flex-1 place-items-center">
-          <Spinner />
-        </div>
+        <div className="min-h-0 flex-1 overflow-hidden px-shell py-6"><PlanCompareSkeleton kind="saved" /></div>
       ) : query.isError ? (
         <div className="flex flex-col items-start gap-4 px-shell py-6">
           <span className="text-body-lg font-semibold">{t('trips.compare.errorTitle')}</span>

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
-import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
 import { RequirementAssignDialog } from '@/features/requirements/RequirementAssignDialog'
 import { tripLabelsPath } from '@/features/package-pool/packages-list'
@@ -24,6 +23,7 @@ import { SegregationOverrideDialog } from './SegregationOverrideDialog'
 import { StopFormDialog } from './StopFormDialog'
 import { cargoSummary, stopRows, type StopRow } from './trip-summary'
 import { TripDetailHeader } from './TripDetailHeader'
+import { TripDetailSkeleton } from './TripDetailSkeleton'
 import { TripDetailSide } from './TripDetailSide'
 import { TripPoolPackagesCard } from './TripPoolPackagesCard'
 import { TripRequirementsCard } from './TripRequirementsCard'
@@ -130,10 +130,10 @@ function StoreTripDetailPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <TripDetailHeader tripId={tripId} detail={query.data} />
+      <TripDetailHeader tripId={tripId} detail={query.data} loading={query.isPending} />
 
       {query.isPending ? (
-        <div role="status" aria-label={t('trips.detail.loading')} className="grid flex-1 place-items-center"><Spinner /></div>
+        <TripDetailSkeleton />
       ) : !trip || !vehicle || !summary ? (
         <div className="flex flex-1 flex-col items-start gap-3 px-shell py-8">
           <h2 className="text-h2 font-semibold">{t('trips.detail.notFound', { id: tripId })}</h2>

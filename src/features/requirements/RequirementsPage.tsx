@@ -8,7 +8,6 @@ import { EmptyState } from '@/components/EmptyState'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Spinner } from '@/components/ui/Spinner'
 import { useListUrlState } from '@/components/useListUrlState'
 import { useCan } from '@/features/auth/useCan'
 import { dataErrorMessage, useT } from '@/lib/i18n'
@@ -22,6 +21,7 @@ import { RequirementDetailDialog } from './RequirementDetailDialog'
 import { RequirementFormDialog } from './RequirementFormDialog'
 import type { RequirementRow } from './requirements-api'
 import { RequirementsTableContext, type RequirementAction, type RequirementsTableContextValue } from './requirements-table-context'
+import { RequirementsSkeleton } from './RequirementsSkeleton'
 import { useMinuteClock } from './useMinuteClock'
 import { useDeleteRequirementMutation, useRequirementsQuery, useUnassignRequirementMutation } from './useRequirementsQuery'
 import { RequirementsPage as BackendRequirementsPage } from './backend/RequirementsPage'
@@ -108,7 +108,7 @@ function StoreRequirementsPage() {
 
       <div className="min-h-0 flex-1 overflow-auto px-shell py-6">
         {query.isPending ? (
-          <div role="status" aria-label={t('requirements.loading')} className="flex justify-center py-16"><Spinner /></div>
+          <section className="overflow-hidden rounded-lg border border-border bg-bg shadow-card"><RequirementsSkeleton toolbar /></section>
         ) : query.isError ? (
           <Banner tone="danger">{dataErrorMessage(query.error, t)}</Banner>
         ) : all.length === 0 ? (

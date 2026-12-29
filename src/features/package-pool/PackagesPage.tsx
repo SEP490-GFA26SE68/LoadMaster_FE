@@ -6,7 +6,6 @@ import { Banner } from '@/components/Banner'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Spinner } from '@/components/ui/Spinner'
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useListUrlState } from '@/components/useListUrlState'
 import { useCan } from '@/features/auth/useCan'
@@ -18,6 +17,7 @@ import {
   filterByTab, filterPackages, filtersFromUrl, labelsPath, LOOKUP_PATH, PACKAGE_FILTERS, packageRows, searchPackages, slugFromTab, STATUS_FILTER, tabCounts,
   tabFromSlug, type PackageTab,
 } from './packages-list'
+import { PackagesSkeleton } from './PackagesSkeleton'
 import { PackagesTable } from './PackagesTable'
 import { usePackagesQuery, usePackageTypesQuery } from './usePackagePoolQuery'
 import { PackagesPage as BackendPackagesPage } from './backend/PackagesPage'
@@ -111,13 +111,13 @@ function StorePackagesPage() {
         description={t('pageHero.packages')}
         actions={<>{lookupLink}{secondary}{hasRows ? addButton : null}</>}
       >
-        {hasRows ? (
+        {hasRows || pending ? (
           <TabsList tone="sky" aria-label={t('sourcing.packages.tabs.label')}>
             {TABS.map((key) => (
               <TabsTrigger key={key} value={key}>
                 {key === 'all' ? t('sourcing.packages.tabs.all') : t(`common.packageStatuses.${key}`)}
                 {/* Tổng số kiện đã nói ở tiêu đề */}
-                {key === 'all' ? null : <TabCount>{counts[key]}</TabCount>}
+                {key === 'all' || pending ? null : <TabCount>{counts[key]}</TabCount>}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -126,7 +126,7 @@ function StorePackagesPage() {
 
       <main className="min-h-0 flex-1 overflow-auto px-shell py-6">
         {pending ? (
-          <div className="flex justify-center rounded-lg border border-border bg-bg py-16 shadow-card"><Spinner /></div>
+          <section className="overflow-hidden rounded-lg border border-border bg-bg shadow-card"><PackagesSkeleton toolbar /></section>
         ) : error ? (
           <Banner tone="danger">{dataErrorMessage(error, t)}</Banner>
         ) : !hasRows ? (

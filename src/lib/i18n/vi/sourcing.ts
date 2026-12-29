@@ -264,6 +264,7 @@ export const sourcing = {
   },
   packages: {
     title: 'Kho kiện',
+    loading: 'Đang tải kho kiện',
     emptyDescription: 'Thêm từng kiện hoặc nhập file .csv / .xlsx; mỗi kiện có mã QR riêng để in nhãn.',
     emptyReadOnly: 'Điều phối viên thêm kiện hoặc nhập file thì kiện hiện ở đây.',
     add: 'Thêm kiện',

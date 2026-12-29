@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { ApproveRoutePlanButton } from './ApproveRoutePlanButton'
+import { PlanCompareSkeleton } from './PlanCompareSkeleton'
 import { isBackendTripEditable } from './backend-trip-edit'
 import { routeCompareDepot, routeCompareMapStops, routeComparePath } from './route-compare-map'
 import { isOutdatedRun, type RouteProposal } from './route-proposals'
@@ -54,7 +55,7 @@ export function BackendRouteComparePage() {
         description={t('trips.routePlans.compareDescription')}
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
-        {loading ? <div role="status" className="grid place-items-center py-12"><Spinner /></div>
+        {loading ? <PlanCompareSkeleton kind="routes" />
           : error ? <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
             : !run || run.plans.length === 0 ? <p className="text-body text-ink-2">{t(canApprove ? 'trips.routePlans.empty' : 'trips.routePlans.emptyView')}</p>
               : (
