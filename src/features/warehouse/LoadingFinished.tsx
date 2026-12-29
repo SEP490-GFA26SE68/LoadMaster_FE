@@ -1,9 +1,10 @@
 import { PageHero } from '@/components/PageHero'
 import { Link } from 'react-router'
-import { Lumo } from '@/components/brand/Lumo'
+import { LumoDone } from '@/components/DoneMark'
 import { VehicleName } from '@/components/VehicleName'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import type { DoneMoment } from '@/hooks/useDoneMoment'
 import { calendarDate } from '@/lib/calendar-date'
 import { useFormat, useT } from '@/lib/i18n'
 import type { Revision, Trip } from '@/lib/mock-db'
@@ -18,7 +19,7 @@ import { useWarehouseTripsQuery } from './useWarehouseQueries'
  * phương án và tiến độ trong kho (D-47) — không số nào nghĩ ra; tên tài xế không có ở màn này nên không hiện. Mở lại chuyến đã xếp xong
  * (kể cả khi xe đã đi giao) cũng ra màn này. Review 1 (LM-104): số kiện xác nhận bằng quét QR.
  */
-export function LoadingFinished({ trip, plan }: { trip: Trip; plan: Revision }) {
+export function LoadingFinished({ trip, plan, moment }: { trip: Trip; plan: Revision; moment: DoneMoment }) {
   const t = useT()
   const format = useFormat()
   const model = useSessionModel(trip, plan)
@@ -36,7 +37,7 @@ export function LoadingFinished({ trip, plan }: { trip: Trip; plan: Revision }) 
           <div className="flex min-w-0 flex-col gap-5">
             <div className="flex items-center gap-4">
               {/* Lumo giơ ngón cái: xong việc lớn (LM-105), thu nhỏ để nhường chỗ cho số liệu */}
-              <Lumo pose="done" size="sm" />
+              <LumoDone size="sm" moment={moment} />
               <div className="flex min-w-0 flex-col gap-1">
                 <h1 className="font-display text-h1 leading-8 font-bold text-ink-strong font-stretch-112%">
                   {t('warehouse.finished.title', { tripId: trip.id })}

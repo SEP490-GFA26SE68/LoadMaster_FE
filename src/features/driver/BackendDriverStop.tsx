@@ -1,8 +1,10 @@
+import { LumoDone } from '@/components/DoneMark'
 import { MapPin, ScanLine, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { PackageVerify } from '@/components/PackageVerify'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
+import { useDoneMoment } from '@/hooks/useDoneMoment'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { DeliveryItemList } from './DeliveryItemList'
 import type { DriverStopScreen } from './driver-api'
@@ -27,6 +29,7 @@ import { useUnloadScan } from './useUnloadScan'
 export function BackendDriverStop({ tripId }: { tripId: string }) {
   const t = useT()
   const query = useDriverStopScreenQuery(tripId)
+  const moment = useDoneMoment(query.data && query.data.kind === 'completed')
   if (query.isPending) {
     return (
       <div role="status" className="grid h-dvh place-items-center bg-bg text-body-lg text-text-2">
@@ -39,7 +42,7 @@ export function BackendDriverStop({ tripId }: { tripId: string }) {
   if (screen.kind === 'notInTransit') return <DriverNotice title={t('driver.backend.notInTransitTitle')} description={t('driver.backend.notInTransitDescription')} />
   if (screen.kind === 'noStops') return <DriverNotice title={t('driver.backend.noStopsTitle')} description={t('driver.backend.noStopsDescription', { tripId: screen.trip.code })} />
   if (screen.kind === 'completed') {
-    return <DriverNotice mascot="done" title={t('driver.backend.completedTitle')} description={t('driver.backend.completedDescription', { tripId: screen.trip.code })} />
+    return <DriverNotice illustration={<LumoDone moment={moment} />} title={t('driver.backend.completedTitle')} description={t('driver.backend.completedDescription', { tripId: screen.trip.code })} />
   }
   return <BackendStopView tripId={tripId} screen={screen} />
 }

@@ -1,0 +1,23 @@
+/* Dấu xong việc (`DoneMark`): đĩa nảy lên rồi nét tích tự vẽ, một lần, tổng 500 ms. Trạng thái gốc của mọi phần là trạng thái cuối, nên
+   không có hoạt ảnh (giảm chuyển động, tab ẩn, trình duyệt cũ) thì dấu đứng sẵn. */
+@media (prefers-reduced-motion: no-preference) {
+  .done-mark[data-play] .done-mark-disc {
+    animation: done-mark-disc 220ms var(--ease-decelerate) backwards;
+  }
+  .done-mark[data-play] .done-mark-tick {
+    animation: done-mark-tick 340ms var(--ease-standard) 160ms backwards;
+  }
+}
+
+.done-mark-disc {
+  transform-origin: center;
+}
+
+@keyframes done-mark-disc {
+  from { opacity: 0; transform: scale(.55); }
+}
+
+/* Lệch hơn 1 một chút: đầu nét tròn không lộ thành một chấm trước khi vẽ */
+@keyframes done-mark-tick {
+  from { stroke-dashoffset: 1.08; }
+}
