@@ -117,9 +117,9 @@ export function ViewerSession({ model: plan, phase, source, vehicleBodyStyle }: 
 
   const controls = useMemo(() => editing || driving ? undefined : <PlannerSimulationControls {...simulation} />, [editing, driving, simulation])
   const compareRunId = candidate?.runId
-  const actions = useMemo(() => <PlannerActions tripId={tripId} access={access} blockedReason={approval.blockedReason} approvedBy={approvedBy}
+  const actions = useMemo(() => <PlannerActions tripId={tripId} access={access} blockedReason={approval.blockedReason} approvedBy={approvedBy} justApproved={justApproved}
     compareRunId={compareRunId} onApprove={approveDialog.open} onEdit={editing || driving ? undefined : handleEdit} />,
-  [tripId, access, approval.blockedReason, approvedBy, compareRunId, approveDialog.open, editing, driving, handleEdit])
+  [tripId, access, approval.blockedReason, approvedBy, justApproved, compareRunId, approveDialog.open, editing, driving, handleEdit])
   const debugOverlay = useMemo(() => showPerf ? <DebugOverlay store={perfStore} /> : null, [showPerf, perfStore])
   return (
     <PlannerShell>

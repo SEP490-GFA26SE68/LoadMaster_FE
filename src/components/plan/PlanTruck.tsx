@@ -2,10 +2,11 @@ import { useState, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import { truckFill, type PlanLoad } from './plan-load'
 import { truckDrawing, type TruckBox } from './truck-geometry'
+import './plan.css'
 
 /** Hình tĩnh, dựng một lần cho mọi thẻ. */
 const DRAWING = truckDrawing()
-/** Lượt xếp đầu của một thùng: kiện cuối bắt đầu rơi ở mốc này (giây), rơi 0,38 s — cả thùng ~0,8 s. */
+/** Lượt xếp đầu của một thùng ở Bảng giá: kiện cuối bắt đầu rơi ở mốc này (giây), rơi 0,38 s — cả thùng ~0,8 s. */
 const INTRO_SPREAD_S = 0.45
 
 /**
@@ -32,16 +33,24 @@ function Box({ box, order, enter }: { box: TruckBox; order: number; enter: Truck
 }
 
 /**
- * Thùng xe đẳng cự trên thẻ gói ở Bảng giá: kiện (màu điểm giao `--stop-*`) lấp thùng theo mức dùng credit (`truckFill(load)`), vượt
- * credit thì thùng đầy và vài kiện tràn ra sau cửa. Hình `aria-hidden` — chữ dưới thùng (`PlanCard`) nói cùng con số. Kiện xếp theo thứ
- * tự từ vách trước ra cửa, vẽ xa trước gần sau. `delay` (giây): so le giữa các thẻ trong lượt xếp đầu.
+ * Thùng xe đẳng cự của gói cước: kiện (màu điểm giao `--stop-*`) lấp thùng theo mức credit (`truckFill(load)`), vượt mức thì thùng đầy
+ * và vài kiện tràn ra sau cửa. Ở Bảng giá là credit cần ÷ credit tháng của gói, ở màn Gói cước và credit là credit còn lại ÷ credit của
+ * kỳ. Hình `aria-hidden` — nơi gọi nói cùng con số bằng chữ. Kiện xếp theo thứ
+ * tự từ vách trước ra cửa, vẽ xa trước gần sau. `delay` (giây): so le giữa các thẻ trong lượt xếp đầu; `spread` (giây): kiện cuối
+ * bắt đầu rơi sau chừng này. Kiện chỉ chuyển động dưới phần tử mang `data-motion="on"`.
  */
-export function PlanTruck({ load, enter, delay, overlay }: { load: PlanLoad; enter: TruckEnter; delay: number; overlay?: string }) {
+export function PlanTruck({ load, enter, delay = 0, spread = INTRO_SPREAD_S, overlay }: {
+  load: PlanLoad
+  enter: TruckEnter
+  delay?: number
+  spread?: number
+  overlay?: string
+}) {
   const { inside, spill } = truckFill(load)
   const total = inside + spill
   const shown = DRAWING.slots.slice(0, inside).map((box, order) => ({ box, order })).toSorted((a, b) => a.box.depth - b.box.depth)
   const spilled = DRAWING.spill.slice(0, spill).map((box, k) => ({ box, order: inside + k })).toSorted((a, b) => a.box.depth - b.box.depth)
-  const style = { '--card-delay': `${delay}s`, '--box-step': `${total > 1 ? INTRO_SPREAD_S / (total - 1) : 0}s` } as CSSProperties
+  const style = { '--card-delay': `${delay}s`, '--box-step': `${total > 1 ? spread / (total - 1) : 0}s` } as CSSProperties
 
   return (
     <div aria-hidden="true" className="plan-truck relative">

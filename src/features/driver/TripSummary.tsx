@@ -1,7 +1,7 @@
 import { CircleCheck, TriangleAlert } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Lumo } from '@/components/brand/Lumo'
+import { LumoDone } from '@/components/DoneMark'
 import { LanguageSwitch } from '@/components/LanguageSwitch'
 import { StopDot } from '@/components/StopChip'
 import { TouchTopBar } from '@/components/TouchTopBar'
@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card'
 import { expandPackages } from '@/domain/cargo'
 import { ExitIconButton } from '@/features/auth/ExitControl'
 import { TouchAssistant } from '@/features/marketing/assistant/TouchAssistant'
+import type { DoneMoment } from '@/hooks/useDoneMoment'
 import { useFormat, useT } from '@/lib/i18n'
 import type { Revision, Trip } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
@@ -22,7 +23,7 @@ import { DRIVER_TRIP_SCREEN } from './DriverStopHeader'
  * sách điểm giao (số điểm trên màu điểm giao, giờ hoàn tất, số kiện, số sự cố, dấu kiểm). Mọi số đọc từ tiến độ giao trong kho (D-47),
  * không có số nào gõ tay.
  */
-export function TripSummary({ trip, plan }: { trip: Trip; plan: Revision }) {
+export function TripSummary({ trip, plan, moment }: { trip: Trip; plan: Revision; moment: DoneMoment }) {
   const t = useT()
   const format = useFormat()
   const summary = deliverySummary(trip)
@@ -49,7 +50,7 @@ export function TripSummary({ trip, plan }: { trip: Trip; plan: Revision }) {
       <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4 pb-4">
         {/* Lumo giơ ngón cái: xong việc lớn (LM-105), nhỏ ở đầu thẻ */}
         <Card className="flex items-center gap-3 p-4">
-          <Lumo pose="done" size="sm" />
+          <LumoDone size="sm" moment={moment} />
           <div className="flex min-w-0 flex-col gap-1">
             <p className="m-0 font-display text-h3 leading-6 font-[650] text-ink-strong font-stretch-106%">{t('driver.tripSummary.heading', { tripId: trip.id })}</p>
             <p className="m-0 text-ink-2">{trip.name}</p>

@@ -253,6 +253,7 @@ export const sourcing = {
   },
   packages: {
     title: 'Package pool',
+    loading: 'Loading the package pool',
     emptyDescription: 'Add packages one by one or import a .csv / .xlsx file; each package gets its own QR code for its label.',
     emptyReadOnly: 'Packages appear here once a dispatcher adds them or imports a file.',
     add: 'Add package',

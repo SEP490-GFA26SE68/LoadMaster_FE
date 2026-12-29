@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Banner } from '@/components/Banner'
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Spinner } from '@/components/ui/Spinner'
 import { useCan } from '@/features/auth/useCan'
 import { BackendLoadPlansCard } from '@/features/optimization/BackendLoadPlansCard'
 import { usePreloadPlanner } from '@/features/viewer3d/usePreloadPlanner'
@@ -14,6 +14,7 @@ import { BackendTripOperationsCard } from './BackendTripOperationsCard'
 import { BackendTripPlanCard } from './BackendTripPlanCard'
 import { BackendTripRouteSection } from './BackendTripRouteSection'
 import { isEditableStatus } from './BackendTripWriteActions'
+import { TripDetailSkeleton, TripMetaSkeleton, TripStepsSkeleton } from './TripDetailSkeleton'
 import { TripVehicleSuggestionCard } from './TripVehicleSuggestionCard'
 import { canHaveDeliveryProof } from './delivery-proof-api'
 import { DeliveryProofCard } from './DeliveryProofCard'
@@ -41,11 +42,7 @@ export function BackendTripDetailPage() {
   const t = useT()
   const resolved = useBackendTripIdQuery(tripId)
   if (resolved.isPending) {
-    return (
-      <div role="status" aria-label={t('trips.detail.loading')} className="grid flex-1 place-items-center">
-        <Spinner />
-      </div>
-    )
+    return <BackendTripLoading />
   }
   if (resolved.isError) {
     return (
@@ -60,6 +57,19 @@ export function BackendTripDetailPage() {
   return <BackendTripDetail tripId={resolved.data} />
 }
 
+/** Chuyến đang đọc: dải trời có đường về danh sách ngay, thân là khung cùng lưới với màn thật. Một khung cho cả hai lượt đọc nối nhau. */
+function BackendTripLoading() {
+  const t = useT()
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <PageHero crumbs={[{ label: t('trips.list.title'), to: '/chuyen' }]} title={t('trips.detail.loading')} description={<TripMetaSkeleton />}>
+        <div className="pt-3 pb-5"><TripStepsSkeleton /></div>
+      </PageHero>
+      <TripDetailSkeleton />
+    </div>
+  )
+}
+
 function BackendTripDetail({ tripId }: { tripId: string }) {
   const t = useT()
   const can = useCan()
@@ -70,15 +80,7 @@ function BackendTripDetail({ tripId }: { tripId: string }) {
   const loadPlans = useLoadPlanState(tripId)
 
   if (query.isPending) {
-    return (
-      <div
-        role="status"
-        aria-label={t('trips.detail.loading')}
-        className="grid flex-1 place-items-center"
-      >
-        <Spinner />
-      </div>
-    )
+    return <BackendTripLoading />
   }
 
   // Lượt đọc lại hỏng tạm thời (mất mạng, máy chủ 5xx) không xoá chuyến đang xem, nhất là bản nháp thứ tự điểm giao đang sắp dở

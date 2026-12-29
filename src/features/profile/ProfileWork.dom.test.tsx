@@ -37,6 +37,8 @@ test('a company admin sees the plan, the credit left and the people of the compa
   expect(await within(plan).findByText('Pro', undefined, SLOW)).toBeInTheDocument()
   expect(work().getByRole('link', { name: /^Credit còn lại/ })).toHaveAttribute('href', '/goi-cuoc')
   expect(work().getByRole('link', { name: /^Người dùng của công ty/ })).toHaveAttribute('href', '/nguoi-dung')
+  // Hạng gói nằm cả ở đầu thẻ Công ty
+  expect(within(screen.getByRole('region', { name: 'Công ty' })).getByText('Pro')).toBeInTheDocument()
 })
 
 test('a dispatcher sees the trips waiting for them; the sample store has no payroll, so no payslip', async () => {

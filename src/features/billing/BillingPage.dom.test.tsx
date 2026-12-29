@@ -62,7 +62,7 @@ test('shows the plan, the balance and both histories of the company', async () =
   expect(plan.getAllByText('Pro')).toHaveLength(1)
   // Công ty đang trả tiền cho gói này: không nói với khách rằng giá là tạm
   expect(plan.queryByText('Giá trị tạm — chờ chốt')).toBeNull()
-  for (const text of ['Đang hiệu lực', '3.500.000 ₫', '10.000']) expect(plan.getByText(text)).toBeInTheDocument()
+  for (const text of ['Đang hiệu lực', '3.500.000 ₫']) expect(plan.getByText(text)).toBeInTheDocument()
   // Kho mẫu có gia hạn thật nên vẫn ghi dòng "Tự gia hạn" (backend không có)
   expect(plan.getByText('Tự gia hạn')).toBeInTheDocument()
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('9.972')).toBeInTheDocument()
@@ -106,7 +106,8 @@ test('an unlimited plan shows "Không giới hạn" instead of a balance', async
   renderBilling(PHUONG_NAM_ADMIN)
   await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW)
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('Không giới hạn')).toBeInTheDocument()
-  expect(regionOf('Gói hiện tại').getByText('Không giới hạn')).toBeInTheDocument()
+  // Credit mỗi tháng chỉ nói ở thẻ Số dư cạnh đó
+  expect(regionOf('Gói hiện tại').queryByText('Không giới hạn')).toBeNull()
 })
 
 test('a renewal payment waiting to be paid has a banner with Pay; cancelling keeps the plan until the end of the period', async () => {

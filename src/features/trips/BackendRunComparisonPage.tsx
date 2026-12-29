@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { PageHero } from '@/components/PageHero'
 import { PlanMetricsTable, type PlanMetricsColumn } from '@/components/plan-metrics/PlanMetricsTable'
-import { Spinner } from '@/components/ui/Spinner'
 import { BackendRerunAction } from '@/features/optimization/BackendRerunAction'
 import { packageCodeIndex, type DataWarning } from '@/features/optimization/data-warnings'
 import { DataWarningsBanner } from '@/features/optimization/DataWarningsBanner'
@@ -14,6 +13,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { comparePlanMetrics, planLeads } from '@/lib/plan-metric-rows'
 import { BackendRunPlanCard } from './BackendRunPlanCard'
 import { BackendRunStrip } from './BackendRunStrip'
+import { PlanCompareSkeleton } from './PlanCompareSkeleton'
 import { missingMetricsReason, planLabelText } from './run-plan-cards'
 import { RunPlanGrid } from './RunPlanCard'
 import { StaleRunBanner } from './StaleRunBanner'
@@ -53,7 +53,7 @@ export function BackendRunComparisonPage() {
       />
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-shell py-6">
         {!loading && !error && job.data?.status === 'NO_SOLUTION' ? <NoSolutionReasonsForTrip tripParam={tripParam} /> : null}
-        {loading ? <div role="status" className="grid place-items-center py-12"><Spinner /></div>
+        {loading ? <PlanCompareSkeleton kind="run" />
           : error ? <p role="alert" className="text-body text-danger">{dataErrorMessage(error, t)}</p>
             : (plans.data ?? []).length === 0 ? <p className="text-body text-ink-2">{t('serverPlans.compare.empty')}</p>
               : <RunPlans plans={plans.data ?? []} tripParam={tripParam} jobId={jobId} job={job.data} warnings={job.data?.dataWarnings ?? []} />}

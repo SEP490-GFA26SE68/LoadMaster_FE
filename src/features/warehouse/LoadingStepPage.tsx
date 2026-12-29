@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
+import { useDoneMoment } from '@/hooks/useDoneMoment'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { LoadingFinished } from './LoadingFinished'
 import { LoadingSessionView } from './LoadingSessionView'
@@ -20,13 +21,15 @@ import { WarehouseEmpty } from './WarehouseEmpty'
 export function LoadingStepPage({ tripId }: { tripId: string }) {
   const t = useT()
   const query = useWarehouseTripQuery(tripId)
+  const session = query.data && warehouseSession(query.data.trip, query.data.revisions)
+  const moment = useDoneMoment(session && session.kind === 'finished')
 
   if (query.isPending) return <FullScreenStatus label={t('warehouse.loading')} />
   if (query.isError) {
     return <WarehouseEmpty tripId={tripId} mascot="error" title={t('warehouse.loadErrorTitle')} description={dataErrorMessage(query.error, t)} />
   }
-  const { trip, revisions, packaging } = query.data
-  const session = warehouseSession(trip, revisions)
+  if (session === undefined) return null
+  const { trip, packaging } = query.data
   switch (session.kind) {
     case 'no-plan':
       return <WarehouseEmpty tripId={tripId} title={t('warehouse.emptyTitle')} description={t('warehouse.emptyTripDescription', { tripId })} />
@@ -55,7 +58,7 @@ export function LoadingStepPage({ tripId }: { tripId: string }) {
         ? <StagingStepPage trip={trip} plan={session.plan} />
         : <LoadingSessionView trip={trip} plan={session.plan} packaging={packaging} />
     case 'finished':
-      return <LoadingFinished trip={trip} plan={session.plan} />
+      return <LoadingFinished trip={trip} plan={session.plan} moment={moment} />
   }
 }
 

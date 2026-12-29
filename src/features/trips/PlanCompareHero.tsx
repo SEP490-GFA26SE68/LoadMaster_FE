@@ -1,6 +1,7 @@
 import { PageHero } from '@/components/PageHero'
 import { StatusBadge, TripSubStatusTag } from '@/components/StatusBadge'
 import { useT } from '@/lib/i18n'
+import { TripMetaSkeleton } from './TripDetailSkeleton'
 import type { TripDetail } from './trips-api'
 
 /**
@@ -8,12 +9,14 @@ import type { TripDetail } from './trips-api'
  * chip trạng thái chuyến, dòng dữ liệu tên tuyến · số phương án đã lưu · xe (biển số mono). Card ma trận / trạng thái rỗng nằm dưới
  * dải. So sánh theo lần chạy (FE-5b-06): truyền `runPlans` thay `revisionCount` — dòng dữ liệu nói số phương án của lần chạy.
  */
-export function PlanCompareHero({ tripId, detail, revisionCount, runPlans }: {
+export function PlanCompareHero({ tripId, detail, revisionCount, runPlans, loading }: {
   tripId: string
   detail: TripDetail | undefined
   revisionCount?: number
   /** Số phương án của lần chạy đang so (`?lan-chay=`). */
   runPlans?: number
+  /** Đang đọc lần đầu: giữ chỗ dòng mô tả để dải trời không cao thêm khi dữ liệu về. */
+  loading?: boolean
 }) {
   const t = useT()
   const title = t('trips.compare.title')
@@ -33,7 +36,7 @@ export function PlanCompareHero({ tripId, detail, revisionCount, runPlans }: {
       ) : undefined}
       description={detail && (runPlans !== undefined || revisionCount !== undefined) ? (
         <CompareMeta detail={detail} count={runPlans !== undefined ? t('trips.compare.candidates.subtitle', { count: runPlans }) : t('trips.compare.subtitle', { count: revisionCount ?? 0 })} />
-      ) : undefined}
+      ) : loading ? <TripMetaSkeleton /> : undefined}
     />
   )
 }

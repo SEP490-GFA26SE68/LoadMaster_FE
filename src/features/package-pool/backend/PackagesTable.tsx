@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useMemo, useRef, type KeyboardEvent } fr
 
 import { Banner } from '@/components/Banner'
 import { Button } from '@/components/ui/Button'
-import { Spinner } from '@/components/ui/Spinner'
 import { DataTable } from '@/components/DataTable'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
 import type { ListUrlState } from '@/components/useListUrlState'
@@ -13,6 +12,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import type { BaseTableFeatures } from '@/components/DataTable'
 import { useCan } from '@/features/auth/useCan'
 import { PackageSelectionBar } from '../PackageSelectionBar'
+import { PackagesSkeleton } from '../PackagesSkeleton'
 import { packageColumns, packageOpenButtonId, PackageTableContext, type PackageTableState } from './package-columns'
 import { PackageSelectionContext, selectionColumn, type PackageSelectionState } from './package-selection'
 import { PackageDetailPanel } from './PackageDetailPanel'
@@ -170,9 +170,7 @@ export function PackagesTable({
             <PackageTableContext value={state}>
               <PackageSelectionContext value={selection}>
                 {pending ? (
-                  <div role="status" className="flex justify-center py-16">
-                    <Spinner />
-                  </div>
+                  <PackagesSkeleton />
                 ) : error ? (
                   <div className="p-4">
                     <Banner tone="danger" role="alert" action={<Button size="sm" variant="secondary" onClick={onRetry}>{t('sourcing.server.retry')}</Button>}>

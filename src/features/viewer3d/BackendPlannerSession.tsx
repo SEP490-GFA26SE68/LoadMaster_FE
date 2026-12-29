@@ -165,7 +165,7 @@ function BackendPlannerSession({ tripCode, source }: { tripCode: string; source:
   const handleRerunPinned = useMemo(() => canRerun ? () => void navigate(keepPinsPath) : undefined, [canRerun, navigate, keepPinsPath])
   // Phần tử truyền làm prop cho phần bọc `memo` (thanh trên, HUD) giữ nguyên qua bước phát lại
   const controls = useMemo(() => editing || driving ? undefined : <PlannerSimulationControls {...simulation} />, [editing, driving, simulation])
-  const actions = useMemo(() => <BackendPlannerActions tripCode={tripCode} plan={plan} approve={approve} edits={edits} />, [tripCode, plan, approve, edits])
+  const actions = useMemo(() => <BackendPlannerActions tripCode={tripCode} plan={plan} approve={approve} edits={edits} justApproved={justApproved} />, [tripCode, plan, approve, edits, justApproved])
   const assistant = useMemo(() => <PlannerAssistant />, [])
   const debugOverlay = useMemo(() => showPerf ? <DebugOverlay store={perfStore} /> : null, [showPerf, perfStore])
   const approved = plan.approved

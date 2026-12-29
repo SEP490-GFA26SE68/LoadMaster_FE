@@ -90,7 +90,10 @@ export const billing = {
   credit: {
     balance: 'Balance',
     ofPeriod: '/ {credits} credits this period',
-    periodMeter: 'Credits left this period',
+    unit: 'credits',
+    runsLeft: { one: '≈ {count} optimisation run left', other: '≈ {count} optimisation runs left' },
+    runsNone: 'Not enough credits for one optimisation run',
+    aboveQuota: '{credits} credits more than this period grants',
     low: 'Running low',
     note: 'Credits per optimisation run: {cost}.',
     noteWithRerun: 'Credits per optimisation run: {cost}. Per re-run: {rerunCost}.',

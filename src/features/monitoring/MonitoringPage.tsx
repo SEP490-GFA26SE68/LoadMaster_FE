@@ -4,13 +4,13 @@ import { Link, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Spinner } from '@/components/ui/Spinner'
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useCan } from '@/features/auth/useCan'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { EscalationTab } from './EscalationTab'
 import { EtaRiskToasts } from './EtaRiskWatcher'
 import { MonitoringBoard } from './MonitoringBoard'
+import { MonitoringSkeleton } from './MonitoringSkeleton'
 import { ESCALATION_TAB, INCIDENT_PARAM, LATE_PARAM, TAB_PARAM, TRIP_PARAM, type MonitoringFilter } from './monitoring-view'
 import { useMonitoringBoardQuery, useMonitoringCapabilities } from './useMonitoringQuery'
 import { useFleetMonitoringQuery } from './useTrackingQuery'
@@ -58,10 +58,10 @@ export function MonitoringPage() {
         meta={board.isSuccess ? t('monitoring.count', { count: trips.length }) : undefined}
         description={t('pageHero.monitoring')}
       >
-        {canRenegotiate && hasTrips ? (
+        {canRenegotiate && (hasTrips || board.isPending) ? (
           <TabsList tone="sky" aria-label={t('monitoring.tabs.label')}>
-            <TabsTrigger value="trips">{t('monitoring.tabs.trips')}<TabCount>{trips.length}</TabCount></TabsTrigger>
-            <TabsTrigger value="escalations">{t('monitoring.tabs.escalations')}<EscalationCount /></TabsTrigger>
+            <TabsTrigger value="trips">{t('monitoring.tabs.trips')}{board.isPending ? null : <TabCount>{trips.length}</TabCount>}</TabsTrigger>
+            <TabsTrigger value="escalations">{t('monitoring.tabs.escalations')}{board.isPending ? null : <EscalationCount />}</TabsTrigger>
           </TabsList>
         ) : null}
       </PageHero>
@@ -70,7 +70,7 @@ export function MonitoringPage() {
       {caps.backend ? <EtaRiskToasts /> : null}
       <div className="min-h-0 flex-1 overflow-auto px-shell py-6">
         {board.isPending ? (
-          <div role="status" aria-label={t('monitoring.loading')} className="flex justify-center py-16"><Spinner /></div>
+          <MonitoringSkeleton />
         ) : board.isError ? (
           <EmptyState
             mascot="error"

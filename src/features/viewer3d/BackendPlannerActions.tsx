@@ -3,9 +3,11 @@ import { memo, useId, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { DoneMark } from '@/components/DoneMark'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip'
 import type { LoadPlan } from '@/features/optimization/load-plans-backend-api'
+import { useDoneMoment } from '@/hooks/useDoneMoment'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { useApproveBackendPlanMutation } from './useBackendPlanQuery'
 
@@ -25,15 +27,18 @@ export type BackendApproveState = 'ready' | 'draft' | 'stale' | 'incomplete' | n
  * từ chối `PLAN_STALE`), `incomplete` phương án còn kiện chưa xếp (`PLAN_INCOMPLETE`) — ba trường hợp sau nút mờ kèm lý do ở tooltip và `aria-describedby` —, `null` không có nút (người xem không
  * duyệt được, hoặc chuyến đã sang pha vận hành — thanh khoá nói lý do). Có `edits` thì nút chính là "Duyệt bản chỉnh".
  */
-export const BackendPlannerActions = memo(function BackendPlannerActions({ tripCode, plan, approve, edits }: {
+export const BackendPlannerActions = memo(function BackendPlannerActions({ tripCode, plan, approve, edits, justApproved = false }: {
   tripCode: string
   plan: LoadPlan
   approve: BackendApproveState
   edits?: BackendEditsAction
+  /** Phiên mở ra từ nút Duyệt: dấu Đã duyệt tự vẽ một lần. */
+  justApproved?: boolean
 }) {
   const t = useT()
   const mutation = useApproveBackendPlanMutation()
   const [open, setOpen] = useState(false)
+  const moment = useDoneMoment(plan.approved, justApproved)
   const reasonId = useId()
   const compare = t('viewer.plan.compare')
   const reason = edits ? edits.blockedReason
@@ -53,9 +58,7 @@ export const BackendPlannerActions = memo(function BackendPlannerActions({ tripC
     <div className="flex shrink-0 items-center gap-2">
       {plan.approved && !edits ? (
         <p className="flex items-center gap-2 pr-1" data-approved-at>
-          <span aria-hidden className="grid size-5.5 flex-none place-items-center rounded-full bg-cyan-400 text-cyan-950 shadow-[0_0_12px_-2px_var(--cyan-400)]">
-            <Check className="size-3.5" strokeWidth={2.5} />
-          </span>
+          <DoneMark {...moment} tone="sky" className="size-5.5 rounded-full shadow-[0_0_12px_-2px_var(--cyan-400)]" />
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="font-display text-body leading-5 font-semibold text-sky-text">{t('serverPlans.planner.approvedChip')}</span>
             {plan.approvedByName ? (
