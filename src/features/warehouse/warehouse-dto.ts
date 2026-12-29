@@ -15,6 +15,10 @@ import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-bo
 export type WarehouseTaskDto = {
   readonly tripId: number
   readonly tripCode: string | null
+  /** Tên tuyến và số kiện đã soạn, đã xếp của phiên; máy chủ cũ không trả. */
+  readonly tripName?: string | null
+  readonly stagedPackages?: number | null
+  readonly loadedPackages?: number | null
   readonly vehicleInfo: string | null
   readonly totalPackages: number | null
   readonly loadPlanId: number | null
@@ -122,10 +126,15 @@ export type ServerWarehouseTrip = {
   /** Mã số của backend (trên URL `/kho?chuyen=`). */
   readonly id: string
   readonly code: string
+  /** Tên tuyến; `null` khi máy chủ không trả. */
+  readonly name: string | null
   readonly vehicle: string
   /** ISO 8601, hoặc `null` khi backend không trả. */
   readonly departureAt: string | null
   readonly packageCount: number | null
+  /** Số kiện đã soạn và đã xếp; `null` khi máy chủ không trả (không đọc thành 0). */
+  readonly staged: number | null
+  readonly loaded: number | null
   readonly stage: ServerWarehouseStage
   /** Trạng thái chuyến của máy chủ (bỏ yêu cầu giao vừa hết kiện đưa chuyến chờ tối ưu lại về Nháp). */
   readonly status: 'DRAFT' | 'PLANNED' | 'LOADING'
@@ -230,9 +239,12 @@ export function taskOf(dto: WarehouseTaskDto): ServerWarehouseTrip {
   return {
     id,
     code: dto.tripCode ?? id,
+    name: dto.tripName?.trim() || null,
     vehicle: dto.vehicleInfo ?? '',
     departureAt: dto.departureTime ? isoFromBackend(dto.departureTime) : null,
     packageCount: dto.totalPackages ?? null,
+    staged: finiteOrNull(dto.stagedPackages),
+    loaded: finiteOrNull(dto.loadedPackages),
     stage: stageOf(dto),
     status: dto.status === 'LOADING' ? 'LOADING' : dto.status === 'DRAFT' ? 'DRAFT' : 'PLANNED',
     replanReason: dto.awaitingReplan !== true ? null

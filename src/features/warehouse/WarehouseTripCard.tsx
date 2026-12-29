@@ -6,6 +6,7 @@ import { VehicleName } from '@/components/VehicleName'
 import { Button } from '@/components/ui/Button'
 import { calendarDate } from '@/lib/calendar-date'
 import { useFormat, useT } from '@/lib/i18n'
+import { TripProgress } from './TripProgress'
 import { loadingSessionPath, type WarehouseTripRow } from './warehouse-trips'
 
 const SUB_TOUCH = 'h-8 px-3 text-body-lg'
@@ -20,7 +21,6 @@ const SUB_TOUCH = 'h-8 px-3 text-body-lg'
 export function WarehouseTripCard({ row, primary }: { row: WarehouseTripRow; primary: boolean }) {
   const t = useT()
   const format = useFormat()
-  const percent = row.total === 0 ? 0 : Math.round((row.recorded / row.total) * 100)
 
   return (
     <li className="flex flex-col gap-4 rounded-lg border border-border bg-bg p-5 shadow-card md:flex-row md:items-center md:gap-6">
@@ -42,19 +42,12 @@ export function WarehouseTripCard({ row, primary }: { row: WarehouseTripRow; pri
           </Fact>
         </dl>
         {row.stage === 'loading' ? (
-          <div className="flex items-center gap-3">
-            <div
-              role="progressbar"
-              aria-valuenow={percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={t('warehouse.list.progressLabel', { tripId: row.id })}
-              className="h-2.5 flex-1 overflow-hidden rounded-full bg-n-100"
-            >
-              <div className="h-full rounded-full bg-(image:--meter-fill)" style={{ width: `${percent}%` }} />
-            </div>
-            <span className="flex-none text-ink-2 tabular-nums">{t(`warehouse.list.done.${row.step}`, { done: format.integer(row.recorded), total: format.integer(row.total) })}</span>
-          </div>
+          <TripProgress
+            done={row.recorded}
+            total={row.total}
+            label={t('warehouse.list.progressLabel', { tripId: row.id })}
+            text={t(`warehouse.list.done.${row.step}`, { done: format.integer(row.recorded), total: format.integer(row.total) })}
+          />
         ) : null}
         {row.recheck > 0 ? <Warning tone="danger">{t('warehouse.list.recheck', { count: row.recheck })}</Warning> : null}
         {row.stage === 'stale' ? (

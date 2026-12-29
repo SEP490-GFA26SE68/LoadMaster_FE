@@ -72,6 +72,8 @@ export const serverWarehouse = {
   start: 'Bắt đầu soạn hàng',
   resume: 'Tiếp tục soạn / xếp',
   openLoaded: 'Xem chuyến đã xếp',
+  /** Cạnh thanh tiến độ của thẻ chuyến đang xếp. */
+  done: { staging: 'Đã soạn {done} / {total}', loading: 'Đã xếp {done} / {total}' },
   emptyTitle: 'Không có chuyến cần xếp',
   emptyDescription: 'Chuyến Đã lập kế hoạch có phương án đã duyệt sẽ hiện ở đây để kho bắt đầu xếp.',
   session: {

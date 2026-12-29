@@ -2349,7 +2349,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   `ASSISTANT_*` có câu riêng ở `requirements.draft.errors`.
 - **Kho** (`warehouse`; `warehouse-backend-api.ts`, DTO ở `warehouse-dto.ts`, `WAREHOUSE_CAPABILITIES` ở `warehouse-server-api.ts`): `/kho` là
   `ServerWarehouseTripsPage` — `GET /api/warehouse/tasks` trả chuyến chờ xếp và chuyến Đang xếp hàng kèm phiên (`executionId`,
-  `executionStatus`; web và app di động gửi `includeAwaitingReplan=true` nên có thêm nhóm "Chờ điều phối tối ưu lại" — chuyến quay về lập kế hoạch vì
+  `executionStatus`, `tripName`, `stagedPackages`, `loadedPackages` — thẻ đang xếp có thanh "Đã soạn" rồi "Đã xếp" n / tổng, `null` hay vắng ở máy chủ cũ thì
+  không vẽ; web và app di động gửi `includeAwaitingReplan=true` nên có thêm nhóm "Chờ điều phối tối ưu lại" — chuyến quay về lập kế hoạch vì
   thiếu / hỏng, `awaitingReplan` + `replanReason`, không nút; lượt gọi không gửi thì danh sách như cũ; phiên cũ của chuyến đã dừng, duyệt
   phương án mới thì bắt đầu phiên mới) — và `ServerLoadingSession`: "Bắt đầu soạn hàng" `POST /api/warehouse/tasks/{tripId}/start` gửi `{ staging: true }` (bước soạn
   là tuỳ chọn ở máy chủ, web và app di động đều gửi: lượt gọi không gửi thì phiên không có bước soạn — `stagingRequired` vắng là đã soạn đủ), mở lại phiên ở bất kỳ thiết
