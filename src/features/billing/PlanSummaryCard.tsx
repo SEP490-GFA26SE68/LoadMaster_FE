@@ -6,6 +6,7 @@ import { useFormat, useT } from '@/lib/i18n'
 import type { CurrentSubscription, SubscriptionStatus } from '@/lib/mock-db'
 import { tierBesideName } from '@/lib/plan-tier'
 import { BILLING_CAPABILITIES } from './billing-api'
+import { CancelPlan } from './CancelPlan'
 
 /** Gói đang dùng là xanh lá, đã huỷ nhưng còn hiệu lực là hổ phách (sắp hết), đã hết hạn là đỏ (chặn chạy tối ưu). */
 /** Chip cho trạng thái cần để ý; gói đang hiệu lực chỉ có chữ. */
@@ -25,9 +26,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * Gói hiện tại của công ty (FE-8-03): tên, hạng, trạng thái, ngày bắt đầu và hết hạn, tự gia hạn,
- * giá và credit mỗi tháng. Không có nút Huỷ gói (đã bỏ: gói trả phí tự hết hạn khi không gia hạn, đổi gói thì nâng hạng ở thẻ Chọn gói);
- * gói đã huỷ (chỉ còn ở kho mẫu) hay hết hạn nói rõ hệ quả bằng một dòng. Nối backend thì công ty tự gia hạn gói đang dùng thêm một kỳ
- * (`onRenew`, nút phụ).
+ * giá và credit mỗi tháng. Gói còn tự gia hạn có nút phụ Huỷ gói, đã huỷ thì một dòng nói dùng được tới ngày nào (`CancelPlan`); gói hết
+ * hạn nói rõ hệ quả bằng một dòng. Nối backend thì công ty tự gia hạn gói đang dùng thêm một kỳ (`onRenew`, nút phụ).
  */
 export function purchasedMonthsOf(startedAt: string, expiresAt: string): number {
   const start = new Date(startedAt)
@@ -60,6 +60,7 @@ export function PlanSummaryCard({
   const tier = tierBesideName(plan.name, t(`common.planTiers.${plan.tier}`))
   const purchasedMonths = purchasedMonthsOf(subscription.startedAt, subscription.expiresAt)
   const remainingToYear = Math.max(0, 12 - purchasedMonths)
+  const canRenew = !isTrial && (onRenew !== undefined || onRenewYear !== undefined) && (status === 'ACTIVE' || (onRenew !== undefined && status === 'EXPIRED'))
   const atMaxYearCap = subscription.status === 'ACTIVE' && remainingToYear <= 0
   return (
     <Card role="region" aria-labelledby="billing-plan">
@@ -99,18 +100,17 @@ export function PlanSummaryCard({
         {isTrial && subscription.status !== 'EXPIRED' ? (
           <p className="m-0 text-small text-ink-2">{t('billing.plan.trialNote', { date: format.date(subscription.expiresAt) })}</p>
         ) : null}
-        {!isTrial && subscription.status === 'CANCELLED' ? (
-          <p className="m-0 text-small text-ink-2">{t('billing.plan.cancelledNote', { date: format.date(subscription.expiresAt) })}</p>
-        ) : null}
         {subscription.status === 'EXPIRED' ? (
           <p className="m-0 text-small text-ink-2">{t('billing.plan.expiredNote')}</p>
         ) : null}
-        {!isTrial && (subscription.status === 'ACTIVE' || (onRenew && subscription.status === 'EXPIRED')) ? (
-          <div className="flex flex-wrap gap-2">
-            {onRenew ? <Button variant="secondary" disabled={atMaxYearCap} loading={renewPending} onClick={onRenew}>{t('billing.plan.renew')}</Button> : null}
-            {onRenewYear ? <Button variant="secondary" disabled={atMaxYearCap} loading={renewYearPending} onClick={onRenewYear}>{t('billing.plan.renewYear')}</Button> : null}
-          </div>
-        ) : null}
+        <CancelPlan current={current} isTrial={isTrial}>
+          {canRenew ? (
+            <>
+              {onRenew ? <Button variant="secondary" disabled={atMaxYearCap} loading={renewPending} onClick={onRenew}>{t('billing.plan.renew')}</Button> : null}
+              {onRenewYear ? <Button variant="secondary" disabled={atMaxYearCap} loading={renewYearPending} onClick={onRenewYear}>{t('billing.plan.renewYear')}</Button> : null}
+            </>
+          ) : null}
+        </CancelPlan>
       </div>
     </Card>
   )
