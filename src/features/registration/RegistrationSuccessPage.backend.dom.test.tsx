@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
@@ -36,4 +36,31 @@ test('cổng thanh toán báo mã 24 (khách huỷ): không dấu', () => {
 test('app vừa tự xác nhận giao dịch với máy chủ: có dấu', () => {
   open('?orderCode=REG_A1', { paid: true })
   expect(screen.getByText('Đã thanh toán')).toBeInTheDocument()
+})
+
+test('máy chủ báo paymentStatus=success: đã có tài khoản, có dấu', () => {
+  open('?orderCode=REG_A1&paymentStatus=success')
+  expect(screen.getByRole('heading', { level: 1, name: 'Công ty bạn đã có tài khoản' })).toBeInTheDocument()
+  expect(screen.getByText('Đã thanh toán')).toBeInTheDocument()
+})
+
+test('máy chủ báo paymentStatus=failed: nói chưa có tài khoản, mời đăng ký lại, không hứa thư hay hoá đơn', () => {
+  open('?orderCode=REG_A1&paymentStatus=failed')
+  expect(screen.getByRole('heading', { level: 1, name: 'Thanh toán chưa hoàn tất' })).toBeInTheDocument()
+  expect(screen.getByText(/Tài khoản của công ty bạn chưa được tạo/)).toBeInTheDocument()
+  expect(screen.getByText('REG_A1')).toBeInTheDocument()
+  for (const promise of ['Công ty bạn đã có tài khoản', 'Đã thanh toán', /Mật khẩu tạm đã gửi/, /Hoá đơn điện tử/]) {
+    expect(screen.queryByText(promise)).not.toBeInTheDocument()
+  }
+  expect(screen.getByRole('link', { name: 'Đăng ký lại' })).toHaveAttribute('href', '/dang-ky')
+  expect(screen.getByRole('link', { name: 'Về trang giới thiệu' })).toHaveAttribute('href', '/gioi-thieu')
+  // Bước thanh toán là bước đang dở, chưa có dấu xong
+  const payment = within(screen.getByRole('list', { name: 'Các bước đăng ký' })).getAllByRole('listitem')[3]
+  expect(payment).toHaveAttribute('aria-current', 'step')
+  expect(payment).not.toHaveTextContent('đã xong')
+})
+
+test('paymentStatus=failed thắng dấu hiệu đã trả của lần trước', () => {
+  open('?orderCode=REG_A1&paymentStatus=failed', { paid: true })
+  expect(screen.queryByText('Đã thanh toán')).not.toBeInTheDocument()
 })

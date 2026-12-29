@@ -3,6 +3,7 @@ import { getCreditPricing, type CurrentSubscriptionDto, type PlanDto } from '@/l
 import { envelope, failure, useFakeBackend } from '@/test/billing-backend-fetch'
 import {
   BILLING_CAPABILITIES,
+  cancelSubscription,
   getCreditBalance,
   getRenewal,
   getSubscriptionView,
@@ -49,6 +50,14 @@ test('nguồn backend: hoá đơn thay lịch sử thanh toán, xác nhận ở 
   expect(BILLING_CAPABILITIES).toStrictEqual({
     payments: false, invoices: true, simulation: false, serverPayment: true, autoRenew: false, contractRenewal: true, renewal: true, customTopUp: true, agreements: true,
   })
+})
+
+test('huỷ gói gọi đúng một endpoint, không thân; máy chủ báo không có gói đang chạy thì giữ mã đó', async () => {
+  backend.replies = [envelope(null)]
+  await cancelSubscription()
+  expect(backend.calls).toStrictEqual([{ method: 'POST', url: 'http://be.test/api/subscription/cancel', body: undefined, auth: 'Bearer token-1' }])
+  backend.replies = [failure(404)]
+  await expect(cancelSubscription()).rejects.toMatchObject({ code: 'NO_ACTIVE_SUBSCRIPTION' })
 })
 
 const pricing = (tier: string, price: number, topUpAllowed = true) =>

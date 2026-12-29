@@ -94,6 +94,12 @@ export const guestRegistration = {
     loginNow: 'Đăng nhập',
     backHome: 'Về trang giới thiệu',
   },
+  failed: {
+    title: 'Thanh toán chưa hoàn tất',
+    description: 'Tài khoản của công ty bạn chưa được tạo. Bạn đăng ký lại và thanh toán để nhận tài khoản.',
+    slipNote: 'Giao dịch này chưa hoàn tất.',
+    again: 'Đăng ký lại',
+  },
   validation: {
     companyNameRequired: 'Vui lòng nhập tên công ty',
     companyCodeRequired: 'Vui lòng nhập mã công ty viết tắt',

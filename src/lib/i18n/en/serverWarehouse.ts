@@ -69,6 +69,7 @@ export const serverWarehouse = {
   start: 'Start staging',
   resume: 'Continue staging / loading',
   openLoaded: 'View loaded trip',
+  done: { staging: 'Staged {done} / {total}', loading: 'Loaded {done} / {total}' },
   emptyTitle: 'No trips to load',
   emptyDescription: 'Planned trips with an approved plan appear here for the warehouse to start loading.',
   session: {

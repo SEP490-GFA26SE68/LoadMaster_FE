@@ -3,6 +3,7 @@ import { isApiError } from '@/lib/api-client'
 import { isMockDbError } from '@/lib/mock-db'
 import {
   BILLING_CAPABILITIES,
+  cancelSubscription,
   getCreditBalance,
   getRenewal,
   getSubscriptionView,
@@ -78,6 +79,12 @@ export function useSubscribeMutation() {
     mutationFn: (arg: SubscribeArg) => (typeof arg === 'string' ? subscribe(arg) : subscribe(arg.planId, arg.billingCycle)),
     onSuccess: () => refresh(client),
   })
+}
+
+/** Huỷ gói: tắt tự gia hạn, gói còn dùng tới hết kỳ. */
+export function useCancelSubscriptionMutation() {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: cancelSubscription, onSuccess: () => refresh(client) })
 }
 
 export function useRenewMutation() {

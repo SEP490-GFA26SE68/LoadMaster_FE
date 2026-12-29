@@ -38,7 +38,15 @@ export const billing = {
     renewYear: 'Renew for a year',
     expiredNote: 'The plan has expired, so optimisation cannot run. The credit balance is kept; choose a new plan to continue.',
     trialNote: 'Trial plan is active until {date}.',
-    cancelledNote: 'The plan is cancelled. It can be used until {date}, then expires and does not renew.',
+    cancel: 'Cancel plan',
+    cancelledNote: 'Renewal cancelled, usable until {date}',
+  },
+  cancelDialog: {
+    title: 'Cancel plan {plan}?',
+    description:
+      'The plan and its credits stay usable until the end of {date}. After that the plan expires and does not renew. Fees already paid are not refunded, except for a technical fault on LoadMaster’s side.',
+    cancel: 'Keep the plan',
+    confirm: 'Cancel plan',
   },
   noPlan: {
     title: 'The company has no plan yet',

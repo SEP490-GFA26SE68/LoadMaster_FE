@@ -245,7 +245,7 @@ test('coming back from VNPay with paymentStatus=success shows the success toast 
   expect(screen.getAllByText(message)).toHaveLength(1)
 })
 
-test('a running plan whose auto-renew was turned off is still an active plan: no "cancelled" badge, no Cancel button, upgrade to a higher tier offered', async () => {
+test('a running plan whose auto-renew was turned off is still an active plan: one line instead of the Cancel button, renewing and upgrading still offered', async () => {
   serve({ ...ACTIVE, autoRenew: false }, 1200)
   const ULTIMATE: PlanDto = { ...BASIC, id: 3, planCode: 'ULTIMATE', name: 'Ultimate', priceVnd: 4990000, tier: 'ULTIMATE', monthlyCredits: null, algorithmTier: 'EP_DBLF_GA_AI' }
   backend.routes['GET /api/subscription/plans'] = [PRO, BASIC, ULTIMATE]
@@ -255,6 +255,8 @@ test('a running plan whose auto-renew was turned off is still an active plan: no
   expect(planRegion.getByText('Đang hiệu lực')).toBeInTheDocument()
   expect(planRegion.queryByText('Đã huỷ — còn hiệu lực')).toBeNull()
   expect(planRegion.queryByRole('button', { name: 'Huỷ gói' })).toBeNull()
+  expect(planRegion.getByText('Đã huỷ gia hạn, dùng được tới 01/11/2026')).toBeInTheDocument()
+  expect(planRegion.getByRole('button', { name: 'Gia hạn thêm một kỳ' })).toBeEnabled()
   const choose = within(await screen.findByRole('region', { name: 'Chọn gói' }, SLOW))
   expect(choose.getByRole('button', { name: 'Nâng cấp lên gói Ultimate' })).toBeInTheDocument()
   expect(choose.queryByText('Basic')).toBeNull()
@@ -295,7 +297,7 @@ test('renews current plan by year from PlanSummaryCard and allows selecting year
   const planRegion = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
   expect(planRegion.getByText('16.390.000 ₫')).toBeInTheDocument()
   const buttons = planRegion.getAllByRole('button').map((b) => b.textContent)
-  expect(buttons).toStrictEqual(['Gia hạn thêm một kỳ', 'Gia hạn theo năm'])
+  expect(buttons).toStrictEqual(['Gia hạn thêm một kỳ', 'Gia hạn theo năm', 'Huỷ gói'])
 
   // 1) Bấm Nâng cấp -> mở dialog có lựa chọn Theo tháng / Theo năm
   const choose = within(screen.getByRole('region', { name: 'Chọn gói' }))
@@ -390,7 +392,8 @@ test('a trial company on Pro plan can see and choose all plans including Basic t
   const planRegion = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
   expect(planRegion.getByText('Dùng thử')).toBeInTheDocument()
   expect(planRegion.getByText(/Gói dùng thử có hiệu lực đến hết ngày/i)).toBeInTheDocument()
-  expect(planRegion.queryByText(/Gói đã huỷ/i)).not.toBeInTheDocument()
+  expect(planRegion.queryByText(/Đã huỷ gia hạn/i)).not.toBeInTheDocument()
+  expect(planRegion.queryByRole('button', { name: 'Huỷ gói' })).not.toBeInTheDocument()
   expect(planRegion.queryByText(/Giá mỗi tháng/i)).not.toBeInTheDocument()
   expect(planRegion.queryByText(/Credit mỗi tháng/i)).not.toBeInTheDocument()
   expect(planRegion.queryByRole('button', { name: 'Nâng cấp tài khoản chính thức' })).not.toBeInTheDocument()

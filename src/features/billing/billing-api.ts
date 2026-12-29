@@ -9,6 +9,7 @@
  *   getTopUpTerms           → GET /api/credits/pricing (giá một credit theo hạng gói; kho mẫu một giá)
  *   getRenewal              → GET /api/subscription/renewal (gói gia hạn được không, thanh toán gói còn chờ; chỉ backend)
  *   renewSubscription       → POST /api/subscription/renew (gia hạn đúng gói đang hoặc vừa dùng; trả URL thanh toán; chỉ backend)
+ *   cancelSubscription      → POST /api/subscription/cancel (tắt tự gia hạn, gói vẫn hiệu lực tới hết kỳ)
  *   listInvoices            → GET /api/company/invoices (kho mẫu không có hoá đơn)
  *   chưa có ở BE: listPayments
  * Có backend thì đăng ký và nạp đi qua cổng thử của backend và trang xác nhận `/thanh-toan/ket-qua` (`server-payment-api.ts`); trang
@@ -29,6 +30,7 @@ import {
   listCreditTransactionDtos,
   planFromDto,
   subscriptionStatusOf,
+  withBusinessCode,
 } from '@/lib/billing-backend-api'
 import {
   BILLING_CONSTANTS,
@@ -314,4 +316,14 @@ export async function getRenewal(): Promise<Renewal> {
 export async function renewSubscription(): Promise<PaymentStart> {
   if (!ON_BACKEND) throw new ApiError('NOT_SUPPORTED')
   return startServerPayment('/api/subscription/renew', {}, 'SUBSCRIBE', { CONFLICT: 'SUBSCRIPTION_NOT_RENEWABLE', NOT_FOUND: 'NO_ACTIVE_SUBSCRIPTION' })
+}
+
+/** Huỷ gói: còn hiệu lực tới hết kỳ, không tự gia hạn. Chỉ quản trị công ty; không trả gói, màn đọc lại sau khi huỷ. */
+// POST /api/subscription/cancel
+export async function cancelSubscription(): Promise<void> {
+  if (!ON_BACKEND) {
+    await getMockDb().cancelSubscription()
+    return
+  }
+  await withBusinessCode(api().post<null>('/api/subscription/cancel'), { NOT_FOUND: 'NO_ACTIVE_SUBSCRIPTION' })
 }

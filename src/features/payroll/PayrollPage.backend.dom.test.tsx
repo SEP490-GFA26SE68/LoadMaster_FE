@@ -627,7 +627,7 @@ test('clicking lock period opens confirmation dialog warning that the month cann
   const lockButton = await screen.findByRole('button', { name: 'Chốt bảng lương' })
   await user.click(lockButton)
 
-  const dialog = await screen.findByRole('dialog')
+  const dialog = await screen.findByRole('dialog', { name: `Chốt bảng lương kỳ ${monthLabel(period)}?` })
   expect(dialog).toBeInTheDocument()
   expect(screen.getByText(/phiên bản đang chốt/i)).toBeInTheDocument()
   expect(calls.map(({ method, path }) => `${method} ${path}`)).not.toContain(`POST /api/company/payroll/periods/${period}/lock`)

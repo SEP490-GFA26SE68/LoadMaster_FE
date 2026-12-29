@@ -44,7 +44,16 @@ export const billing = {
     renewYear: 'Gia hạn theo năm',
     expiredNote: 'Gói đã hết hạn nên chưa chạy tối ưu được. Số dư credit được giữ lại, chọn gói mới để dùng tiếp.',
     trialNote: 'Gói dùng thử có hiệu lực đến hết ngày {date}.',
-    cancelledNote: 'Gói đã huỷ, dùng được tới hết {date} rồi hết hạn, không tự gia hạn.',
+    cancel: 'Huỷ gói',
+    cancelledNote: 'Đã huỷ gia hạn, dùng được tới {date}',
+  },
+  /** Câu về phí khớp Điều khoản sử dụng (`terms`). */
+  cancelDialog: {
+    title: 'Huỷ gói {plan}?',
+    description:
+      'Gói và credit vẫn dùng được tới hết {date}. Sau đó gói hết hạn, không tự gia hạn. Phí đã thanh toán không được hoàn lại, trừ trường hợp lỗi kỹ thuật từ phía LoadMaster.',
+    cancel: 'Giữ gói',
+    confirm: 'Huỷ gói',
   },
   noPlan: {
     title: 'Công ty chưa có gói cước',

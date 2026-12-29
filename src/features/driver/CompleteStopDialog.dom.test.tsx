@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -36,6 +36,23 @@ async function openQuestion() {
   await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất điểm giao' }))
   return screen.findByRole('dialog', { name: TITLE })
 }
+
+test('"Xuất phát" bấm hai lần cùng một nhịp chỉ gửi một; kho từ chối thì bấm lại được', async () => {
+  const db = getMockDb()
+  const tripId = await loadedTwoCartonTrip()
+  db.restoreSession('US-0004')
+  const start = vi.spyOn(db, 'startDelivery').mockRejectedValueOnce(new MockDbError('TRIP_LOCKED', { tripId, phase: 'cancelled' }))
+  renderDriver(`/tai-xe/diem-giao?chuyen=${tripId}`)
+  const depart = await screen.findByRole('button', { name: 'Xuất phát' }, LOAD)
+  act(() => { depart.click(); depart.click() })
+  await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1), WRITE)
+  expect(start).toHaveBeenCalledTimes(1)
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất phát' })).toBeEnabled())
+  await userEvent.click(screen.getByRole('button', { name: 'Xuất phát' }))
+  await waitFor(() => expect(start).toHaveBeenCalledTimes(2), WRITE)
+  expect(await screen.findByRole('button', { name: 'Đã đến điểm 1' }, WRITE)).toBeInTheDocument()
+}, 30_000)
 
 test('the question says what will be written and what comes next; going back writes nothing and the stop can still be completed', async () => {
   const { db, tripId } = await atFirstStopUnloaded()

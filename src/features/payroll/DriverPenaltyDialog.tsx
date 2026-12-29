@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Input } from '@/components/ui/Input'
 import { Textarea } from '@/components/ui/Textarea'
-import { dataErrorMessage, useT, type MessageKey } from '@/lib/i18n'
+import { dataErrorMessage, useFormat, useT, type MessageKey } from '@/lib/i18n'
 
 import type { PayrollDriverSummary } from './payroll-api'
 import { useSetDriverPenaltyMutation } from './usePayrollQueries'
@@ -61,6 +61,7 @@ export function PayrollPenaltyDialog({
   onSave: (input: PenaltySaveInput) => void
 }) {
   const t = useT()
+  const format = useFormat()
   const [amount, setAmount] = useState(String(penaltyVnd))
   const [note, setNote] = useState(penaltyNote ?? '')
   const [errors, setErrors] = useState<PenaltyErrors>({})
@@ -81,7 +82,7 @@ export function PayrollPenaltyDialog({
           icon={CircleMinus}
           tone="warning"
           title={t('payroll.penalty.title', { name })}
-          description={t('payroll.penalty.description', { period })}
+          description={t('payroll.penalty.description', { period: format.monthYear(period) })}
         />
         <form onSubmit={handleSubmit} noValidate>
           <div className="flex flex-col gap-4 px-7 py-5">
