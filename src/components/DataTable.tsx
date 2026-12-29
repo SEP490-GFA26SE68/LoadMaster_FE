@@ -12,6 +12,7 @@ import { baseTableFeatures, type ColumnMeta, type DataTableColumns } from './dat
 import { ALIGN, APPEARANCE, CELL_PADDING, ROW_HEIGHT, TOUCH_ROW_HEIGHT } from './data-table-styles'
 import { NoMatchRow, SortHeader } from './DataTableParts'
 import { clampPageIndex, needsPager, PaginationFooter, type DataTablePagination } from './DataTablePagination'
+import { useRowsFade } from './useRowsFade'
 
 /**
  * Bảng dữ liệu dùng chung (AGENTS.md mục 5).
@@ -60,10 +61,7 @@ type DataTableProps<TData extends RowData> = SortingProps & {
   emptyMessage?: string
   /** Phân trang ở chân bảng: 25/50/100 dòng, "x–y / n", trước/sau. Vắng thì hiện mọi dòng. */
   pagination?: DataTablePagination
-  /**
- * Bật khi dữ liệu đã được phân trang từ BE.
- * rowCount là tổng số bản ghi BE trả về.
- */
+  /** Bật khi dữ liệu đã được phân trang từ BE; `totalRows` là tổng số bản ghi BE trả về. */
   serverPagination?: boolean
   /** Explicit opt-in only when the caller sends sorting to the server. Never sorts the supplied page locally. */
   serverSorting?: boolean
@@ -145,6 +143,8 @@ export function DataTable<TData extends RowData>({
     ...controlledSorting,
     ...(getRowId ? { getRowId } : {}),
   })
+  const { rows } = table.getRowModel()
+  const bodyRef = useRowsFade(rows, getRowId !== undefined)
   const rowHeight = touch ? TOUCH_ROW_HEIGHT : ROW_HEIGHT[density]
   const look = APPEARANCE[appearance]
   const padX = look.padX ?? CELL_PADDING[cellPadding]
@@ -198,12 +198,13 @@ export function DataTable<TData extends RowData>({
           ))}
         </thead>
         <tbody
+          ref={bodyRef}
           inert={isRefreshing}
           className={cn('transition-opacity duration-(--dur-fast) ease-standard', isRefreshing && 'opacity-50 delay-150')}
         >
           {visibleRowCount === 0 ? (
             <NoMatchRow columnCount={table.getAllLeafColumns().length} message={noMatchMessage} onClear={onClearFilters} />
-          ) : table.getRowModel().rows.map((row) => {
+          ) : rows.map((row) => {
             const selected = isRowSelected?.(row.original) ?? false
             return (
               <tr
