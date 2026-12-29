@@ -126,4 +126,4 @@ function Fact({ label, value, children }: { label: string; value: string; childr
 }
 
 /** Thanh chỉ là hình: con số đã đứng ngay trên nó. */
-const Meter = ({ value }: { value: number }) => <div aria-hidden className="w-full"><ProgressBar value={value} /></div>
+const Meter = ({ value }: { value: number }) => <div aria-hidden className="w-full"><ProgressBar value={value} grow /></div>

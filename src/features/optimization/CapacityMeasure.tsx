@@ -28,7 +28,7 @@ export function CapacityMeasure({ kind, cargo, vehicle, unit }: {
         <span className="text-small text-ink-2">{t(`capacityCheck.${kind}`)}</span>
         <span className={cn('font-display text-body-lg leading-5 font-bold tabular-nums', over ? 'text-warning' : 'text-ink-strong')}>{format.integer(Math.round(percent))}%</span>
       </div>
-      <ProgressBar name={t(`capacityCheck.${kind}`)} value={percent} tone={over ? 'warning' : 'primary'} />
+      <ProgressBar name={t(`capacityCheck.${kind}`)} value={percent} tone={over ? 'warning' : 'primary'} grow />
       <p className="flex justify-between gap-3 text-fine text-ink-3 tabular-nums">
         <span>{t(VALUE_KEY[unit], { cargo: capacityAmount(cargo, unit, format), vehicle: capacityAmount(vehicle, unit, format) })}</span>
         {over ? <span className="font-medium text-warning">{t('capacityCheck.over')}</span> : null}

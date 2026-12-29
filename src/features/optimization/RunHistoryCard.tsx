@@ -1,5 +1,6 @@
 import { ChevronDown, Columns2 } from 'lucide-react'
 import { Link } from 'react-router'
+import { FoldMotion } from '@/components/FoldMotion'
 import { HistoryToggle } from '@/components/HistoryToggle'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -32,9 +33,11 @@ export function RunHistoryCard({ tripId }: { tripId: string }) {
       <div className="flex flex-col px-4.5 pt-1.5 pb-3.5">
         {query.isPending ? <Spinner /> : null}
         {query.isError ? <p role="alert" className="py-2 text-small text-danger">{dataErrorMessage(query.error, t)}</p> : null}
-        <ul data-run-history className="m-0 list-none divide-y divide-line-soft p-0">
-          {history.shown.map((row) => <RunRow key={row.id} row={row} tripId={tripId} />)}
-        </ul>
+        <FoldMotion open={history.expanded}>
+          <ul data-run-history className="m-0 list-none divide-y divide-line-soft p-0">
+            {history.shown.map((row) => <RunRow key={row.id} row={row} tripId={tripId} />)}
+          </ul>
+        </FoldMotion>
         <HistoryToggle hiddenCount={history.hiddenCount} expanded={history.expanded} onToggle={history.toggle} />
         <RunSettings rows={history.shown} />
       </div>

@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { FoldMotion } from '@/components/FoldMotion'
 import { FoldToggle } from '@/components/FoldToggle'
 import { Card } from '@/components/ui/Card'
 import { useT } from '@/lib/i18n'
@@ -30,7 +31,11 @@ export function RunSummaryStrip({ title, note, action, details, ...props }: {
         </div>
         {action}
       </div>
-      {details ? <div id={id} hidden={!open} data-run-details className="mt-3 border-t border-line-soft pt-3">{details}</div> : null}
+      {details ? (
+        <FoldMotion open={open}>
+          <div id={id} hidden={!open} data-run-details className="mt-3 border-t border-line-soft pt-3">{details}</div>
+        </FoldMotion>
+      ) : null}
     </Card>
   )
 }

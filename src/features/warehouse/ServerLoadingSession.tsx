@@ -4,6 +4,7 @@ import { PackageVerify } from '@/components/PackageVerify'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { isApiError } from '@/lib/api-client'
+import { useDoneMoment } from '@/hooks/useDoneMoment'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { DamagedPackageDialog } from './DamagedPackageDialog'
 import { placementLabel, restingCount, serverLoadingView } from './server-loading'
@@ -39,6 +40,7 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
   // Danh sách việc của kho có đủ mọi chuyến còn phiên; không đọc được danh sách thì cứ hỏi thẳng phiên
   const open = row?.stage === 'loading' || row?.stage === 'loaded'
   const query = useServerLoadingSessionQuery(tripId, open || trips.isError)
+  const moment = useDoneMoment(query.data?.completed)
   if (trips.isSuccess && !open) return <ServerSessionNotOpen tripId={tripId} row={row} />
   if (query.isPending) {
     return (
@@ -58,7 +60,7 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
     )
   }
   const session = query.data
-  if (session.completed) return <ServerLoadingFinished tripId={tripId} session={session} />
+  if (session.completed) return <ServerLoadingFinished tripId={tripId} session={session} moment={moment} />
   if (!session.stagingComplete) return <ServerStagingStep tripId={tripId} session={session} />
   return <SessionView tripId={tripId} session={session} />
 }

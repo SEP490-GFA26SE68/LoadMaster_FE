@@ -1,8 +1,11 @@
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useMemo } from 'react'
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useFormat, useT } from '@/lib/i18n'
+import { ChartBar } from './ChartBar'
 import { ChartCard, ChartTable } from './ChartCard'
-import { BAR_FILL, ChartTooltip, HOVER_CURSOR, INITIAL_SIZE, rowsHeight, TICK, VALUE_LABEL } from './chart-style'
+import { BAR_FILL, ChartTooltip, HOVER_CURSOR, INITIAL_SIZE, rowsHeight, TICK } from './chart-style'
 import type { DashboardSummary } from './dashboard-summary'
+import { useChartMotion } from './useChartMotion'
 import { vehicleTickLines } from './vehicle-tick-lines'
 
 /** Trục tên xe: đủ cho 22 ký tự cỡ micro; tên dài hơn xuống dòng theo từ (`vehicleTickLines`). */
@@ -21,13 +24,16 @@ export function WeightByVehicleChart({ vehicles, className }: { vehicles: Dashbo
   const t = useT()
   const format = useFormat()
   const title = t('manager.charts.vehicles.title')
-  const delivered = vehicles.filter((vehicle) => vehicle.deliveredWeightKg > 0)
-  const total = delivered.reduce((sum, vehicle) => sum + vehicle.deliveredWeightKg, 0)
-  const data = delivered.map((vehicle) => ({
-    label: vehicle.vehicleName,
-    weight: vehicle.deliveredWeightKg,
-    share: format.percent((vehicle.deliveredWeightKg / total) * 100),
-  }))
+  const data = useMemo(() => {
+    const delivered = vehicles.filter((vehicle) => vehicle.deliveredWeightKg > 0)
+    const total = delivered.reduce((sum, vehicle) => sum + vehicle.deliveredWeightKg, 0)
+    return delivered.map((vehicle) => ({
+      label: vehicle.vehicleName,
+      weight: vehicle.deliveredWeightKg,
+      share: format.percent((vehicle.deliveredWeightKg / total) * 100),
+    }))
+  }, [vehicles, format])
+  const motion = useChartMotion(data, 'label')
   const shareByLabel = new Map(data.map((entry) => [entry.label, entry.share]))
 
   return (
@@ -59,14 +65,14 @@ export function WeightByVehicleChart({ vehicles, className }: { vehicles: Dashbo
               />
             }
           />
-          <Bar dataKey="weight" fill={BAR_FILL} maxBarSize={24} radius={[0, 4, 4, 0]} isAnimationActive={false}>
-            <LabelList
-              dataKey="weight"
-              position="right"
-              formatter={(value) => (typeof value === 'number' ? format.weight(value) : value)}
-              {...VALUE_LABEL}
-            />
-          </Bar>
+          <Bar
+            dataKey="weight"
+            fill={BAR_FILL}
+            maxBarSize={24}
+            radius={[0, 4, 4, 0]}
+            {...motion}
+            shape={(bar) => <ChartBar bar={bar} nameKey="label" valueKey="weight" label={format.weight} />}
+          />
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>

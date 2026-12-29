@@ -12,6 +12,7 @@ export function ProgressBar({
   value,
   className,
   tone = 'primary',
+  grow = false,
 }: {
   label?: string
   /** Tên cho trình đọc màn hình khi nơi gọi tự vẽ nhãn và số cạnh thanh (không truyền `label`). */
@@ -19,6 +20,8 @@ export function ProgressBar({
   value: number
   className?: string
   tone?: 'primary' | 'warning' | 'danger'
+  /** Thanh mọc một lần từ 0 tới mức khi hiện ra: cho số liệu tĩnh (số dư, sức chở), không cho tiến trình đang chạy hay thanh trong bảng. */
+  grow?: boolean
 }) {
   const clamped = Math.min(100, Math.max(0, value))
 
@@ -43,6 +46,7 @@ export function ProgressBar({
         <div
           className={cn(
             'h-full rounded-full transition-[width] duration-(--dur-md) ease-decelerate',
+            grow && 'origin-left motion-safe:animate-[lm-bar-grow_var(--dur-slow)_var(--ease-decelerate)]',
             tone === 'primary' && 'bg-(image:--meter-fill)',
             tone === 'warning' && 'bg-warning',
             tone === 'danger' && 'bg-red-500',

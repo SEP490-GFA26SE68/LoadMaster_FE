@@ -1,9 +1,12 @@
 import { Link } from 'react-router'
 import { Banner } from '@/components/Banner'
+import { TierChip } from '@/components/plan/TierChip'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useCan } from '@/features/auth/useCan'
+import { useSubscriptionQuery } from '@/features/billing/useBillingQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { isPlatformRole, type User } from '@/types/user'
 import { ProfileCard, ProfileFacts, type ProfileFact } from './ProfileCard'
 import { PROFILE_LINK } from './profile-styles'
@@ -65,13 +68,39 @@ function MockCompanyCard({ workRegion }: { workRegion: ProfileFact }) {
   )
 }
 
+/**
+ * Hạng gói của công ty, chỉ cho quản trị công ty: máy chủ không cho vai trò khác đọc gói. Cùng truy vấn với dòng "Gói cước" của thẻ
+ * Công việc nên không gọi thêm; chưa có gói hoặc gói đã hết hạn thì không có nhãn.
+ */
+function CompanyTier() {
+  const t = useT()
+  const current = useSubscriptionQuery().data?.current
+  if (!current || current.subscription.status === 'EXPIRED') return null
+  return <TierChip tier={current.plan.algorithmTier}>{t(`common.planTiers.${current.plan.tier}`)}</TierChip>
+}
+
+/** Năm dòng nhãn trên giá trị, cùng nhịp với `ProfileFacts`: thẻ không cao thêm khi dữ liệu về. */
+function CompanyFactsSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-3">
+      {['w-3/4', 'w-24', 'w-28', 'w-4/5', 'w-2/3'].map((width) => (
+        <span key={width} className="flex h-9.5 flex-col justify-around">
+          <Skeleton className="h-2.5 w-20" />
+          <Skeleton className={cn('h-3.5', width)} />
+        </span>
+      ))}
+    </div>
+  )
+}
+
 /** Chưa có `facts` là đang tải; có `problem` thì chỉ thẻ này báo lỗi, phần còn lại của màn vẫn dùng được. */
 function CompanyCard({ facts, problem }: { facts: readonly ProfileFact[] | undefined; problem?: string | undefined }) {
   const t = useT()
-  const canOpen = useCan()('companyProfile.manage')
+  const can = useCan()
+  const canOpen = can('companyProfile.manage')
   return (
-    <ProfileCard title={t('profile.company.title')} className="flex flex-col gap-3">
-      {problem ? <Banner tone="danger">{problem}</Banner> : facts ? <ProfileFacts facts={facts} /> : <Skeleton className="h-24" />}
+    <ProfileCard title={t('profile.company.title')} aside={can('billing.manage') ? <CompanyTier /> : null} className="flex flex-col gap-3">
+      {problem ? <Banner tone="danger">{problem}</Banner> : facts ? <ProfileFacts facts={facts} /> : <CompanyFactsSkeleton />}
       {canOpen ? (
         <Link to="/cong-ty" className={PROFILE_LINK}>
           {t('profile.company.open')}

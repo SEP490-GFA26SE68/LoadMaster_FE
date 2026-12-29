@@ -1,8 +1,10 @@
 import { Check, CircleAlert, Columns2, Pencil } from 'lucide-react'
 import { memo, useId } from 'react'
 import { Link } from 'react-router'
+import { DoneMark } from '@/components/DoneMark'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip'
+import { useDoneMoment, type DoneMoment } from '@/hooks/useDoneMoment'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { PlannerAccess } from '../approval/planner-access'
@@ -13,7 +15,7 @@ import type { PlannerAccess } from '../approval/planner-access'
  * Duyệt nằm trong tooltip và mô tả của nút, không chen chữ đỏ vào thanh (U-5); hộp thoại Duyệt liệt kê đủ.
  * `approvedBy` đổi nhãn thành "Duyệt bởi … lúc" khi kho biết người duyệt (LM-104).
  */
-export const PlannerActions = memo(function PlannerActions({ tripId, access, blockedReason, onApprove, onEdit, approvedBy = null, compareRunId }: {
+export const PlannerActions = memo(function PlannerActions({ tripId, access, blockedReason, onApprove, onEdit, approvedBy = null, justApproved = false, compareRunId }: {
   tripId: string
   access: PlannerAccess
   blockedReason: string | null
@@ -21,13 +23,17 @@ export const PlannerActions = memo(function PlannerActions({ tripId, access, blo
   /** Vắng khi Planner khoá hoặc đang ở chế độ Chỉnh sửa. */
   onEdit?: () => void
   approvedBy?: string | null
+  /** Phiên mở ra từ nút Duyệt: dấu Đã duyệt tự vẽ một lần. */
+  justApproved?: boolean
   /** Lần chạy có nhiều phương án ứng viên mà revision đang xem thuộc về: nút So sánh mở ba phương án của lần chạy đó. */
   compareRunId?: string | undefined
 }) {
   const t = useT()
+  // Kho mẫu duyệt là mở phiên mới; `approvedAt` còn mất rồi về khi chỉnh tay rồi hoàn tác, không phải lúc vừa duyệt
+  const moment = useDoneMoment(true, justApproved)
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {access.approvedAt ? <ApprovedAt at={access.approvedAt} by={approvedBy} /> : null}
+      {access.approvedAt ? <ApprovedAt at={access.approvedAt} by={approvedBy} moment={moment} /> : null}
       {onEdit ? (
         <Button variant="glass" className="hidden h-9.5 px-3 min-[1366px]:flex" onClick={onEdit}>
           <Pencil strokeWidth={1.5} aria-hidden className="hidden 2xl:block" />
@@ -40,15 +46,13 @@ export const PlannerActions = memo(function PlannerActions({ tripId, access, blo
   )
 })
 
-function ApprovedAt({ at, by }: { at: string; by: string | null }) {
+function ApprovedAt({ at, by, moment }: { at: string; by: string | null; moment: DoneMoment }) {
   const t = useT()
   const format = useFormat()
   return (
     <p className="flex items-center gap-2 pr-1" data-approved-at>
       {/* V2.3 `.ok .d`: chấm cyan đặc có quầng — trạng thái "đã duyệt" cùng màu chip Đã duyệt */}
-      <span aria-hidden className="grid size-5.5 flex-none place-items-center rounded-full bg-cyan-400 text-cyan-950 shadow-[0_0_12px_-2px_var(--cyan-400)]">
-        <Check className="size-3.5" strokeWidth={2.5} />
-      </span>
+      <DoneMark {...moment} tone="sky" className="size-5.5 rounded-full shadow-[0_0_12px_-2px_var(--cyan-400)]" />
       <span className="flex min-w-0 flex-col gap-0.5">
         {/* Nhãn rộng tới 208 px (điện thoại 160 px): đủ cho họ tên ba chữ như "Nguyễn Thanh Tùng" mà hàng gộp vẫn vừa 1.366 px
             (`layout-1366`); tên dài hơn bị cắt bằng dấu ba chấm, tên đầy đủ ở `title`. Từ 1.536 tới dưới 1.760 px nút So sánh có chữ

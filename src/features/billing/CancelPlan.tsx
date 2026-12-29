@@ -54,7 +54,7 @@ export function CancelPlan({ current, isTrial, children }: { current: CurrentSub
         <p ref={note} tabIndex={-1} className="m-0 text-small text-ink-2 outline-none">{t('billing.plan.cancelledNote', { date })}</p>
       ) : null}
       {children || renews ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="mt-auto flex flex-wrap gap-2">
           {children}
           {renews ? <Button variant="secondary" onClick={() => handleOpenChange(true)}>{t('billing.plan.cancel')}</Button> : null}
         </div>

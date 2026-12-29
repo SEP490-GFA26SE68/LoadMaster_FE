@@ -1,5 +1,6 @@
 /**
- * Mức dùng credit của một gói theo số lần chạy khách chọn trên thanh kéo của Bảng giá (thuần): tỷ lệ = credit cần (số lần × credit một
+ * Phần credit so với credit tháng của gói (thuần). Bảng giá: credit cần cho số lần chạy khách chọn trên thanh kéo; màn Gói cước và credit:
+ * số dư còn lại của kỳ. Ở Bảng giá tỷ lệ = credit cần (số lần × credit một
  * lần chạy) ÷ credit tháng của gói. Thùng xe của thẻ gói (`PlanTruck`) lấp kiện theo đúng tỷ lệ này; chữ dưới thùng nói cùng con số —
  * hình chỉ minh hoạ, chữ là nội dung.
  */

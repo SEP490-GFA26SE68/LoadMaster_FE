@@ -1,10 +1,10 @@
 import { Check, TriangleAlert, X } from 'lucide-react'
 import { useMemo } from 'react'
-import { Spinner } from '@/components/ui/Spinner'
 import type { Formatter } from '@/lib/format'
 import type { Trip } from '@/lib/mock-db'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { TripStepsSkeleton } from './TripDetailSkeleton'
 import { tripProgress, type ProgressStep } from './trip-progress'
 import { useTripActivityQuery } from './useTripsQuery'
 
@@ -63,7 +63,7 @@ export function TripDetailStepper({ trip }: { trip: Trip }) {
   const closed = trip.phase === 'completed' || trip.phase === 'cancelled'
 
   if (activity.isPending) {
-    return <div role="status" aria-label={t('trips.detail.loading')} className="grid h-16 place-items-center"><Spinner tone="light" /></div>
+    return <div role="status" aria-label={t('trips.detail.loading')}><TripStepsSkeleton /></div>
   }
   return <ProgressSteps steps={steps} closed={closed} actorName={(id) => names.get(id) ?? id} />
 }

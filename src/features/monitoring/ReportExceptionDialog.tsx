@@ -35,11 +35,9 @@ export function ReportExceptionDialog({ tripId, tripLabel, open, onOpenChange, t
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {open ? (
-        <DialogContent sheet={touch} className="w-[min(34rem,calc(100vw-3rem))]">
-          <ReportForm tripId={tripId} tripLabel={tripLabel ?? tripId} touch={touch} serverRecorded={serverRecorded} onDone={() => onOpenChange(false)} />
-        </DialogContent>
-      ) : null}
+      <DialogContent sheet={touch} className="w-[min(34rem,calc(100vw-3rem))]">
+        <ReportForm tripId={tripId} tripLabel={tripLabel ?? tripId} touch={touch} serverRecorded={serverRecorded} onDone={() => onOpenChange(false)} />
+      </DialogContent>
     </Dialog>
   )
 }

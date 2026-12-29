@@ -1,9 +1,12 @@
+import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge } from '@/components/ui/Badge'
 import { useFormat, useT } from '@/lib/i18n'
+import { ChartBar } from './ChartBar'
 import { ChartCard, ChartTable } from './ChartCard'
 import { AXIS_LINE, BAR_FILL, ChartTooltip, GRID_STROKE, HOVER_CURSOR, INITIAL_SIZE, MONO_TICK } from './chart-style'
 import type { DashboardSummary } from './dashboard-summary'
+import { useChartMotion } from './useChartMotion'
 
 const PERCENT_TICKS = [0, 25, 50, 75, 100]
 
@@ -19,6 +22,8 @@ export function FillByDayChart({ days, isMockResult, className }: {
   const t = useT()
   const format = useFormat()
   const title = t('manager.charts.fill.title')
+  const data = useMemo(() => [...days], [days])
+  const motion = useChartMotion(data, 'date')
   const withData = days.flatMap((day) => (day.averagePercent === null ? [] : [{ ...day, averagePercent: day.averagePercent }]))
 
   return (
@@ -37,7 +42,7 @@ export function FillByDayChart({ days, isMockResult, className }: {
       }
     >
       <ResponsiveContainer width="100%" height="100%" minHeight={240} initialDimension={INITIAL_SIZE}>
-        <BarChart data={[...days]} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} accessibilityLayer={false}>
+        <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} accessibilityLayer={false}>
           <CartesianGrid vertical={false} stroke={GRID_STROKE} />
           <XAxis
             dataKey="date"
@@ -61,7 +66,14 @@ export function FillByDayChart({ days, isMockResult, className }: {
             isAnimationActive={false}
             content={<ChartTooltip formatLabel={(date) => format.date(date)} formatValue={(value) => format.percent(value)} />}
           />
-          <Bar dataKey="averagePercent" fill={BAR_FILL} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+          <Bar
+            dataKey="averagePercent"
+            fill={BAR_FILL}
+            maxBarSize={24}
+            radius={[4, 4, 0, 0]}
+            {...motion}
+            shape={(bar) => <ChartBar bar={bar} nameKey="date" valueKey="averagePercent" />}
+          />
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>

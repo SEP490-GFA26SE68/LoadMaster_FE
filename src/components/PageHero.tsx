@@ -58,7 +58,7 @@ export function PageHero({
         children ? 'pb-0' : 'pb-6',
       )}
     >
-      {/* Hẹp hơn 1.024 px hành động xuống hàng riêng; hẹp hơn 1.280 px tiêu đề được xuống dòng — không bao giờ chui dưới nút */}
+      {/* Hẹp hơn 1.024 px hành động xuống hàng riêng; thiếu chỗ thì nhãn rồi tiêu đề xuống dòng — không bao giờ chui dưới nút */}
       <div className="flex min-w-0 items-end gap-4 max-lg:flex-col max-lg:items-stretch max-lg:gap-3">
         <div className={cn('grid min-w-0 flex-1 gap-y-2', target ? 'grid-cols-[auto_minmax(0,1fr)] gap-x-4' : 'grid-cols-[minmax(0,1fr)]')}>
           {target ? (
@@ -92,8 +92,8 @@ export function PageHero({
               ))}
             </nav>
           ) : null}
-          <div className={cn('flex min-w-0 items-baseline gap-3 max-lg:flex-wrap max-lg:gap-y-1.5', place('title'))}>
-            <h1 className="font-display text-display leading-[1.1] font-bold tracking-[-0.5px] text-sky-text max-xl:min-w-0 max-xl:leading-[1.2] xl:whitespace-nowrap font-stretch-112%">
+          <div className={cn('flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5', place('title'))}>
+            <h1 className="font-display text-display leading-[1.1] font-bold tracking-[-0.5px] min-w-0 text-sky-text max-xl:leading-[1.2] font-stretch-112%">
               {title}
             </h1>
             {badge ? <span className="flex-none self-center">{badge}</span> : null}

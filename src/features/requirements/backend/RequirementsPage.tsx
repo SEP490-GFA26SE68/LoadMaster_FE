@@ -8,7 +8,6 @@ import { EmptyState } from '@/components/EmptyState'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Spinner } from '@/components/ui/Spinner'
 import { useListUrlState } from '@/components/useListUrlState'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useCan } from '@/features/auth/useCan'
@@ -24,6 +23,7 @@ import { RequirementFormDialog } from './RequirementFormDialog'
 import type { RequirementRow } from './requirements-api'
 import { RequirementsTableContext, type RequirementAction, type RequirementsTableContextValue } from './requirements-table-context'
 import { requirementName } from '../requirement-name'
+import { RequirementsSkeleton } from '../RequirementsSkeleton'
 import { useMinuteClock } from '../useMinuteClock'
 import { useDeleteRequirementMutation, useRequirementsPageQuery, useUnassignRequirementMutation } from './useRequirementsQuery'
 import { useNavigate } from 'react-router'
@@ -142,7 +142,7 @@ export function RequirementsPage() {
                 onValueChange={list.setFilter}
                 onClear={list.clearAll}
               />
-              {query.isPending ? <div role="status" aria-label={t('requirements.loading')} className="flex justify-center py-16"><Spinner /></div>
+              {query.isPending ? <RequirementsSkeleton />
                 : query.isError ? (
                   <div className="p-4">
                     <Banner tone="danger" role="alert" action={<Button size="sm" variant="secondary" onClick={() => void query.refetch()}>{t('requirements.server.retry')}</Button>}>{dataErrorMessage(query.error, t)}</Banner>

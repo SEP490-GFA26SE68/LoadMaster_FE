@@ -620,10 +620,28 @@
   }
 }
 
+@keyframes lm-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Tờ trượt từ đáy của màn tài xế (`DialogContent sheet`, V2.3 đợt 6) */
 @keyframes lm-sheet-in {
   from {
     transform: translateY(100%);
+  }
+}
+
+@keyframes lm-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes lm-sheet-hold {
+  to {
+    visibility: visible;
   }
 }
 
@@ -664,6 +682,24 @@
     opacity: 0;
     transform: none;
   }
+}
+
+/* Số tổng hợp đang lăn (`RollingValue`): chữ thật — giá trị cuối — vẫn ở nguyên chỗ và giữ bề rộng, chỉ không tô; số ở giữa vẽ đè lên
+   bằng lớp giả có chữ thay thế rỗng nên trình đọc màn hình không đọc nó. */
+[data-roll] {
+  position: relative;
+  display: inline-block;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-roll]::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  content: attr(data-roll);
+  content: attr(data-roll) / '';
+  -webkit-text-fill-color: currentColor;
 }
 
 /* Biểu đồ điểm của So sánh bản máy chủ (`ScoreBars`): thanh mọc một lần từ mép trái; giảm chuyển động thì đứng yên ở độ dài cuối */

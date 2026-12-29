@@ -1,6 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import type { LucideIcon } from 'lucide-react'
-import type { ComponentProps, ReactNode } from 'react'
+import { createContext, memo, use, useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -11,20 +11,51 @@ import { cn } from '@/lib/utils'
  * dung cuộn bên trong, cao tối đa `100dvh − 5rem` để thanh trên còn thấy (dùng `dvh` để bàn phím ảo không che ô đang nhập). Vẫn là
  * Radix Dialog: bẫy focus, Esc, tiêu đề có nhãn không đổi. Từ 768 px vẫn là hộp thoại giữa màn. Chân hộp thoại trong tờ nên là `sticky bottom-0`.
  * `overlayClassName` chồng lên lớp phủ (ví dụ tờ đối chiếu cắm đáy, mờ dần phía trên).
+ *
+ * Tờ đóng thì trượt xuống 200 ms, Radix giữ nó trong trang tới lúc đó. Trong quãng ấy tờ là **hình của lúc vừa đóng**: nội dung thôi nhận
+ * dữ liệu mới từ nơi gọi (`SheetLayer`), không bấm, không nhận bàn phím (`inert`), lớp phủ không chặn trang bên dưới; mở lại giữa chừng là
+ * một tờ mới dựng từ đầu. Nên nơi gọi **không** gỡ `DialogContent` bằng `open ? … : null` — gỡ là mất chuyển động đóng.
  */
-export const Dialog = DialogPrimitive.Root
+const DialogState = createContext({ open: true, run: 0 })
+
+export function Dialog(props: ComponentProps<typeof DialogPrimitive.Root>) {
+  // Hộp mở bằng `DialogTrigger` không có `open`: coi như luôn mở, nội dung không bị đứng hình.
+  const open = props.open ?? true
+  const [seen, setSeen] = useState({ open, run: 0 })
+  if (seen.open !== open) setSeen({ open, run: open ? seen.run + 1 : seen.run })
+  const state = useMemo(() => ({ open, run: seen.run }), [open, seen.run])
+  return (
+    <DialogState value={state}>
+      <DialogPrimitive.Root {...props} />
+    </DialogState>
+  )
+}
+
 export const DialogTrigger = DialogPrimitive.Trigger
 export const DialogClose = DialogPrimitive.Close
 export const DialogTitle = DialogPrimitive.Title
 export const DialogDescription = DialogPrimitive.Description
 
-export function DialogContent({
-  className,
-  children,
-  sheet = false,
-  overlayClassName,
-  ...props
-}: ComponentProps<typeof DialogPrimitive.Content> & { sheet?: boolean; overlayClassName?: string }) {
+type DialogContentProps = ComponentProps<typeof DialogPrimitive.Content> & { sheet?: boolean; overlayClassName?: string }
+
+export function DialogContent(props: DialogContentProps) {
+  const { open, run } = use(DialogState)
+  return props.sheet ? <SheetLayer key={run} open={open} {...props} /> : <DialogLayer {...props} />
+}
+
+/** Lớp của tờ trượt: đang đóng thì không vẽ lại, nên state của nơi gọi đã về rỗng hay sang điểm kế tiếp cũng không hiện ra giữa lúc trượt. */
+const SheetLayer = memo(
+  ({ open: _open, ...props }: DialogContentProps & { open: boolean }) => <DialogLayer {...props} />,
+  (_previous, next) => !next.open,
+)
+
+/** Hỏi thẳng `DialogState` vì `SheetLayer` không vẽ lại khi đóng. */
+function SheetContent(props: ComponentProps<typeof DialogPrimitive.Content>) {
+  return <DialogPrimitive.Content {...props} inert={!use(DialogState).open} />
+}
+
+function DialogLayer({ className, children, sheet = false, overlayClassName, ...props }: DialogContentProps) {
+  const Content = sheet ? SheetContent : DialogPrimitive.Content
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
@@ -32,18 +63,26 @@ export function DialogContent({
           'fixed inset-0 z-300 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto p-6',
           'bg-scrim',
           'data-[state=open]:animate-[lm-fade-in_220ms_var(--ease-standard)]',
-          sheet && 'max-md:place-items-end max-md:p-0',
+          sheet && [
+            'max-md:place-items-end max-md:p-0 data-[state=closed]:pointer-events-none!',
+            // Tờ nằm trong lớp phủ: nền tối là lớp giả riêng để tờ trượt mà vẫn đặc. `lm-sheet-hold` chỉ giữ lớp phủ tới khi tờ trượt xong.
+            'max-md:bg-transparent max-md:before:fixed max-md:before:inset-0 max-md:before:-z-10 max-md:before:bg-scrim',
+            'max-md:data-[state=open]:animate-none max-md:data-[state=open]:before:animate-[lm-fade-in_220ms_var(--ease-standard)]',
+            'max-md:data-[state=closed]:animate-[lm-sheet-hold_200ms_forwards]',
+            'max-md:data-[state=closed]:before:animate-[lm-fade-out_200ms_var(--ease-accelerate)_forwards]',
+          ],
           overlayClassName,
         )}
       >
-        <DialogPrimitive.Content
+        <Content
           className={cn(
             'flex w-160 max-w-full flex-col overflow-hidden rounded-xl bg-bg shadow-e3',
             'outline-none',
             'data-[state=open]:animate-[lm-dialog-in_220ms_var(--ease-standard)]',
             sheet && [
               'max-md:max-h-[calc(100dvh-5rem)] max-md:w-full max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-xl max-md:pb-[env(safe-area-inset-bottom)]',
-              'max-md:data-[state=open]:animate-[lm-sheet-in_260ms_var(--ease-decelerate)]',
+              'max-md:data-[state=open]:animate-[lm-sheet-in_320ms_var(--ease-decelerate)]',
+              'max-md:data-[state=closed]:animate-[lm-sheet-out_200ms_var(--ease-accelerate)_forwards]',
             ],
             className,
           )}
@@ -51,7 +90,7 @@ export function DialogContent({
         >
           {sheet ? <span aria-hidden className="mx-auto mt-2 mb-1 h-1.5 w-10 flex-none rounded-full bg-n-300 md:hidden" /> : null}
           {children}
-        </DialogPrimitive.Content>
+        </Content>
       </DialogPrimitive.Overlay>
     </DialogPrimitive.Portal>
   )

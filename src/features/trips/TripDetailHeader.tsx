@@ -11,6 +11,7 @@ import { plannerPath } from '@/lib/planner-path'
 import { dateOnly } from './trip-dates'
 import { TripActionsMenu } from './TripActionsMenu'
 import { TripDetailBanner } from './TripDetailBanner'
+import { TripMetaSkeleton, TripStepsSkeleton } from './TripDetailSkeleton'
 import { TripDetailStepper } from './TripDetailStepper'
 import type { TripDetail } from './trips-api'
 
@@ -22,7 +23,12 @@ import type { TripDetail } from './trips-api'
  * kính. Hành động bị chặn hoặc pha chỉ xem nói lý do ngay dưới nút. Trong dải: tiến trình rồi banner theo pha; card sơ đồ tuyến nằm
  * dưới dải.
  */
-export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: TripDetail | undefined }) {
+export function TripDetailHeader({ tripId, detail, loading = false }: {
+  tripId: string
+  detail: TripDetail | undefined
+  /** Đang đọc chuyến lần đầu: dải trời giữ chỗ dòng mô tả và tiến trình để không cao thêm khi dữ liệu về. */
+  loading?: boolean
+}) {
   const t = useT()
   const can = useCan()
   const [searchParams] = useSearchParams()
@@ -60,7 +66,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
           <TripSubStatusTag sub={detail.extraSub} />
         </span>
       ) : undefined}
-      description={detail ? <TripMeta detail={detail} /> : undefined}
+      description={detail ? <TripMeta detail={detail} /> : loading ? <TripMetaSkeleton /> : undefined}
       actions={
         <div className="flex flex-col items-end gap-2 max-lg:items-start">
           <div className="flex items-center gap-2.5 max-lg:flex-wrap">
@@ -89,7 +95,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
           <TripDetailStepper trip={trip} />
           <TripDetailBanner trip={trip} />
         </div>
-      ) : null}
+      ) : loading ? <div className="px-5 pt-2 pb-5"><TripStepsSkeleton /></div> : null}
     </PageHero>
   )
 }

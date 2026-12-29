@@ -1,0 +1,17 @@
+/*
+ * Băng đầu thẻ "Gói hiện tại" theo hạng của gói (PlanTierHeader). Màu chỉ nằm ở băng này, phần số liệu bên dưới giữ nền trắng. Hạng AI dùng
+ * dải trời đêm của trang công khai và viền gradient --genai-* đứng yên quanh cả thẻ (ngoại lệ của luật không tím, cùng nhóm với Bảng giá).
+ */
+.plan-head-pro {
+  background: linear-gradient(100deg, var(--cyan-700), var(--azure-700));
+}
+.plan-head-ai {
+  background-color: var(--sky-end);
+  background-image: var(--landing-cinema);
+}
+.plan-summary-ai {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(120deg, var(--genai-1), var(--genai-3) 45%, var(--genai-5)) border-box;
+}
