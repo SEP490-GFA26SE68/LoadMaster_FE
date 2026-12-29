@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { useT } from '@/lib/i18n'
+import { useFormat, useT } from '@/lib/i18n'
 
 import type { PayrollVersionStatus } from './payroll-version-row'
 
@@ -28,8 +28,10 @@ export function PayrollConfirmDialogs({ confirm, rates, mutations, onClose, onDo
   onDone: (done: PayrollConfirm) => void
 }) {
   const t = useT()
+  const format = useFormat()
   const { calculate, lock, unlock, deleteDraft } = mutations
   const period = confirm?.period ?? ''
+  const month = format.monthYear(period)
   const openFor = (kind: PayrollConfirm['kind']) => confirm?.kind === kind
   const onOpenChange = (open: boolean) => { if (!open) onClose() }
 
@@ -56,7 +58,7 @@ export function PayrollConfirmDialogs({ confirm, rates, mutations, onClose, onDo
       <ConfirmDialog
         open={openFor('delete')}
         onOpenChange={onOpenChange}
-        title={t('payroll.deleteConfirmTitle', { period })}
+        title={t('payroll.deleteConfirmTitle', { period: month })}
         description={t('payroll.deleteConfirmDescription')}
         danger
         pending={deleteDraft.isPending}
@@ -67,7 +69,7 @@ export function PayrollConfirmDialogs({ confirm, rates, mutations, onClose, onDo
       <ConfirmDialog
         open={openFor('lock')}
         onOpenChange={onOpenChange}
-        title={t('payroll.lockConfirmTitle', { period })}
+        title={t('payroll.lockConfirmTitle', { period: month })}
         description={t('payroll.lockConfirmDescription')}
         danger
         pending={lock.isPending}
@@ -78,7 +80,7 @@ export function PayrollConfirmDialogs({ confirm, rates, mutations, onClose, onDo
       <ConfirmDialog
         open={openFor('lockVersion')}
         onOpenChange={onOpenChange}
-        title={t('payroll.lockVersionConfirmTitle', { period })}
+        title={t('payroll.lockVersionConfirmTitle', { period: month })}
         description={t('payroll.lockVersionConfirmDescription')}
         pending={calculate.isPending || lock.isPending}
         confirmLabel={t('payroll.rate.lockVersion')}
@@ -88,7 +90,7 @@ export function PayrollConfirmDialogs({ confirm, rates, mutations, onClose, onDo
       <ConfirmDialog
         open={openFor('unlockVersion')}
         onOpenChange={onOpenChange}
-        title={t('payroll.unlockVersionConfirmTitle', { period })}
+        title={t('payroll.unlockVersionConfirmTitle', { period: month })}
         description={t('payroll.unlockVersionConfirmDescription')}
         danger
         pending={unlock.isPending}

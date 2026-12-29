@@ -18,6 +18,7 @@ export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) 
   const report = useReportIssueMutation(tripId)
   const complete = useCompleteStopMutation(tripId)
   // Khoá đồng bộ: `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const startSent = useRef(false)
   const arrivalSent = useRef(false)
   const reportSent = useRef(false)
   const completeSent = useRef(false)
@@ -27,7 +28,9 @@ export function useDeliveryStop(tripId: string, view: DeliveryView | undefined) 
   }
 
   function startDelivery() {
-    void start.mutateAsync().catch(showError)
+    if (startSent.current) return
+    startSent.current = true
+    void start.mutateAsync().catch(showError).finally(() => { startSent.current = false })
   }
 
   /** Ghi giờ đến điểm đang giao: từ lúc này mới dỡ hàng được. */
