@@ -1,5 +1,6 @@
 import { Box, Columns2 } from 'lucide-react'
 import { Link } from 'react-router'
+import { FoldMotion } from '@/components/FoldMotion'
 import { HistoryToggle } from '@/components/HistoryToggle'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -30,7 +31,11 @@ export function BackendLoadPlansCard({ tripId, tripCode }: { tripId: string; tri
         {query.isPending ? <Spinner /> : null}
         {query.isError ? <p role="alert" className="text-small text-danger">{dataErrorMessage(query.error, t)}</p> : null}
         {query.isSuccess && runs.length === 0 ? <p className="text-small text-ink-3">{t('serverPlans.plans.empty')}</p> : null}
-        {history.shown.map((run) => <RunSection key={run.jobId ?? run.plans[0]?.id} run={run} tripCode={tripCode} />)}
+        {history.shown.length > 0 ? (
+          <FoldMotion open={history.expanded} className="flex flex-col gap-4">
+            {history.shown.map((run) => <RunSection key={run.jobId ?? run.plans[0]?.id} run={run} tripCode={tripCode} />)}
+          </FoldMotion>
+        ) : null}
         <HistoryToggle hiddenCount={history.hiddenCount} expanded={history.expanded} onToggle={history.toggle} />
       </div>
     </Card>

@@ -1,4 +1,5 @@
 import { useId, useMemo, useState, type CSSProperties } from 'react'
+import { FoldMotion } from '@/components/FoldMotion'
 import { FoldToggle } from '@/components/FoldToggle'
 import { Badge } from '@/components/ui/Badge'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -60,6 +61,7 @@ export function PlanMetricsTable({ columns, className }: { columns: readonly Pla
         {allMock ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : null}
       </CardHeader>
       {different.length + same.length > 0 ? (
+        <FoldMotion open={`${open.same} ${open.reference}`}>
         <div className="relative overflow-x-auto">
         <table className={cn('w-full table-fixed border-collapse max-md:block', columns.length > 3 && 'max-md:min-w-[calc(var(--plans)*7rem)]', columns.length > 5 && 'md:min-w-[calc(16rem+var(--plans)*9rem)]')}
           style={{ '--plans': columns.length } as CSSProperties}>
@@ -102,6 +104,7 @@ export function PlanMetricsTable({ columns, className }: { columns: readonly Pla
           ) : null}
         </table>
         </div>
+        </FoldMotion>
       ) : null}
       <div className="flex flex-col gap-1.5 border-t border-line-soft px-4.5 py-3 text-small text-ink-2 empty:hidden">
         {missing.map((column) => (
@@ -114,7 +117,9 @@ export function PlanMetricsTable({ columns, className }: { columns: readonly Pla
         {restraint ? (
           <div>
             <FoldToggle open={open.how} onToggle={toggle('how')} controls={`${id}-how`}>{t('common.howComputed.toggle')}</FoldToggle>
-            <div id={`${id}-how`} hidden={!open.how} className="pt-1 pb-1.5"><RestraintNote restraint={restraint} /></div>
+            <FoldMotion open={open.how}>
+              <div id={`${id}-how`} hidden={!open.how} className="pt-1 pb-1.5"><RestraintNote restraint={restraint} /></div>
+            </FoldMotion>
           </div>
         ) : null}
       </div>
