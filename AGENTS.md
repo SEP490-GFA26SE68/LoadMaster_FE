@@ -1012,7 +1012,8 @@ trong `src/`; muốn dùng class từ nơi khác thì thêm `@source` tường m
   bấm rồi mới báo lỗi; luật cần dữ liệu khác thì để kho trả mã và hiện bằng `dataErrorMessage`.
 - Lớp nổi mở từ trong hộp thoại (Select) phải cao hơn lớp phủ Dialog (`z-300`): `SelectContent` dùng `z-400`.
 - Biểu đồ 2D (LM-090) dùng token qua `var()`: một chuỗi một màu `--primary`, không chú giải; tám màu điểm giao chỉ cho điểm giao;
-  lưới `--border` 1 px; nhãn trục micro 11 px, số mono; cột ≤ 24 px bo 4 px đầu dữ liệu; tắt animation; tooltip là lớp nổi (`--e2`).
+  lưới `--border` 1 px; nhãn trục micro 11 px, số mono; cột ≤ 24 px bo 4 px đầu dữ liệu; cột vẽ dần **một lần** ≤ 500 ms (`useChartMotion`), đổi kỳ thì chạy tới giá trị mới, rê chuột thì cột
+  khác nhạt đi, giảm chuyển động thì đặt thẳng; tooltip là lớp nổi (`--e2`).
   Hình `aria-hidden`, có bảng số `sr-only` cùng giá trị (`ChartCard`/`ChartTable`).
 
 ### Thành phần V2.3
@@ -1060,7 +1061,9 @@ Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanC
 - **Hộp thoại**: bo 18, lớp phủ `--scrim`; `DialogHeader` có ô icon 40 px theo nghĩa; chân nền `--n-25`, nút dồn phải.
   **Tờ trượt từ đáy** (V2.3 đợt 6): `DialogContent sheet` là biến thể trình bày của chính hộp thoại Radix — dưới 768 px hộp thoại trượt
   lên từ đáy (bo góc trên `--r-xl`, thanh nắm chỉ để trang trí, nội dung cuộn bên trong, cao tối đa `100dvh − 5rem`, dùng `dvh` để bàn phím ảo không che ô đang nhập,
-  chân hộp thoại `sticky bottom-0`), từ 768 px vẫn ở giữa màn; focus trap, Esc, tiêu đề có nhãn không đổi, reduced-motion theo luật chung. Dùng ở màn tài xế:
+  chân hộp thoại `sticky bottom-0`), từ 768 px vẫn ở giữa màn; focus trap, Esc, tiêu đề có nhãn không đổi, reduced-motion theo luật chung. Tờ luôn đặc: dưới 768 px nền tối là `::before` của lớp phủ,
+  nên `overlayClassName` đổi màu nền thì đổi cả `max-md:before:bg-…`. Lúc đóng, nội dung đứng hình (`SheetLayer`) và không bấm được (`inert`): nơi gọi đóng bằng
+  `open`, không gỡ `DialogContent` bằng `open ? … : null`, nếu không tờ biến mất ngay. Dùng ở màn tài xế:
   "Báo sự cố" của kiện (`ReportIssueDialog`), "Sự cố trên đường" (`ReportExceptionDialog touch`), tờ "Thêm" (`StopMoreActions`), và hộp đối chiếu ba mức (`PackageVerify`, cũng dùng ở kho: máy tính bảng từ 768 px vẫn là hộp giữa màn).
   **Toast ở màn cảm ứng của kho và tài xế**: không có toast thành công khi chính
   màn đã cho thấy kết quả (banner giờ đến, dòng kiện đổi trạng thái, số liệu tiến độ, sang điểm giao kế tiếp, vùng kết quả trong hộp đối chiếu);
@@ -1174,7 +1177,8 @@ chrome vẫn tràn ngang — trên màn 2K logo, mục điều hướng, tiêu �
 
 **Ô số liệu** là `components/KpiTile.tsx`: **card nền đặc** (bo `--r-lg`, viền, `--card-shadow`); `variant="sky"` là ô kính tối chỉ đặt trên dải
 trời. Icon trên nền tint theo nghĩa cố định (mục 4); số 26 px **Archivo 700** `tabular-nums` `--ink-strong` (không mono — mono dành cho mã); nhãn
-`--ink-2`; ghi chú nguồn cỡ `note` `--ink-3`. Mọi số cùng màu mực — màu chỉ ở icon, không nói số tốt hay xấu. Vỏ ngoài `role="group"` +
+`--ink-2`; ghi chú nguồn cỡ `note` `--ink-3`. Mọi số cùng màu mực — màu chỉ ở icon, không nói số tốt hay xấu. Số lăn tới giá trị một lần khi mở màn
+(`components/RollingValue`: chữ trong DOM luôn là giá trị cuối, số đang chạy chỉ vẽ bằng `::after` — test và trình đọc màn hình không thấy số giữa chừng). Vỏ ngoài `role="group"` +
 `aria-label` = nhãn; `value` và `unit` là hai text node liền nhau, không khoảng trắng JSX ở giữa. Ô số liệu làm **công tắc lọc** (Đội xe): truyền
 `onPress` + `pressed`; ô dựng `<button aria-pressed>` **bên trong** vỏ group, không biến vỏ thành nút. Bấm đi qua `list.setFilter` của
 `useListUrlState` (URL đổi, cùng bộ lọc với ô chọn), bấm lại ô đang lọc thì bỏ lọc. Rê chuột đổi viền sang `--cyan-300`, không phóng to, không nâng
@@ -1881,6 +1885,11 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Bảng giá: xếp kiện vào ba thùng lần đầu (kiện rơi 380 ms, một thùng ~0,8 s, so le 300 ms) | ~1,5 s cả lượt | decelerate |
 | Bảng giá: kiện thêm khi kéo thanh | 220ms | decelerate |
 | Bảng giá: viền gradient AI của thẻ hạng AI | 9 s một vòng, liên tục khi trong khung nhìn | tốc độ đều |
+| Số ở ô số liệu lăn, thanh mức của số liệu tĩnh (`ProgressBar grow`) | 500ms, một lần | decelerate |
+| Phần gập mở / đóng (`FoldMotion`) | 250ms | standard |
+| Thân bảng khi tập dòng đổi (`useRowsFade`: lọc, đổi trang) | 150ms, chỉ độ mờ | standard |
+| Tờ trượt từ đáy mở / đóng | 320 / 200ms | decelerate / accelerate |
+| Biểu đồ bảng điều khiển | 500ms, một lần | ease-out |
 
 Ở Planner, **khoảng chờ giữa hai bước** đi theo thời gian thật ước tính ÷ hệ số (mục 7 "Operations"), không theo bảng này. Khi đang phát,
 kiện vào thùng từ cửa sau (mọi tier) kéo dài ~0,9 khoảng chờ đó (kẹp 400–4.000 ms) để cảnh không đứng im giữa hai bước; hình rơi ngắn (500 ms) của màn khác, kiện
