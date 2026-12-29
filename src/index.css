@@ -620,9 +620,21 @@
   }
 }
 
+@keyframes lm-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Tờ trượt từ đáy của màn tài xế (`DialogContent sheet`, V2.3 đợt 6) */
 @keyframes lm-sheet-in {
   from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes lm-sheet-out {
+  to {
     transform: translateY(100%);
   }
 }

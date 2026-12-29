@@ -27,12 +27,10 @@ type IssueFormProps = {
 export function ReportIssueDialog({ open, onOpenChange, ...form }: IssueFormProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {open ? (
-        // Điện thoại: tờ trượt từ đáy (V2.3 đợt 6); từ 768px là hộp thoại giữa màn rộng tối đa 640px
-        <DialogContent sheet className="w-[min(40rem,calc(100vw-3rem))]">
-          <IssueForm {...form} />
-        </DialogContent>
-      ) : null}
+      {/* Điện thoại: tờ trượt từ đáy (V2.3 đợt 6); từ 768px là hộp thoại giữa màn rộng tối đa 640px */}
+      <DialogContent sheet className="w-[min(40rem,calc(100vw-3rem))]">
+        <IssueForm {...form} />
+      </DialogContent>
     </Dialog>
   )
 }
