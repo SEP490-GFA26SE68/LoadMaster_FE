@@ -100,7 +100,9 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
 - **Đăng ký công khai** — ba route ngoài `RequireAuth`, **chỉ khi nối backend** (nhóm `registration`, `REGISTRATION_CAPABILITIES`; hằng
   `TRIAL_REGISTRATION`, `GUEST_REGISTRATION`, `REGISTRATION_SUCCESS` ở `auth/landing.ts`): `/dang-ky-trai-nghiem` đăng ký dùng thử gói Basic
   (thông tin công ty, mã OTP qua email, máy chủ kiểm sơ bộ rồi nền tảng duyệt ở `/nen-tang/yeu-cau-dung-thu`); `/dang-ky` tự đăng ký trả phí
-  (thông tin, OTP, điều khoản, chọn gói, thanh toán — máy chủ tạo tài khoản); `/dang-ky-thanh-cong` báo đã tạo tài khoản. Lối vào cho khách
+  (thông tin, OTP, điều khoản, chọn gói, thanh toán — máy chủ tạo tài khoản); `/dang-ky-thanh-cong` báo đã tạo tài khoản — máy chủ gửi
+  `paymentStatus=failed` thì nói thanh toán chưa hoàn tất, chưa có tài khoản, nút chính "Đăng ký lại"; `success` có dấu "Đã thanh toán"; không gửi
+  (máy chủ cũ) thì không nói đã trả tiền hay chưa. Lối vào cho khách
   chưa đăng nhập, dễ thấy nhất trước: **nút chính** của khối mở đầu `/gioi-thieu` là "Đăng ký trải nghiệm" ("Nhận tư vấn" lùi thành nút kính
   cạnh nó); đầu trang có nút kính "Đăng ký trải nghiệm" từ 768 px và "Đăng ký dùng ngay" từ 1.280 px (hẹp hơn hai mục nằm trong nút menu); màn
   đăng nhập có hai thẻ dưới form (`LoginSignUp`) khác hẳn nhau ở nền và hình: "Dùng thử miễn phí 14 ngày" nền cyan nhạt, tờ lịch; "Đăng ký dùng

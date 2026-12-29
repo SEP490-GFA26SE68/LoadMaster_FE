@@ -93,6 +93,12 @@ export const guestRegistration = {
     loginNow: 'Sign in',
     backHome: 'Back to the home page',
   },
+  failed: {
+    title: 'Payment not completed',
+    description: 'Your company’s account has not been created. Sign up again and pay to get your account.',
+    slipNote: 'This transaction was not completed.',
+    again: 'Sign up again',
+  },
   validation: {
     companyNameRequired: 'Enter the company name',
     companyCodeRequired: 'Enter the short company code',
