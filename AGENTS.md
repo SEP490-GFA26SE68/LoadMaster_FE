@@ -709,6 +709,8 @@ src/
                         xếp dần, hình dự phòng của khung 3D trang công khai), HowComputed ("Tính thế nào?"), OtpInput (sáu ô mã xác nhận trên
                         một ô nhập thật: đăng ký, quên mật khẩu),
                         NativeSelectField (ô chọn gốc tô theo ô nhập V2.3), touch-control.ts (điều khiển 40 px máy bàn, 56 px cảm ứng)...
+  components/plan/      gói cước dùng chung cho Bảng giá và `/goi-cuoc`: thùng xe `PlanTruck` (hình học `truck-geometry.ts`, mức đầy `plan-load.ts`),
+                        chip hạng `TierChip`
   components/map/       bản đồ dùng chung: RouteMap (kho, điểm giao, tuyến, xe), nơi duy nhất import maplibre-gl; CoordinatePicker
                         (ô chọn toạ độ), `places-api.ts` (tìm địa chỉ, qua `/api/places/*` khi nối máy chủ)
   features/
@@ -1030,7 +1032,8 @@ Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanC
   Thang **xanh lam** `--azure-*` (khác hẳn cyan thương hiệu) cho "đang chạy"; `@theme` xoá thang `violet`/`purple` của Tailwind: không dùng tím ở
   đâu trong app — ngoại lệ duy nhất: gradient AI `--genai-*` của trợ lý "Hỏi Lumo" (viền nút mở, vòng ảnh đầu khung chat, vạch và chữ
   "đang trả lời" — mục 1) và của Bảng giá: thẻ gói hạng AI (viền thẻ, quầng sáng sau viền, viền ô hạng thuật toán) và chip hạng Toàn diện AI — `pricing.css`,
-  chủ sản phẩm cho phép 04/12/2026. "Đã huỷ" là chip đỏ trọn, không gạch chữ.
+  chủ sản phẩm cho phép 04/12/2026 —, và của `/goi-cuoc`: băng đầu thẻ Gói hiện tại và chip của gói hạng AI (đứng yên, không xoay, không ánh
+  quét; `plan-summary.css`). "Đã huỷ" là chip đỏ trọn, không gạch chữ.
   Chuyến có **6 trạng thái của backend** (`DRAFT`, `PLANNED`, `LOADING`, `IN_TRANSIT`,
   `DELIVERED`, `CANCELLED`): nháp xám đặc · đã lập kế hoạch cyan đặc · đang xếp hàng và đang vận chuyển xanh lam có quầng · đã giao
   xanh lá đặc · đã huỷ đỏ đặc. "Đang tối ưu" là tiến trình job (hộp thoại tối ưu), không phải trạng thái. Phương án và tiến độ kho là
@@ -1202,7 +1205,8 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
 - Nhỏ nhất 16 px; chừa trống quanh logo ít nhất một phần tư chiều cao biểu tượng. Không đổ bóng, không đặt logo trong ô màu.
 - **Lumo** (`components/brand/Lumo.tsx`, `pose`; ảnh WebP 320 px khoảng 20 KB mỗi tư thế ở `src/assets/brand/lumo/`, tải theo màn):
   mỗi tư thế **một nghĩa cố định** — `greet` chào (đăng nhập) · `empty` chưa có dữ liệu (danh sách rỗng) · `notFound` không tìm thấy (404)
-  · `error` có sự cố (lỗi tải, 403, lỗi render, chuyến đã huỷ ở kho / tài xế) · `done` xong việc lớn (kho xếp xong, tài xế giao xong)
+  · `error` có sự cố (lỗi tải, 403, lỗi render, chuyến đã huỷ ở kho / tài xế) · `done` xong việc lớn (kho xếp xong, tài xế giao xong; kèm
+  dấu tích `LumoDone` của `components/DoneMark`, chỉ vẽ khi việc vừa xong — `useDoneMoment` —, mở lại màn thì đứng sẵn)
   · `warehouseWaiting` kho chờ hàng · `driverWaiting` tài xế chờ chuyến. Bảy tư thế **chỉ của hai trang công khai**: toàn thân `point`
   chỉ vào việc đang diễn ra · `carry` mang kiện · `scan` đối chiếu kiện · `tablet` phương án trên máy tính bảng; bán thân ló lên trên một
   cạnh ngang `explain` giải thích · `idea` gợi ý · `wink` mời liên hệ. Ảnh không lật gương (mũ và áo có chữ). Trạng thái rỗng dùng `EmptyState mascot`
@@ -1245,6 +1249,7 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
 ### Bố cục: màn có dữ liệu và màn không có dữ liệu
 
 - **Màn vận hành** (có dữ liệu): nội dung căn trái, bám mép trên, không tiêu đề khổng lồ căn giữa, không hình minh hoạ lớn. Đây là mặc định.
+  Khung chờ của màn có cùng bố cục với màn thật (dải trời, thẻ, bảng), không dùng spinner giữa trang.
 - **Màn không có dữ liệu** (đăng nhập, hai trang công khai, 404, trạng thái rỗng): được phép bố cục hai cột, căn giữa theo chiều dọc, và có hình
   minh hoạ. Hình minh hoạ phải dựng từ chính sản phẩm (phép chiếu đẳng cự ở `lib/isometric.ts`, bảng màu điểm giao — `components/CargoArtwork`,
   hình dự phòng của trang giới thiệu; cảnh kho dựng 3D riêng cho LoadMaster ở màn đăng nhập) hoặc là linh vật **Lumo** (LM-105, theo bảng tư thế ở mục "Thương hiệu"); không mượn
@@ -1890,6 +1895,7 @@ chỉ đi tới máy chủ của mình qua `api-client`).
 | Thân bảng khi tập dòng đổi (`useRowsFade`: lọc, đổi trang) | 150ms, chỉ độ mờ | standard |
 | Tờ trượt từ đáy mở / đóng | 320 / 200ms | decelerate / accelerate |
 | Biểu đồ bảng điều khiển | 500ms, một lần | ease-out |
+| Dấu xong việc (duyệt phương án, xếp xong, giao xong; `DoneMark`) | 500ms, một lần: đĩa rồi nét tích | decelerate |
 
 Ở Planner, **khoảng chờ giữa hai bước** đi theo thời gian thật ước tính ÷ hệ số (mục 7 "Operations"), không theo bảng này. Khi đang phát,
 kiện vào thùng từ cửa sau (mọi tier) kéo dài ~0,9 khoảng chờ đó (kẹp 400–4.000 ms) để cảnh không đứng im giữa hai bước; hình rơi ngắn (500 ms) của màn khác, kiện
@@ -3084,9 +3090,10 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
 - **Gói cước và credit của công ty `/goi-cuoc`** (FE-8-03, FE-8-04; `features/billing`, `billing.manage`, mục "Gói và credit" của quản trị công ty): thẻ
   Gói hiện tại (không nhãn giá tạm: nhãn đó chỉ ở thẻ "Chọn gói", lúc công ty quyết mua; nút phụ "Huỷ gói" — `CancelPlan` — chỉ khi gói đang hiệu
   lực, còn tự gia hạn và không phải dùng thử: hộp xác nhận nói gói và credit còn dùng tới hết kỳ, không tự gia hạn, không hoàn phí như Điều khoản
-  sử dụng; đã huỷ thì thay nút bằng một dòng "Đã huỷ gia hạn, dùng được tới …"), Số dư (`BalanceCard`: "3.200 / 10.000 credit của kỳ" kèm
-  thanh; từ ngưỡng `TopUpTerms.lowThreshold` trở xuống thì thanh hổ phách kèm chip "Sắp hết credit"; nạp quá mức của kỳ thì thanh đầy; gói không
-  giới hạn ghi "Không giới hạn", gói đã hết hạn chỉ có số, đều không có thanh), "Chọn gói" **chỉ khi chưa có gói hoặc gói đã hết hạn**, Lịch sử hai tab (`?lich-su=thanh-toan`, vắng là
+  sử dụng; đã huỷ thì thay nút bằng một dòng "Đã huỷ gia hạn, dùng được tới …"), Số dư (`BalanceCard`: "3.200 / 10.000 credit của kỳ" cạnh
+  thùng xe `PlanTruck` chứa phần credit còn lại của kỳ — cùng hình với Bảng giá, không thanh tiến độ —; từ ngưỡng `TopUpTerms.lowThreshold` trở
+  xuống có chip "Sắp hết credit"; nạp quá mức của kỳ thì thùng đầy có kiện tràn kèm một dòng nói dư bao nhiêu; gói không giới hạn ghi "Không giới
+  hạn" với thùng đầy, gói đã hết hạn chỉ có số). Đầu thẻ Gói hiện tại mang màu theo hạng của gói, gói đã hết hạn thì xám. Rồi "Chọn gói" **chỉ khi chưa có gói hoặc gói đã hết hạn**, Lịch sử hai tab (`?lich-su=thanh-toan`, vắng là
   credit: `CreditLedgerTable`, `PaymentsTable`; sổ credit không có cột tham chiếu — mã giao dịch / lần chạy ở `title` của dòng —, mã chuyến là chữ, cột
   Ghi chú chỉ có khi có dòng mang ghi chú; thanh toán còn chờ có nút Trả; phân trang bằng `useListUrlState`). **Một nút chính của màn: "Nạp
   credit"** → `TopUpDialog` (gói 50 hoặc 500, 1.000 đ mỗi credit, `format.currency`). Đăng ký và nạp chỉ tạo thanh toán `PENDING` rồi mở
@@ -3150,8 +3157,8 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   `PRICING_DEFAULT_STOP` — ba thùng của danh mục mẫu đầy 67 % / 20 % / 7 %; trang giới thiệu vẫn 300; kiểu riêng cho nền tối `.pricing-range`,
   có `-moz-`; số lớn "1.000 lần mỗi tháng", dòng "1.000 × 2 credit = 2.000 credit mỗi tháng", câu gói gợi ý `aria-live`; chỉ hiện khi danh mục
   đã tải và có gói). Thẻ gói (`PlanCard`, nằm hẳn dưới dải trời — không `sky-overlap`) là `div role="group"` trong lưới `.plan-grid`: từ 768 px
-  **subgrid năm hàng** (tên + nhãn · thùng xe · số + giá · ô hạng thuật toán · nút) nên các hàng thẳng nhau giữa ba thẻ. Thùng xe (`PlanTruck`,
-  SVG đẳng cự dựng bằng `lib/isometric.ts`; hình học thuần `truck-geometry.ts`: cabin, khung gầm, bánh, thùng hở nóc, 54 ô kiện theo thứ tự xếp
+  **subgrid năm hàng** (tên + nhãn · thùng xe · số + giá · ô hạng thuật toán · nút) nên các hàng thẳng nhau giữa ba thẻ. Thùng xe (`PlanTruck`
+  ở `components/plan/`, dùng chung với `/goi-cuoc`; SVG đẳng cự dựng bằng `lib/isometric.ts`; hình học thuần `truck-geometry.ts`: cabin, khung gầm, bánh, thùng hở nóc, 54 ô kiện theo thứ tự xếp
   vách trước → cửa, tầng dưới trước; màu ở class của `pricing.css`) lấp kiện theo **tỷ lệ credit cần (số lần × credit một lần chạy) ÷ credit
   tháng của gói** (`plan-load.ts`, thuần: `planLoad` — đủ / vượt / không giới hạn, % nguyên, dưới 1 % là "dưới 1%"; `truckFill` — số kiện làm
   tròn lên, vượt thì thùng đầy và 1–5 kiện tràn ra sau cửa); hình `aria-hidden`, chữ dưới thùng nói cùng con số: "Dùng 67% credit" · "Không đủ —
@@ -3160,7 +3167,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   lần tối ưu" (giá ÷ N, làm tròn 10 đ) — hàm thuần `plan-figures.ts`, credit một lần chạy là `BILLING_CONSTANTS.optimizationCost` vì
   `GET /api/credits/pricing` cần đăng nhập; dòng "M lần chạy lại" chỉ khi nguồn có giá chạy lại (trang công khai chưa có nên không hiện); một câu
   nguồn `pricing.figuresNote`. Ô "Hạng thuật toán · Tiêu chuẩn / Nâng cao / AI (Lumo Ultimate)" kèm một câu tối đa hai dòng có tên thuật toán
-  (đây là chỗ khách so gói). **Nhãn hạng ba cấp** cạnh tên (`PlanTierBadge`): Cơ bản là nhãn tint cyan; Chuyên nghiệp là chip gradient
+  (đây là chỗ khách so gói). **Nhãn hạng ba cấp** cạnh tên (`PlanTierBadge` → `TierChip` ở `components/plan/`): Cơ bản là nhãn tint cyan; Chuyên nghiệp là chip gradient
   `--cyan-700` → `--azure-700` chữ trắng kèm `Zap`; Toàn diện AI là chip gradient `--genai-*` pha tối về `--cyan-950` (chữ trắng ≥ 5,5:1) kèm
   `Sparkles` và ánh lấp lánh quét qua một lần (mục 8); chữ là hạng (`publicTierTag`), khi tên đã nói hạng (bản tiếng Anh) thì là hạng thuật toán
   ngắn (`pricing.tierShort`). **Thẻ hạng AI là thẻ tối** (`.plan-card-dark`: nền `--landing-cinema`, chữ `--sky-text*`, quầng màu AI sau

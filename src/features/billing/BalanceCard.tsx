@@ -1,3 +1,4 @@
+import { RollingValue } from '@/components/RollingValue'
 import { Badge } from '@/components/ui/Badge'
 import { Card, CardActions, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -42,7 +43,7 @@ export function BalanceCard({ credit, monthlyCredits, terms, termsPending = fals
         <div className="flex min-w-0 flex-1 flex-col gap-1 self-stretch sm:self-center">
           <p className="m-0 flex flex-wrap items-baseline gap-x-2">
             <span className="font-display text-display font-bold text-ink-strong tabular-nums font-stretch-112%">
-              {credit.unlimited ? t('common.unlimitedCredits') : format.integer(credit.balance)}
+              {credit.unlimited ? t('common.unlimitedCredits') : <RollingValue value={format.integer(credit.balance)} />}
             </span>
             {credit.unlimited ? null : (
               <span className="text-ink-2 tabular-nums">
