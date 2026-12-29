@@ -666,6 +666,24 @@
   }
 }
 
+/* Số tổng hợp đang lăn (`RollingValue`): chữ thật — giá trị cuối — vẫn ở nguyên chỗ và giữ bề rộng, chỉ không tô; số ở giữa vẽ đè lên
+   bằng lớp giả có chữ thay thế rỗng nên trình đọc màn hình không đọc nó. */
+[data-roll] {
+  position: relative;
+  display: inline-block;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-roll]::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  content: attr(data-roll);
+  content: attr(data-roll) / '';
+  -webkit-text-fill-color: currentColor;
+}
+
 /* Biểu đồ điểm của So sánh bản máy chủ (`ScoreBars`): thanh mọc một lần từ mép trái; giảm chuyển động thì đứng yên ở độ dài cuối */
 @keyframes lm-bar-grow {
   from {

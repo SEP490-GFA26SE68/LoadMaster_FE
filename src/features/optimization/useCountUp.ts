@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { countFrame } from './count-up'
+import { countFrame } from '@/lib/count-up'
 import { onBeat, runsLight } from './run-beat'
 
 /** Thời lượng một lần đếm, bằng `--dur-slow` (500 ms). */

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { RollingValue } from './RollingValue'
 
 /** Nghĩa cố định của năm cặp tint (AGENTS mục 4): không mượn màu sang nghĩa khác. */
 export type KpiTone = 'blue' | 'green' | 'amber' | 'azure' | 'slate'
@@ -20,7 +21,7 @@ const TONE_CLASS: Record<KpiTone, string> = {
  * - V2.3: mặc định là **card nền đặc** (bo 14, viền, `--card-shadow`) — kính sáng của V2 đã bỏ. `variant="sky"` là ô kính tối chỉ
  *   đặt trên dải trời (Bảng điều khiển, `ThanhPhan.jpg` "Ô số liệu kính"); ở đó bỏ icon tint, chữ trắng.
  *
- * - Số đã được format theo ngôn ngữ ở nơi gọi (`useFormat()`), ô chỉ trình bày. Mọi số cùng màu mực — màu chỉ ở icon.
+ * - Số đã được format theo ngôn ngữ ở nơi gọi (`useFormat()`), ô chỉ trình bày: số lăn một lần khi ô hiện ra (`RollingValue`). Mọi số cùng màu mực — màu chỉ ở icon.
  * - Vỏ ngoài là `role="group"` có `aria-label` = nhãn: test và trình đọc màn hình đọc đúng số của ô đó chứ không bắt nhầm số
  *   trùng ở bảng bên dưới.
  * - `value` và `unit` là hai text node liền nhau, không khoảng trắng giữa — `"7/ 12 chuyến"`; khoảng cách nhìn thấy là margin.
@@ -69,7 +70,7 @@ export function KpiTile({
 
       <span className={cn('flex min-w-0 flex-col gap-1', meter ? 'flex-1' : '')}>
         <span className={`font-display text-[26px] leading-[1.1] font-bold tabular-nums font-stretch-112% ${sky ? 'text-sky-text' : 'text-ink-strong'}`}>
-          {value}
+          <RollingValue value={value} />
           {unit ? <span className={`ml-1 font-sans text-body font-normal ${sky ? 'text-sky-text-3' : 'text-ink-2'}`}>{unit}</span> : null}
         </span>
         <span className={`flex flex-wrap items-center gap-2 text-body ${sky ? 'text-sky-text-3' : 'text-ink-2'}`}>
