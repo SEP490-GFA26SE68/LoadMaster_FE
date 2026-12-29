@@ -639,6 +639,12 @@
   }
 }
 
+@keyframes lm-sheet-hold {
+  to {
+    visibility: visible;
+  }
+}
+
 /* Skeleton: dải sáng chạy ngang trên nền sáng; nhấp nháy nhẹ trên nền tối */
 @keyframes lm-shimmer {
   0% {

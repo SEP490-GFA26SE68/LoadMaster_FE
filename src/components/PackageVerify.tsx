@@ -294,7 +294,9 @@ export function PackageVerify({ open, onOpenChange, methods = VERIFY_METHODS, ca
       <DialogContent
         ref={contentRef}
         sheet
-        overlayClassName={peeking ? 'place-items-end bg-transparent p-4 sm:p-6' : 'bg-cyan-950/25'}
+        overlayClassName={
+          peeking ? 'place-items-end bg-transparent p-4 max-md:before:bg-transparent sm:p-6' : 'bg-cyan-950/25 max-md:before:bg-cyan-950/25'
+        }
         className={cn(
           'pointer-events-auto',
           peeking

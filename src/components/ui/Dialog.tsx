@@ -65,7 +65,11 @@ function DialogLayer({ className, children, sheet = false, overlayClassName, ...
           'data-[state=open]:animate-[lm-fade-in_220ms_var(--ease-standard)]',
           sheet && [
             'max-md:place-items-end max-md:p-0 data-[state=closed]:pointer-events-none!',
-            'max-md:data-[state=closed]:animate-[lm-fade-out_200ms_var(--ease-accelerate)_forwards]',
+            // Tờ nằm trong lớp phủ: nền tối là lớp giả riêng để tờ trượt mà vẫn đặc. `lm-sheet-hold` chỉ giữ lớp phủ tới khi tờ trượt xong.
+            'max-md:bg-transparent max-md:before:fixed max-md:before:inset-0 max-md:before:-z-10 max-md:before:bg-scrim',
+            'max-md:data-[state=open]:animate-none max-md:data-[state=open]:before:animate-[lm-fade-in_220ms_var(--ease-standard)]',
+            'max-md:data-[state=closed]:animate-[lm-sheet-hold_200ms_forwards]',
+            'max-md:data-[state=closed]:before:animate-[lm-fade-out_200ms_var(--ease-accelerate)_forwards]',
           ],
           overlayClassName,
         )}
