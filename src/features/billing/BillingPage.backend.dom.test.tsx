@@ -111,7 +111,7 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   serve(ACTIVE, 1200)
   renderBilling()
   const plan = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
-  for (const text of ['Đang hiệu lực', '1.490.000 ₫', '500', '01/11/2026']) expect(plan.getByText(text)).toBeInTheDocument()
+  for (const text of ['Đang hiệu lực', '1.490.000 ₫', '01/11/2026']) expect(plan.getByText(text)).toBeInTheDocument()
   // Tên gói "Pro" đã nói hạng: không kèm nhãn hạng "Pro" lần nữa
   expect(plan.getAllByText('Pro')).toHaveLength(1)
   expect(plan.queryByText('Giá trị tạm — chờ chốt')).toBeNull()

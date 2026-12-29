@@ -1,19 +1,13 @@
 import type { ReactNode } from 'react'
-import { Badge, type BadgeDot, type BadgeTone } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Card, CardActions, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { useFormat, useT } from '@/lib/i18n'
-import type { CurrentSubscription, SubscriptionStatus } from '@/lib/mock-db'
-import { tierBesideName } from '@/lib/plan-tier'
+import type { CurrentSubscription } from '@/lib/mock-db'
+import { cn } from '@/lib/utils'
 import { BILLING_CAPABILITIES } from './billing-api'
 import { CancelPlan } from './CancelPlan'
-
-/** Gói đang dùng là xanh lá, đã huỷ nhưng còn hiệu lực là hổ phách (sắp hết), đã hết hạn là đỏ (chặn chạy tối ưu). */
-/** Chip cho trạng thái cần để ý; gói đang hiệu lực chỉ có chữ. */
-const STATUS_LOOK: Record<Exclude<SubscriptionStatus, 'ACTIVE'>, { tone: BadgeTone; dot: BadgeDot }> = {
-  CANCELLED: { tone: 'warning', dot: 'ring' },
-  EXPIRED: { tone: 'danger', dot: 'solid' },
-}
+import { purchasedMonthsOf } from './plan-months'
+import { PlanTierHeader } from './PlanTierHeader'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -25,19 +19,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * Gói hiện tại của công ty (FE-8-03): tên, hạng, trạng thái, ngày bắt đầu và hết hạn, tự gia hạn,
- * giá và credit mỗi tháng. Gói còn tự gia hạn có nút phụ Huỷ gói, đã huỷ thì một dòng nói dùng được tới ngày nào (`CancelPlan`); gói hết
- * hạn nói rõ hệ quả bằng một dòng. Nối backend thì công ty tự gia hạn gói đang dùng thêm một kỳ (`onRenew`, nút phụ).
+ * Gói hiện tại của công ty (FE-8-03): tên, hạng, trạng thái, ngày bắt đầu và hết hạn, tự gia hạn, giá mỗi tháng. Đầu thẻ mang dáng của
+ * hạng (`PlanTierHeader`), gói AI đang dùng thêm viền gradient đứng yên. Credit mỗi tháng nằm ở thẻ Số dư cạnh đó, nên chỉ gói đã hết hạn
+ * mới ghi ở đây. Gói còn tự gia hạn có nút phụ Huỷ gói, đã huỷ thì một dòng nói dùng được tới ngày nào (`CancelPlan`); gói hết hạn nói rõ
+ * hệ quả bằng một dòng. Nối backend thì công ty tự gia hạn gói đang dùng thêm một kỳ (`onRenew`, nút phụ).
  */
-export function purchasedMonthsOf(startedAt: string, expiresAt: string): number {
-  const start = new Date(startedAt)
-  const end = new Date(expiresAt)
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 1
-  const months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + (end.getUTCMonth() - start.getUTCMonth())
-  if (months > 0) return months
-  return Math.max(1, Math.round((end.getTime() - start.getTime()) / (30 * 86_400_000)))
-}
-
 export function PlanSummaryCard({
   current,
   onRenew,
@@ -57,31 +43,19 @@ export function PlanSummaryCard({
   const format = useFormat()
   const { subscription, plan } = current
   const { status } = subscription
-  const tier = tierBesideName(plan.name, t(`common.planTiers.${plan.tier}`))
   const purchasedMonths = purchasedMonthsOf(subscription.startedAt, subscription.expiresAt)
   const remainingToYear = Math.max(0, 12 - purchasedMonths)
   const canRenew = !isTrial && (onRenew !== undefined || onRenewYear !== undefined) && (status === 'ACTIVE' || (onRenew !== undefined && status === 'EXPIRED'))
   const atMaxYearCap = subscription.status === 'ACTIVE' && remainingToYear <= 0
   return (
-    <Card role="region" aria-labelledby="billing-plan">
-      <CardHeader>
-        <CardTitle as="h2" id="billing-plan">{t('billing.plan.title')}</CardTitle>
-        <CardActions>
-          {isTrial ? (
-            <Badge tone="warning" dot="ring">{t('billing.plan.status.TRIAL')}</Badge>
-          ) : status === 'ACTIVE' ? (
-            <span className="text-text-2">{t('billing.plan.status.ACTIVE')}</span>
-          ) : (
-            <Badge tone={STATUS_LOOK[status].tone} dot={STATUS_LOOK[status].dot}>{t(`billing.plan.status.${status}`)}</Badge>
-          )}
-        </CardActions>
-      </CardHeader>
-      <div className="flex flex-col gap-4 p-4.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-display text-h2 leading-7 font-bold text-ink-strong font-stretch-112%">{plan.name}</span>
-          {tier === null ? null : <Badge tone="cyan" shape="tag">{tier}</Badge>}
-        </div>
-        <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+    <Card
+      role="region"
+      aria-labelledby="billing-plan"
+      className={cn('flex flex-col', plan.algorithmTier === 'EP_DBLF_GA_AI' && status !== 'EXPIRED' && 'plan-summary-ai')}
+    >
+      <PlanTierHeader id="billing-plan" plan={plan} status={status} isTrial={isTrial} />
+      <div className="flex flex-1 flex-col gap-4 p-4.5">
+        <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3">
           <Field label={t('billing.plan.started')}>{format.date(subscription.startedAt)}</Field>
           <Field label={t('billing.plan.expires')}>{format.date(subscription.expiresAt)}</Field>
           {!isTrial && BILLING_CAPABILITIES.autoRenew ? (
@@ -93,7 +67,7 @@ export function PlanSummaryCard({
           {!isTrial && BILLING_CAPABILITIES.contractRenewal && subscription.status === 'ACTIVE' && remainingToYear > 0 ? (
             <Field label={t('billing.plan.yearlyPrice')}>{format.currency(plan.priceVnd * remainingToYear)}</Field>
           ) : null}
-          {!isTrial ? (
+          {!isTrial && status === 'EXPIRED' ? (
             <Field label={t('billing.plan.credits')}>{plan.monthlyCredits === null ? t('common.unlimitedCredits') : format.integer(plan.monthlyCredits)}</Field>
           ) : null}
         </dl>

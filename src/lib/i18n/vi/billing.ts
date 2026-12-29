@@ -100,7 +100,12 @@ export const billing = {
     balance: 'Số dư',
     /** Đứng ngay sau số dư: "3.200 / 10.000 credit của kỳ". */
     ofPeriod: '/ {credits} credit của kỳ',
-    periodMeter: 'Credit còn lại của kỳ',
+    /** Đứng ngay sau số dư khi không có kỳ nào đang chạy: "9.972 credit". */
+    unit: 'credit',
+    /** Số lần chạy đủ credit, làm tròn xuống. */
+    runsLeft: { one: '≈ còn {count} lần chạy tối ưu', other: '≈ còn {count} lần chạy tối ưu' },
+    runsNone: 'Không đủ credit cho một lần chạy tối ưu',
+    aboveQuota: 'Nhiều hơn mức của kỳ {credits} credit',
     low: 'Sắp hết credit',
     note: 'Mỗi lần chạy tối ưu dùng {cost} credit.',
     noteWithRerun: 'Mỗi lần chạy tối ưu dùng {cost} credit, chạy lại dùng {rerunCost} credit.',
