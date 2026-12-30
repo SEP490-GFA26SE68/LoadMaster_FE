@@ -313,12 +313,15 @@ test.each(['NO_SOLUTION', 'FAILED', 'TIMEOUT', 'CANCELLED'])('a job that ends %s
   expect(where(router)).toBe('/chuyen')
 })
 
-test('a job stopped because the stop order changed says that reason, not a bare failure', async () => {
-  const { user, card } = await ask({ routes: { [`GET ${JOB_PATH}`]: { body: envelope({ jobId: JOB, status: 'FAILED', failureCode: 'STOP_ORDER_CHANGED' }) } } })
+test.each([
+  ['STOP_ORDER_CHANGED', /Đã dừng vì thứ tự điểm giao vừa đổi\. Lần chạy này không trừ credit\./],
+  ['TRIP_INPUT_CHANGED', /Đã dừng vì hàng hoặc xe của chuyến vừa đổi\. Lần chạy này không trừ credit\./],
+])('a job stopped because its input changed says that reason, not a bare failure: %s', async (failureCode, reason) => {
+  const { user, card } = await ask({ routes: { [`GET ${JOB_PATH}`]: { body: envelope({ jobId: JOB, status: 'FAILED', failureCode }) } } })
 
   await user.click(card().getByRole('button', press()))
 
-  expect(await card().findByText(/Đã dừng vì thứ tự điểm giao vừa đổi\. Lần chạy này không trừ credit\./, {}, ANSWER)).toBeInTheDocument()
+  expect(await card().findByText(reason, {}, ANSWER)).toBeInTheDocument()
 })
 
 test('a create call the API rejects (not enough credit) reports FAILED with its code and says it in the words of the app, with no job read', async () => {
