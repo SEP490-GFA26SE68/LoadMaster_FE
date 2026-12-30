@@ -88,11 +88,14 @@ test('"Check status again" is offered only while the job has not finished', asyn
   expect(screen.queryByRole('button', { name: 'Kiểm tra lại trạng thái' })).not.toBeInTheDocument()
 })
 
-test('a run stopped because the stop order changed says so and lets the user run again', async () => {
+test.each([
+  ['STOP_ORDER_CHANGED', 'Đã dừng vì thứ tự điểm giao vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo thứ tự mới.'],
+  ['TRIP_INPUT_CHANGED', 'Đã dừng vì hàng hoặc xe của chuyến vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo dữ liệu mới.'],
+])('a run stopped because its input changed says so and lets the user run again: %s', async (failureCode, reason) => {
   saveOptimizationAction(scope, { key: crypto.randomUUID(), request: { tripId: '7' }, jobId })
-  vi.mocked(fetchBackendOptimizationJob).mockResolvedValue({ jobId, status: 'FAILED', failureCode: 'STOP_ORDER_CHANGED', creditStatus: 'REFUNDED' })
+  vi.mocked(fetchBackendOptimizationJob).mockResolvedValue({ jobId, status: 'FAILED', failureCode, creditStatus: 'REFUNDED' })
   mount()
-  expect(await screen.findByText('Đã dừng vì thứ tự điểm giao vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo thứ tự mới.')).toBeInTheDocument()
+  expect(await screen.findByText(reason)).toBeInTheDocument()
   expect(screen.queryByText('Thất bại')).not.toBeInTheDocument()
   expect(runButton()).toBeEnabled()
 })

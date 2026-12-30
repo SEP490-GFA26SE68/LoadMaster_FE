@@ -157,6 +157,12 @@ test.each([
   expect(screen.queryByText(new RegExp(failureCode))).not.toBeInTheDocument()
 })
 
+test('hàng hoặc xe của chuyến vừa đổi: nói đúng lý do và bảo chạy lại, không ghi Thất bại', () => {
+  render(dialog(optimizationJobOf({ ...JOB, status: 'FAILED', failureCode: 'TRIP_INPUT_CHANGED' })))
+  expect(screen.getByRole('alert')).toHaveTextContent('Đã dừng vì hàng hoặc xe của chuyến vừa đổi. Lần chạy này không trừ credit. Chạy lại để xếp theo dữ liệu mới.')
+  expect(screen.getByRole('alert')).not.toHaveTextContent('Thất bại')
+})
+
 test('mã hỏng lạ hay máy chủ không nói: chỉ ghi Thất bại, không in mã thô', () => {
   const { rerender } = render(dialog(optimizationJobOf({ ...JOB, status: 'FAILED', failureCode: 'UNRECOGNIZED' })))
   expect(screen.getByRole('alert')).toHaveTextContent(/^Thất bại$/)

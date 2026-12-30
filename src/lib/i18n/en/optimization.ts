@@ -65,6 +65,7 @@ export const optimization = {
       "COMPLETED": "Completed",
       "FAILED": "Failed",
       "STOP_ORDER_CHANGED": "Stopped because the stop order changed. This run costs no credits. Run again to pack for the new order.",
+      "TRIP_INPUT_CHANGED": "Stopped because the trip’s cargo or vehicle changed. This run costs no credits. Run again to pack with the new data.",
       "CANCELLED": "Cancelled",
       "UNKNOWN": "Unknown"
     }
