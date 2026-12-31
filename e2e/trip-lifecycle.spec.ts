@@ -7,9 +7,12 @@ import { addStop, MOCK_DB, navigateInApp, switchUser } from './spec-flow-helpers
  * chuyến đang vận chuyển chỉ huỷ được khi có sự cố cấp chuyến chưa xử lý (kiện chưa giao thành Hoàn trả, quản lý được báo). Kho nằm trong bộ nhớ trang: đi bằng thao tác UI, không tải lại trang sau khi ghi.
  */
 
-/** Một ngày chạy cách hôm nay một năm: seed neo theo hôm nay (D-44) nên không chuyến seed nào rơi vào ngày đó. */
+/**
+ * Một ngày chạy cách hôm nay hơn một năm: seed neo theo hôm nay (D-44) nên không chuyến seed nào rơi vào ngày đó. 400 ngày chứ không 365: máy CI
+ * chạy giờ UTC, đêm giao thừa giờ Việt Nam thì 365 ngày vẫn còn trong năm hiện tại và danh sách không in năm.
+ */
 function farRunDate() {
-  const date = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const date = new Date(Date.now() + 400 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const [year, month, day] = date.split('-')
   return { iso: date, shown: `${day}/${month}/${year}` }
 }
