@@ -66,7 +66,7 @@ test('in English the server catalogue shows English names, three algorithm tiers
   const tiers = ['Basic', 'Pro', 'Ultimate AI'].map(
     (name) => within(screen.getByRole('group', { name })).getByText('Algorithm tier', { exact: false }).closest('h3')?.textContent,
   )
-  expect(tiers).toStrictEqual(['Algorithm tier · Standard', 'Algorithm tier · Advanced', 'Algorithm tier · AI (Lumo Ultimate)'])
+  expect(tiers).toStrictEqual(['Algorithm tier · Standard', 'Algorithm tier · Advanced', 'Algorithm tier · Advanced search'])
   expect(screen.getByRole('group', { name: 'Basic' })).toHaveTextContent(/≈ 1,500\s*3D optimizations per month/)
 
   expect(document.body).not.toHaveTextContent(/Gói Cơ Bản|Chuyên Nghiệp|Toàn Diện|24\/7|SLA|Hỗ trợ qua email/)

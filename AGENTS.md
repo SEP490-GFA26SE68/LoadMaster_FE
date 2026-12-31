@@ -3166,7 +3166,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   tháng" (N = credit tháng ÷ credit một lần chạy, làm tròn xuống; gói không giới hạn là "Không giới hạn lần tối ưu"), giá tháng kèm "≈ X ₫ mỗi
   lần tối ưu" (giá ÷ N, làm tròn 10 đ) — hàm thuần `plan-figures.ts`, credit một lần chạy là `BILLING_CONSTANTS.optimizationCost` vì
   `GET /api/credits/pricing` cần đăng nhập; dòng "M lần chạy lại" chỉ khi nguồn có giá chạy lại (trang công khai chưa có nên không hiện); một câu
-  nguồn `pricing.figuresNote`. Ô "Hạng thuật toán · Tiêu chuẩn / Nâng cao / AI (Lumo Ultimate)" kèm một câu tối đa hai dòng có tên thuật toán
+  nguồn `pricing.figuresNote`. Ô "Hạng thuật toán · Tiêu chuẩn / Nâng cao / Tìm kiếm nâng cao" kèm một câu tối đa hai dòng có tên thuật toán
   (đây là chỗ khách so gói). **Nhãn hạng ba cấp** cạnh tên (`PlanTierBadge` → `TierChip` ở `components/plan/`): Cơ bản là nhãn tint cyan; Chuyên nghiệp là chip gradient
   `--cyan-700` → `--azure-700` chữ trắng kèm `Zap`; Toàn diện AI là chip gradient `--genai-*` pha tối về `--cyan-950` (chữ trắng ≥ 5,5:1) kèm
   `Sparkles` và ánh lấp lánh quét qua một lần (mục 8); chữ là hạng (`publicTierTag`), khi tên đã nói hạng (bản tiếng Anh) thì là hạng thuật toán

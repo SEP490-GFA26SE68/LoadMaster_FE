@@ -35,13 +35,13 @@ export const pricing = {
   },
   credits: 'Credits per month',
   algorithm: 'Algorithm tier',
-  tiers: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'AI (Lumo Ultimate)' },
-  tierShort: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'AI' },
+  tiers: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'Advanced search' },
+  tierShort: { EP_DBLF: 'Standard', EP_DBLF_GA: 'Advanced', EP_DBLF_GA_AI: 'Advanced search' },
   edgeLabel: 'Algorithm tier',
   edge: {
     EP_DBLF: 'EP-DBLF: fast packing into the deepest, lowest free spot.',
     EP_DBLF_GA: 'Adds SA to search for a better layout for each plan A · B · C.',
-    EP_DBLF_GA_AI: 'Adds Lumo Ultimate AI learned from data, with SA as a fallback.',
+    EP_DBLF_GA_AI: 'An advanced search algorithm that searches longer, suited to nearly full trips.',
   },
   tierNote: 'The demo currently optimizes at the Standard tier for every plan.',
   essentials: {
