@@ -2297,7 +2297,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   `PINNED_SET_INVALID` trước khi chạy, không trừ credit. Không dùng `POST /api/load-plans/{id}/rerun` (một phương án, chạy đồng bộ).
   **Cảnh báo dữ liệu** của lần chạy: job trả `dataWarnings` (`{ code, packageIds }` — `PACKAGE_TYPE_MISSING`
   kiện chưa gắn loại kiện nên không xoay); `data-warnings.ts` chỉ giữ mã có câu (`DATA_WARNING_CODES`), mã lạ bị bỏ, không hiện mã
-  thô. `DataWarningsBanner` (cảnh báo, không chặn) ở hộp chạy của Thiết lập tối ưu (chỉ số kiện) và đầu So sánh `?lan-chay=` (đọc job;
+  thô. **Nói trước khi trừ credit**: kiểm sức chở (`GET /api/trips/{tripId}/capacity-check`) trả cùng `dataWarnings` — máy chủ cũ không có thì
+  coi là không cảnh báo — và Thiết lập tối ưu hiện `DataWarningsBanner` ngay trước nút chạy, không chặn; hộp chạy chỉ nói thêm phần màn chưa nói
+  (`unseenWarnings`). `DataWarningsBanner` (cảnh báo, không chặn) ở hai chỗ đó (chỉ số kiện) và đầu So sánh `?lan-chay=` (đọc job;
   mã số kiện đổi sang mã in trên nhãn từ chỗ xếp và kiện chưa xếp của các phương án — `packageCodeIndex` —, tối đa năm mã rồi "và n kiện
   khác"; job đọc lỗi thì không có banner); lối sửa theo quyền người xem: Kho kiện (`packages.view`), Loại kiện (`packages.manage`). Mã ràng
   buộc của dịch vụ tối ưu (`unplaced.violatedConstraints`) dịch qua `solverConstraintMessage` (`SOLVER_CONSTRAINT_CODES`, nhánh

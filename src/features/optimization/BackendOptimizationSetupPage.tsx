@@ -18,6 +18,7 @@ import { SetupCargoSection } from './SetupCargoSection'
 import { SetupCandidateList } from './SetupSettingsFields'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
 import { CapacityCard, CapacityWarning } from './CapacityCard'
+import { DataWarningsBanner } from './DataWarningsBanner'
 import { useCapacityCheckQuery } from './useCapacityCheckQuery'
 export { BackendInitialActionPanel as BackendOptimizationSetupPage } from './BackendInitialActionPanel'
 
@@ -48,7 +49,7 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
 /**
  * Thiết lập tối ưu khi nhóm `trips` nối backend. Bên trái là các phần đánh số (hàng và xe, sẽ nhận phương án nào, kiện đã ghim khi mở từ
  * "Chạy lại giữ ghim" của Planner — `?giu-ghim=<mã phương án>`, lần chạy gửi `keepPinsFromPlanId`). Bên phải là thẻ chạy: sức chở (`GET
- * …/capacity-check`; hàng vượt xe chỉ là cảnh báo), số dư credit và nút chính ghi giá, gửi một lần chạy (`POST /api/trips/{id}/optimize-loading`,
+ * …/capacity-check`; hàng vượt xe chỉ là cảnh báo), dữ liệu còn thiếu của kiện (cùng lần đọc, đứng trước nút chạy, không chặn), số dư credit và nút chính ghi giá, gửi một lần chạy (`POST /api/trips/{id}/optimize-loading`,
  * trừ credit một lần), hộp thoại đọc lại job tới khi xong rồi mở So sánh. Các lần chạy trước ở dưới cột trái; trên màn hẹp thẻ chạy đứng
  * trước lịch sử. Không chọn mục tiêu hay thuật toán (D-77). `tripId` là mã số của máy chủ.
  */
@@ -81,6 +82,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
       : trip.status === 'DRAFT'
         ? t('optimization.check.routeMissing')
         : null
+  const dataWarnings = capacity.data?.dataWarnings ?? []
   const tripPath = `/chuyen/${encodeURIComponent(trip.tripCode)}`
 
   return (
@@ -103,11 +105,13 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
           <Card className="min-w-0 divide-y divide-line-soft xl:sticky xl:top-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
             {capacity.data ? <div className="p-5"><CapacityCard check={capacity.data} /></div> : null}
             <div className="flex flex-col gap-3 p-5">
+              <DataWarningsBanner warnings={dataWarnings} />
               <BackendSetupRun
                 tripId={tripId}
                 detail={detail.data}
                 blocked={blocked}
                 describedBy={blocked ? reasonId : undefined}
+                dataWarnings={dataWarnings}
                 keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined}
               />
               {blocked ? (
