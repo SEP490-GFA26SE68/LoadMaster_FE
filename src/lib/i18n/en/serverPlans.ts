@@ -199,6 +199,18 @@ export const serverPlans = {
       SA_V2: 'SA — simulated annealing, new packing core',
       LUMO_ULTIMATE_V2: 'Lumo Ultimate, new packing core',
     },
+    notes: {
+      EP_DBLF: 'Places packages one by one in the deepest, then lowest, free corner that is valid.',
+      GA: 'Crosses and mutates packing orders over many rounds, keeping the good layouts.',
+      SA: 'Changes a layout step by step: accepts worse steps early on, only better ones later.',
+      EP_LUMO_R1_1: 'Places packages one by one; the Lumo-R1.1 model scores the possible spots.',
+      LUMO_R1: 'A machine-learning model picks the package and its spot at each step.',
+      LUMO_R1_1: 'A machine-learning model picks the package and its spot at each step.',
+      LUMO_R2: 'An experimental machine-learning model picks the package and its spot.',
+      LUMO_ULTIMATE: 'Keeps changing the best layouts so far to find a better one.',
+      SA_V2: 'Builds a few promising layouts, then changes them step by step to improve.',
+      LUMO_ULTIMATE_V2: 'Builds a few promising layouts, then changes them step by step to improve.',
+    },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
       EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',

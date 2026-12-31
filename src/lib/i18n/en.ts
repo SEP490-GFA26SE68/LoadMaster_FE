@@ -14,7 +14,7 @@ import { driver } from './en/driver'
 import { fleet } from './en/fleet'
 import { issues } from './en/issues'
 import { optimization } from './en/optimization'
-import { optimizationAssumptions } from './en/optimizationAssumptions'
+import { optimizationMethod } from './en/optimizationMethod'
 import { trips } from './en/trips'
 import { tripClaims } from './en/tripClaims'
 import { assistantStats } from './en/assistantStats'
@@ -103,7 +103,7 @@ export const en = {
   fleet,
   issues,
   optimization,
-  optimizationAssumptions,
+  optimizationMethod,
   trips,
   tripClaims,
   assistantStats,

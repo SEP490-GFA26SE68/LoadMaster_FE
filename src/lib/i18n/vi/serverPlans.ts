@@ -212,6 +212,19 @@ export const serverPlans = {
       SA_V2: 'SA — mô phỏng luyện kim, lõi xếp mới',
       LUMO_ULTIMATE_V2: 'Lumo Ultimate, lõi xếp mới',
     },
+    // Một câu dưới tên thuật toán ở hộp đang chạy: đủ ngắn cho một dòng của cột trái (khoảng 85 ký tự)
+    notes: {
+      EP_DBLF: 'Đặt lần lượt từng kiện vào góc trống hợp lệ sâu nhất, rồi thấp nhất.',
+      GA: 'Lai ghép và biến đổi thứ tự xếp qua nhiều lượt, giữ lại cách xếp tốt.',
+      SA: 'Đổi dần cách xếp: lúc đầu nhận cả bước lùi, về sau chỉ giữ bước tốt hơn.',
+      EP_LUMO_R1_1: 'Đặt lần lượt từng kiện; mô hình Lumo-R1.1 chấm điểm để chọn chỗ.',
+      LUMO_R1: 'Mô hình học máy chọn kiện và chỗ đặt cho từng bước.',
+      LUMO_R1_1: 'Mô hình học máy chọn kiện và chỗ đặt cho từng bước.',
+      LUMO_R2: 'Mô hình học máy bản thử nghiệm chọn kiện và chỗ đặt.',
+      LUMO_ULTIMATE: 'Tiếp tục đổi các cách xếp tốt đang có để tìm cách tốt hơn.',
+      SA_V2: 'Dựng vài cách xếp triển vọng rồi đổi dần để tìm cách tốt hơn.',
+      LUMO_ULTIMATE_V2: 'Dựng vài cách xếp triển vọng rồi đổi dần để tìm cách tốt hơn.',
+    },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
       EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',

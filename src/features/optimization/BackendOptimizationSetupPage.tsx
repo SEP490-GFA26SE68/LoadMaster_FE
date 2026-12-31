@@ -13,13 +13,14 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendPinsCard } from './BackendPinsCard'
 import { BackendRunHistoryCard } from './BackendRunHistoryCard'
 import { BackendSetupRun } from './BackendSetupRun'
-import { SetupAssumptions } from './SetupAssumptions'
+import { OptimizationMethod } from './OptimizationMethod'
 import { SetupCargoSection } from './SetupCargoSection'
 import { SetupCandidateList } from './SetupSettingsFields'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
 import { CapacityCard, CapacityWarning } from './CapacityCard'
 import { DataWarningsBanner } from './DataWarningsBanner'
 import { useCapacityCheckQuery } from './useCapacityCheckQuery'
+import { useOptimizationCreditQuery } from './useOptimizationSetup'
 export { BackendInitialActionPanel as BackendOptimizationSetupPage } from './BackendInitialActionPanel'
 
 /** Mã trên URL có thể là mã chuyến (liên kết từ Giám sát, nhật ký): đổi sang mã số của máy chủ trước. */
@@ -50,7 +51,7 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
  * Thiết lập tối ưu khi nhóm `trips` nối backend. Bên trái là các phần đánh số (hàng và xe, sẽ nhận phương án nào, kiện đã ghim khi mở từ
  * "Chạy lại giữ ghim" của Planner — `?giu-ghim=<mã phương án>`, lần chạy gửi `keepPinsFromPlanId`). Bên phải là thẻ chạy: sức chở (`GET
  * …/capacity-check`; hàng vượt xe chỉ là cảnh báo), dữ liệu còn thiếu của kiện (cùng lần đọc, đứng trước nút chạy, không chặn), số dư credit và nút chính ghi giá, gửi một lần chạy (`POST /api/trips/{id}/optimize-loading`,
- * trừ credit một lần), hộp thoại đọc lại job tới khi xong rồi mở So sánh. Các lần chạy trước ở dưới cột trái; trên màn hẹp thẻ chạy đứng
+ * trừ credit một lần), hộp thoại đọc lại job tới khi xong rồi mở So sánh. "Cách hệ thống tính" ở phần 2 nói theo hạng thuật toán đang được dùng. Các lần chạy trước ở dưới cột trái; trên màn hẹp thẻ chạy đứng
  * trước lịch sử. Không chọn mục tiêu hay thuật toán (D-77). `tripId` là mã số của máy chủ.
  */
 function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
@@ -58,6 +59,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const reasonId = useId()
   const detail = useBackendTripDetailQuery(tripId)
   const capacity = useCapacityCheckQuery(tripId)
+  const credit = useOptimizationCreditQuery()
   // Mã trên URL (mã chuyến hay mã số): đường dẫn về chuyến khi chưa đọc được mã chuyến
   const { tripId: tripParam = tripId } = useParams()
   const [params] = useSearchParams()
@@ -98,7 +100,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
             <TripFormSection number={1} title={t('serverPlans.setup.cargo.title')}><SetupCargoSection detail={detail.data} /></TripFormSection>
             <TripFormSection number={2} title={t('optimization.candidatesTitle')}>
               <SetupCandidateList />
-              <SetupAssumptions />
+              <OptimizationMethod tier={credit.data?.algorithmTier} className="mt-3" />
             </TripFormSection>
             {keepFrom !== null && plans.data !== undefined ? <BackendPinsCard count={pinnedCount} keep={keepPins} onKeepChange={setKeepPins} /> : null}
           </Card>

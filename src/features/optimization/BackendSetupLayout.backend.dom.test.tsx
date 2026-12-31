@@ -127,17 +127,45 @@ test('lịch sử gọn: mỗi lần chạy một dòng, thuật toán gom vào 
   expect(within(algorithms).getAllByText(/SA — mô phỏng luyện kim, lõi xếp mới/)).toHaveLength(3)
 })
 
-test('"Giả định khi tính" mở ra đủ chín giả định, số lực và ma sát lấy từ hằng', async () => {
-  open()
-  await screen.findByRole('button', { name: 'Chạy tối ưu · 2 credit' })
-  const toggle = screen.getByRole('button', { name: 'Giả định khi tính' })
+/** Mở khối "Cách hệ thống tính" sau khi đã biết hạng của gói. */
+async function openMethod(runName = 'Chạy tối ưu · 2 credit') {
+  await screen.findByRole('button', { name: runName })
+  const toggle = screen.getByRole('button', { name: 'Cách hệ thống tính' })
   expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await userEvent.click(toggle)
-  const panel = within(document.getElementById(toggle.getAttribute('aria-controls') ?? '')!)
-  expect(panel.getAllByRole('term').map((term) => term.textContent)).toEqual([
+  return within(document.getElementById(toggle.getAttribute('aria-controls') ?? '')!)
+}
+
+test('"Cách hệ thống tính" mở ra ba bước, chín luật và chín giả định trong một khối; số lấy từ hằng', async () => {
+  open()
+  const panel = await openMethod()
+  expect(screen.queryByRole('button', { name: 'Giả định khi tính' })).not.toBeInTheDocument()
+  expect(panel.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Ba bước của một lần chạy', 'Luật bắt buộc', 'Giả định'])
+  const terms = panel.getAllByRole('term').map((term) => term.textContent)
+  expect(terms).toEqual([
+    '1. Dựng nhanh nhiều cách xếp', '2. Tìm cách tốt hơn', '3. Kiểm lại rồi chọn',
+    'Nằm trong thùng', 'Không chồng lấn', 'Hướng đặt', 'Tải trọng xe', 'Đỡ đáy', 'Đứng vững', 'Tải đè lên kiện', 'Lọt cửa xe', 'Dỡ được theo thứ tự giao',
     'Hình dạng kiện', 'Số đo kiện', 'Hàng đè lên nhau', 'Thùng xe', 'Khi dỡ hàng', 'Khi xe chạy', 'Thứ tự giao', 'Một chuyến một xe', 'Trọng tâm và tải trục',
   ])
+  expect(panel.getByText(/^Ít nhất 70% diện tích đáy/)).toBeInTheDocument()
+  expect(panel.getByText(/chọn tối đa ba phương án khác nhau/)).toBeInTheDocument()
+  expect(panel.queryByText(/Gói Cơ bản/)).not.toBeInTheDocument()
   expect(panel.getByText(/phanh \(0,8 g\) và vào cua \(0,5 g\).*ma sát giả định 0,3\./)).toBeInTheDocument()
+})
+
+test('"Cách hệ thống tính" của gói hết hạn nói theo hạng Cơ bản: không có bước tìm thêm, một phương án', async () => {
+  open(credit(2412, 'EXPIRED'))
+  const panel = await openMethod()
+  expect(await panel.findByText(/^Gói Cơ bản không có bước này: kết quả lấy thẳng/)).toBeInTheDocument()
+  expect(panel.getByText(/Gói Cơ bản trả một phương án\.$/)).toBeInTheDocument()
+})
+
+test('chưa đọc được gói thì "Cách hệ thống tính" nói câu đúng cho mọi hạng', async () => {
+  open({ 'GET /api/subscription/current': { status: 500, body: { success: false, message: 'x' } } })
+  const toggle = await screen.findByRole('button', { name: 'Cách hệ thống tính' })
+  await userEvent.click(toggle)
+  expect(screen.getByText(/^Gói có tìm kiếm thì hệ thống tiếp tục đổi/)).toBeInTheDocument()
+  expect(screen.getByText(/tuỳ gói và tuỳ hàng\.$/)).toBeInTheDocument()
 })
 
 test('mỗi dòng lịch sử chỉ một nhãn: đã duyệt, hoặc số kiện chưa xếp của lần chạy đó', async () => {

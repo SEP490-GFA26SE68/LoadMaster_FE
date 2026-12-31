@@ -167,6 +167,11 @@ body:has([data-run-light]) .bg-sky-glass {
     padding-top: 50px;
   }
 
+  /* Hộp của máy chủ: chừa chỗ cho câu giải thích thuật toán (và tên hai dòng) dưới đường kết quả mà vẫn trong 472 px của thân hộp. */
+  .run-stage-view-server {
+    height: 316px;
+  }
+
   @media (max-height: 719px) {
     .run-stage-view {
       height: 260px;

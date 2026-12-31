@@ -56,9 +56,26 @@ test('with a subject the button says which figures it explains, so several butto
 })
 
 test('a caller can name the button after what it opens', () => {
-  renderHow({ toggleLabel: 'Giả định khi tính' })
-  expect(screen.getByRole('button', { name: 'Giả định khi tính' })).toHaveAttribute('aria-expanded', 'false')
+  renderHow({ toggleLabel: 'Cách hệ thống tính' })
+  expect(screen.getByRole('button', { name: 'Cách hệ thống tính' })).toHaveAttribute('aria-expanded', 'false')
   expect(screen.queryByRole('button', { name: 'Tính thế nào?' })).not.toBeInTheDocument()
+})
+
+test('groups open under their own headings, with the lead beside the button and the hint always shown', async () => {
+  const user = userEvent.setup()
+  renderHow({
+    entries: [],
+    groups: [{ key: 'a', title: 'Luật bắt buộc', entries: [ENTRIES[0]!] }, { key: 'b', title: 'Giả định', entries: [ENTRIES[1]!] }],
+    lead: <span>EP + DBLF</span>,
+    hint: <p>Đặt lần lượt từng kiện.</p>,
+  })
+  const toggle = screen.getByRole('button', { name: 'Tính thế nào?' })
+  expect(toggle.parentElement).toHaveTextContent('EP + DBLF')
+  expect(screen.getByText('Đặt lần lượt từng kiện.')).toBeVisible()
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+  await user.click(toggle)
+  expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Luật bắt buộc', 'Giả định'])
+  expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Lấp đầy thể tích', 'Chưa xếp'])
 })
 
 test('on a dark surface the focus ring is the cyan one of the sky band', () => {

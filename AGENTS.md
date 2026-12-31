@@ -2212,14 +2212,18 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   khoát như hướng đặt, cả ở thẻ của Lumo; màn nói các số của `errors`, đọc không được thì câu `apiErrors`. Job `NO_SOLUTION` (hộp chạy, bảng hành
   động của Thiết lập tối ưu, màn So sánh `?lan-chay=`) có `NoSolutionReasons`: issue của kiểm sức chở **hiện tại** là "lý do có thể (theo dữ
   liệu hiện tại của chuyến)", không issue nào thì một câu chung. Xong thì mở So
-  sánh `?lan-chay=<jobId>` (`…/plans`). Màn Thiết lập tối ưu có nút phụ "Giả định khi tính" (`SetupAssumptions`, mẫu `HowComputed`; nhánh từ điển
-  `optimizationAssumptions`) mở chín giả định của bộ tính bằng lời của điều phối viên; số nào web có hằng thì là tham số từ hằng. Đổi luật của bộ
-  tính thì sửa câu tương ứng cùng lúc. **Hộp chạy** (`BackendRunDialog` → `BackendRunProgress`): job trả thêm `elapsedMs` và `progress`
+  sánh `?lan-chay=<jobId>` (`…/plans`). Khối **"Cách hệ thống tính"** (`OptimizationMethod`, dựng trên `HowComputed` với `groups`;
+  nhánh từ điển `optimizationMethod`) mở / đóng ở phần 2 của Thiết lập tối ưu và ở hộp chạy, ba nhóm: ba bước của một lần chạy, chín luật bắt buộc,
+  chín giả định. Bước 2 và 3 nói theo hạng thuật toán đang được dùng (màn: `algorithmTier` của gói — gói hết hạn là hạng Cơ bản; hộp chạy:
+  `runAlgorithm` của job): Cơ bản không có bước tìm thêm và trả một phương án, hạng khác tối đa ba, hạng chưa biết thì câu đúng cho mọi hạng.
+  Chỉ ghi luật bộ tối ưu của máy chủ thật sự kiểm; số nào web có hằng thì là tham số từ hằng. Đổi luật của bộ tính thì sửa câu tương ứng cùng
+  lúc. **Hộp chạy** (`BackendRunDialog` → `BackendRunProgress`): job trả thêm `elapsedMs` và `progress`
   (`stage` `BUILDING | IMPROVING | SELECTING | SAVING`, `algorithm`, `layoutsTried`, `totalPackages`, `bestPlacedCount`, `bestVolumePercent`; máy chủ
   mới thêm `layoutsPlanned`, `bestUsedLengthCm`, `activity`, `search` — số lượt, giây đã tìm, giây được tìm, cách tốt nhất —, `trace`, `layoutSeq`;
   đọc ở `job-progress-dto.ts`, giá trị lạ bị bỏ từng trường, máy chủ không trả thì **bỏ dòng**, không 0 hay "—"). Trái là sân khấu và đường kết quả
   (mục 6 "Hình của hộp thoại chạy tối ưu"), phải là các bước, thanh giây tìm và đầu vào của lần chạy (số kiện, số điểm giao, xe, credit — truy vấn
-  đọc ở **màn** rồi truyền qua prop: hộp không tự gọi `useQuery`); dưới 1.024 px một cột, dưới 768 px là tờ trượt từ đáy và các bước gộp thành
+  đọc ở **màn** rồi truyền qua prop: hộp không tự gọi `useQuery`); dưới đường kết quả là tên thuật toán đang chạy, nút "Cách hệ thống tính" cùng
+  hàng và một câu theo mã thuật toán (`planAlgorithmNote`, mã lạ thì không có câu; câu dài tối đa khoảng 85 ký tự để vừa một dòng); dưới 1.024 px một cột, dưới 768 px là tờ trượt từ đáy và các bước gộp thành
   "Bước n / m" bấm mở. Hộp không cuộn ở 1.366 × 768, cao tối đa 680 px, và từ 1.024 px giữ **một chiều cao** từ lúc mở tới cảnh kết
   (`RUN_BODY_HEIGHT` của `run-layout.ts`; hình trong thẻ kết quả lấy phần còn lại, chân hộp không xuống hàng). `e2e/optimization-run-dialog.spec.ts`
   đo ở 1.366, 1.440, 768, 390 px, cả với tên xe và mã lần chạy dài như máy chủ thật (`LONG_NAMES`). Đồng hồ `mm:ss` so `timeLimitSec` kèm thanh dừng ở đầy, quá giới hạn thì "đang hoàn tất"
