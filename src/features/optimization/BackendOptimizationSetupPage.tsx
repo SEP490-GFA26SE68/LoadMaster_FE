@@ -13,6 +13,7 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendPinsCard } from './BackendPinsCard'
 import { BackendRunHistoryCard } from './BackendRunHistoryCard'
 import { BackendSetupRun } from './BackendSetupRun'
+import { SetupAssumptions } from './SetupAssumptions'
 import { SetupCargoSection } from './SetupCargoSection'
 import { SetupCandidateList } from './SetupSettingsFields'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
@@ -93,7 +94,10 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px] xl:grid-rows-[auto_1fr]">
           <Card className="min-w-0">
             <TripFormSection number={1} title={t('serverPlans.setup.cargo.title')}><SetupCargoSection detail={detail.data} /></TripFormSection>
-            <TripFormSection number={2} title={t('optimization.candidatesTitle')}><SetupCandidateList /></TripFormSection>
+            <TripFormSection number={2} title={t('optimization.candidatesTitle')}>
+              <SetupCandidateList />
+              <SetupAssumptions />
+            </TripFormSection>
             {keepFrom !== null && plans.data !== undefined ? <BackendPinsCard count={pinnedCount} keep={keepPins} onKeepChange={setKeepPins} /> : null}
           </Card>
           <Card className="min-w-0 divide-y divide-line-soft xl:sticky xl:top-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">

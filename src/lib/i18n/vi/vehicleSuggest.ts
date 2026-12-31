@@ -82,6 +82,13 @@ export const vehicleSuggest = {
   current: 'Xe đang dùng',
   currentNote: 'Xe đang dùng cho chuyến này.',
   refused: 'Không dùng được xe này:',
+  schedule: {
+    conflict: 'Trùng lịch: chuyến {tripCode} xuất phát {time} ngày {date}.',
+    more: { one: 'và {count} chuyến khác cùng ngày.', other: 'và {count} chuyến khác cùng ngày.' },
+    unknown: 'Chưa rõ giờ xuất phát của chuyến {codes} đang gắn xe này.',
+    unknownMore: 'Chưa rõ giờ xuất phát của chuyến {codes} và {count} chuyến khác đang gắn xe này.',
+    smallestAmongFree: 'Có xe nhỏ hơn nhưng trùng lịch, nên xe nhỏ nhất ở đây tính trong các xe không trùng lịch.',
+  },
   card: {
     title: 'Gợi ý xe',
     description: 'Theo hàng hiện có của chuyến và xe rảnh ở kho xuất phát.',
@@ -92,6 +99,7 @@ export const vehicleSuggest = {
     currentPacked: 'Xe đang dùng đã có phương án xếp đủ hàng của chuyến.',
     recommended: 'Xe nhỏ nhất xếp đủ: {name}.',
     currentFits: 'Xe đang dùng xếp đủ nhưng lớn hơn cần thiết.',
+    currentFitsOnly: 'Xe đang dùng xếp đủ hàng của chuyến.',
     currentNotTried: 'Xe đang dùng chưa được xếp thử.',
     currentShort: 'Xe đang dùng xếp thử được {placed} / {total} kiện.',
     currentExcluded: 'Xe đang dùng không chở được hàng hiện tại:',

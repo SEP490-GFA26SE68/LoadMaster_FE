@@ -33,7 +33,10 @@ test('xe chọn được, xe đang chạy chuyến khác và xe quá tải đọ
       body: envelope({
         cargo: { count: 3, totalKg: 800, totalCm3: 3000000 },
         choices: [
-          { vehicle: config(7, 'Xe E', 5000), status: 'AVAILABLE', current: false, busyTripCode: null, selectable: true, issues: [] },
+          {
+            vehicle: config(7, 'Xe E', 5000), status: 'AVAILABLE', current: false, busyTripCode: null, selectable: true, issues: [],
+            scheduleConflicts: [{ tripCode: 'TRIP-77', departureTime: '2027-01-12T08:30:00' }], scheduleUnknown: ['TRIP-80'],
+          },
           { vehicle: config(4, 'Xe B', 5000), status: 'AVAILABLE', current: false, busyTripCode: 'TRIP-011', selectable: false, issues: [] },
           {
             vehicle: config(5, 'Xe C', 500), status: 'AVAILABLE', current: false, busyTripCode: null, selectable: false,
@@ -52,6 +55,10 @@ test('xe chọn được, xe đang chạy chuyến khác và xe quá tải đọ
   expect(result.choices.map((choice) => [choice.vehicle.id, choice.status, choice.selectable])).toEqual([
     ['7', 'available', true], ['4', 'in_use', false], ['5', 'available', false], ['6', 'maintenance', false],
   ])
+  // Trùng lịch là cảnh báo, không khoá xe; máy chủ cũ không trả thì rỗng
+  expect(result.choices[0]?.schedule?.conflicts.map((conflict) => conflict.tripCode)).toEqual(['TRIP-77'])
+  expect(result.choices[0]?.schedule?.unknown).toEqual(['TRIP-80'])
+  expect(result.choices[1]?.schedule).toEqual({ conflicts: [], unknown: [] })
   expect(result.choices[1]?.busyTripId).toBe('TRIP-011')
   expect(result.choices[2]?.fit).toEqual({
     fits: false,

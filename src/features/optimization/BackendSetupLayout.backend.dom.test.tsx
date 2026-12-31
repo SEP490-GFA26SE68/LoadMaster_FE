@@ -127,6 +127,19 @@ test('lịch sử gọn: mỗi lần chạy một dòng, thuật toán gom vào 
   expect(within(algorithms).getAllByText(/SA — mô phỏng luyện kim, lõi xếp mới/)).toHaveLength(3)
 })
 
+test('"Giả định khi tính" mở ra đủ chín giả định, số lực và ma sát lấy từ hằng', async () => {
+  open()
+  await screen.findByRole('button', { name: 'Chạy tối ưu · 2 credit' })
+  const toggle = screen.getByRole('button', { name: 'Giả định khi tính' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(toggle)
+  const panel = within(document.getElementById(toggle.getAttribute('aria-controls') ?? '')!)
+  expect(panel.getAllByRole('term').map((term) => term.textContent)).toEqual([
+    'Hình dạng kiện', 'Số đo kiện', 'Hàng đè lên nhau', 'Thùng xe', 'Khi dỡ hàng', 'Khi xe chạy', 'Thứ tự giao', 'Một chuyến một xe', 'Trọng tâm và tải trục',
+  ])
+  expect(panel.getByText(/phanh \(0,8 g\) và vào cua \(0,5 g\).*ma sát giả định 0,3\./)).toBeInTheDocument()
+})
+
 test('mỗi dòng lịch sử chỉ một nhãn: đã duyệt, hoặc số kiện chưa xếp của lần chạy đó', async () => {
   open({ 'GET /api/trips/42/load-plans': { body: envelope({ tripId: 42, approvedPlanId: 11, plans: [
     plan(11, 'job-1', 'A', { approved: true, approvedByName: 'Trần Minh Quân', unplaced: [{ packageId: 7 }] }),

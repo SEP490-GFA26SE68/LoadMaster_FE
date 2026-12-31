@@ -7,14 +7,15 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { TripFormValues } from './trip-form.schema'
 import { TripFormSection } from './TripFormSection'
+import { SmallestAmongFreeHint } from './VehicleScheduleNotes'
 import { nextVehiclePick, type SuggestionReason, type VehiclePick, type VehicleSuggestions } from './vehicle-suggestion'
 import { CargoRefusal, SuggestionCargoLine, SuggestionVerdictBanner, VehicleSuggestionRows } from './VehicleSuggestionParts'
 
 /**
  * Mục "Xe" của màn lập chuyến có gợi ý xe (Review 3 giai đoạn 5): danh sách xe máy chủ gợi ý cho kho và các yêu cầu giao đã chọn (theo thứ tự).
- * Gợi ý đọc theo kho và danh sách đã đứng yên (người dùng dừng tay); đổi thì lượt gọi cũ bị huỷ. Xe nhỏ nhất xếp đủ được chọn sẵn khi người dùng chưa tự
- * chọn; xe người dùng đã chọn mà không còn chọn được thì bỏ chọn kèm một câu. Xe bị loại mờ kèm lý do bằng chữ; một dòng kết luận theo
- * `verdict`. Lượt đọc gợi ý (`query`) do màn giữ, để form chỉ cho lưu khi xe đã chọn nằm trong danh sách mới nhất.
+ * Gợi ý đọc theo kho, giờ xuất phát và danh sách đã đứng yên (người dùng dừng tay); đổi thì lượt gọi cũ bị huỷ. Xe nhỏ nhất xếp đủ được chọn
+ * sẵn khi người dùng chưa tự chọn — xe trùng lịch chỉ khi mọi xe đều trùng —; xe người dùng đã chọn mà không còn chọn được thì bỏ chọn kèm một
+ * câu, chỉ trùng lịch thì giữ và cảnh báo ở dòng của xe. Xe bị loại mờ kèm lý do bằng chữ; một dòng kết luận theo `verdict`. Lượt đọc gợi ý (`query`) do màn giữ, để form chỉ cho lưu khi xe đã chọn nằm trong danh sách mới nhất.
  */
 export function NewTripVehicleSection({ form, query, hasInput, warehouseChosen, pending, refusal }: {
   form: UseFormReturn<TripFormValues>
@@ -24,7 +25,7 @@ export function NewTripVehicleSection({ form, query, hasInput, warehouseChosen, 
   hasInput: boolean
   /** Chưa chọn kho xuất phát: câu chờ nói đúng việc còn thiếu. */
   warehouseChosen: boolean
-  /** Người dùng vừa đổi kho / danh sách / thứ tự và giá trị chưa đứng yên. */
+  /** Người dùng vừa đổi kho / giờ xuất phát / danh sách / thứ tự và giá trị chưa đứng yên. */
   pending: boolean
   /** Lý do máy chủ từ chối xe lúc tạo chuyến (`VEHICLE_CANNOT_CARRY_CARGO`). */
   refusal: readonly SuggestionReason[] | null
@@ -81,6 +82,7 @@ export function NewTripVehicleSection({ form, query, hasInput, warehouseChosen, 
       ) : (
         <div className="flex flex-col gap-3">
           <SuggestionVerdictBanner verdict={suggestions.verdict} />
+          <SmallestAmongFreeHint suggestions={suggestions} />
           <SuggestionCargoLine cargo={suggestions.cargo} />
           {droppedName ? (
             <p role="status" className="text-small font-semibold text-warning">{t('vehicleSuggest.vehicles.dropped', { name: droppedName })}</p>

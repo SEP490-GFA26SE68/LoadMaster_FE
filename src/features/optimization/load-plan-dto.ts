@@ -1,6 +1,7 @@
 import { roundCm, roundKg } from '@/domain/geometry'
 import { PLAN_LABELS, PLAN_OBJECTIVES, type PlanLabel, type PlanObjective } from '@/domain/models'
 import type { PlanMetrics } from '@/domain/plan-metrics'
+import { scheduleOf, type VehicleSchedule } from '@/features/trips/vehicle-schedule'
 import { ApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 
@@ -65,6 +66,8 @@ type SmallerVehicleDto = {
   readonly licensePlate?: string | null
   readonly placed?: number | null
   readonly total?: number | null
+  readonly scheduleConflicts?: unknown
+  readonly scheduleUnknown?: unknown
 }
 
 /** Xe nhỏ hơn mà job đã xếp thử đủ: tên theo quy ước "Tên · biển số", số kiện xếp được / tổng. */
@@ -73,6 +76,8 @@ export type SmallerVehicle = {
   readonly name: string
   readonly placed: number
   readonly total: number
+  /** Lịch của xe với chuyến khác (đọc lỏng, máy chủ cũ không trả thì rỗng). */
+  readonly schedule: VehicleSchedule
 }
 
 /** Đọc chặt: thiếu mã xe, tên, hay số kiện không phải số nguyên không âm (xếp được vượt tổng) thì `null` — không có khối gợi ý. */
@@ -82,7 +87,7 @@ function smallerVehicleOf(dto: SmallerVehicleDto | null | undefined): SmallerVeh
   const { placed, total } = dto
   if (name === '' || !Number.isSafeInteger(placed) || !Number.isSafeInteger(total)) return null
   if (placed! < 0 || total! <= 0 || placed! > total!) return null
-  return { vehicleId: String(dto.vehicleId), name, placed: placed!, total: total! }
+  return { vehicleId: String(dto.vehicleId), name, placed: placed!, total: total!, schedule: scheduleOf(dto) }
 }
 
 /** Kèm lý do đặt và số đo (`PlacementWhyDto`) khi dịch vụ tối ưu trả, và loại hàng, bao bì của kiện (`CargoTraitsDto`). */

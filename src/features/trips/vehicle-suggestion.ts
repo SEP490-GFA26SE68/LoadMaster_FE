@@ -1,5 +1,6 @@
 import type { VehicleConfig } from '@/domain/models'
 import { compareText } from '@/lib/list-filter'
+import { hasScheduleConflict, type VehicleSchedule } from './vehicle-schedule'
 
 /**
  * Gợi ý xe cho một chuyến (Review 3 giai đoạn 5) — kiểu của app và luật thuần, không React, không mạng. Máy chủ chạy ba lớp: lớp 1 lọc
@@ -60,6 +61,8 @@ export type VehicleSuggestion = {
   readonly placed: number | null
   readonly total: number | null
   readonly reasons: readonly SuggestionReason[]
+  /** Lịch của xe với chuyến khác. Trùng lịch là cảnh báo, không chặn chọn. */
+  readonly schedule: VehicleSchedule
 }
 
 export type SuggestionCargo = { readonly count: number; readonly totalKg: number; readonly totalCm3: number }
@@ -71,7 +74,7 @@ export type VehicleSuggestions = {
   readonly cargo: SuggestionCargo
   /** Xe nhỏ nhất xếp thử đủ; `null` khi không có (hoặc mã máy chủ trả không nằm trong danh sách chọn được). */
   readonly recommendedVehicleId: string | null
-  /** Đúng thứ tự máy chủ trả: xe chọn được theo thể tích thùng tăng dần, rồi xe bị loại. */
+  /** Đúng thứ tự máy chủ trả: xe chọn được không trùng lịch theo thể tích thùng tăng dần, rồi xe trùng lịch, rồi xe bị loại. */
   readonly vehicles: readonly VehicleSuggestion[]
 }
 
@@ -85,21 +88,41 @@ export function compareVehicleSize(a: VehicleConfig, b: VehicleConfig): number {
   return cargoSpaceCm3(a) - cargoSpaceCm3(b) || a.maxPayloadKg - b.maxPayloadKg || compareText(a.name, b.name)
 }
 
+const isFree = (item: VehicleSuggestion) => !hasScheduleConflict(item.schedule)
+
+/** Xe đề xuất: xe máy chủ đề xuất; xe đó trùng lịch mà còn xe không trùng lịch cũng xếp đủ thì lấy xe đầu tiên trong số đó. */
+export function recommendedVehicle(suggestions: VehicleSuggestions): VehicleSuggestion | null {
+  const recommended = suggestions.vehicles.find((item) => item.vehicle.id === suggestions.recommendedVehicleId) ?? null
+  if (recommended === null || isFree(recommended)) return recommended
+  return suggestions.vehicles.find((item) => item.selectable && item.result === 'FITS' && isFree(item)) ?? recommended
+}
+
 /**
- * Xe chọn sẵn của form tạo chuyến: xe nhỏ nhất xếp thử đủ (`RECOMMENDED`); chưa xếp thử (`UNCHECKED`) thì xe chọn được đầu danh sách — nhỏ
- * nhất qua lớp 1 (G6). "Chưa tìm ra", "chắc chắn không vừa", "không có xe" thì không chọn sẵn xe nào: người dùng tự quyết.
+ * Xe chọn sẵn của form tạo chuyến: xe đề xuất (`RECOMMENDED`); chưa xếp thử (`UNCHECKED`) thì xe chọn được đầu danh sách — nhỏ nhất qua
+ * lớp 1 (G6) —, xe trùng lịch chỉ khi mọi xe chọn được đều trùng. "Chưa tìm ra", "chắc chắn không vừa", "không có xe" thì không chọn sẵn xe nào: người dùng tự quyết.
  */
 export function preselectedVehicleId(suggestions: VehicleSuggestions): string | null {
-  if (suggestions.verdict === 'RECOMMENDED') return suggestions.recommendedVehicleId
+  if (suggestions.verdict === 'RECOMMENDED') return recommendedVehicle(suggestions)?.vehicle.id ?? null
   if (suggestions.verdict !== 'UNCHECKED') return null
-  return suggestions.vehicles.find((item) => item.selectable && !item.current)?.vehicle.id ?? null
+  const open = suggestions.vehicles.filter((item) => item.selectable && !item.current)
+  return (open.find(isFree) ?? open[0])?.vehicle.id ?? null
+}
+
+/** Có xe trùng lịch nhỏ hơn xe đứng đầu: "nhỏ nhất" trên màn chỉ tính trong các xe không trùng lịch, màn phải nói ra. */
+export function smallestSkipsConflicts(suggestions: VehicleSuggestions): boolean {
+  if (suggestions.verdict !== 'RECOMMENDED' && suggestions.verdict !== 'UNCHECKED') return false
+  const top = suggestions.verdict === 'RECOMMENDED' ? recommendedVehicle(suggestions)
+    : suggestions.vehicles.find((item) => item.selectable && isFree(item))
+  if (!top || !isFree(top)) return false
+  return suggestions.vehicles.some((item) =>
+    item.selectable && item.result !== 'SHORT' && !isFree(item) && compareVehicleSize(item.vehicle, top.vehicle) < 0)
 }
 
 /** Xe đang chọn, và xe đó do app chọn sẵn (`auto`) hay người dùng tự chọn. */
 export type VehiclePick = { readonly vehicleId: string; readonly auto: boolean }
 
 /**
- * Xe chọn sau khi danh sách gợi ý đổi (đổi kho, đổi danh sách hay thứ tự yêu cầu giao). Người dùng đã tự chọn mà xe đó vẫn chọn được thì
+ * Xe chọn sau khi danh sách gợi ý đổi (đổi kho, giờ xuất phát, danh sách hay thứ tự yêu cầu giao). Người dùng đã tự chọn mà xe đó vẫn chọn được thì
  * giữ; không còn chọn được thì bỏ chọn và báo (`dropped`), không chọn sẵn xe khác thay. Chưa tự chọn thì chọn sẵn theo `preselectedVehicleId`.
  */
 export function nextVehiclePick(pick: VehiclePick, suggestions: VehicleSuggestions): VehiclePick & { readonly dropped: boolean } {
@@ -112,13 +135,16 @@ export function nextVehiclePick(pick: VehiclePick, suggestions: VehicleSuggestio
 
 /**
  * Xe lớn hơn kế tiếp (G11) khi phương án tốt nhất còn thiếu kiện: trong các xe chọn được (không phải xe đang dùng) có thùng lớn hơn xe đang
- * dùng, xe nhỏ nhất theo G12. Không biết xe đang dùng (không có trong danh sách) hay không có xe nào lớn hơn thì `null`.
+ * dùng, xe nhỏ nhất theo G12, xe không trùng lịch trước. Không biết xe đang dùng (không có trong danh sách) hay không có xe nào lớn hơn thì `null`.
  */
 export function nextLargerVehicle(suggestions: VehicleSuggestions): VehicleSuggestion | null {
   const current = suggestions.vehicles.find((item) => item.current)
   if (!current) return null
   const space = cargoSpaceCm3(current.vehicle)
-  return suggestions.vehicles
+  const larger = suggestions.vehicles
     .filter((item) => item.selectable && !item.current && cargoSpaceCm3(item.vehicle) > space)
-    .toSorted((a, b) => compareVehicleSize(a.vehicle, b.vehicle))[0] ?? null
+    .toSorted((a, b) => compareVehicleSize(a.vehicle, b.vehicle))
+  const next = larger[0] ?? null
+  if (next === null || isFree(next)) return next
+  return larger.find((item) => isFree(item) && item.result !== 'SHORT') ?? next
 }

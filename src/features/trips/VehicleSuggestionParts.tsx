@@ -6,6 +6,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/RadioGroup'
 import { VehicleStatusBadge } from '@/features/fleet/VehicleStatusBadge'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { hasScheduleNotes } from './vehicle-schedule'
+import { ScheduleNoteItems } from './VehicleScheduleNotes'
 import type { SuggestionCargo, SuggestionReason, SuggestionVerdict, VehicleSuggestion, VehicleSuggestions } from './vehicle-suggestion'
 
 type Format = ReturnType<typeof useFormat>
@@ -127,13 +129,14 @@ function SuggestionRow({ id, item, blocked }: { id: string; item: VehicleSuggest
   const selectable = item.selectable && !blocked
   const notes = [...(blocked ? [t('vehicleSuggest.currentNote')] : []), ...vehicleReasons(item, t, format)]
   const notesId = `${id}-notes`
+  const hasNotes = notes.length > 0 || hasScheduleNotes(item.schedule)
   return (
     <div
       data-vehicle-suggestion={vehicle.id}
       data-selectable={selectable}
       className={cn('flex items-start gap-3 rounded-md border px-3.5 py-3', selectable ? 'border-border bg-bg' : 'border-border bg-surface')}
     >
-      <RadioGroupItem id={id} value={vehicle.id} disabled={!selectable} className="mt-0.5" aria-describedby={notes.length > 0 ? notesId : undefined} />
+      <RadioGroupItem id={id} value={vehicle.id} disabled={!selectable} className="mt-0.5" aria-describedby={hasNotes ? notesId : undefined} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <label htmlFor={id} className={cn('min-w-0 text-body font-semibold', selectable ? 'cursor-pointer text-ink-strong' : 'text-ink-2')}>
@@ -151,9 +154,10 @@ function SuggestionRow({ id, item, blocked }: { id: string; item: VehicleSuggest
             payload: format.weight(vehicle.maxPayloadKg),
           })}
         </p>
-        {notes.length > 0 ? (
+        {hasNotes ? (
           <ul id={notesId} className="m-0 flex list-none flex-col gap-0.5 p-0 text-small text-ink-2">
             {notes.map((note) => <li key={note}>{note}</li>)}
+            <ScheduleNoteItems schedule={item.schedule} />
           </ul>
         ) : null}
       </div>

@@ -8,6 +8,7 @@ import { vehicleFit, type VehicleFit } from '@/domain/constraints'
 import type { VehicleConfig } from '@/domain/models'
 import { getMockDb, type VehicleStatus } from '@/lib/mock-db'
 import { changeBackendTripVehicle, fetchBackendVehicleChoices } from './trip-vehicle-backend-api'
+import type { VehicleSchedule } from './vehicle-schedule'
 
 const ON_BACKEND = usesBackend('trips')
 
@@ -23,6 +24,8 @@ export type VehicleChoice = {
   readonly fit: VehicleFit
   /** Chọn được: không phải xe đang dùng, sẵn sàng, và chở được hàng — đúng các điều kiện kho kiểm khi đổi xe. */
   readonly selectable: boolean
+  /** Lịch của xe với chuyến khác; chỉ máy chủ trả. */
+  readonly schedule?: VehicleSchedule
 }
 
 export type VehicleChoices = {

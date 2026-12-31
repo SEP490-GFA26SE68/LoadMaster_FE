@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import type { VehicleConfig } from '@/domain/models'
 import { optimizationJobOf } from '@/features/optimization/load-plan-dto'
-import { nextLargerVehicle, nextVehiclePick, preselectedVehicleId, type VehicleSuggestion, type VehicleSuggestions } from './vehicle-suggestion'
+import { NO_SCHEDULE, type VehicleSchedule } from './vehicle-schedule'
+import {
+  nextLargerVehicle, nextVehiclePick, preselectedVehicleId, recommendedVehicle, smallestSkipsConflicts, type VehicleSuggestion, type VehicleSuggestions,
+} from './vehicle-suggestion'
 
 /** Luật thuần của gợi ý xe (Review 3 giai đoạn 5): chọn sẵn, giữ / bỏ xe người dùng đã chọn, xe lớn hơn kế tiếp (G11, G12). */
 const vehicle = (id: string, size: readonly [number, number, number], maxPayloadKg: number): VehicleConfig => ({
@@ -10,8 +13,13 @@ const vehicle = (id: string, size: readonly [number, number, number], maxPayload
 })
 
 const item = (id: string, size: readonly [number, number, number], extra: Partial<VehicleSuggestion> = {}): VehicleSuggestion => ({
-  vehicle: vehicle(id, size, 2000), status: 'available', current: false, result: 'FITS', selectable: true, placed: null, total: null, reasons: [], ...extra,
+  vehicle: vehicle(id, size, 2000), status: 'available', current: false, result: 'FITS', selectable: true, placed: null, total: null, reasons: [],
+  schedule: NO_SCHEDULE, ...extra,
 })
+
+/** Xe trùng lịch với một chuyến khác, và xe chỉ có chuyến chưa rõ giờ. */
+const CLASH: VehicleSchedule = { conflicts: [{ tripCode: 'TRIP-77', departureAt: '2027-01-12T07:00:00.000Z' }], unknown: [] }
+const UNKNOWN: VehicleSchedule = { conflicts: [], unknown: ['TRIP-80'] }
 
 const list = (vehicles: readonly VehicleSuggestion[], extra: Partial<VehicleSuggestions> = {}): VehicleSuggestions => ({
   verdict: 'RECOMMENDED', packingChecked: true, cargo: { count: 10, totalKg: 800, totalCm3: 2_000_000 }, recommendedVehicleId: null, vehicles, ...extra,
@@ -24,6 +32,46 @@ describe('preselectedVehicleId', () => {
     expect(preselectedVehicleId(list([item('5', [300, 180, 180], { result: 'NOT_TRIED' })], { verdict: 'UNCHECKED', packingChecked: false }))).toBe('5')
     expect(preselectedVehicleId(list(vehicles, { verdict: 'NOT_FOUND' }))).toBeNull()
     expect(preselectedVehicleId(list([], { verdict: 'CANNOT_FIT' }))).toBeNull()
+  })
+
+  test('a vehicle with a schedule conflict is not preselected while another vehicle without one also fits', () => {
+    const suggestions = list([item('2', [400, 200, 200], { result: 'RECOMMENDED', schedule: CLASH }), item('3', [500, 200, 200])], { recommendedVehicleId: '2' })
+    expect(recommendedVehicle(suggestions)?.vehicle.id).toBe('3')
+    expect(preselectedVehicleId(suggestions)).toBe('3')
+  })
+
+  test('every vehicle that fits has a conflict: the recommended one is still preselected', () => {
+    const vehicles = [item('2', [400, 200, 200], { result: 'RECOMMENDED', schedule: CLASH }), item('3', [500, 200, 200], { schedule: CLASH })]
+    expect(preselectedVehicleId(list(vehicles, { recommendedVehicleId: '2' }))).toBe('2')
+  })
+
+  test('a free vehicle that was not packed in full does not replace the recommended one', () => {
+    const vehicles = [item('2', [400, 200, 200], { result: 'RECOMMENDED', schedule: CLASH }), item('3', [500, 200, 200], { result: 'NOT_TRIED' })]
+    expect(preselectedVehicleId(list(vehicles, { recommendedVehicleId: '2' }))).toBe('2')
+  })
+
+  test('UNCHECKED: the first vehicle without a conflict, or the first one when all have a conflict', () => {
+    const unchecked = { verdict: 'UNCHECKED', packingChecked: false } as const
+    const small = item('5', [300, 180, 180], { result: 'NOT_TRIED', schedule: CLASH })
+    expect(preselectedVehicleId(list([small, item('6', [400, 200, 200], { result: 'NOT_TRIED' })], unchecked))).toBe('6')
+    expect(preselectedVehicleId(list([small, item('6', [400, 200, 200], { result: 'NOT_TRIED', schedule: CLASH })], unchecked))).toBe('5')
+  })
+
+  test('a trip without a departure time does not count as a conflict', () => {
+    const vehicles = [item('2', [400, 200, 200], { result: 'RECOMMENDED', schedule: UNKNOWN }), item('3', [500, 200, 200])]
+    expect(preselectedVehicleId(list(vehicles, { recommendedVehicleId: '2' }))).toBe('2')
+  })
+})
+
+describe('smallestSkipsConflicts', () => {
+  test('true only when a smaller usable vehicle was passed over because of its schedule', () => {
+    const free = item('3', [500, 200, 200], { result: 'RECOMMENDED' })
+    const smaller = item('2', [400, 200, 200], { schedule: CLASH })
+    expect(smallestSkipsConflicts(list([free, smaller], { recommendedVehicleId: '3' }))).toBe(true)
+    // Xe trùng lịch lớn hơn, hay xếp thử thiếu kiện: "nhỏ nhất" vẫn đúng nguyên nghĩa
+    expect(smallestSkipsConflicts(list([free, item('4', [600, 200, 200], { schedule: CLASH })], { recommendedVehicleId: '3' }))).toBe(false)
+    expect(smallestSkipsConflicts(list([free, { ...smaller, result: 'SHORT' }], { recommendedVehicleId: '3' }))).toBe(false)
+    expect(smallestSkipsConflicts(list([free, { ...smaller, schedule: UNKNOWN }], { recommendedVehicleId: '3' }))).toBe(false)
   })
 })
 
@@ -40,6 +88,11 @@ describe('nextVehiclePick', () => {
     const excluded = list([item('2', [400, 200, 200], { result: 'RECOMMENDED' }), item('3', [500, 200, 200], { result: 'EXCLUDED', selectable: false })], { recommendedVehicleId: '2' })
     expect(nextVehiclePick({ vehicleId: '3', auto: false }, excluded)).toStrictEqual({ vehicleId: '', auto: false, dropped: true })
   })
+
+  test("a schedule conflict never drops the user's own pick", () => {
+    const clashing = list([item('2', [400, 200, 200], { result: 'RECOMMENDED' }), item('3', [500, 200, 200], { schedule: CLASH })], { recommendedVehicleId: '2' })
+    expect(nextVehiclePick({ vehicleId: '3', auto: false }, clashing)).toStrictEqual({ vehicleId: '3', auto: false, dropped: false })
+  })
 })
 
 describe('nextLargerVehicle', () => {
@@ -54,6 +107,14 @@ describe('nextLargerVehicle', () => {
     expect(nextLargerVehicle(suggestions)?.vehicle.id).toBe('3')
   })
 
+  test('a larger vehicle without a schedule conflict comes first; with none, the smallest larger one stays', () => {
+    const current = item('1', [400, 200, 200], { current: true })
+    const next = item('3', [500, 200, 200], { schedule: CLASH })
+    expect(nextLargerVehicle(list([current, next, item('2', [600, 220, 220])]))?.vehicle.id).toBe('2')
+    expect(nextLargerVehicle(list([current, next, item('2', [600, 220, 220], { schedule: CLASH })]))?.vehicle.id).toBe('3')
+    expect(nextLargerVehicle(list([current, next, item('2', [600, 220, 220], { result: 'SHORT' })]))?.vehicle.id).toBe('3')
+  })
+
   test('no current vehicle in the list, or nothing larger, gives null', () => {
     expect(nextLargerVehicle(list([item('2', [600, 220, 220])]))).toBeNull()
     expect(nextLargerVehicle(list([item('1', [600, 220, 220], { current: true }), item('2', [400, 200, 200])]))).toBeNull()
@@ -65,7 +126,17 @@ describe('smallerVehicle of an optimization job', () => {
 
   test('is read strictly: name "Tên · biển số", placed / total', () => {
     expect(optimizationJobOf({ ...job, smallerVehicle: { vehicleId: 21, vehicleName: 'Suzuki Carry', licensePlate: '51D-100.01', placed: 24, total: 24 } }).smallerVehicle)
-      .toStrictEqual({ vehicleId: '21', name: 'Suzuki Carry · 51D-100.01', placed: 24, total: 24 })
+      .toStrictEqual({ vehicleId: '21', name: 'Suzuki Carry · 51D-100.01', placed: 24, total: 24, schedule: { conflicts: [], unknown: [] } })
+  })
+
+  test('carries the schedule of that vehicle', () => {
+    const smallerVehicle = {
+      vehicleId: 21, vehicleName: 'Suzuki Carry', licensePlate: '51D-100.01', placed: 24, total: 24,
+      scheduleConflicts: [{ tripCode: 'TRIP-77', departureTime: '2027-01-12T14:00:00' }], scheduleUnknown: ['TRIP-80'],
+    }
+    const schedule = optimizationJobOf({ ...job, smallerVehicle }).smallerVehicle?.schedule
+    expect(schedule?.conflicts.map((conflict) => conflict.tripCode)).toStrictEqual(['TRIP-77'])
+    expect(schedule?.unknown).toStrictEqual(['TRIP-80'])
   })
 
   test('missing or malformed gives null — no block on the screen', () => {

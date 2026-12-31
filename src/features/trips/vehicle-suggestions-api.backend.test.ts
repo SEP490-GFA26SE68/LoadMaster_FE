@@ -76,6 +76,34 @@ describe('fetchNewTripVehicleSuggestions', () => {
     expect(result.vehicles[2]?.reasons).toStrictEqual([{ code: 'CARGO_WEIGHT_EXCEEDED', totalKg: 1850, maxPayloadKg: 1000, overKg: 850 }, { code: 'UNKNOWN' }])
   })
 
+  test('sends the departure time as Vietnam local time only when one was entered', async () => {
+    const { calls } = stubBackend({ 'POST /api/trips/vehicle-suggestions': { body: envelope(suggestionsBody([suggested(LIGHT, { result: 'RECOMMENDED' })])) } })
+    const input = { originWarehouseId: '101', requirementIds: ['9'] }
+    await fetchNewTripVehicleSuggestions({ ...input, departureAt: '2027-01-12T01:30:00.000Z' })
+    await fetchNewTripVehicleSuggestions(input)
+    expect(calls.map((call) => call.body)).toStrictEqual([
+      { originWarehouseId: 101, requirementIds: [9], departureTime: '2027-01-12T08:30:00' },
+      { originWarehouseId: 101, requirementIds: [9] },
+    ])
+  })
+
+  test('reads the schedule of each vehicle; an old server without the fields has none', async () => {
+    stubBackend({
+      'POST /api/trips/vehicle-suggestions': {
+        body: envelope(suggestionsBody([
+          suggested(LIGHT, { result: 'RECOMMENDED' }),
+          suggested(MEDIUM, { scheduleConflicts: [{ tripCode: 'TRIP-77', departureTime: '2027-01-12T14:00:00' }, { tripCode: null }], scheduleUnknown: ['TRIP-80', 4] }),
+        ])),
+      },
+    })
+    const { vehicles } = await fetchNewTripVehicleSuggestions({ originWarehouseId: '101', requirementIds: ['9'] })
+    expect(vehicles[0]?.schedule).toStrictEqual({ conflicts: [], unknown: [] })
+    expect(vehicles[1]?.schedule.conflicts.map((conflict) => conflict.tripCode)).toStrictEqual(['TRIP-77'])
+    expect(vehicles[1]?.schedule.unknown).toStrictEqual(['TRIP-80'])
+    // Trùng lịch là cảnh báo: xe vẫn chọn được
+    expect(vehicles[1]?.selectable).toBe(true)
+  })
+
   test('PACKING_CANNOT_FIT (no parameters) is read as "certainly cannot carry everything", not as a short test-load', async () => {
     stubBackend({
       'POST /api/trips/vehicle-suggestions': {

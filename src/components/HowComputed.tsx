@@ -29,9 +29,11 @@ const TONES = {
  * cho cả nhóm số chứ không mỗi số một nút: vùng chạm 44 px (56 px trên máy cảm ứng) cạnh từng số sẽ dài hơn chính các số. `subject` nói
  * nhóm số nào để nhiều nút trên một trang khác tên truy cập. Phần giải thích chỉ dựng khi mở. Trên nền tối dùng `tone="dark"`.
  */
-export function HowComputed({ entries, subject, tone = 'light', note, className }: {
+export function HowComputed({ entries, subject, toggleLabel, tone = 'light', note, className }: {
   entries: readonly HowEntry[]
   subject?: string
+  /** Chữ của nút khi phần mở ra không phải công thức của số (danh sách giả định); vắng là "Tính thế nào?". */
+  toggleLabel?: string
   tone?: keyof typeof TONES
   /** Câu nguồn dưới các công thức. */
   note?: string
@@ -48,7 +50,7 @@ export function HowComputed({ entries, subject, tone = 'light', note, className 
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={subject ? t('common.howComputed.toggleFor', { subject }) : undefined}
+        aria-label={subject && !toggleLabel ? t('common.howComputed.toggleFor', { subject }) : undefined}
         onClick={() => setOpen((value) => !value)}
         className={cn(
           '-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-small font-medium transition-colors duration-(--dur-fast) ease-standard',
@@ -56,7 +58,7 @@ export function HowComputed({ entries, subject, tone = 'light', note, className 
           look.button,
         )}
       >
-        {t('common.howComputed.toggle')}
+        {toggleLabel ?? t('common.howComputed.toggle')}
         <ChevronDown aria-hidden strokeWidth={1.5} className={cn('size-4 flex-none transition-transform duration-(--dur-fast) ease-standard', open && 'rotate-180')} />
       </button>
       <div id={panelId} hidden={!open} className="w-full">

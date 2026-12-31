@@ -235,7 +235,7 @@ mọi tab là về seed) và không thay backend (trình duyệt hay máy khác 
   đề kết quả là liên kết "Xem phương án mẫu ở dạng 3D" (`/phuong-an-mau`). Từ 1.280 px
   form trái, kết quả phải (ba thẻ cạnh nhau từ 640 px); `e2e/landing-try.spec.ts` đo cột kết quả gọn trong một màn hình ở 1.440 × 900 và
   1.280 × 768, cả phần không quá 1.335 px (1.440) / 1.900 px (390, trước lần chạy).
-- **"Tính thế nào?"** (`components/HowComputed` — nút `aria-expanded` mở danh sách nhãn + câu, chữ nút ở `common.howComputed`; `marketing/how/`: `PlanHow` + `how-entries.ts` dựng câu từ số của **chính lần chạy**, nhánh từ điển `landingHow`): dưới số của khung 3D mở đầu, thẻ phương án và tab Tải trục của bản thử, và trang
+- **"Tính thế nào?"** (`components/HowComputed` — nút `aria-expanded` mở danh sách nhãn + câu, chữ nút ở `common.howComputed`, nơi gọi đổi được bằng `toggleLabel`; `marketing/how/`: `PlanHow` + `how-entries.ts` dựng câu từ số của **chính lần chạy**, nhánh từ điển `landingHow`): dưới số của khung 3D mở đầu, thẻ phương án và tab Tải trục của bản thử, và trang
   `/phuong-an-mau`. Câu nói công thức bằng lời thường kèm số đã tính; số nào phương án không có (xe không trục, một điểm giao) thì bỏ dòng.
   Không tên thuật toán. Giả định của bản thử cũng nằm ở đây thay cho đoạn văn.
 - **Phương án mẫu** `/phuong-an-mau` (`marketing/sample-plan/`, `SamplePlanPage`; phần 3D `viewer3d/SamplePlanViewer` tải lười): chuyến mẫu
@@ -2210,7 +2210,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   khoát như hướng đặt, cả ở thẻ của Lumo; màn nói các số của `errors`, đọc không được thì câu `apiErrors`. Job `NO_SOLUTION` (hộp chạy, bảng hành
   động của Thiết lập tối ưu, màn So sánh `?lan-chay=`) có `NoSolutionReasons`: issue của kiểm sức chở **hiện tại** là "lý do có thể (theo dữ
   liệu hiện tại của chuyến)", không issue nào thì một câu chung. Xong thì mở So
-  sánh `?lan-chay=<jobId>` (`…/plans`). **Hộp chạy** (`BackendRunDialog` → `BackendRunProgress`): job trả thêm `elapsedMs` và `progress`
+  sánh `?lan-chay=<jobId>` (`…/plans`). Màn Thiết lập tối ưu có nút phụ "Giả định khi tính" (`SetupAssumptions`, mẫu `HowComputed`; nhánh từ điển
+  `optimizationAssumptions`) mở chín giả định của bộ tính bằng lời của điều phối viên; số nào web có hằng thì là tham số từ hằng. Đổi luật của bộ
+  tính thì sửa câu tương ứng cùng lúc. **Hộp chạy** (`BackendRunDialog` → `BackendRunProgress`): job trả thêm `elapsedMs` và `progress`
   (`stage` `BUILDING | IMPROVING | SELECTING | SAVING`, `algorithm`, `layoutsTried`, `totalPackages`, `bestPlacedCount`, `bestVolumePercent`; máy chủ
   mới thêm `layoutsPlanned`, `bestUsedLengthCm`, `activity`, `search` — số lượt, giây đã tìm, giây được tìm, cách tốt nhất —, `trace`, `layoutSeq`;
   đọc ở `job-progress-dto.ts`, giá trị lạ bị bỏ từng trường, máy chủ không trả thì **bỏ dòng**, không 0 hay "—"). Trái là sân khấu và đường kết quả
@@ -2283,7 +2285,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   chồng lấn, chỗ đỡ ≥ 70 %, tải trục — `MANUAL_EDIT_*`), tính lại trọng tâm, tải trục và lưu một bản duyệt mới `manuallyEdited` — giữ `planType` của
   phương án nguồn, không có `planMetrics` —, màn mở bản đó (`?revision=`). **Đổi xe** ở góc khung 3D (`trips.edit`, chuyến Đã lập kế hoạch) dùng `ChangeVehicleDialog` với
   `GET /api/trips/{id}/vehicle-choices` (xe kèm lý do cùng mã với `vehicleFit`) và `PATCH /api/trips/{id}` (`trip-vehicle-backend-api.ts`) — máy chủ có gợi ý xe thì
-  hộp đọc gợi ý xe thay `vehicle-choices` (mục "Gợi ý xe" dưới).
+  hộp đọc gợi ý xe thay `vehicle-choices` (mục "Gợi ý xe" dưới); cả hai nguồn đều kèm cảnh báo trùng lịch, xe trùng vẫn chọn được.
   Ghim, bỏ ghim, chạy lại cũng chỉ khi chuyến Đã lập kế hoạch
   (máy chủ từ chối 409 `TRIP_LOCKED`, câu ở `apiErrors`): chuyến còn Nháp thì nút "Ghim" và "Chạy lại giữ ghim" mờ kèm lý do
   (`serverPlans.planner.pinDraftReason`), pha vận hành khoá cả Planner. Thẻ kiện đang chọn có nút "Ghim" / "Bỏ
@@ -2323,13 +2325,19 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   ("Nhỏ nhất xếp đủ", "Xếp đủ", "Chưa xếp thử", "Xếp thử n / m kiện"), xe bị loại mờ kèm lý do bằng chữ (thể tích, khối lượng, tải trục dùng câu của hộp Đổi xe; kiện không lọt là câu riêng đếm theo **kiện** — máy chủ đếm theo kiện, hộp Đổi xe của kho mẫu theo dòng kiện; `PACKING_CANNOT_FIT` không tham số là "chắc chắn không chở được hết hàng", khác `PACKING_SHORT` "xếp thử không đủ"); mã lý do lạ hay tham số sai dạng thành một câu chung,
   xe bị loại không bao giờ chọn được dù máy chủ gửi gì, không mã thô nào lên màn. Lời từ chối `VEHICLE_CANNOT_CARRY_CARGO` (tạo chuyến, gán yêu cầu
   giao, đổi xe) đọc `errors.issues` thành cùng các câu đó (`cargoRefusalOf`, `CargoRefusal`). Kho mẫu không có gợi ý xe (D-20).
+  **Trùng lịch** (`vehicle-schedule.ts` thuần, `VehicleScheduleNotes`): mỗi xe — cả `vehicle-choices` và `smallerVehicle` của job — mang `scheduleConflicts`
+  (chuyến Nháp / Đã lập kế hoạch khác xuất phát cùng ngày) và `scheduleUnknown` (chuyến như vậy chưa có giờ); đọc lỏng, máy chủ cũ không trả là rỗng.
+  Trùng lịch là **cảnh báo, không khoá xe**: dòng hổ phách kèm icon, mã chuyến và giờ (tối đa ba chuyến), nối vào ô chọn bằng `aria-describedby`; "chưa rõ
+  giờ" chỉ là ghi chú xám, không tính là trùng. App không chọn sẵn hay đề xuất xe trùng khi còn xe khác xếp đủ mà không trùng (`recommendedVehicle`,
+  `preselectedVehicleId`); mọi xe đều trùng thì vẫn là xe nhỏ nhất, kèm cảnh báo. Xe nhỏ nhất bị bỏ qua vì trùng lịch thì màn nói "nhỏ nhất" tính trong
+  các xe không trùng (`smallestSkipsConflicts`).
   **`/chuyen/moi` bản máy chủ** (`BackendTripCreateGate`): mở màn không gọi `POST /api/trips/vehicle-suggestions`, chỉ hỏi khi đã có kho và ít nhất một
   yêu cầu; lượt hỏi đó gặp 404 không mã / 405 (máy chủ cũ, `NOT_SUPPORTED`) thì chuyển sang form cũ `BackendTripFormPage` chọn xe từ
   `departure-choices`. Màn mới (`BackendTripCreatePage`): (1) tên, ngày giờ, tài xế (không ô xe) · (2) kho
   xuất phát và kho về · (3) `TripRequirementPicker`: yêu cầu đang chờ, chưa vào chuyến, cùng vùng với kho xuất phát (yêu cầu chưa đủ kiện mờ kèm lý
-  do), thứ tự giao sắp bằng nút lên / xuống — là thứ tự điểm giao · (4) `NewTripVehicleSection`: gợi ý xe hỏi lại khi kho, danh sách hay thứ tự đã
-  đứng yên 600 ms (`useSettledKey`; khoá đổi thì lượt cũ bị huỷ qua `signal`). Xe chọn sẵn (`nextVehiclePick`): `RECOMMENDED` → xe nhỏ nhất xếp đủ,
-  `UNCHECKED` → xe chọn được đầu danh sách, kết luận khác không chọn sẵn; người dùng đã tự chọn thì giữ, xe đó không còn chọn được thì bỏ chọn kèm
+  do), thứ tự giao sắp bằng nút lên / xuống — là thứ tự điểm giao · (4) `NewTripVehicleSection`: gợi ý xe hỏi lại khi kho, danh sách, thứ tự hay giờ xuất phát đã
+  đứng yên 600 ms (`useSettledKey`; khoá đổi thì lượt cũ bị huỷ qua `signal`; `departureTime` chỉ gửi khi đủ ngày giờ hợp lệ). Xe chọn sẵn (`nextVehiclePick`): `RECOMMENDED` → xe nhỏ nhất xếp đủ,
+  `UNCHECKED` → xe chọn được đầu danh sách (hai luật đều tránh xe trùng lịch như trên), kết luận khác không chọn sẵn; người dùng đã tự chọn thì giữ kể cả khi xe thành trùng lịch, xe đó không còn chọn được thì bỏ chọn kèm
   một câu và không chọn xe khác thay. Chỉ cho tạo khi xe đã chọn nằm trong danh sách mới nhất; `POST /api/trips` gửi `requirementIds` theo thứ tự
   (một giao dịch ở máy chủ). **Chi tiết chuyến** (Nháp / Đã lập kế hoạch có điểm giao, `trips.edit`): thẻ `TripVehicleSuggestionCard` đọc `GET
   /api/trips/{id}/vehicle-suggestions` (khoá `['trips', tripId, 'vehicle-suggestions']`, nên gán / gỡ yêu cầu, đổi xe làm mới nó): xe đang dùng là xe
@@ -2337,7 +2345,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   phương án đó thắng lượt xếp thử nhanh: một dòng nói vậy, chỉ mời đổi khi xe gợi ý nhỏ hơn; câu kết luận không khuyên nâng gói. Thân dạng cũ (`current` / `smaller` /
   `larger`) hay không có đường dẫn: không thẻ, hộp Đổi xe về `vehicle-choices`. **So sánh `?lan-chay=`** (`RunVehicleOffers`, phương án còn hiệu
   lực, chuyến Nháp / Đã lập kế hoạch): job có `smallerVehicle` → khối "Xe nhỏ hơn cũng xếp đủ" (tên, n / n kiện); phương án đầy nhất thiếu kiện →
-  khối xe lớn hơn kế tiếp chọn được (`nextLargerVehicle`, G11: lớn hơn xe đang dùng, nhỏ nhất theo thể tích, tải trọng, tên); nút phụ "Đổi sang xe
+  khối xe lớn hơn kế tiếp chọn được (`nextLargerVehicle`, G11: lớn hơn xe đang dùng, nhỏ nhất theo thể tích, tải trọng, tên; xe không trùng lịch trước); cảnh báo trùng lịch có ở khối và ở hộp hỏi lại; nút phụ "Đổi sang xe
   này" (`trips.edit`) hỏi lại trước, nói phương án hiện tại sẽ lỗi thời, đổi xong toast có lối tới Thiết lập tối ưu.
 - **Yêu cầu giao** (theo nhóm `trips`; `requirements/backend/requirements-api.ts`): đọc `GET /api/delivery-requirements`; "Đưa vào chuyến" chỉ
   chọn chuyến Nháp (`GET /api/trips?status=DRAFT`) rồi `POST /api/trips/{tripId}/delivery-requirements/{requirementId}` bằng mã số của máy chủ —

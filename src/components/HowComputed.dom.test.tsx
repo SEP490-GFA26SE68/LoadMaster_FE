@@ -55,6 +55,12 @@ test('with a subject the button says which figures it explains, so several butto
   expect(screen.getByRole('button', { name: 'Tính thế nào? — Phương án B' })).toHaveTextContent('Tính thế nào?')
 })
 
+test('a caller can name the button after what it opens', () => {
+  renderHow({ toggleLabel: 'Giả định khi tính' })
+  expect(screen.getByRole('button', { name: 'Giả định khi tính' })).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('button', { name: 'Tính thế nào?' })).not.toBeInTheDocument()
+})
+
 test('on a dark surface the focus ring is the cyan one of the sky band', () => {
   renderHow({ tone: 'dark' })
   expect(screen.getByRole('button', { name: 'Tính thế nào?' }).className).toContain('focus-visible:outline-cyan-300')

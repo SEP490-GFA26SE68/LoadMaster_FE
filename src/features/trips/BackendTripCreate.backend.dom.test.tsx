@@ -85,6 +85,15 @@ const suggestionCalls = (calls: readonly FakeCall[]) => calls
   .filter((call) => call.method === 'POST' && call.path === '/api/trips/vehicle-suggestions')
   .map((call) => (call.body as { requirementIds: number[] }).requirementIds)
 
+/** Giờ xuất phát của từng lượt hỏi gợi ý; `undefined` là thân không có trường này. */
+const askedDepartures = (calls: readonly FakeCall[]) => calls
+  .filter((call) => call.method === 'POST' && call.path === '/api/trips/vehicle-suggestions')
+  .map((call) => (call.body as { departureTime?: string }).departureTime)
+
+/** Trùng lịch với một chuyến khác xuất phát cùng ngày, như máy chủ trả. */
+const CLASH = { scheduleConflicts: [{ tripCode: 'TRIP-77', departureTime: '2027-01-12T14:00:00' }] }
+const CLASH_TEXT = 'Trùng lịch: chuyến TRIP-77 xuất phát 14:00 ngày 12/01/2027.'
+
 async function pickRequirements(user: ReturnType<typeof userEvent.setup>, ids: readonly string[]) {
   for (const id of ids) await user.click(await screen.findByRole('checkbox', { name: `Chọn yêu cầu ${id}` }))
 }
@@ -265,6 +274,84 @@ test('opening the screen asks for no vehicle suggestion until a requirement is c
   await pickRequirements(user, ['9'])
   await vehicleList()
   expect(suggestionCalls(calls)).toStrictEqual([[9]])
+})
+
+test('a vehicle with a schedule conflict is not preselected while another one fits, but can still be chosen', async () => {
+  stubBackend(routes({
+    'POST /api/trips/vehicle-suggestions': suggestionRoute(() => ({
+      body: envelope(suggestionsBody([suggested(MEDIUM, { result: 'RECOMMENDED' }), suggested(LIGHT, CLASH)], { recommendedVehicleId: 23 })),
+    })),
+  }))
+  const { user } = renderCreate()
+  await pickRequirements(user, ['9'])
+  const list = await vehicleList()
+  expect(within(list).getByRole('radio', { name: 'Hino 300 · 51D-300.03' })).toBeChecked()
+  expect(screen.getByText(/^Có xe nhỏ hơn nhưng trùng lịch/)).toBeInTheDocument()
+  const clashing = within(list).getByRole('radio', { name: 'Isuzu QKR · 51D-200.02' })
+  expect(clashing).toHaveAccessibleDescription(CLASH_TEXT)
+  await user.click(clashing)
+  expect(clashing).toBeChecked()
+})
+
+test('every vehicle that fits has a schedule conflict: the smallest is still preselected, with the warning', async () => {
+  stubBackend(routes({
+    'POST /api/trips/vehicle-suggestions': suggestionRoute(() => ({
+      body: envelope(suggestionsBody([suggested(LIGHT, { result: 'RECOMMENDED', ...CLASH }), suggested(MEDIUM, CLASH)])),
+    })),
+  }))
+  const { user } = renderCreate()
+  await pickRequirements(user, ['9'])
+  const radio = within(await vehicleList()).getByRole('radio', { name: 'Isuzu QKR · 51D-200.02' })
+  expect(radio).toBeChecked()
+  expect(radio).toHaveAccessibleDescription(CLASH_TEXT)
+  expect(rowOf(22)).toHaveTextContent('Nhỏ nhất xếp đủ')
+})
+
+test('a trip without a departure time is only noted, not a schedule conflict', async () => {
+  stubBackend(routes({
+    'POST /api/trips/vehicle-suggestions': suggestionRoute(() => ({
+      body: envelope(suggestionsBody([suggested(LIGHT, { result: 'RECOMMENDED', scheduleUnknown: ['TRIP-80'] }), suggested(MEDIUM)])),
+    })),
+  }))
+  const { user } = renderCreate()
+  await pickRequirements(user, ['9'])
+  await vehicleList()
+  expect(within(rowOf(22)).getByRole('radio')).toBeChecked()
+  expect(rowOf(22)).toHaveTextContent('Chưa rõ giờ xuất phát của chuyến TRIP-80 đang gắn xe này.')
+  expect(rowOf(22)).not.toHaveTextContent('Trùng lịch')
+})
+
+test("changing the departure time asks again; the user's own vehicle stays chosen and gets the warning on its row", async () => {
+  const atTwo = (call: FakeCall) => (call.body as { departureTime?: string }).departureTime?.endsWith('T14:00:00') === true
+  const { calls } = stubBackend(routes({
+    'POST /api/trips/vehicle-suggestions': (call) => ({
+      body: envelope(suggestionsBody([suggested(LIGHT, { result: 'RECOMMENDED' }), suggested(MEDIUM, atTwo(call) ? CLASH : {})])),
+    }),
+  }))
+  const { user } = renderCreate()
+  await pickRequirements(user, ['9'])
+  await user.click(within(await vehicleList()).getByRole('radio', { name: 'Hino 300 · 51D-300.03' }))
+  expect(rowOf(23)).not.toHaveTextContent('Trùng lịch')
+  expect(askedDepartures(calls)).toStrictEqual([expect.stringMatching(/^\d{4}-\d{2}-\d{2}T08:00:00$/)])
+
+  const time = screen.getByRole('textbox', { name: 'Giờ xuất phát' })
+  await user.clear(time)
+  await user.type(time, '14:00')
+  await waitFor(() => expect(askedDepartures(calls).at(-1)).toMatch(/T14:00:00$/), { timeout: 4000 })
+  const chosen = within(await vehicleList()).getByRole('radio', { name: 'Hino 300 · 51D-300.03' })
+  expect(chosen).toBeChecked()
+  expect(chosen).toHaveAccessibleDescription(CLASH_TEXT)
+})
+
+test('without a departure time the suggestions are still asked for, without that field', async () => {
+  const { calls } = stubBackend(routes({
+    'POST /api/trips/vehicle-suggestions': suggestionRoute(() => ({ body: envelope(suggestionsBody([suggested(LIGHT, { result: 'RECOMMENDED' })])) })),
+  }))
+  const { user } = renderCreate()
+  await user.clear(await screen.findByRole('textbox', { name: 'Giờ xuất phát' }))
+  await pickRequirements(user, ['9'])
+  await vehicleList()
+  expect(askedDepartures(calls)).toStrictEqual([undefined])
 })
 
 test('an old server without the suggestion endpoint falls back to the old form with the vehicle select', async () => {

@@ -13,7 +13,7 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendTripFormDepotSection } from './BackendTripFormDepotSection'
 import { BackendTripFormPage } from './BackendTripFormPage'
 import { NewTripVehicleSection } from './NewTripVehicleSection'
-import { createTripFormSchema, departureAtOf, depotFormValues, driverIdOf, tripFormDefaults, type TripFormValues } from './trip-form.schema'
+import { createTripFormSchema, departureAtOf, depotFormValues, driverIdOf, enteredDepartureAt, tripFormDefaults, type TripFormValues } from './trip-form.schema'
 import { tripFormChoices } from './trip-form-choices'
 import { TripFormAside } from './TripFormAside'
 import { TripFormInfoSection } from './TripFormInfoSection'
@@ -28,7 +28,7 @@ import { useNewTripVehicleSuggestionsQuery, useSettledKey } from './useVehicleSu
 import type { SuggestionReason } from './vehicle-suggestion'
 import { cargoRefusalOf } from './vehicle-suggestions-api'
 
-/** Thời gian chờ người dùng dừng tay (đổi kho, chọn, sắp thứ tự yêu cầu) trước khi hỏi lại xe gợi ý — mỗi lần hỏi là một lần xếp thử. */
+/** Thời gian chờ người dùng dừng tay (đổi kho, giờ xuất phát, chọn, sắp thứ tự yêu cầu) trước khi hỏi lại xe gợi ý — mỗi lần hỏi là một lần xếp thử. */
 const SUGGEST_SETTLE_MS = 600
 
 /**
@@ -43,7 +43,7 @@ export function BackendTripCreateGate() {
 
 /**
  * Màn lập chuyến có gợi ý xe: (1) tên, ngày giờ xuất phát, tài xế · (2) kho xuất phát và kho về · (3) yêu cầu giao đang chờ ở vùng của kho,
- * sắp thứ tự giao · (4) xe gợi ý (`POST /api/trips/vehicle-suggestions`, hỏi lại khi kho, danh sách hay thứ tự đã đứng yên). Tạo chuyến gửi
+ * sắp thứ tự giao · (4) xe gợi ý (`POST /api/trips/vehicle-suggestions`, hỏi lại khi kho, giờ xuất phát, danh sách hay thứ tự đã đứng yên). Tạo chuyến gửi
  * `requirementIds` theo thứ tự; máy chủ làm trong một giao dịch và kiểm lại xe (`VEHICLE_CANNOT_CARRY_CARGO`). Chỉ cho tạo khi xe đã chọn nằm
  * trong danh sách gợi ý mới nhất.
  */
@@ -73,13 +73,17 @@ function BackendTripCreatePage({ onUnsupported }: { onUnsupported: () => void })
   const requirementIds = useWatch({ control: form.control, name: 'requirementIds' })
   const choices = useMemo(() => tripFormChoices(options.data, undefined, t), [options.data, t])
 
-  // Hỏi lại xe gợi ý khi kho, danh sách hay thứ tự yêu cầu đã đứng yên
-  const liveKey = JSON.stringify({ warehouse: selectedWarehouseId, ids: requirementIds ?? [] })
+  // Hỏi lại xe gợi ý khi kho, giờ xuất phát, danh sách hay thứ tự yêu cầu đã đứng yên
+  const [scheduledDate, departureTime] = useWatch({ control: form.control, name: ['scheduledDate', 'departureTime'] })
+  const liveKey = JSON.stringify({
+    warehouse: selectedWarehouseId, departureAt: enteredDepartureAt(scheduledDate, departureTime), ids: requirementIds ?? [],
+  })
   const settledKey = useSettledKey(liveKey, SUGGEST_SETTLE_MS)
   // Dựng lại theo khoá (chuỗi), không theo từng lần vẽ
   const suggestionInput = useMemo(() => {
-    const settled = JSON.parse(settledKey) as { warehouse: string; ids: string[] }
-    return settled.warehouse !== '' && settled.ids.length > 0 ? { originWarehouseId: settled.warehouse, requirementIds: settled.ids } : null
+    const settled = JSON.parse(settledKey) as { warehouse: string; departureAt: string | null; ids: string[] }
+    if (settled.warehouse === '' || settled.ids.length === 0) return null
+    return { originWarehouseId: settled.warehouse, requirementIds: settled.ids, ...(settled.departureAt ? { departureAt: settled.departureAt } : {}) }
   }, [settledKey])
   const hasInput = suggestionInput !== null
   const suggestionsQuery = useNewTripVehicleSuggestionsQuery(suggestionInput)

@@ -6,6 +6,7 @@
  */
 import { api, ApiError, isApiError } from '@/lib/api-client'
 import { usesBackend } from '@/lib/backend-config'
+import { backendLocalDateTime } from '@/lib/backend-time'
 import type { VehicleSuggestions } from './vehicle-suggestion'
 import { cargoRefusalOf, vehicleSuggestionsOf } from './vehicle-suggestion-dto'
 import { resolveBackendTripId } from './trips-backend-api'
@@ -32,6 +33,8 @@ export type NewTripSuggestionInput = {
   readonly originWarehouseId: string
   /** Theo thứ tự giao — cũng là thứ tự điểm giao của chuyến sẽ tạo. */
   readonly requirementIds: readonly string[]
+  /** Giờ xuất phát (ISO) đã nhập; vắng thì máy chủ không xét trùng lịch. */
+  readonly departureAt?: string
 }
 
 /**
@@ -41,7 +44,11 @@ export type NewTripSuggestionInput = {
 // POST /api/trips/vehicle-suggestions
 export async function fetchNewTripVehicleSuggestions(input: NewTripSuggestionInput, signal?: AbortSignal): Promise<VehicleSuggestions> {
   if (!ON_BACKEND) return unsupported()
-  const body = { originWarehouseId: Number(input.originWarehouseId), requirementIds: input.requirementIds.map(Number) }
+  const body = {
+    originWarehouseId: Number(input.originWarehouseId),
+    requirementIds: input.requirementIds.map(Number),
+    ...(input.departureAt ? { departureTime: backendLocalDateTime(input.departureAt) } : {}),
+  }
   const dto = await api().post<unknown>(PATH, { body, timeoutMs: SUGGEST_TIMEOUT_MS, signal }).catch((error: unknown) => {
     throw isMissingEndpoint(error) ? new ApiError('NOT_SUPPORTED') : error
   })

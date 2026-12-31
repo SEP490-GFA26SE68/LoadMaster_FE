@@ -79,6 +79,13 @@ export const vehicleSuggest = {
   current: 'Current vehicle',
   currentNote: 'This trip already uses this vehicle.',
   refused: 'This vehicle cannot be used:',
+  schedule: {
+    conflict: 'Schedule clash: trip {tripCode} departs at {time} on {date}.',
+    more: { one: 'and {count} more trip on the same day.', other: 'and {count} more trips on the same day.' },
+    unknown: 'Departure time not set yet for {codes}, which also uses this vehicle.',
+    unknownMore: 'Departure time not set yet for {codes} and {count} more trips that also use this vehicle.',
+    smallestAmongFree: 'A smaller vehicle exists but its schedule clashes, so "smallest" here only counts vehicles without a clash.',
+  },
   card: {
     title: 'Vehicle suggestion',
     description: 'From the current cargo of the trip and the free vehicles at the departure warehouse.',
@@ -89,6 +96,7 @@ export const vehicleSuggest = {
     currentPacked: 'The current vehicle already has a plan that loads all the trip\'s cargo.',
     recommended: 'Smallest vehicle that fits: {name}.',
     currentFits: 'The current vehicle fits all the cargo but is larger than needed.',
+    currentFitsOnly: 'The current vehicle fits all the cargo of the trip.',
     currentNotTried: 'The current vehicle was not test-loaded.',
     currentShort: 'The current vehicle test-loaded {placed} / {total} packages.',
     currentExcluded: 'The current vehicle cannot carry the current cargo:',
