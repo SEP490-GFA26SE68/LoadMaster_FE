@@ -47,7 +47,7 @@ export const RunStage = memo(function RunStage({ size, placed, total, volumePerc
       className={cn('relative flex min-w-0 overflow-hidden rounded-lg bg-canvas-1', strip ? 'h-24 items-center justify-between' : 'flex-col')}
     >
       <Figures placed={placed} total={total} volumePercent={volumePercent} strip={strip} />
-      <div className={cn('min-w-0', strip ? 'h-full w-44 flex-none p-2' : 'run-stage-view px-2 pb-2')}>
+      <div className={cn('min-w-0', strip ? 'h-full w-44 flex-none p-2' : 'run-stage-view run-stage-view-server px-2 pb-2')}>
         <RunTruck size={container} load={load} usedLength={used} sweep={evaluations} still={still}>{real}</RunTruck>
       </div>
       {strip || (cargo === null && load === null) ? null : (

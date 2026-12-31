@@ -14,7 +14,9 @@ import type { VehicleChoice } from './trip-vehicle-api'
 import { TRIPS_CAPABILITIES } from './trips-capabilities'
 import { useChangeTripVehicleMutation, useVehicleChoicesQuery } from './useTripVehicleQuery'
 import { useTripVehicleSuggestionsQuery } from './useVehicleSuggestionsQuery'
+import { hasScheduleNotes } from './vehicle-schedule'
 import type { VehicleSuggestions } from './vehicle-suggestion'
+import { ScheduleNoteItems, SmallestAmongFreeHint } from './VehicleScheduleNotes'
 import { cargoRefusalOf } from './vehicle-suggestions-api'
 import { CargoRefusal, SuggestionCargoLine, SuggestionVerdictBanner, VehicleSuggestionRows } from './VehicleSuggestionParts'
 
@@ -58,7 +60,8 @@ function blockedReasons(choice: VehicleChoice, t: TFunction, format: Format): st
  * cảnh báo loại hàng hiện nhưng không khoá. Kho kiểm lại khi đổi; kho từ chối thì câu lỗi hiện trong hộp thoại. Đổi xong phương án
  * hiện tại lỗi thời — hộp thoại nói trước điều đó.
  * Bản máy chủ có gợi ý xe (Review 3 giai đoạn 5) đọc `GET /api/trips/{id}/vehicle-suggestions` thay `vehicle-choices`: cùng thứ tự và lý do
- * với màn lập chuyến, xe nhỏ nhất xếp đủ mang nhãn "Nhỏ nhất xếp đủ"; máy chủ cũ (chưa có gợi ý dạng mới) thì vẫn là `vehicle-choices`.
+ * với màn lập chuyến, xe nhỏ nhất xếp đủ mang nhãn "Nhỏ nhất xếp thử đủ"; máy chủ cũ (chưa có gợi ý dạng mới) thì vẫn là `vehicle-choices`.
+ * Xe trùng lịch vẫn chọn được, kèm cảnh báo mã chuyến và giờ xuất phát.
  */
 export function ChangeVehicleDialog({ tripId, open, onOpenChange, returnFocusTo }: {
   tripId: string
@@ -169,6 +172,7 @@ function SuggestionsBody({ suggestions, picked, onPick, idPrefix }: {
   return (
     <>
       <SuggestionVerdictBanner verdict={suggestions.verdict} />
+      <SmallestAmongFreeHint suggestions={suggestions} />
       <SuggestionCargoLine cargo={suggestions.cargo} />
       <div className="max-h-[46dvh] overflow-y-auto pr-1">
         <VehicleSuggestionRows suggestions={suggestions} value={picked} onChange={onPick} label={t('trips.vehicleChange.vehicles')}
@@ -179,18 +183,19 @@ function SuggestionsBody({ suggestions, picked, onPick, idPrefix }: {
   )
 }
 
-/** Một xe: ô chọn, tên kèm biển số, lòng thùng và tải, chip trạng thái; dưới là lý do khoá (nếu có) rồi cảnh báo loại hàng. */
+/** Một xe: ô chọn, tên kèm biển số, lòng thùng và tải, chip trạng thái; dưới là lý do khoá (nếu có), cảnh báo loại hàng rồi lịch của xe. */
 function ChoiceRow({ id, choice }: { id: string; choice: VehicleChoice }) {
   const t = useT()
   const format = useFormat()
   const { vehicle } = choice
   const blocked = choice.selectable ? [] : blockedReasons(choice, t, format)
   const warnings = choice.current ? [] : choice.fit.issues.filter((issue) => issue.severity === 'warning').map((issue) => fitReason(issue, t, format))
+  const hasNotes = blocked.length + warnings.length > 0 || hasScheduleNotes(choice.schedule)
   const notesId = `${id}-notes`
   return (
     <div data-vehicle-choice={vehicle.id} className={cn('flex items-start gap-3 rounded-md border border-border px-3.5 py-3', choice.selectable ? 'bg-bg' : 'bg-surface')}>
       <RadioGroupItem id={id} value={vehicle.id} disabled={!choice.selectable} className="mt-0.5"
-        aria-describedby={blocked.length + warnings.length > 0 ? notesId : undefined} />
+        aria-describedby={hasNotes ? notesId : undefined} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start justify-between gap-3">
           <label htmlFor={id} className={cn('min-w-0 text-body font-semibold', choice.selectable ? 'cursor-pointer text-ink-strong' : 'text-ink-2')}>
@@ -204,7 +209,7 @@ function ChoiceRow({ id, choice }: { id: string; choice: VehicleChoice }) {
             payload: format.weight(vehicle.maxPayloadKg),
           })}
         </p>
-        {blocked.length + warnings.length > 0 ? (
+        {hasNotes ? (
           <ul id={notesId} className="m-0 flex list-none flex-col gap-0.5 p-0 text-small">
             {blocked.map((reason) => <li key={reason} className="text-ink-2">{reason}</li>)}
             {warnings.map((warning) => (
@@ -212,6 +217,7 @@ function ChoiceRow({ id, choice }: { id: string; choice: VehicleChoice }) {
                 <TriangleAlert aria-hidden className="mt-0.5 size-3.5 flex-none text-warning" strokeWidth={1.75} />{warning}
               </li>
             ))}
+            <ScheduleNoteItems schedule={choice.schedule} />
           </ul>
         ) : null}
       </div>

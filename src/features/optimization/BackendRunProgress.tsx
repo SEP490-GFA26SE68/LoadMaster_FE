@@ -11,7 +11,8 @@ import { RUN_BODY_HEIGHT } from './run-stage/run-layout'
 import { RunStage } from './run-stage/RunStage'
 import { RunTrace } from './run-stage/RunTrace'
 import { bestSample } from './run-stage/run-best'
-import { planAlgorithmLabel } from './server-algorithms'
+import { OptimizationMethod } from './OptimizationMethod'
+import { planAlgorithmLabel, planAlgorithmNote } from './server-algorithms'
 import { liveProgress, sameSteps } from './server-run-items'
 import type { RunWatch } from './useRunTrace'
 
@@ -54,7 +55,7 @@ export function BackendRunProgress({ job, steps, watch, size, layout, inputs }: 
       </div>
       <div className="flex min-w-0 flex-col gap-2.5 max-lg:order-2">
         <RunTrace samples={watch.samples} total={total} untilMs={job?.elapsedMs ?? 0} evaluations={evaluations} />
-        {progress?.algorithm ? <RunningAlgorithm algorithm={progress.algorithm} /> : null}
+        <RunMethod algorithm={progress?.algorithm ?? null} tier={job?.runAlgorithm ?? null} />
       </div>
     </div>
   )
@@ -83,16 +84,26 @@ const RunSteps = memo(function RunSteps({ items }: { items: readonly StepItem[] 
   )
 }, (previous, next) => sameSteps(previous.items, next.items))
 
-/** Thuật toán đang chạy, đứng dưới đường kết quả: tên dài nên cần cả bề ngang của cột trái. */
-function RunningAlgorithm({ algorithm }: { algorithm: NonNullable<JobProgress['algorithm']> }) {
+/**
+ * Thuật toán đang chạy kèm một câu nó làm gì (mã lạ thì không có câu), và lối mở "Cách hệ thống tính" — có cả khi máy chủ chưa báo thuật
+ * toán. Đứng dưới đường kết quả: tên dài nên cần cả bề ngang của cột trái. Bọc `memo` nên không vẽ lại mỗi lần đọc job.
+ */
+const RunMethod = memo(function RunMethod({ algorithm, tier }: { algorithm: JobProgress['algorithm']; tier: string | null }) {
   const t = useT()
+  const note = algorithm ? planAlgorithmNote(algorithm, t) : null
   return (
-    <dl className="m-0 flex flex-wrap gap-x-2 text-small">
-      <dt className="text-ink-3">{t('serverRun.algorithm')}</dt>
-      <dd className="m-0 text-ink-1">{planAlgorithmLabel(algorithm, t)}</dd>
-    </dl>
+    <OptimizationMethod
+      tier={tier}
+      lead={algorithm ? (
+        <dl className="m-0 flex min-w-0 flex-wrap gap-x-2 text-small">
+          <dt className="text-ink-3">{t('serverRun.algorithm')}</dt>
+          <dd className="m-0 text-ink-1">{planAlgorithmLabel(algorithm, t)}</dd>
+        </dl>
+      ) : null}
+      hint={note ? <p data-run-algorithm-note className="m-0 mt-0.5 text-small text-ink-3">{note}</p> : null}
+    />
   )
-}
+})
 
 /** Vòng tìm (giây đã dùng so giây được phép) và số sống; số nào máy chủ chưa có thì không có dòng đó. */
 function LiveFigures({ progress }: { progress: JobProgress }) {

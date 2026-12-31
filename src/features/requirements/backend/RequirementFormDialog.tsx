@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/Textarea'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { DeliveryRequirement } from '@/lib/mock-db'
 import { isRegion } from '@/lib/mock-db/region-model'
+import { addressBesideName } from '@/lib/stop-address'
 import { downloadBlob } from '@/features/trips/download-file'
 
 import type { CreateCustomerInput } from './customers-api'
@@ -319,12 +320,14 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
                         value={destination.stopName ?? destination.address}
                         onChange={() => undefined}
                       />
-                      <Input
-                        label={t('requirements.form.address')}
-                        readOnly
-                        value={destination.address}
-                        onChange={() => undefined}
-                      />
+                      {addressBesideName(destination.stopName ?? destination.address, destination.address) === null ? null : (
+                        <Input
+                          label={t('requirements.form.address')}
+                          readOnly
+                          value={destination.address}
+                          onChange={() => undefined}
+                        />
+                      )}
                       <CoordinatePicker
                         label={t('requirements.form.coordinates')}
                         value={stop.coordinates}
@@ -425,12 +428,14 @@ function RequirementForm({ row, onClose }: { row?: RequirementRow; onClose: () =
                             value={destination.stopName ?? destination.address}
                             onChange={() => undefined}
                           />
-                          <Input
-                            label={t('requirements.form.address')}
-                            readOnly
-                            value={destination.address}
-                            onChange={() => undefined}
-                          />
+                          {addressBesideName(destination.stopName ?? destination.address, destination.address) === null ? null : (
+                            <Input
+                              label={t('requirements.form.address')}
+                              readOnly
+                              value={destination.address}
+                              onChange={() => undefined}
+                            />
+                          )}
                         </>
                       )}
                       {editingPrimary ? (

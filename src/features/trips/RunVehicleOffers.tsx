@@ -16,17 +16,20 @@ import { placedSummary } from './run-plan-cards'
 import { useBackendTripDetailQuery } from './useTripsQuery'
 import { useChangeTripVehicleMutation } from './useTripVehicleQuery'
 import { useTripVehicleSuggestionsQuery } from './useVehicleSuggestionsQuery'
+import type { VehicleSchedule } from './vehicle-schedule'
 import { nextLargerVehicle } from './vehicle-suggestion'
 import { cargoRefusalOf } from './vehicle-suggestions-api'
+import { VehicleScheduleNotes } from './VehicleScheduleNotes'
 import { CargoRefusal } from './VehicleSuggestionParts'
 
-type Offer = { readonly vehicleId: string; readonly name: string }
+type Offer = { readonly vehicleId: string; readonly name: string; readonly schedule: VehicleSchedule }
 
 /**
  * Đề nghị đổi xe ở màn So sánh của một lần chạy (Review 3 giai đoạn 5), chỉ khi phương án của lần chạy còn hiệu lực và chuyến còn Nháp / Đã
  * lập kế hoạch: (1) lần chạy (gói Toàn diện AI) tìm thấy xe nhỏ hơn cũng xếp đủ (`smallerVehicle` của job) → khối "Xe nhỏ hơn cũng xếp đủ";
  * (2) phương án đầy nhất còn thiếu kiện → khối đề nghị xe lớn hơn kế tiếp chọn được, đọc từ gợi ý xe của chuyến (G11). Nút phụ "Đổi sang xe
- * này" (quyền `trips.edit`) hỏi lại trước: đổi xe làm phương án hiện tại lỗi thời, phải chạy lại tối ưu.
+ * này" (quyền `trips.edit`) hỏi lại trước: đổi xe làm phương án hiện tại lỗi thời, phải chạy lại tối ưu. Xe đề nghị trùng lịch với chuyến khác thì cảnh báo ở cả khối đề nghị
+ * và hộp hỏi lại, không chặn.
  */
 export function RunVehicleOffers({ tripParam, plans, job }: { tripParam: string; plans: readonly LoadPlan[]; job: OptimizationJob | undefined }) {
   const t = useT()
@@ -46,7 +49,7 @@ export function RunVehicleOffers({ tripParam, plans, job }: { tripParam: string;
   if (smaller !== null && smaller.vehicleId !== String(trip.vehicleId)) {
     return (
       <OfferBlock tone="info" title={t('vehicleSuggest.offer.smallerTitle')} tripId={tripId} tripParam={tripParam} tripCode={trip.tripCode}
-        offer={{ vehicleId: smaller.vehicleId, name: smaller.name }}>
+        offer={{ vehicleId: smaller.vehicleId, name: smaller.name, schedule: smaller.schedule }}>
         {t('vehicleSuggest.offer.smallerBody', { name: smaller.name, placed: format.integer(smaller.placed), total: format.integer(smaller.total) })}
       </OfferBlock>
     )
@@ -61,7 +64,7 @@ export function RunVehicleOffers({ tripParam, plans, job }: { tripParam: string;
   const larger = nextLargerVehicle(suggestions.data)
   return (
     <OfferBlock tone="warning" title={t('vehicleSuggest.offer.largerTitle')} tripId={tripId} tripParam={tripParam} tripCode={trip.tripCode}
-      offer={larger ? { vehicleId: larger.vehicle.id, name: larger.vehicle.name } : null}>
+      offer={larger ? { vehicleId: larger.vehicle.id, name: larger.vehicle.name, schedule: larger.schedule } : null}>
       {larger
         ? t('vehicleSuggest.offer.largerBody', {
           ...counts,
@@ -118,6 +121,7 @@ function OfferBlock({ tone, title, tripId, tripParam, tripCode, offer, children 
       >
         <span className="block font-semibold">{title}</span>
         {children}
+        <VehicleScheduleNotes schedule={offer?.schedule} className="mt-1" />
       </Banner>
       {offer ? (
         <ConfirmDialog
@@ -130,6 +134,7 @@ function OfferBlock({ tone, title, tripId, tripParam, tripCode, offer, children 
           pending={change.isPending}
           onConfirm={handleConfirm}
         >
+          <VehicleScheduleNotes schedule={offer.schedule} className="px-7 pb-4" />
           {change.isError ? (
             <div className="px-7 pb-4">
               {refusal ? <CargoRefusal reasons={refusal} /> : <p role="alert" className="text-small text-danger">{dataErrorMessage(change.error, t)}</p>}

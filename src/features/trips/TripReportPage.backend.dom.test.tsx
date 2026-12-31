@@ -60,6 +60,15 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+test('a stop whose name is its address prints that text once', async () => {
+  const [first, second] = REPORT.stops
+  stubBackend({ 'GET /api/trips/TRIP-2026-0042/report': { body: envelope({ ...REPORT, stops: [{ ...first, name: '12 Cộng Hoà', address: ' 12  cộng hoà ' }, second] }) } })
+  renderAt('/chuyen/TRIP-2026-0042/bao-cao')
+  const row = await screen.findByRole('row', { name: /12 Cộng Hoà/ })
+  expect(within(row).getAllByText(/12\s+cộng hoà/i)).toHaveLength(1)
+  expect(within(screen.getByRole('row', { name: /Siêu thị Quận 7/ })).getByText('1 Nguyễn Văn Linh')).toBeInTheDocument()
+})
+
 test('the report shows only what the server counted, without MOCK RESULT', async () => {
   stubBackend({ 'GET /api/trips/TRIP-2026-0042/report': { body: envelope(REPORT) } })
   renderAt('/chuyen/TRIP-2026-0042/bao-cao')

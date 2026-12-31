@@ -13,6 +13,7 @@ import { packageStatusLabel } from '@/features/package-pool/backend/package-stat
 import { None } from '@/features/package-pool/package-look'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { DeliveryRequirement } from '@/lib/mock-db'
+import { addressBesideName } from '@/lib/stop-address'
 import type { RequirementDetailRow } from './requirements-api'
 import { RequirementPriorityTag, RequirementStatusBadge } from '../requirement-look'
 import { editStopSchedulesOf, isExcelStopComplete, requirementDestinationsOf } from './requirement-form'
@@ -42,7 +43,7 @@ function Detail({ requirementId, onClose }: { requirementId: string; onClose: ()
   const row = query.data
   return (
     <>
-      <DialogHeader title={row ? requirementName(row.requirement, t) : t('requirements.server.detailTitle')} description={row && row.requirement.address !== row.requirement.destinationName ? row.requirement.address : undefined} className="px-7 pb-1 pt-6" />
+      <DialogHeader title={row ? requirementName(row.requirement, t) : t('requirements.server.detailTitle')} description={addressBesideName(row?.requirement.destinationName, row?.requirement.address) ?? undefined} className="px-7 pb-1 pt-6" />
       {query.isPending ? (
         <div className="grid place-items-center py-12"><Spinner /></div>
       ) : !row ? (
@@ -155,6 +156,7 @@ function RequirementDestinationsDetail({ requirement }: { requirement: DeliveryR
   const schedule = schedules[index]
   const now = new Date()
   if (!destination || !schedule) return null
+  const address = addressBesideName(destination.stopName ?? destination.address, destination.address)
 
   return (
     <div className="flex flex-col gap-3.5">
@@ -176,7 +178,7 @@ function RequirementDestinationsDetail({ requirement }: { requirement: DeliveryR
           {t('requirements.excel.destinationIndex', { n: index + 1, count: destination.packageCount })}
         </p>
         <Input label={t('requirements.form.destinationName')} readOnly value={destination.stopName ?? destination.address} onChange={() => undefined} />
-        <Input label={t('requirements.form.address')} readOnly value={destination.address} onChange={() => undefined} />
+        {address === null ? null : <Input label={t('requirements.form.address')} readOnly value={address} onChange={() => undefined} />}
         <CoordinatePicker label={t('requirements.form.coordinates')} value={schedule.coordinates} onChange={() => undefined} disabled hideMap />
         <div className="grid items-start gap-3.5 sm:grid-cols-[minmax(0,1fr)_132px]">
           <DateInput label={t('requirements.form.deadlineDate')} readOnly value={schedule.deadlineDate} onChange={() => undefined} />

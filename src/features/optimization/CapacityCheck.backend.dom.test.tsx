@@ -86,6 +86,22 @@ test('a limit the card has no measure for is still told in words', async () => {
     .toStrictEqual(['CARGO_WEIGHT_EXCEEDS', 'NON_STACKABLE_FLOOR_EXCEEDS'])
 })
 
+test('missing package data is told before the run button, does not block it, and the run dialog does not repeat it', async () => {
+  const warnings = [{ code: 'PACKAGE_TYPE_MISSING', packageIds: [7, 8, 9] }]
+  setup({
+    'GET /api/trips/42/capacity-check': { body: envelope({ ...CHECK, issues: [], dataWarnings: warnings }) },
+    'GET /api/trips/optimization-jobs/job-2': { body: envelope({ jobId: 'job-2', status: 'RUNNING', dataWarnings: warnings }) },
+  })
+  renderSetup()
+  const warning = await screen.findByText(/^3 kiện chưa gắn loại kiện/)
+  expect(warning.compareDocumentPosition(runButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(runButton()).toBeEnabled()
+  await userEvent.click(runButton())
+  await screen.findByRole('dialog')
+  await waitFor(() => expect(calls.some((call) => call.path === '/api/trips/optimization-jobs/job-2')).toBe(true))
+  expect(document.querySelectorAll('[data-data-warnings]')).toHaveLength(1)
+})
+
 test('an older server without the endpoint (404): no card, the run is not blocked', async () => {
   setup({})
   renderSetup()

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -251,6 +252,30 @@ test('câu dưới hình nói đúng hình đang vẽ: chưa có số thì khôn
   expect(document.querySelector('[data-run-caption]')).toHaveTextContent('Hình minh hoạ theo số kiện đã xếp được')
   expect(document.querySelectorAll('[data-run-column]').length).toBeGreaterThan(0)
   expect(document.querySelector('[data-run-used-length]')).toHaveTextContent('512 cm / 720 cm')
+})
+
+test('cạnh tên thuật toán có một câu theo mã và lối mở "Cách hệ thống tính" bằng bàn phím, nói theo hạng của lần chạy', async () => {
+  const user = userEvent.setup()
+  const job = optimizationJobOf({ ...JOB, elapsedMs: 12_000, runAlgorithm: 'EP_DBLF', progress: { ...SEARCHING, algorithm: 'EP_DBLF' } })
+  const { rerender } = render(dialog(job))
+  expect(document.querySelector('[data-run-algorithm-note]')).toHaveTextContent('Đặt lần lượt từng kiện vào góc trống hợp lệ sâu nhất, rồi thấp nhất.')
+  const toggle = screen.getByRole('button', { name: 'Cách hệ thống tính' })
+  toggle.focus()
+  await user.keyboard('{Enter}')
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText(/^Gói Cơ bản không có bước này/)).toBeInTheDocument()
+  // Lần đọc sau đổi thuật toán: khối đang mở vẫn mở
+  rerender(dialog(optimizationJobOf({ ...JOB, elapsedMs: 14_000, runAlgorithm: 'EP_DBLF', progress: { ...SEARCHING, algorithm: 'SA_V2' } })))
+  expect(screen.getByRole('button', { name: 'Cách hệ thống tính' })).toHaveAttribute('aria-expanded', 'true')
+  expect(document.querySelector('[data-run-algorithm-note]')).toHaveTextContent(/^Dựng vài cách xếp triển vọng/)
+  await user.keyboard('{Enter}')
+  expect(screen.queryByText(/^Gói Cơ bản không có bước này/)).not.toBeInTheDocument()
+})
+
+test('mã thuật toán lạ hay máy chủ chưa báo: không có câu giải thích, vẫn mở được "Cách hệ thống tính"', () => {
+  render(dialog(optimizationJobOf({ ...JOB, progress: { ...SEARCHING, algorithm: 'QUANTUM' } })))
+  expect(document.querySelector('[data-run-algorithm-note]')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Cách hệ thống tính' })).toBeInTheDocument()
 })
 
 test('đang tìm: thanh giây tìm kiếm và lượt tìm là số của máy chủ; dòng credit khi biết', () => {

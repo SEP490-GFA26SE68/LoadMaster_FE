@@ -6,6 +6,7 @@ import { PreloadNextScreens } from './PreloadNextScreens'
 import { backendRunDialogChunk } from './run-dialog-chunk'
 import { runCreditCost } from './run-inputs'
 import { RunBackgroundBar } from './RunBackgroundBar'
+import type { DataWarning } from './data-warnings'
 import type { RunSnapshot } from './useBackendOptimizationAction'
 import { useBestLayout } from './useBestLayoutQuery'
 import { useOptimizationCreditQuery } from './useOptimizationSetup'
@@ -19,12 +20,14 @@ import { useRunLight } from './useRunLight'
  * máy chủ (một, hai giây một lần) chỉ vẽ lại phần này — dải tiêu đề và các thẻ đứng sau hộp không vẽ lại. Gói của hộp chưa về thì dải
  * "Đang chạy" nói thay.
  */
-export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPinsFromPlanId }: {
+export function BackendSetupRun({ tripId, detail, blocked, describedBy, dataWarnings, keepPinsFromPlanId }: {
   tripId: string
   detail: BackendTripDetail
   /** Lý do chưa chạy được (nút tắt); `null` là chạy được. */
   blocked: string | null
   describedBy: string | undefined
+  /** Cảnh báo dữ liệu màn đang hiện cạnh nút: hộp chạy không nhắc lại. */
+  dataWarnings: readonly DataWarning[]
   keepPinsFromPlanId: string | undefined
 }) {
   const client = useQueryClient()
@@ -73,6 +76,7 @@ export function BackendSetupRun({ tripId, detail, blocked, describedBy, keepPins
           onOpenChange={setDialogOpen}
           jobId={run.jobId}
           job={run.job}
+          shownWarnings={dataWarnings}
           error={run.error}
           connection={run.connection}
           onCheck={run.recheck}

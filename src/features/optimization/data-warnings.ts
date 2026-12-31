@@ -1,6 +1,6 @@
 /**
- * Cảnh báo dữ liệu đầu vào của một lần chạy tối ưu máy chủ (`dataWarnings` của `GET /api/trips/optimization-jobs/{jobId}`): kiện chưa
- * gắn loại kiện (bị cấm xoay). Không chặn lần chạy. Chỉ giữ mã màn có câu — mã lạ bị bỏ, không bao giờ
+ * Cảnh báo dữ liệu đầu vào của tối ưu máy chủ — trước khi chạy (`dataWarnings` của `GET /api/trips/{tripId}/capacity-check`) và của một
+ * lần chạy (`dataWarnings` của `GET /api/trips/optimization-jobs/{jobId}`): kiện chưa gắn loại kiện (bị cấm xoay). Không chặn lần chạy. Chỉ giữ mã màn có câu — mã lạ bị bỏ, không bao giờ
  * hiện mã thô. `packageIds` là mã số kiện của máy chủ.
  */
 
@@ -38,6 +38,25 @@ export function dataWarningsOf(dtos: readonly DataWarningDto[] | null | undefine
   return DATA_WARNING_CODES.flatMap((code) => {
     const ids = byCode.get(code)
     return ids && ids.size > 0 ? [{ code, packageIds: [...ids] }] : []
+  })
+}
+
+/** Đọc phòng thủ cho thân chưa rõ dạng: không phải mảng, hay mục sai dạng, thì bỏ. */
+export function readDataWarnings(value: unknown): readonly DataWarning[] {
+  if (!Array.isArray(value)) return []
+  return dataWarningsOf(value.flatMap((item: unknown) => {
+    if (typeof item !== 'object' || item === null) return []
+    const { code, packageIds } = item as Record<string, unknown>
+    if (typeof code !== 'string' || !Array.isArray(packageIds)) return []
+    return [{ code, packageIds: packageIds.filter((id): id is string | number => typeof id === 'string' || typeof id === 'number') }]
+  }))
+}
+
+/** Phần của `warnings` mà màn chưa nói: cảnh báo cùng mã, không thêm kiện nào so với `shown`, thì bỏ. */
+export function unseenWarnings(warnings: readonly DataWarning[], shown: readonly DataWarning[]): readonly DataWarning[] {
+  return warnings.filter((warning) => {
+    const seen = new Set(shown.find((item) => item.code === warning.code)?.packageIds)
+    return warning.packageIds.some((id) => !seen.has(id))
   })
 }
 

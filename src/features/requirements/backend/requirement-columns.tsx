@@ -1,6 +1,7 @@
 import { createColumnHelper, type CellContext } from '@tanstack/react-table'
 import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
+import { addressBesideName } from '@/lib/stop-address'
 import { DeadlineCell } from '../DeadlineCell'
 import type { RequirementRow } from './requirements-api'
 import { REQUIREMENT_PRIORITY_ORDER, REQUIREMENT_STATUS_ORDER } from './requirement-list'
@@ -27,7 +28,8 @@ function RequirementCell({ row }: { row: RequirementRow }) {
   const { onAction } = useRequirementsTable()
   const { id, customerName, destinationName, address } = row.requirement
   const title = customerName ?? destinationName
-  const rest = [...new Set([destinationName, address])].filter((text) => text !== title).join(' · ')
+  const rest = [destinationName, addressBesideName(destinationName, address)]
+    .map((text) => addressBesideName(title, text)).filter((text) => text !== null).join(' · ')
   return (
     <span className="flex min-w-0 flex-col items-start whitespace-normal">
       <button

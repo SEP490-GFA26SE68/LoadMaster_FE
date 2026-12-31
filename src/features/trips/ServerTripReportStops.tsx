@@ -6,6 +6,7 @@ import { Card, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
 import type { DeadlineStatus } from '@/domain/routing'
 import type { Formatter } from '@/lib/format'
 import { useFormat, useT, type MessageKey, type TFunction } from '@/lib/i18n'
+import { addressBesideName } from '@/lib/stop-address'
 import { stopColor, stopForeground } from '@/lib/stops'
 import type { ServerReportStop } from './server-trip-report-api'
 
@@ -14,6 +15,7 @@ const mono = 'font-mono text-caption text-ink-1 tabular-nums'
 const DEADLINE_TONE: Readonly<Record<DeadlineStatus, BadgeTone>> = { OK: 'success', AT_RISK: 'warning', MISSED: 'danger' }
 
 function StopCell({ stop }: { stop: ServerReportStop }) {
+  const address = addressBesideName(stop.name, stop.address)
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {/* Màu điểm giao luôn kèm số (mục 10) */}
@@ -28,7 +30,7 @@ function StopCell({ stop }: { stop: ServerReportStop }) {
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="line-clamp-2 font-medium text-ink-strong print:line-clamp-none">{stop.name}</span>
         </span>
-        <span className="line-clamp-1 text-caption text-ink-3 print:line-clamp-none">{stop.address}</span>
+        {address === null ? null : <span className="line-clamp-1 text-caption text-ink-3 print:line-clamp-none">{address}</span>}
       </span>
     </span>
   )

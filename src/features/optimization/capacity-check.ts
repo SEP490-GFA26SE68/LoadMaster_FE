@@ -1,8 +1,10 @@
 import { isApiError, type ApiError } from '@/lib/api-client'
+import { readDataWarnings, type DataWarning } from './data-warnings'
 
 /**
  * Kiểm sức chở của chuyến trước khi chạy tối ưu (máy chủ): tổng hàng và sàn của kiện không chồng được so với xe của chuyến. Đọc ở
  * `GET /api/trips/{tripId}/capacity-check`. Không issue nào chặn chạy: xe không chứa hết hàng thì vẫn có phương án, chỉ không duyệt được.
+ * Cùng lần đọc máy chủ trả cảnh báo dữ liệu thiếu (`dataWarnings`), để màn nói trước khi trừ credit; máy chủ cũ không có trường này thì rỗng.
  * Hàm thuần: đọc phòng thủ, số sai dạng là `null`, mã issue lạ bị bỏ.
  */
 
@@ -25,6 +27,7 @@ export type CapacityCheck = {
   readonly nonStackableFootprintM2: number | null
   /** Theo thứ tự máy chủ gửi, không trùng mã. */
   readonly issues: readonly CapacityIssueCode[]
+  readonly dataWarnings: readonly DataWarning[]
 }
 
 /** Số không âm (BigDecimal có thể đến dưới dạng chuỗi); còn lại `null`. */
@@ -54,6 +57,7 @@ export function capacityCheckOf(body: unknown): CapacityCheck | null {
     nonStackableCount: amount(dto.nonStackableCount),
     nonStackableFootprintM2: amount(dto.nonStackableFootprintM2),
     issues: [...new Set(codes)],
+    dataWarnings: readDataWarnings(dto.dataWarnings),
   }
 }
 

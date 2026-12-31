@@ -9,6 +9,7 @@ import { configVehicleOf, type BackendVehicleConfig } from '@/features/fleet/fle
 import { api } from '@/lib/api-client'
 import type { VehicleChoice, VehicleChoices } from './trip-vehicle-api'
 import { resolveBackendTripId } from './trips-backend-api'
+import { scheduleOf } from './vehicle-schedule'
 
 type BackendFitIssue = { code: string; severity: string; params: Record<string, unknown> }
 
@@ -20,6 +21,8 @@ type BackendVehicleChoice = {
   busyTripCode: string | null
   selectable: boolean
   issues: BackendFitIssue[]
+  scheduleConflicts?: unknown
+  scheduleUnknown?: unknown
 }
 
 type BackendVehicleChoices = {
@@ -66,6 +69,7 @@ function choiceOf(choice: BackendVehicleChoice): VehicleChoice {
     fit: { fits: issues.length === 0, issues },
     ...(choice.busyTripCode ? { busyTripId: choice.busyTripCode } : {}),
     selectable: choice.selectable,
+    schedule: scheduleOf(choice),
   }
 }
 

@@ -16,6 +16,12 @@ describe('capacityCheckOf', () => {
     expect(check.issues).toEqual(['CARGO_VOLUME_EXCEEDS', 'CARGO_WEIGHT_EXCEEDS'])
   })
 
+  test('data warnings: known codes only; an older server without the field is no warning', () => {
+    expect(capacityCheckOf({ dataWarnings: [{ code: 'PACKAGE_TYPE_MISSING', packageIds: [7, 8] }, { code: 'FUTURE', packageIds: [9] }] })?.dataWarnings)
+      .toEqual([{ code: 'PACKAGE_TYPE_MISSING', packageIds: ['7', '8'] }])
+    expect(capacityCheckOf({})?.dataWarnings).toEqual([])
+  })
+
   test('not an object is null', () => {
     expect(capacityCheckOf(null)).toBeNull()
     expect(capacityCheckOf([])).toBeNull()

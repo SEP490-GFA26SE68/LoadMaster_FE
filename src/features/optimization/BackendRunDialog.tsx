@@ -10,6 +10,7 @@ import { BackendRunProgress, type RunInputs } from './BackendRunProgress'
 import { RunBody } from './RunBody'
 import { getBackendJobStatusKey, runFailed, runFailureKey, type RunRefund } from './backend-job-status'
 import { computationTime } from './computation-time'
+import { unseenWarnings, type DataWarning } from './data-warnings'
 import { DataWarningsBanner } from './DataWarningsBanner'
 import { NoSolutionReasons } from './NoSolutionReasons'
 import { RUN_HEADER, RunClock } from './RunClock'
@@ -33,9 +34,9 @@ import { ViewPlansLink } from './ViewPlansLink'
  * chỉ đổi theo bước. Xong mà có phương án: cảnh kết (`finale`) dựng từng phương án rồi màn mở So sánh. Không có cảnh kết: trạng thái, mã
  * lần chạy, thời gian tính (giây từ 1 giây trở lên), số phương án đã lưu. Không ra phương án: lý do, các mã ràng buộc cứng đã chặn
  * (`violatedConstraints`) và việc hoàn credit khi máy chủ báo. Cảnh báo dữ liệu của job (`dataWarnings`) hiện ngay khi máy chủ trả, chỉ có
- * số kiện (hộp thoại chưa có phương án để đổi mã số sang mã kiện).
+ * số kiện (hộp thoại chưa có phương án để đổi mã số sang mã kiện); cảnh báo màn đứng sau đã nói (`shownWarnings`) thì không nhắc lại.
  */
-export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], refund = null, inputs, tripId, connection = null, onCheck, settling = false, finale = [], layout = null, controls, light = false }: {
+export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compareTo, hasPlans, constraintCodes = [], refund = null, inputs, tripId, connection = null, onCheck, settling = false, finale = [], layout = null, controls, light = false, shownWarnings = [] }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   jobId: string
@@ -66,6 +67,8 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
   controls?: RefObject<HTMLElement | null>
   /** Máy không có card đồ hoạ (`useRunLight`): chuyển động của hộp đi từng nấc. */
   light?: boolean
+  /** Cảnh báo dữ liệu màn mở hộp này đang hiện. */
+  shownWarnings?: readonly DataWarning[]
 }) {
   const t = useT()
   const status = job?.status ?? 'PENDING'
@@ -106,7 +109,7 @@ export function BackendRunDialog({ open, onOpenChange, jobId, job, error, compar
             <RunStage strip size={size} placed={last.placed} total={job?.progress?.totalPackages ?? null} volumePercent={last.volumePercent} usedLengthCm={last.usedLengthCm} evaluations={null} />
           )}
           {status === 'NO_SOLUTION' && tripId ? <NoSolutionReasons tripId={tripId} /> : null}
-          <DataWarningsBanner warnings={job?.dataWarnings ?? []} />
+          <DataWarningsBanner warnings={unseenWarnings(job?.dataWarnings ?? [], shownWarnings)} />
           {constraintCodes.length > 0 ? (
             <div className="flex flex-col gap-2">
               <p className="text-small font-medium text-ink-2">{t('serverPlans.job.constraintsHeading')}</p>

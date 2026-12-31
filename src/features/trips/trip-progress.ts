@@ -7,7 +7,8 @@ import { isStale, latestApproved, plannedStops, type AuditAction, type AuditEven
  */
 export const PROGRESS_STEPS = ['created', 'optimized', 'approved', 'loading', 'loaded', 'delivering', 'completed'] as const
 
-export type ProgressStepKind = (typeof PROGRESS_STEPS)[number] | 'cancelled'
+/** `ordered` (chốt thứ tự điểm giao, trước tối ưu) chỉ có ở chuyến của máy chủ, nơi đó là điều kiện của "Đã lập kế hoạch". */
+export type ProgressStepKind = (typeof PROGRESS_STEPS)[number] | 'ordered' | 'cancelled'
 
 /** `current`: bước đang diễn ra (kho đang xếp, tài xế đang giao). */
 export type ProgressState = 'done' | 'current' | 'pending'

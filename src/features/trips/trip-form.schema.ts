@@ -75,6 +75,16 @@ export function departureAtOf(values: Pick<TripFormValues, 'scheduledDate' | 'de
   return vnTime(values.scheduledDate, values.departureTime)
 }
 
+/** Giờ xuất phát của hai ô đang nhập; chưa đủ ngày và giờ thì `null`. */
+export function enteredDepartureAt(date: string | undefined, time: string | undefined): string | null {
+  if (!date || !time || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null
+  try {
+    return departureAtOf({ scheduledDate: date, departureTime: time })
+  } catch {
+    return null
+  }
+}
+
 /**
  * Giá trị ban đầu: chuyến mới chạy hôm nay lúc `DEFAULT_DEPARTURE_TIME`, chưa gán tài xế, xuất phát từ kho của công ty (`depot`, điền
  * khi tải xong); sửa thì lấy từ chuyến.

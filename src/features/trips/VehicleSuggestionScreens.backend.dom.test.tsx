@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { I18nProvider } from '@/lib/i18n'
 import { envelope, page, stubBackend, type FakeRoutes } from '@/test/fake-backend'
-import { excluded, LIGHT, MEDIUM, suggested, suggestionsBody, VAN } from '@/test/vehicle-suggestions'
+import { excluded, LIGHT, MEDIUM, suggested, suggestionsBody, VAN, vehicleConfig } from '@/test/vehicle-suggestions'
 import { ChangeVehicleDialog } from './ChangeVehicleDialog'
 import { PlanComparisonPage } from './PlanComparisonPage'
 import { TripVehicleSuggestionCard } from './TripVehicleSuggestionCard'
@@ -31,6 +31,10 @@ const TRIP: TripDetailApiResponse = {
   originName: 'Kho Tân Bình', originAddress: '12 Cộng Hoà, Tân Bình', originLatitude: 10.8, originLongitude: 106.65,
   status: 'PLANNED', createdAt: '2027-01-10T09:00:00',
 }
+
+/** Trùng lịch với một chuyến khác xuất phát cùng ngày, như máy chủ trả. */
+const CLASH = { scheduleConflicts: [{ tripCode: 'TRIP-77', departureTime: '2027-01-12T14:00:00' }] }
+const CLASH_TEXT = 'Trùng lịch: chuyến TRIP-77 xuất phát 14:00 ngày 12/01/2027.'
 
 const box = (id: number, x: string) => ({
   id, packageId: 100 + id, packageCode: `PK-${id}`, posX: x, posY: '0', posZ: '0', packedLength: '100', packedWidth: '100', packedHeight: '100',
@@ -101,6 +105,20 @@ describe('So sánh của lần chạy', () => {
     await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toStrictEqual({ vehicleId: 22 }))
   })
 
+  test('a smaller vehicle with a schedule conflict: the warning is in the block and in the question, switching stays possible', async () => {
+    stubBackend(comparisonRoutes(
+      { smallerVehicle: { vehicleId: 22, vehicleName: 'Isuzu QKR', licensePlate: '51D-200.02', placed: 2, total: 2, ...CLASH } },
+      [plan(1, 'A')],
+    ))
+    const user = renderWith(<PlanComparisonPage />, '/chuyen/TRIP-42/so-sanh?lan-chay=job-1')
+    const block = await screen.findByText('Xe nhỏ hơn cũng xếp đủ', undefined, { timeout: 3000 })
+    expect(block.closest('[role="status"]')).toHaveTextContent(CLASH_TEXT)
+    await user.click(screen.getByRole('button', { name: 'Đổi sang xe Isuzu QKR · 51D-200.02' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Đổi sang xe Isuzu QKR · 51D-200.02?' }))
+    expect(dialog.getByText(CLASH_TEXT)).toBeInTheDocument()
+    expect(dialog.getByRole('button', { name: 'Đổi xe' })).toBeEnabled()
+  })
+
   test('the best plan is short: offers the next larger selectable vehicle from the trip suggestions (G11)', async () => {
     stubBackend(comparisonRoutes({}, [plan(1, 'A', { placements: [box(1, '0')], unplaced: [{ packageId: 102, packageCode: 'PK-2' }] })], {
       'GET /api/trips/42/vehicle-suggestions': {
@@ -132,7 +150,7 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
       'GET /api/trips/42/vehicle-suggestions': { body: envelope(suggestionsBody([suggested(MEDIUM, { current: true, result: 'RECOMMENDED' })], { recommendedVehicleId: 23 })) },
     })
     renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    expect(await screen.findByText('Xe đang dùng là xe nhỏ nhất xếp đủ hàng của chuyến.')).toBeInTheDocument()
+    expect(await screen.findByText('Xe đang dùng là xe nhỏ nhất xếp đủ hàng trong các xe đã xếp thử.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Đổi xe' })).not.toBeInTheDocument()
   })
 
@@ -144,12 +162,40 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
       'PATCH /api/trips/42': { body: envelope(TRIP) },
     })
     const user = renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    expect(await screen.findByText('Xe nhỏ nhất xếp đủ: Isuzu QKR · 51D-200.02.')).toBeInTheDocument()
-    expect(screen.getByText('Xe đang dùng xếp đủ nhưng lớn hơn cần thiết.')).toBeInTheDocument()
+    expect(await screen.findByText('Xe nhỏ nhất xếp đủ hàng trong các xe rảnh đã xếp thử: Isuzu QKR · 51D-200.02.')).toBeInTheDocument()
+    expect(screen.getByText('Xe đang dùng cũng xếp đủ nhưng lớn hơn xe này.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Đổi xe' }))
     const dialog = within(await screen.findByRole('dialog'))
     expect(dialog.getByRole('radio', { name: 'Hino 300 · 51D-300.03' })).toBeDisabled()
     expect(dialog.getByText('Xe đang dùng cho chuyến này.')).toBeInTheDocument()
+  })
+
+  test('the current vehicle has a schedule conflict and another vehicle does not: warning on the current one, button to change', async () => {
+    stubBackend({
+      'GET /api/trips/42/vehicle-suggestions': {
+        body: envelope(suggestionsBody([suggested(MEDIUM, { result: 'RECOMMENDED' }), suggested(LIGHT, { current: true, ...CLASH })], { recommendedVehicleId: 23 })),
+      },
+    })
+    renderWith(<TripVehicleSuggestionCard tripId="42" />)
+    expect(await screen.findByText('Xe nhỏ nhất xếp đủ hàng trong các xe rảnh đã xếp thử: Hino 300 · 51D-300.03.')).toBeInTheDocument()
+    expect(screen.getByText(CLASH_TEXT)).toBeInTheDocument()
+    expect(document.querySelector('[data-recommended-vehicle="23"]')).not.toHaveTextContent('Trùng lịch')
+    // Xe đang dùng nhỏ hơn xe đề xuất: không nói "lớn hơn cần thiết", và "nhỏ nhất" được giải thích
+    expect(screen.getByText('Xe đang dùng xếp đủ hàng của chuyến.')).toBeInTheDocument()
+    expect(screen.getByText(/^Có xe nhỏ hơn nhưng trùng lịch/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Đổi xe' })).toBeInTheDocument()
+  })
+
+  test('every vehicle has a schedule conflict: the current one stays the smallest, with its warning and no button', async () => {
+    stubBackend({
+      'GET /api/trips/42/vehicle-suggestions': {
+        body: envelope(suggestionsBody([suggested(LIGHT, { current: true, result: 'RECOMMENDED', ...CLASH }), suggested(MEDIUM, CLASH)])),
+      },
+    })
+    renderWith(<TripVehicleSuggestionCard tripId="42" />)
+    expect(await screen.findByText('Xe đang dùng là xe nhỏ nhất xếp đủ hàng trong các xe đã xếp thử.')).toBeInTheDocument()
+    expect(screen.getByText(CLASH_TEXT)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đổi xe' })).not.toBeInTheDocument()
   })
 
   /** Xếp thử nhanh không ra xe nào xếp đủ: xe đang dùng thiếu, một xe lớn hơn chưa thử. */
@@ -180,7 +226,7 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
       ),
     })
     renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    expect(await screen.findByText('Xe đang dùng xếp thử được 20 / 24 kiện.')).toBeInTheDocument()
+    expect(await screen.findByText('Xe đang dùng xếp thử được 20/24 kiện.')).toBeInTheDocument()
     expect(screen.getByText(/Chưa tìm ra xe xếp đủ/)).not.toHaveTextContent(/gói/)
     expect(screen.queryByText('Xe đang dùng đã có phương án xếp đủ hàng của chuyến.')).not.toBeInTheDocument()
   })
@@ -214,7 +260,7 @@ describe('Hộp Đổi xe bản máy chủ', () => {
     // Đúng thứ tự máy chủ trả
     expect((await dialog.findAllByRole('radio')).map((radio) => radio.closest('[data-vehicle-suggestion]')?.getAttribute('data-vehicle-suggestion')))
       .toStrictEqual(['22', '23', '21'])
-    expect(dialog.getByText('Nhỏ nhất xếp đủ')).toBeInTheDocument()
+    expect(dialog.getByText('Nhỏ nhất xếp thử đủ')).toBeInTheDocument()
     expect(dialog.getByRole('radio', { name: 'Suzuki Carry · 51D-100.01' })).toBeDisabled()
     expect(dialog.getByText('Hàng nặng 1.850 kg, vượt tải trọng 1.000 kg.')).toBeInTheDocument()
     expect(calls.some((call) => call.path.endsWith('/vehicle-choices'))).toBe(false)
@@ -223,6 +269,45 @@ describe('Hộp Đổi xe bản máy chủ', () => {
     await user.click(dialog.getByRole('button', { name: 'Đổi xe' }))
     expect(await dialog.findByText('Không dùng được xe này:')).toBeInTheDocument()
     expect(dialog.getByText('Hàng 9,6 m³ lớn hơn thể tích thùng 6,0 m³.')).toBeInTheDocument()
+  })
+
+  test('a schedule conflict warns on the row and stays selectable; a trip without a departure time is only a note', async () => {
+    const { calls } = stubBackend({
+      'GET /api/trips/42/vehicle-suggestions': {
+        body: envelope(suggestionsBody([
+          suggested(MEDIUM, { current: true }),
+          suggested(vehicleConfig(24, 'Hino 500', '51D-400.04', [620, 235, 240], 8000), { scheduleUnknown: ['TRIP-80'] }),
+          suggested(LIGHT, { result: 'RECOMMENDED', ...CLASH }),
+        ])),
+      },
+      'PATCH /api/trips/42': { body: envelope(TRIP) },
+    })
+    const user = renderWith(<ChangeVehicleDialog tripId="42" open onOpenChange={() => {}} />)
+    const dialog = within(await screen.findByRole('dialog'))
+    const clashing = await dialog.findByRole('radio', { name: 'Isuzu QKR · 51D-200.02' })
+    expect(clashing).toBeEnabled()
+    expect(clashing).not.toBeChecked()
+    expect(clashing).toHaveAccessibleDescription(CLASH_TEXT)
+    expect(dialog.getByRole('radio', { name: 'Hino 500 · 51D-400.04' })).toHaveAccessibleDescription('Chưa rõ giờ xuất phát của chuyến TRIP-80 đang gắn xe này.')
+    await user.click(clashing)
+    await user.click(dialog.getByRole('button', { name: 'Đổi xe' }))
+    await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toStrictEqual({ vehicleId: 22 }))
+  })
+
+  test('the fallback list (vehicle-choices) shows the same warning', async () => {
+    stubBackend({
+      'GET /api/trips/42/vehicle-suggestions': { body: envelope({ current: null, smaller: null, larger: null }) },
+      'GET /api/trips/42/vehicle-choices': {
+        body: envelope({
+          cargo: { count: 1, totalKg: 10, totalCm3: 1000 },
+          choices: [{ vehicle: LIGHT, status: 'AVAILABLE', current: false, busyTripCode: null, selectable: true, issues: [], ...CLASH }],
+        }),
+      },
+    })
+    renderWith(<ChangeVehicleDialog tripId="42" open onOpenChange={() => {}} />)
+    const radio = await within(await screen.findByRole('dialog')).findByRole('radio', { name: 'Isuzu QKR · 51D-200.02' })
+    expect(radio).toBeEnabled()
+    expect(radio).toHaveAccessibleDescription(CLASH_TEXT)
   })
 
   test('an old server without the new suggestions falls back to vehicle-choices', async () => {

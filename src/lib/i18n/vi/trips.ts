@@ -386,6 +386,8 @@ export const trips = {
     title: 'Tiến trình',
     steps: {
       created: 'Tạo chuyến',
+      /** Chỉ chuyến của máy chủ: điều phối viên chốt thứ tự điểm giao, chuyến thành Đã lập kế hoạch. */
+      ordered: 'Chốt thứ tự',
       optimized: 'Tối ưu',
       approved: 'Duyệt phương án',
       loading: 'Xếp hàng',

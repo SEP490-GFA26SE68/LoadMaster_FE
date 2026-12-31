@@ -9,16 +9,16 @@ import {
 /**
  * Hook Query của gợi ý xe (Review 3 giai đoạn 5). Lần xếp thử của máy chủ tốn vài giây nên không tự thử lại khi lỗi (`retry: false`): màn có
  * nút thử lại. Gợi ý của một chuyến nằm dưới `['trips', tripId]` — gán, gỡ yêu cầu giao, đổi xe làm mới nó; gợi ý của chuyến chưa tạo nằm
- * riêng, khoá theo kho và đúng thứ tự yêu cầu giao.
+ * riêng, khoá theo kho, giờ xuất phát và đúng thứ tự yêu cầu giao.
  */
 
 /**
- * Gợi ý xe cho chuyến chưa tạo; `input` `null` (chưa chọn kho hay yêu cầu giao nào) thì không gọi. Khoá đổi (đổi kho, danh sách hay thứ tự yêu
- * cầu) thì TanStack Query huỷ lượt gọi cũ qua `signal`.
+ * Gợi ý xe cho chuyến chưa tạo; `input` `null` (chưa chọn kho hay yêu cầu giao nào) thì không gọi. Khoá đổi (đổi kho, giờ xuất phát, danh sách hay thứ tự
+ * yêu cầu) thì TanStack Query huỷ lượt gọi cũ qua `signal`.
  */
 export function useNewTripVehicleSuggestionsQuery(input: NewTripSuggestionInput | null) {
   return useQuery({
-    queryKey: ['vehicle-suggestions', 'new', input?.originWarehouseId ?? '', ...(input?.requirementIds ?? [])],
+    queryKey: ['vehicle-suggestions', 'new', input?.originWarehouseId ?? '', input?.departureAt ?? '', ...(input?.requirementIds ?? [])],
     queryFn: ({ signal }) => fetchNewTripVehicleSuggestions(input!, signal),
     enabled: input !== null,
     staleTime: 0,

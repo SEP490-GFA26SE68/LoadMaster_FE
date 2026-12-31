@@ -1,5 +1,6 @@
 import { configVehicleOf, type BackendVehicleConfig } from '@/features/fleet/fleet-dto'
 import { isApiError } from '@/lib/api-client'
+import { scheduleOf } from './vehicle-schedule'
 import {
   SUGGESTION_RESULTS,
   SUGGESTION_VERDICTS,
@@ -29,6 +30,8 @@ export type BackendSuggestedVehicleDto = {
   readonly placed?: number | null
   readonly total?: number | null
   readonly reasons?: readonly BackendReasonDto[] | null
+  readonly scheduleConflicts?: unknown
+  readonly scheduleUnknown?: unknown
 }
 
 export type BackendVehicleSuggestionsDto = {
@@ -132,6 +135,7 @@ function suggestedVehicleOf(dto: BackendSuggestedVehicleDto): VehicleSuggestion 
     placed: countOf(dto.placed),
     total: countOf(dto.total),
     reasons,
+    schedule: scheduleOf(dto),
   }
 }
 

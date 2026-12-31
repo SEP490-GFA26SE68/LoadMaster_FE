@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react'
 import { clampPageIndex, PaginationFooter } from '@/components/DataTablePagination'
 import { useFormat, useT } from '@/lib/i18n'
+import { addressBesideName } from '@/lib/stop-address'
 import type { RequirementExcelPreview } from './requirement-writes-api'
 
 const PAGE_SIZES = [10, 20, 50] as const
+
+/** Địa chỉ dưới tên điểm giao; điểm lấy địa chỉ làm tên thì không in hai lần. */
+function AddressLine({ name, address }: { name: string; address: string }) {
+  const shown = addressBesideName(name, address)
+  return shown === null ? null : <span className="text-caption text-ink-2">{shown}</span>
+}
 
 export function RequirementExcelPreviewTable({ preview }: { preview: RequirementExcelPreview }) {
   const t = useT()
@@ -51,7 +58,7 @@ export function RequirementExcelPreviewTable({ preview }: { preview: Requirement
                 <td className="px-3 py-2">
                   <span className="flex flex-col">
                     <span>{row.stopName ?? row.address}</span>
-                    {row.stopName ? <span className="text-caption text-ink-2">{row.address}</span> : null}
+                    <AddressLine name={row.stopName ?? row.address} address={row.address} />
                   </span>
                 </td>
               </tr>

@@ -19,3 +19,9 @@ export function planAlgorithmLabel(code: string, t: TFunction): string {
   const known = PLAN_ALGORITHMS.find((item) => item === code)
   return known === undefined ? runAlgorithmLabel(code, t) : t(`serverPlans.algorithms.plan.${known}`)
 }
+
+/** Một câu ngắn nói thuật toán đang làm gì, cho hộp đang chạy; mã lạ là `null` — không đoán. */
+export function planAlgorithmNote(code: string, t: TFunction): string | null {
+  const known = PLAN_ALGORITHMS.find((item) => item === code)
+  return known === undefined ? null : t(`serverPlans.algorithms.notes.${known}`)
+}

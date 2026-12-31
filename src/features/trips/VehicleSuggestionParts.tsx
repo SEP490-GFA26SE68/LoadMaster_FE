@@ -6,7 +6,9 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/RadioGroup'
 import { VehicleStatusBadge } from '@/features/fleet/VehicleStatusBadge'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import type { SuggestionCargo, SuggestionReason, SuggestionVerdict, VehicleSuggestion, VehicleSuggestions } from './vehicle-suggestion'
+import { hasScheduleNotes } from './vehicle-schedule'
+import { ScheduleNoteItems } from './VehicleScheduleNotes'
+import { trialFill, type SuggestionCargo, type SuggestionReason, type SuggestionVerdict, type VehicleSuggestion, type VehicleSuggestions } from './vehicle-suggestion'
 
 type Format = ReturnType<typeof useFormat>
 
@@ -58,19 +60,27 @@ const RESULT_TONE: Record<Exclude<VehicleSuggestion['result'], 'EXCLUDED'>, Badg
   SHORT: 'warning',
 }
 
-/** Nhãn kết quả xếp thử của một xe; xe bị loại không có nhãn (lý do nói thay). */
+/** Nhãn kết quả xếp thử của một xe; xe bị loại không có nhãn (lý do nói thay). Số kiện nằm ở `TrialFillLine`, không nhắc lại ở nhãn. */
 export function SuggestionResultTag({ item }: { item: VehicleSuggestion }) {
   const t = useT()
-  const format = useFormat()
   if (item.result === 'EXCLUDED') return null
-  if (item.result === 'SHORT' && (item.placed === null || item.total === null)) {
-    // Xếp thử thiếu mà máy chủ không gửi số: không vẽ số bịa
-    return null
-  }
-  const label = item.result === 'SHORT'
-    ? t('vehicleSuggest.results.SHORT', { placed: format.integer(item.placed ?? 0), total: format.integer(item.total ?? 0) })
-    : t(`vehicleSuggest.results.${item.result}`)
-  return <Badge shape="tag" tone={RESULT_TONE[item.result]} data-suggestion-result={item.result}>{label}</Badge>
+  return <Badge shape="tag" tone={RESULT_TONE[item.result]} data-suggestion-result={item.result}>{t(`vehicleSuggest.results.${item.result}`)}</Badge>
+}
+
+/** "Xếp 24/24 kiện · hàng chiếm 61,8% thể tích"; thiếu kiện hay thiếu số thì chỉ có số kiện, chưa xếp thử thì không có dòng (nhãn đã nói). */
+function TrialFillLine({ item, cargo }: { item: VehicleSuggestion; cargo: SuggestionCargo }) {
+  const t = useT()
+  const format = useFormat()
+  const fill = trialFill(item, cargo)
+  if (fill === null) return null
+  const counts = { placed: format.integer(fill.placed), total: format.integer(fill.total) }
+  return (
+    <p data-trial-fill="" className="text-small text-ink-2 tabular-nums">
+      {fill.percent === null
+        ? t('vehicleSuggest.vehicles.packed', counts)
+        : t('vehicleSuggest.vehicles.packedFill', { ...counts, percent: format.percent(fill.percent) })}
+    </p>
+  )
 }
 
 const VERDICT_TONE: Record<SuggestionVerdict, BannerTone> = {
@@ -114,26 +124,27 @@ export function VehicleSuggestionRows({ suggestions, value, onChange, label, idP
   return (
     <RadioGroup aria-label={label} aria-describedby={describedBy} value={value} onValueChange={onChange} className="gap-2">
       {suggestions.vehicles.map((item) => (
-        <SuggestionRow key={item.vehicle.id} id={`${idPrefix}-${item.vehicle.id}`} item={item} blocked={blockCurrent && item.current} />
+        <SuggestionRow key={item.vehicle.id} id={`${idPrefix}-${item.vehicle.id}`} item={item} cargo={suggestions.cargo} blocked={blockCurrent && item.current} />
       ))}
     </RadioGroup>
   )
 }
 
-function SuggestionRow({ id, item, blocked }: { id: string; item: VehicleSuggestion; blocked: boolean }) {
+function SuggestionRow({ id, item, cargo, blocked }: { id: string; item: VehicleSuggestion; cargo: SuggestionCargo; blocked: boolean }) {
   const t = useT()
   const format = useFormat()
   const { vehicle } = item
   const selectable = item.selectable && !blocked
   const notes = [...(blocked ? [t('vehicleSuggest.currentNote')] : []), ...vehicleReasons(item, t, format)]
   const notesId = `${id}-notes`
+  const hasNotes = notes.length > 0 || hasScheduleNotes(item.schedule)
   return (
     <div
       data-vehicle-suggestion={vehicle.id}
       data-selectable={selectable}
       className={cn('flex items-start gap-3 rounded-md border px-3.5 py-3', selectable ? 'border-border bg-bg' : 'border-border bg-surface')}
     >
-      <RadioGroupItem id={id} value={vehicle.id} disabled={!selectable} className="mt-0.5" aria-describedby={notes.length > 0 ? notesId : undefined} />
+      <RadioGroupItem id={id} value={vehicle.id} disabled={!selectable} className="mt-0.5" aria-describedby={hasNotes ? notesId : undefined} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <label htmlFor={id} className={cn('min-w-0 text-body font-semibold', selectable ? 'cursor-pointer text-ink-strong' : 'text-ink-2')}>
@@ -151,9 +162,11 @@ function SuggestionRow({ id, item, blocked }: { id: string; item: VehicleSuggest
             payload: format.weight(vehicle.maxPayloadKg),
           })}
         </p>
-        {notes.length > 0 ? (
+        <TrialFillLine item={item} cargo={cargo} />
+        {hasNotes ? (
           <ul id={notesId} className="m-0 flex list-none flex-col gap-0.5 p-0 text-small text-ink-2">
             {notes.map((note) => <li key={note}>{note}</li>)}
+            <ScheduleNoteItems schedule={item.schedule} />
           </ul>
         ) : null}
       </div>

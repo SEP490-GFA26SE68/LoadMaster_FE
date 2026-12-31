@@ -12,6 +12,7 @@ import { driver } from './vi/driver'
 import { fleet } from './vi/fleet'
 import { issues } from './vi/issues'
 import { optimization } from './vi/optimization'
+import { optimizationMethod } from './vi/optimizationMethod'
 import { trips } from './vi/trips'
 import { tripClaims } from './vi/tripClaims'
 import { assistantStats } from './vi/assistantStats'
@@ -108,6 +109,7 @@ export const vi = {
   fleet,
   issues,
   optimization,
+  optimizationMethod,
   trips,
   tripClaims,
   assistantStats,
