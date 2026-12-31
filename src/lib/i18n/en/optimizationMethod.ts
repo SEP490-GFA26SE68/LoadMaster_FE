@@ -27,7 +27,7 @@ export const optimizationMethod = {
     overlap: { label: 'No overlap', text: 'Two packages cannot take up the same space.' },
     rotation: { label: 'Orientation', text: 'Packages only turn to the orientations they allow; a package that must stay upright is never tipped over.' },
     payload: { label: 'Vehicle payload', text: 'The total cargo weight does not exceed the payload of the vehicle.' },
-    support: { label: 'Base support', text: 'At least {percent} of the base of a package must be supported, unless the package declares another level.' },
+    support: { label: 'Base support', text: 'At least {percent}% of the base of a package must be supported, unless the package declares another level.' },
     balance: { label: 'Standing firmly', text: 'The centre of the base lies inside the supported area, so a package does not fall over on its own while the vehicle stands still.' },
     topLoad: { label: 'Load on top', text: 'The weight on top does not exceed what the package is declared to bear; a package with no declared limit is not limited. Nothing goes on top of fragile cargo.' },
     door: { label: 'Fits through the door', text: 'A package must fit through the rear door of the vehicle.' },

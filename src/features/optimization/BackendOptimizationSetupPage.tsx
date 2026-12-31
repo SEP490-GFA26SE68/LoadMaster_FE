@@ -47,6 +47,12 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
   )
 }
 
+/** "Cách hệ thống tính" theo hạng của gói. Thành phần riêng để gói chỉ được đọc sau khi đã đọc xong chuyến, không chen trước nó. */
+function SetupMethod() {
+  const credit = useOptimizationCreditQuery()
+  return <OptimizationMethod tier={credit.data?.algorithmTier} className="mt-3" />
+}
+
 /**
  * Thiết lập tối ưu khi nhóm `trips` nối backend. Bên trái là các phần đánh số (hàng và xe, sẽ nhận phương án nào, kiện đã ghim khi mở từ
  * "Chạy lại giữ ghim" của Planner — `?giu-ghim=<mã phương án>`, lần chạy gửi `keepPinsFromPlanId`). Bên phải là thẻ chạy: sức chở (`GET
@@ -59,7 +65,6 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const reasonId = useId()
   const detail = useBackendTripDetailQuery(tripId)
   const capacity = useCapacityCheckQuery(tripId)
-  const credit = useOptimizationCreditQuery()
   // Mã trên URL (mã chuyến hay mã số): đường dẫn về chuyến khi chưa đọc được mã chuyến
   const { tripId: tripParam = tripId } = useParams()
   const [params] = useSearchParams()
@@ -100,7 +105,7 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
             <TripFormSection number={1} title={t('serverPlans.setup.cargo.title')}><SetupCargoSection detail={detail.data} /></TripFormSection>
             <TripFormSection number={2} title={t('optimization.candidatesTitle')}>
               <SetupCandidateList />
-              <OptimizationMethod tier={credit.data?.algorithmTier} className="mt-3" />
+              <SetupMethod />
             </TripFormSection>
             {keepFrom !== null && plans.data !== undefined ? <BackendPinsCard count={pinnedCount} keep={keepPins} onKeepChange={setKeepPins} /> : null}
           </Card>

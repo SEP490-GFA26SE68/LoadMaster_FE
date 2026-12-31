@@ -19,7 +19,7 @@ export function OptimizationMethod({ tier, lead, hint, className }: { tier: stri
   const t = useT()
   const format = useFormat()
   const voice = (tier && Object.hasOwn(TIER_VOICE, tier) ? TIER_VOICE[tier] : undefined) ?? 'any'
-  const percent = format.percent(DEFAULT_MIN_SUPPORT_RATIO * 100)
+  const percent = format.integer(DEFAULT_MIN_SUPPORT_RATIO * 100)
   const forces = {
     braking: format.decimal(RESTRAINT_ASSUMPTIONS.brakingG),
     cornering: format.decimal(RESTRAINT_ASSUMPTIONS.corneringG),

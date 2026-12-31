@@ -29,7 +29,7 @@ export const optimizationMethod = {
     overlap: { label: 'Không chồng lấn', text: 'Hai kiện không được chiếm cùng một chỗ.' },
     rotation: { label: 'Hướng đặt', text: 'Kiện chỉ xoay theo các hướng được phép; kiện phải giữ thẳng đứng thì không lật.' },
     payload: { label: 'Tải trọng xe', text: 'Tổng khối lượng hàng không vượt tải trọng của xe.' },
-    support: { label: 'Đỡ đáy', text: 'Ít nhất {percent} diện tích đáy của kiện phải được đỡ, trừ khi kiện khai mức khác.' },
+    support: { label: 'Đỡ đáy', text: 'Ít nhất {percent}% diện tích đáy của kiện phải được đỡ, trừ khi kiện khai mức khác.' },
     balance: { label: 'Đứng vững', text: 'Tâm đáy kiện nằm trong vùng được đỡ, nên kiện không tự đổ khi xe đứng yên.' },
     topLoad: { label: 'Tải đè lên kiện', text: 'Khối lượng đè lên không vượt mức kiện khai chịu được; kiện không khai thì không giới hạn. Hàng dễ vỡ không cho gì đè lên.' },
     door: { label: 'Lọt cửa xe', text: 'Kiện phải đưa lọt cửa sau của xe.' },
