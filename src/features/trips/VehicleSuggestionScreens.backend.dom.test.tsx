@@ -150,7 +150,7 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
       'GET /api/trips/42/vehicle-suggestions': { body: envelope(suggestionsBody([suggested(MEDIUM, { current: true, result: 'RECOMMENDED' })], { recommendedVehicleId: 23 })) },
     })
     renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    expect(await screen.findByText('Xe đang dùng là xe nhỏ nhất xếp đủ hàng của chuyến.')).toBeInTheDocument()
+    expect(await screen.findByText('Xe đang dùng là xe nhỏ nhất xếp đủ hàng trong các xe đã xếp thử.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Đổi xe' })).not.toBeInTheDocument()
   })
 
@@ -162,8 +162,8 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
       'PATCH /api/trips/42': { body: envelope(TRIP) },
     })
     const user = renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    expect(await screen.findByText('Xe nhỏ nhất xếp đủ: Isuzu QKR · 51D-200.02.')).toBeInTheDocument()
-    expect(screen.getByText('Xe đang dùng xếp đủ nhưng lớn hơn cần thiết.')).toBeInTheDocument()
+    expect(await screen.findByText('Xe nhỏ nhất xếp đủ hàng trong các xe rảnh đã xếp thử: Isuzu QKR · 51D-200.02.')).toBeInTheDocument()
+    expect(screen.getByText('Xe đang dùng cũng xếp đủ nhưng lớn hơn xe này.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Đổi xe' }))
     const dialog = within(await screen.findByRole('dialog'))
     expect(dialog.getByRole('radio', { name: 'Hino 300 · 51D-300.03' })).toBeDisabled()
@@ -177,7 +177,7 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
       },
     })
     renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    expect(await screen.findByText('Xe nhỏ nhất xếp đủ: Hino 300 · 51D-300.03.')).toBeInTheDocument()
+    expect(await screen.findByText('Xe nhỏ nhất xếp đủ hàng trong các xe rảnh đã xếp thử: Hino 300 · 51D-300.03.')).toBeInTheDocument()
     expect(screen.getByText(CLASH_TEXT)).toBeInTheDocument()
     expect(document.querySelector('[data-recommended-vehicle="23"]')).not.toHaveTextContent('Trùng lịch')
     // Xe đang dùng nhỏ hơn xe đề xuất: không nói "lớn hơn cần thiết", và "nhỏ nhất" được giải thích
@@ -193,7 +193,7 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
       },
     })
     renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    expect(await screen.findByText('Xe đang dùng là xe nhỏ nhất xếp đủ hàng của chuyến.')).toBeInTheDocument()
+    expect(await screen.findByText('Xe đang dùng là xe nhỏ nhất xếp đủ hàng trong các xe đã xếp thử.')).toBeInTheDocument()
     expect(screen.getByText(CLASH_TEXT)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Đổi xe' })).not.toBeInTheDocument()
   })
@@ -226,7 +226,7 @@ describe('Thẻ "Gợi ý xe" của Chi tiết chuyến', () => {
       ),
     })
     renderWith(<TripVehicleSuggestionCard tripId="42" />)
-    expect(await screen.findByText('Xe đang dùng xếp thử được 20 / 24 kiện.')).toBeInTheDocument()
+    expect(await screen.findByText('Xe đang dùng xếp thử được 20/24 kiện.')).toBeInTheDocument()
     expect(screen.getByText(/Chưa tìm ra xe xếp đủ/)).not.toHaveTextContent(/gói/)
     expect(screen.queryByText('Xe đang dùng đã có phương án xếp đủ hàng của chuyến.')).not.toBeInTheDocument()
   })
@@ -260,7 +260,7 @@ describe('Hộp Đổi xe bản máy chủ', () => {
     // Đúng thứ tự máy chủ trả
     expect((await dialog.findAllByRole('radio')).map((radio) => radio.closest('[data-vehicle-suggestion]')?.getAttribute('data-vehicle-suggestion')))
       .toStrictEqual(['22', '23', '21'])
-    expect(dialog.getByText('Nhỏ nhất xếp đủ')).toBeInTheDocument()
+    expect(dialog.getByText('Nhỏ nhất xếp thử đủ')).toBeInTheDocument()
     expect(dialog.getByRole('radio', { name: 'Suzuki Carry · 51D-100.01' })).toBeDisabled()
     expect(dialog.getByText('Hàng nặng 1.850 kg, vượt tải trọng 1.000 kg.')).toBeInTheDocument()
     expect(calls.some((call) => call.path.endsWith('/vehicle-choices'))).toBe(false)

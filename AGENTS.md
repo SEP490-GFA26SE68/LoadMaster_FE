@@ -2330,7 +2330,10 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   ba lớp: lớp 1 lọc nhanh (xe rảnh ở kho xuất phát; tải trọng, thể tích, kiện không lọt), lớp 2 xếp thử theo thể tích thùng tăng dần, lớp 3 trong job
   tối ưu gói Toàn diện AI. App vẽ đúng điều máy chủ trả: thứ tự xe như máy chủ, kết luận `verdict` một dòng (`RECOMMENDED` · `NOT_FOUND` "chưa tìm ra" ·
   `CANNOT_FIT` "chắc chắn không vừa" · `NO_VEHICLE` · `UNCHECKED` "chưa xếp thử" — hai câu giữa là hai chuyện khác nhau; máy chủ xếp thử lâu nên app chờ tới 40 giây, `SUGGEST_TIMEOUT_MS`), nhãn kết quả từng xe
-  ("Nhỏ nhất xếp đủ", "Xếp đủ", "Chưa xếp thử", "Xếp thử n / m kiện"), xe bị loại mờ kèm lý do bằng chữ (thể tích, khối lượng, tải trục dùng câu của hộp Đổi xe; kiện không lọt là câu riêng đếm theo **kiện** — máy chủ đếm theo kiện, hộp Đổi xe của kho mẫu theo dòng kiện; `PACKING_CANNOT_FIT` không tham số là "chắc chắn không chở được hết hàng", khác `PACKING_SHORT` "xếp thử không đủ"); mã lý do lạ hay tham số sai dạng thành một câu chung,
+  ("Nhỏ nhất xếp thử đủ", "Xếp thử đủ", "Chưa xếp thử", "Xếp thử thiếu"; "nhỏ nhất" là nhỏ nhất **trong các xe rảnh ở kho đã xếp thử**, xe không trùng lịch
+  trước — mọi câu của thẻ, hộp Đổi xe và form tạo chuyến nói đúng phạm vi đó), dưới kích thước xe một dòng "Xếp n/m kiện · hàng chiếm x % thể tích" (`trialFill`:
+  `cargo.totalCm3` của phản hồi chia thể tích lòng thùng của chính xe đó; xếp thiếu thì chỉ số kiện vì máy chủ không trả thể tích phần xếp được; thiếu số nào bỏ phần đó;
+  chưa xếp thử hay bị loại thì không có dòng), xe bị loại mờ kèm lý do bằng chữ (thể tích, khối lượng, tải trục dùng câu của hộp Đổi xe; kiện không lọt là câu riêng đếm theo **kiện** — máy chủ đếm theo kiện, hộp Đổi xe của kho mẫu theo dòng kiện; `PACKING_CANNOT_FIT` không tham số là "chắc chắn không chở được hết hàng", khác `PACKING_SHORT` "xếp thử không đủ"); mã lý do lạ hay tham số sai dạng thành một câu chung,
   xe bị loại không bao giờ chọn được dù máy chủ gửi gì, không mã thô nào lên màn. Lời từ chối `VEHICLE_CANNOT_CARRY_CARGO` (tạo chuyến, gán yêu cầu
   giao, đổi xe) đọc `errors.issues` thành cùng các câu đó (`cargoRefusalOf`, `CargoRefusal`). Kho mẫu không có gợi ý xe (D-20).
   **Trùng lịch** (`vehicle-schedule.ts` thuần, `VehicleScheduleNotes`): mỗi xe — cả `vehicle-choices` và `smallerVehicle` của job — mang `scheduleConflicts`
@@ -2355,6 +2358,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   lực, chuyến Nháp / Đã lập kế hoạch): job có `smallerVehicle` → khối "Xe nhỏ hơn cũng xếp đủ" (tên, n / n kiện); phương án đầy nhất thiếu kiện →
   khối xe lớn hơn kế tiếp chọn được (`nextLargerVehicle`, G11: lớn hơn xe đang dùng, nhỏ nhất theo thể tích, tải trọng, tên; xe không trùng lịch trước); cảnh báo trùng lịch có ở khối và ở hộp hỏi lại; nút phụ "Đổi sang xe
   này" (`trips.edit`) hỏi lại trước, nói phương án hiện tại sẽ lỗi thời, đổi xong toast có lối tới Thiết lập tối ưu.
+- **Địa chỉ trùng tên điểm giao** (`lib/stop-address.ts` `addressBesideName`, thuần): máy chủ hay lấy địa chỉ làm tên điểm, nên chỗ nào của bản máy chủ hiện cả tên và
+  địa chỉ (danh sách điểm của Chi tiết chuyến, báo cáo chuyến, Thiết lập tối ưu, bảng / chi tiết / form / xem trước file của yêu cầu giao) hỏi hàm này: trùng —
+  không phân biệt hoa thường, khoảng trắng thừa — thì không in địa chỉ.
 - **Yêu cầu giao** (theo nhóm `trips`; `requirements/backend/requirements-api.ts`): đọc `GET /api/delivery-requirements`; "Đưa vào chuyến" chỉ
   chọn chuyến Nháp (`GET /api/trips?status=DRAFT`) rồi `POST /api/trips/{tripId}/delivery-requirements/{requirementId}` bằng mã số của máy chủ —
   máy chủ tự sinh / gộp điểm giao, hộp thoại không nói trước điểm nào; thêm toạ độ còn thiếu `PATCH …/coordinates`. CREATE dùng capability

@@ -60,7 +60,7 @@ function blockedReasons(choice: VehicleChoice, t: TFunction, format: Format): st
  * cảnh báo loại hàng hiện nhưng không khoá. Kho kiểm lại khi đổi; kho từ chối thì câu lỗi hiện trong hộp thoại. Đổi xong phương án
  * hiện tại lỗi thời — hộp thoại nói trước điều đó.
  * Bản máy chủ có gợi ý xe (Review 3 giai đoạn 5) đọc `GET /api/trips/{id}/vehicle-suggestions` thay `vehicle-choices`: cùng thứ tự và lý do
- * với màn lập chuyến, xe nhỏ nhất xếp đủ mang nhãn "Nhỏ nhất xếp đủ"; máy chủ cũ (chưa có gợi ý dạng mới) thì vẫn là `vehicle-choices`.
+ * với màn lập chuyến, xe nhỏ nhất xếp đủ mang nhãn "Nhỏ nhất xếp thử đủ"; máy chủ cũ (chưa có gợi ý dạng mới) thì vẫn là `vehicle-choices`.
  * Xe trùng lịch vẫn chọn được, kèm cảnh báo mã chuyến và giờ xuất phát.
  */
 export function ChangeVehicleDialog({ tripId, open, onOpenChange, returnFocusTo }: {

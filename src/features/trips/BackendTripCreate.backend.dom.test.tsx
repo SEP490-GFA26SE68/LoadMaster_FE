@@ -159,12 +159,16 @@ test('preselects the smallest vehicle that fits, dims excluded vehicles with wri
 
   const list = await vehicleList()
   expect(within(list).getByRole('radio', { name: 'Isuzu QKR · 51D-200.02' })).toBeChecked()
-  expect(rowOf(22)).toHaveTextContent('Nhỏ nhất xếp đủ')
-  expect(screen.getByText(/Xe có nhãn "Nhỏ nhất xếp đủ" là xe nhỏ nhất chở hết hàng/)).toBeInTheDocument()
+  expect(rowOf(22)).toHaveTextContent('Nhỏ nhất xếp thử đủ')
+  expect(rowOf(22)).toHaveTextContent('Xếp 24/24 kiện · hàng chiếm 61,8% thể tích')
+  expect(rowOf(23)).toHaveTextContent('Xếp 24/24 kiện · hàng chiếm 38,2% thể tích')
+  expect(screen.getByText(/^Xe có nhãn "Nhỏ nhất xếp thử đủ" là xe nhỏ nhất chở hết hàng trong các xe rảnh ở kho đã xếp thử/)).toBeInTheDocument()
   expect(screen.getByText('Hàng: 24 kiện · 1.850 kg · 9,6 m³')).toBeInTheDocument()
 
   for (const id of [24, 25, 26, 21, 27, 28]) expect(within(rowOf(id)).getByRole('radio')).toBeDisabled()
-  expect(rowOf(26)).toHaveTextContent('Xếp thử không đủ: 21 / 24 kiện.')
+  expect(rowOf(26)).toHaveTextContent('Xếp thử không đủ: xếp 21/24 kiện.')
+  // Xe bị loại: số kiện chỉ nằm ở lý do, không nói hai lần
+  expect(document.querySelectorAll('[data-trial-fill]')).toHaveLength(2)
   expect(rowOf(24)).toHaveTextContent('Đang phục vụ chuyến TRIP-2027-0042.')
   expect(rowOf(25)).toHaveTextContent('Không ở kho xuất phát.')
   expect(rowOf(21)).toHaveTextContent('Hàng nặng 1.850 kg, vượt tải trọng 1.000 kg.')
@@ -207,7 +211,9 @@ test('"cannot fit" and "not found yet" are two different sentences; "not found" 
   const radio = within(rowOf(22)).getByRole('radio')
   expect(radio).toBeEnabled()
   expect(radio).not.toBeChecked()
-  expect(rowOf(22)).toHaveTextContent('Xếp thử 22 / 24 kiện')
+  expect(rowOf(22)).toHaveTextContent('Xếp thử thiếu')
+  expect(rowOf(22)).toHaveTextContent('Xếp 22/24 kiện')
+  expect(rowOf(22)).not.toHaveTextContent('thể tích')
 })
 
 test('without packing (UNCHECKED) the smallest layer-1 vehicle is preselected and the screen says it was not packed', async () => {
@@ -223,6 +229,7 @@ test('without packing (UNCHECKED) the smallest layer-1 vehicle is preselected an
   expect(screen.getByText(/^Chưa xếp thử: hệ thống mới kiểm/)).toBeInTheDocument()
   expect(within(list).getByRole('radio', { name: 'Isuzu QKR · 51D-200.02' })).toBeChecked()
   expect(rowOf(22)).toHaveTextContent('Chưa xếp thử')
+  expect(document.querySelector('[data-trial-fill]')).toBeNull()
 })
 
 test("the user's own vehicle is dropped with a sentence when the new list no longer allows it — no other vehicle is picked instead", async () => {
@@ -304,7 +311,7 @@ test('every vehicle that fits has a schedule conflict: the smallest is still pre
   const radio = within(await vehicleList()).getByRole('radio', { name: 'Isuzu QKR · 51D-200.02' })
   expect(radio).toBeChecked()
   expect(radio).toHaveAccessibleDescription(CLASH_TEXT)
-  expect(rowOf(22)).toHaveTextContent('Nhỏ nhất xếp đủ')
+  expect(rowOf(22)).toHaveTextContent('Nhỏ nhất xếp thử đủ')
 })
 
 test('a trip without a departure time is only noted, not a schedule conflict', async () => {

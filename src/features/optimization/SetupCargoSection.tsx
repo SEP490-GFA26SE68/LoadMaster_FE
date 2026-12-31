@@ -1,5 +1,6 @@
 import type { BackendTripDetail } from '@/features/trips/trips-api'
 import { useT } from '@/lib/i18n'
+import { addressBesideName } from '@/lib/stop-address'
 import { SetupFact } from './SetupFact'
 import { SetupStopList } from './SetupStopList'
 
@@ -24,7 +25,7 @@ export function SetupCargoSection({ detail }: { detail: BackendTripDetail }) {
           </SetupFact>
         ) : null}
       </dl>
-      <SetupStopList stops={stops.map((stop) => ({ id: stop.id, name: stop.stopName?.trim() ?? '', address: stop.address?.trim() ?? '' }))} />
+      <SetupStopList stops={stops.map((stop) => ({ id: stop.id, name: stop.stopName?.trim() ?? '', address: addressBesideName(stop.stopName, stop.address) ?? '' }))} />
     </div>
   )
 }

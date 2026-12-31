@@ -83,6 +83,21 @@ export function cargoSpaceCm3(vehicle: Pick<VehicleConfig, 'innerLengthCm' | 'in
   return vehicle.innerLengthCm * vehicle.innerWidthCm * vehicle.innerHeightCm
 }
 
+/** Kết quả xếp thử để nói bằng số: xếp được bao nhiêu kiện, và hàng chiếm bao nhiêu phần trăm lòng thùng của chính xe đó. */
+export type TrialFill = { readonly placed: number; readonly total: number; readonly percent: number | null }
+
+/**
+ * `null` khi không có gì để nói bằng số: chưa xếp thử, máy chủ không gửi số, hay xe bị loại (lý do loại xe đã nói). Phần trăm chỉ có khi xếp đủ:
+ * thiếu kiện thì máy chủ không trả thể tích của phần xếp được. Tổng hàng và lòng thùng cùng là cm³; số vô lý (không có thể tích, trên 100 %)
+ * thì bỏ phần trăm.
+ */
+export function trialFill(item: VehicleSuggestion, cargo: SuggestionCargo): TrialFill | null {
+  const { placed, total } = item
+  if (item.result === 'EXCLUDED' || item.result === 'NOT_TRIED' || placed === null || total === null || total <= 0) return null
+  const percent = placed < total || cargo.totalCm3 <= 0 ? null : (cargo.totalCm3 / cargoSpaceCm3(item.vehicle)) * 100
+  return { placed, total, percent: percent !== null && percent <= 100 ? percent : null }
+}
+
 /** Thứ tự "xe nhỏ hơn" (G12): thể tích lòng thùng, rồi tải trọng, rồi tên xe. */
 export function compareVehicleSize(a: VehicleConfig, b: VehicleConfig): number {
   return cargoSpaceCm3(a) - cargoSpaceCm3(b) || a.maxPayloadKg - b.maxPayloadKg || compareText(a.name, b.name)

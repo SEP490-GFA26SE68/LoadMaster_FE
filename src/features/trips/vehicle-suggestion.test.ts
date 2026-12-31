@@ -3,7 +3,7 @@ import type { VehicleConfig } from '@/domain/models'
 import { optimizationJobOf } from '@/features/optimization/load-plan-dto'
 import { NO_SCHEDULE, type VehicleSchedule } from './vehicle-schedule'
 import {
-  nextLargerVehicle, nextVehiclePick, preselectedVehicleId, recommendedVehicle, smallestSkipsConflicts, type VehicleSuggestion, type VehicleSuggestions,
+  nextLargerVehicle, nextVehiclePick, preselectedVehicleId, recommendedVehicle, smallestSkipsConflicts, trialFill, type VehicleSuggestion, type VehicleSuggestions,
 } from './vehicle-suggestion'
 
 /** Luật thuần của gợi ý xe (Review 3 giai đoạn 5): chọn sẵn, giữ / bỏ xe người dùng đã chọn, xe lớn hơn kế tiếp (G11, G12). */
@@ -118,6 +118,33 @@ describe('nextLargerVehicle', () => {
   test('no current vehicle in the list, or nothing larger, gives null', () => {
     expect(nextLargerVehicle(list([item('2', [600, 220, 220])]))).toBeNull()
     expect(nextLargerVehicle(list([item('1', [600, 220, 220], { current: true }), item('2', [400, 200, 200])]))).toBeNull()
+  })
+})
+
+describe('trialFill', () => {
+  /** Lòng thùng 400 × 200 × 100 cm = 8 m³; hàng 5,04 m³. */
+  const cargo = { count: 100, totalKg: 800, totalCm3: 5_040_000 }
+  const packed = (placed: number | null, total: number | null, extra: Partial<VehicleSuggestion> = {}) => item('1', [400, 200, 100], { placed, total, ...extra })
+
+  test('all packages loaded: counts and the share of the cargo space of that very vehicle', () => {
+    expect(trialFill(packed(100, 100), cargo)).toStrictEqual({ placed: 100, total: 100, percent: 63 })
+    expect(trialFill(packed(100, 100, { result: 'RECOMMENDED' }), cargo)?.percent).toBe(63)
+  })
+
+  test('packages missing: counts only, never a share', () => {
+    expect(trialFill(packed(86, 100, { result: 'SHORT' }), cargo)).toStrictEqual({ placed: 86, total: 100, percent: null })
+  })
+
+  test('no cargo volume, or more than the space holds: the share is dropped', () => {
+    expect(trialFill(packed(100, 100), { ...cargo, totalCm3: 0 })?.percent).toBeNull()
+    expect(trialFill(packed(100, 100), { ...cargo, totalCm3: 8_000_001 })?.percent).toBeNull()
+  })
+
+  test('not tried, excluded or no counts from the server: nothing to say', () => {
+    expect(trialFill(packed(null, null, { result: 'NOT_TRIED' }), cargo)).toBeNull()
+    expect(trialFill(packed(86, 100, { result: 'EXCLUDED', selectable: false }), cargo)).toBeNull()
+    expect(trialFill(packed(null, 100), cargo)).toBeNull()
+    expect(trialFill(packed(0, 0), cargo)).toBeNull()
   })
 })
 

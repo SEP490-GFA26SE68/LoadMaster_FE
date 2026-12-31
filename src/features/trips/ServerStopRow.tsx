@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { isoFromBackendOrNull } from '@/lib/backend-time'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
+import { addressBesideName } from '@/lib/stop-address'
 import { stopColor, stopForeground } from '@/lib/stops'
 import { cn } from '@/lib/utils'
 import type { StopEta } from './stop-state'
@@ -26,8 +27,6 @@ function chipOf(status: string, late: boolean, eta: StopEta | undefined, t: TFun
   if (eta?.deadlineStatus === undefined || eta.deadlineStatus === 'OK') return null
   return { tone: DEADLINE_TONE[eta.deadlineStatus], text: t(`common.deadlineStatuses.${eta.deadlineStatus}`) }
 }
-
-const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
 
 /**
  * Một điểm giao của chuyến trên máy chủ, đúng một dòng: số trên màu điểm giao, tên, giờ đến kèm hạn, và các nút sửa. Địa chỉ chỉ hiện khi
@@ -56,6 +55,7 @@ export function ServerStopRow({ stop, server, total, eta, departureDay, missingC
   const late = arrivedAt !== null && stop.deadline !== undefined && Date.parse(arrivedAt) > Date.parse(stop.deadline)
   const plan = arrivedAt === null ? eta : undefined
   const chip = chipOf(server.status, late, plan, t)
+  const address = addressBesideName(stop.name, stop.address)
   const status = underway ? statusText(server.status, t) : null
   const clock = (iso: string) => (format.dayMonth(iso) === departureDay ? format.time(iso) : `${format.time(iso)} ${format.dayMonth(iso)}`)
   const spoken = [
@@ -101,7 +101,7 @@ export function ServerStopRow({ stop, server, total, eta, departureDay, missingC
         <span className="flex min-w-0 flex-1 flex-col">
           <span aria-hidden className="line-clamp-2 text-body font-semibold text-ink-strong">{stop.name}</span>
           {stop.savedNumber === undefined ? null : <span aria-hidden className="text-small font-semibold text-amber-700">{t('stopOrder.was', { number: stop.savedNumber })}</span>}
-          {stop.address !== '' && !same(stop.address, stop.name) ? <span className="line-clamp-1 text-small text-ink-3" title={stop.address}>{stop.address}</span> : null}
+          {address === null ? null : <span className="line-clamp-1 text-small text-ink-3" title={address}>{address}</span>}
           {missingCoordinates ? <span className="text-small font-semibold text-amber-700">{t('trips.routePlan.missingCoordinates')}</span> : null}
           {chip ? <Badge shape="tag" tone={chip.tone} className="mt-1 self-start">{chip.text}</Badge> : null}
           {status !== null && status !== chip?.text ? <span className="text-small text-text-2">{status}</span> : null}

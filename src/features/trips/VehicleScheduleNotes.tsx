@@ -44,7 +44,7 @@ export function VehicleScheduleNotes({ schedule, className }: { readonly schedul
   )
 }
 
-/** "Nhỏ nhất xếp đủ" không phải xe nhỏ nhất của kho khi xe nhỏ hơn bị trùng lịch: nói ra, để nhãn không thành sai. */
+/** "Nhỏ nhất xếp thử đủ" không phải xe nhỏ nhất của kho khi xe nhỏ hơn bị trùng lịch: nói ra, để nhãn không thành sai. */
 export function SmallestAmongFreeHint({ suggestions }: { readonly suggestions: VehicleSuggestions }) {
   const t = useT()
   return smallestSkipsConflicts(suggestions) ? <p className="text-small text-ink-2">{t('vehicleSuggest.schedule.smallestAmongFree')}</p> : null
