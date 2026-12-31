@@ -90,7 +90,7 @@ test('only the plans on sale are listed, each saying what it buys: runs per mont
 
   const ultimate = screen.getByRole('group', { name: 'Gói Toàn diện AI' })
   expect(ultimate).toHaveTextContent('30.000 credit / tháng')
-  expect(tierOf(ultimate)).toBe('Hạng thuật toán · AI (Lumo Ultimate)')
+  expect(tierOf(ultimate)).toBe('Hạng thuật toán · Tìm kiếm nâng cao')
   expect(within(ultimate).getByText('Dùng 7% credit')).toBeInTheDocument()
   // Nhãn hạng ba cấp: Chuyên nghiệp gradient cyan → azure, Toàn diện AI gradient AI
   expect(within(pro).getByText('Pro')).toHaveClass('tier-badge-pro')
@@ -174,7 +174,7 @@ test('in English the plan names, tier names and figures follow the language', as
   await screen.findByRole('heading', { level: 2, name: 'Pro' }, SLOW)
   expect(screen.getByRole('group', { name: 'Basic' })).toBeInTheDocument()
   const ultimate = screen.getByRole('group', { name: 'Ultimate AI' })
-  expect(tierOf(ultimate, 'Algorithm tier')).toBe('Algorithm tier · AI (Lumo Ultimate)')
+  expect(tierOf(ultimate, 'Algorithm tier')).toBe('Algorithm tier · Advanced search')
   expect(ultimate).toHaveTextContent(/≈ 15,000\s*3D optimizations per month/)
   expect(within(ultimate).getByText('Uses 7% of credits')).toBeInTheDocument()
   expect(screen.getByRole('slider', { name: 'How many optimization runs do you do a month?' })).toBeInTheDocument()
@@ -182,7 +182,7 @@ test('in English the plan names, tier names and figures follow the language', as
   const pro = screen.getByRole('group', { name: 'Pro' })
   expect(within(pro).getAllByText('Pro')).toHaveLength(1)
   expect(within(pro).getByText('Advanced', { selector: '.tier-badge-pro' })).toBeInTheDocument()
-  expect(within(ultimate).getByText('AI', { selector: '.tier-badge-ai' })).toBeInTheDocument()
+  expect(within(ultimate).getByText('Advanced search', { selector: '.tier-badge-ai' })).toBeInTheDocument()
   // Gói gợi ý ở 1.000 lần là Basic: chữ của hạng Basic
   expect(screen.getByText('Cheapest plan that covers it: Basic.')).toBeInTheDocument()
   expect(screen.getByRole('group', { name: 'Basic' })).toHaveTextContent('Cheapest that covers it')

@@ -48,15 +48,15 @@ export const pricing = {
   credits: 'Credit mỗi tháng',
   algorithm: 'Hạng thuật toán',
   /** Hạng thuật toán của gói, ba mức. */
-  tiers: { EP_DBLF: 'Tiêu chuẩn', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'AI (Lumo Ultimate)' },
+  tiers: { EP_DBLF: 'Tiêu chuẩn', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'Tìm kiếm nâng cao' },
   /** Nhãn hạng trên chip cạnh tên gói khi tên đã nói hạng (bản tiếng Anh). */
-  tierShort: { EP_DBLF: 'Tiêu chuẩn', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'AI' },
+  tierShort: { EP_DBLF: 'Tiêu chuẩn', EP_DBLF_GA: 'Nâng cao', EP_DBLF_GA_AI: 'Tìm kiếm nâng cao' },
   /** Điểm khác của gói theo hạng thuật toán — ô tô nổi trên thẻ. */
   edgeLabel: 'Hạng thuật toán',
   edge: {
     EP_DBLF: 'EP-DBLF: xếp nhanh từng kiện vào chỗ trống sâu và thấp nhất.',
     EP_DBLF_GA: 'Thêm SA tìm cách xếp tốt hơn cho từng phương án A · B · C.',
-    EP_DBLF_GA_AI: 'Thêm Lumo Ultimate AI học từ dữ liệu, SA làm dự phòng.',
+    EP_DBLF_GA_AI: 'Thuật toán tìm kiếm nâng cao, tìm lâu hơn, hợp với chuyến gần đầy.',
   },
   /** Chỉ ở kho mẫu: bộ tối ưu mô phỏng chạy một hạng cho mọi gói. */
   tierNote: 'Bản demo hiện tối ưu ở hạng Tiêu chuẩn cho mọi gói.',
