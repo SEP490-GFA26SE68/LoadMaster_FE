@@ -11,13 +11,16 @@ type Plans = { readonly approvedPlanId: TripLoadPlans['approvedPlanId']; readonl
 const REACHED = { DRAFT: 0, PLANNED: 0, LOADING: 1, IN_TRANSIT: 2, DELIVERED: 3, CANCELLED: 0 } as const
 
 /**
- * Tiến trình của chuyến ở máy chủ, cùng kiểu mốc với kho mẫu. Trạng thái chuyến không nói phương án đã tối ưu hay đã duyệt chưa ("Đã lập
- * kế hoạch" chỉ là đã chốt thứ tự điểm giao), nên hai mốc đó đọc từ phương án xếp hàng của chuyến; `plans` vắng khi chưa đọc được.
+ * Tiến trình của chuyến ở máy chủ, cùng kiểu mốc với kho mẫu, thêm mốc "Chốt thứ tự" trước Tối ưu: chuyến Nháp là chưa chốt, từ Đã lập kế
+ * hoạch trở đi là đã chốt. Trạng thái chuyến không nói phương án đã tối ưu hay đã duyệt chưa, nên hai mốc đó đọc từ phương án xếp hàng của
+ * chuyến; `plans` vắng khi chưa đọc được. Chuyến huỷ xét theo trạng thái trước khi huỷ.
  * `loadingCompleted` là kho đã xếp xong hay chưa; máy chủ cũ không trả thì không có mốc "Xếp xong".
  */
 export function backendTripProgress(trip: ProgressTrip, plans: Plans | undefined, loadingCompleted?: boolean): ProgressStep[] {
   const cancelled = trip.status === 'CANCELLED'
-  const reached = REACHED[cancelled ? trip.cancelledFromStatus ?? 'DRAFT' : trip.status]
+  const status = cancelled ? trip.cancelledFromStatus ?? 'DRAFT' : trip.status
+  const reached = REACHED[status]
+  const ordered = status !== 'DRAFT' && status !== 'CANCELLED'
   const approved = plans?.plans.find((plan) => plan.id === plans.approvedPlanId)
   const stale = reached === 0 && approved?.stale === true
   const at = isoFromBackendOrNull(trip.createdAt)
@@ -28,6 +31,7 @@ export function backendTripProgress(trip: ProgressTrip, plans: Plans | undefined
 
   const steps: ProgressStep[] = [
     { kind: 'created', state: 'done', ...(at === null ? {} : { at }) },
+    { kind: 'ordered', state: ordered ? 'done' : 'pending' },
     { kind: 'optimized', state: reached > 0 || (plans?.plans.length ?? 0) > 0 ? 'done' : 'pending', ...(optimizedAt ? { at: optimizedAt } : {}) },
     { kind: 'approved', state: reached > 0 || approved ? 'done' : 'pending', ...(stale ? { stale } : {}) },
     { kind: 'loading', state: loaded ? 'done' : running(1) },
@@ -36,7 +40,8 @@ export function backendTripProgress(trip: ProgressTrip, plans: Plans | undefined
     { kind: 'completed', state: reached === 3 ? 'done' : 'pending' },
   ]
   if (cancelled) return [...steps.filter((step) => step.state !== 'pending'), { kind: 'cancelled', state: 'done' }]
-  if (reached > 0 || plans === undefined) return steps
+  // Chưa đọc được phương án thì chỉ biết việc tiếp theo của chuyến Nháp
+  if (reached > 0 || (ordered && plans === undefined)) return steps
   const next = steps.findIndex((step) => step.state === 'pending')
-  return steps.map((step, index) => (index === next ? { ...step, note: stale ? 'waitApproval' : 'next' } : step))
+  return steps.map((step, index) => (index === next ? { ...step, note: ordered && stale ? 'waitApproval' : 'next' } : step))
 }

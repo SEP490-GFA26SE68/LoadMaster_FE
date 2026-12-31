@@ -2169,7 +2169,9 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   của nhóm `driver` (mục Tài xế); `getTripMonitoring` (Chi tiết chuyến, khi `trips` còn là kho mẫu), `setDriverGps` vẫn là kho mẫu.
 - **Chuyến** (`trips`; `trips-backend-api.ts`, DTO ở `trips-dto.ts`): mã chuyến (`tripCode`) là mã trên URL như Giám sát; Chi tiết chuyến tìm
   `GET /api/trips?search=` rồi `GET /api/trips/{id}/detail` theo mã số.
-  Tiến trình trên dải trời (`backendTripProgress`) đọc mốc "Tối ưu", "Duyệt phương án" từ phương án xếp hàng: trạng thái Đã lập kế hoạch không nói đã duyệt. Ghi (`trip-edit-backend-api.ts`, theo `trips.edit`): form sửa
+  Tiến trình trên dải trời (`backendTripProgress`) có mốc "Chốt thứ tự" giữa Tạo chuyến và Tối ưu (chỉ chuyến của máy chủ): Nháp là việc tiếp
+  theo — kể cả khi chưa đọc xong phương án —, từ Đã lập kế hoạch là xong, chuyến huỷ xét `cancelledFromStatus`. Mốc "Tối ưu", "Duyệt phương án" đọc
+  từ phương án xếp hàng: trạng thái Đã lập kế hoạch không nói đã duyệt. Ghi (`trip-edit-backend-api.ts`, theo `trips.edit`): form sửa
   `/chuyen/:mã/sua` (`BackendTripEditPage`, `PATCH /api/trips/{id}`: tên, ngày giờ xuất phát, xe, tài xế, kho xuất phát — chỉ gửi trường
   đã đổi, `backend-trip-edit.ts`; máy chủ chỉ sửa chuyến Nháp và Đã lập kế hoạch, trạng thái khác thấy một dòng lý do; máy chủ không trả mã
   kho nên ô kho mặc định "Giữ kho hiện tại"), "Đổi xe" ở Chi tiết chuyến cho chuyến Đã lập kế hoạch (`ChangeVehicleDialog`, như ở Planner),

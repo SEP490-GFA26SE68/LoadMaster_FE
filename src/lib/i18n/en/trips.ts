@@ -352,6 +352,7 @@ export const trips = {
     title: 'Progress',
     steps: {
       created: 'Trip created',
+      ordered: 'Stop order confirmed',
       optimized: 'Optimized',
       approved: 'Plan approved',
       loading: 'Loading',
