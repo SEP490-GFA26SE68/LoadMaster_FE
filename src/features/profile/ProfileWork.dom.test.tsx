@@ -78,3 +78,17 @@ test('the own support requests open in their dialog', async () => {
   await userEvent.click(work().getByRole('button', { name: /^Yêu cầu hỗ trợ của bạn/ }))
   expect(await screen.findByRole('dialog', undefined, SLOW)).toBeInTheDocument()
 })
+
+test('work waiting for the viewer stands out from rows that only inform', async () => {
+  renderProfile('systemSupporter')
+  const tickets = work().getByRole('link', { name: /^Yêu cầu hỗ trợ đang mở/ })
+  await within(tickets).findByText(/^\d+$/, undefined, SLOW)
+  expect(tickets.closest('li')).toHaveAttribute('data-needs-you')
+})
+
+test('the work of the viewer comes before the forms', () => {
+  renderProfile('dispatcher')
+  const regions = screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby'))
+  const order = (name: string) => regions.indexOf(screen.getByRole('region', { name }).getAttribute('aria-labelledby'))
+  expect(order(TITLE)).toBeLessThan(order('Thông tin cá nhân'))
+})

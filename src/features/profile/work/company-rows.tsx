@@ -22,7 +22,8 @@ export function PlanRow() {
   const note = current
     ? t(lapsed ? 'profile.work.planExpired' : 'profile.work.planUntil', { date: format.date(current.subscription.expiresAt) })
     : t(lapsed ? 'profile.work.planLapsed' : 'profile.work.planNone')
-  return <WorkRow icon={CreditCard} label={t('profile.work.plan')} query={query} value={current?.plan.name} note={note} to="/goi-cuoc" />
+  const missing = lapsed === true || !current
+  return <WorkRow icon={CreditCard} label={t('profile.work.plan')} query={query} value={current?.plan.name} note={note} alert={missing} to="/goi-cuoc" />
 }
 
 export function CreditRow() {

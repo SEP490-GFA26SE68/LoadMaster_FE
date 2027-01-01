@@ -12,7 +12,7 @@ export function NewContactsRow() {
   const text = useCountText()
   const query = useGuestContactsQuery()
   const count = countWhere(query.data, ({ status }) => status === 'NEW')
-  return <WorkRow icon={MessageSquare} label={t('profile.work.newContacts')} query={query} value={text(count)} to="/lien-he-khach" />
+  return <WorkRow icon={MessageSquare} label={t('profile.work.newContacts')} query={query} value={text(count)} todo={count} to="/lien-he-khach" />
 }
 
 export function TrialRequestsRow({ role }: { role: 'systemManager' | 'systemAdmin' }) {
@@ -21,12 +21,13 @@ export function TrialRequestsRow({ role }: { role: 'systemManager' | 'systemAdmi
   const query = useTrialRequestsQuery()
   const count = countWhere(query.data, ({ status }) => status === trialStatusFor(role))
   const label = t(role === 'systemManager' ? 'profile.work.trialToApprove' : 'profile.work.trialToCreate')
-  return <WorkRow icon={ClipboardList} label={label} query={query} value={text(count)} to="/nen-tang/yeu-cau-dung-thu" />
+  return <WorkRow icon={ClipboardList} label={label} query={query} value={text(count)} todo={count} to="/nen-tang/yeu-cau-dung-thu" />
 }
 
 export function SupportDeskRow() {
   const t = useT()
   const text = useCountText()
   const query = useSupportTicketsQuery()
-  return <WorkRow icon={Headset} label={t('profile.work.openTickets')} query={query} value={text(countWhere(query.data, isOpenTicket))} to="/ho-tro" />
+  const count = countWhere(query.data, isOpenTicket)
+  return <WorkRow icon={Headset} label={t('profile.work.openTickets')} query={query} value={text(count)} todo={count} to="/ho-tro" />
 }

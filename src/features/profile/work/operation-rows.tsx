@@ -31,6 +31,7 @@ function ServerPlanningTripsRow() {
       label={t('profile.work.planningTrips')}
       query={allOf(draft, planned)}
       value={text(total)}
+      todo={total}
       note={t('profile.work.planningTripsNote')}
       to="/chuyen"
     />
@@ -48,6 +49,7 @@ function MockPlanningTripsRow() {
       label={t('profile.work.tripsToHandle')}
       query={query}
       value={text(waiting)}
+      todo={waiting}
       note={t('profile.work.tripsToHandleNote')}
       to="/chuyen"
     />
@@ -100,6 +102,7 @@ function WarehouseTrips({ query, trips }: { query: WorkQuery; trips: readonly St
       label={t('profile.work.warehouseTrips')}
       query={query}
       value={text(waiting)}
+      todo={waiting}
       note={t('profile.work.warehouseTripsNote')}
       to="/kho"
     />
@@ -110,9 +113,10 @@ export function DriverTripsRows() {
   const t = useT()
   const text = useCountText()
   const query = useMyTripsQuery()
+  const driving = query.data?.inTransit.length
   return (
     <>
-      <WorkRow icon={Truck} label={t('profile.work.drivingTrips')} query={query} value={text(query.data?.inTransit.length)} to="/tai-xe" />
+      <WorkRow icon={Truck} label={t('profile.work.drivingTrips')} query={query} value={text(driving)} todo={driving} to="/tai-xe" />
       <WorkRow
         icon={PackageCheck}
         label={t('profile.work.deliveredTrips')}
