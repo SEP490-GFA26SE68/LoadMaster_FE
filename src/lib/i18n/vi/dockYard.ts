@@ -1,0 +1,126 @@
+/**
+ * Sân kho `/san-kho` (`features/dock-yard`): chuyến trong ngày dựng thành các cửa xuất hàng, chọn một cửa để xem chuyến và bước tiếp theo.
+ * Tên trạng thái của chuyến ở nhánh `status`, tên mục tiêu của phương án ở `runs.objectives`, mức hạn ở `common.deadlineStatuses`.
+ */
+export const dockYard = {
+  title: 'Sân kho',
+  /** Dòng số dưới tiêu đề; các phần ghép bằng dấu chấm giữa, phần bằng 0 thì bỏ. */
+  summary: {
+    total: { one: '{count} chuyến', other: '{count} chuyến' },
+    loading: '{count} đang xếp',
+    inTransit: '{count} đang chạy',
+    delivered: '{count} đã giao xong',
+    attention: '{count} cần xem lại',
+    none: 'Không có chuyến',
+  },
+  day: {
+    group: 'Ngày xem sân kho',
+    label: 'Ngày',
+    previous: 'Hôm trước',
+    next: 'Hôm sau',
+    today: 'Hôm nay',
+  },
+  loading: 'Đang đọc các chuyến trong ngày…',
+  /** Giờ của lần đọc gần nhất: sân tự đọc lại khi xem hôm nay. */
+  updatedAt: 'Cập nhật lúc {time}',
+  error: { title: 'Không đọc được các chuyến trong ngày', retry: 'Thử lại' },
+  empty: {
+    title: 'Ngày {date} không có chuyến nào',
+    nearest: 'Xem ngày {date}',
+    nearestHint: 'Ngày gần nhất có chuyến là {date}.',
+    searching: 'Đang tìm ngày gần nhất có chuyến…',
+    none: 'Chưa có chuyến nào. Chuyến mới lập sẽ hiện ở đây.',
+    openTrips: 'Mở danh sách chuyến',
+  },
+  /** Nguồn phụ không đọc được: một dòng nói phần nào thiếu, phần còn lại của sân vẫn đúng. */
+  gaps: {
+    missing: 'Chưa đọc được {sources}.',
+    stale: 'Chưa đọc lại được {sources}, đang hiện số của lần đọc trước.',
+    sources: { trips: 'danh sách chuyến', warehouse: 'tiến độ của kho', monitoring: 'vị trí xe trên đường' },
+    retry: 'Đọc lại',
+  },
+  groups: { dock: 'Ở cửa kho', road: 'Đang trên đường', delivered: 'Đã giao xong' },
+  bay: {
+    noTime: 'Chưa có giờ',
+    departure: 'Giờ xuất phát {time}',
+    /** Chuyến của ngày khác có mặt ở hôm nay vì đang xếp hoặc đang chạy. */
+    otherDay: 'Ngày {date}',
+    noDriver: 'Chưa gán tài xế',
+    size: '{stops} · {packages}',
+    nextStop: 'Kế tiếp: {stop}',
+    atStop: 'Đang ở: {stop}',
+  },
+  progress: {
+    staging: 'Đã soạn {done} / {total} kiện',
+    loading: 'Đã xếp {done} / {total} kiện',
+    delivered: 'Đã giao {done} / {total} điểm',
+  },
+  attention: {
+    replan: { shortage: 'Kho dừng xếp vì thiếu kiện, cần tối ưu lại', damaged: 'Kho dừng xếp vì kiện hỏng, cần tối ưu lại' },
+    stale: 'Phương án lỗi thời, cần tối ưu lại',
+    shortage: { one: 'Kho báo thiếu {count} kiện', other: 'Kho báo thiếu {count} kiện' },
+    incident: { one: '{count} sự cố trên đường chưa xử lý', other: '{count} sự cố trên đường chưa xử lý' },
+    late: { AT_RISK: 'Có điểm sát hạn giao', MISSED: 'Có điểm dự kiến trễ hạn' },
+  },
+  /** Chữ của liên kết và nút dẫn tới màn làm việc tiếp theo. */
+  actions: {
+    detail: 'Mở chi tiết chuyến',
+    optimize: 'Tới Thiết lập tối ưu',
+    compare: 'So sánh phương án',
+    planner: 'Mở phương án 3D',
+    monitoring: 'Theo dõi ở Giám sát',
+    report: 'Xem báo cáo chuyến',
+  },
+  /** Một câu nói chuyến đang ở đâu và cần gì, đứng ngay trên nút. */
+  reasons: {
+    noStops: 'Chuyến chưa có điểm giao. Đưa yêu cầu giao vào chuyến để bắt đầu.',
+    routeMissing: 'Chuyến còn nháp. Chốt tuyến giao trước, rồi mới tính được phương án xếp hàng.',
+    planMissing: 'Tuyến đã chốt, chưa có phương án xếp hàng.',
+    planStale: 'Chuyến đã đổi sau lần tối ưu trước nên phương án cũ không dùng được. Cần tối ưu lại.',
+    replan: 'Kho đã dừng xếp và trả chuyến về lập kế hoạch. Cần tối ưu lại phương án.',
+    planReady: 'Phương án đã tính xong, đang chờ duyệt.',
+    planApproved: 'Phương án đã duyệt. Kho có thể bắt đầu soạn hàng.',
+    planUnknown: 'Chuyến đã chốt tuyến. Mở chuyến để xem phương án xếp hàng.',
+    staging: 'Kho đang soạn hàng ra khu chờ.',
+    loading: 'Kho đang xếp hàng lên xe.',
+    shortage: 'Kho báo thiếu kiện và chờ điều phối viên quyết định.',
+    loaded: 'Hàng đã lên xe, chờ tài xế xuất phát.',
+    onRoad: 'Xe đang trên đường giao hàng.',
+    delivered: 'Chuyến đã giao xong.',
+  },
+  focus: {
+    back: 'Về sân kho',
+    nextStep: 'Việc tiếp theo',
+    facts: 'Thông tin chuyến',
+    departure: 'Xuất phát',
+    vehicle: 'Xe',
+    driver: 'Tài xế',
+    packages: 'Hàng',
+    timeAndDate: '{time} · {date}',
+    warehouse: 'Ở kho',
+    road: 'Trên đường',
+    nextStop: 'Điểm kế tiếp',
+    atStop: 'Đang ở điểm',
+    eta: 'Dự kiến đến {time}',
+    plans: 'Phương án xếp hàng',
+    plan: 'Phương án {label}',
+    singlePlan: 'Phương án đã lưu',
+    placed: 'Xếp được {placed} / {total} kiện',
+    volume: 'Lấp đầy {percent}',
+    approved: 'Đã duyệt',
+    stale: 'Lỗi thời',
+    plansLoading: 'Đang đọc phương án…',
+    plansError: 'Chưa đọc được phương án của chuyến.',
+  },
+  /** `?chuyen=` không dẫn tới cửa nào. */
+  missing: {
+    loading: 'Đang tìm chuyến {code}…',
+    notFound: 'Không tìm thấy chuyến {code}',
+    notFoundHint: 'Mã chuyến có thể đã gõ sai, hoặc chuyến đã bị xoá.',
+    cancelled: 'Chuyến {code} đã huỷ',
+    cancelledHint: 'Chuyến đã huỷ không có cửa ở sân kho.',
+    notHere: 'Chuyến {code} không có ở sân ngày này',
+    notHereHint: 'Mở chi tiết chuyến để xem chuyến đang ở đâu.',
+    error: 'Chưa đọc được chuyến {code}',
+  },
+} as const

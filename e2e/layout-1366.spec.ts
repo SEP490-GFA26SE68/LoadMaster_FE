@@ -110,6 +110,17 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    // Sân kho: bốn cửa của seed hôm nay, rồi một cửa đang mở với ba phương án — tên tuyến, xe và chip xuống dòng, không cắt
+    name: 'dock-yard',
+    route: '/san-kho',
+    ready: async (page) => { await expect(page.locator('[data-dock-bay]')).toHaveCount(4) },
+  },
+  {
+    name: 'dock-yard-trip',
+    route: '/san-kho?chuyen=TRIP-2026-0914',
+    ready: async (page) => { await expect(page.getByText(/^Phương án [ABC]$/)).toHaveCount(3) },
+  },
+  {
     name: 'dashboard',
     route: '/tong-quan',
     ready: async (page) => {
@@ -163,6 +174,7 @@ const WHEEL_SCREENS: readonly (Screen & { role: Role })[] = [
       await expect(page.getByRole('region', { name: 'Bản đồ các xe đang vận chuyển', exact: true }).locator('.maplibregl-marker')).not.toHaveCount(0)
     },
   },
+  { name: 'dock-yard', role: 'dispatcher', route: '/san-kho', ready: async (page) => { await expect(page.locator('[data-dock-bay]')).toHaveCount(4) } },
   // FE-0-06: hai màn kiện là của điều phối viên
   { name: 'packages', role: 'dispatcher', route: '/kien-hang', ready: async (page) => { await expect(page.getByRole('row', { name: /PK-00/ }).first()).toBeVisible() } },
   { name: 'labels', role: 'dispatcher', route: '/kien-hang/nhan?kien=PK-0001,PK-0054,PK-0063,PK-0078', ready: async (page) => { await expect(page.getByRole('img', { name: /^Mã QR LM-/ }).first()).toBeVisible() } },
@@ -211,11 +223,11 @@ test('app-shell screens scroll with the mouse wheel at 1366 × 768 and the page 
 const NAV_ROLES: readonly { role: Role; labels: Readonly<Record<'vi' | 'en', readonly string[]>> }[] = [
   {
     role: 'dispatcher',
-    labels: { vi: ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển'], en: ['Trips', 'Monitoring', 'Package pool', 'Requirements', 'Fleet', 'Dashboard'] },
+    labels: { vi: ['Chuyến hàng', 'Sân kho', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển'], en: ['Trips', 'Dock yard', 'Monitoring', 'Package pool', 'Requirements', 'Fleet', 'Dashboard'] },
   },
   {
     role: 'companyManager',
-    labels: { vi: ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe'], en: ['Dashboard', 'Requirements', 'Package pool', 'Trips', 'Monitoring', 'Fleet'] },
+    labels: { vi: ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Sân kho', 'Giám sát', 'Đội xe'], en: ['Dashboard', 'Requirements', 'Package pool', 'Trips', 'Dock yard', 'Monitoring', 'Fleet'] },
   },
 ]
 const NAV_WIDTHS = [1340, 1366, 1600, 1920] as const

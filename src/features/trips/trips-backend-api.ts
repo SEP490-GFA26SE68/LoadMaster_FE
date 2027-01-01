@@ -12,6 +12,7 @@ import { getCachedCurrentUser } from '@/features/auth/auth-api'
 import { fetchCompanyWarehouses } from '@/features/company-warehouses/company-warehouses-api'
 import type { CompanyDepot, VehicleStatus } from '@/lib/mock-db'
 import { fetchAllPages, fetchFirstPage } from '@/lib/api-page'
+import { isoFromBackendOrNull } from '@/lib/backend-time'
 import { proposalsOf, type RouteProposal } from './route-proposals'
 import type { TripRow } from './trip-list'
 import type { TripFormOptions, VehicleOption } from './trips-api'
@@ -94,6 +95,7 @@ function tripRowFromApi(trip: TripDetailApiResponse): TripRow {
     tripCode: trip.tripCode,
     name: trip.tripName,
     scheduledDate: trip.departureTime.slice(0, 10),
+    departureAt: isoFromBackendOrNull(trip.departureTime) ?? undefined,
 
     vehicleId: String(trip.vehicleId),
     vehicleName: [trip.vehicleName, trip.licensePlate]

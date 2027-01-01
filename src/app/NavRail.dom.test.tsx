@@ -53,8 +53,8 @@ test('nav rail đánh dấu mục đang mở và hiện nhãn chữ cho từng m
  */
 test.each<[Role, string[]]>([
   // Test chạy dữ liệu mẫu: không có màn chỉ có khi nối máy chủ (Phiếu xin chuyến, Phiếu lương, Bảng lương, Quản lý kho, Xe trong kho, Khách hàng, Yêu cầu dùng thử).
-  ['dispatcher', ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển']],
-  ['companyManager', ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe']],
+  ['dispatcher', ['Chuyến hàng', 'Sân kho', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển']],
+  ['companyManager', ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Sân kho', 'Giám sát', 'Đội xe']],
   ['warehouse', ['Kho', 'Tra cứu kiện', 'Kho kiện']],
   ['driver', ['Tài xế']],
   ['systemManager', ['Gói cước', 'Lịch sử gói cước', 'Công ty']],

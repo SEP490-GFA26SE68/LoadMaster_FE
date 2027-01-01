@@ -9,6 +9,7 @@ import { NavTray } from './NavTray'
 /** Tên mục của điều phối viên ở kho mẫu (không có "Phiếu xin chuyến" — chỉ khi nối máy chủ). */
 const LABELS: Record<string, string> = {
   '/chuyen': 'Chuyến hàng',
+  '/san-kho': 'Sân kho',
   '/phieu-xin-chuyen': 'Phiếu xin chuyến',
   '/giam-sat': 'Giám sát',
   '/kien-hang': 'Kho kiện',

@@ -6,6 +6,7 @@ export const nav = {
   label: 'Main navigation',
   dashboard: 'Dashboard',
   trips: 'Trips',
+  dockYard: 'Dock yard',
   tripClaims: 'Trip claims',
   warehouseVehicles: "Warehouse vehicles",
   warehouse: 'Warehouse',
