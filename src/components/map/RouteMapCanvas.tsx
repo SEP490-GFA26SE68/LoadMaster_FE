@@ -8,10 +8,14 @@ import { baseStyle, emptyStyle, goongMapTilesKey } from './map-style'
 import { LngLatBounds, MapLibreMap, Marker, type GeoJSONSource } from './maplibre-runtime'
 import { routeExtent, routeLine, routePins, staticExtent, viewExtent, type RouteMapData, type RouteMapPin } from './route-map-model'
 import { DepotMarker, StopMarker, VehicleMarker } from './RouteMapMarker'
+import { placeVehicleTag } from './vehicle-tag'
 
 const ROUTE = 'route-line'
 /** Lề canh khung nhìn: hai bên và phía dưới rộng hơn để nhãn dưới mốc xe (mã chuyến, nguồn vị trí) không bị mép bản đồ cắt. */
 const FIT = { padding: { top: 48, bottom: 64, left: 80, right: 80 }, maxZoom: 14, animate: false } as const
+/** Bản đồ hẹp (điện thoại): nhãn xe tự dời vào trong nên lề trái chỉ cần đủ chỗ cho mốc; lề phải vẫn tránh cột nút. */
+const NARROW_WIDTH = 512
+const NARROW_FIT = { ...FIT, padding: { ...FIT.padding, left: 40 } } as const
 /** Tâm lúc dựng, trước khi canh theo dữ liệu: giữa vùng TP. Hồ Chí Minh – Đồng Nai – Bình Dương. */
 const FALLBACK_CENTER: [number, number] = [106.8, 10.9]
 
@@ -38,7 +42,14 @@ function drawLine(map: MapLibreMap, line: readonly GeoPoint[], color: string) {
 function fit(map: MapLibreMap, extent: readonly GeoPoint[]) {
   const [first] = extent
   if (!first) return
-  map.fitBounds(extent.reduce((bounds, point) => bounds.extend(lngLat(point)), new LngLatBounds(lngLat(first), lngLat(first))), FIT)
+  map.fitBounds(extent.reduce((bounds, point) => bounds.extend(lngLat(point)), new LngLatBounds(lngLat(first), lngLat(first))), map.getContainer().clientWidth < NARROW_WIDTH ? NARROW_FIT : FIT)
+}
+
+function placeTags(map: MapLibreMap, mounted: ReadonlyMap<string, Mounted>) {
+  const { clientWidth: width, clientHeight: height } = map.getContainer()
+  for (const { pin, element, marker } of mounted.values()) {
+    if (pin.tag) placeVehicleTag(element, map.project(marker.getLngLat()), { width, height })
+  }
 }
 
 /**
@@ -119,10 +130,11 @@ export default function RouteMapCanvas({
     map.on('error', () => {
       if (!styleReadyRef.current && goongMapTilesKey()) map.setStyle(emptyStyle(background))
     })
+    const mounted = mountedRef.current
+    map.on('move', () => placeTags(map, mounted))
     const resize = new ResizeObserver(() => map.resize())
     resize.observe(container)
 
-    const mounted = mountedRef.current
     return () => {
       resize.disconnect()
       styleReadyRef.current = false
@@ -166,6 +178,11 @@ export default function RouteMapCanvas({
     if (changed) setPortals([...mounted.values()])
   }, [data])
 
+  // Sau khi React vẽ xong nhãn (mốc mới, nhãn mới) hoặc xe vừa dời chỗ: nhãn xe phải nằm trọn trong bản đồ.
+  useEffect(() => {
+    if (mapRef.current) placeTags(mapRef.current, mountedRef.current)
+  }, [data, portals])
+
   useEffect(() => {
     if (mapRef.current) fit(mapRef.current, viewExtent(dataRef.current, followVehicle))
   }, [extentKey, followVehicle])
@@ -178,7 +195,7 @@ export default function RouteMapCanvas({
   return (
     <>
       {/* MapLibre đặt `position: relative` lên khung của nó, nên lớp phủ kín vùng là phần tử bọc ngoài. */}
-      <div className="absolute inset-0">
+      <div className="@container/map absolute inset-0">
         <div ref={containerRef} data-route-map className="size-full" style={{ fontFamily: 'inherit' }} />
       </div>
       <p id={hintId} className="sr-only">{t('map.keyboardHint')}</p>
