@@ -121,4 +121,5 @@ Hằng số             UPPER_SNAKE_CASE
 
 - `pnpm test` chạy Vitest: project `unit` (node) cho `tests/**/*.test.ts` và `src/**/*.test.ts`;
   project `dom` (jsdom + React Testing Library) cho `src/**/*.dom.test.tsx`, setup ở `src/test/setup-dom.ts`.
+  Ở máy dev chỉ chạy file test liên quan (`pnpm exec vitest run <file>`); bộ đầy đủ để CI chạy.
 - Project `dom` chờ tối đa 15 giây mỗi test (màn đi cả luồng người dùng chạy song song cả bộ, LM-085).

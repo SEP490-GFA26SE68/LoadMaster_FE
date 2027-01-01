@@ -26,10 +26,9 @@
   `requirements.edit` — của **điều phối viên** (như backend); đưa yêu cầu vào chuyến / gỡ khỏi chuyến là sửa chuyến, theo `trips.edit` của điều
   phối viên; kho không xét vai trò cho các hàm yêu cầu giao (D-72). `packages.view` mở Kho kiện `/kien-hang` (nhân viên kho, điều phối viên, quản lý
   công ty); nút ghi của màn đó và `/loai-kien` theo `packages.manage` của **nhân viên kho** — backend giao `PACKAGE_MANAGE`, `PACKAGE_TYPE_MANAGE`
-  cho `WAREHOUSE_WORKER`; gỡ cờ kiện: điều phối viên hoặc nhân viên kho. Nhân viên kho còn có `/kho-khach-hang` (khách gửi hàng, `warehouse.operate`).
-  Trang khách gửi hàng sở hữu vùng cuộn dọc ở main (`min-h-0 overflow-y-auto`, focus được bằng bàn phím); card và accordion cuộn cùng trang, không có scrollbar riêng. AppShell giữ 100dvh/overflow-hidden và navbar ở ngoài vùng cuộn.
   cho `WAREHOUSE_WORKER`; gỡ cờ kiện: chỉ điều phối viên (`trips.edit`, như máy chủ), "đã tìm thấy" kiện
   mang cờ "Không tìm thấy": chỉ nhân viên kho. Nhân viên kho còn có `/kho-khach-hang` (khách gửi hàng, `warehouse.operate`).
+  Trang khách gửi hàng sở hữu vùng cuộn dọc ở main (`min-h-0 overflow-y-auto`, focus được bằng bàn phím); card và accordion cuộn cùng trang, không có scrollbar riêng. AppShell giữ 100dvh/overflow-hidden và navbar ở ngoài vùng cuộn.
   `labels.print` mở In nhãn `/kien-hang/nhan`, `packages.lookup` mở Tra cứu kiện `/tra-cuu-kien` — điều phối viên và nhân viên kho.
   `trialRequests.manage`: `/nen-tang/yeu-cau-dung-thu`; `subscriptionPlans.manage` còn mở `/nen-tang/lich-su-goi`. `assistantStats.view`:
   `/nen-tang/tro-ly-lumo` (quản trị hệ thống, quản lý nền tảng; chỉ khi nhóm `assistant` nối máy chủ — mục 9 "Nối backend").

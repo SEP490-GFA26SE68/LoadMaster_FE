@@ -62,7 +62,7 @@ Backend là Spring Boot monolith + PostgreSQL, cộng một Python FastAPI servi
 - Giao diện chuyển được **vi / en** (D-07); tiếng Việt là ngôn ngữ mặc định và nguồn chuẩn của từ điển.
 - Quyết định và issue của giai đoạn sau Review 1 nằm ở [docs/prd-v2.md](docs/prd-v2.md) và [docs/issues-2-fe/](docs/issues-2-fe/README.md) — tài liệu
   nội bộ, chỉ có trên máy của nhóm (mục 13); đọc hai tài liệu đó trước khi làm việc thuộc giai đoạn này. Luật ở các mục dưới mô tả code hiện tại;
-  issue nào đổi luật thì sửa luật ở đây cùng lúc (danh sách ở `docs/prd-v2.md` mục 15). Tiến độ: [docs/progress.md](docs/progress.md).
+  issue nào đổi luật thì sửa luật ở đây cùng lúc (danh sách ở `docs/prd-v2.md` mục 15). Tiến độ: sổ tiến độ của nhóm.
 
 → Phần khác của mục 1 — Trạng thái hiện tại: `src/lib/`. Phân quyền, đăng nhập: `auth/`. Khách hàng: `customers/`. Trang công khai, chính sách bảo mật: `marketing/`; SEO: `src/lib/seo/`. Đăng ký công khai: `registration/`. Khoá theo gói cước: `billing/`. Trợ lý "Hỏi Lumo": `marketing/assistant/`. Tài khoản, công ty, phạm vi: `admin/`, `platform/`. Điều hướng: `src/app/`; Tìm nhanh: `search/`. Chuông thông báo: `notifications/`. Đăng nhập trong E2E: `e2e/`.
 
@@ -292,12 +292,12 @@ chỉ tải khi mở màn cần nó, và máy tính bảng ở kho không gánh 
 
 - Dùng trạng thái code hiện tại làm nguồn chuẩn cho task tiếp theo. Không đọc lại toàn repo hoặc file đã audit nếu chúng không thay đổi.
 - Ưu tiên `git diff`, tìm symbol và import/reference; chỉ mở đúng phần liên quan. Tận dụng findings và kết quả kiểm tra đã có.
-- Nếu cần research song song, chỉ dùng tối đa 1–2 subagent với scope hẹp, không giao đọc trùng code. Subagent trả findings ngắn, không viết essay hoặc paste code dài.
-- Làm song song **nhiều issue** thì mỗi issue một git worktree riêng, chỉ giao issue không sửa chung file và đã đủ phụ thuộc. Agent không sửa `docs/progress.md`; người điều phối gộp nhánh và cập nhật tiến độ sau khi kiểm tra lại lint/build/test trên nhánh gộp.
+- Nếu cần research song song, chỉ dùng tối đa 3 subagent cùng lúc với scope hẹp (khi thiếu người thì thêm 1 phụ; đây là mức tạm thời), không giao đọc trùng code. Subagent trả findings ngắn, không viết essay hoặc paste code dài.
+- Làm song song **nhiều issue** thì mỗi issue một git worktree riêng, chỉ giao issue không sửa chung file và đã đủ phụ thuộc. Agent không sửa sổ tiến độ của nhóm; người điều phối gộp nhánh và cập nhật tiến độ sau khi CI của nhánh gộp xanh.
 - Không refactor ngoài scope, không over-engineer; chỉ thêm abstraction/dependency khi có nhu cầu đã chứng minh.
 - Khi giải pháp đơn giản đạt acceptance criteria và performance target, dừng khám phá phương án khác.
-- Chạy full `pnpm lint`, `pnpm build` và `pnpm test` để xác nhận cuối task (thêm `pnpm test:e2e` khi task đụng UI); không lặp lại sau từng thay đổi nhỏ nếu chưa có lỗi hoặc rủi ro mới cần kiểm tra.
-- Mỗi task xong: ghi kết quả vào file issue tương ứng và thêm một mục nhật ký có ngày vào `docs/progress.md`.
+- Ở máy chạy test liên quan tới phần vừa sửa (thêm spec E2E bị ảnh hưởng khi task đụng UI); CI chạy đủ bộ `pnpm lint`, `pnpm build`, `pnpm test` và `pnpm test:e2e` để xác nhận cuối task. Không lặp lại sau từng thay đổi nhỏ nếu chưa có lỗi hoặc rủi ro mới cần kiểm tra.
+- Mỗi task xong: kết quả ghi ở một chỗ, là một mục nhật ký có ngày trong sổ tiến độ của nhóm.
 - Giữ chất lượng implementation và bằng chứng kiểm thử, đồng thời giảm tối đa context/token không cần thiết.
 
 ## 13. Git, nhánh và bộ mặt repo
@@ -324,8 +324,8 @@ bộ 124 commit** để dọn — làm đúng từ đầu thì không phải là
 - CI (`.github/workflows/ci.yml`) chạy cho `main`, `developer`, `feat/**`, `fix/**`. **Đặt kiểu tên nhánh mới thì thêm
   vào trigger ngay trong cùng commit** — `fix/**` từng nằm ngoài CI và 6 lỗi TypeScript ngồi im ở đó nhiều ngày,
   không ai thấy cho tới lúc định gộp.
-- Không gộp nhánh chưa từng qua CI. Chạy `pnpm lint && pnpm build && pnpm test` trên chính nhánh đó trước, kể cả khi
-  đó là code của người khác.
+- Không gộp nhánh chưa từng qua CI: CI chạy đủ bộ trên chính nhánh đó trước, kể cả khi đó là code của người khác.
+  CI xanh cũng không tự gộp PR: chờ chủ dự án.
 
 ### Bộ mặt repo
 
