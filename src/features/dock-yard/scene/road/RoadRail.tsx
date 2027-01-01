@@ -3,10 +3,12 @@ import type { CSSProperties } from 'react'
 import { useFormat, useT } from '@/lib/i18n'
 import { stopColor, stopForeground } from '@/lib/stops'
 import type { BayRoad } from '../../dock-types'
-import { railEnds, STEP_MS, tickLabels, vehicleAt, type RoadDay, type RailEnd } from './road-time'
+import { needleShift, railEnds, STEP_MS, tickLabels, vehicleAt, type RoadDay, type RailEnd } from './road-time'
 
 /** Hai mốc gần nhau hơn mức này thì chỉ mốc đầu in số (px). */
 const TICK_GAP = 24
+/** Kim đồng hồ cách tâm ô số ít nhất chừng này thì không che số (px). */
+const NEEDLE_GAP = 27
 
 const SOURCE_KEYS = { scheduled: 'dockYard.scene.road.railScheduled', about: 'dockYard.scene.road.railAbout' } as const
 
@@ -33,6 +35,9 @@ export function RoadRail({ road, day, shown, rail, label, onMove }: {
   // Xe đứng chờ ở điểm: từ lúc tới điểm đó đến bây giờ là thời gian chờ, không phải quãng đang chạy
   const waitingFrom = road.next?.arrived && vehicle !== null ? Math.min(vehicle, day.now) : null
   const [start, end] = railEnds(day)
+  // Đang tua thì kim đi đúng dưới tay người kéo; chỉ lúc đứng ở hiện tại mới nhường chỗ cho ô số, giờ chính xác là vạch mảnh
+  const labels = day.marks.flatMap((mark, index) => (mark.stop !== null && labelled[index] ? [place(mark.at)] : []))
+  const shift = shown === day.now ? needleShift(place(shown), labels, rail, NEEDLE_GAP) : 0
   return (
     <div className="road-rail">
       <RailTime end={start} day={day} />
@@ -67,7 +72,7 @@ export function RoadRail({ road, day, shown, rail, label, onMove }: {
             onMove(picked === nearest(day.now) ? null : picked)
           }}
         />
-        <i className="road-needle" aria-hidden style={{ left: percent(shown) }}><Clock strokeWidth={2.25} /></i>
+        <i className="road-needle" aria-hidden style={{ left: `calc(${percent(shown)} + ${shift}px)` }}><Clock strokeWidth={2.25} /></i>
       </div>
       <RailTime end={end} day={day} />
     </div>

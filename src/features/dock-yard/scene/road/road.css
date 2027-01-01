@@ -107,7 +107,7 @@
 .road-track input:hover + .road-needle { background: linear-gradient(180deg, var(--primary-fill-hover-from), var(--primary-fill-hover-to)); }
 
 .road[data-compact] .road-sign-face span { -webkit-line-clamp: 2; }
-.road[data-compact] .road-sign-face b { font-size: 1.2em; }
+.road[data-compact] .road-sign-face b { font-size: 1.06em; font-stretch: 100%; }
 .road[data-compact] .road-bar { padding-right: 1rem; padding-left: 1rem; }
 .road[data-compact] .road-now { gap: 0.625rem; }
 .road[data-compact] .road-time { flex-direction: column; gap: 0; }

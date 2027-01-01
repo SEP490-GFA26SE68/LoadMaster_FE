@@ -94,6 +94,7 @@ export default function DockScene({ bays, selected, plans, settled, isToday, onS
       data-inspect={hasPlans && art ? '' : undefined}
       data-road={hasRoad ? '' : undefined}
       data-phase={phase}
+      data-light={light}
       data-running={motion.running || undefined}
       style={YARD_VARS}
     >

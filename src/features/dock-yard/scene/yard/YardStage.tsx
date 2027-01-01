@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useMemo, useRef, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -16,7 +16,7 @@ import { MAX_BEATS } from './useOpening'
 import { useYardRail } from './useYardRail'
 
 /** Dải đường chỉ có khi phần sân phía trên còn đủ cao để đọc bảng của cửa. */
-const YARD_MIN_PX = 440
+const YARD_MIN_PX = 420
 const stripHeight = (height: number) => {
   const wanted = Math.round(Math.min(150, Math.max(96, height * 0.2)))
   return height - wanted >= YARD_MIN_PX ? wanted : 0
@@ -43,9 +43,14 @@ export function YardStage({ view, bays, selected, light, motion, isLit, onSelect
   const width = size?.width ?? 0
   const height = (size?.height ?? 0) - strip
   const doors = bays.length
-  const layout = useMemo(() => (width > 0 ? yardLayout({ width, height, doors }) : null), [width, height, doors])
+  const panel = size ? panelSpace(size) : 0
+  const layout = useMemo(() => (width > 0 ? yardLayout({ width, height, doors, panel }) : null), [width, height, doors, panel])
   const open = selected ? bays.findIndex((bay) => bay.code === selected.code) : -1
   const { rail, isDrawn, firstDrawn, openScroll, isPlaced, canLeft, canRight, scrollBy, onScroll } = useYardRail({ layout, width, doors, selected: open })
+
+  // Lớp tối đứng nguyên ở cửa vừa khép trong lúc nhạt đi
+  const [litDoor, setLitDoor] = useState(0)
+  if (open >= 0 && open !== litDoor) setLitDoor(open)
 
   const camera = (): string | undefined => {
     if (!layout || !view || open < 0) return undefined
@@ -92,6 +97,7 @@ export function YardStage({ view, bays, selected, light, motion, isLit, onSelect
                     onSelect={onSelect}
                   />
                 ))}
+                <i aria-hidden className="yard-dim" style={{ '--at': `${(layout.spare + litDoor) * layout.door}px` } as CSSProperties} />
               </div>
             </div>
           ) : null}

@@ -68,21 +68,31 @@ export type YardLayout = {
   readonly metre: number
   /** Mép dưới khung nằm ở cao độ này (mét, âm là dưới mặt dock). */
   readonly floor: number
-  /** Cửa trống thêm vào mỗi bên. */
+  /** Số khoang còn thấy ở mỗi bên của cửa đang mở. */
+  readonly around: number
+  /** Cửa trống thêm vào mỗi bên: đủ lấp khung lúc ít chuyến và lúc mở cửa đầu, cửa cuối của dãy. */
   readonly spare: number
 }
 
-export function yardLayout({ width, height, doors }: { width: number; height: number; doors: number }): YardLayout {
+/** Máy quay tiến vào một cửa phóng to bao nhiêu. */
+function closeUpScale({ width, height, panel, metre }: { width: number; height: number; panel: number; metre: number }): number {
+  const view = panel > 0 ? CLOSE_UP : TIGHT_CLOSE_UP
+  return Math.min(height / (view.tall * metre), (width - panel) / (4.2 * metre), MAX_ZOOM)
+}
+
+export function yardLayout({ width, height, doors, panel = 0 }: { width: number; height: number; doors: number; panel?: number }): YardLayout {
   const tallest = (height / VIEW_M) * DOOR_M
   const narrow = width < PHONE_PX
   const wanted = narrow ? width * 0.8 : Math.max(236, width / 6, Math.min(width / (doors + 0.6), 420))
   const door = Math.max(1, Math.round(Math.min(wanted, tallest)))
   const metre = door / DOOR_M
+  const around = Math.ceil((width + panel) / 2 / (door * closeUpScale({ width, height, panel, metre })) - 0.5)
   return {
     door,
     metre,
     floor: Math.min(-1.55, Math.max(-2.7, TOP_M - height / metre)),
-    spare: Math.max(narrow ? 1 : 2, Math.ceil((width / door - doors) / 2)),
+    around,
+    spare: Math.max(narrow ? 1 : 2, around, Math.ceil((width / door - doors) / 2)),
   }
 }
 
@@ -120,7 +130,7 @@ export function openCamera({ width, height, panel, metre, floor, yardHeight, doo
   doorCenter: number
 }): Camera {
   const view = panel > 0 ? CLOSE_UP : TIGHT_CLOSE_UP
-  const scale = Math.min(height / (view.tall * metre), (width - panel) / (4.2 * metre), MAX_ZOOM)
+  const scale = closeUpScale({ width, height, panel, metre })
   const aim = yardHeight - (view.aim - floor) * metre
   return { scale, x: (width - panel) / 2 - doorCenter * scale, y: height / 2 - aim * scale }
 }

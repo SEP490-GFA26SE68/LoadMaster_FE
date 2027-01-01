@@ -3,9 +3,6 @@ import { doorsInView, firstCentre, railScroll, type DoorRange, type YardLayout }
 
 type RailView = { readonly range: DoorRange; readonly canLeft: boolean; readonly canRight: boolean }
 
-/** Khi mở cửa, hai bên cửa còn thấy thêm vài khoang dù chúng nằm ngoài khung lúc chưa tiến vào. */
-const AROUND_OPEN = 3
-
 /**
  * Dãy cửa cuộn ngang: cửa nào cần dựng hình, còn cuộn được về phía nào, và vị trí cuộn lúc mở một cửa (máy quay tính từ đó). Chỉ vẽ lại khi
  * một trong các câu trả lời này đổi, không theo từng điểm cuộn.
@@ -60,7 +57,8 @@ export function useYardRail({ layout, width, doors, selected }: { layout: YardLa
     scrollBy,
     canLeft: view?.canLeft ?? false,
     canRight: view?.canRight ?? false,
-    isDrawn: (index: number) => (index >= range.from && index <= range.to) || (open !== null && Math.abs(index - open) <= AROUND_OPEN),
+    // Khi mở cửa, hai bên cửa còn thấy vài khoang dù chúng nằm ngoài khung lúc chưa tiến vào
+    isDrawn: (index: number) => (index >= range.from && index <= range.to) || (open !== null && layout !== null && Math.abs(index - open) <= layout.around),
     firstDrawn: range.from,
     openScroll,
     isPlaced,

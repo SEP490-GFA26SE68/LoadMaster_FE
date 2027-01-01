@@ -114,3 +114,17 @@ export function tickLabels(places: readonly number[], width: number, gap: number
     return true
   })
 }
+
+/**
+ * Kim của giờ hiện tại đứng lệch bao nhiêu (px) để không che ô số gần nó nhất. Kim giữ nguyên bên của ô số — chưa tới giờ thì vẫn ở
+ * trước —; không còn chỗ (mép thước, ô số khác) thì đứng đúng giờ.
+ */
+export function needleShift(place: number, labels: readonly number[], width: number, gap: number): number {
+  const at = place * width
+  const ticks = labels.map((label) => label * width)
+  const near = ticks.reduce((best, tick) => (Math.abs(tick - at) < Math.abs(best - at) ? tick : best), Infinity)
+  if (Math.abs(near - at) >= gap) return 0
+  const moved = at < near ? near - gap : near + gap
+  const isFree = moved >= 0 && moved <= width && ticks.every((tick) => tick === near || Math.abs(tick - moved) >= gap)
+  return isFree ? moved - at : 0
+}

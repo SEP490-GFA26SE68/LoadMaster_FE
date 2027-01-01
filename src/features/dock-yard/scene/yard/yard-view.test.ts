@@ -57,6 +57,21 @@ describe('yardLayout', () => {
     const { door, spare } = yardLayout({ width: 1920, height: 700, doors: 1 })
     expect((spare * 2 + 1) * door).toBeGreaterThanOrEqual(1920)
   })
+
+  it.each([
+    [1440, 549, 456],
+    [2560, 900, 896],
+    [3440, 900, 1336],
+    [1024, 440, 456],
+  ])('mở cửa cuối dãy ở khung %i × %i: tường còn tới mép phải của khung', (width, height, panel) => {
+    const doors = 20
+    const { door, metre, floor, spare, around } = yardLayout({ width, height, doors, panel })
+    const camera = openCamera({ width, height, panel, metre, floor, yardHeight: height, doorCenter: 0 })
+    const wallEnd = camera.x + (spare + 0.5) * door * camera.scale
+    expect(wallEnd).toBeGreaterThanOrEqual(width)
+    expect(around).toBeLessThanOrEqual(spare)
+    expect(camera.x + (around + 0.5) * door * camera.scale).toBeGreaterThanOrEqual(width)
+  })
 })
 
 describe('doorsInView', () => {
@@ -70,7 +85,7 @@ describe('doorsInView', () => {
 })
 
 describe('firstCentre và railScroll', () => {
-  const layout = { door: 200, metre: 200 / 3.4, floor: -2, spare: 2 }
+  const layout = { door: 200, metre: 200 / 3.4, floor: -2, around: 2, spare: 2 }
 
   it('sân đủ chỗ thì các cửa đứng giữa khung', () => {
     expect(firstCentre({ width: 1000, door: 200, doors: 3 })).toBe(1.5)

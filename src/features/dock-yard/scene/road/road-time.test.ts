@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BayRoad, RoadStop } from '../../dock-types'
-import { LEG_M, liveMoment, roadDay, momentAt, metresAt, railEnds, tickLabels, vehicleAt } from './road-time'
+import { LEG_M, liveMoment, roadDay, momentAt, metresAt, needleShift, railEnds, tickLabels, vehicleAt } from './road-time'
 
 const at = (time: string) => `2026-09-14T${time}:00+07:00`
 const ms = (time: string) => Date.parse(at(time))
@@ -170,5 +170,28 @@ describe('tickLabels', () => {
 
   it('điểm xe đang ở hay sắp tới luôn giữ số, mốc chen vào thì nhường', () => {
     expect(tickLabels([0, 0.02, 0.05, 1], 300, 24, 1)).toEqual([false, true, false, true])
+  })
+})
+
+describe('needleShift', () => {
+  const rail = 200
+
+  it('xa mọi ô số thì kim đứng đúng giờ', () => {
+    expect(needleShift(0.5, [0, 0.1, 1], rail, 26)).toBe(0)
+  })
+
+  it('sắp tới giờ của điểm kế tiếp: kim lùi lại để ô số còn đọc được', () => {
+    expect(needleShift(0.95, [0, 0.1, 1], rail, 26)).toBeCloseTo(-16)
+  })
+
+  it('vừa qua giờ của một điểm, hay đúng lúc xe tới: kim đứng bên phải ô số', () => {
+    expect(needleShift(0.15, [0.1, 1], rail, 26)).toBeCloseTo(16)
+    expect(needleShift(0.1, [0.1, 1], rail, 26)).toBeCloseTo(26)
+  })
+
+  it('không đổi bên của ô số và không ra ngoài thước: hết chỗ thì đứng đúng giờ', () => {
+    expect(needleShift(1, [0, 1], rail, 26)).toBe(0)
+    expect(needleShift(0.02, [0.1, 0.9], rail, 26)).toBe(0)
+    expect(needleShift(0.5, [0.4, 0.55, 0.65], rail, 26)).toBe(0)
   })
 })

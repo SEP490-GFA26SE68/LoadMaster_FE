@@ -79,7 +79,6 @@ export const YardDoor = memo(function YardDoor({ bay, drawn, order, isOpen, onSe
         </button>
       ) : null}
       <i aria-hidden className="yard-l yard-dark" />
-      <i aria-hidden className="yard-dim" />
     </div>
   )
 })

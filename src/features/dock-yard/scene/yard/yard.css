@@ -36,6 +36,9 @@
 .yard-door[data-shutter='open'] .yard-shutter > i { transform: translateY(-101%); }
 .yard-door[data-shutter='open'] :is(.yard-wall-lit, .yard-wall-truck, .yard-daylight) { opacity: 1; }
 .yard-door[data-truck='in'] .yard-daylight { opacity: 0; transition: opacity 500ms linear 250ms; }
+/* Đêm: qua ô cửa trống là sân tối, không có vệt nắng trên sàn */
+.yard-window[data-light='night'] .yard-door[data-truck='out'] :is(.yard-wall-lit, .yard-wall-truck) { opacity: 0; transition: opacity 600ms linear 2.4s; }
+.yard-window[data-light='night'] .yard-daylight { background-color: color-mix(in srgb, var(--cyan-800) 55%, var(--n-700)); background-blend-mode: multiply; filter: brightness(0.55); mask: linear-gradient(90deg, transparent 3%, black 12% 88%, transparent 97%) 0 0 / 100% 57.9% no-repeat; }
 
 /* Xe ở cửa: có chiều sâu thật để lùi ra xa khi xuất phát */
 .yard-space { position: absolute; inset: 0; z-index: 3; perspective: calc(13 * var(--m)); perspective-origin: 50% 54.15%; pointer-events: none; }
@@ -93,10 +96,9 @@
 [data-phase='lit'] .yard-dark { display: none; }
 
 /* Đang mở một cửa: các cửa khác lùi vào bóng tối */
-.yard-dim { position: absolute; inset: 0 -1px 0 0; z-index: 9; background: var(--yard-black); opacity: 0; pointer-events: none; transition: opacity 600ms linear; }
-.yard-window[data-open] .yard-door:not([data-open]) .yard-dim { opacity: 0.8; }
-.yard-door[data-open] + .yard-door .yard-dim { mask: linear-gradient(90deg, transparent, black 24%); }
-.yard-door:has(+ [data-open]) .yard-dim { mask: linear-gradient(-90deg, transparent, black 24%); }
+/* Một lớp cho cả dãy: mỗi cửa một lớp thì chỗ hai lớp giáp nhau thành một vạch tối. --at là mép trái của cửa đang mở. */
+.yard-dim { --door: calc(3.4 * var(--m)); position: absolute; inset: 0; z-index: 9; opacity: 0; pointer-events: none; transition: opacity 600ms linear; background: linear-gradient(90deg, var(--yard-black) calc(var(--at) - 0.24 * var(--door)), transparent var(--at), transparent calc(var(--at) + var(--door)), var(--yard-black) calc(var(--at) + 1.24 * var(--door))); }
+.yard-window[data-open] .yard-dim { opacity: 0.8; }
 
 .yard-nudge { position: absolute; z-index: 15; top: calc(50% - 22px); width: 44px; height: 44px; }
 
