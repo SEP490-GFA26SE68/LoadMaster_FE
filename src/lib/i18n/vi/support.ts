@@ -72,7 +72,8 @@ export const support = {
     closedSupport: 'Phiếu hỗ trợ đã đóng (chỉ đọc) — không thể nhắn tin hay đổi trạng thái.',
     lockedByOther: 'Đang được xử lý bởi {name} — nhân viên hỗ trợ khác không thể thao tác để tránh trùng lặp.',
     assignedTo: 'Đang xử lý bởi: {name}',
-    sentBy: 'Gửi bởi {name} lúc {time}',
+    /** Dòng cuối cuộc trao đổi, chỉ đội hỗ trợ thấy: khách đã nhắn sau lần trả lời gần nhất. */
+    requesterWaiting: 'Tin cuối là của khách, đang chờ bạn trả lời.',
     supportNote: 'Phản hồi của đội hỗ trợ',
     statusOnly: 'Yêu cầu này theo dõi bằng trạng thái; hệ thống chưa có trao đổi qua lại.',
     errors: { replyRequired: 'Nhập nội dung trả lời', replyTooLong: 'Tối đa {max} ký tự' },
@@ -86,6 +87,28 @@ export const support = {
     empty: 'Chưa có yêu cầu hỗ trợ nào.',
     noMatch: 'Không có yêu cầu khớp bộ lọc.',
     selectHint: 'Chọn một yêu cầu để đọc trao đổi và đổi trạng thái.',
+    /** Dấu ở đầu dòng: yêu cầu này tới lượt ai. */
+    turns: {
+      support: 'Chờ bạn trả lời',
+      requester: 'Đã trả lời, chờ khách',
+      handling: 'Đang xử lý',
+      other: 'Nhân viên khác đang xử lý',
+      done: 'Đã xong',
+    },
+    /** Cột phải khi chưa mở yêu cầu nào: khách đang chờ. Số đứng riêng trước `waiting`. */
+    queue: {
+      waiting: { one: 'yêu cầu đang chờ bạn trả lời', other: 'yêu cầu đang chờ bạn trả lời' },
+      none: 'Không còn yêu cầu nào chờ bạn',
+      order: 'Chờ lâu nhất đứng trước',
+      minutes: { one: 'Chờ {count} phút', other: 'Chờ {count} phút' },
+      hours: { one: 'Chờ {count} giờ', other: 'Chờ {count} giờ' },
+      days: { one: 'Chờ {count} ngày', other: 'Chờ {count} ngày' },
+      more: { one: 'và {count} yêu cầu nữa trong bảng', other: 'và {count} yêu cầu nữa trong bảng' },
+      holding: {
+        one: 'Bạn đang xử lý {count} yêu cầu khác, mở ra để xem khách có nhắn thêm không.',
+        other: 'Bạn đang xử lý {count} yêu cầu khác, mở ra để xem khách có nhắn thêm không.',
+      },
+    },
     filters: {
       company: 'Công ty',
       allCompanies: 'Mọi công ty',
