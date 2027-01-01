@@ -128,7 +128,9 @@ Spacing bội số 4px.
   đầu màn (thanh điều hướng + tiêu đề + tab) và thanh tiến độ/thước đo. Card, bảng, form, hộp thoại vẫn nền đặc; nền trang là `--app` phẳng (riêng Planner và Sân kho nền tối).
   Trang giới thiệu thêm nền `--landing-cinema`, `--landing-closing` và khung 3D `--landing-stage` (quầng `--landing-stage-glow`, bóng
   `--landing-stage-shadow`): token ở `index.css`, chỉ cyan và xám ánh cyan, không dùng ở màn khác. Thẻ "Đăng ký dùng ngay" của màn đăng nhập có
-  nền tối `--signup-now`, chỉ thẻ đó.
+  nền tối `--signup-now`, chỉ thẻ đó. Hai khung tối nữa được chuyển nhẹ sang cyan ở một góc (`--panel-dark` → `--cyan-700` / `--cyan-800`),
+  chỉ hai khung đó: cảnh đầu thẻ nhân viên của ba vai trò nền tảng ở Hồ sơ (`.profile-scene-platform`) và khung chờ bên phải của `/ho-tro`
+  (`.support-idle`).
 - Không đổ bóng lên card, trừ `--card-shadow` rất nhẹ (bo `--r-lg` 14 px); không thêm bóng nào khác, không nâng card khi rê chuột. Card phân tách
   bằng viền 1px `--border`. Bóng chỉ dùng cho dropdown, modal, toast, popover, và **thẻ đang được kéo** (lúc đó nó là lớp đang nhấc khỏi mặt phẳng).
 - Không emoji trong giao diện. Icon dùng Lucide, nét 1,5px, cỡ 16/20/24.
