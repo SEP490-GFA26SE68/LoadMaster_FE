@@ -52,6 +52,9 @@ export function TripListStats({
   )
 }
 
+/** Điện thoại cảm ứng: tab 56 px, chữ và số 16 px. */
+const TOUCH_TAB = 'max-md:pointer-coarse:group-data-[tone=sky]/tabs:h-14 max-md:pointer-coarse:text-body-lg max-md:pointer-coarse:[&_span]:text-body-lg'
+
 /**
  * Tab trên dải trời (FE-0-05): Tất cả rồi sáu trạng thái của chuyến, mỗi tab là một giá trị của bộ lọc `trang-thai`
  * (`TRIP_LIST_TABS`); số trên tab đếm chuyến của tab theo tìm và các bộ lọc khác. Tab "Đã lập kế hoạch" có thêm số hổ phách: chuyến
@@ -63,7 +66,7 @@ export function TripListTabs({ counts, needAction = 0 }: { counts: Record<TripLi
   return (
     <TabsList tone="sky" aria-label={t('trips.list.tabs.label')}>
       {TRIP_LIST_TABS.map(({ key }) => (
-        <TabsTrigger key={key} value={key}>
+        <TabsTrigger key={key} value={key} className={TOUCH_TAB}>
           {key === 'all' ? t('trips.list.tabs.all') : t(`status.${key}`)}
           {counts ? <TabCount>{counts[key]}</TabCount> : null}
           {counts && key === 'PLANNED' && needAction > 0 ? <NeedActionCount count={needAction} /> : null}

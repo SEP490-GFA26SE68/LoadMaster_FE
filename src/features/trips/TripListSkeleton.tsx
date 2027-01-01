@@ -1,5 +1,6 @@
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useT } from '@/lib/i18n'
+import { usePhoneLayout } from './usePhoneLayout'
 
 /** Độ rộng cột "Tuyến" của từng dòng giữ chỗ, để không đều tăm tắp. */
 const ROUTE_WIDTHS = ['90%', '70%', '100%', '60%', '80%', '85%']
@@ -9,10 +10,26 @@ const GRID = 'grid grid-cols-[minmax(0,1fr)_108px_13%_15%_76px_122px_132px_20px]
 
 /**
  * Bảng chuyến đang tải (LM-088, V2.3): cùng một thẻ đè lên dải trời như bảng thật — đầu thẻ giữ chỗ ô tìm và chip lọc, tiêu đề cột
- * thật, 6 dòng giữ chỗ chạy dải sáng.
+ * thật, 6 dòng giữ chỗ chạy dải sáng. Dưới 768 px là các thẻ giữ chỗ như danh sách thẻ.
  */
 export function TripListSkeleton() {
   const t = useT()
+  const phone = usePhoneLayout()
+  if (phone) {
+    return (
+      <div aria-busy="true" aria-label={t('trips.skeleton.loading')} className="flex flex-none flex-col gap-2.5">
+        {ROUTE_WIDTHS.slice(0, 4).map((width, index) => (
+          <div key={index} className="rounded-lg border border-border bg-bg p-3.5 shadow-card">
+            <div className="flex items-center justify-between"><Skeleton className="h-3 w-28" /><Skeleton className="h-6.5 w-24 rounded-full" /></div>
+            <Skeleton className="mt-3 h-4 max-w-full" style={{ width }} />
+            <Skeleton className="mt-3 h-5.5 w-full" />
+            <Skeleton className="mt-3 h-3 w-2/3" />
+          </div>
+        ))}
+        <p className="text-caption text-text-3 pointer-coarse:text-body-lg">{t('trips.skeleton.loadingText')}</p>
+      </div>
+    )
+  }
   return (
     <div aria-busy="true" aria-label={t('trips.skeleton.loading')} className="flex-none">
       <div className="overflow-hidden rounded-lg border border-border bg-bg shadow-card">

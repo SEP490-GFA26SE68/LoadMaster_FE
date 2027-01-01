@@ -23,4 +23,11 @@ export const status = {
     /** Đang xếp hàng / Đang vận chuyển: còn xác nhận tay chờ điều phối viên duyệt (FE-6-04). */
     manualPending: 'Chờ duyệt xác nhận tay ({count})',
   },
+  /** Danh sách chuyến dạng thẻ (dưới 768 px): sắp xếp và bộ lọc mà bảng đặt ở tiêu đề cột và đầu thẻ. */
+  cards: {
+    sortBy: 'Sắp theo',
+    ascending: 'Tăng dần',
+    descending: 'Giảm dần',
+    filters: 'Bộ lọc',
+  },
 } as const
