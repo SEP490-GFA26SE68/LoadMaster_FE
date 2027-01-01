@@ -26,6 +26,6 @@ Xem thêm — form liên hệ và màn `/lien-he-khach` còn ở khối "Liên h
   đầu thành Đã giải quyết / Đã đóng, giữ khi mở lại). **Gửi không cần phiên** và không qua phạm vi công ty (`createGuestContact`): kho kiểm độ dài theo
   cột của backend (`CONTACT_LIMITS`), email, loại, gói có trong danh mục — sai là `CONTACT_INVALID { field }`; yêu cầu mới luôn `NEW`. Đọc và sửa đi
   qua `ctx.scope.guestContacts` (phiên của một công ty: `ROLE_NOT_ALLOWED`) rồi chỉ hai vai trò `CONTACT_HANDLER_ROLES` (quản trị hệ thống, hỗ trợ khách hàng). `updateGuestContact(id, {
-  status?, assignedToId?, note? })`: trạng thái đổi mọi chiều, người nhận việc là người đang hoạt động của ba vai trò đó (`null` bỏ người nhận),
+  status?, assignedToId?, note? })`: trạng thái đổi mọi chiều, người nhận việc là người đang hoạt động của hai vai trò đó (`null` bỏ người nhận),
   `note: ''` xoá ghi chú; không đổi gì thì không ghi. Nhật ký nhóm `contact` (`received` — người làm "Chưa đăng nhập" —, `updated` mang `fields`)
   **không thuộc công ty nào** nên chỉ quản trị hệ thống đọc; đối tượng là liên kết `/lien-he-khach?lien-he=<mã>` cho người có `contacts.handle`.

@@ -24,11 +24,11 @@ Nguồn: `design/brand/` (`source/` là file người dùng giao; `logo-mark*.sv
   mỗi tư thế **một nghĩa cố định** — `greet` chào (đăng nhập) · `empty` chưa có dữ liệu (danh sách rỗng) · `notFound` không tìm thấy (404)
   · `error` có sự cố (lỗi tải, 403, lỗi render, chuyến đã huỷ ở kho / tài xế) · `done` xong việc lớn (kho xếp xong, tài xế giao xong; kèm
   dấu tích `LumoDone` của `components/DoneMark`, chỉ vẽ khi việc vừa xong — `useDoneMoment` —, mở lại màn thì đứng sẵn)
-  · `warehouseWaiting` kho chờ hàng · `driverWaiting` tài xế chờ chuyến. Bảy tư thế **chỉ của hai trang công khai**: toàn thân `point`
+  · `warehouseWaiting` kho chờ hàng · `driverWaiting` tài xế chờ chuyến. Bảy tư thế **chỉ của các trang công khai** (riêng `explain`, `idea`, `wink` còn là ảnh đại diện của trợ lý trong ứng dụng): toàn thân `point`
   chỉ vào việc đang diễn ra · `carry` mang kiện · `scan` đối chiếu kiện · `tablet` phương án trên máy tính bảng; bán thân ló lên trên một
   cạnh ngang `explain` giải thích · `idea` gợi ý · `wink` mời liên hệ. Ảnh không lật gương (mũ và áo có chữ). Trạng thái rỗng dùng `EmptyState mascot`
   (`compact` 96 px trong card); `ErrorScreen` bắt buộc `mascot`; `WarehouseEmpty` / `DriverNotice` mặc định tư thế chờ. Luôn `alt=""` +
   `aria-hidden`, không động — trừ trang giới thiệu, nơi Lumo đổi tư thế và bong bóng `LumoSays` gõ chữ một lần (lời trong bong bóng là
-  nội dung đọc được, ảnh vẫn `aria-hidden`). Trợ lý "Hỏi Lumo" của hai trang công khai dùng Lumo bán thân làm ảnh đại diện trong ô vuông bo
+  nội dung đọc được, ảnh vẫn `aria-hidden`). Trợ lý "Hỏi Lumo" (trang công khai và trong ứng dụng) dùng Lumo bán thân làm ảnh đại diện trong ô vuông bo
   góc (`AssistantAvatar`): `wink` ở nút mở, `explain` ở đầu khung chat và cạnh câu trả lời, `idea` ở màn chào — đứng yên, `aria-hidden`. **Không** ở bảng, form, Planner, bảng điều khiển (kể cả kỳ không có dữ liệu), toast, hộp thoại; ở màn kho và
   tài xế chỉ màn rỗng, màn lỗi và màn xong việc.

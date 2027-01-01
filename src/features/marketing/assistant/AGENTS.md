@@ -5,7 +5,7 @@ Xem thêm — thẻ đề xuất: `cards/`.
 
 ## Mục 1 · Sản phẩm
 
-- **Trợ lý "Hỏi Lumo"** (`marketing/assistant/`, gắn ở `PublicPage` nên có ở cả hai trang công khai): trợ lý **thụ động** — không tự mở, không
+- **Trợ lý "Hỏi Lumo"** (`marketing/assistant/`, gắn ở `PublicPage` nên có ở trang giới thiệu, Bảng giá và hai trang pháp lý; `/phuong-an-mau` không có): trợ lý **thụ động** — không tự mở, không
   lời mời bật lên. **Hai chế độ theo nhóm `assistant`** (`ASSISTANT_USES_AI` ở `assistant-api.ts`). Kho mẫu: trả lời từ **bộ câu trả lời soạn
   sẵn** (`assistant-kb.ts`, 16 chủ đề; câu ở nhánh `assistant` của từ điển), **không phải AI** và không bao giờ nói mình là AI; dòng nhỏ dưới ô
   gõ — cũng là mô tả của hộp thoại — nói Lumo trả lời từ tài liệu của LoadMaster, không phải nhân viên tư vấn. Khớp câu hỏi bằng từ khoá vi +
@@ -132,7 +132,7 @@ Xem thêm — thẻ đề xuất: `cards/`.
   `signedInKey` (mã người dùng **và** email, `signed-in-key.ts`), không bằng mã một mình: ở chế độ Keycloak `User.id` là mã của tài khoản mẫu cùng vai trò
   (`userFromBackend`), nên hai người thật cùng vai trò dùng chung mã — cùng một khoá cho chủ cuộc trò chuyện và cho người đăng nhập mà `AssistantSignedIn` báo.
   Ngoài khung chat, trợ lý còn đọc tin nhắn đặt giao của khách thành bản nháp ở form tạo yêu cầu giao (mục 9 "Yêu cầu giao"). Trên
-  hai trang công khai nút mở góc
+  các trang công khai có trợ lý, nút mở góc
   dưới phải (chữ từ 640 px, 48 px / 56 px cảm ứng, chừa vùng an toàn) có **viền gradient quay** kiểu nút trợ lý AI của AWS (`animated gradient border`: `conic-gradient` theo gradient AI của AWS Cloudscape —
   token `--genai-1…5` ở `index.css`, xanh nhạt → xanh dương → chàm → tím, ngoại lệ duy nhất của luật không tím, quyết định của chủ sản phẩm
   19/11/2026 —, viền 2 px thay viền xám + quầng màu ngoài nút; đứng yên lúc nghỉ, quay khi rê chuột / focus và khi Lumo đang trả lời

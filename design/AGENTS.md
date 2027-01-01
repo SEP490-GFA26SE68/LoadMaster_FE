@@ -32,7 +32,7 @@ cuối mục này. Chữ trong mockup không phải chuẩn — chuẩn là `lib
 | Tổng kết chuyến: Lumo thay dấu kiểm | Giữ Lumo nhỏ ở đầu thẻ, dấu kiểm ở từng điểm | Mục "Thương hiệu": tư thế xong việc |
 | Card đè lên dải trời (mọi màn có `PageHero`, màn Xếp xong, chờ duyệt lại) | Card nằm dưới dải, không đè | Quyết định của chủ sản phẩm: card che tiến trình và tab khi cuộn |
 | Đội xe: tab trạng thái trên dải trời; bảng vật cản một dòng 10 cột; nhãn "Chưa dùng trong tính toán" ở Trục xe | Giữ ô số làm công tắc lọc; bảng vật cản hai dòng; bỏ nhãn | Quyết định của chủ sản phẩm; trục xe đã dùng để tính tải trục |
-| Ma trận quyền 13 quyền × 5 vai trò | 37 quyền × 8 vai trò | Ma trận thật của sản phẩm |
+| Ma trận quyền 13 quyền × 5 vai trò | 40 quyền × 8 vai trò | Ma trận thật của sản phẩm |
 | Nhật ký nhóm theo ngày, có đường thời gian | Giữ bảng có sắp xếp, phân trang | Quyết định của chủ sản phẩm |
 | Màn lỗi dùng ô icon và khối "Chi tiết kỹ thuật" | Lumo; không hiện chi tiết kỹ thuật | Mục "Thương hiệu"; không lộ stack cho người dùng cuối |
 | Đăng nhập V2.3: card giữa nền trời, hình bên phải kèm ba ý giới thiệu | Mẫu "sân kho": form trái, video kho dựng 3D tràn phải, không chữ trên cảnh | Quyết định của chủ sản phẩm (12/2026): cảnh phải như thật, có chuyển động, bỏ chữ dưới hình |

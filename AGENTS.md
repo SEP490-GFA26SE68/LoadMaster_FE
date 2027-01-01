@@ -57,7 +57,7 @@ Backend là Spring Boot monolith + PostgreSQL, cộng một Python FastAPI servi
 - **Bắt buộc theo Spec** ([docs/build-spec.md](docs/build-spec.md); quyết định ở [docs/prd.md](docs/prd.md) D-01 → D-39): đơn vị cm/kg, hệ toạ độ, mô hình
   dữ liệu và contract `OptimizationService`, validation, nhãn **MOCK RESULT**, acceptance criteria mục 15. Khi luật trong file này mâu thuẫn
   với phần bắt buộc của Spec, Spec thắng và phải sửa luật. Cấu trúc thư mục, component, thư viện được điều chỉnh cho khớp repo.
-- Mọi kết quả từ mock có badge **MOCK RESULT** (không dịch). Ngoại lệ: hai trang công khai `/gioi-thieu`, `/bang-gia` không hiện nhãn
+- Mọi kết quả từ mock có badge **MOCK RESULT** (không dịch). Ngoại lệ: các trang công khai (`/gioi-thieu`, `/bang-gia`, `/phuong-an-mau`) không hiện nhãn
   (mục 1 "Khung 3D chuyến mẫu") — số ở đó vẫn kèm câu nguồn. Không có chữ kiểu "AI optimized", không đặt tên service là `AIService`.
 - Giao diện chuyển được **vi / en** (D-07); tiếng Việt là ngôn ngữ mặc định và nguồn chuẩn của từ điển.
 - Quyết định và issue của giai đoạn sau Review 1 nằm ở [docs/prd-v2.md](docs/prd-v2.md) và [docs/issues-2-fe/](docs/issues-2-fe/README.md) — tài liệu
