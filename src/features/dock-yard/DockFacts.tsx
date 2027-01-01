@@ -5,6 +5,7 @@ import { VehicleName } from '@/components/VehicleName'
 import type { DeadlineLevel } from '@/features/monitoring/monitoring-view'
 import { useRunDateText } from '@/features/trips/trip-form-dates'
 import { useFormat, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { attentionText, bayProgress, sizeText, stopName, unsaidAttention } from './dock-text'
 import type { BayRoad, DockBay } from './dock-types'
 import { DARK_RAIL } from './dark-rail'
@@ -50,14 +51,14 @@ function NextStop({ road }: { road: BayRoad }) {
 }
 
 /** Việc đang diễn ra với chuyến: kho soạn / xếp tới đâu, xe giao tới đâu. Không có số thì không có phần này. */
-export function DockProgress({ bay }: { bay: DockBay }) {
+export function DockProgress({ bay, className }: { bay: DockBay; className?: string }) {
   const t = useT()
   const format = useFormat()
   const progress = bayProgress(bay, t, format)
   const attention = unsaidAttention(bay)
   if (!progress && !attention && !bay.road) return null
   return (
-    <section aria-labelledby="dock-progress" className="flex flex-col gap-4">
+    <section aria-labelledby="dock-progress" className={cn('flex flex-col gap-4', className)}>
       <h3 id="dock-progress" className="font-display text-h3 font-[650] text-cyan-200">{t(bay.state === 'inTransit' ? 'dockYard.focus.road' : 'dockYard.focus.warehouse')}</h3>
       {progress ? (
         <div className="flex flex-col gap-2">

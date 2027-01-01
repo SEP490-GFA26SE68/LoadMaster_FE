@@ -1,5 +1,14 @@
+import { useRef, useState } from 'react'
 import type { DockPlans } from '../dock-plans'
 import type { DockBay } from '../dock-types'
+import { YARD_IMAGES, YARD_VARS } from './scene-images'
+import { useElementSize } from './useElementSize'
+import { useSceneImages } from './useSceneImages'
+import { useSceneMotion } from './useSceneMotion'
+import { useOpening } from './yard/useOpening'
+import { dayLight } from './yard/yard-view'
+import { YardStage } from './yard/YardStage'
+import './yard/yard.css'
 
 /**
  * CHỖ GHÉP HÌNH của Sân kho. Lớp hình (sân nhìn từ trong kho, soi thùng xe) viết trong thư mục này; trang `DockYardPage` không phải sửa.
@@ -33,7 +42,21 @@ export type DockSceneProps = {
   readonly onBack: () => void
 }
 
-/** Chưa có hình: không vẽ gì, không chiếm chỗ. Bản chữ của trang đứng một mình. */
-export default function DockScene(_props: DockSceneProps) {
-  return null
+/** Sân nhìn từ trong kho. Ảnh không tải được thì không vẽ gì: bản chữ của trang đứng một mình. */
+export default function DockScene({ bays, selected, settled, isToday, onSelect, onBack }: DockSceneProps) {
+  const frame = useRef<HTMLDivElement>(null)
+  const view = useElementSize(frame)
+  const images = useSceneImages(YARD_IMAGES)
+  const motion = useSceneMotion(frame)
+  const phase = useOpening(images === 'ready' && settled, motion.reduced)
+  // Ánh sáng ngoài trời theo giờ thật của hôm nay; ngày khác thì ban ngày
+  const [light] = useState(() => (isToday ? dayLight(new Date()) : 'day'))
+
+  if (images === 'failed') return null
+  return (
+    <div ref={frame} className="yard-window" data-open={selected ? '' : undefined} data-phase={phase} data-running={motion.running || undefined} style={YARD_VARS}>
+      <YardStage view={view} bays={bays} selected={selected} light={light} motion={motion} isLit={phase === 'lit'} onSelect={onSelect} />
+      {selected ? <div aria-hidden className="absolute inset-0 z-10" onClick={onBack} /> : null}
+    </div>
+  )
 }

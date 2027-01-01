@@ -14,12 +14,13 @@ import { DockBoard } from './DockBoard'
 import { DockDayPicker } from './DockDayPicker'
 import { DockFocus } from './DockFocus'
 import { DockNotice } from './DockNotice'
-import { DockEmpty, DockError, DockLoading, DockMissing, type MissingTrip } from './DockStates'
+import { DockEmpty, DockError, DockFrame, DockLoading, DockMissing, type MissingTrip } from './DockStates'
 import { SceneBoundary } from './scene/SceneBoundary'
 import { useDockPlansQuery } from './useDockPlansQuery'
 import { useDockYardQuery, useYardTripQuery, type DockYard } from './useDockYardQuery'
 import { useDockYardUrl } from './useDockYardUrl'
 import { useYardKeyboard } from './useYardKeyboard'
+import './dock-stage.css'
 
 const DockScene = lazy(() => import('./scene/DockScene'))
 
@@ -79,27 +80,30 @@ export function DockYardPage() {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <PageHero title={t('dockYard.title')} description={summary} actions={<DockDayPicker day={url.day} today={today} onChange={url.setDay} />} />
-      <div ref={area} {...handlers} className={cn('min-h-0 flex-1 overflow-auto border-t border-border-dark bg-canvas-1 px-shell py-6', DARK_SCOPE)}>
+      <div ref={area} {...handlers} className={cn('dock-area min-h-0 flex-1 overflow-auto border-t border-border-dark bg-canvas-1', DARK_SCOPE)}>
         <DockNotice gaps={yard?.gaps ?? []} isRetrying={isRetrying} onRetry={retry} />
-        {yard && bays.length > 0 ? (
-          <div data-dock-origin="scene">
-            <SceneBoundary key={url.day}>
-              <Suspense fallback={null}>
-                <DockScene
-                  bays={bays}
-                  selected={selected}
-                  plans={plans}
-                  settled={yard.settled}
-                  day={url.day}
-                  isToday={url.day === today}
-                  onSelect={url.open}
-                  onBack={url.close}
-                />
-              </Suspense>
-            </SceneBoundary>
-          </div>
-        ) : null}
-        {content()}
+        <div className="dock-stage">
+          {!yard && !error ? <DockFrame /> : null}
+          {yard && bays.length > 0 ? (
+            <div data-dock-origin="scene" className="dock-scene">
+              <SceneBoundary key={url.day}>
+                <Suspense fallback={<DockFrame />}>
+                  <DockScene
+                    bays={bays}
+                    selected={selected}
+                    plans={plans}
+                    settled={yard.settled}
+                    day={url.day}
+                    isToday={url.day === today}
+                    onSelect={url.open}
+                    onBack={url.close}
+                  />
+                </Suspense>
+              </SceneBoundary>
+            </div>
+          ) : null}
+          <div className="px-shell py-6">{content()}</div>
+        </div>
       </div>
     </div>
   )

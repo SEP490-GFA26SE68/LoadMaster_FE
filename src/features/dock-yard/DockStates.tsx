@@ -23,6 +23,11 @@ function DockMessage({ pose, title, children, action }: { pose: LumoPose; title:
   )
 }
 
+/** Khung tối giữ chỗ cho cảnh trong lúc đọc chuyến và tải phần hình, để bảng chữ bên dưới không nhảy. */
+export function DockFrame() {
+  return <div aria-hidden className="yard-window" />
+}
+
 export function DockLoading() {
   const t = useT()
   return (

@@ -115,4 +115,13 @@ export const dockYard = {
     notHereHint: 'Open the trip to see where it stands.',
     error: 'Could not read trip {code}',
   },
+  scene: {
+    yard: 'Docks in the yard',
+    left: 'See docks to the left',
+    right: 'See docks to the right',
+    pause: 'Pause motion',
+    play: 'Resume motion',
+    stopsDone: '{done} / {total} stops',
+    roadNote: 'Trucks placed by share of route covered',
+  },
 } satisfies Dictionary<typeof source>

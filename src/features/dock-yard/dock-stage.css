@@ -1,0 +1,67 @@
+/*
+ * Chỗ của cảnh trên trang Sân kho. Cảnh (`.yard-window`) cao gần hết vùng cuộn, chừa mép trên của bảng chữ để thấy là còn nội dung dưới.
+ * Có cảnh thì từ 1.024 px bảng của chuyến đang mở đè lên bên phải cảnh; không có cảnh (ảnh lỗi, tải hỏng) thì cùng nội dung đó là một trang chữ.
+ */
+.dock-area {
+  --yard-h: max(34rem, calc(100cqh - 3.25rem));
+  container-type: size;
+}
+.dock-stage { position: relative; }
+.yard-window {
+  position: relative;
+  height: var(--yard-h);
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-dark);
+  background: color-mix(in srgb, var(--cyan-950) 45%, black);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dock-focus { animation: lm-dialog-in var(--dur-md) var(--ease-decelerate); }
+}
+
+@media (width >= 64rem) {
+  .dock-focus { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; column-gap: 2.5rem; align-items: start; }
+  .dock-panel { display: contents; }
+  .dock-back, .dock-head { grid-column: 1 / -1; justify-self: start; }
+  .dock-panel > *, .dock-facts { grid-column: 1; }
+  .dock-panel > .dock-head { grid-column: 1 / -1; }
+  .dock-panel > .dock-next { position: sticky; top: 1.5rem; grid-row: 3 / 12; grid-column: 2; }
+
+  .dock-stage:has(> .dock-scene .yard-window) {
+    /* Chuyển động đặt ở bảng, không ở khung ngoài: khung đang dịch chuyển sẽ kéo lệch chỗ neo của bảng */
+    .dock-focus { display: block; animation: none; }
+    .dock-back { position: absolute; top: 1rem; left: max(1.5rem, calc((100% - var(--shell-max)) / 2 + 1.5rem)); z-index: 20; margin: 0; background: var(--panel-dark); }
+    .dock-panel {
+      position: absolute;
+      top: 1rem;
+      right: max(1.5rem, calc((100% - var(--shell-max)) / 2 + 1.5rem));
+      z-index: 20;
+      display: block;
+      width: 25rem;
+      max-height: calc(var(--yard-h) - 2rem);
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-dark) transparent;
+      padding: 1.25rem 1.5rem 1.5rem;
+      border: 1px solid var(--border-dark);
+      border-radius: var(--r-xl);
+      background: var(--panel-dark);
+      box-shadow: var(--e3);
+    }
+    .dock-panel > .dock-next { position: static; }
+    .dock-head { margin-top: 0; }
+    .dock-head h2 { font-size: 22px; line-height: 30px; }
+    .dock-next > section { padding: 0; border: 0; background: none; }
+    .dock-panel > * + * { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-dark); }
+    .dock-facts { margin-top: 0; }
+  }
+}
+
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  .dock-stage:has(> .dock-scene .yard-window) .dock-panel { animation: dock-panel-in 450ms var(--ease-decelerate) 250ms backwards; }
+}
+
+@keyframes dock-panel-in {
+  from { opacity: 0; transform: translateX(24px); }
+}

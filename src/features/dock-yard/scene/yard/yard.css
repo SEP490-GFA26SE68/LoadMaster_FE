@@ -1,0 +1,143 @@
+/*
+ * Sân kho nhìn từ trong kho. Mọi toạ độ tính theo mét của cảnh dựng: gốc là giữa mép sàn dock của một khoang cửa, x sang phải, z lên trên.
+ * `--m` là số px của một mét, `--floor` là cao độ của mép dưới khung (mét), cả hai đặt ở `.yard-track`. Mỗi lớp `.yard-l` khai khung của ảnh
+ * bằng --a --b (trái, phải) và --c --d (dưới, trên). Ảnh dựng cùng một máy quay: cách mặt tường 13 m, cao 2,4 m.
+ */
+.yard-window {
+  --yard-ink: color-mix(in srgb, var(--cyan-950) 45%, black);
+  --yard-black: color-mix(in srgb, var(--cyan-950) 30%, black);
+  --yard-ease: cubic-bezier(0.5, 0, 0.1, 1);
+}
+.yard-stage { position: absolute; inset: 0 0 auto; height: var(--yard-h); }
+.yard-rail { position: absolute; inset: 0; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; }
+.yard-rail::-webkit-scrollbar { display: none; }
+.yard-window[data-open] .yard-rail { overflow: hidden; }
+.yard-track { position: relative; }
+.yard-row { position: absolute; inset: 0; display: flex; transform-origin: 0 0; transform: translate3d(0, 0, 0) scale(1); transition: transform 950ms var(--yard-ease); isolation: isolate; }
+.yard-row[data-still] { transition: none; }
+
+.yard-door { position: relative; flex: none; width: calc(3.4 * var(--m)); height: 100%; scroll-snap-align: center; --lamp: transparent; --sign: var(--cyan-200); }
+.yard-door[data-lamp='ready'] { --lamp: var(--cyan-400); --sign: var(--cyan-300); }
+.yard-door[data-lamp='running'] { --lamp: var(--azure-500); --sign: var(--azure-200); }
+.yard-door[data-lamp='done'] { --lamp: var(--green-500); --sign: var(--green-200); }
+.yard-door[data-lamp='attention'] { --lamp: var(--amber-500); --sign: var(--amber-200); }
+
+.yard-art { position: absolute; left: 0; width: 100%; height: calc(11.45 * var(--m)); bottom: calc((-2.85 - var(--floor)) * var(--m)); }
+.yard-art i, .yard-dark, .yard-dim { display: block; font-style: normal; }
+.yard-l { position: absolute; left: calc((var(--a) + 1.7) * var(--m)); width: calc((var(--b) - var(--a)) * var(--m)); bottom: calc((var(--c) + 2.85) * var(--m)); height: calc((var(--d) - var(--c)) * var(--m)); background-size: 100% 100%; pointer-events: none; }
+
+/* Tường, cửa cuốn, ánh sáng lọt qua cửa */
+.yard-wall { --a: -1.7; --b: 1.7; --c: -2.85; --d: 8.6; width: calc(3.4 * var(--m) + 1px); background-image: var(--img-wall-dark); }
+.yard-wall-lit { background-image: var(--img-wall-lit); opacity: 0; transition: opacity 500ms linear; mask: linear-gradient(90deg, transparent, black 17% 83%, transparent); }
+.yard-daylight { --a: -1.7; --b: 1.7; --c: -2.85; --d: 3.9; background-image: var(--img-wall-lit); background-size: 100% 169.63%; background-position: 0 100%; opacity: 0; transition: opacity 1.1s linear 0.7s; mask: linear-gradient(90deg, transparent 3%, black 12% 88%, transparent 97%) 0 0 / 100% 57.9% no-repeat, linear-gradient(90deg, transparent, black 24%, black 80%, transparent) 0 100% / 100% 42.3% no-repeat; }
+.yard-wall-truck { --a: -1.7; --b: 1.7; --c: -2.85; --d: 3.9; width: calc(3.4 * var(--m) + 1px); background-image: var(--img-wall-truck); opacity: 0; transition: opacity 500ms linear; mask: linear-gradient(90deg, transparent, black 17% 83%, transparent); }
+.yard-shutter { --a: -1.27; --b: 1.27; --c: 0; --d: 3.56; overflow: hidden; }
+.yard-shutter > i { position: absolute; inset: 0; background: var(--img-shutter) 50% 0 / 102.4% 101.1%; transition: transform 750ms cubic-bezier(0.6, 0, 0.2, 1); }
+.yard-door[data-shutter='open'] .yard-shutter > i { transform: translateY(-101%); }
+.yard-door[data-shutter='open'] :is(.yard-wall-lit, .yard-wall-truck, .yard-daylight) { opacity: 1; }
+.yard-door[data-truck='in'] .yard-daylight { opacity: 0; transition: opacity 500ms linear 250ms; }
+
+/* Xe ở cửa: có chiều sâu thật để lùi ra xa khi xuất phát */
+.yard-space { position: absolute; inset: 0; z-index: 3; perspective: calc(13 * var(--m)); perspective-origin: 50% 54.15%; pointer-events: none; }
+.yard-depth { position: absolute; inset: 0; transform-style: preserve-3d; }
+.yard-truck { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: 50% 54.15%; transform: translateZ(calc(1.3 * var(--m))); transition: transform 1.05s cubic-bezier(0.12, 0.7, 0.2, 1), opacity 250ms linear; }
+.yard-door[data-truck='out'] .yard-truck { transform: translateZ(calc(-40 * var(--m))); opacity: 0; transition: transform 2.5s cubic-bezier(0.55, 0.02, 0.75, 0.5) 1.3s, opacity 300ms linear 3.45s; }
+.yard-truck-rear { --a: -1.278; --b: 1.278; --c: -0.075; --d: 3.588; background-image: var(--img-truck-rear); }
+.yard-truck-shade { --a: -1.45; --b: 1.45; --c: -0.2; --d: 0.16; background: radial-gradient(closest-side, color-mix(in srgb, var(--yard-black) 85%, transparent), color-mix(in srgb, var(--yard-black) 50%, transparent) 60%, transparent); }
+.yard-load { --a: -1.17; --b: 1.17; --c: 1.05; --d: 3.444; transform: translateZ(0.5px); }
+.yard-load-new { animation: yard-appear 500ms linear both; }
+.yard-tail { --a: -1.53; --b: 1.53; --c: -1.74; --d: 1.95; background-image: var(--img-tail-lights); opacity: 0; transform: translateZ(2px); transition: opacity 300ms linear; mask: linear-gradient(black 48%, rgb(0 0 0 / 0.3) 60%, rgb(0 0 0 / 0.14) 78%, transparent 97%); }
+.yard-door[data-tail] .yard-tail { opacity: 1; }
+.yard-leaf { position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(1px); }
+.yard-leaf-mirrored { transform: translateZ(1px) scaleX(-1); }
+.yard-leaf-outside, .yard-leaf-inside { backface-visibility: hidden; transition: transform 950ms cubic-bezier(0.55, 0, 0.25, 1); }
+.yard-leaf-outside { --a: -0.03; --b: 1.21; --c: 1.06; --d: 3.45; background-image: var(--img-leaf-outside); transform-origin: 97.6% 50%; transform: rotateY(97deg); }
+.yard-leaf-inside { --a: 1.13; --b: 2.4; --c: 1.06; --d: 3.45; background-image: var(--img-leaf-inside); transform-origin: 3.9% 50%; transform: rotateY(-83deg); }
+.yard-leaf b { position: absolute; left: 3.1%; top: 55.6%; width: 58%; height: 7.6%; background: var(--img-leaf-handle) 0 0 / 100% 100%; transform: rotate(-64deg); transition: transform 350ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.yard-leaf b + b { left: 43.5%; }
+.yard-door[data-leaves='shut'] .yard-leaf-outside { transform: rotateY(0); }
+.yard-door[data-leaves='shut'] .yard-leaf-inside { transform: rotateY(-180deg); }
+.yard-door[data-leaves='shut'] .yard-leaf b { transform: rotate(0); transition-delay: 820ms; }
+
+/* Khu chờ (thu gọn trong khoang của chính cửa) và băng chuyền đưa kiện vào thùng */
+.yard-queue { --a: -1.5; --b: 1.5; --c: -1.42; --d: 0.855; z-index: 5; animation: yard-appear 350ms linear both; }
+.yard-belt { --a: -1; --b: 1; --c: -2.1; --d: 1.5; z-index: 4; background-image: var(--img-belt); animation: yard-appear 350ms linear both; }
+.yard-parcels { z-index: 4; animation: yard-appear 350ms linear both; }
+.yard-parcel { --a: -0.32; --b: 0.32; --c: 1.258; --d: 2.095; background-image: var(--img-parcel); transform-origin: 50% calc((2.095 - 2.4) / 0.837 * 100%); transform: translateZ(calc(2.9 * var(--m))); animation: yard-parcel 7.2s linear infinite paused; }
+.yard-parcel + .yard-parcel { animation-delay: -3.6s; }
+.yard-window[data-running] .yard-parcel { animation-play-state: running; }
+
+/* Đèn báo của cửa: một ảnh ánh sáng, tô theo nghĩa của chuyến */
+.yard-lamp { --a: -2.72; --b: 2.72; --c: -2.85; --d: 5.9; z-index: 6; background: var(--lamp); mask: var(--img-door-lamp) 0 0 / 100% 100%; mix-blend-mode: screen; transition: background-color 500ms linear; }
+
+/* Cả khoang cửa là nút; bảng điện tử là chữ của nút */
+.yard-hit { position: absolute; inset: 0 3px; z-index: 8; border-radius: var(--r-lg); text-align: left; cursor: pointer; }
+.yard-hit::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc((-0.25 - var(--floor)) * var(--m)); height: calc(6.1 * var(--m)); background: radial-gradient(60% 42% at 50% 62%, color-mix(in srgb, var(--cyan-100) 16%, transparent), transparent); opacity: 0; transition: opacity 250ms linear; }
+.yard-hit:is(:hover, :focus-visible)::before { opacity: 1; }
+.yard-hit:focus-visible { outline: 2px solid var(--cyan-300); outline-offset: -5px; }
+.yard-sign { position: absolute; left: calc(0.215 * var(--m) - 3px); width: calc(2.97 * var(--m)); bottom: calc((4.105 - var(--floor)) * var(--m)); height: calc(1.41 * var(--m)); padding: calc(0.09 * var(--m)) calc(0.13 * var(--m)); display: flex; flex-direction: column; justify-content: space-between; font-family: var(--font-display); font-size: max(12px, calc(0.178 * var(--m))); line-height: 1.22; font-weight: 600; color: var(--sky-text); transition: opacity 300ms linear; }
+.yard-sign-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5em; white-space: nowrap; }
+.yard-sign-time { font-size: 1.42em; line-height: 1; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.yard-sign-code { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: max(11px, 0.86em); font-weight: 500; color: var(--sky-text-3); }
+.yard-sign-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-block: 0.06em; text-wrap: pretty; }
+.yard-sign-state { color: var(--sign); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yard-sign-meter { height: max(3px, calc(0.05 * var(--m))); border-radius: 2px; background: color-mix(in srgb, var(--cyan-200) 18%, transparent); overflow: hidden; }
+.yard-sign-meter > span { display: block; height: 100%; transform-origin: 0 50%; background: var(--sign); transition: transform 450ms var(--ease-standard); }
+
+/* Mở màn: mỗi cửa tối hẳn, đèn chớp rồi sáng; sau đó lớp tối biến mất */
+.yard-dark { --a: -2.6; --b: 2.6; --c: -2.85; --d: 8.6; z-index: 9; bottom: calc((var(--c) - var(--floor)) * var(--m)); background: var(--yard-black); mask: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.35) 8%, black 17.3% 82.7%, rgb(0 0 0 / 0.35) 92%, transparent); opacity: 0; }
+[data-phase='dark'] .yard-dark { opacity: 0.93; }
+[data-phase='dark'] .yard-sign { opacity: 0; }
+[data-phase='lighting'] .yard-dark { animation: yard-light-on 620ms linear calc(var(--order) * 105ms) both; }
+[data-phase='lighting'] .yard-sign { animation: yard-appear 200ms linear calc(var(--order) * 105ms + 330ms) both; }
+[data-phase='lit'] .yard-dark { display: none; }
+
+/* Đang mở một cửa: các cửa khác lùi vào bóng tối */
+.yard-dim { position: absolute; inset: 0 -1px 0 0; z-index: 9; background: var(--yard-black); opacity: 0; pointer-events: none; transition: opacity 600ms linear; }
+.yard-window[data-open] .yard-door:not([data-open]) .yard-dim { opacity: 0.8; }
+.yard-door[data-open] + .yard-door .yard-dim { mask: linear-gradient(90deg, transparent, black 24%); }
+.yard-door:has(+ [data-open]) .yard-dim { mask: linear-gradient(-90deg, transparent, black 24%); }
+
+.yard-nudge { position: absolute; z-index: 15; top: calc(50% - 22px); width: 44px; height: 44px; }
+
+/* Dải đường: phong cảnh trôi sau các xe đứng yên. `--n` là số px của một mét */
+.yard-road { position: absolute; inset: auto 0 0; z-index: 10; overflow: auto hidden; scrollbar-width: none; border-top: 1px solid var(--border-dark); background: var(--canvas-2); transition: transform 700ms var(--ease-standard); }
+.yard-window[data-open] .yard-road { transform: translateY(102%); }
+.yard-road-view { position: relative; height: 100%; overflow: hidden; }
+.yard-road-sky { position: absolute; inset: 0; background: var(--img-road-sky) 0 0 / cover; }
+.yard-road-layer { position: absolute; left: 0; bottom: 0; width: calc(100% + var(--o)); background-repeat: repeat-x; background-position: 0 100%; background-size: var(--o) 100%; animation: yard-pass linear infinite paused; }
+.yard-window[data-running] :is(.yard-road-layer, .yard-road-wheel) { animation-play-state: running; }
+.yard-road-ridge { --o: calc(120 * var(--n)); bottom: calc(6 * var(--n)); height: calc(5.2 * var(--n)); background-image: var(--img-road-hills); animation-duration: 190s; }
+.yard-road-fields { --o: calc(30 * var(--n)); bottom: calc(5.1 * var(--n)); height: calc(4.1 * var(--n)); background-image: var(--img-road-fields); animation-duration: 32s; }
+.yard-road-lane { --o: calc(24 * var(--n)); height: calc(11.8 * var(--n)); background-image: var(--img-road-lane); animation-duration: 9s; }
+.yard-road-truck { position: absolute; left: 0; bottom: calc(0.6 * var(--n)); width: calc(9.7 * var(--n)); height: calc(8.4 * var(--n)); transition: transform 1.2s var(--ease-standard); }
+.yard-road-body { position: absolute; inset: auto 0 0; height: calc(4.8 * var(--n)); background: var(--img-road-truck) 0 0 / 100% 100%; }
+.yard-road-wheel { position: absolute; bottom: calc(0.44 * var(--n)); width: calc(0.92 * var(--n)); height: calc(0.92 * var(--n)); border-radius: 50%; background-position: 50%; background-size: 104%; animation: yard-roll 1.04s linear infinite paused; }
+.yard-road-wheel-rear { left: calc(1.84 * var(--n)); background-image: var(--img-wheel-rear); }
+.yard-road-wheel-front { left: calc(7.44 * var(--n)); background-image: var(--img-wheel-front); }
+.yard-road-label { position: absolute; left: 50%; bottom: calc(5 * var(--n)); transform: translateX(-50%); padding: 5px 10px; border-radius: 8px; background: var(--panel-dark); font-size: 13px; line-height: 18px; white-space: nowrap; color: var(--sky-text-2); }
+.yard-road-label b { margin-right: 7px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sky-text); }
+.yard-road-note { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 4px 16px 4px 12px; border-bottom-left-radius: 10px; background: var(--panel-dark); font-size: 12px; line-height: 20px; color: var(--sky-text-2); }
+
+@keyframes yard-appear { from { opacity: 0; } }
+@keyframes yard-light-on { 0%, 55% { opacity: 0.93; } 60% { opacity: 0.25; } 68% { opacity: 0.7; } 80%, 100% { opacity: 0; } }
+@keyframes yard-parcel { 0% { transform: translateZ(calc(5 * var(--m))); opacity: 0; } 7%, 92% { opacity: 1; } 100% { transform: translateZ(calc(0.9 * var(--m))); opacity: 0; } }
+@keyframes yard-pass { to { transform: translate3d(calc(-1 * var(--o)), 0, 0); } }
+@keyframes yard-roll { to { transform: rotate(360deg); } }
+
+@media (width < 64rem) {
+  .yard-window[data-open] { height: clamp(16rem, 46cqh, 26rem); }
+}
+@media (width < 48rem) {
+  .yard-rail { scroll-snap-type: x mandatory; }
+  /* Hẹp: câu nói về vị trí nằm ở bản chữ ngay dưới, trên dải đường chỉ còn nhãn nguồn. */
+  .yard-road-note { padding: 4px 8px; }
+  .yard-road-note > span:first-child { display: none; }
+}
+@media (pointer: coarse) {
+  .yard-nudge { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yard-window *, .yard-window *::before { animation: none !important; transition-duration: 100ms !important; transition-delay: 0s !important; transition-property: opacity, background-color !important; }
+  .yard-parcel + .yard-parcel { display: none; }
+}

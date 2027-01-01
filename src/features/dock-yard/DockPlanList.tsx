@@ -1,22 +1,23 @@
 import { Badge } from '@/components/ui/Badge'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { useFormat, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import type { DockPlans } from './dock-plans'
 import { DARK_RAIL } from './dark-rail'
 import { MockTag } from './MockTag'
 
 /** Phương án của lần tối ưu đang dùng: xếp được bao nhiêu kiện, lấp đầy bao nhiêu, phương án nào đã duyệt. */
-export function DockPlanList({ plans, isError }: { plans: DockPlans | null; isError: boolean }) {
+export function DockPlanList({ plans, isError, className }: { plans: DockPlans | null; isError: boolean; className?: string }) {
   const t = useT()
   const format = useFormat()
   if (!isError && !plans?.plans.length) return null
   return (
-    <section aria-labelledby="dock-plans">
+    <section aria-labelledby="dock-plans" className={cn('@container', className)}>
       <h3 id="dock-plans" className="pb-3 font-display text-h3 font-[650] text-cyan-200">{t('dockYard.focus.plans')}</h3>
       {isError ? <p role="status" className="border-t border-border-dark py-4 text-body text-sky-text-2 max-lg:text-body-lg">{t('dockYard.focus.plansError')}</p> : null}
       <ul className="border-b border-border-dark empty:hidden">
         {(plans?.plans ?? []).map((plan) => (
-          <li key={plan.id} className="grid gap-x-6 gap-y-2 border-t border-border-dark py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+          <li key={plan.id} className="grid gap-x-6 gap-y-2 border-t border-border-dark py-4 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @lg:items-center">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                 <span className="font-display text-h3 font-[650] text-sky-text">{plan.label === null ? t('dockYard.focus.singlePlan') : t('dockYard.focus.plan', { label: plan.label })}</span>

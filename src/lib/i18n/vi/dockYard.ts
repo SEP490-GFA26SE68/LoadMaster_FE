@@ -123,4 +123,14 @@ export const dockYard = {
     notHereHint: 'Mở chi tiết chuyến để xem chuyến đang ở đâu.',
     error: 'Chưa đọc được chuyến {code}',
   },
+  /** Chữ trên hình của sân. Hình không nói điều gì mà bảng chữ bên dưới không nói. */
+  scene: {
+    yard: 'Các cửa của sân kho',
+    left: 'Xem các cửa bên trái',
+    right: 'Xem các cửa bên phải',
+    pause: 'Dừng chuyển động',
+    play: 'Cho chuyển động tiếp',
+    stopsDone: '{done} / {total} điểm',
+    roadNote: 'Vị trí xe theo phần tuyến đã đi',
+  },
 } as const
