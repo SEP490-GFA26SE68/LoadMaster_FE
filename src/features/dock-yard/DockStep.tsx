@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useT } from '@/lib/i18n'
 import { tripPath, type NextStep } from './dock-next-step'
+import { stepText } from './dock-text'
 
 /** Việc tiếp theo của chuyến: một câu và nút chính duy nhất của màn. `null` là chưa biết (đang đọc phương án) — không đoán trước. */
 export function DockStep({ code, step }: { code: string; step: NextStep | null }) {
@@ -20,7 +21,7 @@ export function DockStep({ code, step }: { code: string; step: NextStep | null }
         </div>
       ) : (
         <>
-          <p className="mt-2 text-body-lg text-pretty text-sky-text">{t(`dockYard.reasons.${step.reason}`)}</p>
+          <p className="mt-2 text-body-lg text-pretty text-sky-text">{stepText(step, t)}</p>
           <Button asChild size="lg" block className="mt-5 focus-visible:outline-cyan-300 pointer-coarse:h-14">
             <Link to={step.to}>
               {t(`dockYard.actions.${step.action}`)}

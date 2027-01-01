@@ -43,6 +43,8 @@ export type RoadStop = {
   readonly name: string
   readonly done: boolean
   readonly arrived: boolean
+  /** Giờ xe tới thật, ISO; `null` khi chưa tới hoặc nguồn không ghi giờ. */
+  readonly arrivedAt: string | null
   readonly point: GeoPoint | null
   readonly eta: string | null
   readonly level: DeadlineLevel | null
@@ -84,6 +86,8 @@ export type BayRoad = {
   readonly done: number
   readonly total: number
   readonly next: RoadStop | null
+  /** Mọi điểm theo thứ tự đi. */
+  readonly stops: readonly RoadStop[]
   readonly position: RoadPosition | null
   readonly incidents: number
   readonly isMockResult: boolean

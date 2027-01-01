@@ -9,6 +9,7 @@ import type { DockPlans } from './dock-plans'
 import type { DockBay } from './dock-types'
 import { DockPlanList } from './DockPlanList'
 import { DockStep } from './DockStep'
+import { DockStops } from './DockStops'
 
 /**
  * Chuyến đang mở: thông tin, việc đang diễn ra, phương án, và việc tiếp theo kèm nút chính duy nhất. Mở ra thì tiêu đề nhận focus, để trình
@@ -46,7 +47,10 @@ export function DockFocus({ bay, step, plans, plansFailed, onBack }: {
         <DockProgress bay={bay} className="mt-8" />
         <DockPlanList plans={plans} isError={plansFailed} className="mt-8" />
       </div>
-      <div className="dock-facts mt-8"><DockFacts bay={bay} /></div>
+      <div className="dock-facts mt-8 flex flex-col gap-8">
+        {bay.road ? <DockStops road={bay.road} /> : null}
+        <DockFacts bay={bay} />
+      </div>
     </article>
   )
 }

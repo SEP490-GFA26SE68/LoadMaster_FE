@@ -11,9 +11,17 @@ export type StepReason =
   | 'noStops' | 'routeMissing'
   | 'planMissing' | 'planStale' | 'replan' | 'planReady' | 'planApproved' | 'planUnknown'
   | 'staging' | 'loading' | 'shortage' | 'loaded'
-  | 'onRoad' | 'delivered'
+  | 'onRoad' | 'atStop' | 'allStopsDone' | 'delivered'
 
-export type NextStep = { readonly action: StepAction; readonly reason: StepReason; readonly to: string }
+export type NextStep = {
+  readonly action: StepAction
+  readonly reason: StepReason
+  readonly to: string
+  /** Số điểm xe đang đứng; chỉ đi cùng `atStop`. */
+  readonly stop?: number
+}
+
+type Step = Omit<NextStep, 'to'>
 
 export type StepAccess = {
   readonly can: (permission: Permission) => boolean
@@ -32,7 +40,7 @@ const PATHS: Readonly<Record<StepAction, (code: string) => string>> = {
   report: (code) => `${tripPath(code)}/bao-cao`,
 }
 
-function plannedStep(bay: DockBay, { can }: StepAccess): { action: StepAction; reason: StepReason } {
+function plannedStep(bay: DockBay, { can }: StepAccess): Step {
   const rerun: StepAction = can('optimization.run') ? 'optimize' : 'detail'
   const open = (action: StepAction): StepAction => (can('plans.view') ? action : 'detail')
   if (bay.attention?.kind === 'replan') return { action: rerun, reason: 'replan' }
@@ -50,7 +58,14 @@ function plannedStep(bay: DockBay, { can }: StepAccess): { action: StepAction; r
   }
 }
 
-function stepOf(bay: DockBay, access: StepAccess): { action: StepAction; reason: StepReason } {
+/** Xe đã tới điểm mà tài xế chưa hoàn tất thì chuyến đang chờ ở điểm đó, không phải đang trên đường. */
+function roadReason({ road }: DockBay): Pick<Step, 'reason' | 'stop'> {
+  if (!road || road.total === 0) return { reason: 'onRoad' }
+  if (!road.next) return { reason: 'allStopsDone' }
+  return road.next.arrived ? { reason: 'atStop', stop: road.next.number } : { reason: 'onRoad' }
+}
+
+function stepOf(bay: DockBay, access: StepAccess): Step {
   switch (bay.state) {
     case 'draft':
       return { action: 'detail', reason: bay.stopCount === 0 ? 'noStops' : 'routeMissing' }
@@ -62,7 +77,7 @@ function stepOf(bay: DockBay, access: StepAccess): { action: StepAction; reason:
     case 'loaded':
       return { action: 'detail', reason: 'loaded' }
     case 'inTransit':
-      return { action: access.monitoring && access.can('monitoring.view') ? 'monitoring' : 'detail', reason: 'onRoad' }
+      return { action: access.monitoring && access.can('monitoring.view') ? 'monitoring' : 'detail', ...roadReason(bay) }
     case 'delivered':
       return { action: 'report', reason: 'delivered' }
   }

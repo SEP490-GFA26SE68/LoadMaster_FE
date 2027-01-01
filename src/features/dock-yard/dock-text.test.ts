@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createFormatter } from '@/lib/format'
 import { createTranslator } from '@/lib/i18n'
-import { attentionText, bayProgress, summaryText, unsaidAttention } from './dock-text'
+import { attentionText, bayProgress, stepText, summaryText, unsaidAttention } from './dock-text'
 import type { DockBay } from './dock-types'
 
 const t = createTranslator('vi')
@@ -31,9 +31,17 @@ describe('tiến độ của một cửa', () => {
   })
 
   it('chuyến đang chạy đếm theo điểm giao; không có số thì không có thước đo', () => {
-    const road = { done: 1, total: 3, next: null, position: null, incidents: 0, isMockResult: false }
+    const road = { done: 1, total: 3, next: null, stops: [], position: null, incidents: 0, isMockResult: false }
     expect(bayProgress(bay({ state: 'inTransit', road }), t, format)).toMatchObject({ percent: 33, text: 'Đã giao 1 / 3 điểm' })
     expect(bayProgress(bay(), t, format)).toBeNull()
+  })
+})
+
+describe('câu của việc tiếp theo', () => {
+  it('xe đang đứng ở điểm thì nói số điểm và đang chờ ai', () => {
+    expect(stepText({ action: 'monitoring', reason: 'atStop', stop: 2, to: '/' }, t)).toBe('Xe đang ở điểm 2, chờ tài xế hoàn tất điểm giao.')
+    expect(stepText({ action: 'monitoring', reason: 'atStop', stop: 2, to: '/' }, createTranslator('en'))).toBe('The truck is at stop 2, waiting for the driver to complete the delivery.')
+    expect(stepText({ action: 'monitoring', reason: 'onRoad', to: '/' }, t)).toBe('Xe đang trên đường giao hàng.')
   })
 })
 

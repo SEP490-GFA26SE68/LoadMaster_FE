@@ -5,6 +5,8 @@ import leafHandle from '@/assets/dock-yard/leaf-handle.webp'
 import leafInside from '@/assets/dock-yard/leaf-inside.webp'
 import leafOutside from '@/assets/dock-yard/leaf-outside.webp'
 import parcel from '@/assets/dock-yard/parcel.webp'
+import plate from '@/assets/dock-yard/plate-green.webp'
+import plateLate from '@/assets/dock-yard/plate-orange.webp'
 import shutter from '@/assets/dock-yard/shutter.webp'
 import tailLights from '@/assets/dock-yard/tail-lights.webp'
 import truckRear from '@/assets/dock-yard/truck-rear.webp'
@@ -13,7 +15,7 @@ import wallLit from '@/assets/dock-yard/wall-lit.webp'
 import wallTruck from '@/assets/dock-yard/wall-truck.webp'
 import wheelFront from '@/assets/dock-yard/wheel-front.webp'
 import wheelRear from '@/assets/dock-yard/wheel-rear.webp'
-import type { Light } from './yard/yard-view'
+import { LIGHTS, type Light } from './yard/yard-view'
 
 /** Địa chỉ ảnh của các cảnh và cách đưa chúng vào CSS (`--img-…`). Ảnh dựng bằng Blender, xem kích thước theo mét ở `yard.css`. */
 
@@ -49,11 +51,17 @@ export const YARD_VARS = vars({
   parcel,
   'wheel-front': wheelFront,
   'wheel-rear': wheelRear,
+  plate,
+  'plate-late': plateLate,
 })
 
 const ROADS = import.meta.glob<string>('/src/assets/dock-yard/road-*.webp', { eager: true, import: 'default' })
 const ROAD_LAYERS = ['sky', 'ridge', 'hills', 'houses', 'fields', 'lane', 'truck'] as const
 
-/** Phong cảnh của một ánh sáng. Trình duyệt chỉ tải lớp đang vẽ, nên mỗi lúc chỉ có một bộ ánh sáng được tải. */
 const roadUrl = (layer: (typeof ROAD_LAYERS)[number], light: Light) => ROADS[`/src/assets/dock-yard/road-${layer}-${light}.webp`] ?? ''
-export const roadVars = (light: Light) => vars(Object.fromEntries(ROAD_LAYERS.map((layer) => [`road-${layer}`, roadUrl(layer, light)])))
+const byLight = <T,>(make: (light: Light) => T) => Object.fromEntries(LIGHTS.map((light) => [light, make(light)])) as Record<Light, T>
+
+/** Phải có đủ mới cho hiện phong cảnh của một ánh sáng. Mỗi lúc chỉ tải bộ của giờ đang xem. */
+export const ROAD_SETS = byLight((light) => [...ROAD_LAYERS.map((layer) => roadUrl(layer, light)), plate, plateLate, wheelFront, wheelRear])
+const ROAD_VARS = byLight((light) => vars(Object.fromEntries(ROAD_LAYERS.map((layer) => [`road-${layer}`, roadUrl(layer, light)]))))
+export const roadVars = (light: Light) => ROAD_VARS[light]

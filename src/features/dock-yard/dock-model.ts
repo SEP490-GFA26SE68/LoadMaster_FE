@@ -129,6 +129,7 @@ function bayRoad(fact: RoadFact): BayRoad {
     done: fact.stops.filter((stop) => stop.done).length,
     total: fact.stops.length,
     next: fact.stops.find((stop) => !stop.done) ?? null,
+    stops: fact.stops,
     position: roadPosition(fact),
     incidents: fact.incidents,
     isMockResult: fact.isMockResult,

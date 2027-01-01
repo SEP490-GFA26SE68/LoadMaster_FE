@@ -2,6 +2,7 @@ import type { Formatter } from '@/lib/format'
 import type { TFunction } from '@/lib/i18n'
 import type { TripSubStatus } from '@/types/trip'
 import type { DaySummary } from './dock-model'
+import type { NextStep } from './dock-next-step'
 import type { BayAttention, DockBay, RoadStop } from './dock-types'
 
 /** Chữ của Sân kho dựng từ mã và số của `DockBay`. Thuần; màu và bố cục ở component. */
@@ -16,6 +17,10 @@ export function summaryText(summary: DaySummary, t: TFunction): string {
 }
 
 export const stopName = (stop: RoadStop, t: TFunction) => t('common.stopWithName', { number: stop.number, name: stop.name })
+
+/** Câu đứng ngay trên nút chính. */
+export const stepText = ({ reason, stop = 0 }: NextStep, t: TFunction) =>
+  reason === 'atStop' ? t('dockYard.reasons.atStop', { number: stop }) : t(`dockYard.reasons.${reason}`)
 
 /** "4 điểm giao · 132 kiện" */
 export const sizeText = (bay: DockBay, t: TFunction) =>

@@ -5,8 +5,10 @@ import type { DrawnPlan } from './inspect/InspectLane'
 import { InspectStage } from './inspect/InspectStage'
 import { useInspectArt } from './inspect/useInspectArt'
 import { panelSpace } from './panel-space'
-import { YARD_IMAGES, YARD_VARS } from './scene-images'
+import { RoadStage } from './road/RoadStage'
+import { ROAD_SETS, YARD_IMAGES, YARD_VARS } from './scene-images'
 import { useArrival } from './useArrival'
+import { useDeparture } from './useDeparture'
 import { useElementSize } from './useElementSize'
 import { useLinger } from './useLinger'
 import { useSceneImages } from './useSceneImages'
@@ -17,7 +19,7 @@ import { YardStage } from './yard/YardStage'
 import './yard/yard.css'
 
 /**
- * CHỖ GHÉP HÌNH của Sân kho. Lớp hình (sân nhìn từ trong kho, soi thùng xe) viết trong thư mục này; trang `DockYardPage` không phải sửa.
+ * CHỖ GHÉP HÌNH của Sân kho. Lớp hình (sân nhìn từ trong kho, soi thùng xe, xe trên đường) viết trong thư mục này; trang `DockYardPage` không phải sửa.
  *
  * Trang lo phần còn lại: đọc dữ liệu, URL, bản chữ, nút chính, trạng thái tải / rỗng / lỗi. Cảnh chỉ nhận dữ liệu đã tính, không gọi mạng,
  * không tính luật nghiệp vụ, không có lệnh ghi. File này là chunk tải lười và nằm trong `SceneBoundary`: cảnh ném lỗi hay tải hỏng thì trang
@@ -51,10 +53,13 @@ export type DockSceneProps = {
 /** Máy quay tiến vào cửa xong thì mới sang cảnh của chuyến. */
 const ARRIVE_MS = 820
 const LEAVE_MS = 260
+/** Xe nổ máy rồi chạy khuất khỏi cửa (`.yard-truck` ở yard.css). */
+const DEPART_MS = 3900
+const NO_IMAGES: readonly string[] = []
 
 const isDrawn = (plan: DockPlan): plan is DrawnPlan => plan.thumbnail !== null
 
-/** Sân nhìn từ trong kho; mở cửa thì máy quay vào và soi các phương án. Ảnh không tải được thì không vẽ gì: bản chữ đứng một mình. */
+/** Sân nhìn từ trong kho; mở cửa thì máy quay vào: soi các phương án, hoặc theo xe đang chạy trên đường. Ảnh không tải được thì không vẽ gì: bản chữ đứng một mình. */
 export default function DockScene({ bays, selected, plans, settled, isToday, onSelect, onBack }: DockSceneProps) {
   const frame = useRef<HTMLDivElement>(null)
   const view = useElementSize(frame)
@@ -72,6 +77,14 @@ export default function DockScene({ bays, selected, plans, settled, isToday, onS
   const inspecting = useLinger(hasPlans && hasArrived && phase !== 'dark' ? drawn : null, motion.reduced ? 0 : LEAVE_MS)
   const stops = selected?.stopCount ?? 0
 
+  // Xe trên đường là chuyện của lúc này, nên trời của cảnh đường theo giờ thật dù đang xem ngày nào
+  const [roadLight] = useState(() => dayLight(new Date()))
+  const onRoad = selected?.state === 'inTransit' && selected.road !== null ? selected : null
+  const roadImages = useSceneImages(onRoad ? ROAD_SETS[roadLight] : NO_IMAGES)
+  const isDeparting = useDeparture(selected, motion.reduced ? 0 : DEPART_MS)
+  const hasRoad = onRoad !== null && roadImages === 'ready' && !isDeparting
+  const driving = useLinger(hasRoad && hasArrived && phase !== 'dark' ? onRoad : null, motion.reduced ? 0 : LEAVE_MS)
+
   if (images === 'failed') return null
   return (
     <div
@@ -79,6 +92,7 @@ export default function DockScene({ bays, selected, plans, settled, isToday, onS
       className="yard-window"
       data-open={selected ? '' : undefined}
       data-inspect={hasPlans && art ? '' : undefined}
+      data-road={hasRoad ? '' : undefined}
       data-phase={phase}
       data-running={motion.running || undefined}
       style={YARD_VARS}
@@ -87,6 +101,18 @@ export default function DockScene({ bays, selected, plans, settled, isToday, onS
       {selected ? <div aria-hidden className="absolute inset-0 z-10" onClick={onBack} /> : null}
       {inspecting.value && art && view ? (
         <InspectStage plans={inspecting.value} stops={stops} view={view} panel={panelSpace(view)} art={art} reduced={motion.reduced} isLeaving={inspecting.isLeaving} />
+      ) : null}
+      {driving.value?.road && view ? (
+        <RoadStage
+          key={driving.value.code}
+          road={driving.value.road}
+          departureAt={driving.value.departureAt}
+          view={view}
+          panel={panelSpace(view)}
+          first={roadLight}
+          motion={motion}
+          isLeaving={driving.isLeaving}
+        />
       ) : null}
     </div>
   )

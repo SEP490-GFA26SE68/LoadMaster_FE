@@ -27,7 +27,7 @@ function kho(code: string, patch: Partial<WarehouseFact> = {}): WarehouseFact {
 }
 
 function stop(number: number, patch: Partial<RoadStop> = {}): RoadStop {
-  return { number, name: `Điểm ${number}`, done: false, arrived: false, point: null, eta: null, level: null, ...patch }
+  return { number, name: `Điểm ${number}`, done: false, arrived: false, arrivedAt: null, point: null, eta: null, level: null, ...patch }
 }
 
 function road(code: string, stops: RoadStop[], patch: Partial<RoadFact> = {}): RoadFact {

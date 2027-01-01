@@ -160,7 +160,7 @@ describe('mở một cửa của máy chủ', () => {
     const stops = [{ stopId: 8, number: 2, deadline: '2027-01-04T09:30:00' }]
     stubBackend({ ...HEALTHY, 'GET /api/trips/monitoring': { body: envelope([{ ...READING, stops }]) } })
     open('/san-kho?chuyen=TRIP-2027-3')
-    const road = within(await screen.findByRole('region', { name: 'Trên đường' }, WAIT))
+    const road = within(await screen.findByRole('region', { name: 'Hành trình' }, WAIT))
     expect(await road.findByText('Chưa biết có kịp hạn', {}, WAIT)).toBeVisible()
     expect(road.queryByText(/Dự kiến|[Tt]rễ hạn/)).not.toBeInTheDocument()
   })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { can } from '@/features/auth/permissions'
-import { dockBay, type DockBay, type DockTrip, type WarehouseFact } from './dock-model'
+import { dockBay, type DockBay, type DockTrip, type RoadFact, type RoadStop, type WarehouseFact } from './dock-model'
 import { nextStep, type StepAccess } from './dock-next-step'
 
 const TRIP: DockTrip = {
@@ -9,11 +9,17 @@ const TRIP: DockTrip = {
 }
 const FACT: WarehouseFact = { code: 'TRIP-7', stage: 'working', staged: 40, loaded: 10, total: 40, shortages: 0, replanReason: null }
 
-const bay = (trip: Partial<DockTrip>, warehouse?: Partial<WarehouseFact>): DockBay => {
-  const made = dockBay({ ...TRIP, ...trip }, warehouse ? { warehouse: { ...FACT, ...warehouse } } : {})
+const bay = (trip: Partial<DockTrip>, warehouse?: Partial<WarehouseFact>, road?: RoadFact): DockBay => {
+  const made = dockBay({ ...TRIP, ...trip }, { ...(warehouse ? { warehouse: { ...FACT, ...warehouse } } : {}), ...(road ? { road } : {}) })
   if (!made) throw new Error('Chuyến thử không có cửa')
   return made
 }
+
+const stop = (number: number, patch: Partial<RoadStop> = {}): RoadStop => ({
+  number, name: `Khách ${number}`, done: false, arrived: false, arrivedAt: null, point: null, eta: null, level: null, ...patch,
+})
+const running = (stops: RoadStop[]) =>
+  bay({ status: 'IN_TRANSIT' }, undefined, { code: 'TRIP-7', depot: null, vehicle: null, stops, incidents: 0, isMockResult: false })
 
 const DISPATCHER: StepAccess = { can: (permission) => can('dispatcher', permission), monitoring: true }
 const MANAGER: StepAccess = { can: (permission) => can('companyManager', permission), monitoring: true }
@@ -60,6 +66,18 @@ describe('bước tiếp theo của một cửa', () => {
   it('đang chạy: mở đúng chuyến ở Giám sát; không cùng nguồn thì về Chi tiết chuyến', () => {
     expect(nextStep(bay({ status: 'IN_TRANSIT' }), MANAGER)).toEqual({ action: 'monitoring', reason: 'onRoad', to: '/giam-sat?chuyen=TRIP-7' })
     expect(nextStep(bay({ status: 'IN_TRANSIT' }), { ...MANAGER, monitoring: false })).toEqual({ action: 'detail', reason: 'onRoad', to: '/chuyen/TRIP-7' })
+  })
+
+  it('xe đã tới điểm mà tài xế chưa hoàn tất: nói đang ở điểm đó, không nói đang trên đường', () => {
+    expect(nextStep(running([stop(1, { done: true, arrived: true }), stop(2, { arrived: true }), stop(3)]), DISPATCHER)).toEqual({
+      action: 'monitoring', reason: 'atStop', stop: 2, to: '/giam-sat?chuyen=TRIP-7',
+    })
+    expect(nextStep(running([stop(1, { done: true, arrived: true }), stop(2)]), DISPATCHER)).toMatchObject({ reason: 'onRoad' })
+  })
+
+  it('mọi điểm đã hoàn tất mà chuyến chưa đóng thì không nói còn đang giao', () => {
+    expect(nextStep(running([stop(1, { done: true, arrived: true })]), DISPATCHER)).toMatchObject({ action: 'monitoring', reason: 'allStopsDone' })
+    expect(nextStep(running([]), DISPATCHER)).toMatchObject({ reason: 'onRoad' })
   })
 
   it('đã giao: mở Báo cáo chuyến', () => {

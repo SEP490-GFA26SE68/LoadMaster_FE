@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BayRoad, DockBay } from '../../dock-types'
 import { onTheRoad } from './yard-road'
 
-const road = (patch: Partial<BayRoad>): BayRoad => ({ done: 1, total: 3, next: null, position: { progress: 0.4, located: true }, incidents: 0, isMockResult: true, ...patch })
+const road = (patch: Partial<BayRoad>): BayRoad => ({ done: 1, total: 3, next: null, stops: [], position: { progress: 0.4, located: true }, incidents: 0, isMockResult: true, ...patch })
 const bay = (code: string, patch: Partial<DockBay> = {}) => ({ code, departureAt: '2026-09-14T01:30:00Z', state: 'inTransit', road: road({}), ...patch }) as DockBay
 
 describe('onTheRoad', () => {

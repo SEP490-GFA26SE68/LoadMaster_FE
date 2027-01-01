@@ -71,6 +71,7 @@ function roadStop(stop: MonitoringStop, live: LiveMonitoring | undefined): RoadS
     name: stop.name,
     done: stop.completedAt !== undefined || doneWithoutTime(stop, live),
     arrived: stop.arrivedAt !== undefined,
+    arrivedAt: stop.arrivedAt ?? null,
     point: stop.lat === undefined || stop.lng === undefined ? null : { lat: stop.lat, lng: stop.lng },
     eta: reading?.eta ?? null,
     level: reading ? deadlineLevel(reading) : null,
