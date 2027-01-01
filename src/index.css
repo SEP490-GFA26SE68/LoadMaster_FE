@@ -2,6 +2,7 @@
    gồm AGENTS.md, docs/, design/ và .claude/worktrees/ — rồi bắt trình duyệt tải lại toàn trang mỗi
    khi một file ngoài app đổi, làm mất state đang dùng và làm E2E đỏ ngẫu nhiên. */
 @import 'tailwindcss' source('.');
+@source not './**/*.md';
 
 /* ---------------------------------------------------------------------------
    Design tokens — nguồn sự thật duy nhất cho màu, khoảng cách, bo góc.
