@@ -109,11 +109,12 @@ test('chỗ xếp không nằm gọn trong lòng thùng của xe đọc được
   expect(within(card).queryByRole('img')).toBeNull()
 })
 
-test('chuyến đã huỷ: kiện không còn điểm giao vẫn có hình cách xếp, kèm một câu nói màu xám là gì', async () => {
+test('chuyến đã huỷ: kiện không còn điểm giao vẫn có hình cách xếp, kèm một câu nói màu xám là gì, không có nút mở 3D', async () => {
   renderCard(RUN.map((item) => ({ ...item, placements: [box(1, '0', null), box(2, '100', null)] })))
   const card = await screen.findByRole('region', { name: 'Phương án xếp hàng' })
   expect(await within(card).findByRole('img')).toBeInTheDocument()
   expect(within(card).getByText('Màu xám: kiện không còn thuộc điểm giao nào của chuyến.')).toBeInTheDocument()
+  expect(within(card).queryByRole('link', { name: /3D/ })).toBeNull()
   expect(card).not.toHaveTextContent(/null|undefined/)
 })
 

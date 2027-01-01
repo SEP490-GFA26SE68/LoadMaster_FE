@@ -16,6 +16,10 @@ export const plannerRecovery = {
       other: '{count} packages in the plan do not belong to any stop of the trip ({codes}). Optimize again to get a new plan.',
     },
   },
+  cancelledTrip: {
+    title: 'This trip was cancelled, so its plan cannot be viewed in 3D',
+    description: 'The packages have been removed from the trip stops. The packing picture is still in Trip details.',
+  },
   otherVehicle: 'The plan was computed for the vehicle used before the change: its packages no longer fit the current vehicle, so they are not drawn in it. Optimize again to get a plan for this vehicle.',
   planVehicle: 'The plan was computed for {vehicle} before the vehicle change; the 3D view draws it in that vehicle. Optimize again to get a plan for the current vehicle.',
   contextLost: {

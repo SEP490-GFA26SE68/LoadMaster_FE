@@ -38,6 +38,8 @@ export function BackendTripPlanCard({ tripId, tripCode }: { tripId: string; trip
   // Hàng nút nằm đè lên góc trống của hình từ 640 px; hẹp hơn thì đứng trên hình.
   // Đọc xong mà không dựng được hình (xe lỗi, chỗ xếp thiếu số): hàng nút đứng một mình, không để khung rỗng
   const figure = thumbnail !== null || vehicles.isPending
+  // Kiện đã rời mọi điểm giao (chuyến đã huỷ): Planner không vẽ được phương án, nên không mời mở 3D
+  const noStop = plan.placements.some((item) => item.stopSequence === null)
 
   return (
     <Card className="overflow-hidden">
@@ -54,16 +56,18 @@ export function BackendTripPlanCard({ tripId, tripCode }: { tripId: string; trip
                 onChange={setChosenId}
               />
             ) : <span />}
-            <Button variant="glass" size="sm" asChild>
-              <Link to={`/chuyen/${encodeURIComponent(tripCode)}/phuong-an?revision=${encodeURIComponent(plan.id)}`} aria-label={t('serverPlans.featured.open3dLabel', { label })}>
-                <Box aria-hidden className="size-4" strokeWidth={1.5} />
-                {t('serverPlans.featured.open3d')}
-              </Link>
-            </Button>
+            {noStop ? null : (
+              <Button variant="glass" size="sm" asChild>
+                <Link to={`/chuyen/${encodeURIComponent(tripCode)}/phuong-an?revision=${encodeURIComponent(plan.id)}`} aria-label={t('serverPlans.featured.open3dLabel', { label })}>
+                  <Box aria-hidden className="size-4" strokeWidth={1.5} />
+                  {t('serverPlans.featured.open3d')}
+                </Link>
+              </Button>
+            )}
           </div>
           {figure ? <PlanFigure key={plan.id} plan={plan} thumbnail={thumbnail} /> : null}
         </div>
-        {thumbnail && plan.placements.some((item) => item.stopSequence === null) ? (
+        {thumbnail && noStop ? (
           <p className="m-0 px-4 pt-4 text-small text-ink-3">{t('serverPlans.featured.noStop')}</p>
         ) : null}
         <PlanFacts plan={plan} />

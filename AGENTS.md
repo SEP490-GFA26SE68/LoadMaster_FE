@@ -2260,7 +2260,7 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   hết trong thời gian tính, kèm lý do; phương án cũ không có `unfit` thì tóm tắt mã ràng buộc) · nút "Mở trong Planner". Ảnh `ThumbnailFrame` dựng từ chỗ xếp thật trong lòng thùng của xe phương án được tính cho
   (`server-plan-thumbnail.ts`; xe đọc ở `run-vehicles-api.ts` — `/api/vehicles/{id}/config`, phương án không ghi xe thì xe của chuyến; đọc lỗi
   chỉ mất ảnh; kiện không còn điểm giao — chuyến đã huỷ — vẫn vẽ đúng chỗ, màu xám `--n-400`, và thẻ phương án của Chi tiết chuyến có một câu nói
-  màu xám là gì). Dưới các thẻ là bảng chỉ số `PlanMetricsTable`, cùng thành phần với màn So sánh kho mẫu (mục 6), đúng số `planMetrics` máy chủ trả,
+  màu xám là gì, không có nút "Mở 3D"; mở thẳng Planner của chuyến đã huỷ thì màn nói chuyến đã huỷ và dẫn về Chi tiết chuyến). Dưới các thẻ là bảng chỉ số `PlanMetricsTable`, cùng thành phần với màn So sánh kho mẫu (mục 6), đúng số `planMetrics` máy chủ trả,
   không MOCK RESULT; phương án không có bảng (chỉnh tay, chưa xếp được kiện nào, phương án cũ — `missingMetricsReason`) có một câu nói vì sao, không
   số 0. Mỗi phương án mang `algorithmName` — thuật toán đã tạo ra nó (`EP_DBLF`, `GA`, `SA`,
   `EP_LUMO_R1_1`, `LUMO_R1`, `LUMO_R1_1`, `LUMO_R2`; phương án cũ là mã của job) — và `runAlgorithm`, hạng của gói ghi ở job (job cũng trả

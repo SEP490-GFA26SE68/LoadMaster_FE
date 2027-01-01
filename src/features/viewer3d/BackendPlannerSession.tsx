@@ -77,12 +77,17 @@ export function BackendResultSession() {
   // Kiện không gắn được điểm giao của chuyến: lỗi dữ liệu của máy chủ — nói rõ thay vì vẽ (màu, vùng, thứ tự dỡ đều theo điểm giao)
   const unknownStops = unknownStopCodes(plan, query.data.stops)
   if (unknownStops.length > 0) {
+    // Huỷ chuyến gỡ kiện khỏi mọi điểm giao và chuyến không tối ưu lại được: không phải lỗi dữ liệu, chỉ có lối về chuyến
+    const cancelled = query.data.status === 'CANCELLED'
+    const tripPath = `/chuyen/${encodeURIComponent(tripId)}`
     return (
       <div className="flex h-dvh flex-col bg-bg p-8">
-        <EmptyState mascot="error" title={t('plannerRecovery.unknownStops.title')}
-          description={t('plannerRecovery.unknownStops.description', { count: unknownStops.length, codes: unknownStops.slice(0, 5).join(', ') })}
+        <EmptyState mascot={cancelled ? 'empty' : 'error'} title={cancelled ? t('plannerRecovery.cancelledTrip.title') : t('plannerRecovery.unknownStops.title')}
+          description={cancelled
+            ? t('plannerRecovery.cancelledTrip.description')
+            : t('plannerRecovery.unknownStops.description', { count: unknownStops.length, codes: unknownStops.slice(0, 5).join(', ') })}
           action={<Button variant="primary" asChild>
-            <Link to={`/chuyen/${encodeURIComponent(tripId)}/toi-uu`}>{t('viewer.plan.toSetup')}</Link>
+            <Link to={cancelled ? tripPath : `${tripPath}/toi-uu`}>{cancelled ? t('plannerRecovery.crash.backToTrip') : t('viewer.plan.toSetup')}</Link>
           </Button>}
         />
       </div>
