@@ -37,7 +37,9 @@ test('the mock warehouse counts staged or loaded packages by step', () => {
   expect(warehouseFact({ ...mockWarehouse, step: 'loading' })).toMatchObject({ stage: 'working', staged: 280, loaded: 110 })
   expect(warehouseFact({ ...mockWarehouse, stage: 'loaded' })).toMatchObject({ stage: 'loaded', staged: 280, loaded: 280 })
   expect(warehouseFact({ ...mockWarehouse, stage: 'waiting' })).toMatchObject({ stage: 'waiting', staged: null, loaded: null })
-  expect(warehouseFact({ ...mockWarehouse, stage: 'stale', replan: { reason: 'damaged', unload: true } })).toMatchObject({ stage: 'replan', replanReason: 'damaged' })
+  expect(warehouseFact({ ...mockWarehouse, stage: 'stale', replan: { reason: 'DAMAGED', unload: true } })).toMatchObject({ stage: 'replan', replanReason: 'damaged' })
+  expect(warehouseFact({ ...mockWarehouse, stage: 'stale', replan: { reason: 'SHORTAGE', unload: false } })).toMatchObject({ stage: 'replan', replanReason: 'shortage' })
+  expect(warehouseFact({ ...mockWarehouse, stage: 'stale' })).toMatchObject({ stage: 'replan', replanReason: null })
 })
 
 const serverWarehouse: ServerWarehouseTrip = {

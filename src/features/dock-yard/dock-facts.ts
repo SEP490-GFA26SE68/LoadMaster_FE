@@ -39,6 +39,9 @@ export function dockTripOf(row: TripRow, onBackend: boolean): DockTrip {
   }
 }
 
+/** Kho mẫu và máy chủ viết lý do kho dừng xếp bằng hai bộ mã khác nhau; Sân kho giữ cách viết của máy chủ. */
+const REPLAN_REASONS = { SHORTAGE: 'shortage', DAMAGED: 'damaged' } as const
+
 /** Kho mẫu đếm theo bước đang làm: soạn đủ rồi mới xếp, nên ở bước xếp mọi kiện đã soạn. */
 export function warehouseFact({ id, stage, step, total, recorded, shortages, replan }: WarehouseTripRow): WarehouseFact {
   const fact = { code: id, total, shortages, staged: null, loaded: null, replanReason: null }
@@ -50,7 +53,7 @@ export function warehouseFact({ id, stage, step, total, recorded, shortages, rep
     case 'waiting':
       return { ...fact, stage }
     case 'stale':
-      return { ...fact, stage: 'replan', replanReason: replan?.reason ?? null }
+      return { ...fact, stage: 'replan', replanReason: replan ? REPLAN_REASONS[replan.reason] : null }
   }
 }
 

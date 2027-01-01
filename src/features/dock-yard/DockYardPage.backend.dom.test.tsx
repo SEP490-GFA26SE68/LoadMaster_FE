@@ -44,11 +44,12 @@ const BOARD = envelope({
     ],
   }],
 })
-const LIVE = envelope([{
+const READING = {
   tripId: 'TRIP-2027-3', location: { lat: 10.92, lng: 106.8, speedKmh: 40, heading: 270, recordedAt: '2027-01-04T07:20:00', source: 'GPS' },
   stops: [{ stopId: 8, number: 2, eta: '2027-01-04T08:10:00', deadline: '2027-01-04T09:30:00', deadlineStatus: 'OK' }], alerts: [], exceptions: [], routeLegs: [],
   refreshMs: 30_000, isMockResult: false,
-}])
+}
+const LIVE = envelope([READING])
 
 const plan = (id: number, label: string, approved: boolean) => ({
   id, tripId: 1, jobUuid: 'job-1', vehicleId: 3, objective: null, candidateLabel: label, algorithmName: 'EP_DBLF', volumeUtilization: '0.6', approved, approvedByName: null,
@@ -153,6 +154,15 @@ describe('mở một cửa của máy chủ', () => {
     open('/san-kho?chuyen=TRIP-2027-1')
     const step = within(await screen.findByRole('region', { name: 'Việc tiếp theo' }, WAIT))
     expect(await step.findByRole('link', { name: 'Tới Thiết lập tối ưu' }, WAIT)).toHaveAttribute('href', '/chuyen/TRIP-2027-1/toi-uu')
+  })
+
+  it('điểm kế tiếp có hạn mà chưa có giờ đến: nói chưa biết, không coi là trễ', async () => {
+    const stops = [{ stopId: 8, number: 2, deadline: '2027-01-04T09:30:00' }]
+    stubBackend({ ...HEALTHY, 'GET /api/trips/monitoring': { body: envelope([{ ...READING, stops }]) } })
+    open('/san-kho?chuyen=TRIP-2027-3')
+    const road = within(await screen.findByRole('region', { name: 'Trên đường' }, WAIT))
+    expect(await road.findByText('Chưa biết có kịp hạn', {}, WAIT)).toBeVisible()
+    expect(road.queryByText(/Dự kiến|[Tt]rễ hạn/)).not.toBeInTheDocument()
   })
 
   it('đọc phương án lỗi: nói rõ, nút chính lùi về Chi tiết chuyến', async () => {

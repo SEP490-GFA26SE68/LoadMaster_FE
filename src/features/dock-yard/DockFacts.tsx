@@ -2,6 +2,7 @@ import { TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { VehicleName } from '@/components/VehicleName'
+import type { DeadlineLevel } from '@/features/monitoring/monitoring-view'
 import { useRunDateText } from '@/features/trips/trip-form-dates'
 import { useFormat, useT } from '@/lib/i18n'
 import { attentionText, bayProgress, sizeText, stopName, unsaidAttention } from './dock-text'
@@ -18,6 +19,14 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+const LEVEL_TONES: Record<DeadlineLevel, string> = { OK: 'text-green-200', AT_RISK: 'text-amber-200', MISSED: 'text-amber-200', UNKNOWN: 'text-sky-text-2' }
+
+/** Mức hạn bằng cùng câu với màn Giám sát; chưa biết thì nói chưa biết, không tô màu cảnh báo. */
+function DeadlineText({ level }: { level: DeadlineLevel }) {
+  const t = useT()
+  return <span className={LEVEL_TONES[level]}>{level === 'UNKNOWN' ? t('monitoring.list.deadlineUnknown') : t(`common.deadlineStatuses.${level}`)}</span>
+}
+
 /** Điểm kế tiếp, giờ đến và mức hạn của xe đang chạy. Giờ đến do mô phỏng tính thì mang MOCK RESULT. */
 function NextStop({ road }: { road: BayRoad }) {
   const t = useT()
@@ -32,9 +41,7 @@ function NextStop({ road }: { road: BayRoad }) {
       {eta === null && next.level === null ? null : (
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-body text-sky-text-2 tabular-nums max-lg:text-body-lg">
           {eta === null ? null : <span>{t('dockYard.focus.eta', { time: eta })}</span>}
-          {next.level === null ? null : (
-            <span className={next.level === 'OK' ? 'text-green-200' : 'text-amber-200'}>{t(`common.deadlineStatuses.${next.level}`)}</span>
-          )}
+          {next.level === null ? null : <DeadlineText level={next.level} />}
           {road.isMockResult && eta !== null ? <MockTag /> : null}
         </p>
       )}
@@ -74,7 +81,7 @@ export function DockFacts({ bay }: { bay: DockBay }) {
   const t = useT()
   const format = useFormat()
   const { withDay } = useRunDateText()
-  const date = withDay(bay.day)
+  const date = withDay(bay.day) ?? bay.day
   const departure = bay.departureAt === null ? date : t('dockYard.focus.timeAndDate', { time: format.time(new Date(bay.departureAt)), date })
   return (
     <section aria-label={t('dockYard.focus.facts')}>
