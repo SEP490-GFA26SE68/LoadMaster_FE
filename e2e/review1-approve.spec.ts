@@ -70,7 +70,7 @@ test('the dispatcher optimizes into several plans, approves one of them; the com
   // Hàng đợi duyệt đã bỏ: không còn mục điều hướng, đường dẫn cũ là màn 404
   await navigateInApp(page, '/tong-quan')
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' })
-  await expect.poll(() => navLabels(nav, page)).toStrictEqual(['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe'])
+  await expect.poll(() => navLabels(nav, page)).toStrictEqual(['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Sân kho', 'Giám sát', 'Đội xe'])
   await navigateInApp(page, '/duyet')
   await expect(page.getByRole('heading', { level: 1, name: 'Không tìm thấy trang', exact: true })).toBeVisible()
   expect(browserErrors).toStrictEqual([])

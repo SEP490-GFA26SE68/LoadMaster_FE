@@ -115,7 +115,7 @@ test('the company manager lands on the dashboard and sees its own nav items: req
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' })
   await login('/', 'companyManager')
   await page.waitForURL((url) => url.pathname === '/tong-quan')
-  await expect.poll(() => navLabels(nav, page)).toStrictEqual(['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe'])
+  await expect.poll(() => navLabels(nav, page)).toStrictEqual(['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Sân kho', 'Giám sát', 'Đội xe'])
   // Yêu cầu giao: điều phối viên lập (như backend), quản lý công ty chỉ xem
   await openNavItem(nav, page, 'Yêu cầu giao')
   await page.waitForURL((url) => url.pathname === '/yeu-cau-giao')
@@ -149,7 +149,7 @@ test('the dispatcher writes delivery requirements and reads the pool; the shipme
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' })
   await login('/', 'dispatcher')
   await page.waitForURL((url) => url.pathname === '/chuyen')
-  await expect(nav.getByRole('link')).toHaveText(['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển'])
+  await expect(nav.getByRole('link')).toHaveText(['Chuyến hàng', 'Sân kho', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển'])
   // Yêu cầu giao là việc của điều phối viên (requirements.edit, như backend): có nút tạo
   await nav.getByRole('link', { name: 'Yêu cầu giao', exact: true }).click()
   await page.waitForURL((url) => url.pathname === '/yeu-cau-giao')

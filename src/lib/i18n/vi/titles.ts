@@ -7,6 +7,7 @@ export const titles = {
   passwordReset: 'Đặt mật khẩu mới',
   dashboard: 'Bảng điều khiển',
   trips: 'Chuyến hàng',
+  dockYard: 'Sân kho',
   tripClaims: 'Phiếu xin chuyến',
   trip: 'Chuyến {id}',
   newTrip: 'Tạo chuyến mới',

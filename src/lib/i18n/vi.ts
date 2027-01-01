@@ -43,6 +43,7 @@ import { planMetrics } from './vi/planMetrics'
 import { runs } from './vi/runs'
 import { lookup } from './vi/lookup'
 import { map } from './vi/map'
+import { dockYard } from './vi/dockYard'
 import { monitoring } from './vi/monitoring'
 import { platform } from './vi/platform'
 import { billing } from './vi/billing'
@@ -139,6 +140,7 @@ export const vi = {
   runs,
   lookup,
   map,
+  dockYard,
   monitoring,
   platform,
   billing,

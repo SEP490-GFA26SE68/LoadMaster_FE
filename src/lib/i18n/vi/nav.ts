@@ -4,6 +4,8 @@ export const nav = {
   label: 'Điều hướng chính',
   dashboard: 'Bảng điều khiển',
   trips: 'Chuyến hàng',
+  /** Chuyến trong ngày dựng thành các cửa xuất hàng (`/san-kho`): điều phối viên và quản lý công ty. */
+  dockYard: 'Sân kho',
   tripClaims: 'Phiếu xin chuyến',
   warehouseVehicles: "Xe trong kho",
   warehouse: 'Kho',

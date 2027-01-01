@@ -12,6 +12,8 @@ export type TripRow = {
   readonly name: string
   /** Ngày chạy `YYYY-MM-DD` (D-46). */
   readonly scheduledDate: string
+  /** Giờ xuất phát ISO 8601; vắng khi nguồn không trả. */
+  readonly departureAt?: string
   readonly vehicleId: string
   readonly vehicleName: string
   readonly driverId: string | null
@@ -55,6 +57,7 @@ export function tripRow(
     id: trip.id,
     name: trip.name,
     scheduledDate: trip.scheduledDate,
+    departureAt: trip.departureAt,
     vehicleId: trip.vehicleId,
     vehicleName: vehicle?.name ?? '',
     driverId: trip.driverId,

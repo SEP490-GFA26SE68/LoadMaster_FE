@@ -1,0 +1,121 @@
+/*
+ * Chuyến đang chạy. `--m` là số px của một mét ở làn đường, `--ground` là vệt bánh xe tính từ đáy cảnh, `--truck` là mép trái của xe,
+ * `--sign` là cỡ biển, `--panel` là phần bị bảng thông tin che — đặt ở `.road` (road-layers.ts). useRoadDrive ghi `transform` của mọi
+ * phần tử mang `data-road-…`.
+ */
+.road { position: absolute; inset: 0; z-index: 12; overflow: hidden; background: var(--yard-black); color: var(--sky-text); animation: road-in 520ms linear; }
+.road[data-leaving] { opacity: 0; transition: opacity var(--dur-md) linear; }
+@keyframes road-in { from { opacity: 0; } }
+.road-view { position: absolute; inset: 0; overflow: hidden; }
+
+/* Đổi ánh sáng: bộ mới hiện dần ở trên, bộ cũ giữ nguyên tới khi bị che hết rồi mới tắt */
+.road-scenery { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 0s linear 620ms, visibility 0s linear 620ms; }
+.road-scenery[data-shown] { z-index: 1; opacity: 1; visibility: visible; transition: opacity 600ms linear; }
+@starting-style { .road-scenery[data-shown], .road-skin[data-shown] { opacity: 0; } }
+.road-scenery > * { position: absolute; }
+.road-sky { inset: 0 0 var(--ground); background: var(--img-road-sky) 50% 100% / cover; }
+.road-layer, .road-house { left: 0; background-repeat: repeat-x; background-position: 0 100%; will-change: transform; }
+.road-layer[data-road-layer='ridge'] { background-image: var(--img-road-ridge); }
+.road-layer[data-road-layer='hills'] { background-image: var(--img-road-hills); }
+.road-layer[data-road-layer='fields'] { background-image: var(--img-road-fields); }
+.road-layer[data-road-layer='lane'] { background-image: var(--img-road-lane); }
+.road-house { background: var(--img-road-houses) 0 0 / 100% 100%; }
+.road-haze { left: 0; right: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--haze) 46%, transparent), transparent); --haze: var(--cyan-50); }
+.road-scenery[data-light='gold'] .road-haze { --haze: var(--amber-200); }
+.road-scenery[data-light='night'] .road-haze { --haze: var(--cyan-950); }
+
+/* Mặt trời đi theo giờ: trái sang phải, từ sau dãy núi lên rồi xuống */
+.road-sun {
+  --horizon: calc(var(--ground) + 4.2 * var(--m));
+  left: calc(var(--sun-x) * (100% - var(--panel)));
+  bottom: calc(var(--horizon) + var(--sun-y) * (100% - var(--horizon) - 5rem));
+  width: 34rem;
+  height: 34rem;
+  margin: 0 0 -17rem -17rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, white 0 1.4rem, color-mix(in srgb, var(--amber-50) 72%, transparent) 1.65rem, color-mix(in srgb, var(--amber-200) 34%, transparent) 4rem, color-mix(in srgb, var(--amber-200) 12%, transparent) 9rem, transparent 16.5rem);
+  transition: left 400ms linear, bottom 400ms linear;
+}
+.road-scenery[data-light='gold'] .road-sun { background: radial-gradient(circle, color-mix(in srgb, var(--amber-50) 94%, white) 0 1.6rem, color-mix(in srgb, var(--amber-200) 62%, transparent) 2.1rem, color-mix(in srgb, var(--amber-500) 34%, transparent) 6rem, color-mix(in srgb, var(--amber-500) 12%, transparent) 11rem, transparent 17rem); }
+
+/* Mặt biển là 36 % phía trên của ảnh, hai cột ở dưới; màn thấp thì cột ngắn lại */
+.road-sign { position: absolute; left: 0; bottom: calc(var(--ground) + 1.3 * var(--m)); z-index: 2; width: calc(4.9 * var(--sign)); height: var(--sign-h); margin-left: calc(-2.45 * var(--sign)); background: var(--img-plate) 50% 0 / 100% auto no-repeat; color: white; transition: opacity var(--dur-md) linear; will-change: transform; }
+.road-sign[data-late] { background-image: var(--img-plate-late); color: var(--n-900); }
+.road-sign-face { position: absolute; inset: 0 3.1% auto; display: flex; flex-direction: column; justify-content: center; gap: 0.1em; height: calc(2.62 * var(--sign)); padding: 0 6.5%; font-size: clamp(16px, calc(0.3 * var(--sign)), 21px); line-height: 1.22; font-weight: 600; font-variant-numeric: tabular-nums; }
+.road-sign-face span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.road-sign-face span svg { display: inline-block; width: 1.2em; height: 1.2em; margin-right: 0.35em; vertical-align: -0.22em; }
+.road-sign-face i { display: inline-block; min-width: 1.4em; margin-right: 0.4em; padding: 0 0.3em; border-radius: 0.3em; font-family: var(--font-display); font-size: 0.94em; line-height: 1.3; font-weight: 700; font-style: normal; text-align: center; }
+.road-sign-face b { font-family: var(--font-display); font-size: 1.36em; line-height: 1.16; font-weight: 700; font-stretch: 108%; white-space: nowrap; }
+.road-sign-face em { font-style: normal; }
+.road[data-mode='cruise'] [data-road-sign], .road:not([data-mode='cruise']) [data-road-guide] { opacity: 0; }
+/* Ban đêm biển chỉ sáng vừa: phủ tối lên mặt biển và cột */
+.road-sign::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--cyan-950) 42%, transparent); mask: var(--img-plate) 50% 0 / 100% auto no-repeat; opacity: 0; transition: opacity 600ms linear; }
+.road[data-light='night'] .road-sign::after { opacity: 1; }
+.road-sign-face { z-index: 1; }
+
+.road-truck { position: absolute; bottom: calc(var(--ground) - 0.55 * var(--m)); left: var(--truck); z-index: 3; width: calc(4.8 * 940 / 466 * var(--m)); height: calc(4.8 * var(--m)); will-change: transform; }
+.road-truck > * { position: absolute; }
+.road-skin { inset: 0; background: var(--img-road-truck) 0 0 / 100% 100%; opacity: 0; transition: opacity 0s linear 620ms; }
+.road-skin[data-shown] { opacity: 1; transition: opacity 600ms linear; }
+.road-wheel { bottom: calc(0.43 * var(--m)); width: calc(0.92 * var(--m)); height: calc(0.92 * var(--m)); overflow: hidden; border-radius: 50%; }
+.road-wheel-rear { left: calc(1.84 * var(--m)); }
+.road-wheel-front { left: calc(7.44 * var(--m)); }
+.road-wheel > i { position: absolute; inset: -2%; background: var(--img-wheel-rear) 50% / 100% 100%; will-change: transform; }
+.road-wheel-front > i { background-image: var(--img-wheel-front); }
+.road-wheel::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--cyan-950) 55%, transparent); opacity: 0; transition: opacity 600ms linear; }
+.road[data-light='night'] .road-wheel::after { opacity: 1; }
+.road-beam { left: calc(9.06 * var(--m)); bottom: calc(0.1 * var(--m)); width: calc(11 * var(--m)); height: calc(2.9 * var(--m)); opacity: 0; filter: blur(calc(0.09 * var(--m))); mix-blend-mode: screen; transition: opacity 600ms linear; }
+.road-beam::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 62% at 0 50%, color-mix(in srgb, var(--amber-50) 62%, transparent), color-mix(in srgb, var(--amber-200) 20%, transparent) 42%, transparent 78%); clip-path: polygon(0 44%, 100% 4%, 100% 100%, 0 58%); }
+.road-beam::after { content: ''; position: absolute; inset: auto 4% 0 6%; height: 36%; background: radial-gradient(closest-side, color-mix(in srgb, var(--amber-200) 55%, transparent), color-mix(in srgb, var(--amber-200) 18%, transparent) 55%, transparent); }
+.road[data-light='night'] .road-beam { opacity: 1; }
+
+/* Thanh giờ: nền đặc, chữ không bao giờ nằm trên phong cảnh */
+.road-bar { --edge: max(1.5rem, calc((100% - var(--shell-max)) / 2 + 1.5rem)); position: absolute; inset: auto 0 0; z-index: 5; display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; height: var(--bar); padding: 0.375rem max(1.5rem, var(--panel)) 0.375rem var(--edge); border-top: 1px solid var(--border-dark); background: var(--yard-black); }
+.road-now { display: flex; align-items: center; gap: 0.75rem 1rem; min-height: 2.75rem; }
+.road-time { display: flex; flex: none; align-items: baseline; gap: 0.625rem; }
+.road-time b { font-family: var(--font-display); font-size: 30px; line-height: 1.1; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.road-time span { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--cyan-300); }
+.road-moment { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.625rem; min-width: 0; font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.road-moment em { font-style: normal; font-weight: 600; color: var(--amber-200); }
+.road-moment .road-quiet { color: var(--sky-text-2); }
+.road-live { flex: none; height: 2.25rem; }
+.road-toggle { flex: none; margin: -0.25rem 0; }
+
+/* Thước: hàng trên là chỗ của xe, hàng dưới là các mốc và kim giờ */
+.road-rail { --rail: 2.125rem; display: flex; align-items: flex-end; gap: 1.625rem; height: 3.125rem; }
+.road-end { display: flex; flex: none; flex-direction: column; align-self: center; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--sky-text); }
+.road-end small { font-size: 12px; color: var(--sky-text-2); }
+.road-end:last-child { text-align: right; }
+.road-track { position: relative; flex: 1 1 auto; height: 100%; }
+.road-line { position: absolute; top: var(--rail); left: 0; width: 100%; height: 4px; margin-top: -2px; border-radius: 2px; background: color-mix(in srgb, var(--cyan-200) 24%, transparent); }
+.road-past { background: var(--cyan-400); }
+.road-wait { background: repeating-linear-gradient(90deg, var(--cyan-400) 0 3px, transparent 3px 8px); }
+.road-here { position: absolute; top: var(--rail); width: 2px; height: 22px; margin: -11px 0 0 -1px; background: var(--cyan-100); }
+.road-tick { --stop: var(--sky-text-2); position: absolute; top: var(--rail); display: grid; place-items: center; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid var(--stop); border-radius: var(--r-sm); background: var(--yard-black); box-shadow: 0 0 0 2px var(--yard-black); font-family: var(--font-display); font-size: 13px; line-height: 1; font-weight: 700; font-style: normal; }
+.road-tick[data-real] { background: var(--stop); color: var(--stop-ink); }
+.road-tick[data-small] { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 3px; }
+.road-track input { position: absolute; top: 0; left: -26px; width: calc(100% + 52px); height: 52px; margin: 0; cursor: ew-resize; opacity: 0; appearance: none; }
+.road-track input::-webkit-slider-thumb { width: 52px; height: 52px; appearance: none; }
+.road-track input::-moz-range-thumb { width: 52px; height: 52px; border: 0; }
+/* Xe: chỉ ở chỗ xe thật đang ở. Kim: giờ đang xem, cũng là tay kéo */
+.road-vehicle { position: absolute; top: 0; display: grid; place-items: center; width: 28px; height: 18px; margin-left: -14px; border-radius: var(--r-sm); background: var(--cyan-100); color: var(--on-primary); pointer-events: none; }
+.road-vehicle::after { position: absolute; top: 100%; left: 50%; border: 4px solid transparent; border-top-color: var(--cyan-100); border-bottom-width: 0; margin-left: -4px; content: ''; }
+.road-vehicle svg { width: 15px; height: 15px; }
+.road-needle { position: absolute; top: var(--rail); display: grid; place-items: center; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: linear-gradient(180deg, var(--primary-fill-from), var(--primary-fill-to)); box-shadow: 0 0 0 2px var(--yard-black), var(--primary-fill-shadow); color: var(--on-primary); pointer-events: none; }
+.road-needle svg { width: 24px; height: 24px; }
+.road-track input:focus-visible + .road-needle { outline: 2px solid var(--cyan-300); outline-offset: 3px; }
+.road-track input:hover + .road-needle { background: linear-gradient(180deg, var(--primary-fill-hover-from), var(--primary-fill-hover-to)); }
+
+.road[data-compact] .road-sign-face span { -webkit-line-clamp: 2; }
+.road[data-compact] .road-sign-face b { font-size: 1.06em; font-stretch: 100%; }
+.road[data-compact] .road-bar { padding-right: 1rem; padding-left: 1rem; }
+.road[data-compact] .road-now { gap: 0.625rem; }
+.road[data-compact] .road-time { flex-direction: column; gap: 0; }
+.road[data-compact] .road-time b { font-size: 24px; }
+.road[data-compact] .road-rail { gap: 1.25rem; }
+
+@media (pointer: coarse) {
+  .road-time span, .road-moment, .road-end, .road-end small { font-size: 16px; line-height: 20px; }
+  .road-live { height: 3.5rem; margin: -0.25rem 0; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .road { animation: none; } .road[data-leaving] { transition: none; } }

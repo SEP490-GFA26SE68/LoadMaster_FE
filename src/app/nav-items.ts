@@ -1,4 +1,4 @@
-import { Banknote, Bot, Box, Building2, ClipboardCheck, ClipboardList, CreditCard, GraduationCap, Inbox, LayoutDashboard, Layers, LifeBuoy, MapPinned, Package, ScrollText, ScanLine, Tablet, Truck, Users, Van, Warehouse } from 'lucide-react'
+import { Banknote, Bot, Box, Building2, ClipboardCheck, ClipboardList, Container, CreditCard, GraduationCap, Inbox, LayoutDashboard, Layers, LifeBuoy, MapPinned, Package, ScrollText, ScanLine, Tablet, Truck, Users, Van, Warehouse } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { ROLE_HOME } from '@/features/auth/landing'
 import { can, type Permission } from '@/features/auth/permissions'
@@ -24,6 +24,7 @@ export const NAV_SCREENS = {
   dashboard: { to: '/tong-quan', labelKey: 'nav.dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
   tripClaims: { to: '/phieu-xin-chuyen', labelKey: 'nav.tripClaims', icon: ClipboardCheck, permission: 'trips.view', backend: 'trips' },
   trips: { to: '/chuyen', labelKey: 'nav.trips', icon: Truck, permission: 'trips.view' },
+  dockYard: { to: '/san-kho', labelKey: 'nav.dockYard', icon: Container, permission: 'trips.view' },
   // Giám sát chuyến Đang vận chuyển (FE-6-10)
   monitoring: { to: '/giam-sat', labelKey: 'nav.monitoring', icon: MapPinned, permission: 'monitoring.view' },
   // Loại kiện và In nhãn mở từ màn Kho kiện, không có mục riêng
@@ -92,8 +93,8 @@ export const NAV_ITEMS: Readonly<Record<Role, readonly NavScreenId[]>> = {
   systemManager: ['plans', 'subscriptionHistory', 'companies', 'trialRequests', 'assistantStats'],
   systemSupporter: ['support', 'contacts', 'assistantLearning'],
   companyAdmin: ['users', 'audit', 'billing', 'companyProfile'],
-  companyManager: ['dashboard', 'requirements', 'customers', 'packages', 'trips', 'tripClaims', 'monitoring', 'fleet', 'companyWarehouses', 'payroll'],
-  dispatcher: ['trips', 'tripClaims', 'monitoring', 'packages', 'requirements', 'fleet', 'dashboard', 'payrollOwn'],
+  companyManager: ['dashboard', 'requirements', 'customers', 'packages', 'trips', 'dockYard', 'tripClaims', 'monitoring', 'fleet', 'companyWarehouses', 'payroll'],
+  dispatcher: ['trips', 'dockYard', 'tripClaims', 'monitoring', 'packages', 'requirements', 'fleet', 'dashboard', 'payrollOwn'],
   warehouse: ['warehouse', 'packageLookup', 'warehouseVehicles', 'packages', 'warehouseCustomers', 'payrollOwn'],
   driver: ['driver'],
 }

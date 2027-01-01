@@ -45,6 +45,7 @@ import { planMetrics } from './en/planMetrics'
 import { runs } from './en/runs'
 import { lookup } from './en/lookup'
 import { map } from './en/map'
+import { dockYard } from './en/dockYard'
 import { monitoring } from './en/monitoring'
 import { platform } from './en/platform'
 import { billing } from './en/billing'
@@ -133,6 +134,7 @@ export const en = {
   runs,
   lookup,
   map,
+  dockYard,
   monitoring,
   platform,
   billing,
