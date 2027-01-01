@@ -12,6 +12,7 @@ import type { ServerTripReport } from './server-trip-report-api'
 import { ServerTripReportIncidents, ServerTripReportInfo, ServerTripReportManualConfirms, ServerTripReportVerifications } from './ServerTripReportSections'
 import { ServerTripReportStops } from './ServerTripReportStops'
 import { formatDuration, formatTimeRange } from './trip-report-format'
+import { TripReportKpiLayout } from './TripReportKpiLayout'
 import { TripReportPrint, usePrinting } from './TripReportPrint'
 import { useServerTripReportQuery } from './useTripExtrasQuery'
 
@@ -110,43 +111,50 @@ function ReportKpis({ report }: { report: ServerTripReport }) {
   const issues = report.stops.reduce((sum, stop) => sum + stop.issues, 0)
   const { packages, loading } = report
   const loadingMs = loading?.startedAt && loading.completedAt ? Date.parse(loading.completedAt) - Date.parse(loading.startedAt) : null
-  const five = report.deliveryMinutes !== null
   return (
-    <div className={five ? 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 print:grid-cols-5' : 'grid grid-cols-2 gap-3 md:grid-cols-4 print:grid-cols-4'}>
-      <KpiTile icon={MapPin} tone="blue" label={t('tripReport.kpi.stops')} value={`${format.integer(done)} / ${format.integer(report.stops.length)}`} note={t('tripReport.kpi.stopsNote')} />
-      {packages ? (
-        <KpiTile
-          icon={PackageCheck}
-          tone="green"
-          label={t('tripReport.kpi.delivered')}
-          value={`${format.integer(packages.delivered)} / ${format.integer(packages.loaded)}`}
-          note={t('tripReport.kpi.deliveredNote')}
-        />
-      ) : null}
-      <KpiTile
-        icon={TriangleAlert}
-        tone="amber"
-        label={t('tripReport.kpi.issues')}
-        value={format.integer(issues)}
-        note={packages ? t('tripReport.kpi.issuesNote', { count: packages.withIssue }) : t('tripReport.server.issuesNote')}
-      />
-      <KpiTile
-        icon={Clock}
-        tone="slate"
-        label={t('tripReport.kpi.loadingTime')}
-        value={formatDuration(loadingMs, t, format)}
-        note={formatTimeRange(loading?.startedAt ?? null, loading?.completedAt ?? null, t, format)}
-      />
-      {report.deliveryMinutes === null ? null : (
-        <KpiTile
-          icon={Truck}
-          tone="slate"
-          label={t('tripReport.kpi.deliveryTime')}
-          value={formatDuration(report.deliveryMinutes * 60_000, t, format)}
-          note={t('tripReport.server.deliveryTimeNote')}
-        />
-      )}
-    </div>
+    <TripReportKpiLayout
+      counts={
+        <>
+          <KpiTile icon={MapPin} tone="blue" label={t('tripReport.kpi.stops')} value={`${format.integer(done)} / ${format.integer(report.stops.length)}`} note={t('tripReport.kpi.stopsNote')} />
+          {packages ? (
+            <KpiTile
+              icon={PackageCheck}
+              tone="green"
+              label={t('tripReport.kpi.delivered')}
+              value={`${format.integer(packages.delivered)} / ${format.integer(packages.loaded)}`}
+              note={t('tripReport.kpi.deliveredNote')}
+            />
+          ) : null}
+          <KpiTile
+            icon={TriangleAlert}
+            tone="amber"
+            label={t('tripReport.kpi.issues')}
+            value={format.integer(issues)}
+            note={packages ? t('tripReport.kpi.issuesNote', { count: packages.withIssue }) : t('tripReport.server.issuesNote')}
+          />
+        </>
+      }
+      durations={
+        <>
+          <KpiTile
+            icon={Clock}
+            tone="slate"
+            label={t('tripReport.kpi.loadingTime')}
+            value={formatDuration(loadingMs, t, format)}
+            note={formatTimeRange(loading?.startedAt ?? null, loading?.completedAt ?? null, t, format)}
+          />
+          {report.deliveryMinutes === null ? null : (
+            <KpiTile
+              icon={Truck}
+              tone="slate"
+              label={t('tripReport.kpi.deliveryTime')}
+              value={formatDuration(report.deliveryMinutes * 60_000, t, format)}
+              note={t('tripReport.server.deliveryTimeNote')}
+            />
+          )}
+        </>
+      }
+    />
   )
 }
 

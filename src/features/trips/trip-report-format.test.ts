@@ -7,11 +7,14 @@ import { formatDuration, formatTimeRange, packageNames } from './trip-report-for
 const vi = { t: createTranslator('vi'), format: createFormatter('vi-VN') }
 const en = { t: createTranslator('en'), format: createFormatter('en-US') }
 
+/** Khoảng trắng không ngắt giữa số và đơn vị: ô hẹp chỉ được xuống dòng giữa "3 giờ" và "54 phút". */
+const joined = (text: string) => text.replaceAll('~', '\u00a0')
+
 test('durations round to the minute and drop the zero part; a missing moment is a dash, never a guess', () => {
-  expect(formatDuration(43 * 60_000, vi.t, vi.format)).toBe('43 phút')
-  expect(formatDuration(3.5 * 3_600_000, vi.t, vi.format)).toBe('3 giờ 30 phút')
-  expect(formatDuration(2 * 3_600_000 + 20_000, vi.t, vi.format)).toBe('2 giờ')
-  expect(formatDuration(3.5 * 3_600_000, en.t, en.format)).toBe('3 h 30 min')
+  expect(formatDuration(43 * 60_000, vi.t, vi.format)).toBe(joined('43~phút'))
+  expect(formatDuration(3.5 * 3_600_000, vi.t, vi.format)).toBe(joined('3~giờ 30~phút'))
+  expect(formatDuration(2 * 3_600_000 + 20_000, vi.t, vi.format)).toBe(joined('2~giờ'))
+  expect(formatDuration(3.5 * 3_600_000, en.t, en.format)).toBe(joined('3~h 30~min'))
   expect(formatDuration(null, vi.t, vi.format)).toBe('—')
   expect(formatDuration(-1, vi.t, vi.format)).toBe('—')
 })
