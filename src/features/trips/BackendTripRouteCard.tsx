@@ -81,6 +81,7 @@ export function BackendTripRouteCard({ detail: { trip, stops }, rows, order, rou
                 depotName={trip.originName}
                 flagMissingCoordinates={planning}
                 underway={!beforeDeparture}
+                cancelled={trip.status === 'CANCELLED'}
                 readOnly={!canEdit}
                 onReorder={canEdit ? order.arrange : undefined}
                 onMove={canEdit ? order.move : undefined}

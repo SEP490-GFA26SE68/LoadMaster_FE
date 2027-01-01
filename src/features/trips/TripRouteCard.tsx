@@ -40,6 +40,8 @@ export function TripRouteCard({ tripId, trip, eta, vehicleName, stops, hasLivePl
   const planning = trip.phase === 'planning'
   const inTransit = trip.phase === 'delivering'
   const departed = inTransit || trip.phase === 'completed'
+  // Chuyến đã huỷ: không còn giờ xuất phát dự kiến, không còn thứ tự nào để chốt
+  const cancelled = trip.phase === 'cancelled'
   const canConfirm = editable && can('routes.optimize')
   const savedIds = useMemo(() => stops.map((stop) => stop.id), [stops])
   const order = useStopOrder({ tripId, savedIds, confirmed: planning && trip.stopOrder !== undefined, loadPlans: hasLivePlan ? 'live' : 'none', canEdit: canConfirm })
@@ -85,10 +87,10 @@ export function TripRouteCard({ tripId, trip, eta, vehicleName, stops, hasLivePl
       stops={shown}
       delivery={departed ? trip.delivery : undefined}
       depotName={trip.depot.name}
-      departureTime={vnClock(new Date(trip.departureAt))}
+      departureTime={cancelled ? undefined : vnClock(new Date(trip.departureAt))}
       etas={order.changed ? undefined : etas}
       flagMissingCoordinates={planning}
-      planBar={<StoreStopOrderPanel trip={trip} eta={eta} stops={stops} order={order} hasLivePlan={hasLivePlan} canEdit={canConfirm} />}
+      planBar={cancelled ? undefined : <StoreStopOrderPanel trip={trip} eta={eta} stops={stops} order={order} hasLivePlan={hasLivePlan} canEdit={canConfirm} />}
       map={mapStops.length > 0 ? (
         <>
           {location ? <LiveLocationBar location={location} isMockResult={monitoring?.isMockResult ?? false} /> : null}

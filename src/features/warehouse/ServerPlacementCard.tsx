@@ -12,7 +12,7 @@ import type { ServerLoadingRow } from './server-loading'
 import type { ServerPlacement } from './warehouse-server-api'
 
 /**
- * Thẻ kiện cần xếp của phiên bản máy chủ: mã in trên nhãn là chữ lớn nhất (thứ công nhân tìm trên kiện), "Bước n / tổng" là dòng phụ; chỗ đặt
+ * Thẻ kiện cần xếp của phiên bản máy chủ: mã in trên nhãn là chữ lớn nhất (thứ công nhân tìm trên kiện); số bước đã ở đầu màn; chỗ đặt
  * nói bằng ba khoảng cách kèm hình hướng đặt, cùng khối với kho mẫu (`PlacementPosition`); khối lượng, loại hàng, bao bì chỉ khi máy chủ trả.
  * Không in mã nội bộ hay toạ độ thô. Khung 3D (khi máy chủ trả lòng thùng) nằm dưới thẻ. Nút của bước truyền làm `children`.
  */
@@ -32,7 +32,7 @@ export function ServerPlacementCard({ placement, step, total, children }: {
     <section aria-label={t('serverWarehouse.session.current', { step, total })} className="flex flex-col gap-4 rounded-lg border border-border bg-bg p-5 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-medium text-ink-3">{t('serverWarehouse.session.stepOfTotal', { step, total })}</span>
+          <span className="font-medium text-ink-3">{t('warehouse.card.title')}</span>
           {code ? (
             <h2 className="m-0 font-mono text-[32px] leading-10 font-semibold tracking-[-0.02em] break-all text-ink-strong">{code}</h2>
           ) : (
@@ -43,7 +43,7 @@ export function ServerPlacementCard({ placement, step, total, children }: {
         {placement.stopSequence === null ? null : (
           <span className="inline-flex min-h-10 min-w-0 items-center gap-2 rounded-md border border-line-soft bg-surface py-1 pr-3 pl-1.5 font-semibold text-ink-strong">
             <StopDot stop={placement.stopSequence} />
-            <span className="min-w-0 text-pretty">{placement.stopName ? `${placement.stopSequence} · ${placement.stopName}` : t('serverWarehouse.session.stop')}</span>
+            <span className="min-w-0 text-pretty">{placement.stopName || t('serverWarehouse.session.stop')}</span>
           </span>
         )}
       </div>

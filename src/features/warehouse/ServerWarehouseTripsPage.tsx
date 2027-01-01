@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import { ServerWarehouseTripCard } from './ServerWarehouseTripCard'
+import { TripGroupHeading } from './TripGroupHeading'
 import { useServerWarehouseTripsQuery } from './useServerWarehouseQuery'
 import type { ServerWarehouseStage, ServerWarehouseTrip } from './warehouse-server-api'
 
@@ -76,7 +77,7 @@ function TripGroup({ stage, rows, primaryId }: { stage: ServerWarehouseStage; ro
   const id = useId()
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="font-display text-h2 font-bold text-ink-strong font-stretch-106%">{t(`serverWarehouse.groups.${stage}`)}</h2>
+      <TripGroupHeading id={id} title={t(`serverWarehouse.groups.${stage}`)} count={rows.length} />
       <ul aria-labelledby={id} className="m-0 flex list-none flex-col gap-3 p-0">
         {rows.map((row) => <ServerWarehouseTripCard key={row.id} row={row} primary={row.id === primaryId} />)}
       </ul>

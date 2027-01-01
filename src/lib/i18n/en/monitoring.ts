@@ -25,7 +25,6 @@ export const monitoring = {
   map: {
     title: 'Vehicles on the road',
     label: 'Map of the vehicles in transit',
-    tag: '{trip} · {source}',
     vehicle: 'trip {trip}, {name} ({source})',
     noPosition: 'Trip {id} still has a stop without coordinates, so there is no vehicle position.',
     pathFailed: 'Could not read the route of trip {id} — the map joins the stops with straight lines.',

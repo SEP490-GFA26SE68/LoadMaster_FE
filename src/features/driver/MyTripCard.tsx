@@ -1,4 +1,4 @@
-import { Clock, TriangleAlert } from 'lucide-react'
+import { ClipboardCheck, Clock, Eye, Navigation, PackageCheck, TriangleAlert } from 'lucide-react'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { DepartButton } from './DepartButton'
@@ -30,6 +30,7 @@ export function MyTripCard({ row, primary = false }: { row: MyTripRow; primary?:
   const caps = useDriverCapabilities()
   const preparing = myTripGroup(row) === 'preparing'
   const blockedId = useId()
+  const OpenIcon = preparing ? Eye : row.status === 'IN_TRANSIT' ? Navigation : row.status === 'DELIVERED' ? ClipboardCheck : PackageCheck
   // Backend: chuyến Đang xếp hàng xuất phát ngay ở thẻ — máy chủ không mở màn điểm giao trước khi xe chạy; nút bật khi kho đã xếp xong
   const departs = caps.departFromList && row.status === 'LOADING'
   // Ngày chạy · số điểm · số kiện — phần nào backend chưa trả thì bỏ, không điền số thay
@@ -88,6 +89,7 @@ export function MyTripCard({ row, primary = false }: { row: MyTripRow; primary?:
       {departs ? <DepartButton tripId={row.id} href={driverTripPath(row.id)} primary={primary} blockedBy={preparing ? blockedId : undefined} /> : (
         <Button asChild variant={primary ? 'primary' : 'secondary'} size="touch" block>
           <Link to={driverTripPath(row.id)}>
+            <OpenIcon strokeWidth={1.75} />
             {preparing ? t('driver.list.preview')
               : row.status === 'IN_TRANSIT' ? t('driver.list.resume')
               : row.status === 'DELIVERED' ? t('driver.list.viewSummary') : t('driver.list.open')}

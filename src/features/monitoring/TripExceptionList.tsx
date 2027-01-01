@@ -1,3 +1,4 @@
+import { ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
@@ -69,7 +70,12 @@ export function TripExceptionList({ tripId, exceptions, userNames, canResolve, c
     return (
       <CardBody className="flex min-h-0 flex-1 flex-col gap-3">
         {lead}
-        <p className="m-0 text-small text-ink-3">{t('monitoring.exceptions.none')}</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
+          <span aria-hidden className="grid size-14 place-items-center rounded-lg bg-tint-green text-tint-green-fg">
+            <ShieldCheck className="size-7" strokeWidth={1.5} />
+          </span>
+          <p className="m-0 text-body text-ink-2">{t('monitoring.exceptions.none')}</p>
+        </div>
       </CardBody>
     )
   }

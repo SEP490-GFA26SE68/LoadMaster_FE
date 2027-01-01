@@ -1,7 +1,6 @@
 import { ExternalLink, ListOrdered, TriangleAlert } from 'lucide-react'
 import { memo, useState } from 'react'
 import { Link } from 'react-router'
-import { StopMarker } from '@/components/map'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardActions, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
@@ -12,14 +11,13 @@ import { useFormat, useT } from '@/lib/i18n'
 import { LiveLocationBar } from './LiveLocationBar'
 import { LocationHistory } from './LocationHistory'
 import type { LiveMonitoring, MonitoringTrip } from './monitoring-api'
-import { DeadlineChip } from './monitoring-chips'
-import { deadlineLevel, doneWithoutTime, fixedStopCount } from './monitoring-view'
+import { fixedStopCount } from './monitoring-view'
+import { MonitoringStopTable } from './MonitoringStopTable'
 import { ReorderStopsDialog } from './ReorderStopsDialog'
 import { ReportExceptionDialog } from './ReportExceptionDialog'
 import { RerouteDialog } from './RerouteDialog'
 import { TripExceptionList } from './TripExceptionList'
 import { useMonitoringCapabilities, useTripChannel } from './useMonitoringQuery'
-import { useMoment } from './useMoment'
 
 /**
  * Chi tiết giám sát của chuyến đang chọn (FE-6-10, FE-6-11; mã, tuyến và xe nằm ở dòng đang chọn của danh sách, không lặp lại): giờ đến dự kiến của từng điểm so với hạn, sự cố của chuyến, lịch sử vị
@@ -32,17 +30,12 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
   const t = useT()
   const format = useFormat()
   const can = useCan()
-  const moment = useMoment()
   const caps = useMonitoringCapabilities()
   const [reporting, setReporting] = useState(false)
   const [rerouting, setRerouting] = useState(false)
   const [reordering, setReordering] = useState(false)
   useTripChannel(trip.tripId)
-  const etaOf = new Map((live?.stops ?? []).map((stop) => [stop.stopId, stop]))
   const reroute = live?.reroute
-  // Không điểm nào có hạn thì bảng không có hai cột hạn, thay vì "Không có hạn" ở mọi dòng
-  const deadlineOf = (stop: MonitoringTrip['stops'][number]) => etaOf.get(stop.id)?.deadline ?? stop.deadline
-  const hasDeadline = trip.stops.some((stop) => deadlineOf(stop) !== undefined)
   // Đổi thứ tự cần ít nhất hai điểm chưa giao và chưa tới (FE-BL-03); không thì nút mờ kèm lý do
   const canReorder = trip.stops.length - fixedStopCount(trip.stops) >= 2
   const reorderable = caps.reorderStops && can('routes.optimize')
@@ -86,58 +79,7 @@ export const MonitoringTripPanel = memo(function MonitoringTripPanel({ trip, liv
         </CardHeader>
         <CardBody className="flex flex-col gap-3">
           {live?.location ? <LiveLocationBar location={live.location} isMockResult={live.isMockResult} basis={!caps.backend} /> : null}
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-160 border-collapse text-body">
-              <caption className="sr-only">{t('monitoring.panel.stops.title')}</caption>
-              <thead>
-                <tr className="border-b border-border text-left text-caption font-semibold text-ink-2">
-                  <th scope="col" className="py-2 pr-3 font-semibold">{t('monitoring.panel.stops.columns.stop')}</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">{t('monitoring.panel.stops.columns.eta')}</th>
-                  {hasDeadline ? (
-                    <>
-                      <th scope="col" className="px-3 py-2 font-semibold">{t('monitoring.panel.stops.columns.deadline')}</th>
-                      <th scope="col" className="py-2 pl-3 font-semibold">{t('monitoring.panel.stops.columns.status')}</th>
-                    </>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {trip.stops.map((stop) => {
-                  const eta = etaOf.get(stop.id)
-                  const done = doneWithoutTime(stop, live)
-                  const level = eta ? deadlineLevel(eta) : null
-                  const deadline = deadlineOf(stop)
-                  return (
-                    <tr key={stop.id} className="border-b border-line-soft last:border-b-0">
-                      <th scope="row" className="py-2.5 pr-3 text-left font-medium text-ink-1">
-                        <span className="flex items-center gap-2.5">
-                          <span aria-hidden className="flex-none"><StopMarker number={stop.number} /></span>
-                          <span>
-                            <span className="sr-only">{t('common.stop', { number: stop.number })} · </span>{stop.name}
-                          </span>
-                        </span>
-                      </th>
-                      <td className="px-3 py-2.5 text-ink-1 tabular-nums">
-                        {stop.completedAt !== undefined
-                          ? t('monitoring.panel.stops.completed', { time: moment(stop.completedAt) })
-                          : done
-                            ? t('monitoring.backend.completed')
-                            : eta?.eta === undefined
-                              ? t('monitoring.list.noEta')
-                              : eta.arrived ? t('monitoring.panel.stops.arrived', { time: moment(eta.eta) }) : moment(eta.eta)}
-                      </td>
-                      {hasDeadline ? (
-                        <>
-                          <td className="px-3 py-2.5 text-ink-1 tabular-nums">{deadline === undefined ? '—' : moment(deadline)}</td>
-                          <td className="py-2.5 pl-3">{stop.completedAt === undefined && !done && level !== null ? <DeadlineChip status={level} /> : null}</td>
-                        </>
-                      ) : null}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <MonitoringStopTable trip={trip} live={live} />
           {caps.backend ? <p className="m-0 text-note text-ink-3">{t('monitoring.backend.basis')}</p> : null}
         </CardBody>
       </Card>

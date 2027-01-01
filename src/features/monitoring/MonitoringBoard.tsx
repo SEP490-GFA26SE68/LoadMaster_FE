@@ -58,7 +58,7 @@ export function MonitoringBoard({ board, filter, requestedTripId, onToggleFilter
 }
 
 /**
- * Bản đồ chuyến đang chọn: tuyến, kho, điểm giao và **chỉ** xe của chuyến đó (điểm GPS máy chủ nhận, nhãn "mã chuyến · GPS/Mô phỏng").
+ * Bản đồ chuyến đang chọn: tuyến, kho, điểm giao và **chỉ** xe của chuyến đó (điểm GPS máy chủ nhận, nhãn "GPS" / "Mô phỏng", mã chuyến đã có ở danh sách).
  * Chọn chuyến khác thì các xe kia biến; khung nhìn gồm kho, điểm giao và GPS của chuyến đó. Vị trí mô phỏng mang MOCK RESULT; backend chỉ khi tự báo mock.
  */
 function FleetMap({ fleet, selected }: { fleet: readonly LiveMonitoring[]; selected: MonitoringTrip | undefined }) {
@@ -71,7 +71,7 @@ function FleetMap({ fleet, selected }: { fleet: readonly LiveMonitoring[]; selec
   const vehicle = selected && location
     ? {
         name: t('monitoring.map.vehicle', { trip: selected.tripId, name: selected.vehicleName, source }),
-        tag: t('monitoring.map.tag', { trip: selected.tripId, source }),
+        tag: source,
         lat: location.lat,
         lng: location.lng,
         heading: location.heading,

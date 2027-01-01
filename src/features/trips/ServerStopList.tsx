@@ -1,17 +1,19 @@
 import { Warehouse } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { ServerStopRow } from './ServerStopRow'
 import { SortableStops, type StopMove } from './SortableStops'
 import type { StopEta } from './stop-state'
 import type { StopItem } from './trip-summary'
+import { ROUTE_LINE } from './route-line'
 import type { TripStopApiResponse } from './trips-backend-api'
 
 /**
  * Danh sách điểm giao dọc của chuyến trên máy chủ: kho xuất phát rồi mỗi điểm một dòng theo thứ tự giao, đứng cạnh bản đồ. Khi sửa được
  * thì kéo lên xuống hoặc bấm hai nút mũi tên; cả hai chỉ đổi bản nháp, thứ tự chỉ lưu khi chốt (`StopOrderPanel`).
  */
-export function ServerStopList({ stops, server, etas, departureDay, departureTime, depotName, flagMissingCoordinates = false, underway = false, readOnly = true, onReorder, onMove, actionOf }: {
+export function ServerStopList({ stops, server, etas, departureDay, departureTime, depotName, flagMissingCoordinates = false, underway = false, cancelled = false, readOnly = true, onReorder, onMove, actionOf }: {
   /** Các điểm theo thứ tự đang hiện (bản nháp nếu đang sắp). */
   stops: readonly StopItem[]
   /** Chính các điểm đó như máy chủ trả. */
@@ -23,6 +25,8 @@ export function ServerStopList({ stops, server, etas, departureDay, departureTim
   depotName?: string
   flagMissingCoordinates?: boolean
   underway?: boolean
+  /** Chuyến đã huỷ: điểm chưa giao không còn chờ giao nữa. */
+  cancelled?: boolean
   readOnly?: boolean
   onReorder?: (ids: readonly string[]) => void
   onMove?: StopMove
@@ -32,8 +36,8 @@ export function ServerStopList({ stops, server, etas, departureDay, departureTim
   const t = useT()
   const byId = new Map(server.map((stop) => [String(stop.id), stop]))
   return (
-    <SortableStops stops={stops} className="m-0 flex list-none flex-col p-0" onReorder={onReorder}>
-      <li className="flex flex-wrap items-center gap-x-2.5 border-b border-line-soft px-1.5 pb-2.5">
+    <SortableStops stops={stops} className={cn('m-0 flex list-none flex-col p-0', ROUTE_LINE, readOnly ? '[&>li]:before:left-4.5' : '[&>li]:before:left-12')} onReorder={onReorder}>
+      <li className="relative z-1 flex flex-wrap items-center gap-x-2.5 border-b border-line-soft px-1.5 pb-2.5">
         {readOnly ? null : <span aria-hidden className="-ml-1 w-6 flex-none" />}
         <span aria-hidden className="grid size-6.5 flex-none place-items-center rounded-sm bg-n-50 text-ink-2 ring-1 ring-border ring-inset">
           <Warehouse className="size-4" strokeWidth={1.5} />
@@ -54,7 +58,7 @@ export function ServerStopList({ stops, server, etas, departureDay, departureTim
             eta={etas?.get(stop.id)}
             departureDay={departureDay}
             missingCoordinates={flagMissingCoordinates && (stop.lat === undefined || stop.lng === undefined)}
-            underway={underway}
+            underway={underway && !(cancelled && source.status === 'PENDING')}
             readOnly={readOnly}
             onMove={onMove ? (delta) => onMove(stop.id, delta) : undefined}
             action={actionOf?.(source)}

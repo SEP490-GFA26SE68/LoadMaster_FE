@@ -77,7 +77,6 @@ export const serverWarehouse = {
     progress: 'Loaded {done} / {total} packages',
     progressLabel: 'Loading progress of trip {code}',
     current: 'Package to load — step {step} / {total}',
-    stepOfTotal: 'Step {step} / {total}',
     noLabelCode: 'No code on the label',
     barcode: 'Barcode',
     position: 'Position',

@@ -34,7 +34,7 @@ test('the code printed on the label is the biggest text; no internal number or r
   expect(code.className).toContain('text-[32px]')
   expect(document.body).not.toHaveTextContent('99731')
   expect(document.body).not.toHaveTextContent(/X 0|Y 0|Z 0/)
-  expect(screen.getByText('Bước 1 / 3')).toBeInTheDocument()
+  expect(screen.getByText('Kiện cần xếp')).toBeInTheDocument()
 })
 
 test('position is told as distances, with the orientation figure of the package', () => {

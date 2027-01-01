@@ -265,14 +265,15 @@ test('quản lý công ty: không xử lý sự cố ở tab chuyến; tab "Sự
 test('chọn một chuyến: bản đồ chỉ xe GPS của chuyến đó, không hiện xe chuyến khác', async () => {
   withOtherTrip = true
   const user = userEvent.setup()
+  const vehicleOf = (trip: string) => new RegExp(`^Vị trí xe: chuyến ${trip},.*GPS`)
   renderPage('dispatcher')
   const map = within(await screen.findByRole('region', { name: 'Bản đồ các xe đang vận chuyển' }, SLOW))
-  expect(await map.findByText(`${TRIP} · GPS`)).toBeInTheDocument()
-  expect(map.queryByText(`${TRIP_B} · GPS`)).toBeNull()
+  expect(await map.findByText(vehicleOf(TRIP))).toBeInTheDocument()
+  expect(map.queryByText(vehicleOf(TRIP_B))).toBeNull()
 
   await user.click(within(screen.getByRole('list', { name: 'Chuyến đang vận chuyển' })).getByRole('button', { name: new RegExp(TRIP_B) }))
-  expect(await map.findByText(`${TRIP_B} · GPS`)).toBeInTheDocument()
-  expect(map.queryByText(`${TRIP} · GPS`)).toBeNull()
+  expect(await map.findByText(vehicleOf(TRIP_B))).toBeInTheDocument()
+  expect(map.queryByText(vehicleOf(TRIP))).toBeNull()
 })
 
 test('chuyến đang chạy mà không có tuyến: so với hạn giao của khách, điểm chưa có toạ độ không bị coi là đã giao, bản đồ nối thẳng, không báo lỗi tải', async () => {
