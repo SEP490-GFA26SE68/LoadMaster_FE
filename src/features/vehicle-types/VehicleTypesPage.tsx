@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataTable } from '@/components/DataTable'
+import { TableScroll } from '@/components/TableScroll'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
@@ -109,7 +110,9 @@ function StoreVehicleTypesPage() {
         ) : (
           <VehicleTypesTableContext value={context}>
             <Card className="relative flex-none overflow-hidden">
-              <DataTable data={types} columns={typeColumns} getRowId={(row) => row.type.id} density="spacious" appearance="paper" />
+              <TableScroll className="[&>table]:min-w-310">
+                <DataTable data={types} columns={typeColumns} getRowId={(row) => row.type.id} density="spacious" appearance="paper" />
+              </TableScroll>
             </Card>
           </VehicleTypesTableContext>
         )}

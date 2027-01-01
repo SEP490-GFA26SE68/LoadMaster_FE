@@ -17,6 +17,7 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { CODE_PARAM, lookupView, PICK_PARAM } from './package-lookup'
 import { PackageLookupCard } from './PackageLookupCard'
+import { LookupYardPhoto, PackageLookupIdle } from './PackageLookupIdle'
 import { PackageLookupList } from './PackageLookupList'
 import { isUnknownPackage, PACKAGE_POOL_SUPPORT, usePackageLookupQuery, useReportPackageFoundMutation, useScanPackageMutation } from './usePackagePoolQuery'
 
@@ -83,56 +84,59 @@ export function PackageLookupPage() {
         back={!touch && can('packages.view') ? { to: '/kien-hang', label: t('pageHero.backTo', { place: t('nav.packages') }) } : undefined}
       />
       <main className={cn('min-h-0 flex-1 overflow-auto px-shell py-6', touch && 'text-body-lg')}>
-        <div className="flex max-w-220 flex-col gap-4">
-          {blocked ? (
-            <Card className="p-5"><Banner tone="info">{t('notFound.forbiddenTitle')}</Banner></Card>
-          ) : (
-            <Card className="flex flex-wrap items-start gap-3 p-5">
-              <form noValidate className="flex min-w-64 flex-1 flex-wrap items-start gap-3" onSubmit={form.handleSubmit((values) => { setFoundId(null); show(values.code) })}>
-                <div className={cn('min-w-56 flex-1', touch && TOUCH_FIELD)}>
-                  <Input
-                    label={t('lookup.codeLabel')}
-                    hint={t(PACKAGE_POOL_SUPPORT.numericIds ? 'lookup.codeHintBackend' : 'lookup.codeHint')}
-                    error={form.formState.errors.code?.message}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    className={cn('font-mono', touch && 'h-14 text-body-lg')}
-                    {...form.register('code')}
-                  />
-                </div>
-                {/* Nút đứng ngang hàng ô nhập: bù chiều cao nhãn của ô */}
-                <Button type="submit" variant="secondary" size={size} className={touch ? 'mt-7.5' : 'mt-6'}>
-                  <Search strokeWidth={1.5} />{t('lookup.submit')}
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,55rem)_minmax(0,1fr)]">
+          <div className="flex min-w-0 max-w-220 flex-col gap-4">
+            {blocked ? (
+              <Card className="p-5"><Banner tone="info">{t('notFound.forbiddenTitle')}</Banner></Card>
+            ) : (
+              <Card className="flex flex-wrap items-start gap-3 p-5">
+                <form noValidate className="flex min-w-64 flex-1 flex-wrap items-start gap-3" onSubmit={form.handleSubmit((values) => { setFoundId(null); show(values.code) })}>
+                  <div className={cn('min-w-56 flex-1', touch && TOUCH_FIELD)}>
+                    <Input
+                      label={t('lookup.codeLabel')}
+                      hint={t(PACKAGE_POOL_SUPPORT.numericIds ? 'lookup.codeHintBackend' : 'lookup.codeHint')}
+                      error={form.formState.errors.code?.message}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      className={cn('font-mono', touch && 'h-14 text-body-lg')}
+                      {...form.register('code')}
+                    />
+                  </div>
+                  {/* Nút đứng ngang hàng ô nhập: bù chiều cao nhãn của ô */}
+                  <Button type="submit" variant="secondary" size={size} className={touch ? 'sm:mt-7.5' : 'sm:mt-6'}>
+                    <Search strokeWidth={1.5} />{t('lookup.submit')}
+                  </Button>
+                </form>
+                <Button variant="primary" size={size} className={touch ? 'sm:mt-7.5' : 'sm:mt-6'} onClick={() => { setScanError(null); setScanning(true) }}>
+                  <ScanLine strokeWidth={1.5} />{t('lookup.scan')}
                 </Button>
-              </form>
-              <Button variant="primary" size={size} className={touch ? 'mt-7.5' : 'mt-6'} onClick={() => { setScanError(null); setScanning(true) }}>
-                <ScanLine strokeWidth={1.5} />{t('lookup.scan')}
-              </Button>
-            </Card>
-          )}
+              </Card>
+            )}
 
-          {view.kind === 'idle' ? (
-            <EmptyState mascot="empty" className={touch ? '[&_span]:text-body-lg' : undefined} title={t('lookup.idle')} />
-          ) : query.isError && !isUnknownPackage(query.error) ? (
-            <Banner tone="danger">{dataErrorMessage(query.error, t)}</Banner>
-          ) : view.kind === 'pending' ? (
-            query.error
-              ? <Banner tone="danger">{dataErrorMessage(query.error, t)}</Banner>
-              : <div role="status" aria-label={t('lookup.loading')} className="flex justify-center py-12"><Spinner /></div>
-          ) : view.kind === 'notFound' ? (
-            <EmptyState mascot="notFound" className={touch ? '[&_span]:text-body-lg' : undefined} title={t('lookup.notFound.title')} description={t('lookup.notFound.description', { code: view.code })} />
-          ) : view.kind === 'many' ? (
-            <PackageLookupList code={view.code} items={view.items} touch={touch} onPick={(id) => show(view.code, id)} />
-          ) : (
-            <PackageLookupCard
-              item={view.item}
-              touch={touch}
-              justFound={foundId === view.item.package.id}
-              onFound={setFoundId}
-              onBack={view.fromMany ? () => show(code) : undefined}
-            />
-          )}
+            {view.kind === 'idle' ? (
+              <PackageLookupIdle touch={touch} />
+            ) : query.isError && !isUnknownPackage(query.error) ? (
+              <Banner tone="danger">{dataErrorMessage(query.error, t)}</Banner>
+            ) : view.kind === 'pending' ? (
+              query.error
+                ? <Banner tone="danger">{dataErrorMessage(query.error, t)}</Banner>
+                : <div role="status" aria-label={t('lookup.loading')} className="flex justify-center py-12"><Spinner /></div>
+            ) : view.kind === 'notFound' ? (
+              <EmptyState mascot="notFound" className={touch ? '[&_span]:text-body-lg' : undefined} title={t('lookup.notFound.title')} description={t('lookup.notFound.description', { code: view.code })} />
+            ) : view.kind === 'many' ? (
+              <PackageLookupList code={view.code} items={view.items} touch={touch} onPick={(id) => show(view.code, id)} />
+            ) : (
+              <PackageLookupCard
+                item={view.item}
+                touch={touch}
+                justFound={foundId === view.item.package.id}
+                onFound={setFoundId}
+                onBack={view.fromMany ? () => show(code) : undefined}
+              />
+            )}
+          </div>
+          <LookupYardPhoto className="max-h-140 min-h-100 self-stretch rounded-lg max-xl:hidden" />
         </div>
       </main>
 

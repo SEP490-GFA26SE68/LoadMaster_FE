@@ -10,6 +10,7 @@ import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { topLoadText } from '@/lib/top-load-text'
 
 import { FragileTag } from '../package-type-columns'
+import { PackageGlyph } from '../PackageGlyph'
 import type { PackageType } from './package-types-api'
 
 /**
@@ -38,14 +39,17 @@ const mono = 'font-mono text-caption text-ink-1 tabular-nums'
 
 function NameCell({ row }: { row: PackageTypeRow }) {
   return (
-    <span className="flex min-w-0 flex-col whitespace-normal">
-      <span className="line-clamp-2 font-medium text-ink-strong">
-        {row.name}
-      </span>
+    <span className="flex min-w-0 items-center gap-2.5">
+      <PackageGlyph lengthCm={row.lengthCm} widthCm={row.widthCm} heightCm={row.heightCm} />
+      <span className="flex min-w-0 flex-col whitespace-normal">
+        <span className="line-clamp-2 font-medium text-ink-strong">
+          {row.name}
+        </span>
 
-      <span className="flex items-center gap-2">
-        {row.typeCode ? <span className="font-mono text-caption text-ink-3">{row.typeCode}</span> : null}
-        {row.isFragile ? <FragileTag /> : null}
+        <span className="flex items-center gap-2">
+          {row.typeCode ? <span className="font-mono text-caption text-ink-3">{row.typeCode}</span> : null}
+          {row.isFragile ? <FragileTag /> : null}
+        </span>
       </span>
     </span>
   )

@@ -2,6 +2,7 @@ import { Container, Info, Plus, RotateCcw } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { DataTable } from '@/components/DataTable'
+import { TableScroll } from '@/components/TableScroll'
 import { EmptyState } from '@/components/EmptyState'
 import { FilterBar } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
@@ -138,6 +139,7 @@ function StoreFleetPage() {
                 onValueChange={list.setFilter}
                 onClear={list.clearAll}
               />
+              <TableScroll className="[&>table]:min-w-310">
               <DataTable
                 data={rows}
                 columns={columns}
@@ -151,6 +153,7 @@ function StoreFleetPage() {
                 onClearFilters={list.clearAll}
                 onRowClick={(vehicle) => void navigate(`/doi-xe/${vehicle.id}`)}
               />
+              </TableScroll>
               <FleetLegend />
             </section>
           </div>

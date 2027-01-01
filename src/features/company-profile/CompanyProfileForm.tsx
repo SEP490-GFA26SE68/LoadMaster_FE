@@ -68,7 +68,7 @@ export function CompanyProfileForm({ profile }: { profile: CompanyProfile }) {
         </CardHeader>
 
         <CardBody className="p-5">
-          <form noValidate onSubmit={form.handleSubmit(handleValid)} className="flex max-w-[560px] flex-col gap-5">
+          <form noValidate onSubmit={form.handleSubmit(handleValid)} className="flex max-w-160 flex-col gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
               {PROFILE_FIELDS[source].map((field) => {
                 const { label, wide, ...input } = INPUTS[field]

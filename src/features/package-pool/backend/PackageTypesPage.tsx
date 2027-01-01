@@ -103,7 +103,7 @@ export function PackageTypesPage() {
                 onClear={list.clearAll}
               />
               <div className="relative overflow-x-auto">
-                <div className="min-w-240">
+                <div className="min-w-290">
                   <PackageTypeActionsContext value={actions}>
                     {typesQuery.isPending ? <div role="status" className="flex justify-center py-16"><Spinner /></div>
                       : typesQuery.error ? (

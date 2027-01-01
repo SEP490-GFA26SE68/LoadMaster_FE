@@ -7,6 +7,7 @@ import { useFormat, useT, type TFunction } from '@/lib/i18n'
 
 import { HandlingClassLabel } from '../HandlingClassLabel'
 import { None } from '../package-look'
+import { PackageGlyph } from '../PackageGlyph'
 import { packageStatusLabel } from './package-status'
 import type { CargoPackageRow } from './packages-list'
 
@@ -38,24 +39,27 @@ function CodeCell({ row }: { row: CargoPackageRow }) {
   const code = row.packageCode || `PKG-${row.id}`
 
   return (
-    <span className="flex min-w-0 flex-col items-start whitespace-normal">
-      <button
-        type="button"
-        id={packageOpenButtonId(row.id)}
-        title={code}
-        aria-pressed={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={(event) => {
-          event.stopPropagation()
-          onOpen(row.id)
-        }}
-        className="max-w-full cursor-pointer truncate rounded-sm text-left font-mono text-body font-medium text-ink-strong hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        {code}
-      </button>
-      {row.customerPackageCode && row.customerPackageCode !== code ? (
-        <span title={row.customerPackageCode} className="max-w-full truncate font-mono text-caption text-ink-3">{row.customerPackageCode}</span>
-      ) : null}
+    <span className="flex min-w-0 items-center gap-2.5">
+      <PackageGlyph lengthCm={row.lengthCm} widthCm={row.widthCm} heightCm={row.heightCm} handlingClass={row.handlingClass} />
+      <span className="flex min-w-0 flex-col items-start whitespace-normal">
+        <button
+          type="button"
+          id={packageOpenButtonId(row.id)}
+          title={code}
+          aria-pressed={open}
+          aria-controls={open ? panelId : undefined}
+          onClick={(event) => {
+            event.stopPropagation()
+            onOpen(row.id)
+          }}
+          className="max-w-full cursor-pointer truncate rounded-sm text-left font-mono text-body font-medium text-ink-strong hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {code}
+        </button>
+        {row.customerPackageCode && row.customerPackageCode !== code ? (
+          <span title={row.customerPackageCode} className="max-w-full truncate font-mono text-caption text-ink-3">{row.customerPackageCode}</span>
+        ) : null}
+      </span>
     </span>
   )
 }
@@ -131,10 +135,10 @@ const destinationCell = (info: Cell<string>) => <span className="line-clamp-2 wh
  */
 export function packageColumns(t: TFunction, { panelOpen }: { panelOpen: boolean }) {
   return helper.columns([
-    helper.accessor('packageCode', { id: 'code', header: t('sourcing.packages.columns.code'), enableSorting: true, meta: { width: '164px' } satisfies ColumnMeta, cell: codeCell }),
+    helper.accessor('packageCode', { id: 'code', header: t('sourcing.packages.columns.code'), enableSorting: true, meta: { width: '190px' } satisfies ColumnMeta, cell: codeCell }),
     helper.accessor('status', { header: t('sourcing.packages.columns.status'), meta: { width: '146px' } satisfies ColumnMeta, cell: statusCell }),
-    helper.display({ id: 'deliveryRequirement', header: t('sourcing.server.customerColumn'), meta: { width: '168px' } satisfies ColumnMeta, cell: customerCell }),
-    helper.display({ id: 'packageType', header: t('sourcing.server.typeColumn'), meta: { width: '154px' } satisfies ColumnMeta, cell: typeCell }),
+    helper.display({ id: 'deliveryRequirement', header: t('sourcing.server.customerColumn'), meta: { width: '156px' } satisfies ColumnMeta, cell: customerCell }),
+    helper.display({ id: 'packageType', header: t('sourcing.server.typeColumn'), meta: { width: '140px' } satisfies ColumnMeta, cell: typeCell }),
     ...(panelOpen ? [] : [
       helper.display({ id: 'dimensions', header: t('sourcing.packages.columns.dimensions'), meta: { width: '162px' } satisfies ColumnMeta, cell: dimensionsCell }),
       helper.accessor('weightKg', { id: 'weight', header: t('sourcing.packages.columns.weight'), enableSorting: true, meta: { width: '128px', align: 'right' } satisfies ColumnMeta, cell: weightCell }),

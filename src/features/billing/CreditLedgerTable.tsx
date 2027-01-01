@@ -1,16 +1,35 @@
 import { createColumnHelper } from '@tanstack/react-table'
+import { Boxes, CalendarCheck, Plus, Undo2, type LucideIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { DataTable, type BaseTableFeatures, type ColumnMeta, type DataTablePagination } from '@/components/DataTable'
-import { Badge, type BadgeTone } from '@/components/ui/Badge'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { Formatter } from '@/lib/format'
 import type { CreditTransaction, CreditTransactionType } from '@/lib/mock-db'
+import { cn } from '@/lib/utils'
 
 const helper = createColumnHelper<BaseTableFeatures, CreditTransaction>()
 const mono = 'font-mono text-caption text-ink-1 tabular-nums'
 
-/** Chip cho credit vào: cấp và mua (cyan / xanh lá), hoàn là credit quay lại (thông tin). Dùng là việc thường ngày nên chỉ có chữ. */
-const TYPE_TONE: Record<Exclude<CreditTransactionType, 'USAGE'>, BadgeTone> = { MONTHLY_GRANT: 'cyan', PURCHASE: 'success', REFUND: 'info' }
+/** Icon của từng loại, như sổ giao dịch ngân hàng: dùng xám, cấp theo tháng và hoàn cyan, mua xanh lá. Chữ bên cạnh không tô màu. */
+const TYPE_LOOK: Record<CreditTransactionType, { icon: LucideIcon; tile: string }> = {
+  USAGE: { icon: Boxes, tile: 'bg-tint-slate text-tint-slate-fg' },
+  MONTHLY_GRANT: { icon: CalendarCheck, tile: 'bg-tint-blue text-tint-blue-fg' },
+  PURCHASE: { icon: Plus, tile: 'bg-tint-green text-tint-green-fg' },
+  REFUND: { icon: Undo2, tile: 'bg-tint-blue text-tint-blue-fg' },
+}
+
+function TypeCell({ type }: { type: CreditTransactionType }) {
+  const t = useT()
+  const { icon: Icon, tile } = TYPE_LOOK[type]
+  return (
+    <span className="flex items-center gap-2.5">
+      <span aria-hidden className={cn('grid size-8 flex-none place-items-center rounded-md', tile)}>
+        <Icon className="size-4" strokeWidth={1.5} />
+      </span>
+      <span className="text-text-2">{t(`billing.ledger.types.${type}`)}</span>
+    </span>
+  )
+}
 
 /** Số có dấu: cấp, mua, hoàn là "+N"; dùng là "−N" (dấu trừ thật, cùng bề rộng với dấu cộng; gói không giới hạn: 0). */
 function signed(format: Formatter, amount: number): string {
@@ -29,18 +48,14 @@ function columnsOf(t: TFunction, format: Formatter, withNote: boolean) {
     helper.accessor('type', {
       id: 'type',
       header: t('billing.ledger.columns.type'),
-      meta: { width: '160px' } satisfies ColumnMeta,
-      cell: (info) => {
-        const type = info.getValue()
-        if (type === 'USAGE') return <span className="text-text-2">{t('billing.ledger.types.USAGE')}</span>
-        return <Badge tone={TYPE_TONE[type]}>{t(`billing.ledger.types.${type}`)}</Badge>
-      },
+      meta: { width: '200px' } satisfies ColumnMeta,
+      cell: (info) => <TypeCell type={info.getValue()} />,
     }),
     helper.accessor('amount', {
       id: 'amount',
       header: t('billing.ledger.columns.amount'),
       meta: { align: 'right', width: '120px' } satisfies ColumnMeta,
-      cell: (info) => <span className={mono}>{signed(format, info.getValue())}</span>,
+      cell: (info) => <span className={cn(mono, 'text-body', info.getValue() > 0 && 'font-semibold text-green-700')}>{signed(format, info.getValue())}</span>,
     }),
     ...(withNote
       ? [helper.display({

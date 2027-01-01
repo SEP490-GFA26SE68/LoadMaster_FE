@@ -9,6 +9,7 @@ import { isFragile, topLoadOf } from '@/domain/cargo'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { PackageType } from '@/lib/mock-db'
 import { topLoadText } from '@/lib/top-load-text'
+import { PackageGlyph } from './PackageGlyph'
 
 /** Một dòng danh mục: loại kiện kèm số kiện của công ty đang dùng nó. */
 export type PackageTypeRow = PackageType & { readonly usage: number }
@@ -25,12 +26,15 @@ const mono = 'font-mono text-caption text-ink-1 tabular-nums'
 
 function NameCell({ row }: { row: PackageTypeRow }) {
   return (
-    <span className="flex min-w-0 flex-col whitespace-normal">
-      <span className="line-clamp-2 font-medium text-ink-strong">{row.name}</span>
-      {' '}
-      <span className="flex items-center gap-2">
-        <span className="font-mono text-caption text-ink-3">{row.id}</span>
-        {isFragile(row) ? <FragileTag /> : null}
+    <span className="flex min-w-0 items-center gap-2.5">
+      <PackageGlyph lengthCm={row.lengthCm} widthCm={row.widthCm} heightCm={row.heightCm} />
+      <span className="flex min-w-0 flex-col whitespace-normal">
+        <span className="line-clamp-2 font-medium text-ink-strong">{row.name}</span>
+        {' '}
+        <span className="flex items-center gap-2">
+          <span className="font-mono text-caption text-ink-3">{row.id}</span>
+          {isFragile(row) ? <FragileTag /> : null}
+        </span>
       </span>
     </span>
   )

@@ -6,8 +6,9 @@ import { DataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
+import { TableScroll } from '@/components/TableScroll'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { FieldLabel } from '@/components/ui/field-styles'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
@@ -19,8 +20,9 @@ import { TICKET_KINDS, type SupportTicket, type TicketStatus } from '@/lib/mock-
 import { CompanyChatCard } from './CompanyChatCard'
 import { recentCompanyChat } from './support-chat'
 import { createTicketColumns, TicketCompanyNamesContext } from './support-columns'
+import { SupportIdlePanel } from './SupportIdlePanel'
 import { TicketThread } from './TicketThread'
-import { ticketCompanies, ticketLabel, withThread } from './ticket-view'
+import { ticketCompanies, ticketLabel, ticketTurn, withThread } from './ticket-view'
 import {
   SUPPORT_SOURCE,
   useReplyMutation,
@@ -36,6 +38,12 @@ const KIND_FILTER = 'loai'
 const STATUS_FILTER = 'trang-thai'
 const FILTERS = [COMPANY_FILTER, KIND_FILTER, STATUS_FILTER] as const
 const SELECTED_PARAM = 'ticket'
+
+/** Dòng đang chờ người xem có vạch hổ phách ở mép trái; yêu cầu đã đóng lùi về nền xám, chữ vẫn đủ tương phản. */
+function rowClassName(ticket: SupportTicket) {
+  if (ticketTurn(ticket) === 'support') return '[&>td:first-child]:shadow-[inset_4px_0_0_var(--amber-500)]'
+  return ticket.status === 'CLOSED' ? 'bg-surface' : undefined
+}
 
 function StatusSelect({ ticket, pending, onChange }: { ticket: SupportTicket; pending: boolean; onChange: (status: TicketStatus) => void }) {
   const t = useT()
@@ -57,7 +65,7 @@ function StatusSelect({ ticket, pending, onChange }: { ticket: SupportTicket; pe
 /**
  * Hỗ trợ khách hàng `/ho-tro` (FE-8-07, `support.handle`) — màn chính của vai trò. Bảng mọi yêu cầu hỗ trợ (hoạt động gần nhất trước), lọc
  * công ty, loại, trạng thái và tìm theo tiêu đề / mã / người gửi — tất cả trên URL; bấm một dòng mở cuộc trao đổi ở cột bên phải (`?ticket=`)
- * để trả lời và đổi trạng thái (kể cả mở lại yêu cầu đã đóng). Màn không có nút chính ngoài "Gửi trả lời" của cuộc
+ * để trả lời và đổi trạng thái (kể cả mở lại yêu cầu đã đóng); chưa mở yêu cầu nào thì cột đó là hàng khách đang chờ (`SupportIdlePanel`). Màn không có nút chính ngoài "Gửi trả lời" của cuộc
  * trao đổi. Nối backend (`SUPPORT_SOURCE`): trao đổi đọc từ máy chủ (đọc riêng cho các yêu cầu của công ty đang chọn, `threads`); tên công
  * ty đi kèm yêu cầu.
  */
@@ -155,21 +163,23 @@ export function SupportPage() {
                 onClear={list.clearAll}
               />
               <TicketCompanyNamesContext value={companyNames}>
-                <DataTable
-                  data={rows}
-                  columns={columns}
-                  getRowId={(ticket) => ticket.id}
-                  getRowClassName={(ticket) => (ticket.status === 'CLOSED' ? 'bg-n-100/80 text-ink-3 opacity-60' : undefined)}
-                  density="spacious"
-                  appearance="paper"
-                  onRowClick={select}
-                  isRowSelected={(ticket) => ticket.id === selected?.id}
-                  pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
-                  emptyMessage={t('support.page.empty')}
-                  isFiltering={list.isFiltering}
-                  onClearFilters={list.clearAll}
-                  noMatchMessage={t('support.page.noMatch')}
-                />
+                <TableScroll className="[&>table]:min-w-180">
+                  <DataTable
+                    data={rows}
+                    columns={columns}
+                    getRowId={(ticket) => ticket.id}
+                    getRowClassName={rowClassName}
+                    density="spacious"
+                    appearance="paper"
+                    onRowClick={select}
+                    isRowSelected={(ticket) => ticket.id === selected?.id}
+                    pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
+                    emptyMessage={t('support.page.empty')}
+                    isFiltering={list.isFiltering}
+                    onClearFilters={list.clearAll}
+                    noMatchMessage={t('support.page.noMatch')}
+                  />
+                </TableScroll>
               </TicketCompanyNamesContext>
             </section>
             <aside className="flex min-w-0 flex-col gap-4">
@@ -178,7 +188,7 @@ export function SupportPage() {
                   <Card
                     role="region"
                     aria-label={selected.title}
-                    className={selected.status === 'CLOSED' ? 'border-n-300 bg-n-100/70 opacity-75' : undefined}
+                    className={selected.status === 'CLOSED' ? 'border-n-300 bg-surface' : undefined}
                   >
                     <div className="flex flex-col gap-4 p-4.5">
                       <StatusSelect
@@ -211,10 +221,7 @@ export function SupportPage() {
                   {companyChat.length > 0 ? <CompanyChatCard entries={companyChat} /> : null}
                 </>
               ) : (
-                <Card>
-                  <CardHeader><CardTitle as="h2">{t('support.page.title')}</CardTitle></CardHeader>
-                  <p className="m-0 p-4.5 text-body text-ink-2">{t('support.page.selectHint')}</p>
-                </Card>
+                <SupportIdlePanel tickets={tickets} onOpen={select} />
               )}
             </aside>
           </div>

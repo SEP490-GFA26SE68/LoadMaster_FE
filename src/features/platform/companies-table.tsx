@@ -6,6 +6,7 @@ import { Badge, type BadgeDot, type BadgeTone } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { CompanyOverview, SubscriptionStatus } from '@/lib/mock-db'
+import { CompanyMark } from './CompanyMark'
 import { PlanName } from './PlanName'
 
 /**
@@ -34,19 +35,22 @@ const helper = createColumnHelper<BaseTableFeatures, CompanyOverview>()
 function CompanyCell({ row }: { row: CompanyOverview }) {
   const { canWrite, onEdit } = useCompaniesTable()
   return (
-    <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
-      {canWrite ? (
-        <button
-          type="button"
-          className="line-clamp-2 cursor-pointer text-left font-medium text-ink-strong underline-offset-2 hover:underline focus-visible:underline"
-          onClick={() => onEdit(row)}
-        >
-          {row.company.name}
-        </button>
-      ) : (
-        <span className="line-clamp-2 font-medium text-ink-strong">{row.company.name}</span>
-      )}
-      <span className="font-mono text-caption text-ink-3">{row.company.id}</span>
+    <span className="flex min-w-0 items-center gap-3">
+      <CompanyMark name={row.company.name} />
+      <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
+        {canWrite ? (
+          <button
+            type="button"
+            className="line-clamp-2 cursor-pointer text-left font-medium text-ink-strong underline-offset-2 hover:underline focus-visible:underline"
+            onClick={() => onEdit(row)}
+          >
+            {row.company.name}
+          </button>
+        ) : (
+          <span className="line-clamp-2 font-medium text-ink-strong">{row.company.name}</span>
+        )}
+        <span className="font-mono text-caption text-ink-3">{row.company.id}</span>
+      </span>
     </span>
   )
 }

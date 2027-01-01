@@ -41,8 +41,8 @@ export function ProfilePage() {
         <div className="grid grid-cols-1 items-start gap-4 pointer-coarse:text-body-lg lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-5 2xl:grid-cols-[300px_minmax(0,1fr)_360px]">
           <ProfileIdentity user={user} serverManaged={serverManaged} />
           <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-5 2xl:row-span-3">
-            <ProfileDetailsForm key={user.id} user={user} />
             <ProfileWorkCard role={user.role} />
+            <ProfileDetailsForm key={user.id} user={user} />
             <PasswordForm key={`${user.id}-mat-khau`} {...(serverManaged ? { forgotPath: passwordResetPath(user.email) } : {})} />
           </div>
           {/* Hai cột: Công ty và Tuỳ chọn đứng dưới form ở cột rộng, chỉ Quyền ở dưới thẻ nhận diện — cả nhóm dồn vào cột 300 px thì cột đó dài

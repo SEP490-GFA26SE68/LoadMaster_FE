@@ -100,7 +100,7 @@ export function KpiTile({
           type="button"
           aria-pressed={pressed ?? false}
           onClick={onPress}
-          className="flex min-h-21 w-full cursor-pointer items-center gap-3.5 rounded-lg px-4.5 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="flex min-h-21 w-full cursor-pointer items-start gap-3.5 rounded-lg px-4.5 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {body}
         </button>
@@ -109,7 +109,7 @@ export function KpiTile({
   }
 
   return (
-    <div role="group" aria-label={label} className={cn('flex min-h-21 items-center gap-3.5 px-4.5 py-3.5', shell)}>
+    <div role="group" aria-label={label} className={cn('flex min-h-21 items-start gap-3.5 px-4.5 py-3.5', shell)}>
       {body}
     </div>
   )

@@ -4,8 +4,10 @@ import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
 import type { Formatter } from '@/lib/format'
 import type { TFunction } from '@/lib/i18n'
 import type { SupportTicket } from '@/lib/mock-db'
+import { cn } from '@/lib/utils'
 import { TicketKindBadge, TicketStatusBadge } from './TicketBadges'
-import { ticketLabel } from './ticket-view'
+import { ticketLabel, ticketTurn } from './ticket-view'
+import { TicketTurnMark } from './TicketTurnMark'
 
 const helper = createColumnHelper<BaseTableFeatures, SupportTicket>()
 
@@ -21,7 +23,7 @@ function CompanyCell({ companyId }: { companyId: string }) {
 }
 
 /**
- * Cột bảng yêu cầu hỗ trợ (FE-8-07). Chỉ dựng lại khi đổi ngôn ngữ; tên công ty đọc qua `TicketCompanyNamesContext`;
+ * Cột bảng yêu cầu hỗ trợ (FE-8-07). Cột đầu mở bằng dấu "lượt của ai" (`TicketTurnMark`). Chỉ dựng lại khi đổi ngôn ngữ; tên công ty đọc qua `TicketCompanyNamesContext`;
  * thứ tự là thứ tự kho trả — hoạt động gần nhất trước — nên không cột nào sắp xếp. Nguồn không có mốc hoạt động (backend,
  * `activityTime` sai) thì cột cuối là lúc gửi. Cột giờ có bề rộng riêng và ghi ngày, giờ thành hai dòng: không có bề rộng thì nó chỉ còn
  * phần thừa của các cột kia và bị cắt khi khung xử lý 420 px mở ở 1.366–1.440 px.
@@ -35,10 +37,14 @@ export function createTicketColumns(t: TFunction, format: Formatter, activityTim
       meta: { width: '34%' } satisfies ColumnMeta,
       cell: (info) => {
         const ticket = info.row.original
+        const turn = ticketTurn(ticket)
         return (
-          <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
-            <span className="line-clamp-2 font-medium text-ink-strong">{ticket.title}</span>
-            <span className="text-small text-ink-3"><span className="font-mono text-caption">{ticketLabel(ticket)}</span> · {ticket.senderName}</span>
+          <span className="flex min-w-0 items-center gap-3 whitespace-normal">
+            <TicketTurnMark turn={turn} />
+            <span className="flex min-w-0 flex-col items-start gap-0.5">
+              <span className={cn('line-clamp-2 text-ink-strong', turn === 'support' ? 'font-semibold' : 'font-medium', turn === 'done' && 'text-ink-2')}>{ticket.title}</span>
+              <span className="text-small text-ink-3"><span className="font-mono text-caption">{ticketLabel(ticket)}</span> · {ticket.senderName}</span>
+            </span>
           </span>
         )
       },

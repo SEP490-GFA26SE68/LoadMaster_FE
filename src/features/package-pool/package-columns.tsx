@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/Checkbox'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { HandlingClassLabel } from './HandlingClassLabel'
 import { None, PackageFlagTag, PackageStatusBadge } from './package-look'
+import { PackageGlyph } from './PackageGlyph'
 import type { PackageRow } from './packages-list'
 
 /**
@@ -69,18 +70,21 @@ function CodeCell({ row }: { row: PackageRow }) {
   const { openId, onOpen, panelId } = useTableState()
   const open = row.id === openId
   return (
-    <span className="flex min-w-0 flex-col items-start whitespace-normal">
-      <button
-        type="button"
-        id={packageOpenButtonId(row.id)}
-        aria-pressed={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={(event) => { event.stopPropagation(); onOpen(row.id) }}
-        className="max-w-full cursor-pointer truncate rounded-sm text-left font-mono text-body font-medium text-ink-strong hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        {row.packageCode}
-      </button>
-      {row.packageCode !== row.id ? <>{' '}<span className="font-mono text-caption text-ink-3">{row.id}</span></> : null}
+    <span className="flex min-w-0 items-center gap-2.5">
+      <PackageGlyph lengthCm={row.lengthCm} widthCm={row.widthCm} heightCm={row.heightCm} handlingClass={row.handlingClass} />
+      <span className="flex min-w-0 flex-col items-start whitespace-normal">
+        <button
+          type="button"
+          id={packageOpenButtonId(row.id)}
+          aria-pressed={open}
+          aria-controls={open ? panelId : undefined}
+          onClick={(event) => { event.stopPropagation(); onOpen(row.id) }}
+          className="max-w-full cursor-pointer truncate rounded-sm text-left font-mono text-body font-medium text-ink-strong hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          {row.packageCode}
+        </button>
+        {row.packageCode !== row.id ? <>{' '}<span className="font-mono text-caption text-ink-3">{row.id}</span></> : null}
+      </span>
     </span>
   )
 }
@@ -150,14 +154,14 @@ export function packageColumns(t: TFunction, { selectable, panelOpen }: { select
   const label = (key: 'code' | 'dimensions' | 'weight' | 'handlingClass' | 'destination' | 'status' | 'requirement') => t(`sourcing.packages.columns.${key}`)
   return helper.columns([
     ...(selectable ? [helper.display({ id: 'select', header: selectHeader, meta: { width: '48px' } satisfies ColumnMeta, cell: selectCell })] : []),
-    helper.accessor('packageCode', { id: 'code', header: label('code'), enableSorting: true, meta: { width: '178px' } satisfies ColumnMeta, cell: codeCell }),
+    helper.accessor('packageCode', { id: 'code', header: label('code'), enableSorting: true, meta: { width: '200px' } satisfies ColumnMeta, cell: codeCell }),
     ...(panelOpen ? [] : [
-      helper.display({ id: 'dimensions', header: label('dimensions'), meta: { width: '172px' } satisfies ColumnMeta, cell: dimensionsCell }),
+      helper.display({ id: 'dimensions', header: label('dimensions'), meta: { width: '166px' } satisfies ColumnMeta, cell: dimensionsCell }),
       helper.accessor('weightKg', { id: 'weight', header: label('weight'), enableSorting: true, meta: { width: '128px', align: 'right' } satisfies ColumnMeta, cell: weightCell }),
     ]),
     helper.accessor('handlingClass', { header: label('handlingClass'), meta: { width: '132px' } satisfies ColumnMeta, cell: classCell }),
     helper.accessor('destination', { header: label('destination'), enableSorting: true, cell: destinationCell }),
-    helper.accessor('status', { header: label('status'), meta: { width: '156px' } satisfies ColumnMeta, cell: statusCell }),
+    helper.accessor('status', { header: label('status'), meta: { width: '150px' } satisfies ColumnMeta, cell: statusCell }),
     ...(panelOpen ? [] : [
       helper.display({ id: 'requirement', header: label('requirement'), meta: { width: '136px' } satisfies ColumnMeta, cell: demandCell }),
     ]),

@@ -3,11 +3,11 @@ import { useT } from '@/lib/i18n'
 
 /** Gần đúng bề rộng cột của bảng kho kiện hai nguồn: mã kiện, kích thước, khối lượng, điểm đến, trạng thái, yêu cầu giao. */
 const COLUMNS: readonly TableSkeletonColumn[] = [
-  { width: '178px', kind: 'lines' },
-  { width: '172px', kind: 'line' },
+  { width: '200px', kind: 'lines' },
+  { width: '166px', kind: 'line' },
   { width: '128px', kind: 'number' },
   { width: 'minmax(0, 1fr)', kind: 'lines' },
-  { width: '156px', kind: 'chip' },
+  { width: '150px', kind: 'chip' },
   { width: '168px', kind: 'line' },
 ]
 

@@ -1,0 +1,18 @@
+/* Thẻ nhân viên của Hồ sơ (`ProfileIdentity`): treo bằng dây đeo từ mép dưới dải trời. Khoảnh khắc mở màn duy nhất của màn: thẻ đung đưa
+   rồi đứng lại, một lần. Điểm treo nằm trên mép thẻ 24 px — đúng lề trên của vùng cuộn. Chỉ từ 1.024 px, nơi thẻ là một cột riêng: hẹp hơn
+   thẻ rộng gần hết màn nên nghiêng đi sẽ chạm mép. Chữ đọc được suốt quãng đó; giảm chuyển động thì thẻ đứng yên. */
+.profile-badge {
+  transform-origin: 50% -24px;
+}
+
+.profile-scene-platform {
+  background:
+    radial-gradient(90% 120% at 100% 100%, var(--cyan-700) 0%, transparent 70%),
+    var(--panel-dark);
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .profile-badge {
+    animation: lm-sway 1300ms var(--ease-standard);
+  }
+}

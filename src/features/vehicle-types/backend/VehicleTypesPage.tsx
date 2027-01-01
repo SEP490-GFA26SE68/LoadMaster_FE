@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataTable } from '@/components/DataTable'
+import { TableScroll } from '@/components/TableScroll'
 import { useListUrlState } from '@/components/useListUrlState'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
@@ -179,6 +180,7 @@ export function VehicleTypesPage() {
         ) : (
           <VehicleTypesTableContext value={context}>
             <Card className="relative flex-none overflow-hidden">
+              <TableScroll className="[&>table]:min-w-310">
               <DataTable
                 data={types}
                 columns={typeColumns}
@@ -189,6 +191,7 @@ export function VehicleTypesPage() {
                 density="spacious"
                 appearance="paper"
               />
+              </TableScroll>
             </Card>
           </VehicleTypesTableContext>
         )}

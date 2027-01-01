@@ -1,0 +1,27 @@
+/* Hai chuyển động của yêu cầu hỗ trợ. Trạng thái gốc là trạng thái cuối: chữ không bao giờ ẩn chờ hiệu ứng, giảm chuyển động thì đứng yên.
+   - Hàng chờ ở cột phải của /ho-tro (khoảnh khắc mở màn): các tin của khách lần lượt bật tới, dưới 1 giây cả lượt.
+   - Một tin trong cuộc trao đổi: nhô lên một nhịp ngắn lúc hiện ra, nên tin vừa gửi đi thấy rõ là đã vào cuộc trao đổi. */
+.support-idle {
+  background:
+    radial-gradient(110% 70% at 100% 0%, var(--cyan-800) 0%, transparent 70%),
+    var(--panel-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .support-queue-item {
+    animation: support-queue-in 460ms var(--ease-decelerate) calc(var(--support-order, 0) * 130ms) backwards;
+    transform-origin: 0 100%;
+  }
+  .support-bubble {
+    animation: support-bubble-in var(--dur-md) var(--ease-decelerate);
+  }
+}
+
+@keyframes support-queue-in {
+  0% { transform: translateY(28px) scale(.9); }
+  65% { transform: translateY(-3px) scale(1.01); }
+}
+
+@keyframes support-bubble-in {
+  0% { transform: translateY(10px); }
+}

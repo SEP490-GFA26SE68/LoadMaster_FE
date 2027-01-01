@@ -29,6 +29,47 @@ export function withThread(ticket: SupportTicket, threads: ReadonlyMap<string, S
   return thread === undefined ? ticket : { ...ticket, replies: thread.replies }
 }
 
+/**
+ * Lượt của ai, đọc từ người hỗ trợ đang xem: `support` — khách đang chờ trả lời (chưa ai nhận, hoặc tin cuối là của khách) ·
+ * `requester` — đội hỗ trợ đã trả lời, chờ khách · `handling` — đang xử lý mà chưa có trao đổi nào để đọc (danh sách của máy chủ không kèm
+ * trao đổi, nên không biết ai nhắn cuối) · `other` — nhân viên khác đang giữ · `done` — đã giải quyết hoặc đã đóng.
+ */
+export type TicketTurn = 'support' | 'requester' | 'handling' | 'other' | 'done'
+
+export function ticketTurn(ticket: SupportTicket): TicketTurn {
+  if (ticket.status === 'RESOLVED' || ticket.status === 'CLOSED') return 'done'
+  if (ticket.lockedByOther) return 'other'
+  if (ticket.status === 'OPEN') return 'support'
+  const last = ticket.replies.at(-1)
+  if (last === undefined) return 'handling'
+  return last.authorRole === 'systemSupporter' ? 'requester' : 'support'
+}
+
+/**
+ * Tin khách đang chờ được trả lời và lúc bắt đầu chờ: tin đầu tiên của khách sau lần đội hỗ trợ trả lời gần nhất; chưa được trả lời lần
+ * nào, hoặc yêu cầu mở lại mà khách chưa nhắn thêm, thì là nội dung yêu cầu (mở lại: tính từ lần cập nhật gần nhất).
+ */
+export function waitingMessage(ticket: SupportTicket): { text: string; at: string } {
+  const answered = ticket.replies.findLastIndex((reply) => reply.authorRole === 'systemSupporter')
+  if (answered === -1) return { text: ticket.description, at: ticket.createdAt }
+  return ticket.replies[answered + 1] ?? { text: ticket.description, at: ticket.updatedAt }
+}
+
+/** Các yêu cầu đang chờ người xem, chờ lâu nhất đứng trước — hàng chờ ở cột phải của `/ho-tro`. */
+export function longestWaiting(tickets: readonly SupportTicket[]): SupportTicket[] {
+  return tickets
+    .filter((ticket) => ticketTurn(ticket) === 'support')
+    .toSorted((a, b) => Date.parse(waitingMessage(a).at) - Date.parse(waitingMessage(b).at))
+}
+
+/** Đã chờ bao lâu, theo đơn vị lớn nhất còn đủ một: phút (ít nhất 1), giờ, ngày. */
+export function waitedFor(since: string, now: number): { unit: 'minutes' | 'hours' | 'days'; count: number } {
+  const minutes = Math.max(1, Math.floor((now - Date.parse(since)) / 60_000))
+  if (minutes < 60) return { unit: 'minutes', count: minutes }
+  const hours = Math.floor(minutes / 60)
+  return hours < 24 ? { unit: 'hours', count: hours } : { unit: 'days', count: Math.floor(hours / 24) }
+}
+
 /** Mã người đọc thấy: mã backend cấp (`TCK-…`) khi có, không thì mã của kho mẫu (`TKT-NNN`). */
 export function ticketLabel(ticket: SupportTicket): string {
   return ticket.code ?? ticket.id

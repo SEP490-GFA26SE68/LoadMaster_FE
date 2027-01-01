@@ -68,6 +68,10 @@ test('a dispatcher opens the payslip and counts the trips still being planned', 
   })
   const trips = screen.getByRole('link', { name: /^Chuyến đang lập kế hoạch/ })
   expect(await within(trips).findByText('6', undefined, SLOW)).toBeInTheDocument()
+  // Việc đang chờ thì nổi lên; phiếu lương và yêu cầu hỗ trợ của mình chỉ để biết
+  expect(row(/^Chuyến đang lập kế hoạch/)).toHaveAttribute('data-needs-you')
+  expect(row(/^Phiếu lương/)).not.toHaveAttribute('data-needs-you')
+  expect(row(/^Yêu cầu hỗ trợ của bạn/)).not.toHaveAttribute('data-needs-you')
   expect(screen.getByRole('link', { name: /^Phiếu lương/ })).toHaveAttribute('href', '/phieu-luong')
   expect(await within(row(/^Phiếu lương/)).findByText('Chưa tính', undefined, SLOW)).toBeInTheDocument()
 })
@@ -94,4 +98,22 @@ test('a company manager sees the warehouses, the trips on the road and the last 
   expect(await payroll.findByText('11/2026', undefined, SLOW)).toBeInTheDocument()
   expect(payroll.getByText('Đã chốt')).toBeInTheDocument()
   expect(calls.filter(({ path }) => path.startsWith('/api/trips')).every(({ query }) => query.size === '1')).toBe(true)
+})
+
+test('a dispatcher with no trip to plan has nothing standing out', async () => {
+  renderWork('dispatcher', { 'GET /api/dispatcher/payroll': { body: envelope({ calculated: false, status: null }) }, 'GET /api/trips': tripPage(0) })
+  const trips = row(/^Chuyến đang lập kế hoạch/)
+  expect(await within(trips).findByText('0', undefined, SLOW)).toBeInTheDocument()
+  expect(trips).not.toHaveAttribute('data-needs-you')
+})
+
+test('a count of trips already on the road informs the manager; it is not work waiting for them', async () => {
+  renderWork('companyManager', {
+    'GET /api/company-warehouses': { body: envelope([]) },
+    'GET /api/trips': tripPage(4),
+    'GET /api/company/payroll/periods/2026-12': { body: envelope({ period: '2026-12', status: 'DRAFT', drivers: [] }) },
+  })
+  const trips = row(/^Chuyến đang vận chuyển/)
+  expect(await within(trips).findByText('4', undefined, SLOW)).toBeInTheDocument()
+  expect(trips).not.toHaveAttribute('data-needs-you')
 })

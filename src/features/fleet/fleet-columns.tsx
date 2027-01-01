@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
 import type { TFunction } from '@/lib/i18n'
 import { CargoBoxCell, ObstacleCell, PayloadCell, VehicleNameText } from './FleetCells'
+import { VehicleSideViewSlot } from './side-view/VehicleSideView'
 import { statusRank, type VehicleRow } from './vehicle-status'
 import { VehicleStatusCell } from './VehicleStatusBadge'
 
@@ -25,7 +26,9 @@ export function createFleetColumns(t: TFunction) {
       cell: (info) => {
         const vehicle = info.row.original
         return (
-          <span className="flex min-w-0 flex-col whitespace-normal">
+          <span className="flex min-w-0 items-center gap-3">
+            <VehicleSideViewSlot vehicle={vehicle} />
+            <span className="flex min-w-0 flex-col whitespace-normal">
             {/* Dòng mở trang bằng chuột; liên kết ở tên cho bàn phím (AGENTS mục 10). */}
             <Link
               to={`/doi-xe/${vehicle.id}`}
@@ -37,6 +40,7 @@ export function createFleetColumns(t: TFunction) {
             {/* Khoảng trắng không hiện trong flex nhưng tách tên và mã trong tên truy cập của dòng */}
             {' '}
             <span className="font-mono text-caption text-ink-3">{vehicle.id}</span>
+            </span>
           </span>
         )
       },

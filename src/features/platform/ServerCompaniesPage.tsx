@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataTable } from '@/components/DataTable'
+import { TableScroll } from '@/components/TableScroll'
 import { EmptyState } from '@/components/EmptyState'
 import { FilterBar } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
@@ -184,16 +185,18 @@ export function ServerCompaniesPage() {
                   onValueChange={listState.setFilter}
                   onClear={listState.clearAll}
                 />
-                <DataTable
-                  data={shown}
-                  columns={columns}
-                  getRowId={(row) => row.company.id}
-                  density="spacious"
-                  appearance="paper"
-                  isFiltering={listState.isFiltering}
-                  onClearFilters={listState.clearAll}
-                  noMatchMessage={t('companies.noMatch')}
-                />
+                <TableScroll className="[&>table]:min-w-290">
+                  <DataTable
+                    data={shown}
+                    columns={columns}
+                    getRowId={(row) => row.company.id}
+                    density="spacious"
+                    appearance="paper"
+                    isFiltering={listState.isFiltering}
+                    onClearFilters={listState.clearAll}
+                    noMatchMessage={t('companies.noMatch')}
+                  />
+                </TableScroll>
               </Card>
             </ServerCompaniesTableContext>
           </div>

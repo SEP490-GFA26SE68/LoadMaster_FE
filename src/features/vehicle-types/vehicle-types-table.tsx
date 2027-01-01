@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/DropdownMenu'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import { VehicleTypeLimits } from './VehicleTypeLimits'
+import { VehicleTypeName } from './VehicleTypeName'
 import type { VehicleTypeRow } from './vehicle-types-api'
 
 /**
@@ -28,10 +29,6 @@ function useVehicleTypesTable(): VehicleTypesTableValue {
 
 const typeHelper = createColumnHelper<BaseTableFeatures, VehicleTypeRow>()
 const mono = 'font-mono text-caption text-ink-1 tabular-nums'
-
-function NameCell({ row }: { row: VehicleTypeRow }) {
-  return <span className="line-clamp-2 min-w-0 whitespace-normal font-medium text-ink-strong">{row.type.name}</span>
-}
 
 function CargoCell({ row }: { row: VehicleTypeRow }) {
   const format = useFormat()
@@ -91,11 +88,11 @@ function ActionsCell({ row }: { row: VehicleTypeRow }) {
 
 export function createTypeColumns(t: TFunction) {
   return typeHelper.columns([
-    typeHelper.accessor((row) => row.type.name, { id: 'name', header: t('vehicleTypes.columns.name'), enableSorting: true, cell: (info) => <NameCell row={info.row.original} /> }),
+    typeHelper.accessor((row) => row.type.name, { id: 'name', header: t('vehicleTypes.columns.name'), enableSorting: true, cell: (info) => <VehicleTypeName type={info.row.original.type} /> }),
     typeHelper.display({ id: 'cargo', header: t('vehicleTypes.columns.cargo'), meta: { align: 'right', width: '200px' } satisfies ColumnMeta, cell: (info) => <CargoCell row={info.row.original} /> }),
     typeHelper.accessor((row) => row.type.payloadKg, { id: 'payload', header: t('vehicleTypes.columns.payload'), enableSorting: true, meta: { align: 'right', width: '130px' } satisfies ColumnMeta, cell: (info) => <PayloadCell row={info.row.original} /> }),
     typeHelper.display({ id: 'limits', header: t('vehicleTypes.columns.limits'), meta: { width: '250px' } satisfies ColumnMeta, cell: (info) => <VehicleTypeLimits {...info.row.original.type} /> }),
-    typeHelper.display({ id: 'vehicles', header: t('vehicleTypes.columns.vehicles'), meta: { width: '28%' } satisfies ColumnMeta, cell: (info) => <VehiclesCell row={info.row.original} /> }),
+    typeHelper.display({ id: 'vehicles', header: t('vehicleTypes.columns.vehicles'), meta: { width: '24%' } satisfies ColumnMeta, cell: (info) => <VehiclesCell row={info.row.original} /> }),
     typeHelper.display({ id: 'actions', header: () => <span className="sr-only">{t('vehicleTypes.columns.actions')}</span>, meta: { align: 'right', width: '64px' } satisfies ColumnMeta, cell: (info) => <ActionsCell row={info.row.original} /> }),
   ])
 }

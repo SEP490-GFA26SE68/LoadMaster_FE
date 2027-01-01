@@ -14,7 +14,7 @@ export function ProfileWorkCard({ role }: { role: Role }) {
   const rows = rowsOf(role)
   if (rows === null) return null
   return (
-    <ProfileCard title={t('profile.work.title')} className="px-0 py-1">
+    <ProfileCard title={t('profile.work.title')} className="overflow-hidden rounded-b-lg p-0">
       <ul className="m-0 list-none p-0">{rows}</ul>
     </ProfileCard>
   )

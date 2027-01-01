@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/DropdownMenu'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { ServerCompanyRow, ServerCompanyStatus, ServerPlanStatus } from './companies-server-api'
+import { CompanyMark } from './CompanyMark'
 import { PlanName } from './PlanName'
 
 /**
@@ -61,15 +62,18 @@ function NotLoaded() {
 function CompanyCell({ row }: { row: ServerCompanyRow }) {
   const { onView } = useServerCompaniesTable()
   return (
-    <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
-      <button
-        type="button"
-        className="line-clamp-2 cursor-pointer text-left font-medium text-ink-strong underline-offset-2 hover:underline focus-visible:underline"
-        onClick={() => onView(row)}
-      >
-        {row.company.name}
-      </button>
-      <span className="font-mono text-caption text-ink-3">{row.company.code}</span>
+    <span className="flex min-w-0 items-center gap-3">
+      <CompanyMark name={row.company.name} />
+      <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal">
+        <button
+          type="button"
+          className="line-clamp-2 cursor-pointer text-left font-medium text-ink-strong underline-offset-2 hover:underline focus-visible:underline"
+          onClick={() => onView(row)}
+        >
+          {row.company.name}
+        </button>
+        <span className="font-mono text-caption text-ink-3">{row.company.code}</span>
+      </span>
     </span>
   )
 }
