@@ -1,0 +1,40 @@
+/* Tấm biển tên công ty treo trước ảnh sân kho (`CompanySign`). Khoảnh khắc mở màn duy nhất của Thông tin công ty: biển đung đưa rồi đứng
+   lại, đèn trên biển sáng lên; lưu tên mới thì chạy lại một lần trên chính tên đó. Trạng thái gốc là trạng thái cuối — chữ đọc được ngay
+   từ khung hình đầu, giảm chuyển động thì biển đứng yên và đèn sáng sẵn. */
+.company-sign {
+  transform-origin: 50% 0;
+}
+
+.company-sign-board {
+  border: 1px solid var(--sky-solid-border);
+  background: var(--panel-dark);
+  box-shadow: var(--e3), inset 0 1px 0 rgba(155, 237, 242, .22);
+}
+
+.company-sign-lamp {
+  border-radius: 9999px;
+  background: var(--cyan-300);
+  box-shadow: 0 0 10px 1px var(--cyan-400), 0 0 34px 6px rgba(0, 195, 212, .55);
+}
+
+.company-sign-name {
+  text-shadow: 0 0 22px rgba(46, 214, 228, .5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .company-sign {
+    animation: lm-sway 1300ms var(--ease-standard);
+  }
+  .company-sign-lamp {
+    animation: company-sign-lamp 900ms linear;
+  }
+}
+
+/* Ống đèn bật: chớp hai nhịp rồi sáng hẳn */
+@keyframes company-sign-lamp {
+  0%, 18% { opacity: .15; }
+  24% { opacity: .9; }
+  32%, 46% { opacity: .3; }
+  56% { opacity: 1; }
+  64% { opacity: .7; }
+}

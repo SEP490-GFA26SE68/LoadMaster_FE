@@ -9,9 +9,9 @@ import { CompanyProfileIdentity } from './CompanyProfileIdentity'
 import { useCompanyProfileQuery } from './useCompanyProfileQuery'
 
 /**
- * Thông tin công ty `/cong-ty` (`companyProfile.manage`, quản trị công ty): cùng bố cục với Hồ sơ — thẻ nhận diện bên trái (tên công ty
- * và những gì chỉ quản trị hệ thống đổi được), thẻ form bên phải. Nối backend thì đọc, ghi `/api/company/profile`; không thì kho mẫu.
- * Hẹp hơn 1.024 px thì dồn một cột, thẻ nhận diện lên trên.
+ * Thông tin công ty `/cong-ty` (`companyProfile.manage`, quản trị công ty): form bên trái, sân kho mang biển tên công ty và những gì chỉ
+ * quản trị hệ thống đổi được bên phải. Nối backend thì đọc, ghi `/api/company/profile`; không thì kho mẫu. Hẹp hơn 1.024 px thì dồn một
+ * cột, tấm biển lên trên.
  */
 export function CompanyProfilePage() {
   const t = useT()
@@ -20,11 +20,10 @@ export function CompanyProfilePage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      {/* Thứ đầu tiên của vùng cuộn là thẻ nền đặc — chỉ khi đã có dữ liệu mới đè lên dải trời */}
       <PageHero title={t('companyProfile.title')} description={t('pageHero.companyProfile')} />
       {profile !== undefined ? (
         <main className="min-h-0 flex-1 overflow-y-auto px-shell py-6 max-sm:px-4">
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-5">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-5">
             <CompanyProfileIdentity profile={profile} />
             <CompanyProfileForm key={profile.company.id} profile={profile} />
           </div>

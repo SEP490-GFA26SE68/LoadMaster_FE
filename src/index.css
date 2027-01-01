@@ -709,6 +709,23 @@
   }
 }
 
+/* Vật treo đung đưa rồi đứng lại, một lần: tấm biển tên công ty, thẻ nhân viên của Hồ sơ. Nơi dùng đặt `transform-origin` ở điểm treo
+   và chỉ gọi khi không giảm chuyển động; chữ trên vật treo đọc được suốt quãng đó. */
+@keyframes lm-sway {
+  0% {
+    transform: rotate(-2.2deg);
+  }
+  32% {
+    transform: rotate(1.3deg);
+  }
+  60% {
+    transform: rotate(-0.6deg);
+  }
+  82% {
+    transform: rotate(0.25deg);
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Thanh trượt native. Phần đã đi qua tô primary qua biến --lm-range-fill
    (component đặt inline), phần còn lại màu viền.
