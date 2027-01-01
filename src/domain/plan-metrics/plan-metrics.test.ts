@@ -50,7 +50,7 @@ describe('planMetricsOf', () => {
     ])
   })
 
-  test('neighbouring stops that share 20 cm of the floor length overlap by 20 cm', () => {
+  test('stops that share 20 cm of the floor length overlap by 20 cm', () => {
     expect(metrics.stopOverlapCm).toBe(20)
   })
 
@@ -71,10 +71,18 @@ describe('planMetricsOf', () => {
   })
 })
 
-test('stop overlap only counts neighbouring stops', () => {
+test('stops that only touch do not overlap', () => {
   const spans = [{ stop: 1, startXCm: 200, endXCm: 300 }, { stop: 2, startXCm: 100, endXCm: 250 }, { stop: 4, startXCm: 0, endXCm: 100 }]
   // 1–2: 200→250; 2–4: chỉ chạm nhau ở 100
   expect(stopOverlapCm(spans)).toBe(50)
+})
+
+test('stop overlap adds up every pair of stops, not only consecutive ones', () => {
+  // 1–2 và 2–3 chỉ chạm nhau ở 60; 1–3 nằm chung trọn 0→60
+  const spans = [{ stop: 1, startXCm: 0, endXCm: 60 }, { stop: 2, startXCm: 60, endXCm: 120 }, { stop: 3, startXCm: 0, endXCm: 60 }]
+  expect(stopOverlapCm(spans)).toBe(60)
+  // Ba điểm cùng chiếm một đoạn 60 cm: ba cặp, mỗi cặp 60
+  expect(stopOverlapCm(spans.map((span) => ({ ...span, startXCm: 0, endXCm: 60 })))).toBe(180)
 })
 
 describe('restraintOf', () => {

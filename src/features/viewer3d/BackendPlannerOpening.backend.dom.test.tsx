@@ -59,9 +59,12 @@ const SOURCE: BackendPlanSource = {
 let media: MatchMediaControl | undefined
 afterEach(() => { media?.restore(); media = undefined; stage.drawFirstFrame = undefined })
 
-test('Planner của máy chủ mở ở trọn phương án và đứng yên; bấm Phát mới chạy từ bước 1', async () => {
-  media = installMatchMedia({ '(prefers-reduced-motion: reduce)': false })
-  stage.source = SOURCE
+const noStops = (status: BackendPlanSource['status']): BackendPlanSource => ({
+  ...SOURCE, status, stops: [],
+  plan: { ...SOURCE.plan!, placements: SOURCE.plan!.placements.map((item) => ({ ...item, stopId: null, stopSequence: null })) },
+})
+
+function renderPlanner() {
   signedInAs('dispatcher')
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -72,6 +75,27 @@ test('Planner của máy chủ mở ở trọn phương án và đứng yên; b�
       </TooltipProvider></AuthProvider></I18nProvider>
     </QueryClientProvider>,
   )
+}
+
+test('phương án của chuyến đã huỷ: nói chuyến đã huỷ và dẫn về Chi tiết chuyến, không khuyên tối ưu lại', async () => {
+  stage.source = noStops('CANCELLED')
+  renderPlanner()
+  expect(await screen.findByText('Chuyến đã huỷ nên không xem được phương án ở dạng 3D')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Về Chi tiết chuyến' })).toHaveAttribute('href', '/chuyen/TRIP-0007')
+  expect(screen.queryByText(/Tối ưu lại/)).toBeNull()
+})
+
+test('chuyến còn lập kế hoạch mà kiện không khớp điểm giao: vẫn dẫn sang Thiết lập tối ưu', async () => {
+  stage.source = noStops('PLANNED')
+  renderPlanner()
+  expect(await screen.findByText('Phương án không khớp điểm giao của chuyến')).toBeInTheDocument()
+  expect(screen.getByRole('link')).toHaveAttribute('href', '/chuyen/TRIP-0007/toi-uu')
+})
+
+test('Planner của máy chủ mở ở trọn phương án và đứng yên; bấm Phát mới chạy từ bước 1', async () => {
+  media = installMatchMedia({ '(prefers-reduced-motion: reduce)': false })
+  stage.source = SOURCE
+  renderPlanner()
   const scene = await screen.findByRole('status', { name: 'scene' }, { timeout: 8000 })
   const step = () => Number(scene.getAttribute('data-step'))
   expect(step()).toBe(PACKAGES)

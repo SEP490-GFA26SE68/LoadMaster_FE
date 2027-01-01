@@ -13,6 +13,7 @@ export const serverPlans = {
     open3dLabel: 'Open 3D for plan {label}',
     placed: 'Placed',
     placedOf: '{placed} / {total} packages',
+    noStop: 'Grey: packages that no longer belong to any stop of the trip.',
   },
   edit: {
     open: 'Edit trip',

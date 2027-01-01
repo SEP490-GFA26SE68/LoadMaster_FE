@@ -17,6 +17,11 @@ export const plannerRecovery = {
       other: '{count} kiện của phương án không thuộc điểm giao nào của chuyến ({codes}). Tối ưu lại để có phương án mới.',
     },
   },
+  /** Mở phương án của chuyến đã huỷ: kiện đã rời mọi điểm giao nên khung 3D không có gì để tô màu theo điểm. */
+  cancelledTrip: {
+    title: 'Chuyến đã huỷ nên không xem được phương án ở dạng 3D',
+    description: 'Các kiện đã rời khỏi điểm giao của chuyến. Hình cách xếp vẫn còn ở Chi tiết chuyến.',
+  },
   /** Câu thứ hai của thanh lỗi thời khi kiện của phương án không còn vừa lòng thùng xe hiện tại của chuyến (xe đã đổi). */
   otherVehicle: 'Phương án được tính cho xe trước khi đổi xe: kiện không còn vừa lòng thùng xe hiện tại nên không vẽ vào xe này. Tối ưu lại để có phương án cho xe này.',
   /** Câu thứ hai của thanh lỗi thời khi máy chủ biết xe của phương án và xe đó khác xe hiện tại: khung 3D vẽ phương án trong xe đó. */

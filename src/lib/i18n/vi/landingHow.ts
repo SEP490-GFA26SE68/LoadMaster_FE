@@ -23,7 +23,7 @@ export const landingHow = {
   },
   stopOverlap: {
     label: 'Chồng lấn điểm giao',
-    text: 'Đo đoạn thùng mà hàng của từng điểm giao chiếm, tính từ vách trước: {spans}. Cộng phần mà hai điểm giao liền nhau nằm chung = {value}.',
+    text: 'Đo đoạn thùng mà hàng của từng điểm giao chiếm, tính từ vách trước: {spans}. Cộng phần nằm chung của từng cặp điểm giao = {value}.',
     span: 'điểm {number} từ {start} tới {end}',
   },
   weightHeight: {

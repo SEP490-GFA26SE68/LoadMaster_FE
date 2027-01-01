@@ -52,7 +52,7 @@ test('each sentence states the formula with the numbers of the run, in the order
     payload: 'Tổng khối lượng 352 kiện đã xếp (4.200 kg) ÷ tải trọng xe (5.000 kg) = 84,0%.',
     // 560 ÷ 600 = 93,33 %
     usedLength: 'Từ vách trước tới mặt sau của kiện xa nhất (560 cm) ÷ chiều dài thùng (600 cm) = 93,3%. Càng ngắn hàng càng gọn, càng còn chỗ ở cửa sau.',
-    stopOverlap: 'Đo đoạn thùng mà hàng của từng điểm giao chiếm, tính từ vách trước: điểm 1 từ 380 tới 560 cm và điểm 2 từ 0 tới 400 cm. Cộng phần mà hai điểm giao liền nhau nằm chung = 180 cm.',
+    stopOverlap: 'Đo đoạn thùng mà hàng của từng điểm giao chiếm, tính từ vách trước: điểm 1 từ 380 tới 560 cm và điểm 2 từ 0 tới 400 cm. Cộng phần nằm chung của từng cặp điểm giao = 180 cm.',
     weightHeight: 'Khối lượng × độ cao đặt của từng kiện, cộng 352 kiện đã xếp = 421.920 kg·cm. Số nhỏ là hàng nặng nằm thấp.',
   })
 })

@@ -2259,7 +2259,8 @@ App nối backend **từng phần**, mặc định vẫn chạy hoàn toàn trê
   cách xếp · phương án hơn ở đâu, "Cách xếp kế tiếp" và "Phương án thiếu kiện" (`PlanUnfitNotice` từ `unfit`: xe chắc chắn không chứa hết, hay chưa tìm ra cách xếp
   hết trong thời gian tính, kèm lý do; phương án cũ không có `unfit` thì tóm tắt mã ràng buộc) · nút "Mở trong Planner". Ảnh `ThumbnailFrame` dựng từ chỗ xếp thật trong lòng thùng của xe phương án được tính cho
   (`server-plan-thumbnail.ts`; xe đọc ở `run-vehicles-api.ts` — `/api/vehicles/{id}/config`, phương án không ghi xe thì xe của chuyến; đọc lỗi
-  chỉ mất ảnh). Dưới các thẻ là bảng chỉ số `PlanMetricsTable`, cùng thành phần với màn So sánh kho mẫu (mục 6), đúng số `planMetrics` máy chủ trả,
+  chỉ mất ảnh; kiện không còn điểm giao — chuyến đã huỷ — vẫn vẽ đúng chỗ, màu xám `--n-400`, và thẻ phương án của Chi tiết chuyến có một câu nói
+  màu xám là gì, không có nút "Mở 3D"; mở thẳng Planner của chuyến đã huỷ thì màn nói chuyến đã huỷ và dẫn về Chi tiết chuyến). Dưới các thẻ là bảng chỉ số `PlanMetricsTable`, cùng thành phần với màn So sánh kho mẫu (mục 6), đúng số `planMetrics` máy chủ trả,
   không MOCK RESULT; phương án không có bảng (chỉnh tay, chưa xếp được kiện nào, phương án cũ — `missingMetricsReason`) có một câu nói vì sao, không
   số 0. Mỗi phương án mang `algorithmName` — thuật toán đã tạo ra nó (`EP_DBLF`, `GA`, `SA`,
   `EP_LUMO_R1_1`, `LUMO_R1`, `LUMO_R1_1`, `LUMO_R2`; phương án cũ là mã của job) — và `runAlgorithm`, hạng của gói ghi ở job (job cũng trả
@@ -2812,7 +2813,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   đưa công tắc kỹ thuật lên UI vận hành; `-api.ts` lấy service qua `createOptimizationService({ simulateFailure })` — Web Worker trong trình
   duyệt, luồng gọi khi không có Worker (jsdom), mọi đường kết thúc đều `terminate`.
 - **Chỉ số của phương án** (`@/domain/plan-metrics`, thuần, có test). `planMetricsOf({ vehicle, placements, instances })` đo từ chỗ xếp thật: chiều dài dùng,
-  lấp đầy thể tích và tải trọng, kiện xếp được, chồng lấn giữa hai điểm giao liền nhau (`stopOverlapCm`), tỷ lệ đỡ nhỏ nhất, chiều cao trọng lượng
+  lấp đầy thể tích và tải trọng, kiện xếp được, chồng lấn của mọi cặp điểm giao (`stopOverlapCm`), tỷ lệ đỡ nhỏ nhất, chiều cao trọng lượng
   (tổng khối lượng × độ cao đáy, kg·cm), từng điểm giao (`stopMetricsOf`: khoảng chiều dài hàng chiếm, mép xa cửa nhất, thứ tự dỡ), kiện dễ đổ / dễ
   trượt khi phanh và vào cua (`restraintOf`; phanh 0,8 g, vào cua 0,5 g, ma sát giả định 0,3 — `RESTRAINT_ASSUMPTIONS`, theo EN 12195-1) và số tham khảo
   (trọng tâm, tải trục). Cùng kiểu `PlanMetrics` với bảng máy chủ trả. Kho không lưu bảng này: màn tính lại từ revision, nên đi theo cả bản đang chỉnh

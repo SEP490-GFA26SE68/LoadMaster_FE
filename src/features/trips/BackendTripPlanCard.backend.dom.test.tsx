@@ -18,7 +18,7 @@ vi.mock('@/lib/backend-config', () => ({
  * Thẻ hình phương án ở đầu Chi tiết chuyến bản máy chủ: phương án của lần tối ưu đang dùng, đổi A · B · C ngay tại thẻ, bốn số và lối mở
  * 3D. Chuyến chưa có phương án thì không có thẻ.
  */
-const box = (id: number, x: string, stop: number) => ({
+const box = (id: number, x: string, stop: number | null) => ({
   id, packageId: 100 + id, packageCode: `PK-${id}`, posX: x, posY: '0', posZ: '0', packedLength: '100', packedWidth: '100', packedHeight: '100',
   stopSequence: stop, weightKg: '20',
 })
@@ -107,6 +107,22 @@ test('chỗ xếp không nằm gọn trong lòng thùng của xe đọc được
   const card = await screen.findByRole('region', { name: 'Phương án xếp hàng' })
   await waitFor(() => expect(card.firstElementChild!.querySelector('div:empty')).toBeNull())
   expect(within(card).queryByRole('img')).toBeNull()
+})
+
+test('chuyến đã huỷ: kiện không còn điểm giao vẫn có hình cách xếp, kèm một câu nói màu xám là gì, không có nút mở 3D', async () => {
+  renderCard(RUN.map((item) => ({ ...item, placements: [box(1, '0', null), box(2, '100', null)] })))
+  const card = await screen.findByRole('region', { name: 'Phương án xếp hàng' })
+  expect(await within(card).findByRole('img')).toBeInTheDocument()
+  expect(within(card).getByText('Màu xám: kiện không còn thuộc điểm giao nào của chuyến.')).toBeInTheDocument()
+  expect(within(card).queryByRole('link', { name: /3D/ })).toBeNull()
+  expect(card).not.toHaveTextContent(/null|undefined/)
+})
+
+test('mọi kiện còn điểm giao thì không có câu về màu xám', async () => {
+  renderCard(RUN)
+  const card = await screen.findByRole('region', { name: 'Phương án xếp hàng' })
+  expect(await within(card).findByRole('img')).toBeInTheDocument()
+  expect(within(card).queryByText(/Màu xám/)).toBeNull()
 })
 
 test('chưa có phương án nào thì không có thẻ', async () => {

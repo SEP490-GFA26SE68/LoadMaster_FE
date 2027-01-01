@@ -13,12 +13,10 @@ export function usedLengthCm(placements: readonly PackagePlacement[]): number {
   return placements.reduce((end, { xCm, placedLengthCm }) => Math.max(end, xCm + placedLengthCm), 0)
 }
 
-/** Tổng đoạn lẫn nhau của từng cặp điểm giao liền nhau theo thứ tự giao (chỉ điểm có hàng). `spans` đã theo thứ tự giao. */
+/** Tổng đoạn lẫn nhau của mọi cặp điểm giao (chỉ điểm có hàng), không riêng hai điểm liền nhau theo thứ tự giao. */
 export function stopOverlapCm(spans: readonly StopSpan[]): number {
-  return spans.slice(1).reduce((sum, span, index) => {
-    const before = spans[index]!
-    return sum + Math.max(0, Math.min(before.endXCm, span.endXCm) - Math.max(before.startXCm, span.startXCm))
-  }, 0)
+  return spans.reduce((total, span, index) => spans.slice(index + 1).reduce(
+    (sum, other) => sum + Math.max(0, Math.min(span.endXCm, other.endXCm) - Math.max(span.startXCm, other.startXCm)), total), 0)
 }
 
 /** Kiện gốc của một placement; thiếu là lỗi lập trình (instance luôn sinh từ dòng kiện). */

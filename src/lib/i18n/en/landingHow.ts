@@ -26,7 +26,7 @@ export const landingHow = {
   },
   stopOverlap: {
     label: 'Overlap between stops',
-    text: 'Measure the stretch of the body each stop’s cargo takes up, from the front wall: {spans}. Add up the parts two consecutive stops share = {value}.',
+    text: 'Measure the stretch of the body each stop’s cargo takes up, from the front wall: {spans}. Add up the parts each pair of stops shares = {value}.',
     span: 'stop {number} from {start} to {end}',
   },
   weightHeight: {
