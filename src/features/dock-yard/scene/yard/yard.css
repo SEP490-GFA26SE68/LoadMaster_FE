@@ -127,6 +127,7 @@
 
 @media (width < 64rem) {
   .yard-window[data-open] { height: clamp(16rem, 46cqh, 26rem); }
+  .yard-window[data-inspect] { height: clamp(19.5rem, 48cqh, 30rem); }
 }
 @media (width < 48rem) {
   .yard-rail { scroll-snap-type: x mandatory; }

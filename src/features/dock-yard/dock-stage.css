@@ -55,6 +55,43 @@
     .dock-next > section { padding: 0; border: 0; background: none; }
     .dock-panel > * + * { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border-dark); }
     .dock-facts { margin-top: 0; }
+    /* Cảnh soi đã in số của từng phương án ngay cạnh xe: danh sách chỉ còn cho trình đọc màn hình */
+    &:has(.yard-window[data-inspect]) .dock-plans { position: absolute; width: 21rem; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; }
+  }
+}
+
+/* Cảnh soi trên màn thấp: làn đầu không còn chỗ cho nút quay ra, nút vào đầu bảng như ở màn hẹp. */
+@media (width >= 64rem) {
+  @container (height < 42rem) {
+    .dock-stage:has(> .dock-scene .yard-window[data-inspect]) {
+      .dock-back { top: 2.25rem; left: auto; right: calc(max(1.5rem, (100% - var(--shell-max)) / 2 + 1.5rem) + 21rem); z-index: 21; width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--border-dark); }
+      .dock-back span { position: absolute; clip-path: inset(50%); white-space: nowrap; pointer-events: none; }
+      .dock-head { padding-left: 3.5rem; }
+    }
+  }
+}
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  @container (height < 42rem) {
+    .dock-stage:has(> .dock-scene .yard-window[data-inspect]) .dock-back { animation: dock-panel-in 450ms var(--ease-decelerate) 250ms backwards; }
+  }
+}
+
+/* Hẹp hơn 1.024 px mà đang có cảnh: nút quay ra đứng cùng hàng với tên tuyến, để việc tiếp theo còn nằm trong màn đầu. */
+@media (width < 64rem) {
+  .dock-stage:has(> .dock-scene .yard-window) {
+    .dock-focus { position: relative; }
+    .dock-back { position: absolute; top: -0.25rem; left: 0; z-index: 1; width: 3rem; height: 3rem; margin: 0; padding: 0; border: 1px solid var(--border-dark); background: var(--panel-dark); }
+    .dock-back span { position: absolute; clip-path: inset(50%); white-space: nowrap; pointer-events: none; }
+    .dock-head { min-height: 3rem; margin-top: 0; padding-left: 4rem; }
+    .dock-head h2 { font-size: 21px; line-height: 26px; }
+    .dock-next { margin-top: 1rem; }
+    .dock-next > section { padding: 0; border: 0; background: none; }
+  }
+}
+@media (width < 64rem) and (pointer: coarse) {
+  .dock-stage:has(> .dock-scene .yard-window) {
+    .dock-back { width: 3.5rem; height: 3.5rem; }
+    .dock-head { min-height: 3.5rem; padding-left: 4.5rem; }
   }
 }
 

@@ -12,7 +12,7 @@ export function DockPlanList({ plans, isError, className }: { plans: DockPlans |
   const format = useFormat()
   if (!isError && !plans?.plans.length) return null
   return (
-    <section aria-labelledby="dock-plans" className={cn('@container', className)}>
+    <section aria-labelledby="dock-plans" className={cn('dock-plans @container', className)}>
       <h3 id="dock-plans" className="pb-3 font-display text-h3 font-[650] text-cyan-200">{t('dockYard.focus.plans')}</h3>
       {isError ? <p role="status" className="border-t border-border-dark py-4 text-body text-sky-text-2 max-lg:text-body-lg">{t('dockYard.focus.plansError')}</p> : null}
       <ul className="border-b border-border-dark empty:hidden">

@@ -132,5 +132,10 @@ export const dockYard = {
     play: 'Cho chuyển động tiếp',
     stopsDone: '{done} / {total} điểm',
     roadNote: 'Vị trí xe theo phần tuyến đã đi',
+    scan: 'Vạch soi thùng xe',
+    rearDoor: 'Cửa thùng',
+    cabEnd: 'Đầu xe',
+    cargoNote: 'Màu và số trên kiện là điểm giao',
+    ofTotal: '/ {total} kiện',
   },
 } as const

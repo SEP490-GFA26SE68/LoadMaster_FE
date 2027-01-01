@@ -123,5 +123,10 @@ export const dockYard = {
     play: 'Resume motion',
     stopsDone: '{done} / {total} stops',
     roadNote: 'Trucks placed by share of route covered',
+    scan: 'Scan line over the truck',
+    rearDoor: 'Rear door',
+    cabEnd: 'Cab end',
+    cargoNote: 'Box colours and numbers are delivery stops',
+    ofTotal: '/ {total} packages',
   },
 } satisfies Dictionary<typeof source>

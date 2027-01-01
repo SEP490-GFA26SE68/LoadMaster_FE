@@ -14,7 +14,7 @@ const SIZES = [
   { width: 1600, height: 1000 },
 ] as const
 
-/** Chữ bị cắt và vùng cuộn ngang trên cả trang (bỏ qua `sr-only` và khung 3D). */
+/** Chữ bị cắt và vùng cuộn ngang trên cả trang (bỏ qua `sr-only`, khung 3D, và dãy cửa của Sân kho — dãy đó đi ngang là có chủ ý). */
 function layoutProblems(page: Page) {
   return page.evaluate(() => {
     const problems: string[] = []
@@ -24,7 +24,7 @@ function layoutProblems(page: Page) {
       if (!element.offsetParent || element.closest('.sr-only, canvas')) continue
       const style = getComputedStyle(element)
       const label = `${element.tagName.toLowerCase()} "${element.innerText.trim().slice(0, 48)}"`
-      if ((style.overflowX === 'auto' || style.overflowX === 'scroll') && element.scrollWidth > element.clientWidth + 1) {
+      if ((style.overflowX === 'auto' || style.overflowX === 'scroll') && !element.matches('.yard-rail') && element.scrollWidth > element.clientWidth + 1) {
         problems.push(`scrolls sideways ${element.scrollWidth} > ${element.clientWidth}: ${label}`)
       }
       const ownText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
@@ -113,12 +113,15 @@ const SCREENS: readonly Screen[] = [
     // Sân kho: bốn cửa của seed hôm nay, rồi một cửa đang mở với ba phương án — tên tuyến, xe và chip xuống dòng, không cắt
     name: 'dock-yard',
     route: '/san-kho',
-    ready: async (page) => { await expect(page.locator('[data-dock-bay]')).toHaveCount(4) },
+    ready: async (page) => { await expect(page.locator('[data-dock-origin=board] [data-dock-bay]')).toHaveCount(4) },
   },
   {
     name: 'dock-yard-trip',
     route: '/san-kho?chuyen=TRIP-2026-0914',
-    ready: async (page) => { await expect(page.getByText(/^Phương án [ABC]$/)).toHaveCount(3) },
+    ready: async (page) => {
+      await expect(page.getByText(/^Phương án [ABC]$/)).toHaveCount(3)
+      await expect(page.getByRole('slider', { name: 'Vạch soi thùng xe', exact: true })).toBeVisible()
+    },
   },
   {
     name: 'dashboard',
@@ -174,7 +177,7 @@ const WHEEL_SCREENS: readonly (Screen & { role: Role })[] = [
       await expect(page.getByRole('region', { name: 'Bản đồ các xe đang vận chuyển', exact: true }).locator('.maplibregl-marker')).not.toHaveCount(0)
     },
   },
-  { name: 'dock-yard', role: 'dispatcher', route: '/san-kho', ready: async (page) => { await expect(page.locator('[data-dock-bay]')).toHaveCount(4) } },
+  { name: 'dock-yard', role: 'dispatcher', route: '/san-kho', ready: async (page) => { await expect(page.locator('[data-dock-origin=board] [data-dock-bay]')).toHaveCount(4) } },
   // FE-0-06: hai màn kiện là của điều phối viên
   { name: 'packages', role: 'dispatcher', route: '/kien-hang', ready: async (page) => { await expect(page.getByRole('row', { name: /PK-00/ }).first()).toBeVisible() } },
   { name: 'labels', role: 'dispatcher', route: '/kien-hang/nhan?kien=PK-0001,PK-0054,PK-0063,PK-0078', ready: async (page) => { await expect(page.getByRole('img', { name: /^Mã QR LM-/ }).first()).toBeVisible() } },

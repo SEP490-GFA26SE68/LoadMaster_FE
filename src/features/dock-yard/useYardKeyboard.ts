@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, type KeyboardEvent,
 const BAY = '[data-dock-bay]'
 const ORIGIN = '[data-dock-origin]'
 /** Esc ở những chỗ này là của chính nó: đóng hộp thoại, menu, bỏ chữ đang gõ. */
-const OWN_ESCAPE = '[role="dialog"],[role="menu"],[role="listbox"],input,textarea,select,[contenteditable="true"]'
+const OWN_ESCAPE = '[role="dialog"],[role="menu"],[role="listbox"],input:not([type="range"]),textarea,select,[contenteditable="true"]'
 
 const STEPS: Readonly<Record<string, (index: number, count: number) => number>> = {
   ArrowRight: (index, count) => Math.min(index + 1, count - 1),

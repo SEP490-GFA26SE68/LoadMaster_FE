@@ -30,7 +30,7 @@ export function DockFocus({ bay, step, plans, plansFailed, onBack }: {
     <article aria-labelledby="dock-focus-title" className="dock-focus">
       <Button variant="skyGhost" onClick={onBack} className="dock-back -ml-3 focus-visible:outline-cyan-300 pointer-coarse:h-14 pointer-coarse:text-body-lg">
         <ArrowLeft aria-hidden strokeWidth={1.5} />
-        {t('dockYard.focus.back')}
+        <span>{t('dockYard.focus.back')}</span>
       </Button>
 
       <div className="dock-panel">

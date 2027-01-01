@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { DockBay } from '../../dock-types'
 import { MotionToggle } from '../MotionToggle'
+import { panelSpace } from '../panel-space'
 import { useElementSize, type ElementSize } from '../useElementSize'
 import type { SceneMotion } from '../useSceneMotion'
 import { YardDoor } from './YardDoor'
@@ -14,8 +15,6 @@ import { doorLook, openCamera, yardLayout, type Light } from './yard-view'
 import { MAX_BEATS } from './useOpening'
 import { useYardRail } from './useYardRail'
 
-/** Bảng thông tin đè lên bên phải cảnh từ 1.024 px (25 rem và hai lề). */
-const PANEL_PX = 456
 /** Dải đường chỉ có khi phần sân phía trên còn đủ cao để đọc bảng của cửa. */
 const YARD_MIN_PX = 440
 const stripHeight = (height: number) => {
@@ -54,7 +53,7 @@ export function YardStage({ view, bays, selected, light, motion, isLit, onSelect
     const { x, y, scale } = openCamera({
       width: view.width,
       height: view.height,
-      panel: view.wide ? PANEL_PX : 0,
+      panel: panelSpace(view),
       metre: layout.metre,
       floor: layout.floor,
       yardHeight: height,

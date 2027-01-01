@@ -1,8 +1,14 @@
-import { useRef, useState } from 'react'
-import type { DockPlans } from '../dock-plans'
+import { useMemo, useRef, useState } from 'react'
+import type { DockPlan, DockPlans } from '../dock-plans'
 import type { DockBay } from '../dock-types'
+import type { DrawnPlan } from './inspect/InspectLane'
+import { InspectStage } from './inspect/InspectStage'
+import { useInspectArt } from './inspect/useInspectArt'
+import { panelSpace } from './panel-space'
 import { YARD_IMAGES, YARD_VARS } from './scene-images'
+import { useArrival } from './useArrival'
 import { useElementSize } from './useElementSize'
+import { useLinger } from './useLinger'
 import { useSceneImages } from './useSceneImages'
 import { useSceneMotion } from './useSceneMotion'
 import { useOpening } from './yard/useOpening'
@@ -42,21 +48,46 @@ export type DockSceneProps = {
   readonly onBack: () => void
 }
 
-/** Sân nhìn từ trong kho. Ảnh không tải được thì không vẽ gì: bản chữ của trang đứng một mình. */
-export default function DockScene({ bays, selected, settled, isToday, onSelect, onBack }: DockSceneProps) {
+/** Máy quay tiến vào cửa xong thì mới sang cảnh của chuyến. */
+const ARRIVE_MS = 820
+const LEAVE_MS = 260
+
+const isDrawn = (plan: DockPlan): plan is DrawnPlan => plan.thumbnail !== null
+
+/** Sân nhìn từ trong kho; mở cửa thì máy quay vào và soi các phương án. Ảnh không tải được thì không vẽ gì: bản chữ đứng một mình. */
+export default function DockScene({ bays, selected, plans, settled, isToday, onSelect, onBack }: DockSceneProps) {
   const frame = useRef<HTMLDivElement>(null)
   const view = useElementSize(frame)
   const images = useSceneImages(YARD_IMAGES)
   const motion = useSceneMotion(frame)
   const phase = useOpening(images === 'ready' && settled, motion.reduced)
+  const hasArrived = useArrival(selected?.code ?? null, motion.reduced ? 0 : ARRIVE_MS)
   // Ánh sáng ngoài trời theo giờ thật của hôm nay; ngày khác thì ban ngày
   const [light] = useState(() => (isToday ? dayLight(new Date()) : 'day'))
 
+  // Soi khi mọi phương án đều dựng được hình: thiếu một phương án thì so trên hình là so sai
+  const drawn = useMemo(() => (plans && plans.plans.length > 0 && plans.plans.every(isDrawn) ? plans.plans.filter(isDrawn) : null), [plans])
+  const hasPlans = selected !== null && drawn !== null
+  const art = useInspectArt(hasPlans)
+  const inspecting = useLinger(hasPlans && hasArrived && phase !== 'dark' ? drawn : null, motion.reduced ? 0 : LEAVE_MS)
+  const stops = selected?.stopCount ?? 0
+
   if (images === 'failed') return null
   return (
-    <div ref={frame} className="yard-window" data-open={selected ? '' : undefined} data-phase={phase} data-running={motion.running || undefined} style={YARD_VARS}>
+    <div
+      ref={frame}
+      className="yard-window"
+      data-open={selected ? '' : undefined}
+      data-inspect={hasPlans && art ? '' : undefined}
+      data-phase={phase}
+      data-running={motion.running || undefined}
+      style={YARD_VARS}
+    >
       <YardStage view={view} bays={bays} selected={selected} light={light} motion={motion} isLit={phase === 'lit'} onSelect={onSelect} />
       {selected ? <div aria-hidden className="absolute inset-0 z-10" onClick={onBack} /> : null}
+      {inspecting.value && art && view ? (
+        <InspectStage plans={inspecting.value} stops={stops} view={view} panel={panelSpace(view)} art={art} reduced={motion.reduced} isLeaving={inspecting.isLeaving} />
+      ) : null}
     </div>
   )
 }
