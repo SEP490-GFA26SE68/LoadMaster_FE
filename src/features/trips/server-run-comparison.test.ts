@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { VehicleConfig } from '@/domain/models'
 import type { LoadPlacement, LoadPlan } from '@/features/optimization/load-plans-backend-api'
+import { STOP_COLORS, stopColor } from '@/lib/stops'
 import { isIncompletePlan, missingMetricsReason, placedSummary, planLabelText } from './run-plan-cards'
 import { serverPlanThumbnail } from './server-plan-thumbnail'
 
@@ -32,9 +33,17 @@ describe('serverPlanThumbnail', () => {
   test('thiếu dữ liệu thì không có ảnh', () => {
     expect(serverPlanThumbnail(plan(), undefined)).toBeNull()
     expect(serverPlanThumbnail(plan(), { ...VEHICLE, innerLengthCm: 0 })).toBeNull()
-    expect(serverPlanThumbnail(plan({ placements: [placement({ stopSequence: null })] }), VEHICLE)).toBeNull()
     expect(serverPlanThumbnail(plan({ placements: [placement({ x: 350 })] }), VEHICLE)).toBeNull()
     expect(serverPlanThumbnail(plan({ placements: [placement({ heightCm: 0 })] }), VEHICLE)).toBeNull()
+  })
+
+  test('kiện không còn điểm giao (chuyến đã huỷ) vẫn vẽ đúng chỗ, màu trung tính ngoài tám màu điểm giao', () => {
+    const thumbnail = serverPlanThumbnail(plan({ placements: [placement({ stopSequence: null }), placement({ id: '12', x: 100, stopSequence: 2 })] }), VEHICLE)
+    expect(thumbnail?.boxes.map((box) => box.x)).toEqual([0, 1])
+    const [grey, second] = thumbnail!.boxes.map((box) => box.color)
+    expect(grey).toMatch(/^#[0-9a-f]{6}$/i)
+    expect(STOP_COLORS).not.toContain(grey!.toUpperCase())
+    expect(second).toBe(stopColor(2))
   })
 
   test('dung sai làm tròn 0,5 cm của máy chủ vẫn vẽ', () => {

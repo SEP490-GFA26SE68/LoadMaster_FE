@@ -63,6 +63,9 @@ export function BackendTripPlanCard({ tripId, tripCode }: { tripId: string; trip
           </div>
           {figure ? <PlanFigure key={plan.id} plan={plan} thumbnail={thumbnail} /> : null}
         </div>
+        {thumbnail && plan.placements.some((item) => item.stopSequence === null) ? (
+          <p className="m-0 px-4 pt-4 text-small text-ink-3">{t('serverPlans.featured.noStop')}</p>
+        ) : null}
         <PlanFacts plan={plan} />
       </section>
     </Card>

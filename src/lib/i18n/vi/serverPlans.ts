@@ -16,6 +16,8 @@ export const serverPlans = {
     open3dLabel: 'Mở 3D phương án {label}',
     placed: 'Xếp được',
     placedOf: '{placed} / {total} kiện',
+    /** Dưới hình cách xếp, khi có kiện đã rời mọi điểm giao (chuyến đã huỷ). */
+    noStop: 'Màu xám: kiện không còn thuộc điểm giao nào của chuyến.',
   },
   edit: {
     open: 'Sửa chuyến',
