@@ -2812,7 +2812,7 @@ của Chi tiết chuyến (`trips/ManualConfirmCard`); người chỉ xem thấy
   đưa công tắc kỹ thuật lên UI vận hành; `-api.ts` lấy service qua `createOptimizationService({ simulateFailure })` — Web Worker trong trình
   duyệt, luồng gọi khi không có Worker (jsdom), mọi đường kết thúc đều `terminate`.
 - **Chỉ số của phương án** (`@/domain/plan-metrics`, thuần, có test). `planMetricsOf({ vehicle, placements, instances })` đo từ chỗ xếp thật: chiều dài dùng,
-  lấp đầy thể tích và tải trọng, kiện xếp được, chồng lấn giữa hai điểm giao liền nhau (`stopOverlapCm`), tỷ lệ đỡ nhỏ nhất, chiều cao trọng lượng
+  lấp đầy thể tích và tải trọng, kiện xếp được, chồng lấn của mọi cặp điểm giao (`stopOverlapCm`), tỷ lệ đỡ nhỏ nhất, chiều cao trọng lượng
   (tổng khối lượng × độ cao đáy, kg·cm), từng điểm giao (`stopMetricsOf`: khoảng chiều dài hàng chiếm, mép xa cửa nhất, thứ tự dỡ), kiện dễ đổ / dễ
   trượt khi phanh và vào cua (`restraintOf`; phanh 0,8 g, vào cua 0,5 g, ma sát giả định 0,3 — `RESTRAINT_ASSUMPTIONS`, theo EN 12195-1) và số tham khảo
   (trọng tâm, tải trục). Cùng kiểu `PlanMetrics` với bảng máy chủ trả. Kho không lưu bảng này: màn tính lại từ revision, nên đi theo cả bản đang chỉnh

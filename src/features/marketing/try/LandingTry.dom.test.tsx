@@ -383,7 +383,7 @@ test('"How is this worked out?" on a plan card spells the formula with the numbe
   // 480 ÷ 520 = 92,3 %
   expect(plan.getByText(/mặt sau của kiện xa nhất \(480 cm\) ÷ chiều dài thùng \(520 cm\) = 92,3%\./)).toBeInTheDocument()
   expect(plan.getByText('Đếm kiện có chỗ trong thùng: 104 trên 104 kiện của lần chạy.')).toBeInTheDocument()
-  expect(plan.getByText(/hai điểm giao liền nhau nằm chung = 80 cm\./)).toBeInTheDocument()
+  expect(plan.getByText(/phần nằm chung của từng cặp điểm giao = 80 cm\./)).toBeInTheDocument()
   expect(plan.getByText(/cộng 104 kiện đã xếp = 100\.200 kg·cm\./)).toBeInTheDocument()
   expect(plan.queryByText(/mock|\bAI\b/i)).not.toBeInTheDocument()
 })

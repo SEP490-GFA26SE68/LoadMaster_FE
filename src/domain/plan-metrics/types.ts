@@ -54,7 +54,7 @@ export type PlanMetrics = {
   weightFill: number | null
   packedCount: number
   totalCount: number
-  /** Tổng đoạn chiều dài mà hàng của hai điểm giao liền nhau nằm lẫn nhau. */
+  /** Tổng đoạn chiều dài nằm lẫn nhau của mọi cặp điểm giao. */
   stopOverlapCm: number
   /** Tổng khối lượng × độ cao đáy kiện (kg·cm): càng nhỏ hàng nặng càng nằm thấp. */
   weightHeightKgCm: number
