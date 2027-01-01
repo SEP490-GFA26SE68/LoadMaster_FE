@@ -1,3 +1,4 @@
+import { Truck } from 'lucide-react'
 import { useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -28,6 +29,7 @@ export function DepartButton({ tripId, href, primary, blockedBy }: { tripId: str
   return (
     <Button variant={primary ? 'primary' : 'secondary'} size="touch" block loading={start.isPending} disabled={blockedBy !== undefined}
       aria-describedby={blockedBy} onClick={handleDepart}>
+      {start.isPending ? null : <Truck strokeWidth={1.75} />}
       {t('driver.backend.depart')}
     </Button>
   )

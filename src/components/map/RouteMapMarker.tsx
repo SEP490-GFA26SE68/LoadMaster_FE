@@ -3,11 +3,14 @@ import { stopColor, stopForeground } from '@/lib/stops'
 
 const base = 'grid place-items-center border-2 border-bg shadow-e1'
 
-/** Mốc điểm giao: hình tròn màu điểm giao, luôn kèm số (AGENTS mục 10). Trang trí — tên điểm nằm ở danh sách `sr-only` của `RouteMap`. */
+/**
+ * Mốc điểm giao: hình tròn màu điểm giao, luôn kèm số (AGENTS mục 10). Bản đồ hẹp hơn 512 px (`@container/map` của `RouteMapCanvas`)
+ * thì mốc to hơn và số 16 px. Trang trí — tên điểm nằm ở danh sách `sr-only` của `RouteMap`.
+ */
 export function StopMarker({ number }: { number: number }) {
   return (
     <span
-      className={`${base} size-7 rounded-full font-mono text-caption leading-none font-semibold tabular-nums`}
+      className={`${base} size-7 rounded-full font-mono text-caption leading-none font-semibold tabular-nums @max-lg/map:size-8 @max-lg/map:text-body-lg @max-lg/map:leading-none`}
       style={{ background: stopColor(number), color: stopForeground(number) }}
     >
       {number}
@@ -26,7 +29,8 @@ export function DepotMarker() {
 
 /**
  * Mốc vị trí xe: vòng trắng viền cyan có icon xe. `muted` là xe của chuyến khác (màn Giám sát): viền và icon xám, nhỏ hơn một bậc —
- * khác cả cỡ, không chỉ khác màu. `tag` là nhãn ngắn ngay dưới mốc (mã chuyến, nguồn vị trí); mốc vẫn neo đúng tâm vòng tròn.
+ * khác cả cỡ, không chỉ khác màu. `tag` là nhãn ngắn ngay dưới mốc (mã chuyến, nguồn vị trí); mốc vẫn neo đúng tâm vòng tròn. Sát
+ * mép bản đồ thì `placeVehicleTag` dời nhãn vào trong hoặc lật lên trên (`data-side`).
  */
 export function VehicleMarker({ tag, muted = false, heading }: { tag?: string; muted?: boolean; heading?: number }) {
   return (
@@ -38,7 +42,10 @@ export function VehicleMarker({ tag, muted = false, heading }: { tag?: string; m
         <Truck className="size-4" strokeWidth={1.75} />
       </span>
       {tag ? (
-        <span className={`absolute top-full mt-1 rounded-sm border px-1.5 py-0.5 text-micro font-semibold whitespace-nowrap shadow-e1 ${muted ? 'border-border bg-bg text-ink-1' : 'border-primary bg-primary-bg text-primary'}`}>
+        <span
+          data-vehicle-tag
+          className={`absolute top-full my-1 rounded-sm border px-1.5 py-0.5 text-micro font-semibold whitespace-nowrap shadow-e1 @max-lg/map:text-body data-[side=above]:top-auto data-[side=above]:bottom-full ${muted ? 'border-border bg-bg text-ink-1' : 'border-primary bg-primary-bg text-primary'}`}
+        >
           {tag}
         </span>
       ) : null}

@@ -93,7 +93,7 @@ test('danh sách: chờ xếp có nút bắt đầu; chuyến bắt đầu xếp
   await user.click(other.getByRole('link', { name: 'Tiếp tục soạn / xếp' }))
   const card = await screen.findByRole('region', { name: 'Kiện cần xếp — bước 1 / 1' }, LOAD)
   expect(within(card).getByText('LB-0901')).toBeInTheDocument()
-  expect(within(card).getByText('1 · Co.opmart Biên Hoà')).toBeInTheDocument()
+  expect(within(card).getByText('Co.opmart Biên Hoà')).toBeInTheDocument()
   // Mở lại bằng GET, không bắt đầu lần hai
   expect(calls.some((call) => call.method === 'POST')).toBe(false)
   expect(calls.some((call) => call.method === 'GET' && call.path === '/api/warehouse/tasks/9')).toBe(true)

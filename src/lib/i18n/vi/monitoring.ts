@@ -32,7 +32,6 @@ export const monitoring = {
     title: 'Bản đồ xe đang chạy',
     label: 'Bản đồ các xe đang vận chuyển',
     /** Nhãn ngắn dưới mốc xe: mã chuyến và nguồn vị trí. */
-    tag: '{trip} · {source}',
     /** Tên mốc xe của một chuyến cho trình đọc màn hình. */
     vehicle: 'chuyến {trip}, {name} ({source})',
     noPosition: 'Chuyến {id} còn điểm giao chưa có toạ độ nên chưa có vị trí xe.',

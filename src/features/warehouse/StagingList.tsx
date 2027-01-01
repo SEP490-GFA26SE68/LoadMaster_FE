@@ -29,7 +29,7 @@ function groupedByStop(items: readonly StagingItem[]): readonly StagingItem[] {
 
 /**
  * Danh sách kiện chưa soạn của bước Soạn hàng, dùng chung cho kho mẫu và máy chủ: một danh sách phẳng, mỗi điểm giao một dòng đầu mục
- * (đầu trang mới thì nhắc lại). Dòng cao 64 px để thấy nhiều kiện; "Báo thiếu" là nút icon 56 px có tên kèm mã kiện.
+ * (đầu trang mới thì nhắc lại). Dòng cao 64 px để thấy nhiều kiện; "Báo thiếu" là nút 56 px có tên kèm mã kiện (điện thoại chỉ còn icon).
  * Không `overflow-hidden` trên danh sách — Chrome nuốt bánh xe trên phần tử đó nên trang không trượt.
  */
 export function StagingList({ items, disabled, onReport }: { items: readonly StagingItem[]; disabled: boolean; onReport: (id: string) => void }) {
@@ -64,15 +64,16 @@ function Row({ item, disabled, onReport }: { item: StagingItem; disabled: boolea
   const report = t('warehouse.staging.reportShortageOf', { id: item.code })
   const name = ownPackageName(item.code, item.name)
   return (
-    <li data-package-id={item.id} className="flex min-h-16 items-center gap-x-3 border-b border-line-soft py-0.5 pr-2 pl-4 last:border-b-0">
+    <li data-package-id={item.id} className="flex min-h-16 items-center gap-x-3 border-b border-line-soft py-1 pr-2 pl-4 last:border-b-0">
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-mono text-[18px] leading-6 font-semibold break-all text-ink-strong">{item.code}</span>
         {name === null ? null : <span title={name} className="line-clamp-2 leading-5.5 text-ink-2">{name}</span>}
         {item.note}
       </div>
       {item.waiting === null ? (
-        <Button variant="ghost" size="touch" className="w-14 flex-none px-0 [&_svg]:size-6" aria-label={report} title={report} disabled={disabled} onClick={() => onReport(item.id)}>
-          <PackageX strokeWidth={2} aria-hidden />
+        <Button variant="secondary" size="touch" className="w-14 flex-none px-0 sm:w-auto sm:px-4 [&_svg]:size-5" aria-label={report} title={report} disabled={disabled} onClick={() => onReport(item.id)}>
+          <PackageX strokeWidth={1.75} aria-hidden />
+          <span className="hidden sm:inline">{t('warehouse.missingDialog.confirm')}</span>
         </Button>
       ) : (
         <span className="inline-flex max-w-80 items-center gap-2 text-pretty font-medium text-badge-warning-fg">

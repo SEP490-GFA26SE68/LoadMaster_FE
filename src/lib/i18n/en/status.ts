@@ -19,4 +19,10 @@ export const status = {
     manualPending: 'Manual confirmations to approve ({count})',
     lateStops: 'Stops expected late',
   },
+  cards: {
+    sortBy: 'Sort by',
+    ascending: 'Ascending',
+    descending: 'Descending',
+    filters: 'Filters',
+  },
 } satisfies Dictionary<typeof source>

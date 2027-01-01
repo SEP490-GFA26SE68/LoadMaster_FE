@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react'
+import { PackageCheck, PackageOpen, ScanLine, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { TripSubStatusTag } from '@/components/StatusBadge'
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { calendarDate } from '@/lib/calendar-date'
 import { useFormat, useT } from '@/lib/i18n'
 import { TripProgress } from './TripProgress'
+import { TripTruck } from './TripTruck'
 import { loadingSessionPath, type WarehouseTripRow } from './warehouse-trips'
 
 const SUB_TOUCH = 'h-8 px-3 text-body-lg'
@@ -21,9 +22,11 @@ const SUB_TOUCH = 'h-8 px-3 text-body-lg'
 export function WarehouseTripCard({ row, primary }: { row: WarehouseTripRow; primary: boolean }) {
   const t = useT()
   const format = useFormat()
+  const ActionIcon = row.stage === 'loading' ? ScanLine : row.stage === 'loaded' ? PackageCheck : PackageOpen
 
   return (
     <li className="flex flex-col gap-4 rounded-lg border border-border bg-bg p-5 shadow-card md:flex-row md:items-center md:gap-6">
+      <TripTruck loaded={loadedOf(row)} total={row.total} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h3 className="font-mono text-[18px] leading-6 font-semibold text-ink-1">{row.id}</h3>
@@ -61,6 +64,7 @@ export function WarehouseTripCard({ row, primary }: { row: WarehouseTripRow; pri
         <div className="flex flex-none flex-col md:w-72">
           <Button asChild variant={primary ? 'primary' : 'secondary'} size="touch" className="w-full">
             <Link to={loadingSessionPath(row.id)}>
+              <ActionIcon strokeWidth={1.75} aria-hidden />
               {row.stage === 'loading'
                 ? t(`warehouse.list.resume.${row.step}`)
                 : row.stage === 'loaded' ? t('warehouse.list.openLoaded') : t('warehouse.list.start')}
@@ -70,6 +74,12 @@ export function WarehouseTripCard({ row, primary }: { row: WarehouseTripRow; pri
       )}
     </li>
   )
+}
+
+/** Kiện đang ở trên xe, cho hình chiếc xe: kiện mới soạn còn ở khu chờ và kiện hỏng bỏ lại kho thì không tính. */
+function loadedOf({ stage, step, recorded, damaged, total }: WarehouseTripRow): number {
+  if (stage === 'loaded') return total
+  return stage === 'loading' && step === 'loading' ? Math.max(0, recorded - damaged) : 0
 }
 
 function Warning({ tone, children }: { tone: 'warning' | 'danger'; children: ReactNode }) {

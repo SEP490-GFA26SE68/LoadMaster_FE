@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { I18nProvider } from '@/lib/i18n'
 import { stopColor } from '@/lib/stops'
 import { RouteMap } from './RouteMap'
@@ -81,4 +81,40 @@ test('the expand button opens a large map dialog and Close dismisses it', async 
   expect(screen.getByRole('region', { name: 'Bản đồ phóng lớn: Bản đồ tuyến TRIP-2026-0914' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Đóng' }))
   expect(screen.queryByRole('heading', { name: 'Bản đồ tuyến' })).not.toBeInTheDocument()
+})
+
+test('on a narrow map the sketch is drawn at real size: 16 px stop numbers, and the vehicle tag stays inside the frame', () => {
+  const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(304)
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(420)
+  // Xe ở cực tây của tuyến: mốc sát mép trái, nhãn không được tràn ra ngoài
+  const region = renderMap({ vehicle: { name: '60C-123.45', lat: 10.92, lng: 106.7, tag: 'Mô phỏng' } })
+  const sketch = region.querySelector('svg[data-route-sketch]')
+  expect(sketch).toHaveAttribute('viewBox', '0 0 304 420')
+  const stop = sketch?.querySelector('[data-marker="stop"]')
+  expect(Number(stop?.querySelector('circle')?.getAttribute('r'))).toBeGreaterThanOrEqual(14)
+  expect(stop?.querySelector('text')).toHaveClass('text-body-lg')
+
+  const vehicle = sketch?.querySelector('[data-marker="vehicle"]')
+  const markerX = Number(/translate\(([\d.]+)/.exec(vehicle?.getAttribute('transform') ?? '')?.[1])
+  const tag = [...(vehicle?.querySelectorAll('text') ?? [])].find((text) => text.textContent === 'Mô phỏng')
+  expect(markerX).toBeLessThan(40)
+  expect(Number(tag?.getAttribute('x'))).toBeGreaterThan(0)
+  width.mockRestore()
+  height.mockRestore()
+})
+
+test('no marker sits under the "Phóng lớn bản đồ" button in the top right corner', () => {
+  const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(314)
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(282)
+  // Xe ở góc đông bắc của tuyến, đúng chỗ của nút
+  const region = renderMap({ vehicle: { name: '60C-123.45', lat: 11.2, lng: 107.15 } })
+  const points = [...region.querySelectorAll('[data-marker]')].map((marker) => {
+    const [, x, y] = /translate\(([\d.]+) ([\d.]+)\)/.exec(marker.getAttribute('transform') ?? '') ?? []
+    return { x: Number(x), y: Number(y) }
+  })
+  expect(points.length).toBeGreaterThan(2)
+  // Nút 48 px cách mép 12 px, mốc bán kính 16 px
+  expect(points.filter((point) => point.x > 314 - 76 && point.y < 76)).toEqual([])
+  width.mockRestore()
+  height.mockRestore()
 })

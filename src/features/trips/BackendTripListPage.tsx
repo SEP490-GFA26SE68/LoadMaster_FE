@@ -4,13 +4,14 @@ import { Link, useNavigate } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Tabs, TabsContent } from '@/components/ui/Tabs'
+import { Tabs } from '@/components/ui/Tabs'
 import { useListUrlState } from '@/components/useListUrlState'
 import { useCan } from '@/features/auth/useCan'
 import { useFormat, useT } from '@/lib/i18n'
 import { todayInVietnam } from './trip-dates'
 import { normalizeStatusFilter, TRIP_STATUS_SLUGS, TRIP_LIST_FILTERS, TRIP_LIST_TABS, tripsPerDate, UNASSIGNED_DRIVER, type TripRow } from './trip-list'
 import { createTripColumns } from './trip-list-columns'
+import { TripListPanel } from './TripListPanel'
 import { TripListSkeleton } from './TripListSkeleton'
 import { TripListTable } from './TripListTable'
 import { TripListStats, TripListTabs } from './TripListTabs'
@@ -136,7 +137,7 @@ export function BackendTripListPage() {
       </PageHero>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-auto px-shell py-6">
-          <TabsContent value={tab} className="relative flex-none overflow-hidden rounded-lg border border-border bg-bg shadow-card outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <TripListPanel value={tab}>
             <TripListToolbar
               list={list}
               vehicles={options.vehicles}
@@ -155,16 +156,12 @@ export function BackendTripListPage() {
                 ])
               }}
             />
-            {/* Màn điều phối là màn desktop (AGENTS mục 5): khung hẹp hơn bảng thì cuộn ngang trong khung, không bóp cột */}
             {lookups.vehicles.isError || lookups.drivers.isError ? <p role="alert" className="p-4 text-danger">{dataErrorMessage(lookups.vehicles.error ?? lookups.drivers.error, t)}</p> : null}
             {query.isFetching ? <TripListSkeleton />
               : query.isError ? <p role="alert" className="p-4 text-danger">{t('trips.list.loadError')}</p>
               : !hasTrips ? <EmptyState mascot="empty" title={t('trips.list.emptyTitle')} description={t('trips.list.emptyDescription')}
                 action={hasActiveFilters ? <Button onClick={list.clearAll}>{t('common.clearFilters')}</Button> : canCreate ? <Button asChild><Link to="/chuyen/moi">{t('trips.list.createFirst')}</Link></Button> : undefined} />
-              : <>
-            <div className="relative overflow-x-auto">
-              <div className="min-w-285">
-                <TripListTable
+              : <TripListTable
                   data={rows}
                   columns={columns}
                   sorting={sorting}
@@ -182,11 +179,8 @@ export function BackendTripListPage() {
                   isFiltering={list.isFiltering}
                   onClearFilters={list.clearAll}
                   onRowClick={(trip) => void navigate(`/chuyen/${trip.id}`)}
-                />
-              </div>
-            </div>
-            </>}
-          </TabsContent>
+                />}
+          </TripListPanel>
       </div>
     </Tabs>
   )

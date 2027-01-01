@@ -1,5 +1,7 @@
 import { Warehouse } from 'lucide-react'
 import { useFormat, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
+import { ROUTE_LINE } from './route-line'
 import type { StopEta, StopState } from './stop-state'
 import { StopCard } from './StopCard'
 import { SortableStops, type StopMove } from './SortableStops'
@@ -38,9 +40,9 @@ export function StopList({ stops, states, etas, flagMissingCoordinates = false, 
   const format = useFormat()
 
   return (
-    <SortableStops stops={stops} className="m-0 flex list-none flex-col p-0" onReorder={onReorder}>
-      <li className="flex items-center gap-2.5 border-b border-line-soft py-2.5 pr-2 pl-2">
-        {readOnly ? null : <span aria-hidden className="w-4 flex-none" />}
+    <SortableStops stops={stops} className={cn('m-0 flex list-none flex-col p-0', ROUTE_LINE, readOnly ? '[&>li]:before:left-5' : '[&>li]:before:left-10.25')} onReorder={onReorder}>
+      <li className="relative z-1 flex items-center gap-2.5 border-b border-line-soft py-2.5 pr-2 pl-2">
+        {readOnly ? null : <span aria-hidden className="w-2.5 flex-none" />}
         <span aria-hidden className="grid size-6.5 flex-none place-items-center rounded-sm bg-n-50 text-ink-2 ring-1 ring-border ring-inset">
           <Warehouse className="size-4" strokeWidth={1.5} />
         </span>

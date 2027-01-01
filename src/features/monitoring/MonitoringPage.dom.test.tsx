@@ -84,7 +84,7 @@ test('the dispatcher watches the trip in transit, reports an incident, takes ano
   // Bản đồ: xe kèm nhãn mã chuyến và nguồn vị trí; ba điểm giao của chuyến đang chọn
   const map = within(screen.getByRole('region', { name: 'Bản đồ các xe đang vận chuyển' }))
   expect(map.getByText('Vị trí xe: chuyến TRIP-009, Thaco Ollin 720 · 61C-339.05 (Mô phỏng)')).toBeInTheDocument()
-  expect(map.getByText('TRIP-009 · Mô phỏng')).toBeInTheDocument()
+  expect(map.getByText('Mô phỏng')).toBeInTheDocument()
   expect(map.getAllByRole('listitem').filter((item) => /^Điểm \d/.test(item.textContent ?? ''))).toHaveLength(3)
   expect(screen.getAllByText('MOCK RESULT').length).toBeGreaterThan(0)
 

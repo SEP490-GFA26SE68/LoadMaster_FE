@@ -1,3 +1,4 @@
+import { Box } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/Dialog'
@@ -25,7 +26,7 @@ export function CargoPositionDialog({ model, stopNumber, doneIds, vehicleBodySty
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="secondary" size="touch">{t('driver.viewCargo')}</Button></DialogTrigger>
+      <DialogTrigger asChild><Button variant="secondary" size="touch"><Box strokeWidth={1.75} />{t('driver.viewCargo')}</Button></DialogTrigger>
       {open ? (
         <DialogContent className="fixed inset-0 h-dvh max-h-dvh w-full max-w-full rounded-none bg-canvas-1">
           <div className="flex h-20 shrink-0 items-center justify-between gap-3 border-b border-border-dark bg-panel-dark px-3">

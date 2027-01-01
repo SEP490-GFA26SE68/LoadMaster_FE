@@ -81,7 +81,6 @@ export const serverWarehouse = {
     progress: 'Đã xếp {done} / {total} kiện',
     progressLabel: 'Tiến độ xếp chuyến {code}',
     current: 'Kiện cần xếp — bước {step} / {total}',
-    stepOfTotal: 'Bước {step} / {total}',
     noLabelCode: 'Chưa có mã trên nhãn',
     barcode: 'Mã vạch',
     position: 'Vị trí đặt',

@@ -4,13 +4,14 @@ import { Link, useNavigate } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
-import { Tabs, TabsContent } from '@/components/ui/Tabs'
+import { Tabs } from '@/components/ui/Tabs'
 import { useListUrlState } from '@/components/useListUrlState'
 import { useCan } from '@/features/auth/useCan'
 import { useFormat, useT } from '@/lib/i18n'
 import { todayInVietnam } from './trip-dates'
 import { filterTripRows, needsAction, normalizeStatusFilter, TRIP_LIST_FILTERS, TRIP_LIST_TABS, tripFilterOptions, tripsPerDate, tripTabCounts, UNASSIGNED_DRIVER, type TripRow } from './trip-list'
 import { createTripColumns } from './trip-list-columns'
+import { TripListPanel } from './TripListPanel'
 import { TripListSkeleton } from './TripListSkeleton'
 import { TripListTable } from './TripListTable'
 import { TripListStats, TripListTabs } from './TripListTabs'
@@ -117,8 +118,7 @@ function StoreTripListPage() {
             ) : undefined}
           />
         ) : (
-          // Một thẻ: thanh tìm/lọc là đầu thẻ, bảng ngay dưới. flex-none: con overflow-hidden của cột flex không được co.
-          <TabsContent value={tab} className="relative flex-none overflow-hidden rounded-lg border border-border bg-bg shadow-card outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <TripListPanel value={tab}>
             <TripListToolbar
               list={list}
               vehicles={options.vehicles}
@@ -127,24 +127,19 @@ function StoreTripListPage() {
               newestFirst={newestFirst}
               onGroupByDate={() => list.setSorting([{ id: BY_DATE, desc: grouped ? !newestFirst : true }])}
             />
-            {/* Màn điều phối là màn desktop (AGENTS mục 5): khung hẹp hơn bảng thì cuộn ngang trong khung, không bóp cột */}
-            <div className="relative overflow-x-auto">
-              <div className="min-w-285">
-                <TripListTable
-                  data={rows}
-                  columns={columns}
-                  sorting={list.sorting}
-                  onSortingChange={list.setSorting}
-                  pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
-                  countsByDate={countsByDate}
-                  today={todayInVietnam()}
-                  isFiltering={list.isFiltering}
-                  onClearFilters={list.clearAll}
-                  onRowClick={(trip) => void navigate(`/chuyen/${trip.id}`)}
-                />
-              </div>
-            </div>
-          </TabsContent>
+            <TripListTable
+              data={rows}
+              columns={columns}
+              sorting={list.sorting}
+              onSortingChange={list.setSorting}
+              pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
+              countsByDate={countsByDate}
+              today={todayInVietnam()}
+              isFiltering={list.isFiltering}
+              onClearFilters={list.clearAll}
+              onRowClick={(trip) => void navigate(`/chuyen/${trip.id}`)}
+            />
+          </TripListPanel>
         )}
       </div>
     </Tabs>

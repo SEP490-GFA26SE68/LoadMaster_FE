@@ -4,6 +4,7 @@ import { nextGuidance, parseGuidanceSteps, remainingTo, type GeoPoint, type Guid
 import { useActiveRoutePlanQuery, useTripRoutePathQuery } from '@/features/trips/useRouteQuery'
 import { useT, type MessageKey } from '@/lib/i18n'
 import type { DeliveryStop, Trip } from '@/lib/mock-db'
+import { GuidanceBanner } from './GuidanceBanner'
 
 const MANEUVER_KEYS = {
   'turn-right': 'driver.guidance.maneuvers.turn-right',
@@ -114,9 +115,7 @@ export function DriverNavigation({
 
   return (
     <section id="driver-navigation" className="flex flex-none flex-col gap-2" aria-label={t('driver.guidance.title')}>
-      <p className="m-0 rounded-lg border border-primary/30 bg-primary/8 px-4 py-3 font-display text-h3 font-[650] text-ink-strong">
-        {banner}
-      </p>
+      <GuidanceBanner maneuver={arrived ? 'arrive' : next?.maneuver} text={banner} />
       <RouteMap
         label={t('driver.guidance.map', { name: stopName })}
         className="h-56"
