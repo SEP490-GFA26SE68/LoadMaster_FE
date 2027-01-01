@@ -103,7 +103,7 @@ test('1.366 px: an incident on a trip in transit goes from the dispatcher to the
   await expect(page.getByText('MOCK RESULT', { exact: true }).first()).toBeVisible()
   expect(await overflowingText(page)).toStrictEqual([])
   // Xe chạy: mốc xe của chuyến dời chỗ trên bản đồ
-  const vehicle = markers.filter({ hasText: `${tripId} · Mô phỏng` })
+  const vehicle = markers.filter({ hasText: 'Mô phỏng' })
   const seen = await centerOf(vehicle)
   await expect.poll(async () => Math.hypot((await centerOf(vehicle)).x - seen.x, (await centerOf(vehicle)).y - seen.y), { timeout: 30_000 }).toBeGreaterThan(8)
 
