@@ -1,6 +1,7 @@
 import { RotateCcw, ScrollText } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { DataTable } from '@/components/DataTable'
+import { TableScroll } from '@/components/TableScroll'
 import { EmptyState } from '@/components/EmptyState'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
@@ -75,18 +76,20 @@ export function SubscriptionHistoryPage() {
             onClear={list.clearAll}
           />
           <OpenContractContext value={setViewing}>
-            <DataTable
-              data={rows}
-              columns={columns}
-              getRowId={(contract) => contract.id}
-              density="roomy"
-              appearance="paper"
-              pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
-              emptyMessage={t('platform.subscriptionHistory.empty')}
-              isFiltering={list.isFiltering}
-              onClearFilters={list.clearAll}
-              noMatchMessage={t('platform.subscriptionHistory.noMatch')}
-            />
+            <TableScroll className="[&>table]:min-w-250">
+              <DataTable
+                data={rows}
+                columns={columns}
+                getRowId={(contract) => contract.id}
+                density="roomy"
+                appearance="paper"
+                pagination={{ pageIndex: list.pageIndex, pageSize: list.pageSize, onPageChange: list.setPage, onPageSizeChange: list.setPageSize }}
+                emptyMessage={t('platform.subscriptionHistory.empty')}
+                isFiltering={list.isFiltering}
+                onClearFilters={list.clearAll}
+                noMatchMessage={t('platform.subscriptionHistory.noMatch')}
+              />
+            </TableScroll>
           </OpenContractContext>
         </section>
       </div>

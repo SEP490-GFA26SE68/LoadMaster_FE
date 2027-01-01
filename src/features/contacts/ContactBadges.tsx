@@ -21,5 +21,5 @@ export function ContactStatusBadge({ status }: { status: ContactStatus }) {
 
 export function ContactTypeBadge({ type }: { type: ContactRequestType }) {
   const t = useT()
-  return <span className="text-text-2">{t(`contacts.types.${type}`)}</span>
+  return <span className="line-clamp-2 whitespace-normal text-text-2">{t(`contacts.types.${type}`)}</span>
 }

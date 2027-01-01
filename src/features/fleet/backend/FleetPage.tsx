@@ -2,6 +2,7 @@ import { Container, Plus, RotateCcw, X } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { DataTable } from '@/components/DataTable'
+import { TableScroll } from '@/components/TableScroll'
 import { EmptyState } from '@/components/EmptyState'
 import { FilterBar } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
@@ -150,7 +151,7 @@ export function FleetPage() {
           ) : vehicles.length === 0 && !list.isFiltering ? (
             <EmptyState mascot="empty" title={t('fleet.empty.title')} description={t('fleet.empty.description')}
               action={canEdit ? <Button variant="primary" asChild><Link to="/doi-xe/moi"><Plus strokeWidth={1.5} />{t('fleet.empty.action')}</Link></Button> : undefined} />
-          ) : <FleetTypesContext value={types}><DataTable
+          ) : <FleetTypesContext value={types}><TableScroll className="[&>table]:min-w-310"><DataTable
             isRefreshing={vehiclesQuery.isPlaceholderData}
             data={vehicles}
             columns={columns}
@@ -173,7 +174,7 @@ export function FleetPage() {
             onRowClick={(vehicle) =>
               void navigate(`/doi-xe/${vehicle.id}`)
             }
-          /></FleetTypesContext>}
+          /></TableScroll></FleetTypesContext>}
           {vehicles.length > 0 && types.size > 0 ? (
             <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-line-soft bg-surface px-4 py-3 text-small text-ink-3">
               <p>{t('fleet.legend.scale')}</p>

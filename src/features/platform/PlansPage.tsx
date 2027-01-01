@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataTable } from '@/components/DataTable'
+import { TableScroll } from '@/components/TableScroll'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
@@ -129,7 +130,9 @@ export function PlansPage() {
               <Banner tone="warning" className="mb-4">{t('platform.provisional', { names: format.list(provisional) })}</Banner>
             )}
             <Card className="relative flex-none overflow-hidden">
-              <DataTable data={rows} columns={columns} getRowId={(row) => row.plan.id} density="spacious" appearance="paper" />
+              <TableScroll className="[&>table]:min-w-260">
+                <DataTable data={rows} columns={columns} getRowId={(row) => row.plan.id} density="spacious" appearance="paper" />
+              </TableScroll>
             </Card>
           </PlansTableContext>
         )}

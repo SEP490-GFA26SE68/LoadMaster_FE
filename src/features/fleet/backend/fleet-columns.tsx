@@ -6,18 +6,38 @@ import type {
   BaseTableFeatures,
   ColumnMeta,
 } from '@/components/DataTable'
+import { typeSideView } from '@/features/vehicle-types/type-side-view'
 import type { TFunction } from '@/lib/i18n'
+import { VehicleSideViewSlot } from '../side-view/VehicleSideView'
 import {
   statusRank,
   type VehicleRow,
 } from './vehicle-status'
 import { CargoSpaceCell } from './CargoSpaceCell'
+import { useFleetType } from './FleetTypesContext'
 import { VehicleStatusCell } from './VehicleStatusBadge'
 
 const helper =
   createColumnHelper<BaseTableFeatures, VehicleRow>()
 
 const NoHeader = () => null
+
+/** Hình xe nhìn ngang dựng từ loại xe đang gắn, rồi tên xe. Loại xe chưa tải xong hay không có thì chỗ của hình để trống. */
+function NameCell({ vehicle }: { vehicle: VehicleRow }) {
+  const type = useFleetType(vehicle.vehicleTypeId)
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <VehicleSideViewSlot vehicle={type ? typeSideView(type) : null} />
+      <Link
+        to={`/doi-xe/${vehicle.id}`}
+        onClick={(event) => event.stopPropagation()}
+        className="line-clamp-2 min-w-0 whitespace-normal rounded-sm font-semibold text-ink-strong hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        {vehicle.name}
+      </Link>
+    </span>
+  )
+}
 
 /**
  * Bảng danh sách xe lấy từ BE thật.
@@ -31,19 +51,7 @@ export function createFleetColumns(t: TFunction) {
       header: t('fleet.columns.name'),
       enableSorting: true,
 
-      cell: (info) => {
-        const vehicle = info.row.original
-
-        return (
-          <Link
-            to={`/doi-xe/${vehicle.id}`}
-            onClick={(event) => event.stopPropagation()}
-            className="line-clamp-2 rounded-sm font-semibold text-ink-strong hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            {vehicle.name}
-          </Link>
-        )
-      },
+      cell: (info) => <NameCell vehicle={info.row.original} />,
     }),
 
     helper.accessor('licensePlate', {

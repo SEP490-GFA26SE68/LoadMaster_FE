@@ -108,7 +108,7 @@ function StorePackageTypesPage() {
                 onClear={list.clearAll}
               />
               <div className="relative overflow-x-auto">
-                <div className="min-w-240">
+                <div className="min-w-290">
                   <PackageTypeActionsContext value={actions}>
                     <DataTable
                       data={visible}

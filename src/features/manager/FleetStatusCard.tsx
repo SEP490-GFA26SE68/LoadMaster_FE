@@ -12,11 +12,23 @@ import type { DashboardSummary } from './dashboard-summary'
  * Icon và tint như ô trạng thái ở màn Đội xe (mục 4): sẵn sàng → xanh lá, vận hành → xanh dương, cần chú ý → hổ phách, ngừng sử dụng
  * (chỉ máy chủ có) → slate ngữ cảnh.
  */
-const STATUS_GLYPH: Record<FleetStatus, { icon: LucideIcon; tint: string }> = {
-  available: { icon: CircleCheck, tint: 'bg-tint-green text-tint-green-fg' },
-  in_use: { icon: Truck, tint: 'bg-tint-blue text-tint-blue-fg' },
-  maintenance: { icon: Wrench, tint: 'bg-tint-amber text-tint-amber-fg' },
-  retired: { icon: CircleOff, tint: 'bg-tint-slate text-tint-slate-fg' },
+const STATUS_GLYPH: Record<FleetStatus, { icon: LucideIcon; tint: string; bar: string }> = {
+  available: { icon: CircleCheck, tint: 'bg-tint-green text-tint-green-fg', bar: 'bg-green-500' },
+  in_use: { icon: Truck, tint: 'bg-tint-blue text-tint-blue-fg', bar: 'bg-cyan-500' },
+  maintenance: { icon: Wrench, tint: 'bg-tint-amber text-tint-amber-fg', bar: 'bg-amber-500' },
+  retired: { icon: CircleOff, tint: 'bg-tint-slate text-tint-slate-fg', bar: 'bg-n-400' },
+}
+
+/** Cả đội xe trên một thanh, mỗi trạng thái một đoạn theo số xe. Danh sách ngay dưới nói cùng con số nên thanh chỉ để nhìn. */
+function FleetBar({ vehicles }: { vehicles: DashboardSummary['vehicles'] }) {
+  if (vehicles.total <= 0) return null
+  return (
+    <div aria-hidden className="flex h-3 origin-left gap-0.5 overflow-hidden rounded-full motion-safe:animate-[lm-bar-grow_var(--dur-slow)_var(--ease-decelerate)]">
+      {FLEET_STATUSES.filter((status) => vehicles.byStatus[status] > 0).map((status) => (
+        <span key={status} className={STATUS_GLYPH[status].bar} style={{ flexGrow: vehicles.byStatus[status], flexBasis: 0 }} />
+      ))}
+    </div>
+  )
 }
 
 /**
@@ -35,6 +47,7 @@ export function FleetStatusCard({ vehicles, className }: { vehicles: DashboardSu
         <h2 id={titleId} className="text-h3 font-semibold text-ink-strong">{t('manager.fleet.title')}</h2>
         <span className="text-small text-ink-3 tabular-nums">{t('manager.fleet.total', { total: format.integer(vehicles.total) })}</span>
       </div>
+      <FleetBar vehicles={vehicles} />
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {FLEET_STATUSES.map((status) => {
           const count = vehicles.byStatus[status]

@@ -23,6 +23,7 @@ import {
 } from '@/lib/i18n'
 
 import { VehicleTypeLimits } from '../VehicleTypeLimits'
+import { VehicleTypeName } from '../VehicleTypeName'
 import type { VehicleType } from './vehicle-types-api'
 import { VehicleTypeMiniPreview } from './VehicleTypeMiniPreview'
 
@@ -60,18 +61,6 @@ const helper =
 
 const mono =
   'font-mono text-caption text-ink-1 tabular-nums'
-
-function NameCell({
-  type,
-}: {
-  type: VehicleType
-}) {
-  return (
-    <span className="line-clamp-2 min-w-0 whitespace-normal font-medium text-ink-strong">
-      {type.name}
-    </span>
-  )
-}
 
 function CargoCell({
   type,
@@ -190,7 +179,7 @@ export function createTypeColumns(t: TFunction) {
       enableSorting: true,
 
       cell: (info) => (
-        <NameCell type={info.row.original} />
+        <VehicleTypeName type={info.row.original} />
       ),
     }),
     helper.accessor('vehicleCount', {
@@ -198,7 +187,7 @@ export function createTypeColumns(t: TFunction) {
       enableSorting: true,
       meta: {
         align: 'right',
-        width: '200px',
+        width: '210px',
       } satisfies ColumnMeta,
       cell: (info) => (
         <span className="font-mono tabular-nums">
@@ -213,7 +202,7 @@ export function createTypeColumns(t: TFunction) {
 
       meta: {
         align: 'right',
-        width: '200px',
+        width: '180px',
       } satisfies ColumnMeta,
 
       cell: (info) => (
@@ -254,7 +243,7 @@ export function createTypeColumns(t: TFunction) {
       enableSorting: false,
 
       meta: {
-        width: '220px',
+        width: '200px',
       } satisfies ColumnMeta,
 
       cell: (info) => (
