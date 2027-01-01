@@ -4,6 +4,7 @@
  *   cancelBackendTrip           → POST /api/trips/{id}/cancel
  *   listBackendTripExceptions   → GET /api/trips/{id}/exceptions
  *   removeBackendRequirement    → DELETE /api/trips/{tripId}/delivery-requirements/{requirementId}
+ *   removeAllBackendRequirements → DELETE /api/trips/{tripId}/delivery-requirements
  * `tripId` là mã số của máy chủ. Máy chủ chỉ sửa chuyến Nháp / Đã lập kế hoạch (`TRIP_NOT_EDITABLE`), đổi xe mà xe không chở được
  * hàng của chuyến là 409 `VEHICLE_CANNOT_CARRY_CARGO`.
  */
@@ -43,7 +44,7 @@ export async function updateBackendTrip(tripId: string, changes: BackendTripChan
 }
 
 /**
- * Huỷ chuyến Nháp / Đã lập kế hoạch / Đang xếp hàng (yêu cầu giao và kiện về Chờ xử lý), hoặc Đang vận chuyển khi chuyến có sự cố cấp
+ * Huỷ chuyến Nháp / Đã lập kế hoạch / Đang xếp hàng (yêu cầu giao về Chờ xếp chuyến, kiện về Đã nhập), hoặc Đang vận chuyển khi chuyến có sự cố cấp
  * chuyến chưa xử lý (không có: 409 `TRIP_CANCEL_NEEDS_OPEN_EXCEPTION`; kiện chưa giao thành Hoàn trả). Trả số kiện hoàn trả, `null` khi
  * máy chủ không ghi.
  */
@@ -63,4 +64,10 @@ export function listBackendTripExceptions(tripId: string): Promise<TripException
 // DELETE /api/trips/{tripId}/delivery-requirements/{requirementId}
 export async function removeBackendRequirement(tripId: string, requirementId: string): Promise<void> {
   await api().delete<unknown>(`${tripPath(tripId)}/delivery-requirements/${encodeURIComponent(requirementId)}`)
+}
+
+/** Gỡ mọi yêu cầu giao khỏi chuyến Nháp / Đã lập kế hoạch. */
+// DELETE /api/trips/{tripId}/delivery-requirements
+export async function removeAllBackendRequirements(tripId: string): Promise<void> {
+  await api().delete<unknown>(`${tripPath(tripId)}/delivery-requirements`)
 }

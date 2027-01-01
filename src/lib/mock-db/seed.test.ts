@@ -4,6 +4,7 @@ import { approvalBlockers, createConstraintEngine } from '@/domain/constraints'
 import { SPEC_TRUCK_6M } from '@/domain/fixtures/spec-samples'
 import { axleLoads, axleLoadsOf, checkAxleLoads } from '@/domain/metrics'
 import { cargoPackageSchema, vehicleConfigSchema } from '@/domain/models'
+import { planMetricsOf } from '@/domain/plan-metrics'
 import { createMockDb, isStale, tripStatus } from '@/lib/mock-db'
 
 /**
@@ -66,11 +67,11 @@ test('the sample trip carries 132 valid package instances to four real stops on 
 test('the sample trip is already optimized by the mock service and approved without edits, so warehouse and driver have data', async () => {
   const db = createMockDb()
   const trip = await db.getTrip('TRIP-2026-0914')
-  // one run, three candidates (FE-5b-05): the least-rehandling plan keeps the numbered id and is the one approved
-  const [volume, balance, optimized, approved, ...more] = await db.listRevisions(trip.id)
+  // một lần chạy, ba phương án: phương án gom theo điểm giao giữ mã số và là phương án được duyệt
+  const [compact, optimized, steady, approved, ...more] = await db.listRevisions(trip.id)
   const seededRequest = optimized?.request
   expect({
-    others: [volume, balance].map((revision) => revision && [revision.id, revision.run?.objective, revision.runId, revision.approvedAt]),
+    others: [compact, steady].map((revision) => revision && [revision.id, revision.run?.objective, revision.runId, revision.approvedAt]),
     more,
     optimized: optimized && { id: optimized.id, status: optimized.result.status, mock: optimized.result.isMockResult, stale: isStale(optimized, trip) },
     approved: approved && {
@@ -86,7 +87,7 @@ test('the sample trip is already optimized by the mock service and approved with
     request: seededRequest && { vehicle: seededRequest.vehicle.id, packages: seededRequest.packages === undefined ? 0 : seededRequest.packages.length },
     accountedFor: (optimized?.result.placements.length ?? 0) + (optimized?.result.unplacedPackages.length ?? 0),
   }).toStrictEqual({
-    others: [['REV-001-A', 'MAX_VOLUME', 'RUN-002', undefined], ['REV-001-B', 'AXLE_BALANCE', 'RUN-002', undefined]],
+    others: [['REV-001-A', 'GON_NHAT', 'RUN-002', undefined], ['REV-001-C', 'VUNG_NHAT', 'RUN-002', undefined]],
     more: [],
     optimized: { id: 'REV-001', status: 'COMPLETED', mock: true, stale: false },
     approved: { id: 'REV-002', sourceRevisionId: 'REV-001', approvedAt: '2026-09-14T02:00:00.000Z', manuallyEdited: false, ordersRecomputed: true, stale: false },
@@ -95,21 +96,22 @@ test('the sample trip is already optimized by the mock service and approved with
     accountedFor: 132,
   })
   expect([optimized?.run, optimized?.runId, approved?.run, approved?.runId]).toStrictEqual([
-    { objective: 'MIN_REHANDLING', algorithm: 'EP_DBLF' }, 'RUN-002', { objective: 'MIN_REHANDLING', algorithm: 'EP_DBLF' }, 'RUN-002',
+    { objective: 'GOM_DIEM_GIAO', label: 'B', algorithm: 'EP_DBLF' }, 'RUN-002', { objective: 'GOM_DIEM_GIAO', label: 'B', algorithm: 'EP_DBLF' }, 'RUN-002',
   ])
   expect(await createMockDb().listRevisions(trip.id)).toStrictEqual(await db.listRevisions(trip.id))
 })
 
-test('the three candidates of the sample trip load the same 132 packages three different ways (FE-5b-05)', async () => {
+test('the three plans of the sample trip load the same 132 packages three different ways', async () => {
   const candidates = (await createMockDb().listRevisions('TRIP-2026-0914')).filter((revision) => revision.approvedAt === undefined)
-  // Hyundai HD210: trục trước giới hạn 6.500 kg, trục sau 10.000 kg (số ước lượng của seed)
-  expect(candidates.map(({ run, result: { metrics } }) => [
-    run?.objective, metrics.placedCount, metrics.frontAxleLoadKg, metrics.rearAxleLoadKg, metrics.rehandlingCount,
-  ])).toStrictEqual([
-    // xe rỗng 3.400 + 2.300 kg, hàng 5.844 kg: mỗi dòng cộng lại đúng 11.544 kg
-    ['MAX_VOLUME', 132, 5326.12, 6217.88, 43], // 81,9 % · 62,2 %: dồn sát vách trong, nặng đầu
-    ['AXLE_BALANCE', 132, 4574.61, 6969.39, 18], // 70,4 % · 69,7 %
-    ['MIN_REHANDLING', 132, 4663.27, 6880.73, 0], // 71,7 % · 68,8 %
+  const figures = candidates.map(({ run, request, result }) => {
+    const metrics = planMetricsOf({ vehicle: request.vehicle, placements: result.placements, instances: expandPackages(request.packages).instances })
+    return [run?.label, run?.objective, metrics?.packedCount, metrics?.usedLengthCm, metrics?.stopOverlapCm, metrics?.weightHeightKgCm]
+  })
+  // chiều dài dùng (cm), chồng lấn điểm giao (cm), khối lượng × độ cao (kg·cm): mỗi phương án thấp nhất ở chỉ số của chính nó
+  expect(figures).toStrictEqual([
+    ['A', 'GON_NHAT', 132, 670, 160, 347_700],
+    ['B', 'GOM_DIEM_GIAO', 132, 690, 0, 347_700],
+    ['C', 'VUNG_NHAT', 132, 670, 160, 331_125],
   ])
   expect(new Set(candidates.map(({ result }) => result.metrics.usedVolumeCm3)).size).toBe(1)
   expect(new Set(candidates.map(({ result }) => JSON.stringify(result.placements))).size).toBe(3)
@@ -135,23 +137,24 @@ test('seven sample trucks declare two estimated axles that carry the full payloa
   }
 })
 
-test('no seeded plan overloads an axle group, so every seeded approved plan stays approvable', async () => {
+test('no approved seeded plan goes past the axle limits its vehicle declares', async () => {
   const db = createMockDb()
   for (const trip of await db.listTrips()) {
-    for (const { id, request, result } of await db.listRevisions(trip.id)) {
-      expect(checkAxleLoads(axleLoads(request.vehicle, result.placements, request.packages)), id).toStrictEqual([])
+    for (const { id, request, result, approvedAt } of await db.listRevisions(trip.id)) {
+      if (approvedAt !== undefined) expect(checkAxleLoads(axleLoads(request.vehicle, result.placements, request.packages)), id).toStrictEqual([])
     }
   }
 })
 
-test('the seeded approved plan passes the approval check: no engine error and no must-load package left behind', async () => {
+test('the seeded approved plan passes the approval check: no engine error and no package left behind', async () => {
   const approved = (await createMockDb().listRevisions('TRIP-2026-0914')).find((revision) => revision.approvedAt !== undefined)
   if (approved === undefined) throw new Error('the sample trip has no approved revision')
   const { request, result } = approved
   const { issues } = createConstraintEngine({ ...request, placements: result.placements }).evaluateAll()
-  expect(approvalBlockers({ issues, packages: request.packages, unplacedPackages: result.unplacedPackages, stale: false })).toStrictEqual({
+  expect(approvalBlockers({ issues, unplacedPackages: result.unplacedPackages, stale: false })).toStrictEqual({
     canApprove: true,
     issues: [],
+    unplacedCount: 0,
     stale: false,
   })
 })
@@ -186,22 +189,19 @@ test('every seeded plan passes the constraint engine and places every package', 
   }
 })
 
-test('every seeded plan has one zone per delivery stop; the shown plan of the sample trip keeps every package in its zone, six trips have rehandling (FE-5b-02)', async () => {
+test('a seeded run has one to three plans labelled in order; the run of the plan shown to a trip keeps the numbered id', async () => {
   const db = createMockDb()
-  const rehandling: Record<string, number | undefined> = {}
+  const labels: Record<string, string> = {}
   for (const trip of await db.listTrips()) {
-    const revisions = await db.listRevisions(trip.id)
-    for (const { result } of revisions) {
-      expect(result.stopZones?.map(({ stopId }) => stopId), trip.id).toStrictEqual(trip.stops.map((_, index) => index + 1))
-      expect(result.placements.filter(({ stopZoneId }) => stopZoneId === undefined), trip.id).toStrictEqual([])
-    }
-    const count = revisions.at(-1)?.result.metrics.rehandlingCount
-    if (count !== 0 && revisions.length > 0) rehandling[trip.id] = count
+    const run = (await db.listOptimizationRuns(trip.id)).at(-1)
+    if (run?.plans) labels[trip.id] = run.plans.map(({ label, revisionId }) => (/-[ABC]$/.test(revisionId) ? label : label + '*')).join('')
   }
-  // Số của bản đang hiện (bản duyệt, hay phương án ít dỡ-xếp lại của chuyến chưa duyệt), lấy từ lần chạy mock của seed: ở sáu chuyến này
-  // có điểm giao cần nhiều sàn hơn vùng chia theo thể tích của nó. TRIP-005 và TRIP-013: phương án C chọn một dải liền có ít kiện ngoài
-  // vùng hơn cách xếp theo vùng (56 và 10 kiện trước FE-5b-05)
-  expect(rehandling).toStrictEqual({ 'TRIP-005': 42, 'TRIP-008': 40, 'TRIP-009': 4, 'TRIP-010': 8, 'TRIP-011': 10, 'TRIP-013': 4 })
+  // * là phương án mang mã số. Chuyến chỉ có hai phương án: cách gọn nhất đã là cách gom điểm giao tốt nhất
+  expect(labels).toStrictEqual({
+    'TRIP-2026-0914': 'AB*C', 'TRIP-001': 'AB*C', 'TRIP-002': 'A*B', 'TRIP-003': 'A*B', 'TRIP-004': 'A*B', 'TRIP-005': 'A*B', 'TRIP-006': 'AB*C',
+    'TRIP-007': 'AB*C', 'TRIP-008': 'A*B', 'TRIP-009': 'A*B', 'TRIP-010': 'AB*C', 'TRIP-011': 'AB*C', 'TRIP-012': 'AB*C', 'TRIP-013': 'A*B',
+    'TRIP-PN-001': 'A*B',
+  })
 })
 
 test('Phương Nam has a small seed of its own, anchored to the same day, with ids the id generator does not count (FE-0-02)', async () => {
@@ -239,9 +239,9 @@ test('Phương Nam has a small seed of its own, anchored to the same day, with i
     requirements: [['REQ-PN-001', 'PENDING', 4, '2026-09-20T08:00:00.000Z']],
     // Chuyến hôm nay đã duyệt, gán tài xế taixe@phuongnam.vn; chuyến ngày mai còn nháp
     trips: [['TRIP-PN-001', '2026-09-19', 'US-PN-04', 'PLANNED'], ['TRIP-PN-002', '2026-09-20', null, 'DRAFT']],
-    // 30 thùng linh kiện + 12 kiện vải cuộn xếp đủ ở cả ba phương án ứng viên; điều phối viên Phương Nam tối ưu rồi duyệt bản mang mã số
+    // 30 thùng linh kiện + 12 kiện vải cuộn xếp đủ ở cả hai phương án; điều phối viên Phương Nam tối ưu rồi duyệt bản mang mã số
     revisions: [
-      ['REV-PN-001-A', undefined, 42, 0], ['REV-PN-001-B', undefined, 42, 0], ['REV-PN-001', undefined, 42, 0], ['REV-PN-002', 'US-PN-03', 42, 0],
+      ['REV-PN-001', undefined, 42, 0], ['REV-PN-001-B', undefined, 42, 0], ['REV-PN-002', 'US-PN-03', 42, 0],
     ],
     runs: [['RUN-PN-001', 'COMPLETED', 'US-PN-03']],
   })
@@ -256,9 +256,9 @@ test('every seeded plan of Long Bình was approved by its dispatcher: the approv
   db.restoreSession(LONG_BINH_DISPATCHER)
   const revisions = (await Promise.all((await db.listTrips()).map((trip) => db.listRevisions(trip.id)))).flat()
   const approved = revisions.filter((revision) => revision.approvedAt !== undefined)
-  // 55 seeded revisions: 14 optimizations of three candidates each (every trip but the draft TRIP-014) and 13 approvals (every
-  // optimized trip but TRIP-012). Only 27 carry a numbered id — one per run, one per approval — so the next id is still REV-028
-  expect([revisions.length, approved.length, revisions.filter(({ id }) => /^REV-\d+$/.test(id)).length]).toStrictEqual([55, 13, 27])
+  // 48 seeded revisions: 14 optimizations (every trip but the draft TRIP-014) of 35 plans in all — seven trips have three, seven
+  // have two — and 13 approvals (every optimized trip but TRIP-012). Only 27 carry a numbered id — one per run, one per approval — so the next id is still REV-028
+  expect([revisions.length, approved.length, revisions.filter(({ id }) => /^REV-\d+$/.test(id)).length]).toStrictEqual([48, 13, 27])
   expect(new Set(approved.map((revision) => revision.approvedBy))).toStrictEqual(new Set(['US-0001']))
   const approvals = (await db.listEvents()).filter((event) => event.action === 'revision.approved')
   expect(approvals.map((event) => event.actorId)).toStrictEqual(approved.map(() => 'US-0001'))

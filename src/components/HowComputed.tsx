@@ -23,9 +23,9 @@ const TONES = {
 } as const
 
 /**
- * "Tính thế nào?" cạnh một nhóm số — số của trang công khai, điểm J của màn So sánh theo lần chạy: nút chữ nhỏ mở (`aria-expanded`) phần
+ * "Tính thế nào?" cạnh một nhóm số của trang công khai: nút chữ nhỏ mở (`aria-expanded`) phần
  * giải thích ngay bên dưới — mỗi số một dòng: nhãn rồi công thức bằng lời thường, tham số là số đã tính của chính lần chạy (nơi gọi dựng
- * `entries`: `marketing/how/how-entries.ts`, `trips/plan-score-entries.ts`). Một nút
+ * `entries`: `marketing/how/how-entries.ts`). Một nút
  * cho cả nhóm số chứ không mỗi số một nút: vùng chạm 44 px (56 px trên máy cảm ứng) cạnh từng số sẽ dài hơn chính các số. `subject` nói
  * nhóm số nào để nhiều nút trên một trang khác tên truy cập. Phần giải thích chỉ dựng khi mở. Trên nền tối dùng `tone="dark"`.
  */

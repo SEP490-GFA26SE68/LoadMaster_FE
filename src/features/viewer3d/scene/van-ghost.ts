@@ -7,11 +7,13 @@ import type { P3, VanSurface } from './van-surface'
 
 /**
  * Thân van quanh lòng thùng: **vỏ mờ** (hông, vai, nóc — một draw trong suốt, mặt đơn, vẽ đậm ở mép nhìn nghiêng) và **khung đặc** hai
- * đầu (vành sau cabin ở x = 0, trụ D và xà cửa ở x = L). Nhìn ra đúng dáng xe mà không che kiện.
+ * đầu (trụ B sau cabin, trụ D và xà cửa ở x = L); gân, dầm mép nóc và khung cửa lùa nối hai đầu ở `van-ribs.ts`. Nhìn ra đúng dáng xe
+ * mà không che kiện.
  */
 
-/** Trụ D rộng chừng này theo chiều dài xe, và nhô sau cửa chừng này. */
-export const PILLAR = 0.07
+/** Trụ D rộng chừng này theo chiều dài xe, và nhô sau cửa chừng này; trụ B ngay sau cabin rộng `PILLAR_B`. */
+export const PILLAR = 0.1
+export const PILLAR_B = 0.07
 export const PILLAR_OUT = 0.015
 
 /** Đường bao ngoài của mặt cắt ngang (z, y) từ sàn hông z nhỏ, qua nóc, tới sàn hông z lớn. */
@@ -29,7 +31,7 @@ const along = (outline: readonly P2[], x0: number, x1: number, columns: number) 
   gridOf(outline.map((_, i) => i), steps(x0, x1, columns), (i, x): P3 => [x, outline[i]![1], outline[i]![0]])
 
 export const vanGhost = (surface: VanSurface, length: number, detail: boolean): BufferGeometry =>
-  smoothUnion([along(vanOutline(surface, detail), 0, length - PILLAR, 1)])
+  smoothUnion([along(vanOutline(surface, detail), PILLAR_B, length - PILLAR, 1)])
 
 export function vanFrame(surface: VanSurface, length: number, m: SceneMaterials, detail: boolean): BufferGeometry {
   const { width, height } = surface
@@ -38,6 +40,7 @@ export function vanFrame(surface: VanSurface, length: number, m: SceneMaterials,
   const inner = (x: number) => outline.map(([z, y]): P3 => [x, Math.min(height, Math.max(0, y)), Math.min(width, Math.max(0, z))])
   const end = length + PILLAR_OUT
   return mergedFlat([
+    smoothUnion([along(outline, 0, PILLAR_B, 1)]),
     smoothUnion([along(outline, length - PILLAR, end, 1)]),
     bandOf(at(end), inner(end), true),
     bandOf(at(0), inner(0), true),

@@ -34,8 +34,8 @@ export function PlanChoiceCard({ plans, pendingId, onSubscribe, current = null, 
         <CardTitle as="h2" id="billing-choose">{t('billing.choose.title')}</CardTitle>
       </CardHeader>
       {isTrial ? (
-        <div className="mx-4.5 my-3 rounded-lg border border-cyan-500/40 bg-cyan-50/80 p-3.5 text-small text-ink-strong dark:bg-cyan-950/20">
-          <div className="font-semibold text-cyan-900 dark:text-cyan-200">{t('billing.choose.trialHighlightTitle')}</div>
+        <div className="mx-4.5 my-3 rounded-lg border border-cyan-500/40 bg-cyan-50/80 p-3.5 text-small text-ink-strong">
+          <div className="font-semibold text-cyan-900">{t('billing.choose.trialHighlightTitle')}</div>
           <div className="mt-1 text-ink-2">{t('billing.choose.trialHighlightDesc')}</div>
         </div>
       ) : null}

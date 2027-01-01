@@ -32,6 +32,15 @@ function seoPlugin(): Plugin {
   }
 }
 
+/**
+ * `src/domain` chỉ khai hằng, schema và hàm thuần: không dùng tới gì của một tệp thì bỏ cả tệp đó. Không khai thì `import` một hằng số từ
+ * `@/domain/models` kéo theo mọi schema và cả zod vào các luồng phụ (worker) không kiểm schema nào.
+ */
+const treeshake = { moduleSideEffects: [{ test: /[\\/]src[\\/]domain[\\/]/, sideEffects: false }] }
+
+/** Lõi Three.js thành một gói riêng: sửa code của app thì trình duyệt giữ nguyên gói lõi đã lưu, chỉ tải lại phần đổi. */
+const threeCore = { name: 'three-core', test: /[\\/]node_modules[\\/]three[\\/]build[\\/]/ }
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), seoPlugin()],
   // Phiên bản của web lấy từ `version` trong package.json — đổi số ở đó, không ở code (`lib/app-version.ts`)
@@ -41,6 +50,8 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  build: { rolldownOptions: { treeshake, output: { codeSplitting: { groups: [threeCore] } } } },
+  worker: { rolldownOptions: { treeshake } },
   server: {
     // Vite đã bỏ qua `test-results`; báo cáo Playwright bị xoá/tạo lại giữa các lượt chạy
     // làm watcher trên Windows ném lỗi scandir và dừng dev server của `pnpm test:e2e`.

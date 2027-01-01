@@ -2,8 +2,9 @@ import type { BufferGeometry } from 'three'
 import type { SceneMaterials } from './materials'
 import { tintGeometry } from './tint-geometry'
 import { gridOf, mergedFlat, smoothUnion, steps } from './van-mesh'
+import { flankGuide, noseGuide, openingRows, type GridGuide } from './van-openings'
 import type { P2, VanShape } from './van-shape'
-import type { P3, Side, VanSurface } from './van-surface'
+import type { P3, VanSurface } from './van-surface'
 
 /**
  * Vỏ sơn **đặc** của van: cả cabin (mũi ôm góc, hông, nóc tới vách trước lòng thùng) và thân dưới sàn chạy suốt xe, cắt vòm trên mỗi bánh.
@@ -14,41 +15,63 @@ import type { P3, Side, VanSurface } from './van-surface'
 export const WELL_DEPTH = 0.3
 const WELL_STEPS = 14
 
-/** Cao độ của các hàng lưới: mọi điểm mặt cắt mũi, chia đều và vai nóc; hàng sát nhau quá thì bỏ. */
-function heights(surface: VanSurface, from: number, to: number, gap: number): number[] {
-  const { profile, shoulderY } = surface
-  const all = [...profile.points.map(([, y]) => y), ...steps(from, to, 8), ...steps(shoulderY, surface.shape.roofY, 10)]
-    .filter((y) => y > from && y < to).sort((a, b) => a - b)
-  const rows = [from]
-  for (const y of all) if (y - rows[rows.length - 1]! > gap && to - y > gap / 2) rows.push(y)
-  return [...rows, to]
+/**
+ * Cao độ các hàng lưới: thêm hàng khi mặt mũi hoặc mặt hông đã đi đủ xa hay quay đủ góc, nên chỗ phẳng thưa và chỗ cong dày. Luôn có các hàng
+ * `must` (mép ô kính, tâm bánh); hàng tự chọn sát chúng thì bỏ.
+ */
+function rowsOf(surface: VanSurface, from: number, to: number, must: readonly number[], detail: boolean): number[] {
+  const [stride, turn, gap] = detail ? [0.11, 0.18, 0.03] : [0.36, 0.6, 0.09]
+  const fine = 240
+  const h = (to - from) / fine
+  const curves = [surface.frontX, (y: number) => surface.halfWidth(0, y)]
+  const rows: number[] = []
+  let spent = 0
+  for (let i = 1; i < fine; i++) {
+    const y = from + h * i
+    spent += Math.max(...curves.map((x) => {
+      const [before, after] = [(x(y) - x(y - h)) / h, (x(y + h) - x(y)) / h]
+      return (Math.hypot(1, before) * h) / stride + Math.abs(Math.atan(after) - Math.atan(before)) / turn
+    }))
+    if (spent < 1) continue
+    rows.push(y)
+    spent = 0
+  }
+  const fixed = [from, ...must.filter((y) => y > from + 0.004 && y < to - 0.004).sort((a, b) => a - b), to]
+    .filter((y, i, all) => i === 0 || y - all[i - 1]! > 1e-6)
+  return [...rows.filter((y) => fixed.every((at) => Math.abs(at - y) > gap)), ...fixed].sort((a, b) => a - b)
 }
 
 /** Cột σ của mũi, dày dần về hai góc nơi mặt quay nhanh; nẹp dán trên mũi dùng cùng cột nên không bị sơn chọc xuyên. */
-export const noseColumns = (detail: boolean) => sigmas(detail ? 20 : 6)
+export const noseColumns = (detail: boolean) => sigmas(detail ? 12 : 4)
 const sigmas = (half: number) => {
   const right = Array.from({ length: half + 1 }, (_, i) => Math.sin(((i / half) * Math.PI) / 2) ** 0.72)
   return [...right.slice(1).reverse().map((s) => -s), ...right]
 }
 
+/** Mũi, hai hông và nóc của cabin; bản đủ chừa ô kính gió và cửa sổ hông. */
 function cabin(surface: VanSurface, detail: boolean): BufferGeometry[] {
-  const { shape } = surface
-  const rows = heights(surface, 0, shape.roofY, detail ? 0.012 : 0.07)
-  const across = noseColumns(detail)
-  const along = steps(0, 1, detail ? 8 : 3)
-  const flank = (t: number, y: number, side: Side): P3 => {
-    const x = surface.nose(y, side)[0] * (1 - t)
-    return surface.sidePoint(x, y, side)
+  const { roofY } = surface.shape
+  const rows = rowsOf(surface, 0, roofY, detail ? openingRows(surface) : [], detail)
+  const across = noseGuide(surface, noseColumns(detail), detail)
+  const along = flankGuide(surface, detail)
+  const columns = (guide: GridGuide) => {
+    const table = rows.map((y) => guide.at(y))
+    return { index: table[0]!.map((_, i) => i), row: rows.map((_, r) => r), of: (c: number, r: number) => table[r]![c]! }
   }
-  const roof = gridOf(across, along, (sigma, t) => {
-    const x = surface.nose(shape.roofY, sigma)[0] * (1 - t)
-    return [x, shape.roofY, surface.width / 2 + sigma * surface.halfWidth(x, shape.roofY)]
-  })
+  const [nose, flank] = [columns(across), columns(along)]
+  const open = (guide: GridGuide) => (c: number, r: number) => guide.open(c, rows[r]!, rows[r + 1]!)
+  const last = flank.index.length - 1
+  const top = rows.length - 1
   return [
-    gridOf([...along].reverse(), rows, (t, y) => flank(t, y, -1)),
-    gridOf(across, rows, (sigma, y) => surface.nose(y, sigma)),
-    gridOf(along, rows, (t, y) => flank(t, y, 1)),
-    roof,
+    gridOf(nose.index, nose.row, (c, r) => surface.nose(rows[r]!, nose.of(c, r)), false, open(across)),
+    gridOf(flank.index, flank.row, (c, r) => surface.sidePoint(flank.of(c, r), rows[r]!, 1), false, open(along)),
+    gridOf([...flank.index].reverse(), flank.row, (c, r) => surface.sidePoint(flank.of(c, r), rows[r]!, -1), false,
+      (c, r) => open(along)(last - 1 - c, r)),
+    gridOf(nose.index, flank.index, (c, i) => {
+      const sigma = nose.of(c, top)
+      const x = surface.nose(roofY, sigma)[0] * (flank.of(i, top) / flank.of(0, top))
+      return [x, roofY, surface.width / 2 + sigma * surface.halfWidth(x, roofY)]
+    }),
   ]
 }
 
@@ -61,9 +84,7 @@ export function archSweep({ sillY, wheelY, archRadius }: VanShape, count: number
 /** Hàng cao độ của thân dưới sàn, từ chân thân tới sàn; mũi và hai hông cùng hàng nên góc cản khép kín. */
 export function lowerRows(surface: VanSurface, detail: boolean): number[] {
   const { sillY, wheelY } = surface.shape
-  const rows = heights(surface, sillY, 0, detail ? 0.012 : 0.07)
-  if (sillY >= wheelY) return rows
-  return [...rows.filter((y) => Math.abs(y - wheelY) > 0.006 || y === sillY), wheelY].sort((a, b) => a - b)
+  return rowsOf(surface, sillY, 0, sillY < wheelY ? [wheelY] : [], detail)
 }
 
 /** Nửa bề rộng vòm ở chân vòm: dưới trục mép vòm chạy thẳng xuống chân thân. */
@@ -80,11 +101,11 @@ function lower(surface: VanSurface, length: number, detail: boolean): BufferGeom
   const parts = [gridOf(noseColumns(detail), rows, (sigma, y) => surface.nose(y, sigma))]
   const { bottom, half } = archFoot(shape)
   const rise = rows.filter((y) => y >= bottom - 1e-6).map((y) => (y - bottom) / -bottom)
-  const sweep = archSweep({ ...shape, sillY: bottom }, detail ? WELL_STEPS * 2 : 8)
+  const sweep = archSweep({ ...shape, sillY: bottom }, detail ? 18 : 6)
   const arches = shape.axles.filter((x) => x + R < length)
   for (const side of [-1, 1] as const) {
     const flip = side < 0
-    const panel = (from: (y: number) => number, to: number) => parts.push(gridOf(steps(0, 1, 4), rows,
+    const panel = (from: (y: number) => number, to: number) => parts.push(gridOf(steps(0, 1, detail ? 4 : 2), rows,
       (u, y) => surface.sidePoint(from(y) + (to - from(y)) * u, y, side), flip))
     arches.forEach((axle, i) => {
       panel(i === 0 ? (y) => surface.nose(y, side)[0] : () => arches[i - 1]! + half, axle - half)

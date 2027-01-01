@@ -61,7 +61,7 @@ function stopText(stop: number | null): StopChoice {
 
 /**
  * Giá trị mới của form từ kết quả, hoặc `null` khi không nhận ra kiện nào (form giữ nguyên). Xe `null` thì giữ thùng xe đang có; danh
- * sách loại kiện thay bằng các loại của kết quả (tối đa bốn). Bộ tối ưu không chạy ở đây — khách tự bấm "Tính ba phương án".
+ * sách loại kiện thay bằng các loại của kết quả (tối đa bốn). Bộ tối ưu không chạy ở đây — khách tự bấm "Tính phương án".
  */
 export function extractValues(result: TryExtract, current: TryFormValues, locale: Locale): TryFormValues | null {
   if (result.cartons.length === 0) return null

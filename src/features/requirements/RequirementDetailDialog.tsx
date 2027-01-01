@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Banner } from '@/components/Banner'
-import { HandlingClassChip } from '@/components/HandlingClassChip'
+import { HandlingClassLabel } from '@/features/package-pool/HandlingClassLabel'
 import { Button } from '@/components/ui/Button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import { Spinner } from '@/components/ui/Spinner'
@@ -114,7 +114,7 @@ function DetailBody({ row }: { row: RequirementRow }) {
                       <span className="font-mono text-note text-ink-3">{pkg.id}</span>
                     </span>
                   </th>
-                  <td className="px-3 py-2"><HandlingClassChip handlingClass={pkg.handlingClass} /></td>
+                  <td className="px-3 py-2"><HandlingClassLabel handlingClass={pkg.handlingClass} /></td>
                   <td className="px-3 py-2 font-mono text-caption text-ink-1 tabular-nums">
                     {format.dimensions(pkg.lengthCm, pkg.widthCm, pkg.heightCm)} · {format.weight(pkg.weightKg)}
                   </td>

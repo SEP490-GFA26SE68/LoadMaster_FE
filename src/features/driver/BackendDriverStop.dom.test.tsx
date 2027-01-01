@@ -191,7 +191,7 @@ test('"Thêm" chỉ còn "Sự cố trên đường": báo sự cố gửi lên 
   await user.click(sheet.getByRole('button', { name: 'Sự cố trên đường' }))
 
   const dialog = within(await screen.findByRole('dialog', { name: 'Báo sự cố chuyến TRIP-20261017-94EE14F0' }))
-  expect(dialog.getByText(/Máy chủ ghi lại sự cố/)).toBeInTheDocument()
+  expect(dialog.getByText(/điều phối viên thấy sự cố ở màn Giám sát/)).toBeInTheDocument()
   await user.click(dialog.getByRole('radio', { name: 'Tắc đường' }))
   await user.type(dialog.getByRole('textbox', { name: 'Mô tả' }), 'Kẹt xe cầu Đồng Nai')
   await user.type(dialog.getByRole('textbox', { name: 'Số phút dự kiến chậm' }), '25')
@@ -201,6 +201,21 @@ test('"Thêm" chỉ còn "Sự cố trên đường": báo sự cố gửi lên 
   expect(lastBody).toStrictEqual({ type: 'TRAFFIC', description: 'Kẹt xe cầu Đồng Nai', delayMinutes: 25 })
   await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã báo sự cố EXC-7'))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('dòng kiện nói loại hàng và bao bì theo phương án đã xếp của chuyến; kiện phương án không nói thì không có dòng đó', async () => {
+  const at = { packedLength: 60, packedWidth: 40, packedHeight: 40, posX: 0, posY: 0, posZ: 0 }
+  routes['GET /api/driver/trips/1/load-plan'] = () => ok({
+    tripId: 1, tripCode: TRIP.tripCode, loadPlanId: 5, licensePlate: TRIP.vehicleLicensePlate, innerLength: null, innerWidth: null, innerHeight: null, stops: [],
+    placements: [
+      { placementId: 71, packageId: 11, ...at, handlingClass: 'HAZARDOUS', packagingKind: 'WOOD_CRATE' },
+      { placementId: 72, packageId: 12, ...at },
+    ],
+  })
+  renderDriver('/tai-xe/diem-giao?chuyen=1')
+  const row = (name: string) => screen.getByText(name, { exact: false }).closest('li')!
+  await waitFor(() => expect(row('Thùng dầu ăn 12 chai')).toHaveTextContent('Loại hàng: Nguy hiểm · Bao bì: Thùng gỗ'))
+  expect(row('Thùng nước mắm 6 chai')).not.toHaveTextContent('Loại hàng')
 })
 
 test('chuyến không có trong danh sách của tài xế: nói lý do, không đọc điểm của nó', async () => {

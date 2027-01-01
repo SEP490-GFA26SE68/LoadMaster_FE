@@ -4,6 +4,7 @@ import { syncTripPool } from './db-trip-packages'
 import type { Package } from './package-model'
 import { seededRandom } from './qr-token'
 import type { TripPackageLink } from './review1-status'
+import { SEED_LINE_PACKAGING } from './seed-packaging'
 import type { Trip } from './types'
 
 /**
@@ -17,6 +18,18 @@ import type { Trip } from './types'
 
 /** Hạt giống mã QR của kiện chuyến seed. */
 const QR_SEED = 20_260_916
+
+/** Khai bao bì cho kiện của chuyến theo bảng của seed; dòng không có trong bảng để trống. Không đổi gì ở `trip`. */
+function declarePackaging({ packages, tripPackageLinks }: DbState, trip: Trip): void {
+  for (const { lineId, packageIds } of tripPackageLinks.get(trip.id) ?? []) {
+    const packagingKind = SEED_LINE_PACKAGING[trip.packages.find((line) => line.id === lineId)?.name ?? '']
+    if (packagingKind === undefined) continue
+    for (const id of packageIds) {
+      const pkg = packages.get(id)
+      if (pkg) packages.set(id, { ...pkg, packagingKind })
+    }
+  }
+}
 
 export type TripPoolSeed = { packages: Package[]; tripPackageLinks: [string, TripPackageLink[]][] }
 
@@ -56,6 +69,7 @@ export function seedTripPool(options: {
         return idOf(trip.companyId, order)
       },
     })
+    declarePackaging(state, trip)
     const { cancellation, loading, delivery } = trip
     if (cancellation) {
       at(cancellation.at, cancellation.by)

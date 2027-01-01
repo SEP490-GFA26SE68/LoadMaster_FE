@@ -57,7 +57,7 @@ export function SamplePlanPage() {
   }, [setSearch])
   const sample = useLandingSample(true)
   const plans = useMemo(() => (sample.data ? landingPlans(LANDING_REQUEST, sample.data) : null), [sample.data])
-  const plan = plans?.find((candidate) => candidate.id === state.plan)
+  const plan = plans?.find((candidate) => candidate.id === state.plan) ?? plans?.[0]
   const stopNames = useMemo(
     () => [t('landing.sample.stop1'), t('landing.sample.stop2'), t('landing.sample.stop3'), t('landing.sample.stop4')],
     [t],

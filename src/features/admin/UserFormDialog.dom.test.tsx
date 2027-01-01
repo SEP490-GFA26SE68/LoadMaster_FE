@@ -39,6 +39,7 @@ test('quản trị hệ thống: chỉ ba vai trò nền tảng, không có ô k
   const { onSubmit, form } = renderForm('platform')
   expect(form.getByText(/^Tài khoản nền tảng, không thuộc công ty nào\./)).toBeInTheDocument()
   expect(form.queryByLabelText(/^Kho . chi nhánh/)).toBeNull()
+  expect(form.queryByRole('combobox', { name: 'Vùng làm việc' })).toBeNull()
   // Vai trò chọn sẵn là vai trò nền tảng ít quyền nhất
   expect(form.getByRole('combobox', { name: 'Vai trò' })).toHaveTextContent('Hỗ trợ khách hàng')
   expect(await roleOptions(user, form)).toStrictEqual(['Quản trị hệ thống', 'Quản lý nền tảng', 'Hỗ trợ khách hàng'])
@@ -67,9 +68,28 @@ test('quản trị công ty: chỉ năm vai trò công ty; bỏ trống kho thì
   expect(onSubmit).not.toHaveBeenCalled()
 
   await fill(user, depot, 'Kho Long Bình')
+  await user.click(form.getByRole('combobox', { name: 'Vùng làm việc' }))
+  await user.click(screen.getByRole('option', { name: 'Vùng IV' }))
   await user.click(form.getByRole('button', { name: 'Thêm người dùng' }))
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
   expect(onSubmit.mock.calls[0]?.[0]).toStrictEqual({
-    fullName: 'Vương Thị Bích Ngọc', email: 'ngoc.vuong@loadmaster.vn', phone: '0926 971 238', role: 'driver', depot: 'Kho Long Bình',
+    fullName: 'Vương Thị Bích Ngọc', email: 'ngoc.vuong@loadmaster.vn', phone: '0926 971 238', role: 'driver', depot: 'Kho Long Bình', region: 'IV',
   })
+})
+
+test('đổi từ nhân viên kho sang quản trị công ty thì không gửi vùng đã chọn', async () => {
+  const user = userEvent.setup()
+  const { form, onSubmit } = renderForm('company')
+  await fillIdentity(user, form)
+  await fill(user, form.getByLabelText(/^Kho . chi nhánh/), 'Kho Long Bình')
+  await roleOptions(user, form)
+  await user.click(screen.getByRole('option', { name: 'Nhân viên kho' }))
+  await user.click(form.getByRole('combobox', { name: 'Vùng làm việc' }))
+  await user.click(screen.getByRole('option', { name: 'Vùng III' }))
+  await roleOptions(user, form)
+  await user.click(screen.getByRole('option', { name: 'Quản trị công ty' }))
+  expect(form.queryByRole('combobox', { name: 'Vùng làm việc' })).toBeNull()
+  await user.click(form.getByRole('button', { name: 'Thêm người dùng' }))
+  expect(onSubmit).toHaveBeenCalledTimes(1)
+  expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('region')
 })

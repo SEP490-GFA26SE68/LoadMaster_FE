@@ -41,6 +41,8 @@ function stubSessionStorage(failOnSet?: () => boolean) {
 type Setup = {
   /** Trạng thái của các lần đọc job kế tiếp; hết thì lặp lại cái cuối. Một `Error` là lần đọc ném. */
   jobs?: readonly (string | Error)[]
+  /** Mã lý do máy chủ gửi kèm mỗi lần đọc job. */
+  failureCode?: string
   create?: (tripId: string, key: string) => Promise<CreatedBackendOptimizationJob>
   plans?: readonly unknown[] | Error
   alive?: () => boolean
@@ -50,7 +52,7 @@ type Setup = {
   tick?: number
 }
 
-function setup({ jobs = ['COMPLETED'], create, plans = [{ id: 1 }], alive = () => true, setupOpen, tick = POLL_MS }: Setup = {}) {
+function setup({ jobs = ['COMPLETED'], failureCode, create, plans = [{ id: 1 }], alive = () => true, setupOpen, tick = POLL_MS }: Setup = {}) {
   let clock = 0
   const waits: number[] = []
   const reads: string[] = []
@@ -72,7 +74,7 @@ function setup({ jobs = ['COMPLETED'], create, plans = [{ id: 1 }], alive = () =
       const next = jobs[Math.min(read, jobs.length - 1)]!
       read += 1
       if (next instanceof Error) throw next
-      return { jobId, status: next }
+      return { jobId, status: next, ...(failureCode === undefined ? {} : { failureCode }) }
     },
     fetchPlans: async () => {
       if (plans instanceof Error) throw plans
@@ -211,6 +213,13 @@ describe('polling', () => {
     expect((outcome.error as JobEndedError).status).toBe(status)
   })
 
+  test('a job stopped because the stop order changed keeps that reason for the card, and still reports the job status', async () => {
+    const outcome = await setup({ jobs: ['RUNNING', 'FAILED'], failureCode: 'STOP_ORDER_CHANGED' }).run()
+
+    expect(outcome).toMatchObject({ status: 'FAILED', okCount: 0, failures: [{ itemIndex: 0, code: 'FAILED' }] })
+    expect((outcome.error as JobEndedError).failureCode).toBe('STOP_ORDER_CHANGED')
+  })
+
   test('a read that fails now and then is retried until the job ends', async () => {
     const { run, reads } = setup({ jobs: [new ApiError('NETWORK_ERROR'), new ApiError('SERVER_ERROR', { status: 503 }), new Error('OPTIMIZATION_RESPONSE_UNKNOWN'), 'COMPLETED'] })
 
@@ -260,6 +269,15 @@ describe('polling', () => {
 })
 
 describe('the call that creates the run', () => {
+  // Máy chủ kiểm trạng thái chuyến trước khi tạo lần chạy và trước khi trừ credit: không có gì để nối tiếp
+  test('a trip that is still a draft is refused for good: the server’s code is reported and the key is dropped', async () => {
+    const { run, created } = setup({ create: () => Promise.reject(new ApiError('PLAN_TRIP_NOT_PLANNED', { status: 409 })) })
+
+    expect(await run()).toMatchObject({ status: 'FAILED', failures: [{ itemIndex: 0, code: 'PLAN_TRIP_NOT_PLANNED' }] })
+    expect(created).toHaveLength(1)
+    expect(stored()).toBeNull()
+  })
+
   test('is made once, and an answer from the server that refuses it is FAILED with the server’s code, reported', async () => {
     const { run, created, reads } = setup({ create: () => Promise.reject(new ApiError('INSUFFICIENT_CREDITS', { status: 402 })) })
 

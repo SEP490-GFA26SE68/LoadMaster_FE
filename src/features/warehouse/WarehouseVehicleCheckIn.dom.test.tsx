@@ -31,7 +31,11 @@ test('preview and search do not check in; history is an explicit read',async()=>
 test('double click sends one action; failed response never marks success; retry freezes UUID and payload',async()=>{
  stubBackend(routes());const fetch=globalThis.fetch;const actions:{key:string|null;body:unknown}[]=[]
  vi.stubGlobal('fetch',(url:string,init:RequestInit={})=>{if(init.method==='POST'){actions.push({key:new Headers(init.headers).get('Idempotency-Key'),body:init.body});if(actions.length===1)return Promise.reject(new TypeError('synthetic offline'))}return fetch(url,init)})
- mount();const user=userEvent.setup();await search(user);await user.dblClick(screen.getByRole('button',{name:'Tôi xác nhận xe đang tại kho'}));expect(actions).toHaveLength(1);expect(screen.queryByText('Máy chủ đã ghi nhận xác nhận.')).not.toBeInTheDocument();await user.click(await screen.findByRole('button',{name:'Thử lại lần xác nhận'}));await screen.findByText('Máy chủ đã ghi nhận xác nhận.');expect(actions).toHaveLength(2);expect(actions[0]).toEqual(actions[1]);expect(actions[0]?.key).toMatch(/^[0-9a-f-]{36}$/)
+ mount();const user=userEvent.setup();await search(user);await user.dblClick(screen.getByRole('button',{name:'Tôi xác nhận xe đang tại kho'}));expect(actions).toHaveLength(1);expect(screen.queryByText('Đã xác nhận xe có mặt tại kho.')).not.toBeInTheDocument();await user.click(await screen.findByRole('button',{name:'Thử lại lần xác nhận'}));await screen.findByText('Đã xác nhận xe có mặt tại kho.');expect(actions).toHaveLength(2);expect(actions[0]).toEqual(actions[1]);expect(actions[0]?.key).toMatch(/^[0-9a-f-]{36}$/)
+})
+test('a single assigned warehouse is preselected and only reads; several warehouses wait for a choice, with one hint', async () => {
+ const {calls}=stubBackend(routes());const view=mount();await screen.findByText('TEST-6 · V6');expect(screen.getByRole('combobox',{name:'Kho được phân công'})).toHaveValue('101');expect(calls.every(c=>c.method==='GET')).toBe(true);view.unmount()
+ const several=stubBackend(routes({[`GET ${path}/warehouses`]:{body:envelope([{id:101,name:'A1'},{id:102,name:'A2'}])}}));mount();await screen.findByRole('option',{name:'A2'});expect(screen.getByRole('combobox',{name:'Kho được phân công'})).toHaveValue('');expect(screen.getByText('Chưa chọn kho')).toBeInTheDocument();expect(screen.queryByRole('heading',{name:'Điều chuyển xe'})).not.toBeInTheDocument();expect(several.calls.map(c=>c.path)).toStrictEqual([`${path}/warehouses`])
 })
 test('unassigned worker cannot choose a warehouse or confirm',async()=>{
  stubBackend(routes({[`GET ${path}/warehouses`]:{body:envelope([])}}));mount();await userEvent.setup().click(screen.getByText('Xác nhận xe có mặt tại kho'));expect(await screen.findByText('Bạn chưa được phân công quản lý kho. Liên hệ quản lý để được phân công.')).toBeInTheDocument();expect(screen.getByRole('button',{name:'Tìm xe'})).toBeDisabled()
@@ -42,7 +46,7 @@ test('vehicle already at another warehouse cannot be checked in normally',async(
 })
 
 test('an acknowledged old receipt returning IN_TRANSIT never claims current check-in success',async()=>{
- stubBackend(routes({[`POST ${path}/101/check-in`]:{body:envelope({vehicleId:6,warehouseId:null,status:'IN_TRANSIT'})}}));mount();const user=userEvent.setup();await search(user);await user.click(screen.getByRole('button',{name:'Tôi xác nhận xe đang tại kho'}));expect(await screen.findByText('Trạng thái xe đã thay đổi sau lần xác nhận cũ. Vui lòng kiểm tra trạng thái mới nhất; không coi xe đang có mặt tại kho.')).toBeInTheDocument();expect(screen.queryByText('Máy chủ đã ghi nhận xác nhận.')).not.toBeInTheDocument()
+ stubBackend(routes({[`POST ${path}/101/check-in`]:{body:envelope({vehicleId:6,warehouseId:null,status:'IN_TRANSIT'})}}));mount();const user=userEvent.setup();await search(user);await user.click(screen.getByRole('button',{name:'Tôi xác nhận xe đang tại kho'}));expect(await screen.findByText('Trạng thái xe đã thay đổi sau lần xác nhận cũ. Vui lòng kiểm tra trạng thái mới nhất; không coi xe đang có mặt tại kho.')).toBeInTheDocument();expect(screen.queryByText('Đã xác nhận xe có mặt tại kho.')).not.toBeInTheDocument()
 })
 
 test('selecting an assigned warehouse loads company vehicles without a search or mutation', async () => {
@@ -64,7 +68,7 @@ test('loading UNKNOWN offers explicit trip verification, never infers arrival or
  }));mount();const user=userEvent.setup();await chooseWarehouse(user)
  const button=await screen.findByRole('button',{name:'Tôi thấy xe tại kho — xác nhận cho chuyến SYNTHETIC-90'})
  expect(button).toBeEnabled();expect(calls.every(c=>c.method==='GET')).toBe(true)
- await user.click(button);await screen.findByText('Máy chủ đã ghi nhận xác nhận.')
+ await user.click(button);await screen.findByText('Đã xác nhận xe có mặt tại kho.')
  const posts=calls.filter(c=>c.method==='POST');expect(posts).toHaveLength(1)
  expect(posts[0]?.path).toBe(`${path}/101/loading-trips/90/confirm-presence`);expect(posts[0]?.body).toEqual({vehicleId:6})
  expect(calls.some(c=>c.method==='POST'&&c.path.endsWith('/check-in'))).toBe(false)
@@ -75,6 +79,6 @@ test('loading verification timeout retry freezes trip and UUID without optimisti
  const fetch=globalThis.fetch;const posts:{url:string;key:string|null;body:unknown}[]=[]
  vi.stubGlobal('fetch',(url:string,init:RequestInit={})=>{if(init.method==='POST'){posts.push({url,key:new Headers(init.headers).get('Idempotency-Key'),body:init.body});if(posts.length===1)return Promise.reject(new TypeError('synthetic offline'))}return fetch(url,init)})
  mount();const user=userEvent.setup();await chooseWarehouse(user);await user.dblClick(await screen.findByRole('button',{name:'Tôi thấy xe tại kho — xác nhận cho chuyến #90'}))
- expect(posts).toHaveLength(1);expect(screen.queryByText('Máy chủ đã ghi nhận xác nhận.')).not.toBeInTheDocument()
- await user.click(await screen.findByRole('button',{name:'Thử lại lần xác nhận'}));await screen.findByText('Máy chủ đã ghi nhận xác nhận.');expect(posts).toHaveLength(2);expect(posts[0]).toEqual(posts[1])
+ expect(posts).toHaveLength(1);expect(screen.queryByText('Đã xác nhận xe có mặt tại kho.')).not.toBeInTheDocument()
+ await user.click(await screen.findByRole('button',{name:'Thử lại lần xác nhận'}));await screen.findByText('Đã xác nhận xe có mặt tại kho.');expect(posts).toHaveLength(2);expect(posts[0]).toEqual(posts[1])
 })

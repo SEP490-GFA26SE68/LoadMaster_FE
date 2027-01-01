@@ -10,7 +10,7 @@ import { useDocumentTitle } from './route-title'
 /**
  * Màn lỗi chung: dùng cho cả route không tồn tại (404) lẫn lỗi bất ngờ khi render. Không hiện stack trace cho người dùng cuối.
  * Nằm ngoài `RouteOutlet` nên tự đặt tiêu đề tab. "Về màn chính" mở màn chính của vai trò đang đăng nhập (như màn 403), chưa
- * đăng nhập thì về màn đăng nhập.
+ * đăng nhập thì về màn đăng nhập. "Tải lại trang" chỉ có khi là lỗi: tải lại một đường dẫn không tồn tại không đổi được gì.
  */
 export function NotFoundPage() {
   const t = useT()
@@ -35,10 +35,12 @@ export function NotFoundPage() {
               {t('notFound.backHome')}
             </Link>
           </Button>
-          <Button variant="secondary" onClick={() => window.location.reload()}>
-            <RotateCw aria-hidden strokeWidth={1.5} />
-            {t('notFound.reload')}
-          </Button>
+          {isNotFound ? null : (
+            <Button variant="secondary" onClick={() => window.location.reload()}>
+              <RotateCw aria-hidden strokeWidth={1.5} />
+              {t('notFound.reload')}
+            </Button>
+          )}
         </>
       }
     />

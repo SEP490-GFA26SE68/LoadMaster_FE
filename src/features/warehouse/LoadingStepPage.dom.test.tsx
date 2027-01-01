@@ -94,13 +94,13 @@ test('"Báo thiếu" asks first, then flags the package as waiting for the dispa
   const row = () => within(screen.getByRole('list', { name: 'Kiện chưa soạn' })).getAllByRole('listitem')[0] as HTMLElement
   expect(row()).toHaveTextContent(first ?? '')
 
-  await userEvent.click(within(row()).getByRole('button', { name: 'Báo thiếu' }))
+  await userEvent.click(within(row()).getByRole('button', { name: `Báo thiếu ${first}` }))
   const dialog = screen.getByRole('dialog', { name: `Báo thiếu ${first}?` })
   await userEvent.click(within(dialog).getByRole('button', { name: 'Quay lại' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect((await getMockDb().getTrip(SEED_TRIP)).loading?.shortages).toBeUndefined()
 
-  await userEvent.click(within(row()).getByRole('button', { name: 'Báo thiếu' }))
+  await userEvent.click(within(row()).getByRole('button', { name: `Báo thiếu ${first}` }))
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Báo thiếu' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), LOAD)
   expect(await within(row()).findByText('Đã báo thiếu — chờ điều phối', {}, LOAD)).toBeInTheDocument()
@@ -130,12 +130,12 @@ test('two-carton trip: staging both cartons opens the Loading step with the cm m
   expect(card.getByText('Cách cửa sau').nextSibling).toHaveTextContent('360 cm')
   expect(card.getByText('Cách vách trước').nextSibling).toHaveTextContent('120 cm')
   expect(card.getByText('Cách vách phải').nextSibling).toHaveTextContent('180 cm')
-  expect(card.getByText('Lớp 1 · Cách cửa 360 cm')).toBeInTheDocument()
-  expect(card.getByText('Hướng đặt').nextSibling).toHaveTextContent('LWH · Đứng thẳng · cạnh dài dọc thùng')
+  expect(card.getByText('Lớp').nextSibling).toHaveTextContent('1')
+  expect(card.getByText('Đứng thẳng · cạnh dài dọc thùng')).toBeInTheDocument()
   expect(card.getByText('30 kg')).toBeInTheDocument()
   expect(card.getByText('120 × 60 × 45 cm')).toBeInTheDocument()
-  expect(card.getByRole('img', { name: /^Minh hoạ hướng đặt LWH/ })).toBeInTheDocument()
-  expect(card.getByText('Hốc bánh xe OBS-001 · khe 0 cm')).toBeInTheDocument()
+  expect(card.getByRole('img', { name: /^Minh hoạ hướng đặt \(/ })).toBeInTheDocument()
+  expect(card.getByText('Hốc bánh xe · khe 0 cm')).toBeInTheDocument()
   // Mỗi kiện phải đối chiếu: không có nút xác nhận không đối chiếu, không báo thiếu ở bước xếp (FE-6-05)
   expect(screen.queryByRole('button', { name: 'Xác nhận đã xếp' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /thiếu|không có ở kho/i })).not.toBeInTheDocument()
@@ -300,13 +300,11 @@ test('no approved plan, a cancelled trip or an unknown trip: say why, with the w
   expect(screen.getByText('Không tìm thấy TRIP-KHONG-CO.')).toBeInTheDocument()
 }, 15_000)
 
-test('a warehouse worker continuing a trip a colleague started resumes at its first package without a result, with the zone of the package; exit goes to the trip list', async () => {
+test('a warehouse worker continuing a trip a colleague started resumes at its first package without a result; exit goes to the trip list', async () => {
   // TRIP-011 (seed): Đỗ Thị Hạnh đã soạn đủ và xếp 110 / 280 kiện; nhân viên kho demo Lê Văn Hải mở tiếp
   renderWarehouse('/kho?chuyen=TRIP-011')
   expect(await screen.findByText(/^Bước/, {}, LOAD)).toHaveTextContent('Bước 111 / 280')
   expect(screen.getByRole('link', { name: 'Thoát phiên xếp hàng' })).toHaveAttribute('href', '/kho')
-  // Kiện của bước 111 nằm ở vùng của điểm giao Lotte Mart Quận 7, một vùng giữa thùng (không sát cửa, không sát vách trước)
-  expect(document.querySelector('[data-part="zone"]')).toHaveTextContent('Vùng Lotte Mart Quận 7 — giữa thùng')
 })
 
 test('a trip cancelled while it was being loaded tells the warehouse to unload what is on the truck (FE-6-07)', async () => {

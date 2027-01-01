@@ -20,6 +20,7 @@ import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { appStartersFor, type AppStarterId } from './app-starters'
+import { ASSISTANT_USES_AI } from './assistant-api'
 import { STARTER_TOPICS, type TopicId } from './assistant-kb'
 import { useAssistantSurface } from './assistant-surface'
 import { briefingAvailable } from './briefing-api'
@@ -81,7 +82,7 @@ export function AssistantWelcome({ onAsk, onBriefing, disabled }: {
           <h3 id={headingId} className="m-0 font-display text-h2 font-[650] font-stretch-108% text-ink-strong">
             {t('assistant.panel.greeting', { name: LUMO_NAME })}
           </h3>
-          <p className="m-0 text-small text-ink-2 pointer-coarse:text-body-lg in-[.assistant-touch]:text-body-lg">{t(inApp ? 'assistant.panel.introHintApp' : 'assistant.panel.introHint')}</p>
+          <p className="m-0 text-small text-ink-2 pointer-coarse:text-body-lg in-[.assistant-touch]:text-body-lg">{t(inApp ? 'assistant.panel.introHintApp' : ASSISTANT_USES_AI ? 'assistant.panel.introHintAi' : 'assistant.panel.introHint')}</p>
         </div>
       </div>
       {briefing !== null ? (

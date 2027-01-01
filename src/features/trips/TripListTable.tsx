@@ -1,7 +1,7 @@
 import { functionalUpdate, useTable, type Row, type SortingState, type Updater } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { baseTableFeatures, type BaseTableFeatures, type DataTableColumns, type DataTablePagination } from '@/components/DataTable'
-import { clampPageIndex, PaginationFooter } from '@/components/DataTablePagination'
+import { clampPageIndex, needsPager, PaginationFooter } from '@/components/DataTablePagination'
 import { NoMatchRow, SortHeader } from '@/components/DataTableParts'
 import { ALIGN, APPEARANCE, ROW_HEIGHT } from '@/components/data-table-styles'
 import { cn } from '@/lib/utils'
@@ -43,6 +43,7 @@ export function TripListTable({
   totalRows,
   countsByDate,
   today,
+  isFiltering,
   onClearFilters,
   onRowClick,
 }: {
@@ -58,6 +59,8 @@ export function TripListTable({
   countsByDate: ReadonlyMap<string, number>
   /** Hôm nay `YYYY-MM-DD` (giờ Việt Nam) để gắn nhãn "Hôm nay" / "Ngày mai". */
   today: string
+  /** Đang tìm / lọc: chân bảng giữ lại để nói số chuyến khớp. */
+  isFiltering: boolean
   /** Danh sách trống thì màn hiện trạng thái rỗng riêng: bảng rỗng ở đây luôn là "không có kết quả khớp bộ lọc". */
   onClearFilters: () => void
   onRowClick: (row: TripRow) => void
@@ -109,7 +112,7 @@ export function TripListTable({
                   key={header.id}
                   aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
                   style={meta?.width ? { width: meta.width } : undefined}
-                  className={cn('sticky top-0 z-10 border-b border-border text-caption leading-none', LOOK.head, LOOK.padX, ALIGN[align])}
+                  className={cn('sticky top-0 z-10 border-b border-border text-caption', LOOK.head, LOOK.padX, ALIGN[align])}
                 >
                   {header.column.getCanSort() ? (
                     <SortHeader direction={sorted} align={align} onToggle={header.column.getToggleSortingHandler()}>
@@ -147,7 +150,7 @@ export function TripListTable({
           </tbody>
         ))}
       </table>
-      {rowCount > 0 ? (
+      {needsPager(rowCount, pagination.pageSize, isFiltering) ? (
         <PaginationFooter
           {...pagination}
           pageIndex={pageIndex}

@@ -25,6 +25,7 @@ export function SelectField<TValues extends FieldValues, TContext = unknown, TTr
   options,
   placeholder,
   hint,
+  error,
   required,
   className,
   disabled = false,
@@ -35,6 +36,8 @@ export function SelectField<TValues extends FieldValues, TContext = unknown, TTr
   options: readonly SelectOption[]
   placeholder?: string
   hint?: ReactNode
+  /** Lỗi được form dịch từ khoá từ điển của schema. */
+  error?: string
   /** Dấu * sau nhãn (`aria-hidden`) và `aria-required` trên ô — như `Input required`. */
   required?: boolean
   className?: string
@@ -49,7 +52,7 @@ export function SelectField<TValues extends FieldValues, TContext = unknown, TTr
       control={control}
       name={name}
       render={({ field, fieldState }) => {
-        const message = fieldState.error?.message
+        const message = error ?? fieldState.error?.message
         return (
           <div className={cn('flex flex-col gap-1.5', className)}>
             <FieldLabel htmlFor={id} required={required}>{label}</FieldLabel>

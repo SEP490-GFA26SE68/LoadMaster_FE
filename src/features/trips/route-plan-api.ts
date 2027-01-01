@@ -1,6 +1,7 @@
 /**
  * Hàm → endpoint backend (RoutePlan / RouteLeg của chuyến):
  *   getActiveRoutePlan → GET /api/trips/{id}/route-plans/active
+ *   getRoutePlanLegs → GET /api/route-plans/{id}/legs
  *
  * Chỉ chuyến **của máy chủ** đọc tuyến ở máy chủ (`onServer`; nơi gọi biết chuyến của nó đến từ đâu): chuyến của kho mẫu không bao giờ
  * gửi mã hay toạ độ đi đâu. Không có tuyến đã lưu thì đường vẽ là các đoạn nối thẳng kho → điểm giao, như kho mẫu — app không gọi dịch
@@ -9,6 +10,7 @@
 import { encodePolyline, pathFromEncodedPolylines } from '@/components/map/polyline'
 import type { GeoPoint } from '@/domain/routing'
 import { api, ApiError } from '@/lib/api-client'
+import { fetchAllPages } from '@/lib/api-page'
 
 export type RouteGuidanceStepDto = {
   readonly instruction?: string | null
@@ -54,6 +56,11 @@ export async function getActiveRoutePlan(tripId: string, onServer: boolean): Pro
     if (error instanceof ApiError && error.code === 'ROUTE_PLAN_NOT_FOUND') return null
     throw error
   }
+}
+
+/** Các chặng của một phương án tuyến (`GET /api/route-plans/{id}/legs`), kể cả ứng viên A · B · C chưa duyệt. */
+export async function getRoutePlanLegs(planId: number): Promise<readonly RouteLegDto[]> {
+  return fetchAllPages<RouteLegDto>(`/api/route-plans/${planId}/legs`, { size: 100 })
 }
 
 /** Đường vẽ bản đồ từ các chặng của tuyến (polyline của máy chủ). */

@@ -40,15 +40,42 @@ test('turning on keep upright drops the lying orientations, says how many, and l
   expect(screen.getByRole('checkbox', { name: 'LWH' })).toBeEnabled()
 })
 
-test('turning off stackable zeroes the max top load and disables the field (D-25)', async () => {
-  const { user } = renderPanel()
-  const maxTopLoad = screen.getByLabelText(/Tải tối đa chịu được phía trên/)
-  expect(maxTopLoad).toHaveValue(80)
+const topLoad = () => screen.getByLabelText('Tải trên tối đa')
 
-  await user.click(screen.getByRole('switch', { name: 'Cho phép xếp chồng lên trên' }))
+test('a fragile package carries nothing on top: the switch zeroes the top load and locks the field', async () => {
+  const { onSave, user } = renderPanel()
+  expect(topLoad()).toHaveValue(80)
 
-  await waitFor(() => expect(screen.getByLabelText(/Tải tối đa chịu được phía trên/)).toHaveValue(0))
-  expect(screen.getByLabelText(/Tải tối đa chịu được phía trên/)).toBeDisabled()
+  await user.click(screen.getByRole('switch', { name: 'Hàng dễ vỡ' }))
+
+  await waitFor(() => expect(topLoad()).toHaveValue(0))
+  expect(topLoad()).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: 'Lưu kiện' }))
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+  expect(onSave.mock.calls[0]?.[0]).toMatchObject({ fragilityLevel: 'HIGH', stackable: false, maxTopLoadKg: 0 })
+})
+
+test('an empty top load means no limit, 0 means nothing goes on top, and the hidden fields keep their stored values', async () => {
+  const { onSave, user } = renderPanel()
+  expect(screen.getByText('Để trống là không giới hạn; 0 là không đặt gì lên trên.')).toBeInTheDocument()
+
+  await user.clear(topLoad())
+  await user.click(screen.getByRole('button', { name: 'Lưu kiện' }))
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+  expect(onSave.mock.calls[0]?.[0]).toStrictEqual({ ...PACKAGE, stackable: true, maxTopLoadKg: 50_000 })
+  expect(topLoad()).toHaveValue(null)
+
+  await user.type(topLoad(), '0')
+  await user.click(screen.getByRole('button', { name: 'Lưu kiện' }))
+  await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2))
+  expect(onSave.mock.calls[1]?.[0]).toStrictEqual({ ...PACKAGE, stackable: false, maxTopLoadKg: 0 })
+})
+
+test('the form asks one fragile question and no longer shows the fields the optimizer does not read', () => {
+  renderPanel()
+  for (const name of [/Mức dễ vỡ/, /Số tầng/, /Độ ưu tiên/, /Bắt buộc/, /Tỷ lệ đỡ đáy/, /xếp chồng/]) {
+    expect(screen.queryByLabelText(name)).not.toBeInTheDocument()
+  }
 })
 
 test('a package that cannot fit through the door shows the Spec door error while editing', async () => {

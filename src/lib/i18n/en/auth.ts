@@ -4,12 +4,12 @@ import type { auth as source } from '../vi/auth'
 export const auth = {
   login: {
     title: 'Sign in',
-    greeting: "Hi, I'm Lumo!",
-    subtitle: '3D cargo load planning and optimization system.',
+    subtitle: 'Pick up your trips where you left off.',
     email: 'Email',
     emailPlaceholder: 'name@loadmaster.vn',
     password: 'Password',
     submit: 'Sign in',
+    submitting: 'Signing in',
     emailRequired: 'Enter your email',
     emailInvalid: 'Enter a valid email address',
     passwordRequired: 'Enter your password',
@@ -20,18 +20,25 @@ export const auth = {
     roleUnknown: 'This account has a role the app does not support yet. Contact your administrator.',
     passwordChangeRequired: 'This account has a temporary password. Set a new password before signing in.',
     setNewPassword: 'Set a new password',
-    loginNotEnabled: 'The server has not enabled in-app sign-in yet. Tell your system administrator.',
-    accountNotLinked: 'This account can sign in but is not linked to any user on the server. Contact your administrator.',
-    sessionRejected: 'The server did not accept this sign-in session. Tell your system administrator.',
+    loginNotEnabled: 'You can’t sign in on this screen yet. Tell your system administrator.',
+    accountNotLinked: 'This account can sign in but is not linked to any user. Contact your administrator.',
+    sessionRejected: 'This sign-in session was not accepted. Tell your system administrator.',
     forgotPassword: 'Forgot password?',
     backToLanding: 'Back to the home page',
-    noAccount: 'Your company has no LoadMaster account yet?',
+    privacy: 'Privacy',
+    terms: 'Terms',
+    noAccount: 'Your company has no account yet?',
+    signUp: {
+      trialTitle: '14-day free trial',
+      trialNote: 'Basic plan, reviewed by LoadMaster',
+      nowTitle: 'Sign up and start now',
+      nowNote: 'Your account opens once you pay',
+    },
     sso: {
-      sampleData: 'Your account comes from the server. Trips, vehicles and packages on screen are still sample data.',
+      sampleData: 'Your account is real. Trips, vehicles and packages on screen are still sample data.',
     },
   },
   reset: {
-    title: 'Set a new password',
     backToLogin: 'Back to sign in',
     backToProfile: 'Back to profile',
     email: {
@@ -75,20 +82,19 @@ export const auth = {
       failed: 'Cannot reach the server. Try again later.',
     },
   },
-  showcase: {
-    tagline: 'Every truck carries more, and unloads in the right order.',
-    fillRate: 'Fill each vehicle better and run fewer trips',
-    reverseOrder: 'Load in reverse delivery order — each stop unloads only its own cargo',
-    sharedPlan: 'The warehouse loads and drivers unload from the same approved 3D plan',
-    artworkLabel: 'Animation of a truck body being loaded in unloading order',
+  yard: {
+    pause: 'Pause the warehouse scene',
+    resume: 'Play the warehouse scene',
   },
   passwordToggle: {
     show: 'Show password',
     hide: 'Hide password',
+    showShort: 'Show',
+    hideShort: 'Hide',
   },
   demo: {
     title: 'Demo accounts',
-    password: 'password {password}',
+    password: 'Shared password: {password}',
     platform: 'Platform',
   },
 } satisfies Dictionary<typeof source>

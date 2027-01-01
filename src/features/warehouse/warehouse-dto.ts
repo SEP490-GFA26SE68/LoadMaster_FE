@@ -2,6 +2,7 @@ import { ApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 import type { VehicleObstacle } from '@/domain/models'
 import type { BackendObstacle } from '@/features/fleet/fleet-dto'
+import { cargoTraitsOf, type CargoTraits, type CargoTraitsDto } from '@/types/cargo-traits'
 import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
 
 /**
@@ -14,6 +15,10 @@ import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-bo
 export type WarehouseTaskDto = {
   readonly tripId: number
   readonly tripCode: string | null
+  /** Tên tuyến và số kiện đã soạn, đã xếp của phiên; máy chủ cũ không trả. */
+  readonly tripName?: string | null
+  readonly stagedPackages?: number | null
+  readonly loadedPackages?: number | null
   readonly vehicleInfo: string | null
   readonly totalPackages: number | null
   readonly loadPlanId: number | null
@@ -29,7 +34,8 @@ export type WarehouseTaskDto = {
   readonly replanReason?: string | null
 }
 
-export type PlacementStepDto = {
+/** Kèm loại hàng, dễ vỡ, giữ thẳng đứng, bao bì của kiện (`CargoTraitsDto`); máy chủ cũ không trả. */
+export type PlacementStepDto = CargoTraitsDto & {
   readonly placementId: number
   readonly packageId: number | null
   readonly packageName: string | null
@@ -120,10 +126,15 @@ export type ServerWarehouseTrip = {
   /** Mã số của backend (trên URL `/kho?chuyen=`). */
   readonly id: string
   readonly code: string
+  /** Tên tuyến; `null` khi máy chủ không trả. */
+  readonly name: string | null
   readonly vehicle: string
   /** ISO 8601, hoặc `null` khi backend không trả. */
   readonly departureAt: string | null
   readonly packageCount: number | null
+  /** Số kiện đã soạn và đã xếp; `null` khi máy chủ không trả (không đọc thành 0). */
+  readonly staged: number | null
+  readonly loaded: number | null
   readonly stage: ServerWarehouseStage
   /** Trạng thái chuyến của máy chủ (bỏ yêu cầu giao vừa hết kiện đưa chuyến chờ tối ưu lại về Nháp). */
   readonly status: 'DRAFT' | 'PLANNED' | 'LOADING'
@@ -131,13 +142,13 @@ export type ServerWarehouseTrip = {
   readonly replanReason: ServerReplanReason | null
 }
 
-/** Một kiện của phiên xếp, theo thứ tự xếp của phương án đã duyệt. */
-export type ServerPlacement = {
+/** Một kiện của phiên xếp, theo thứ tự xếp của phương án đã duyệt; kèm loại hàng, bao bì khi máy chủ nói (`CargoTraits`). */
+export type ServerPlacement = CargoTraits & {
   readonly id: string
   readonly packageId: string | null
   readonly name: string
   readonly barcode: string | null
-  /** Mã của bên gửi. */
+  /** Mã kiện hệ thống — CODE đối chiếu đúng mã này, không dùng mã kiện khách. */
   readonly packageCode: string | null
   /** Mã QR in trên nhãn. */
   readonly qrToken: string | null
@@ -228,9 +239,12 @@ export function taskOf(dto: WarehouseTaskDto): ServerWarehouseTrip {
   return {
     id,
     code: dto.tripCode ?? id,
+    name: dto.tripName?.trim() || null,
     vehicle: dto.vehicleInfo ?? '',
     departureAt: dto.departureTime ? isoFromBackend(dto.departureTime) : null,
     packageCount: dto.totalPackages ?? null,
+    staged: finiteOrNull(dto.stagedPackages),
+    loaded: finiteOrNull(dto.loadedPackages),
     stage: stageOf(dto),
     status: dto.status === 'LOADING' ? 'LOADING' : dto.status === 'DRAFT' ? 'DRAFT' : 'PLANNED',
     replanReason: dto.awaitingReplan !== true ? null
@@ -245,7 +259,7 @@ export function placementOf(dto: PlacementStepDto): ServerPlacement {
   return {
     id: String(dto.placementId),
     packageId,
-    name: dto.packageName?.trim() || barcode || packageId || String(dto.placementId),
+    name: dto.packageName?.trim() || dto.packageCode?.trim() || barcode || packageId || String(dto.placementId),
     barcode,
     packageCode: dto.packageCode?.trim() || null,
     qrToken: dto.qrToken?.trim() || null,
@@ -260,6 +274,7 @@ export function placementOf(dto: PlacementStepDto): ServerPlacement {
     sequence: numberOf(dto.sequence),
     stopSequence: typeof dto.stopSequence === 'number' ? dto.stopSequence : null,
     stopName: dto.stopName?.trim() || null,
+    ...cargoTraitsOf(dto),
   }
 }
 

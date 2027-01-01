@@ -1,24 +1,23 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useId, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/features/auth/AuthProvider'
 import { Banner } from '@/components/Banner'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { TripFormSection } from '@/features/trips/TripFormSection'
 import { useBackendTripDetailQuery } from '@/features/trips/useTripsQuery'
 import { useBackendTripIdQuery } from '@/features/trips/useBackendTripQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import { BackendLoadPlansCard } from './BackendLoadPlansCard'
 import { BackendPinsCard } from './BackendPinsCard'
-import { BackendRunDialog } from './BackendRunDialog'
-import { runInputsOf } from './run-inputs'
+import { BackendRunHistoryCard } from './BackendRunHistoryCard'
+import { BackendSetupRun } from './BackendSetupRun'
+import { SetupCargoSection } from './SetupCargoSection'
+import { SetupCandidateList } from './SetupSettingsFields'
 import { useTripLoadPlansQuery } from './useLoadPlansQuery'
-import { BackendInitialActionPanel } from './BackendInitialActionPanel'
-import { issuesOf } from './capacity-check'
-import { CapacityCard } from './CapacityCard'
+import { CapacityCard, CapacityWarning } from './CapacityCard'
 import { useCapacityCheckQuery } from './useCapacityCheckQuery'
-import type { OptimizationJob } from './load-plan-dto'
 export { BackendInitialActionPanel as BackendOptimizationSetupPage } from './BackendInitialActionPanel'
 
 /** Mã trên URL có thể là mã chuyến (liên kết từ Giám sát, nhật ký): đổi sang mã số của máy chủ trước. */
@@ -46,18 +45,15 @@ function SetupError({ tripParam, error }: { tripParam: string; error: unknown })
 }
 
 /**
- * Thiết lập tối ưu khi nhóm `trips` nối backend: một nút chính "Chạy tối ưu" gửi một lần chạy (`POST /api/trips/{id}/optimize-loading`,
- * credit một lần chạy, ba phương án), hộp thoại đọc lại trạng thái job tới khi xong, rồi mở màn So sánh của lần chạy đó. Bên dưới là các lần chạy
- * trước của chuyến. Không chọn mục tiêu hay thuật toán (D-77): máy chủ chọn theo gói. `tripId` là mã số của máy chủ. Mở từ "Chạy lại giữ
- * ghim" của Planner (`?giu-ghim=<mã phương án>`) thì có thẻ "Giữ kiện đã ghim": bật sẵn, lần chạy gửi `keepPinsFromPlanId` của phương án đó.
- * Thẻ "Sức chở" (`GET …/capacity-check`) so hàng với xe; issue chặn làm nút chạy mờ kèm lý do và cách sửa.
+ * Thiết lập tối ưu khi nhóm `trips` nối backend. Bên trái là các phần đánh số (hàng và xe, sẽ nhận phương án nào, kiện đã ghim khi mở từ
+ * "Chạy lại giữ ghim" của Planner — `?giu-ghim=<mã phương án>`, lần chạy gửi `keepPinsFromPlanId`). Bên phải là thẻ chạy: sức chở (`GET
+ * …/capacity-check`; hàng vượt xe chỉ là cảnh báo), số dư credit và nút chính ghi giá, gửi một lần chạy (`POST /api/trips/{id}/optimize-loading`,
+ * trừ credit một lần), hộp thoại đọc lại job tới khi xong rồi mở So sánh. Các lần chạy trước ở dưới cột trái; trên màn hẹp thẻ chạy đứng
+ * trước lịch sử. Không chọn mục tiêu hay thuật toán (D-77). `tripId` là mã số của máy chủ.
  */
 function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const t = useT()
-  const navigate = useNavigate()
-  const client = useQueryClient()
   const reasonId = useId()
-  const capacityReasonId = useId()
   const detail = useBackendTripDetailQuery(tripId)
   const capacity = useCapacityCheckQuery(tripId)
   // Mã trên URL (mã chuyến hay mã số): đường dẫn về chuyến khi chưa đọc được mã chuyến
@@ -68,45 +64,23 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
   const [keepPins, setKeepPins] = useState(true)
   const pinSource = keepFrom === null ? undefined : plans.data?.plans.find((plan) => plan.id === keepFrom)
   const pinnedCount = pinSource?.placements.filter((placement) => placement.pinned).length ?? 0
-  const [jobId, setJobId] = useState<string | null>(null)
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [job, setJob] = useState<OptimizationJob | null>(null)
-  const [jobError, setJobError] = useState<unknown>(null)
-  const [hasPlans, setHasPlans] = useState(false)
-  const [constraintCodes, setConstraintCodes] = useState<readonly string[]>([])
-  const lastJobId = useRef<string | null>(null)
-  const onJobChange = useCallback((id: string, state: OptimizationJob | null, savedPlans: boolean, error?: unknown, codes?: readonly string[]) => {
-    setJobId(id)
-    setJob(state)
-    setHasPlans(savedPlans)
-    setJobError(error ?? null)
-    setConstraintCodes(codes ?? [])
-    if (lastJobId.current !== id) {
-      lastJobId.current = id
-      setDialogOpen(true)
-    }
-  }, [])
-  const tripCode = detail.data?.trip.tripCode ?? tripId
-  const finished = job?.finished === true
 
-  // Job xong: phương án mới nằm dưới khoá của chuyến. Có phương án và hộp thoại còn mở thì mở ngay các phương án của lần chạy để so sánh
-  useEffect(() => {
-    if (!finished || jobId === null) return
-    void client.invalidateQueries({ queryKey: ['trips', tripId] })
-    void client.invalidateQueries({ queryKey: ['billing'] })
-    if (hasPlans && dialogOpen) void navigate(`/chuyen/${encodeURIComponent(tripCode)}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`)
-  }, [finished, hasPlans, jobId, tripId, tripCode, dialogOpen, client, navigate])
-
-  if (detail.isPending) return <div className="grid flex-1 place-items-center"><Spinner /></div>
-  if (detail.isError) return <SetupError tripParam={tripParam} error={detail.error} />
+  // Đã đọc được chuyến thì lần đọc lại lỗi không gỡ màn: hộp chạy và cảnh kết đang mở phải còn đó
+  if (detail.data === undefined) {
+    return detail.isError ? <SetupError tripParam={tripParam} error={detail.error} /> : <div className="grid flex-1 place-items-center"><Spinner /></div>
+  }
 
   const { trip, stops } = detail.data
   const editable = trip.status === 'DRAFT' || trip.status === 'PLANNED'
-  const blocked = !editable ? t('serverPlans.setup.locked') : stops.length === 0 ? t('serverPlans.setup.noStops') : null
+  // Chuyến còn Nháp là chưa chốt thứ tự điểm giao: máy chủ cũng chỉ nhận chuyến Đã lập kế hoạch
+  const blocked = !editable
+    ? t('serverPlans.setup.locked')
+    : stops.length === 0
+      ? t('serverPlans.setup.noStops')
+      : trip.status === 'DRAFT'
+        ? t('optimization.check.routeMissing')
+        : null
   const tripPath = `/chuyen/${encodeURIComponent(trip.tripCode)}`
-  // Hàng bắt buộc xếp vượt sức chở của xe: máy chủ sẽ từ chối, nên nút mờ kèm lý do ở thẻ "Sức chở"
-  const capacityBlocked = capacity.data && issuesOf(capacity.data, 'BLOCKING').length > 0 ? t('capacityCheck.blocked') : null
-  const describedBy = blocked ? reasonId : capacityBlocked ? capacityReasonId : undefined
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -114,35 +88,38 @@ function BackendTripOptimizationPage({ tripId }: { tripId: string }) {
         title={t('serverPlans.setup.title')}
         crumbs={[{ label: t('nav.trips'), to: '/chuyen' }, { label: trip.tripCode, to: tripPath, mono: true }]}
         description={t('serverPlans.setup.description')}
-
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-shell py-6">
-        <div className="flex flex-col gap-4">
-          <BackendInitialActionPanel tripId={tripId} disabledReason={blocked ?? capacityBlocked} describedBy={describedBy} keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined} onJobChange={onJobChange} />
-          {blocked ? (
-            <Banner tone="warning" action={<Button variant="secondary" size="sm" asChild><Link to={tripPath}>{t('serverPlans.setup.backToTrip')}</Link></Button>}>
-              <span id={reasonId}>{blocked}</span>
-            </Banner>
-          ) : null}
-          {capacity.data ? <CapacityCard check={capacity.data} reasonId={capacityReasonId} /> : null}
-          {keepFrom !== null && plans.data !== undefined ? <BackendPinsCard count={pinnedCount} keep={keepPins} onKeepChange={setKeepPins} /> : null}
-          <BackendLoadPlansCard tripId={tripId} tripCode={trip.tripCode} showAlgorithms />
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px] xl:grid-rows-[auto_1fr]">
+          <Card className="min-w-0">
+            <TripFormSection number={1} title={t('serverPlans.setup.cargo.title')}><SetupCargoSection detail={detail.data} /></TripFormSection>
+            <TripFormSection number={2} title={t('optimization.candidatesTitle')}><SetupCandidateList /></TripFormSection>
+            {keepFrom !== null && plans.data !== undefined ? <BackendPinsCard count={pinnedCount} keep={keepPins} onKeepChange={setKeepPins} /> : null}
+          </Card>
+          <Card className="min-w-0 divide-y divide-line-soft xl:sticky xl:top-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            {capacity.data ? <div className="p-5"><CapacityCard check={capacity.data} /></div> : null}
+            <div className="flex flex-col gap-3 p-5">
+              <BackendSetupRun
+                tripId={tripId}
+                detail={detail.data}
+                blocked={blocked}
+                describedBy={blocked ? reasonId : undefined}
+                keepPinsFromPlanId={keepPins && pinnedCount > 0 ? keepFrom ?? undefined : undefined}
+              />
+              {blocked ? (
+                <Banner tone="warning">
+                  <div className="flex flex-col items-start gap-2.5">
+                    <span id={reasonId}>{blocked}</span>
+                    <Button variant="secondary" size="sm" asChild><Link to={tripPath}>{t('serverPlans.setup.backToTrip')}</Link></Button>
+                  </div>
+                </Banner>
+              ) : null}
+              {capacity.data ? <CapacityWarning check={capacity.data} /> : null}
+            </div>
+          </Card>
+          <div className="min-w-0"><BackendRunHistoryCard tripId={tripId} tripCode={trip.tripCode} /></div>
         </div>
       </div>
-      {jobId !== null ? (
-        <BackendRunDialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          jobId={jobId}
-          job={job}
-          error={jobError}
-          hasPlans={hasPlans}
-          constraintCodes={constraintCodes}
-          tripId={tripId}
-          inputs={runInputsOf(trip, stops.length)}
-          compareTo={`${tripPath}/so-sanh?lan-chay=${encodeURIComponent(jobId)}`}
-        />
-      ) : null}
     </div>
   )
 }

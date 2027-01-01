@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { encodePolyline } from '@/components/map/polyline'
 import { connectApiAuth } from '@/lib/api-client'
 import { envelope, stubBackend } from '@/test/fake-backend'
-import { getTripRoutePath } from './route-plan-api'
+import { getRoutePlanLegs, getTripRoutePath } from './route-plan-api'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['trips']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -53,4 +53,16 @@ test('chuyến máy chủ chưa có tuyến (ROUTE_PLAN_NOT_FOUND): nối thẳn
 
   stubBackend({ 'GET /api/trips/TRIP-7/route-plans/active': { status: 500, body: { success: false, message: 'boom' } } })
   await expect(getTripRoutePath('TRIP-7', { depot: DEPOT, stops: STOPS }, true)).rejects.toMatchObject({ status: 500 })
+})
+
+test('chặng của một phương án: GET /api/route-plans/{id}/legs', async () => {
+  const { calls } = stubBackend({
+    'GET /api/route-plans/91/legs': {
+      body: { success: true, data: [{ id: 1, legSequence: 1, endStopId: 11, distanceMeters: 1, durationSeconds: 1, polyline: 'abc' }], page: 0, size: 100, totalElements: 1, totalPages: 1, last: true },
+    },
+  })
+  await expect(getRoutePlanLegs(91)).resolves.toEqual([
+    { id: 1, legSequence: 1, endStopId: 11, distanceMeters: 1, durationSeconds: 1, polyline: 'abc' },
+  ])
+  expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual(['GET /api/route-plans/91/legs'])
 })

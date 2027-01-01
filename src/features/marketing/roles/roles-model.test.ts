@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { deadlineStatus } from '@/domain/routing'
-import { hoursMinutes, projectPoints, roleCargo, roleRoute, zonePlaceOf } from './roles-model'
+import { hoursMinutes, projectPoints, roleCargo, roleRoute } from './roles-model'
 
 test('the sample route is computed by the routing domain and always gives the same times', () => {
   const route = roleRoute()
@@ -74,14 +74,16 @@ test('the warehouse loads the last stops first: after two stops, 174 packages ar
   expect(cargo.firstStopLine.stop).toBe(1)
 })
 
-test('the zones come from the domain: stop 1 at the door, the last stop at the front wall, in delivery order', () => {
-  const { zones } = roleCargo()
+test('the truck sketch gives each stop a stretch as long as its share of the cargo volume: stop 1 at the door, the last stop at the front wall', () => {
+  const { stretches } = roleCargo()
 
-  expect(zones.map((zone) => zone.stop)).toEqual([1, 2, 3, 4])
-  expect(zones.at(0)?.end).toBe(1)
-  expect(zones.at(-1)?.start).toBe(0)
-  // Đi từ cửa vào trong: mỗi vùng nằm hẳn sau vùng trước nó, cách một khoảng đệm
-  zones.slice(1).forEach((zone, index) => expect(zone.end).toBeLessThan(zones.at(index)?.start ?? Number.NaN))
+  expect(stretches.map((stretch) => stretch.stop)).toEqual([1, 2, 3, 4])
+  expect(stretches.at(0)?.end).toBe(1)
+  expect(stretches.at(-1)?.start).toBe(0)
+  // Đi từ cửa vào trong: mỗi đoạn bắt đầu ở chỗ đoạn trước nó kết thúc
+  stretches.slice(1).forEach((stretch, index) => expect(stretch.end).toBe(stretches.at(index)?.start))
+  // 96 thùng 60 × 40 × 40 = 9,216 m³ trên tổng 28,224 m³ của chuyến mẫu
+  expect(1 - (stretches.at(0)?.start ?? 0)).toBeCloseTo(9.216 / 28.224, 6)
 })
 
 test('package ids are the instance ids the app gives (expandPackages), not typed by hand', () => {
@@ -89,13 +91,6 @@ test('package ids are the instance ids the app gives (expandPackages), not typed
 
   expect(cargo.loadingId).toBe('SKU-B-01')
   expect(cargo.firstStopIds).toEqual(['SKU-A-01', 'SKU-A-02', 'SKU-A-03'])
-})
-
-test('the zone place follows the warehouse card: first zone at the door, last at the front wall', () => {
-  expect(zonePlaceOf(1, 4)).toBe('door')
-  expect(zonePlaceOf(2, 4)).toBe('middle')
-  expect(zonePlaceOf(4, 4)).toBe('front')
-  expect(zonePlaceOf(1, 1)).toBe('whole')
 })
 
 test('minutes split into hours and minutes', () => {

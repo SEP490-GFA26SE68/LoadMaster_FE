@@ -20,7 +20,7 @@ import { TripFormSection } from './TripFormSection'
 import { TripFormShell } from './TripFormShell'
 import { TripStopsFields } from './TripStopsFields'
 import { BackendTripEditPage } from './BackendTripEditPage'
-import { BackendTripFormPage } from './BackendTripFormPage'
+import { BackendTripCreateGate } from './BackendTripCreatePage'
 import { TRIPS_CAPABILITIES } from './trips-capabilities'
 import { useCreateTripMutation, useTripDetailQuery, useTripFormOptionsQuery, useUpdateTripFrameMutation } from './useTripsQuery'
 
@@ -30,12 +30,13 @@ import { useCreateTripMutation, useTripDetailQuery, useTripFormOptionsQuery, use
  * **không nhập điểm giao**: điểm tự sinh khi đưa yêu cầu giao vào chuyến, điểm tay và kiện thêm ở Chi tiết chuyến (D-73); form sửa chỉ
  * đổi chữ của điểm giao đang có. Nút chính nằm trên dải trời, gửi form qua thuộc tính `form`. Còn thay đổi chưa lưu mà rời trang thì
  * hỏi lại trước (LM-100).
- * Nhóm `trips` nối backend thì màn là bản máy chủ: tạo chuyến `BackendTripFormPage`, sửa chuyến `BackendTripEditPage`.
+ * Nhóm `trips` nối backend thì màn là bản máy chủ: tạo chuyến `BackendTripCreateGate` (màn có gợi ý xe, máy chủ cũ thì `BackendTripFormPage`),
+ * sửa chuyến `BackendTripEditPage`.
  */
 export function TripFormPage() {
   const { tripId } = useParams()
   if (!TRIPS_CAPABILITIES.backend) return <StoreTripFormPage />
-  return tripId === undefined ? <BackendTripFormPage /> : <BackendTripEditPage />
+  return tripId === undefined ? <BackendTripCreateGate /> : <BackendTripEditPage />
 }
 
 function StoreTripFormPage() {

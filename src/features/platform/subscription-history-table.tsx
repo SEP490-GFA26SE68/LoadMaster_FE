@@ -4,9 +4,9 @@ import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
 import { Badge } from '@/components/ui/Badge'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { ContractStatus, SubscriptionContract } from './contracts-api'
+import { PlanName } from './PlanName'
 
-const STATUS_TONE: Record<ContractStatus, 'success' | 'info' | 'neutral' | 'danger'> = {
-  ACTIVE: 'success',
+const STATUS_TONE: Record<Exclude<ContractStatus, 'ACTIVE'>, 'info' | 'neutral' | 'danger'> = {
   TRIAL: 'info',
   EXPIRED: 'neutral',
   CANCELLED: 'danger',
@@ -15,6 +15,7 @@ const STATUS_TONE: Record<ContractStatus, 'success' | 'info' | 'neutral' | 'dang
 export function ContractStatusBadge({ status }: { status: ContractStatus | null }) {
   const t = useT()
   if (status === null) return <Badge tone="neutral" dot="solid">{t('platform.subscriptionHistory.status.unknown')}</Badge>
+  if (status === 'ACTIVE') return <span className="text-text-2">{t('platform.subscriptionHistory.status.ACTIVE')}</span>
   return <Badge tone={STATUS_TONE[status]} dot="solid">{t(`platform.subscriptionHistory.status.${status}`)}</Badge>
 }
 
@@ -53,12 +54,7 @@ function CompanyCell({ contract }: { contract: SubscriptionContract }) {
 }
 
 function PlanCell({ contract }: { contract: SubscriptionContract }) {
-  return (
-    <span className="flex min-w-0 flex-wrap items-center gap-2">
-      <span className="text-ink-1">{contract.planName}</span>
-      {contract.planTier ? <Badge tone="cyan" shape="tag">{contract.planTier}</Badge> : null}
-    </span>
-  )
+  return <PlanName name={contract.planName} tier={contract.planTier} />
 }
 
 function PeriodCell({ contract }: { contract: SubscriptionContract }) {

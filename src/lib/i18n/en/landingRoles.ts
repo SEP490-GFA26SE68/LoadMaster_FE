@@ -23,7 +23,7 @@ export const landingRoles = {
       p2: 'Expected arrival beside each stop\'s deadline, mandatory rests included.',
     },
     warehouse: {
-      p1: 'One package per screen, and the zone of the truck it goes in.',
+      p1: 'One package per screen: which one, for which stop, and where it goes in the truck.',
       p2: 'A package counts as loaded once checked: scan, type the code or confirm by hand.',
     },
     driver: {
@@ -57,7 +57,7 @@ export const landingRoles = {
   text: {
     dispatcher: 'Illustration of the Monitoring screen: a route diagram from the depot through {count} stops, the truck heading to stop {number}, its position simulated. Whole route: {summary}.',
     stop: 'Stop {number} · {name}: expected {eta}, deadline {deadline} — {status}.',
-    warehouse: 'Illustration of the loading screen: {loaded} / {total} packages loaded. The package to load is {id}, {size}, {weight}, into the zone of stop {number} · {name}, {place}. The step\'s button is "{action}".',
+    warehouse: 'Illustration of the loading screen: {loaded} / {total} packages loaded. The package to load is {id}, {size}, {weight}, for stop {number} · {name}. The step\'s button is "{action}".',
     driver: 'Illustration of the stop screen: stop {number} / {total} · {name}, expected arrival {eta}, deadline {deadline} — {status}. {count} packages to unload. The step\'s button is "{action}".',
     companyManager: 'Illustration of the dashboard: {packages} packages, {stops} stops, {weight} of cargo, {percent} of the truck\'s payload. Weight by stop:',
     stopWeight: 'Stop {number} · {name}: {weight}.',

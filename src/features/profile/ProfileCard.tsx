@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { Card, CardBody, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
+import { Card, CardActions, CardBody, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
 import { cn } from '@/lib/utils'
 import { SECTION_TEXT } from './profile-styles'
 
@@ -7,11 +7,14 @@ import { SECTION_TEXT } from './profile-styles'
 export function ProfileCard({
   title,
   description,
+  aside,
   children,
   className,
 }: {
   title: string
   description?: string
+  /** Nhãn ngắn ở cuối đầu thẻ. */
+  aside?: ReactNode
   children: ReactNode
   className?: string
 }) {
@@ -24,6 +27,7 @@ export function ProfileCard({
             {title}
           </CardTitle>
           {description ? <CardMeta className={SECTION_TEXT}>{description}</CardMeta> : null}
+          {aside ? <CardActions>{aside}</CardActions> : null}
         </CardHeader>
         <CardBody className={cn('p-5', className)}>{children}</CardBody>
       </Card>

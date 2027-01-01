@@ -20,6 +20,7 @@ import { usesBackend } from '@/lib/backend-config'
 import {
   getMockDb,
   MockDbError,
+  packagingByInstance,
   type DeliveryIssueInput,
   type DriverLocationInput,
   type LabelVerifyMethod,
@@ -31,6 +32,7 @@ import {
   type TripLabel,
   type TripMonitoring,
 } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
 import type { User } from '@/types/user'
 import { createDriverBackend, type DriverBackend, type DriverStopScreen } from './driver-backend-api'
 import type { DriverLoadedPlan } from './driver-server-scene'
@@ -109,16 +111,21 @@ export async function fetchMyTrips(): Promise<MyTrips> {
 }
 
 /** Chuyến và phương án tài xế làm theo (bản kho đã xếp, chưa xếp thì bản duyệt mới nhất); `plan` là `null` khi chưa có bản duyệt. */
-export type DriverTrip = { readonly trip: Trip; readonly plan: Revision | null }
+export type DriverTrip = {
+  readonly trip: Trip
+  readonly plan: Revision | null
+  /** Bao bì đã khai của từng kiện (mã instance) — chỉ đổi hình kiện ở khung 3D. */
+  readonly packaging: Readonly<Record<string, PackagingKind>>
+}
 
 // chưa có ở BE
 export async function fetchDriverTrip(tripId: string): Promise<DriverTrip> {
   if (ON_BACKEND) return unsupported()
   const db = getMockDb()
   const viewer = sessionUser(db)
-  const [trip, revisions] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId)])
+  const [trip, revisions, labels] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId), db.listTripLabels(tripId)])
   if (!isVisibleTo(trip, viewer)) throw new MockDbError('NOT_FOUND', { collection: 'trips', id: tripId })
-  return { trip, plan: driverPlan(trip, revisions) ?? null }
+  return { trip, plan: driverPlan(trip, revisions) ?? null, packaging: packagingByInstance(labels) }
 }
 
 /**
@@ -193,19 +200,25 @@ export async function fetchDriverTripLabels(tripId: string): Promise<TripLabel[]
   return db.listTripLabels(tripId)
 }
 
-/** Mã đối chiếu bằng nhãn ở điểm `stopNumber` (FE-6-03): quét (`QR`) hoặc gõ (`CODE` — mã QR in dưới hình, hoặc mã của bên gửi duy nhất trong chuyến). */
+/** Mã đối chiếu bằng nhãn ở điểm `stopNumber` (FE-6-03): quét (`QR`) hoặc gõ (`CODE` — mã QR hoặc mã kiện hệ thống). */
 export type UnloadVerifyInput = { readonly stopNumber: number; readonly method: LabelVerifyMethod; readonly code: string }
 
 /**
  * Đối chiếu kiện ở điểm giao hiện tại bằng nhãn — mức 1 và 2: ghi "đã dỡ" và cách đối chiếu. Kiện của điểm khác: `QR_WRONG_STOP` (kèm
- * số điểm của kiện); mã của bên gửi trùng nhiều kiện: `PACKAGE_CODE_AMBIGUOUS`. Backend: mã quét hoặc gõ khớp mã của một kiện của điểm
- * (`packageOfCode`; `UNLOAD_CODE_UNMATCHED` khi không khớp, `UNLOAD_CODE_AMBIGUOUS` khi mã của bên gửi trùng nhiều kiện, `DUPLICATE_UNLOAD`
- * khi đã dỡ, `WRONG_DELIVERY_STOP` khi backend từ chối điểm).
+ * số điểm của kiện); mã hệ thống trùng nhiều kiện: `PACKAGE_CODE_AMBIGUOUS`. Backend: mã quét hoặc gõ khớp QR / mã vạch / mã hệ thống
+ * của một kiện của điểm (`packageOfCode`; `UNLOAD_CODE_UNMATCHED` khi không khớp, `UNLOAD_CODE_AMBIGUOUS` khi mã trùng nhiều kiện,
+ * `DUPLICATE_UNLOAD` khi đã dỡ, `WRONG_DELIVERY_STOP` khi backend từ chối điểm).
  */
 // POST /api/driver/packages/{id}/unload?driverId=
 export function confirmUnloadByQr(tripId: string, { stopNumber, method, code }: UnloadVerifyInput): Promise<UnloadRecorded> {
   if (ON_BACKEND) return backend().unload(tripId, { stopNumber, code, method })
   return getMockDb().confirmUnloadByQr(tripId, stopNumber, code, method)
+}
+
+/** Dỡ hết kiện còn lại của điểm hiện tại từ một nhãn: mỗi kiện ghi bằng ID của chính nó. */
+export function confirmUnloadStop(tripId: string, input: UnloadVerifyInput): Promise<{ readonly ids: readonly string[] }> {
+  if (ON_BACKEND) return backend().unloadStop(tripId, input)
+  return unsupported().then(() => ({ ids: [] }))
 }
 
 /** Kiện vừa ghi "đã dỡ": mã instance của kho mẫu, mã kiện của backend. */

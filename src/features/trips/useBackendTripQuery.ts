@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { getRoutePlanLegs } from './route-plan-api'
 import {
   assignBackendRequirementToTrip,
   fetchBackendActiveRoutePlan,
@@ -43,6 +44,16 @@ export function useBackendRoutePlansQuery(tripId: string) {
     queryKey: ['trips', tripId, 'route-plans'],
     queryFn: () => fetchBackendRoutePlans(tripId),
     enabled: tripId !== '',
+  })
+}
+
+/** Chặng của một phương án (`GET /api/route-plans/{id}/legs`) để vẽ bản đồ So sánh; lỗi không thử lại — thẻ vẫn hiện, bản đồ nối thẳng. */
+export function useBackendRoutePlanLegsQuery(planId: number | null) {
+  return useQuery({
+    queryKey: ['trips', 'route-plans', planId, 'legs'],
+    queryFn: () => getRoutePlanLegs(planId!),
+    enabled: planId != null && planId > 0,
+    retry: false,
   })
 }
 

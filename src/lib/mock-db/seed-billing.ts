@@ -74,13 +74,15 @@ export function seedBilling({ runs, trips, now }: { runs: readonly OptimizationR
     const startedMs = firstRunMs - leadDays * DAY_MS
     const startedAt = iso(startedMs)
     const expiresMs = Math.max(startedMs + BILLING_CONSTANTS.periodDays * DAY_MS, nowMs + 15 * DAY_MS)
+    // Kỳ hiện tại dài đúng một kỳ gói, lùi từ ngày hết hạn: lần đăng ký đầu có thể cũ hơn kỳ này
+    const periodStart = iso(expiresMs - BILLING_CONSTANTS.periodDays * DAY_MS)
     const ordinal = String(index + 1).padStart(3, '0')
     const payment: PaymentTransaction = {
       id: `PAY-${ordinal}`, companyId, purpose: 'SUBSCRIBE', amountVnd: plan.priceVnd, status: 'SUCCESS', planId,
       credits: plan.monthlyCredits, createdAt: startedAt, updatedAt: startedAt,
     }
     seed.payments.push(payment)
-    seed.subscriptions.push({ id: `SUB-${ordinal}`, companyId, planId, status: 'ACTIVE', startedAt, expiresAt: iso(expiresMs), autoRenew: true })
+    seed.subscriptions.push({ id: `SUB-${ordinal}`, companyId, planId, status: 'ACTIVE', startedAt: periodStart, expiresAt: iso(expiresMs), autoRenew: true })
 
     const rows: Row[] = []
     if (plan.monthlyCredits !== null) rows.push({ type: 'MONTHLY_GRANT', amount: plan.monthlyCredits, reference: payment.id, createdAt: startedAt })

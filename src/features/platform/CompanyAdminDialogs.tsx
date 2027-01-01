@@ -16,7 +16,8 @@ import { ServerPlanStatusBadge } from './server-companies-table'
 
 export function CompanyAdminStatusBadge({ status }: { status: CompanyAdminStatus }) {
   const t = useT()
-  return <Badge tone={status === 'ACTIVE' ? 'success' : 'neutral'} dot="solid">{t(`platform.companyAdmins.status.${status}`)}</Badge>
+  if (status === 'ACTIVE') return <span className="text-text-2">{t('platform.companyAdmins.status.ACTIVE')}</span>
+  return <Badge dot="solid">{t(`platform.companyAdmins.status.${status}`)}</Badge>
 }
 
 function planStatusOf(value: string | null): ServerPlanStatus | null {
@@ -24,7 +25,7 @@ function planStatusOf(value: string | null): ServerPlanStatus | null {
 }
 
 /** Chi tiết một tài khoản Quản trị công ty: tài khoản, công ty, gói và số dư, thoả thuận dịch vụ của công ty. */
-export function ViewAdminDialog({ admin, onClose, onEdit }: { admin: CompanyAdminUser | null; onClose: () => void; onEdit: (admin: CompanyAdminUser) => void }) {
+export function ViewAdminDialog({ admin, onClose, onEdit }: { admin: CompanyAdminUser | null; onClose: () => void; onEdit?: (admin: CompanyAdminUser) => void }) {
   const t = useT()
   const format = useFormat()
   const missing = <span className="text-ink-3">{t('platform.companyAdmins.detail.missing')}</span>
@@ -73,7 +74,7 @@ export function ViewAdminDialog({ admin, onClose, onEdit }: { admin: CompanyAdmi
               <DialogClose asChild>
                 <Button variant="secondary">{t('platform.companyAdmins.detail.close')}</Button>
               </DialogClose>
-              <Button variant="primary" onClick={() => onEdit(admin)}>{t('platform.companyAdmins.detail.edit')}</Button>
+              {onEdit && <Button variant="primary" onClick={() => onEdit(admin)}>{t('platform.companyAdmins.detail.edit')}</Button>}
             </DialogFooter>
           </>
         )}

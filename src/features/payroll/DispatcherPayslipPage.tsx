@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import { DISPATCHER_PAYROLL_CAPABILITIES } from './dispatcher-payroll-api'
+import { PayrollVersionStatusBadge } from './payroll-version-row'
 import { useOwnDispatcherPayrollQuery } from './useDispatcherPayrollQueries'
 
 function currentMonth(): string {
@@ -49,15 +50,13 @@ export function DispatcherPayslipPage() {
             <Card>
               <CardHeader className="justify-between">
                 <CardTitle as="h2">{t('payroll.statement.title', { name: statement.data.dispatcherName })}</CardTitle>
-                <span className={statement.data.status === 'LOCKED' ? 'rounded-full bg-cyan-50 px-3 py-1 text-small font-semibold text-cyan-800' : 'rounded-full bg-amber-50 px-3 py-1 text-small font-semibold text-amber-800'}>
-                  {t(statement.data.status === 'LOCKED' ? 'payroll.statusLocked' : 'payroll.statusDraft')}
-                </span>
+                <PayrollVersionStatusBadge status={statement.data.status} />
               </CardHeader>
               <CardBody className="flex flex-col gap-4">
-                {statement.data.status === 'DRAFT' ? <p className="text-small text-amber-800">{t('payroll.own.draftNotice')}</p> : null}
+                {statement.data.status === 'DRAFT' ? <p className="text-small text-amber-700">{t('payroll.own.draftNotice')}</p> : null}
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <Metric label={t('payroll.statement.baseSalary')} value={format.currency(statement.data.baseSalaryVnd)} />
-                  <Metric label={t('payroll.dispatcher.overtimeHour')} value={`${format.currency(statement.data.overtimeVndPerHour)} ${t('payroll.dispatcher.overtimeHourUnit')}`} />
+                  <Metric label={t('payroll.dispatcher.overtimeHour')} value={t('payroll.dispatcher.overtimeHourValue', { amount: format.currency(statement.data.overtimeVndPerHour) })} />
                   <Metric label={t('payroll.dispatcher.overtimeHoursPerDay')} value={`${statement.data.overtimeHoursPerDay} ${t('payroll.dispatcher.hoursUnit')}`} />
                   <Metric label={t('payroll.dispatcher.overtimeDays')} value={format.integer(statement.data.overtimeDays)} />
                   <Metric label={t('payroll.dispatcher.overtimeAmount')} value={format.currency(statement.data.overtimeAmountVnd)} />

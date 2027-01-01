@@ -11,7 +11,7 @@ import type { StopRow } from './trip-summary'
  * `<select>` gốc — cùng bộ lọc với danh sách điểm giao bên trái, giá trị đọc được bằng `value` — nhưng mang vỏ ô nhập V2.3.
  */
 export function PackagesToolbar({
-  stops, query, onQueryChange, stopFilter, onStopFilterChange, onlyFragile, onOnlyFragileChange, onlyIssues, onOnlyIssuesChange,
+  stops, query, onQueryChange, stopFilter, onStopFilterChange, onlyFragile, onOnlyFragileChange, hasIssueFilter, onlyIssues, onOnlyIssuesChange,
 }: {
   stops: readonly StopRow[]
   query: string
@@ -20,6 +20,8 @@ export function PackagesToolbar({
   onStopFilterChange: (stop: number | null) => void
   onlyFragile: boolean
   onOnlyFragileChange: (next: boolean) => void
+  /** Có kiện lỗi để lọc: không thì chip "Chỉ kiện có lỗi" chỉ dẫn tới bảng rỗng nên không hiện. */
+  hasIssueFilter: boolean
   onlyIssues: boolean
   onOnlyIssuesChange: (next: boolean) => void
 }) {
@@ -44,7 +46,7 @@ export function PackagesToolbar({
         <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-n-600" strokeWidth={1.5} />
       </div>
       <FilterChip pressed={onlyFragile} onToggle={onOnlyFragileChange}>{t('trips.packages.onlyFragile')}</FilterChip>
-      <FilterChip pressed={onlyIssues} onToggle={onOnlyIssuesChange}>{t('trips.packages.onlyIssues')}</FilterChip>
+      {hasIssueFilter ? <FilterChip pressed={onlyIssues} onToggle={onOnlyIssuesChange}>{t('trips.packages.onlyIssues')}</FilterChip> : null}
     </div>
   )
 }

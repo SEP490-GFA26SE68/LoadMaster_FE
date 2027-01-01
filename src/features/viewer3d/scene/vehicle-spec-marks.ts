@@ -9,7 +9,7 @@ import { liftgateTip } from './van-shape'
  * Đường kích thước của xem trước ở form xe: mọi toạ độ suy thẳng từ số đang nhập (cm → scene qua `toScene`), không có số nào
  * tự đặt ngoài khoảng đưa đường ra khỏi cạnh thùng. Thuần, không Three.js — component chỉ đổi kết quả thành buffer.
  *
- * Hệ trục của nhóm xe: x dọc thùng (vách trước = 0, cửa sau = L), y cao (sàn = 0), z ngang (vách trái = 0).
+ * Hệ trục của nhóm xe: x dọc thùng (vách trước = 0, cửa sau = L), y cao (sàn = 0), z ngang (vách phải = 0, vách trái = W).
  */
 
 /** Khoảng đưa đường kích thước ra khỏi cạnh thùng, và độ dài phần nhô của đường gióng (m scene). */
@@ -22,8 +22,8 @@ const AXLE_SIDE_OFFSET = 0.12
 const AXLE_LABEL_SPACING = 2.4
 
 /** Cánh cửa sau mở 110°: đầu cánh lệch khỏi bản lề chừng này lần bề rộng cánh, về phía sau và sang ngang. */
-const DOOR_SWING_BACK = 0.94
-const DOOR_SWING_SIDE = 0.34
+export const DOOR_SWING_BACK = 0.94
+export const DOOR_SWING_SIDE = 0.34
 
 export type SpecMarkRole = 'dimension' | 'door' | 'axle'
 export type SpecLabel = 'length' | 'width' | 'height' | 'door' | 'axles'
@@ -107,11 +107,11 @@ export function vehicleSpecMarks(vehicle: VehicleConfig, bodyStyle?: VehicleBody
   const segments: SpecSegment[] = []
   const add = (role: SpecMarkRole, from: Vec3, to: Vec3) => segments.push({ role, from, to })
 
-  // Dài: dọc cạnh nóc phía vách phải. Rộng: dọc cạnh nóc phía cửa sau. Hai đường gặp nhau ở góc nóc sau-phải.
+  // Dài: dọc cạnh nóc phía vách trái. Rộng: dọc cạnh nóc phía cửa sau. Hai đường gặp nhau ở góc nóc sau-trái.
   add('dimension', [0, top, W], [L, top, W])
   add('dimension', [L, top, 0], [L, top, W])
   for (const [x, z] of [[0, W], [L, W], [L, 0]] as const) add('dimension', [x, H, z], [x, top + OVERSHOOT, z])
-  // Cao: dọc cạnh đứng trước-phải, đưa ra ngoài vách phải.
+  // Cao: dọc cạnh đứng trước-trái, đưa ra ngoài vách trái.
   add('dimension', [0, 0, side], [0, H, side])
   for (const y of [0, H]) add('dimension', [0, y, W], [0, y, side + OVERSHOOT])
 

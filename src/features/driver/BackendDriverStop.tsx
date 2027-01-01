@@ -1,11 +1,12 @@
-import { ScanLine, TriangleAlert } from 'lucide-react'
+import { LumoDone } from '@/components/DoneMark'
+import { MapPin, ScanLine, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { PackageVerify } from '@/components/PackageVerify'
-import { PackageListPager, usePageSlice } from '@/components/PackageListPager'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
+import { useDoneMoment } from '@/hooks/useDoneMoment'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import { DeliveryItemRow } from './DeliveryItemRow'
+import { DeliveryItemList } from './DeliveryItemList'
 import type { DriverStopScreen } from './driver-api'
 import { DriverGpsToggle } from './DriverGpsToggle'
 import { DriverNotice } from './DriverNotice'
@@ -18,7 +19,7 @@ import { StopMoreActions } from './StopMoreActions'
 import { StopNotices } from './StopNotices'
 import { StopProgress } from './StopProgress'
 import { useDeliveryStop } from './useDeliveryStop'
-import { useDriverStopScreenQuery } from './useDriverQueries'
+import { useDriverStopScreenQuery, useLoadedCargoTraits } from './useDriverQueries'
 import { useUnloadScan } from './useUnloadScan'
 
 /**
@@ -28,6 +29,7 @@ import { useUnloadScan } from './useUnloadScan'
 export function BackendDriverStop({ tripId }: { tripId: string }) {
   const t = useT()
   const query = useDriverStopScreenQuery(tripId)
+  const moment = useDoneMoment(query.data && query.data.kind === 'completed')
   if (query.isPending) {
     return (
       <div role="status" className="grid h-dvh place-items-center bg-bg text-body-lg text-text-2">
@@ -40,7 +42,7 @@ export function BackendDriverStop({ tripId }: { tripId: string }) {
   if (screen.kind === 'notInTransit') return <DriverNotice title={t('driver.backend.notInTransitTitle')} description={t('driver.backend.notInTransitDescription')} />
   if (screen.kind === 'noStops') return <DriverNotice title={t('driver.backend.noStopsTitle')} description={t('driver.backend.noStopsDescription', { tripId: screen.trip.code })} />
   if (screen.kind === 'completed') {
-    return <DriverNotice mascot="done" title={t('driver.backend.completedTitle')} description={t('driver.backend.completedDescription', { tripId: screen.trip.code })} />
+    return <DriverNotice illustration={<LumoDone moment={moment} />} title={t('driver.backend.completedTitle')} description={t('driver.backend.completedDescription', { tripId: screen.trip.code })} />
   }
   return <BackendStopView tripId={tripId} screen={screen} />
 }
@@ -62,13 +64,11 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
   const actions = useDeliveryStop(tripId, view)
   const scan = useUnloadScan(tripId, view, stops)
   const [issueOpen, setIssueOpen] = useState(false)
+  const traitsOf = useLoadedCargoTraits(tripId)
   const arrived = view.arrivedAt !== undefined
-  const slice = usePageSlice(view.items, {
-    keyOf: (row) => row.item.id,
-    stateOf: (row) => `${row.unloaded}:${row.returned}:${row.issue?.kind ?? ''}:${row.verification ?? ''}`,
-  })
   // Backend báo cả điểm đã dỡ (kể cả kiện dỡ trước lần mở trang này): không còn gì để đối chiếu thì đóng hộp
   if (scan.open && !scan.pending && view.verifiable === 0) scan.setOpen(false)
+  if (scan.stopOpen && !scan.stopPending && view.verifiable === 0) scan.setStopOpen(false)
 
   return (
     <div className="flex h-dvh flex-col bg-app text-body-lg">
@@ -84,10 +84,16 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
 
         <div className="flex flex-none flex-wrap gap-2 *:grow">
           {arrived && view.verifiable > 0 ? (
-            <Button variant="secondary" size="touch" className="basis-full" onClick={() => scan.setOpen(true)}>
-              <ScanLine strokeWidth={2} />
-              {t('driver.scan.open')}
-            </Button>
+            <>
+              <Button variant="secondary" size="touch" className="basis-full" onClick={() => scan.setOpen(true)}>
+                <ScanLine strokeWidth={2} />
+                {t('driver.scan.open')}
+              </Button>
+              <Button variant="secondary" size="touch" className="basis-full" onClick={() => scan.setStopOpen(true)}>
+                <MapPin strokeWidth={2} />
+                {t('driver.scan.scanStop')}
+              </Button>
+            </>
           ) : null}
           <ServerCargoPosition tripId={tripId} stopNumber={view.stop.number} />
           {arrived && view.items.length > 0 ? (
@@ -99,29 +105,7 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
           <StopMoreActions tripId={tripId} tripLabel={screen.trip.code} />
         </div>
 
-        {view.items.length > 0 ? (
-          <div className="flex-none">
-            <ul aria-label={view.stop.name} className="m-0 flex list-none flex-col overflow-hidden rounded-lg border border-border bg-bg p-0 shadow-card">
-              {slice.items.map(({ item, unloaded, issue, returned, verification }) => (
-                <DeliveryItemRow
-                  key={item.id}
-                  item={item}
-                  done={unloaded}
-                  verification={verification}
-                  issueLabel={issue ? t(`common.deliveryIssueKinds.${issue.kind}`) : undefined}
-                  returned={returned}
-                />
-              ))}
-            </ul>
-            <PackageListPager slice={slice} onPage={slice.setPage} />
-          </div>
-        ) : (
-          <p className="m-0 flex-none rounded-lg border border-border bg-bg p-4 text-ink-2 shadow-card">{t('driver.noItems')}</p>
-        )}
-
-        <span className="flex-none py-1 text-center text-ink-3">
-          {view.remaining > 0 ? t('driver.remaining', { count: view.remaining }) : t('driver.allHandled')}
-        </span>
+        <DeliveryItemList items={view.items} stopName={view.stop.name} traitsOf={traitsOf} />
       </div>
 
       <StopFooter view={view} stops={stops} actions={actions} scanPending={scan.pending} />
@@ -149,6 +133,21 @@ function BackendStopView({ tripId, screen }: { tripId: string; screen: Extract<D
         onManual={scan.handleManual}
         result={scan.result}
         pending={scan.pending}
+      />
+      <PackageVerify
+        open={scan.stopOpen}
+        onOpenChange={scan.setStopOpen}
+        codeLabel={t('driver.backend.codeLabel')}
+        codeHint={t('driver.backend.codeHint')}
+        title={t('driver.scan.scanStopTitle', { number: view.stop.number })}
+        description={t('driver.scan.scanStopDescription', { number: view.stop.number, done: view.unloadedCount, total: view.total })}
+        onVerify={scan.handleStopVerify}
+        candidates={scan.candidates}
+        onManual={() => undefined}
+        methods={['QR', 'CODE']}
+        result={scan.stopResult}
+        pending={scan.stopPending}
+        queueWhilePending={false}
       />
     </div>
   )

@@ -16,8 +16,10 @@ import { DRIVER_TRIP_SCREEN } from './DriverStopHeader'
  * Nói rõ lý do, có lối về danh sách chuyến 56px nhìn thấy được (mục 10). Không dựng phương án giả.
  */
 /** `mascot` (LM-105): tài xế chờ việc (mặc định) hoặc `error` (lỗi tải, chuyến đã huỷ). */
-export function DriverNotice({ mascot = 'driverWaiting', title, description, action }: {
+export function DriverNotice({ mascot = 'driverWaiting', illustration, title, description, action }: {
   mascot?: LumoPose
+  /** Hình thay Lumo chờ việc: chuyến vừa giao xong (`LumoDone`). */
+  illustration?: ReactNode
   title: string
   description: string
   action?: ReactNode
@@ -33,7 +35,8 @@ export function DriverNotice({ mascot = 'driverWaiting', title, description, act
         {/* Lumo trong card trắng (V2.3 đợt 6) */}
         <Card>
           <EmptyState
-            mascot={mascot}
+            mascot={illustration ? undefined : mascot}
+            illustration={illustration}
             // Mô tả của EmptyState là 14px; màn tài xế chạy trên điện thoại nên nâng mọi chữ lên 16px (mục 10)
             className="[&_span]:text-body-lg"
             title={title}

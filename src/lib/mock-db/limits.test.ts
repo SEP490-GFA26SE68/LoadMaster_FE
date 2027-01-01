@@ -141,7 +141,8 @@ test('backend limits survive the round trip through the Spec fields', () => {
       for (const fragile of [true, false]) {
         for (const keepUpright of [true, false]) {
           const limits = { maxStackWeightKg, rotationAllowed, fragile }
-          expect(backendLimitsOf(specFieldsOf(limits, { keepUpright }))).toStrictEqual(limits)
+          // Hàng dễ vỡ không đặt gì lên trên, dù loại kiện khai tải trên bao nhiêu
+          expect(backendLimitsOf(specFieldsOf(limits, { keepUpright }))).toStrictEqual({ ...limits, maxStackWeightKg: fragile ? 0 : maxStackWeightKg })
         }
       }
     }

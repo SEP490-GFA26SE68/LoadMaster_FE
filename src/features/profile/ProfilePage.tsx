@@ -38,17 +38,23 @@ export function ProfilePage() {
       />
 
       <main className="min-h-0 flex-1 overflow-y-auto px-shell py-6 max-sm:px-4">
-        <div className="grid grid-cols-1 items-start gap-4 pointer-coarse:text-body-lg lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-5 2xl:grid-cols-[300px_minmax(0,1fr)_360px]">
+        <div className="grid grid-cols-1 items-start gap-4 pointer-coarse:text-body-lg lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-5 2xl:grid-cols-[300px_minmax(0,1fr)_360px]">
           <ProfileIdentity user={user} serverManaged={serverManaged} />
-          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-5">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-5 2xl:row-span-3">
             <ProfileDetailsForm key={user.id} user={user} />
             <ProfileWorkCard role={user.role} />
             <PasswordForm key={`${user.id}-mat-khau`} {...(serverManaged ? { forgotPath: passwordResetPath(user.email) } : {})} />
           </div>
-          <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-2 lg:gap-5 2xl:col-start-3 2xl:row-span-2 2xl:row-start-1">
-            <ProfileCompanyCard user={user} />
-            <ProfilePreferencesCard />
-            <ProfilePermissionsCard role={user.role} />
+          {/* Hai cột: Công ty và Tuỳ chọn đứng dưới form ở cột rộng, chỉ Quyền ở dưới thẻ nhận diện — cả nhóm dồn vào cột 300 px thì cột đó dài
+              gấp đôi cột bên. Từ 1.536 px nhóm này là cột thứ ba. */}
+          <div className="flex min-w-0 flex-col gap-4 lg:contents 2xl:col-start-3 2xl:row-span-3 2xl:row-start-1 2xl:flex 2xl:gap-5">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-3 lg:gap-5">
+              <ProfileCompanyCard user={user} />
+              <ProfilePreferencesCard />
+            </div>
+            <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-2">
+              <ProfilePermissionsCard role={user.role} />
+            </div>
           </div>
         </div>
       </main>

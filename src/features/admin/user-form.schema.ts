@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import type { MessageKey, TFunction } from '@/lib/i18n'
 import { rolesInScope, type UserScope } from '@/lib/mock-db'
+import { isRegion, type Region } from '@/lib/mock-db/region-model'
 import { formatPhone, isVietnameseMobilePhone, phoneDigits } from '@/lib/phone'
-import type { Role } from '@/types/user'
+import { requiresWorkRegion, type Role } from '@/types/user'
 
 /**
  * Schema giữ key từ điển thay vì câu chữ (như form đăng nhập); hộp thoại dịch lúc hiển thị,
@@ -22,9 +23,14 @@ const ERRORS = {
   phoneRequired: 'admin.users.errors.phoneRequired',
   phoneInvalid: 'admin.users.errors.phoneInvalid',
   roleRequired: 'admin.users.errors.roleRequired',
+  regionRequired: 'admin.users.errors.regionRequired',
   depotRequired: 'admin.users.errors.depotRequired',
   companyRequired: 'admin.users.errors.companyRequired',
 } as const satisfies Record<string, MessageKey>
+
+export function needsRegion(scope: UserScope, role: Role) {
+  return scope === 'company' && requiresWorkRegion(role)
+}
 
 export function userFormSchema(
   scope: UserScope,
@@ -45,19 +51,26 @@ export function userFormSchema(
       // Vai trò ngoài phạm vi không có trong ô chọn; lọt vào (dữ liệu cũ) thì coi như chưa chọn
       role: z.enum(roles as readonly [Role, ...Role[]], { error: ERRORS.roleRequired }),
       depot: z.string().trim(),
+      region: z.string().optional(),
       // Chỉ quản trị hệ thống mời Quản trị công ty (nối backend) mới chọn công ty; ô trống là không gửi công ty
       companyId: z.string().trim().optional(),
     })
     // Form không có ô kho (tài khoản nền tảng, hay backend chưa lưu kho) thì không đòi kho
     .refine((values) => scope === 'platform' || !depot || values.depot !== '', { error: ERRORS.depotRequired, path: ['depot'] })
+    .refine(({ role, region }) => !needsRegion(scope, role) || isRegion(region), {
+      error: ERRORS.regionRequired,
+      path: ['region'],
+    })
     .refine((values) => scope !== 'platform' || values.role !== 'companyAdmin' || Boolean(values.companyId), {
       error: ERRORS.companyRequired,
       path: [COMPANY_ERROR_PATH],
     })
-    // Công ty chỉ đi kèm tài khoản Quản trị công ty do quản trị hệ thống mời; trường hợp khác bỏ hẳn
-    .transform(({ companyId, ...values }): typeof values & { companyId?: string } =>
-      scope === 'platform' && values.role === 'companyAdmin' && companyId ? { ...values, companyId } : values,
-    )
+    // Không gửi lại lựa chọn bị ẩn sau khi đổi vai trò.
+    .transform(({ companyId, region, ...values }): typeof values & { companyId?: string; region?: Region } => ({
+      ...values,
+      ...(scope === 'platform' && values.role === 'companyAdmin' && companyId ? { companyId } : {}),
+      ...(needsRegion(scope, values.role) && isRegion(region) ? { region } : {}),
+    }))
 }
 
 /**

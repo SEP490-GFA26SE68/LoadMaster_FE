@@ -6,6 +6,9 @@ export const companies = {
   count: { one: '{count} company', other: '{count} companies' },
   loading: 'Loading companies',
   retry: 'Try again',
+  search: 'Search by company name or code',
+  allPlanStatuses: 'All',
+  noMatch: 'No companies match.',
   empty: 'No companies yet.',
   emptyDescription: 'Create a company together with its first company administrator so they can start using LoadMaster.',
   add: 'Create company',
@@ -52,12 +55,13 @@ export const companies = {
     },
   },
   server: {
+    search: 'Search by name, code, tax code, email',
     columns: { company: 'Company', billing: 'Billing', plan: 'Plan', planStatus: 'Plan status', users: 'Users', status: 'Status', createdAt: 'Created', actions: 'Actions' },
     taxCode: 'Tax code {taxCode}',
     expires: 'Expires {date}',
     noAdmin: 'No administrator',
     notLoaded: 'Not loaded',
-    planStatus: { ACTIVE: 'Active', TRIAL: 'Trial', EXPIRED: 'Expired', CANCELLED: 'Cancelled' },
+    planStatus: { ACTIVE: 'In effect', TRIAL: 'Trial', EXPIRED: 'Expired', CANCELLED: 'Cancelled' },
     status: { ACTIVE: 'Active', SUSPENDED: 'Suspended', EXPIRED: 'Expired' },
     statusUnknown: 'Unknown',
     partial: {
@@ -89,7 +93,7 @@ export const companies = {
     adminCreated: 'Company administrator created for {name}',
     form: {
       createDescription: 'Company code, billing details and the first company administrator account. A new company has no subscription plan.',
-      editDescription: 'Edit the name, tax code and billing email. The server does not store the company address, phone number or departure depot yet.',
+      editDescription: 'Edit the name, tax code and billing email.',
       adminTitle: 'Create an administrator for {name}',
       adminDescription: 'The company has no company administrator account. The new account gets a temporary password, shown only once after creating.',
       adminFailed: 'Company {name} was created but its administrator account was not. Fix the details below and create it again.',

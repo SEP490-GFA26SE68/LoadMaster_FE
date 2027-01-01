@@ -16,7 +16,7 @@ vi.mock('@/lib/backend-config', () => ({
 
 const CODE = 'TRIP-20261106-A1'
 
-type Row = { status: string; staged: boolean; shortageStatus?: string; manualStatus?: string; manualStep?: string }
+type Row = { packageName?: string | null; status: string; staged: boolean; shortageStatus?: string; manualStatus?: string; manualStep?: string }
 let rows: Record<number, Row> = {}
 let completed = false
 let calls: FakeCall[] = []
@@ -95,6 +95,18 @@ async function verify(user: ReturnType<typeof userEvent.setup>, code: string) {
 
 const posts = () => calls.filter((call) => call.method === 'POST').map((call) => call.path)
 
+test('kiện không có tên riêng: danh sách chưa soạn và câu "Đã soạn" chỉ nói mã một lần', async () => {
+  patch(101, { packageName: null })
+  patch(102, { packageName: 'LB-0002' })
+  const user = userEvent.setup()
+  renderWarehouse('/kho?chuyen=7')
+  const list = within(await screen.findByRole('list', { name: 'Kiện chưa soạn' }, LOAD))
+  expect(list.getAllByText('LB-0001')).toHaveLength(1)
+  expect(list.getAllByText('LB-0002')).toHaveLength(1)
+  const dialog = await verify(user, 'LB-0001')
+  expect(await dialog.findByText('Đã soạn LB-0001.', undefined, LOAD)).toBeInTheDocument()
+})
+
 test('soạn hàng: đối chiếu bằng mã gõ không cần thứ tự, báo thiếu, soạn đủ thì sang bước xếp', async () => {
   const user = userEvent.setup()
   renderWarehouse('/kho?chuyen=7')
@@ -122,7 +134,7 @@ test('soạn hàng: đối chiếu bằng mã gõ không cần thứ tự, báo 
   await screen.findByRole('heading', { level: 1, name: 'Kiện chưa soạn (1)' }, LOAD)
 
   const list = within(screen.getByRole('list', { name: 'Kiện chưa soạn' }))
-  await user.click(list.getByRole('button', { name: 'Báo thiếu' }))
+  await user.click(list.getByRole('button', { name: 'Báo thiếu LB-0002' }))
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Báo thiếu' }))
   expect(await screen.findByText('Đã báo thiếu — chờ điều phối', undefined, LOAD)).toBeInTheDocument()
   expect(screen.getByText(/Thiếu 1 kiện — chờ điều phối viên quyết/)).toBeInTheDocument()
@@ -145,7 +157,7 @@ test('soạn hàng: xác nhận tay chờ điều phối viên duyệt chưa tí
   expect(screen.getByText('1 kiện xác nhận tay chờ điều phối viên duyệt. Soạn tiếp các kiện còn lại.')).toBeInTheDocument()
   const list = within(screen.getByRole('list', { name: 'Kiện chưa soạn' }))
   expect(list.getByText('Xác nhận tay chờ điều phối viên duyệt — chưa tính là đã soạn.')).toBeInTheDocument()
-  expect(list.queryByRole('button', { name: 'Báo thiếu' })).not.toBeInTheDocument()
+  expect(list.queryByRole('button', { name: /^Báo thiếu/ })).not.toBeInTheDocument()
   // Chưa sang bước xếp
   expect(screen.queryByRole('region', { name: /Kiện cần xếp/ })).not.toBeInTheDocument()
 })

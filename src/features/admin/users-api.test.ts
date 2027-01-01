@@ -83,6 +83,28 @@ test('tạo: gửi số điện thoại không khoảng trắng và tên vai tr�
   expect(result).toStrictEqual({ user: AS_USER, temporaryPassword: 'Tmp#12345' })
 })
 
+test('POST /api/users gửi mã vùng đã chọn và giữ vùng trả về từ backend', async () => {
+  reply = envelope({ user: { ...DISPATCHER, region: 'II' } })
+  const input = { ...AS_USER, region: 'II' as const, companyId: undefined }
+  const result = await createUser(input)
+  expect(calls[0]?.body).toStrictEqual({
+    email: AS_USER.email, fullName: AS_USER.fullName, phoneNumber: '0900000003', role: 'DISPATCHER', region: 'II',
+  })
+  expect(result.user).toHaveProperty('region', 'II')
+})
+
+test('PUT discards a manager region and ignores it in legacy responses', async () => {
+  const manager = { ...AS_USER, role: 'companyManager' as const }
+  reply = envelope({ ...DISPATCHER, userRoleType: 'MANAGER', region: 'III' })
+  const result = await updateUser(manager.id, { region: 'III' }, manager)
+  expect(calls[0]).toMatchObject({
+    method: 'PUT', url: 'http://be.test/api/users/11',
+    body: { email: manager.email, role: 'MANAGER' },
+  })
+  expect(calls[0]?.body).not.toHaveProperty('region')
+  expect(result).not.toHaveProperty('region')
+})
+
 test('sửa: gửi đủ tên, số điện thoại, vai trò và email', async () => {
   reply = envelope({ ...DISPATCHER, fullName: 'Tên mới', userRoleType: 'WAREHOUSE_WORKER' })
   const updated = await updateUser('11', { fullName: 'Tên mới', role: 'warehouse' }, AS_USER)

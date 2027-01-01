@@ -1,6 +1,6 @@
 import { useFormat, useT } from '@/lib/i18n'
 import type { VehicleRow } from './vehicle-status'
-import { topViewOf } from './vehicle-top-view'
+import { topViewOf, type TopViewSource } from './vehicle-top-view'
 
 /** Số và đơn vị ở hai độ đậm khác nhau: "6.000 kg" → ["6.000", "kg"]. Chuỗi không có đơn vị thì đơn vị rỗng. */
 export function splitUnit(text: string): readonly [value: string, unit: string] {
@@ -23,7 +23,7 @@ export function VehicleNameText({ name }: { name: string }) {
 }
 
 /** Hình lòng thùng nhìn từ trên, vẽ đúng tỉ lệ từ dữ liệu xe (`topViewOf`): vật cản xám, cạnh cửa sau cyan. Trang trí — số đo nằm ở chữ bên cạnh. */
-export function TopViewFigure({ vehicle }: { vehicle: Pick<VehicleRow, 'innerLengthCm' | 'innerWidthCm' | 'obstacles'> }) {
+export function TopViewFigure({ vehicle }: { vehicle: TopViewSource }) {
   const view = topViewOf(vehicle)
   return (
     <svg
@@ -39,6 +39,23 @@ export function TopViewFigure({ vehicle }: { vehicle: Pick<VehicleRow, 'innerLen
       ))}
       <rect {...view.door} className="fill-cyan-500" />
     </svg>
+  )
+}
+
+/** Chú giải của hình lòng thùng: màu vật cản, cạnh cửa sau. Dùng ở chân bảng đội xe của cả hai nguồn. */
+export function TopViewKey() {
+  const t = useT()
+  return (
+    <p className="flex flex-none items-center gap-4">
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="h-1 w-3.5 rounded-xs bg-(--obstacle)" />
+        {t('fleet.legend.obstacle')}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span aria-hidden className="h-3.5 w-1 rounded-xs bg-cyan-500" />
+        {t('fleet.legend.door')}
+      </span>
+    </p>
   )
 }
 

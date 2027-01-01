@@ -223,6 +223,9 @@
   /* trọng tâm hàng G trên canvas tối của Planner (Spec vật lý 10.3) — cyan rất nhạt (= --cyan-100): không trùng tám màu điểm giao,
      --highlight của kiện hiện tại hay xám của vật cản */
   --cog-marker: #cbf7f9;
+  /* viền kiện dễ đổ, dễ trượt lúc "Chạy giả định" (chỉ trên canvas tối, luôn kèm chữ): nhạt hơn --danger vì --red-500 lẫn vào cam
+     và xanh lá của điểm giao với người mù màu; khoảng cách tới tám màu điểm giao có test canh (viewer-restraint-mark) */
+  --restraint-mark: var(--red-200);
 
   /* màu định danh điểm giao Okabe–Ito, an toàn cho người mù màu; chữ trên mốc luôn tối */
   --stop-1: #e69f00;
@@ -263,6 +266,8 @@
   /* chiều cao ảnh trời. Thanh điều hướng và thanh tiêu đề cùng gắn ảnh vào khung nhìn (background-attachment: fixed)
      nên hai phần liền một dải dù là hai phần tử */
   --sky-h: 360px;
+  /* thẻ "Đăng ký dùng ngay" ở màn đăng nhập (auth.css): nền tối để khác hẳn thẻ dùng thử, chữ trắng ≥ 11:1 */
+  --signup-now: linear-gradient(100deg, var(--cyan-950), var(--cyan-900));
   /* lưới chấm như sàn kho trên dải trời */
   --sky-dots: radial-gradient(rgba(155, 237, 242, 0.12) 1px, transparent 1.4px);
   /* phần card đè lên dải trời */
@@ -615,10 +620,28 @@
   }
 }
 
+@keyframes lm-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Tờ trượt từ đáy của màn tài xế (`DialogContent sheet`, V2.3 đợt 6) */
 @keyframes lm-sheet-in {
   from {
     transform: translateY(100%);
+  }
+}
+
+@keyframes lm-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes lm-sheet-hold {
+  to {
+    visibility: visible;
   }
 }
 
@@ -642,15 +665,8 @@
   }
 }
 
-/* Hình của hộp thoại chạy tối ưu (`RunFigure`): một khối hạ xuống chỗ của nó khi phần việc của nó xong */
-@keyframes lm-box-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-
-/* Chế độ không xác định của `RunFigure`: một dải khối chạy từ vách trước ra cửa sau rồi lặp lại — không nói mức đầy nào */
+/* Thùng xe của hộp chạy tối ưu khi chưa có số nào (`run-stage/run-stage.css`): một dải khối chạy từ vách trước ra cửa sau rồi lặp
+   lại — không nói mức đầy nào */
 @keyframes lm-run-wave {
   0% {
     opacity: 0;
@@ -666,6 +682,24 @@
     opacity: 0;
     transform: none;
   }
+}
+
+/* Số tổng hợp đang lăn (`RollingValue`): chữ thật — giá trị cuối — vẫn ở nguyên chỗ và giữ bề rộng, chỉ không tô; số ở giữa vẽ đè lên
+   bằng lớp giả có chữ thay thế rỗng nên trình đọc màn hình không đọc nó. */
+[data-roll] {
+  position: relative;
+  display: inline-block;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-roll]::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  content: attr(data-roll);
+  content: attr(data-roll) / '';
+  -webkit-text-fill-color: currentColor;
 }
 
 /* Biểu đồ điểm của So sánh bản máy chủ (`ScoreBars`): thanh mọc một lần từ mép trái; giảm chuyển động thì đứng yên ở độ dài cuối */

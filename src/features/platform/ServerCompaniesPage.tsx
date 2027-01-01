@@ -6,15 +6,18 @@ import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { DataTable } from '@/components/DataTable'
 import { EmptyState } from '@/components/EmptyState'
+import { FilterBar } from '@/components/FilterBar'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
+import { useListUrlState } from '@/components/useListUrlState'
 import { TemporaryPasswordDialog } from '@/features/admin/TemporaryPasswordDialog'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import type { TemporaryPassword } from '@/lib/mock-db'
 import type { ServerCompany, ServerCompanyRow } from './companies-server-api'
+import { COMPANY_FILTERS, filterServerCompanies, planStatusField, type CompanyFilter } from './company-list'
 import { CompanyAdminsTab } from './CompanyAdminsTab'
 import { ServerCompanyFormDialog, type AdminFailure } from './ServerCompanyFormDialog'
 import { createServerCompanyColumns, ServerCompaniesTableContext, type ServerCompaniesTableValue } from './server-companies-table'
@@ -26,6 +29,7 @@ import {
   useServerCompanyStatusMutation,
   useUpdateServerCompanyMutation,
 } from './useCompaniesQuery'
+import { useCompanyWriter } from './useCompanyWriter'
 import { ViewCompanyDetailsDialog } from './ViewCompanyDetailsDialog'
 
 type Dialog =
@@ -42,7 +46,7 @@ type Dialog =
  * "Tạo công ty": tạo công ty rồi tạo quản trị công ty đầu tiên, hiện mật khẩu tạm một lần. Bước tạo quản trị hỏng thì hộp thoại chuyển
  * sang tạo riêng quản trị cho công ty vừa có (backend chưa xoá được công ty); công ty chưa có quản trị cũng tạo được từ menu của dòng.
  * Tạm ngưng / mở lại chỉ ghi trạng thái — hộp xác nhận nói rõ backend chưa chặn đăng nhập. "Xem chi tiết" của dòng mở hồ sơ, gói và thoả
- * thuận dịch vụ (`ViewCompanyDetailsDialog`). Tab thứ hai (`?tab=quan-tri`) là tài khoản Quản trị công ty của mọi công ty (`CompanyAdminsTab`).
+ * thuận dịch vụ (`ViewCompanyDetailsDialog`); quản lý nền tảng chỉ có mục đó (`useCompanyWriter`). Tab thứ hai (`?tab=quan-tri`) là tài khoản Quản trị công ty của mọi công ty (`CompanyAdminsTab`).
  */
 const ADMINS_TAB = 'quan-tri'
 
@@ -53,6 +57,7 @@ export function ServerCompaniesPage() {
   const createAdmin = useCreateServerCompanyAdminMutation()
   const update = useUpdateServerCompanyMutation()
   const status = useServerCompanyStatusMutation()
+  const canWrite = useCompanyWriter()
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === ADMINS_TAB ? 'admins' : 'companies'
@@ -72,10 +77,16 @@ export function ServerCompaniesPage() {
     () => ({ codes: rows.map((row) => row.company.code), taxCodes: rows.map((row) => row.company.taxCode), emails: list?.takenEmails ?? [] }),
     [rows, list],
   )
+  const listState = useListUrlState<CompanyFilter>({ filters: COMPANY_FILTERS })
+  const { query: search, filters } = listState
+  const plansLoaded = list?.plansLoaded ?? true
+  const shown = useMemo(() => filterServerCompanies(rows, plansLoaded, { query: search, filters }), [rows, plansLoaded, search, filters])
+  const fields = useMemo(() => (plansLoaded ? [planStatusField(t, 'server')] : []), [t, plansLoaded])
   const columns = useMemo(() => createServerCompanyColumns(t), [t])
   const context: ServerCompaniesTableValue = {
-    plansLoaded: list?.plansLoaded ?? true,
+    plansLoaded,
     usersLoaded: list?.usersLoaded ?? true,
+    canWrite,
     onView: (row) => setDialog({ kind: 'view', row }),
     onEdit: (row) => setDialog({ kind: 'edit', company: row.company }),
     onCreateAdmin: (row) => setDialog({ kind: 'admin', company: row.company }),
@@ -128,8 +139,8 @@ export function ServerCompaniesPage() {
       <PageHero
         title={t('companies.title')}
         meta={query.isSuccess ? t('companies.count', { count: rows.length }) : undefined}
-        description={t('pageHero.companiesServer')}
-        actions={addButton}
+        description={t(canWrite ? 'pageHero.companiesServer' : 'pageHero.companiesView')}
+        actions={canWrite ? addButton : undefined}
       >
         <TabsList tone="sky" aria-label={t('companies.server.tabs.label')}>
           <TabsTrigger value="companies">{t('companies.server.tabs.companies')}</TabsTrigger>
@@ -149,7 +160,7 @@ export function ServerCompaniesPage() {
             action={<Button variant="secondary" onClick={() => void query.refetch()}><RotateCcw strokeWidth={1.5} />{t('companies.retry')}</Button>}
           />
         ) : rows.length === 0 ? (
-          <EmptyState mascot="empty" title={t('companies.empty')} description={t('companies.emptyDescription')} />
+          <EmptyState mascot="empty" title={t('companies.empty')} description={canWrite ? t('companies.emptyDescription') : undefined} />
         ) : (
           <div className="flex flex-col gap-4">
             {partial ? (
@@ -162,7 +173,27 @@ export function ServerCompaniesPage() {
             ) : null}
             <ServerCompaniesTableContext value={context}>
               <Card className="relative flex-none overflow-hidden">
-                <DataTable data={rows} columns={columns} getRowId={(row) => row.company.id} density="spacious" appearance="paper" />
+                <FilterBar
+                  layout="toolbar"
+                  className="min-h-14 border-b border-border px-4 py-2"
+                  query={listState.query}
+                  onQueryChange={listState.setQuery}
+                  searchLabel={t('companies.server.search')}
+                  fields={fields}
+                  values={listState.filters}
+                  onValueChange={listState.setFilter}
+                  onClear={listState.clearAll}
+                />
+                <DataTable
+                  data={shown}
+                  columns={columns}
+                  getRowId={(row) => row.company.id}
+                  density="spacious"
+                  appearance="paper"
+                  isFiltering={listState.isFiltering}
+                  onClearFilters={listState.clearAll}
+                  noMatchMessage={t('companies.noMatch')}
+                />
               </Card>
             </ServerCompaniesTableContext>
           </div>
@@ -173,7 +204,7 @@ export function ServerCompaniesPage() {
         row={dialog?.kind === 'view' ? dialog.row : null}
         plansLoaded={list?.plansLoaded ?? true}
         onClose={() => setDialog(null)}
-        onEdit={(row) => setDialog({ kind: 'edit', company: row.company })}
+        onEdit={canWrite ? (row) => setDialog({ kind: 'edit', company: row.company }) : undefined}
       />
       {dialog?.kind === 'create' || dialog?.kind === 'edit' || dialog?.kind === 'admin' ? (
         <ServerCompanyFormDialog

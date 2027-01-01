@@ -8,6 +8,8 @@ export const readiness = {
   ready: 'Sẵn sàng tối ưu',
   notReady: 'Chưa sẵn sàng tối ưu',
   loading: 'Đang kiểm tra chuyến',
+  /** Nút mở đủ các mục, kể cả mục đã đạt. */
+  showAll: { one: 'Xem đủ {count} mục kiểm tra', other: 'Xem đủ {count} mục kiểm tra' },
   readyNote: 'Chuyến đủ điều kiện chạy tối ưu. Xếp được hết hay không vẫn do lần tối ưu quyết định.',
   blocked: { one: '{count} mục đang chặn tối ưu. Sửa xong rồi chạy tối ưu.', other: '{count} mục đang chặn tối ưu. Sửa xong rồi chạy tối ưu.' },
   status: { pass: 'Đạt', warn: 'Cảnh báo', fail: 'Chưa đạt' },
@@ -33,9 +35,9 @@ export const readiness = {
       fail: '{packages} kiện khác loại hàng của chuyến, chưa ghi lý do chở chung',
     },
     ROUTE_PLANNED: {
-      label: 'Tuyến',
-      pass: 'Đã tối ưu tuyến: thứ tự {stops} điểm giao đã chốt',
-      fail: 'Chưa tối ưu tuyến. Bấm "Tối ưu tuyến" ở sơ đồ tuyến để chốt thứ tự điểm giao',
+      label: 'Thứ tự giao',
+      pass: 'Đã chốt thứ tự điểm giao ({stops} điểm)',
+      fail: 'Chưa chốt thứ tự điểm giao. Bấm "Chốt thứ tự" ở sơ đồ tuyến',
     },
     WEIGHT_WITHIN_PAYLOAD: { label: 'Khối lượng', pass: '{total} / {payload}', fail: '{total} vượt tải trọng {payload}' },
     VOLUME_WITHIN_CARGO: { label: 'Thể tích', pass: '{total} / {cargo}', fail: '{total} vượt thể tích thùng {cargo}' },

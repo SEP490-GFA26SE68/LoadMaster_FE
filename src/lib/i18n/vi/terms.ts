@@ -2,7 +2,7 @@
  * Trang công khai "Điều khoản sử dụng" `/dieu-khoan-su-dung` (`features/marketing/terms`, khung chung ở nhánh `legal`). Mỗi câu nói đúng điều
  * ứng dụng hôm nay làm — không pháp nhân, địa chỉ, điều luật hay cam kết nào chưa có. Câu theo nguồn đang chạy (máy chủ hay bản demo) đứng
  * thành cặp, trang chọn một câu theo cấu hình. Số không viết vào câu: `{cost}`, `{days}`, `{percent}` (phần trăm) đọc từ `BILLING_CONSTANTS`, `{hours}`
- * và `{purgeDays}` từ `legal/legal-facts.ts`; `{roles}` là tên các vai trò, `{provisional}` là nhãn `common.provisionalPlan`.
+ * và `{purgeDays}` từ `legal/legal-facts.ts`; `{roles}` là tên các vai trò.
  */
 export const terms = {
   title: 'Điều khoản sử dụng',
@@ -19,7 +19,7 @@ export const terms = {
     body: 'LoadMaster là phần mềm chạy trên trình duyệt, giúp doanh nghiệp vận tải vừa và nhỏ lập kế hoạch chuyến hàng và xếp hàng lên xe. Dịch vụ gồm:',
     items: {
       plan: 'lập yêu cầu giao, lập chuyến và tối ưu thứ tự điểm giao;',
-      optimize: 'tối ưu xếp hàng 3D: mỗi lần chạy cho ba phương án để điều phối viên xem, chỉnh tay và duyệt;',
+      optimize: 'tối ưu xếp hàng 3D: mỗi lần chạy cho tối đa ba phương án để điều phối viên xem, chỉnh tay và duyệt;',
       operate: 'kho xếp hàng và tài xế giao hàng theo phương án đã duyệt, đối chiếu từng kiện bằng mã QR;',
       monitor: 'giám sát chuyến đang chạy, báo cáo chuyến, bảng điều khiển và bảng lương tài xế.',
     },
@@ -44,7 +44,7 @@ export const terms = {
   },
   billing: {
     title: 'Gói cước, credit, gia hạn và huỷ',
-    plans: 'Mỗi gói có giá mỗi kỳ, số credit mỗi tháng và hạng tối ưu; danh mục đang bán ở trang Bảng giá. Gói mang nhãn "{provisional}" là giá chưa chốt và có thể đổi. Giá và credit mới của một gói chỉ áp dụng từ kỳ gia hạn kế tiếp của từng công ty.',
+    plans: 'Mỗi gói có giá mỗi kỳ, số credit mỗi tháng và hạng tối ưu; danh mục đang bán ở trang Bảng giá. Gói có giá chưa chốt được ghi rõ ở trang đó và giá có thể đổi. Giá và credit mới của một gói chỉ áp dụng từ kỳ gia hạn kế tiếp của từng công ty.',
     pricingLink: 'Xem Bảng giá',
     period: 'Một kỳ gói dài {days} ngày. Đầu mỗi kỳ, số dư credit được đặt lại về đúng số credit tháng của gói: credit còn thừa, kể cả credit đã mua thêm, không cộng dồn sang kỳ sau.',
     cost: 'Một lần chạy tối ưu xếp hàng 3D dùng {cost} credit, kể cả khi lần chạy đó cho ra ba phương án. Lần chạy không ra kết quả thì không bị trừ credit. Gói không giới hạn credit thì không trừ.',

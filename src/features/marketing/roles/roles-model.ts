@@ -1,7 +1,6 @@
 import { expandPackages } from '@/domain/cargo'
 import type { OptimizationRequest } from '@/domain/models'
 import { routeEta, simulateVehicle, type DeadlineStatus, type GeoPoint } from '@/domain/routing'
-import { stopZones } from '@/domain/zones'
 import { LANDING_REQUEST } from '../landing-sample.mock'
 import { ROLES_LOADED_STOPS, ROLES_ROUTE, ROLES_STOP_ORDER, ROLES_VIEW_AT } from './roles-sample.mock'
 
@@ -115,8 +114,8 @@ export type CargoLine = {
   readonly totalKg: number
 }
 
-/** Vùng của một điểm giao dọc lòng thùng, theo phần của chiều dài thùng (0 = vách trước, 1 = cửa sau). */
-export type CargoZone = { readonly stop: number; readonly start: number; readonly end: number }
+/** Đoạn thùng vẽ cho hàng của một điểm giao, theo phần của chiều dài thùng (0 = vách trước, 1 = cửa sau). */
+export type CargoStretch = { readonly stop: number; readonly start: number; readonly end: number }
 
 export type RoleCargo = {
   /** Theo thứ tự điểm giao. */
@@ -127,8 +126,8 @@ export type RoleCargo = {
   readonly payloadKg: number
   /** Tổng khối lượng hàng trên tải trọng xe, 0–1. */
   readonly payloadRatio: number
-  /** Vùng theo điểm giao của `stopZones` (`@/domain/zones`) trên thùng của chuyến mẫu: điểm 1 sát cửa, điểm cuối sát vách trước. */
-  readonly zones: readonly CargoZone[]
+  /** Hình minh hoạ thùng của màn kho: mỗi điểm một đoạn dài theo phần thể tích hàng của nó, điểm 1 sát cửa, điểm cuối sát vách trước. */
+  readonly stretches: readonly CargoStretch[]
   /** Màn kho: số kiện đã lên xe (hàng của các điểm cuối tuyến xếp trước) và dòng kiện đang xếp. */
   readonly loadedCount: number
   readonly loadingLine: CargoLine
@@ -139,10 +138,13 @@ export type RoleCargo = {
   readonly firstStopIds: readonly string[]
 }
 
-/** Chỗ của vùng một điểm giao trong thùng, cùng luật với thẻ kiện ở màn kho (`zonePlace`): vùng đầu sát cửa, vùng cuối sát vách trước. */
-export function zonePlaceOf(stop: number, stopCount: number): 'door' | 'middle' | 'front' | 'whole' {
-  if (stopCount === 1) return 'whole'
-  return stop === 1 ? 'door' : stop === stopCount ? 'front' : 'middle'
+/** Chia chiều dài thùng theo thể tích hàng của từng điểm (`lines` theo thứ tự giao), từ cửa sau vào trong, liền nhau. */
+function cargoStretches(lines: readonly CargoLine[]): CargoStretch[] {
+  const volume = (line: CargoLine) => line.quantity * line.lengthCm * line.widthCm * line.heightCm
+  const total = lines.reduce((sum, line) => sum + volume(line), 0)
+  // Thể tích của các điểm giao sau điểm này: phần thùng nằm sâu hơn nó
+  const deeper = (index: number) => lines.slice(index).reduce((sum, line) => sum + volume(line), 0) / total
+  return lines.map((line, index) => ({ stop: line.stop, start: deeper(index + 1), end: deeper(index) }))
 }
 
 /** Số của chuyến mẫu mà ba màn còn lại dùng — đếm thẳng từ request của chuyến mẫu, không số nào nhập tay. */
@@ -165,11 +167,6 @@ export function roleCargo(request: OptimizationRequest = LANDING_REQUEST, loaded
   const loadOrder = lines.toReversed()
   const loadingLine = at(loadOrder, Math.min(loadedStops, loadOrder.length - 1))
   const firstStopLine = at(lines, 0)
-  const lengthCm = request.vehicle.innerLengthCm
-  const zones = stopZones(request.vehicle, lines.map((line) => ({
-    stopId: line.stop,
-    volumeCm3: line.quantity * line.lengthCm * line.widthCm * line.heightCm,
-  })))
   const ids = instanceIds(request)
   return {
     lines,
@@ -178,7 +175,7 @@ export function roleCargo(request: OptimizationRequest = LANDING_REQUEST, loaded
     totalKg,
     payloadKg,
     payloadRatio: totalKg / payloadKg,
-    zones: zones.map((zone) => ({ stop: zone.stopId, start: zone.startXCm / lengthCm, end: zone.endXCm / lengthCm })),
+    stretches: cargoStretches(lines),
     loadedCount: loadOrder.slice(0, loadedStops).reduce((sum, line) => sum + line.quantity, 0),
     loadingLine,
     loadingId: ids.get(loadingLine.id)?.[0] ?? loadingLine.id,

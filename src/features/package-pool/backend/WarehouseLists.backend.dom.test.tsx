@@ -105,3 +105,42 @@ test('a delayed old request cannot replace newer search; history restores server
  await router.navigate(1)
  await screen.findByRole('button',{name:'PKG-126'})
 })
+
+
+/** Trả lời lượt đọc trang 2 (`page=1`) chỉ khi được phép, để nhìn màn trong lúc chờ. */
+function holdSecondPage(path:string){
+ let release:()=>void=()=>{}
+ const gate=new Promise<void>(r=>{release=r})
+ const normal=globalThis.fetch
+ vi.stubGlobal('fetch',vi.fn(async(input:string,init?:RequestInit)=>{
+  const url=new URL(input)
+  if(url.pathname===path&&url.searchParams.get('page')==='1')await gate
+  return normal(input,init)
+ }))
+ return release
+}
+
+test.each([
+ {name:'kiện',route:'/kien-hang',path:'/api/packages',first:'PKG-001',count:/200 kiện/},
+ {name:'loại kiện',route:'/loai-kien',path:'/api/package-types',first:'Type 001',count:/80 loại/},
+])('đổi trang bảng $name giữ dòng cũ và số ở tiêu đề tới khi trang mới về',async({route,path,first,count})=>{
+ const release=holdSecondPage(path)
+ const {user}=open(route)
+ await screen.findByText(first)
+ expect(screen.getByRole('table').closest('[aria-busy="true"]')).toBeNull()
+ await user.click(screen.getByRole('button',{name:'Trang sau'}))
+ await waitFor(()=>expect(screen.getByRole('table')).toHaveAttribute('aria-busy','true'))
+ expect(screen.getByText(first)).toBeInTheDocument()
+ expect(screen.getByText(count)).toBeInTheDocument()
+ release()
+ await waitFor(()=>expect(screen.queryByText(first)).not.toBeInTheDocument())
+ expect(screen.getByRole('table')).not.toHaveAttribute('aria-busy','true')
+})
+
+test('lỗi đọc kiện có nút Thử lại đọc lại đúng danh sách đó',async()=>{
+ const {user}=open('/kien-hang?q=ERR')
+ const before=await screen.findByRole('alert').then(()=>calls.length)
+ await user.click(screen.getByRole('button',{name:'Thử lại'}))
+ await waitFor(()=>expect(calls.length).toBe(before+1))
+ expect(calls.at(-1)!.searchParams.get('search')).toBe('ERR')
+})

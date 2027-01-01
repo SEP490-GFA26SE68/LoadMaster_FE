@@ -6,6 +6,8 @@ import { SKY_FOCUS } from '@/components/sky-focus'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { ASSISTANT_USES_AI } from './assistant-api'
+import { useAssistantSurface } from './assistant-surface'
 import { AssistantAvatar } from './AssistantAvatar'
 
 const KEYS = 'ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Home'
@@ -29,6 +31,7 @@ export function AssistantPanelHeader({ phone, pending, hasEntries, expanded, mov
   onResetPlacement: () => void
 }) {
   const t = useT()
+  const advisesFreight = useAssistantSurface() === 'public' && ASSISTANT_USES_AI
   const iconClass = cn(SKY_FOCUS, 'pointer-coarse:size-12 in-[.assistant-touch]:size-14')
   return (
     <div
@@ -59,7 +62,7 @@ export function AssistantPanelHeader({ phone, pending, hasEntries, expanded, mov
       </span>
       <div className="assistant-panel-heading flex min-w-0 flex-1 flex-col select-none">
         <DialogPrimitive.Title className="m-0 font-display text-h3 font-[650] font-stretch-108% text-sky-text">{LUMO_NAME}</DialogPrimitive.Title>
-        <p className="assistant-panel-subtitle m-0 text-small whitespace-nowrap text-sky-text-2 pointer-coarse:text-body-lg in-[.assistant-touch]:text-body-lg">{t('assistant.panel.subtitle')}</p>
+        <p className="assistant-panel-subtitle m-0 text-small whitespace-nowrap text-sky-text-2 pointer-coarse:text-body-lg in-[.assistant-touch]:text-body-lg">{t(advisesFreight ? 'assistant.panel.subtitleAi' : 'assistant.panel.subtitle')}</p>
       </div>
       {moved && !phone ? (
         <Button

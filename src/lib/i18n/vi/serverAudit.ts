@@ -6,7 +6,7 @@ export const serverAudit = {
   search: 'Tìm theo hành động, đối tượng, người làm',
   action: 'Hành động',
   allActions: 'Mọi hành động',
-  errorDescription: 'Máy chủ không trả lời. Thử lại sau giây lát.',
+  errorDescription: 'Kiểm tra kết nối mạng rồi thử lại sau giây lát.',
   /** Mã `actionType` của máy chủ. */
   actions: {
     TRIP_UPDATED: 'Sửa chuyến',
@@ -45,6 +45,7 @@ export const serverAudit = {
     CREDIT_LOW_BALANCE: 'Sắp hết credit',
     SUPPORT_TICKET_UPDATED: 'Hỗ trợ khách hàng cập nhật yêu cầu hỗ trợ',
     TRIP_STOPS_REORDERED: 'Đổi thứ tự điểm giao khi xe đang chạy',
+    TRIP_STOP_ORDER_CONFIRMED: 'Chốt thứ tự điểm giao',
     STAGING_SHORTAGE_REPORTED: 'Kho báo thiếu kiện khi soạn hàng',
     STAGING_SHORTAGE_RESOLVED: 'Điều phối quyết định kiện kho báo thiếu',
     LOADING_DAMAGE_REPORTED: 'Kho báo kiện hỏng khi xếp',
@@ -87,6 +88,7 @@ export const serverAudit = {
     email: 'Email',
     fullName: 'Họ tên',
     phoneNumber: 'Số điện thoại',
+    region: 'Vùng làm việc',
     role: 'Vai trò',
     status: 'Trạng thái',
     companyId: 'Công ty',

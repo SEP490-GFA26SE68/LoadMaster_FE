@@ -124,7 +124,7 @@ test('phone: the driver departs, taps Arrived, verifies a package of another sto
   await expect(page.getByText(/^Đã đến điểm 1 lúc \d\d:\d\d\.$/)).toBeVisible()
   expect(await heightOf(scan)).toBeGreaterThanOrEqual(56)
   // Dòng kiện không có nút đánh dấu tay: dỡ chỉ qua đối chiếu
-  await expect(page.getByRole('list', { name: 'Cửa hàng Bách Hoá Xanh Thủ Đức' }).getByRole('button')).toHaveCount(0)
+  await expect(page.locator('li[data-package-id] button')).toHaveCount(0)
 
   await scan.tap()
   const dialog = page.getByRole('dialog', { name: 'Đối chiếu kiện dỡ tại điểm 1' })
@@ -141,6 +141,7 @@ test('phone: the driver departs, taps Arrived, verifies a package of another sto
   await input.fill(token['PKG-002-01'] ?? '')
   await input.press('Enter')
   await expect(dialog).toBeHidden()
+  await page.getByRole('button', { name: 'Đã dỡ 1 kiện', exact: true }).tap()
   const row = page.locator('li[data-package-id="PKG-002-01"]')
   await expect(row).toHaveAttribute('data-state', 'unloaded')
   await expect(row).toContainText('Đã dỡ · gõ mã')
@@ -217,14 +218,12 @@ test('vehicle types: add, edit, assign to a vehicle (delete blocked while in use
   await dialog.getByRole('spinbutton', { name: 'Tải trọng' }).fill('2500')
   await dialog.getByRole('button', { name: 'Thêm loại xe', exact: true }).click()
   await expect(dialog).toBeHidden()
-  // Bảng loại xe là bảng đầu; bảng gắn xe cũng có tên loại trong ô chọn
-  const row = page.getByRole('table').first().getByRole('row').filter({ hasText: 'Xe tải 2,5 tấn thùng 4,3 m' })
-  await expect(row).toContainText('VT-008')
+  const row = page.getByRole('table').getByRole('row').filter({ hasText: 'Xe tải 2,5 tấn thùng 4,3 m' })
   await expect(row).toContainText('430 × 180 × 185 cm')
   await expect(row).toContainText('2.500 kg')
-  // FE-5b-01: loại mới chưa khai giới hạn trục, độ lệch trọng tâm mặc định 15 %
-  await expect(row).toContainText('Trục trước chưa khai · trục sau chưa khai')
-  await expect(row).toContainText('Trọng tâm lệch tối đa 15,0%')
+  // FE-5b-01: loại mới chưa khai giới hạn trục; độ lệch trọng tâm mặc định 15 % không nhắc lại ở bảng
+  await expect(row).toContainText('Trục trướcchưa khaiTrục sauchưa khai')
+  await expect(row).not.toContainText('Trọng tâm lệch tối đa')
   await expect(page.getByText('8 loại xe, gắn cho 7 xe', { exact: true })).toBeVisible()
 
   // Sửa tải trọng và giới hạn xếp hàng: số sai báo ngay tại ô của nó
@@ -253,7 +252,7 @@ test('vehicle types: add, edit, assign to a vehicle (delete blocked while in use
   await dialog.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(row).toContainText('2.400 kg')
-  await expect(row).toContainText('Trục trước 1.800 kg · trục sau 3.200 kg')
+  await expect(row).toContainText('Trục trước1.800 kgTrục sau3.200 kg')
   await expect(row).toContainText('Trọng tâm lệch tối đa 12,5%')
 
   // Gắn cho xe chưa có loại: loại mới có xe đang dùng, không xoá được
@@ -261,20 +260,29 @@ test('vehicle types: add, edit, assign to a vehicle (delete blocked while in use
     const { getMockDb } = (await import(db)) as typeof import('@/lib/mock-db')
     const store = getMockDb()
     const assigned = new Set((await store.listVehicleTypeAssignments()).map((item) => item.vehicleId))
-    return (await store.listVehicles()).find((item) => !assigned.has(item.id))?.name ?? ''
+    const free = (await store.listVehicles()).find((item) => !assigned.has(item.id))
+    return { id: free?.id ?? '', name: free?.name ?? '' }
   }, { db: MOCK_DB })
-  const select = page.getByRole('combobox', { name: `Loại xe của ${vehicle}` })
-  await expect(select).toHaveText('Chưa gắn loại')
-  await select.click()
-  await page.getByRole('option', { name: 'Xe tải 2,5 tấn thùng 4,3 m' }).click()
-  await expect(row).toContainText(vehicle.split(' · ')[0] ?? vehicle)
+  // Loại của xe chọn ở form của chính xe đó, lưu cùng cấu hình xe
+  const assignType = async (from: string, to: string) => {
+    await navigateInApp(page, `/doi-xe/${vehicle.id}`)
+    const select = page.getByRole('combobox', { name: 'Loại xe', exact: true })
+    await expect(select).toHaveText(from)
+    await select.click()
+    await page.getByRole('option', { name: to, exact: true }).click()
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click()
+    await page.waitForURL(/\/doi-xe$/)
+    await page.getByRole('link', { name: 'Loại xe', exact: true }).click()
+  }
+  await assignType('Chưa gắn loại', 'Xe tải 2,5 tấn thùng 4,3 m')
+  await expect(row).toContainText(vehicle.name.split(' · ')[0] ?? vehicle.name)
   await expect(page.getByText('8 loại xe, gắn cho 8 xe', { exact: true })).toBeVisible()
   // Xe lấy giới hạn của loại vừa gắn (FE-5b-01)
   expect(await page.evaluate(async ({ db, name }) => {
     const { getMockDb } = (await import(db)) as typeof import('@/lib/mock-db')
     const found = (await getMockDb().listVehicles()).find((item) => item.name === name)
     return [found?.frontAxleLimitKg, found?.rearAxleLimitKg, found?.maxCogOffsetRatio]
-  }, { db: MOCK_DB, name: vehicle })).toStrictEqual([1800, 3200, 0.125])
+  }, { db: MOCK_DB, name: vehicle.name })).toStrictEqual([1800, 3200, 0.125])
   // Kiểu thân nằm ở loại xe, không thành giới hạn của xe
   expect(await page.evaluate(async ({ db }) => {
     const { getMockDb } = (await import(db)) as typeof import('@/lib/mock-db')
@@ -285,8 +293,7 @@ test('vehicle types: add, edit, assign to a vehicle (delete blocked while in use
   await page.keyboard.press('Escape')
 
   // Gỡ khỏi xe rồi xoá
-  await select.click()
-  await page.getByRole('option', { name: 'Chưa gắn loại' }).click()
+  await assignType('Xe tải 2,5 tấn thùng 4,3 m', 'Chưa gắn loại')
   await expect(row).toContainText('Chưa gắn xe nào')
   await row.getByRole('button', { name: 'Thao tác với Xe tải 2,5 tấn thùng 4,3 m' }).click()
   await page.getByRole('menuitem', { name: 'Xoá', exact: true }).click()

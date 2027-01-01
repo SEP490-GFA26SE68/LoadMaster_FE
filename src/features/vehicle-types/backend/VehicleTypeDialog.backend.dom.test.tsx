@@ -109,3 +109,20 @@ test('kiểu thân xe đã lưu hiện lại, về "Tự chọn" thì không g�
   await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
   expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('bodyStyle')
 })
+
+test('kiểu van mà chưa khai hốc bánh thì có câu nhắc ngay ở mục Vật cản; khai hốc bánh là hết', async () => {
+  renderDialog(TYPE)
+  const user = userEvent.setup()
+  const hint = /Xe van thật có hốc bánh lấn vào khoang/
+  expect(screen.queryByText(hint)).toBeNull()
+
+  await user.click(bodyStyle())
+  await user.click(await screen.findByRole('option', { name: 'Van cỡ trung' }))
+  expect(await screen.findByText(hint)).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Thêm vật cản' }))
+  const kind = document.querySelector<HTMLSelectElement>('select[name="obstacles.0.type"]')
+  if (!kind) throw new Error('Không thấy ô loại vật cản')
+  await user.selectOptions(kind, 'WHEEL_ARCH')
+  await vi.waitFor(() => expect(screen.queryByText(hint)).toBeNull())
+})

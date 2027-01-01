@@ -1,3 +1,4 @@
+import { isRegion } from '@/lib/mock-db/region-model'
 import type { Role, User } from '@/types/user'
 
 /** Hồ sơ người dùng backend trả ở `GET /api/users/me`. */
@@ -14,6 +15,7 @@ export type BackendUserProfile = {
   readonly companyTaxCode?: string | null
   readonly companyBillingEmail?: string | null
   readonly companyStatus?: string | null
+  readonly region?: string | null
   readonly userRoleType: string
   readonly userType?: string
   readonly status: string
@@ -58,6 +60,7 @@ export function isActiveOnBackend(status: string): boolean {
 export function userFromBackend(profile: BackendUserProfile, role: Role, standIn: User): User {
   const {
     depot: _sampleDepot, companyName: _name, companyCode: _code, companyTaxCode: _taxCode, companyBillingEmail: _billingEmail, companyStatus: _status,
+    region: _sampleRegion,
     ...sample
   } = standIn
   const status = profile.status === 'FLAGGED' ? 'flagged' : 'active'
@@ -76,6 +79,7 @@ export function userFromBackend(profile: BackendUserProfile, role: Role, standIn
       companyTaxCode: profile.companyTaxCode ?? undefined,
       companyBillingEmail: profile.companyBillingEmail ?? undefined,
       companyStatus: profile.companyStatus ?? undefined,
+      region: isRegion(profile.region) ? profile.region : undefined,
     }),
     userType: profile.userType === 'TRIAL' ? 'TRIAL' : 'OFFICIAL',
     subscriptionExpired: Boolean(profile.subscriptionExpired),

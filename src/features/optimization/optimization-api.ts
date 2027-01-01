@@ -161,7 +161,7 @@ export type RunOutcome =
  * Chạy tối ưu qua `createOptimizationService` (Web Worker trong trình duyệt, D-30): một job ra ba phương án ứng viên theo ba mục tiêu
  * (FE-5b-05, D-77), kho lưu mỗi phương án thành một revision bất biến (D-31) của cùng một lần chạy. `status: FAILED` không lưu revision.
  * Lỗi service (`OptimizationServiceError`), huỷ (`AbortError` — không phương án nào được lưu) và lỗi của kho (`MockDbError`, ví dụ chuyến
- * chưa tối ưu tuyến) ném lên cho UI.
+ * chưa chốt thứ tự điểm giao) ném lên cho UI.
  *
  * Credit (FE-8-05, D-89): kho giữ credit của một lần chạy (`BILLING_CONSTANTS.optimizationCost`) trước khi chạy — hết credit hoặc gói hết hạn thì ném `MockDbError` và không chạy —, trừ hẳn
  * khi lưu xong, hoàn khi service lỗi, request bị từ chối, bị huỷ, hoặc kho không lưu được. Mỗi lần chạy đúng một bộ giao dịch.

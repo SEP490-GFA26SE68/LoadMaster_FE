@@ -11,10 +11,10 @@ export function useOptimizationSetupQuery(tripId: string, pinRevisionId?: string
 
 /**
  * Gói và credit của công ty cho lần chạy (FE-8-05): số dư đổi theo từng lần chạy nên không giữ cache (`staleTime: 0`), và lần chạy
- * xong làm mới nó. Khoá dưới `['billing']` để màn gói cước (FE-8-03) làm mới cùng.
+ * xong làm mới nó; quay lại cửa sổ thì đọc lại, vì quản trị công ty nạp credit ở máy khác. Khoá dưới `['billing']` để màn gói cước (FE-8-03) làm mới cùng.
  */
 export function useOptimizationCreditQuery(enabled = true) {
-  return useQuery({ queryKey: ['billing', 'optimization-credit'], queryFn: fetchOptimizationCredit, staleTime: 0, enabled })
+  return useQuery({ queryKey: ['billing', 'optimization-credit'], queryFn: fetchOptimizationCredit, staleTime: 0, refetchOnWindowFocus: true, enabled })
 }
 
 /** Đổi xe của chuyến: đầu vào tối ưu đổi nên làm mới chuyến, revision và bảng điều khiển. */
@@ -33,7 +33,7 @@ export function useChangeVehicleMutation(tripId: string) {
  * Một lần chạy tối ưu (LM-048; ba phương án ứng viên, FE-5b-05): mutation gọi service, giữ bước đang làm và tiến trình của từng phương
  * án, và cho huỷ.
  * Huỷ là `abort` — worker bị `terminate`, cả ba phương án bị bỏ, không revision nào được tạo. Xong thì làm mới revision của chuyến để
- * Planner và So sánh đọc bản mới.
+ * Planner và So sánh đọc bản mới; tiến trình giữ ở số cuối trong lúc đó (hộp còn mở), lần chạy sau đặt lại từ đầu.
  */
 export function useOptimizationRun(tripId: string) {
   const client = useQueryClient()
@@ -53,7 +53,6 @@ export function useOptimizationRun(tripId: string) {
     },
     onSettled: () => {
       controller.current = null
-      setProgress(null)
       return Promise.all([
         client.invalidateQueries({ queryKey: ['trips', tripId] }),
         client.invalidateQueries({ queryKey: ['dashboard'] }),

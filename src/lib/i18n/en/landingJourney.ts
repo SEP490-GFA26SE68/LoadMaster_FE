@@ -30,7 +30,7 @@ export const landingJourney = {
   chapters: {
     plan: {
       title: 'Plan the trip and pick a plan',
-      text: 'Optimize the stop order, then load in 3D: one run, three plans to approve.',
+      text: 'Optimize the stop order, then load in 3D: one run, up to three plans to approve.',
     },
     load: {
       title: 'Stage and load at the warehouse',
@@ -64,12 +64,12 @@ export const landingJourney = {
     credit: {
       value: { one: '{count} credit', other: '{count} credits' },
       label: 'per run',
-      source: 'A constant of the app.',
+      source: 'From the current price list.',
     },
     speed: {
       value: '< {seconds} s',
       label: 'for {count} packages',
-      source: 'Benchmark threshold, dev machine.',
+      source: 'Measured on the LoadMaster team’s machine.',
     },
   },
   verify: {

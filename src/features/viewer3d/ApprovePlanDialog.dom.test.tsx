@@ -21,7 +21,7 @@ const CLOSE: SceneStop = { number: 2, name: 'Bách Hoá Xanh Dĩ An', packageCou
 const LATE: SceneStop = { number: 3, name: 'Co.opmart Bình Dương', packageCount: 30, deadline: at(10, 30), eta: at(11, 5), deadlineStatus: 'MISSED' }
 const NO_DEADLINE: SceneStop = { number: 4, name: 'Kho Sóng Thần', packageCount: 10, eta: at(11, 50) }
 
-const CLEAN: PlanApproval = { blockers: { canApprove: true, issues: [], stale: false }, warnings: [], patches: [], pinned: [], pinsChanged: false }
+const CLEAN: PlanApproval = { blockers: { canApprove: true, issues: [], unplacedCount: 0, stale: false }, warnings: [], patches: [], pinned: [], pinsChanged: false }
 
 function renderDialog(stops: readonly SceneStop[], approval: PlanApproval = CLEAN) {
   const onConfirm = vi.fn()
@@ -73,10 +73,18 @@ test('every stop with a deadline on time says so; a trip without a route says no
   expect(screen.getByText('Mọi điểm giao có hạn đều kịp hạn.')).toBeInTheDocument()
 })
 
+test('a plan that leaves packages out says how many and cannot be approved', () => {
+  renderDialog([ON_TIME], { ...CLEAN, blockers: { canApprove: false, issues: [], unplacedCount: 3, stale: false } })
+  const dialog = within(screen.getByRole('dialog', { name: 'Duyệt phương án này?' }))
+  expect(within(dialog.getByRole('alert')).getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+    'Còn 3 kiện chưa xếp — phương án phải xếp hết kiện mới duyệt được.',
+  ])
+  expect(dialog.getByRole('button', { name: 'Duyệt' })).toBeDisabled()
+})
+
 test('a plan with blockers lists them and cannot be approved, late stops or not', async () => {
-  const mustLoad: ConstraintIssue = { code: 'MUST_LOAD_UNPLACED', severity: 'blockApproval', params: { packageId: 'PKG-002' } }
-  const overload: ConstraintIssue = { code: 'AXLE_OVERLOAD', severity: 'error', params: { group: 'rear', loadKg: 6240.5, limitKg: 6000, overKg: 240.5 } }
-  const { onConfirm, user } = renderDialog([LATE], { blockers: { canApprove: false, issues: [overload, mustLoad], stale: false }, warnings: [], patches: [], pinned: [], pinsChanged: false })
+  const overlap: ConstraintIssue = { code: 'OVERLAP', severity: 'error', packageInstanceId: 'PKG-001-01', relatedIds: ['PKG-002-01'], params: {} }
+  const { onConfirm, user } = renderDialog([LATE], { blockers: { canApprove: false, issues: [overlap], unplacedCount: 1, stale: false }, warnings: [], patches: [], pinned: [], pinsChanged: false })
   const dialog = within(screen.getByRole('dialog', { name: 'Duyệt phương án này?' }))
   expect(within(dialog.getByRole('alert')).getAllByRole('listitem')).toHaveLength(2)
   const approve = dialog.getByRole('button', { name: 'Duyệt' })

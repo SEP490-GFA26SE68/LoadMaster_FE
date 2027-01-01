@@ -26,7 +26,7 @@ async function mount() {
     deadline: '2099-12-31T17:00:00Z', priority: 'NORMAL' as const, status: 'PENDING' as const,
     packageIds: [], createdBy: '8', createdAt: '2026-11-11T00:00:00Z', expectedPackageCount: 4, receivedPackageCount: 3 }
   render(<I18nProvider><QueryClientProvider client={client}><RequirementAssignDialog open requirementId="70" requirement={requirement} onOpenChange={close} /></QueryClientProvider></I18nProvider>)
-  expect(await screen.findByText(/^Đã liên kết 3\/4 kiện/)).toBeInTheDocument()
+  expect(await screen.findByText(/^Đã nhận 3\/4 kiện/)).toBeInTheDocument()
   await userEvent.click(await screen.findByRole('combobox', { name: 'Chuyến' }))
   await userEvent.click(await screen.findByRole('option', { name: /FIXTURE-17/ }))
   return { close, invalidate }

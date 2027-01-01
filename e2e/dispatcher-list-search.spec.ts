@@ -20,9 +20,9 @@ async function open(page:import('@playwright/test').Page,path='/yeu-cau-giao'){
 }
 test('Requirements tripCode target beyond page one; multi-filter, total and reload',async({page,browserErrors},info)=>{
  const calls=await open(page,'/yeu-cau-giao?trang=3')
- await expect(page.getByRole('button',{name:'Xem chi tiết yêu cầu 51',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name: /^Xem chi tiết yêu cầu 51:/})).toBeVisible()
  await page.getByRole('searchbox').fill('TRIP-TARGET')
- await expect(page.getByRole('button',{name:'Xem chi tiết yêu cầu 109',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name: /^Xem chi tiết yêu cầu 109:/})).toBeVisible()
  await expect(page.getByText('1–2 / 2',{exact:true})).toBeVisible()
  expect(calls.at(-1)?.searchParams.get('page')).toBe('0')
  await page.goto('/yeu-cau-giao?q=TRIP-TARGET&trang-thai=giao-thieu&uu-tien=cao&han-tu=2026-11-12&han-den=2026-11-12')
@@ -34,10 +34,10 @@ test('Requirements tripCode target beyond page one; multi-filter, total and relo
 })
 test('Requirements global sorting/paging and empty/error keep controls',async({page,browserErrors},info)=>{
  const calls=await open(page)
- await expect(page.getByRole('button',{name:'Xem chi tiết yêu cầu 1',exact:true})).toBeVisible()
- await page.getByRole('button',{name:'Yêu cầu',exact:true}).click()
- await page.getByRole('button',{name:'Yêu cầu',exact:true}).click()
- await expect(page.getByRole('button',{name:'Xem chi tiết yêu cầu 110',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name: /^Xem chi tiết yêu cầu 1:/})).toBeVisible()
+ await page.getByRole('button',{name:'Khách hàng · điểm đến',exact:true}).click()
+ await page.getByRole('button',{name:'Khách hàng · điểm đến',exact:true}).click()
+ await expect(page.getByRole('button',{name: /^Xem chi tiết yêu cầu 110:/})).toBeVisible()
  await page.getByRole('button',{name:'Trang sau',exact:true}).click()
  await expect(page.getByText('26–50 / 110',{exact:true})).toBeVisible()
  expect(calls.at(-1)?.searchParams.get('page')).toBe('1')
@@ -71,4 +71,16 @@ test('assignment dialog includes eligible DRAFT trip from later lookup page with
  expect(calls.some(u=>u.pathname==='/api/trips'&&u.searchParams.get('status')==='DRAFT'&&u.searchParams.get('page')==='1')).toBe(true)
  await page.screenshot({path:info.outputPath('assignment-later-trip.png')})
  expect(browserErrors).toEqual([])
+})
+test('Requirement filters share one row at 1366 px, filtered or not, and the table does not scroll sideways @desktop',async({page})=>{
+ await page.setViewportSize({width:1366,height:768})
+ for(const path of ['/yeu-cau-giao','/yeu-cau-giao?trang-thai=giao-thieu&han-tu=2026-11-12']){
+  await open(page,path)
+  await expect(page.getByRole('table')).toBeVisible()
+  const tops=await page.locator('section').first().evaluate((node)=>[...node.querySelectorAll('input:not([type=hidden]),button[role=combobox]')].slice(0,5).filter((el)=>el.getBoundingClientRect().width>20).map((el)=>Math.round(el.getBoundingClientRect().top+el.getBoundingClientRect().height/2)))
+  expect(tops.length).toBeGreaterThanOrEqual(5)
+  expect(Math.max(...tops)-Math.min(...tops)).toBeLessThanOrEqual(4)
+  expect(await page.getByRole('table').evaluate((node)=>{const box=node.closest('.overflow-x-auto')!;return box.scrollWidth-box.clientWidth})).toBeLessThanOrEqual(0)
+  await page.screenshot({path:`test-results/yeu-cau-giao-${path.length}.png`})
+ }
 })

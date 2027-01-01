@@ -1,8 +1,8 @@
 import { checkDoorClearance, validatePackages, type ConstraintIssue } from '@/domain/constraints'
-import { cargoPackageSchema, type CargoPackage, type FragilityLevel, type HandlingClass, type ModelIssueCode, type VehicleConfig } from '@/domain/models'
+import { cargoPackageSchema, type CargoPackage, type HandlingClass, type ModelIssueCode, type VehicleConfig } from '@/domain/models'
 import { normalizeSearchText } from '@/lib/list-filter'
 import { cellText, isBlankRow, parseDecimal, parseFlag, parseOrientations, parseRatio, type ImportCell } from './import-cells'
-import { IMPORT_FIELDS, normalizeHeader, REQUIRED_FIELDS, type ImportField } from './package-import-columns'
+import { IMPORT_FIELDS, LEGACY_FRAGILITY, normalizeHeader, REQUIRED_FIELDS, type ImportField } from './package-import-columns'
 import { withImportDefaults, type ImportValue, type ImportValues } from './package-import-defaults'
 
 /**
@@ -20,7 +20,7 @@ export const MAX_IMPORT_ROWS = 2000
 export type ImportProblem =
   | { readonly code: 'CELL_REQUIRED'; readonly field: ImportField }
   | {
-      readonly code: 'NUMBER_INVALID' | 'BOOLEAN_INVALID' | 'ORIENTATION_INVALID' | 'FRAGILITY_INVALID' | 'HANDLING_CLASS_INVALID'
+      readonly code: 'NUMBER_INVALID' | 'BOOLEAN_INVALID' | 'ORIENTATION_INVALID' | 'HANDLING_CLASS_INVALID'
       readonly field: ImportField
       readonly value: string
     }
@@ -68,8 +68,6 @@ export type ImportContext = {
   readonly vehicle: VehicleConfig
   /** Tiêu đề cột đã chuẩn hoá (`normalizeHeader`) → trường, gồm tên trường và tiêu đề vi/en. */
   readonly headers: ReadonlyMap<string, ImportField>
-  /** Mức dễ vỡ đã bỏ dấu → mã, gồm chính mã (`NONE`…) và nhãn vi/en. */
-  readonly fragility: ReadonlyMap<string, FragilityLevel>
   /** Loại hàng đã bỏ dấu → mã, gồm chính mã (`STANDARD`…) và nhãn vi/en (FE-3b-07). */
   readonly handling: ReadonlyMap<string, HandlingClass>
 }
@@ -155,7 +153,7 @@ function withConstraintIssues(rows: readonly ImportRow[], context: ImportContext
 }
 
 /** Một dòng → kiện: đọc từng ô theo kiểu của cột, ô tuỳ chọn trống lấy mặc định, rồi qua `cargoPackageSchema`. */
-type ValueAliases = Pick<ImportContext, 'fragility' | 'handling'>
+type ValueAliases = Pick<ImportContext, 'handling'>
 
 function readRow(cells: readonly ImportCell[], columns: ReadonlyMap<ImportField, number>, aliases: ValueAliases) {
   const problems: ImportProblem[] = []
@@ -192,26 +190,25 @@ function readRow(cells: readonly ImportCell[], columns: ReadonlyMap<ImportField,
 }
 
 const NUMBER_FIELDS: ReadonlySet<ImportField> = new Set([
-  'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'quantity', 'deliveryStop', 'maxTopLoadKg', 'maxStackCount', 'priority',
+  'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'quantity', 'deliveryStop', 'maxTopLoadKg',
 ])
-const FLAG_FIELDS: ReadonlySet<ImportField> = new Set(['keepUpright', 'stackable', 'mustLoad'])
+const FLAG_FIELDS: ReadonlySet<ImportField> = new Set(['keepUpright', 'fragile', 'stackable'])
 
-function readCell(field: ImportField, cell: ImportCell, text: string, { fragility, handling }: ValueAliases): ImportValue | { problem: ImportProblem } {
+function readCell(field: ImportField, cell: ImportCell, text: string, { handling }: ValueAliases): ImportValue | { problem: ImportProblem } {
   const shown = text.length > 40 ? `${text.slice(0, 40)}…` : text
   if (NUMBER_FIELDS.has(field) || field === 'minSupportRatio') {
     const value = typeof cell === 'number' ? cell : field === 'minSupportRatio' ? parseRatio(text) : parseDecimal(text)
     return value === null ? { problem: { code: 'NUMBER_INVALID', field, value: shown } } : value
   }
   if (FLAG_FIELDS.has(field)) {
-    const value = typeof cell === 'boolean' ? cell : parseFlag(text)
+    // File mẫu cũ ghi mức dễ vỡ bằng chữ: đọc trước, vì "Không" ở đó cũng là không dễ vỡ
+    const legacy = field === 'fragile' ? LEGACY_FRAGILITY.get(normalizeSearchText(text)) : undefined
+    const value = typeof cell === 'boolean' ? cell : legacy ?? parseFlag(text)
     return value === null ? { problem: { code: 'BOOLEAN_INVALID', field, value: shown } } : value
   }
   if (field === 'allowedOrientations') {
     const parsed = parseOrientations(text)
     return 'codes' in parsed ? parsed.codes : { problem: { code: 'ORIENTATION_INVALID', field, value: parsed.invalid } }
-  }
-  if (field === 'fragilityLevel') {
-    return fragility.get(normalizeSearchText(text)) ?? { problem: { code: 'FRAGILITY_INVALID', field, value: shown } }
   }
   if (field === 'handlingClass') {
     return handling.get(normalizeSearchText(text)) ?? { problem: { code: 'HANDLING_CLASS_INVALID', field, value: shown } }

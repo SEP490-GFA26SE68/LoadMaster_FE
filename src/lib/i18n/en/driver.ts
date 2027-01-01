@@ -20,7 +20,7 @@ export const driver = {
   exit: 'Leave driver screen',
   list: {
     refresh: 'Refresh trip list',
-    freshnessHint: 'While trips are preparing, refreshes every 10 seconds for 20 minutes. Then use Refresh trip list.',
+    freshnessHint: 'The list updates by itself while the warehouse prepares a trip.',
     title: 'My trips',
     groups: {
       inTransit: 'In transit',
@@ -60,7 +60,7 @@ export const driver = {
   gps: {
     title: 'Vehicle position',
     toggle: 'Use real GPS',
-    localOnly: 'No server yet: the position from this phone only shows in this browser.',
+    localOnly: 'The position only shows in this browser.',
     requesting: 'Waiting for location permission and a GPS signal…',
     sent: 'Position sent at {time}. Sent again every 30 seconds.',
     retrying: 'The position could not be sent yet — retrying.',
@@ -71,7 +71,7 @@ export const driver = {
       unsupported: 'This device has no location service: the vehicle position is simulated.',
       error: 'The position could not be sent: the vehicle position is simulated again. {message}',
     },
-    serverNote: 'Turn on to send this phone’s position to the server for this trip.',
+    serverNote: 'Turn on so the dispatcher can follow your position on this trip.',
     stoppedServer: {
       user: 'Real GPS is off: the position is no longer sent.',
       denied: 'The browser did not allow location: no position was sent. Allow location for this page, then turn it back on.',
@@ -90,7 +90,6 @@ export const driver = {
   guidance: {
     title: 'Directions',
     map: 'Route to {name}',
-    version: 'Route version {version}',
     next: '{distance} · {instruction}',
     arrived: 'Arrived at the stop',
     fallback: 'Go to {name}',
@@ -118,7 +117,13 @@ export const driver = {
   viewCargo: 'View cargo positions',
   noItems: 'No package for this stop is on the vehicle.',
   remaining: { one: '{count} package not unloaded yet', other: '{count} packages not unloaded yet' },
-  allHandled: 'Every package of this stop is unloaded.',
+  group: {
+    same: '{count} × {name}',
+    weightEach: '{weight} each',
+    orderRange: 'Unload #{from}–{to}',
+    orderFrom: 'Unload from #{from}',
+    done: { one: '{count} package unloaded', other: '{count} packages unloaded' },
+  },
   complete: 'Complete stop',
   completeConfirm: {
     title: 'Complete stop {number} — {name}?',
@@ -158,6 +163,10 @@ export const driver = {
     title: 'Verify unloading at stop {number}',
     description: 'Scan the QR label of each package as it leaves the vehicle, or type the code printed on the label. Stop {number}: {done} / {total} packages unloaded.',
     lastUnloaded: 'Just unloaded {id} · {name}.',
+    scanStop: 'Unload the stop',
+    scanStopTitle: 'Unload every package at stop {number}',
+    scanStopDescription: 'Scan or type one label of this stop to unload every remaining package. Stop {number}: {done} / {total} packages unloaded.',
+    stopUnloaded: 'Unloaded every {count} packages of stop {number}.',
     wrongStop: 'Package {id} ({name}) belongs to stop {stop} · {stopName}, not this one. Nothing was recorded — keep it on the vehicle.',
     manualRecorded: 'Manual confirmation recorded for {id}',
     manualRecordedDescription: 'It waits for the dispatcher before the stop can be completed.',

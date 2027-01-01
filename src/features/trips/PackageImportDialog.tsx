@@ -9,7 +9,7 @@ import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 import type { Trip } from '@/lib/mock-db'
 import { downloadBlob } from './download-file'
 import { previewImport, type ImportTable } from './package-import'
-import { importFragilityAliases, importHandlingAliases, importHeaderAliases, loadImportLocales } from './package-import-columns'
+import { importHandlingAliases, importHeaderAliases, loadImportLocales } from './package-import-columns'
 import { importFileProblemMessage } from './package-import-messages'
 import { csvTemplateBlob, importTemplateRows, xlsxTemplateBlob } from './package-import-template'
 import { PackageDialogClose } from './PackageDialogClose'
@@ -55,7 +55,6 @@ export function PackageImportDialog({ trip, vehicle, open, onOpenChange }: {
         stopCount: trip.stops.length,
         vehicle,
         headers: importHeaderAliases(),
-        fragility: importFragilityAliases(),
         handling: importHandlingAliases(),
       })
     : null), [table, trip.packages, trip.stops.length, vehicle])

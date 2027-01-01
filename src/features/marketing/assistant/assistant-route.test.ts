@@ -50,9 +50,9 @@ function report(name: string, result: Score): string {
 const legacyRoute = (item: RouteCase): Routed => matchTopic(item.text) ?? 'MODEL'
 
 describe('route corpus', () => {
-  test('150–200 distinct customer questions, each labelled with a real level', () => {
+  test('150–240 distinct customer questions, each labelled with a real level', () => {
     expect(ROUTE_CORPUS.length).toBeGreaterThanOrEqual(150)
-    expect(ROUTE_CORPUS.length).toBeLessThanOrEqual(200)
+    expect(ROUTE_CORPUS.length).toBeLessThanOrEqual(240)
     expect(new Set(ROUTE_CORPUS.map((item) => `${item.inConversation === true}:${item.text}`)).size).toBe(ROUTE_CORPUS.length)
     const levels = new Set<string>(['MODEL', 'SMALL_TALK', ...TOPIC_IDS])
     expect(ROUTE_CORPUS.filter((item) => !levels.has(item.expect))).toStrictEqual([])

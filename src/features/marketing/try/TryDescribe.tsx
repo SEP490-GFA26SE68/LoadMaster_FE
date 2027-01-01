@@ -65,7 +65,7 @@ function Outcome({ extract }: { extract: Extract }) {
 /**
  * "Mô tả hàng bằng lời" đầu tab xếp thử — chỉ khi trợ lý AI chạy trên máy chủ. Khách gõ mô tả (tối đa 1.000 ký tự, có bộ đếm), bấm
  * "Điền giúp tôi" (nút phụ: nút chính của trang ở phần mở đầu) và máy chủ đọc ra số để điền form bên dưới; khách kiểm lại rồi tự bấm
- * "Tính ba phương án". Nút luôn bấm được: ô trống thì không gửi gì, ô báo cần gõ mô tả (kèm câu ví dụ) và nhận focus — nút mờ trông như
+ * "Tính phương án". Nút luôn bấm được: ô trống thì không gửi gì, ô báo cần gõ mô tả (kèm câu ví dụ) và nhận focus — nút mờ trông như
  * hỏng. Một dòng nói Lumo Assistant, trợ lý AI của LoadMaster, điền form giúp (chủ dự án chốt 28/11: không nêu nhà cung cấp mô hình ở đây;
  * trang Chính sách bảo mật vẫn nêu). Đang chờ: vòng quay thay icon, nút giữ nguyên chỗ, bấm thêm không gửi lần nữa. Là một `<form>`
  * riêng, đứng trước — không lồng trong — form số.

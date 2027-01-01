@@ -35,6 +35,7 @@ export type RouteReason =
   | 'COMPARISON'
   | 'CONDITION'
   | 'OWN_CONTEXT'
+  | 'HAULAGE'
   | 'WHY'
   | 'MECHANISM'
   | 'DEFINITION'
@@ -151,6 +152,12 @@ const OWN_CONTEXT = [
 /** "đang dùng Excel", "đang chạy 10 xe" — trừ "khi đang dùng", "đang dùng thì …" là hỏi chung về lúc dùng. */
 const OWN_CONTEXT_NOW = /(?<!khi) dang (dung|chay) (?!thi )/
 
+/**
+ * Việc vận chuyển của chính khách, viết bằng đúng những chữ câu soạn sẵn cũng dùng: "giá đóng gói" (không phải giá "đồng" của "gói"), "xếp hàng
+ * vào thùng xe", "trọng tải xe" (không phải "tài xế"). Câu soạn sẵn chỉ nói về sản phẩm nên không câu nào trả lời đúng.
+ */
+const HAULAGE = ['dong goi', 'vao thung', 'len thung', 'trong thung', 'trong tai xe']
+
 const WHY = ['tai sao', 'vi sao', 'sao lai', 'why', 'de lam gi', 'what for']
 const MECHANISM = [
   'tinh the nao', 'tinh nhu the nao', 'tinh ra sao', 'cach tinh', 'tinh dua', 'dua tren', 'dua vao dau', 'cong thuc', 'thuat toan',
@@ -181,6 +188,7 @@ function depthReason(raw: string, plain: string, padded: string, tokens: readonl
   if (has(padded, COMPARISON) || OR_HAY.test(padded)) return 'COMPARISON'
   if (has(padded, CONDITION) || LIEU.test(padded) || TROUBLE_THEN.test(padded)) return 'CONDITION'
   if (has(padded, OWN_CONTEXT) || OWN_CONTEXT_NOW.test(padded)) return 'OWN_CONTEXT'
+  if (has(padded, HAULAGE)) return 'HAULAGE'
   if (has(padded, WHY)) return 'WHY'
   if (has(padded, MECHANISM)) return 'MECHANISM'
   if (has(padded, DEFINITION)) return 'DEFINITION'

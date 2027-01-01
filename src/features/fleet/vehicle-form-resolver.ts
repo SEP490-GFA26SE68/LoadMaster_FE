@@ -27,7 +27,9 @@ export function createVehicleResolver(
     // Chặng 1 hỏng: để zodResolver dựng cây lỗi theo đúng đường dẫn của từng ô
     if (!parsed.success) return fields(values, context, options)
 
-    const issues = validateVehicle(toVehicleConfig(parsed.data))
+    // Câu lỗi gọi vật cản bằng số thứ tự như cột đầu của bảng, không bằng mã nội bộ
+    const vehicle = toVehicleConfig(parsed.data)
+    const issues = validateVehicle({ ...vehicle, obstacles: vehicle.obstacles.map((row, index) => ({ ...row, id: String(index + 1) })) })
     if (issues.length === 0) return { values: parsed.data, errors: {} }
     return { values: {}, errors: toFieldErrors(issues, t, format) }
   }

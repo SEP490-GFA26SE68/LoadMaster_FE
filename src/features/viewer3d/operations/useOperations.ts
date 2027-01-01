@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { ScenePlacement } from '../scene-types'
 import type { LoadPlanViewerState } from '../useLoadPlanViewer'
+import { placementById } from '../placement-index'
 import { cargoAtStep } from './cargo-at-step'
 import { playbackDelayMs } from './handling-schedule'
 import { deriveSceneSemantics } from './scene-semantics'
@@ -10,8 +11,7 @@ export function useOperations(state: LoadPlanViewerState) {
   const [kind, setKindState] = useState<'loading' | 'unloading'>('loading')
   const [loadingFocus, setLoadingFocus] = useState<number | null>(null)
   const [showMass, setShowMass] = useState(false)
-  // Dải vùng điểm giao là cue nghiệp vụ: mở Planner là thấy, tắt được ở hộp Hiển thị (FE-5b-07)
-  const [showZones, setShowZones] = useState(true)
+  const [showDock, setShowDock] = useState(true)
   const [inspectBlockers, setInspectBlockers] = useState(false)
   const [follow, setFollow] = useState<'off' | 'on' | 'paused'>('off')
   const { timing, timeScale } = state
@@ -54,8 +54,8 @@ export function useOperations(state: LoadPlanViewerState) {
   const cargo = useMemo(() => cargoAtStep(state.placements, {
     kind, step: state.step, totalSteps: state.totalSteps, unloadedIds: unload.unloadedIds, unloadTotal: ordered.length,
   }), [state.placements, kind, state.step, state.totalSteps, unload.unloadedIds, ordered.length])
-  const current = state.placements.find((p) => p.id === semantics.currentId)
-  const next = state.placements.find((p) => p.id === semantics.nextId)
+  const current = placementById(state.placements, semantics.currentId)
+  const next = placementById(state.placements, semantics.nextId)
   const togglePlaying = kind === 'loading' ? state.togglePlaying : unload.toggle
   const stepForward = kind === 'loading' ? state.stepForward : unload.advance
   const stepBackwardUnload = useCallback(() => setCursor(cursor - 1), [setCursor, cursor])
@@ -63,7 +63,7 @@ export function useOperations(state: LoadPlanViewerState) {
   const { goToStart: goToStartLoading } = state
   const goToStart = useCallback(() => { stop(); if (kind === 'loading') goToStartLoading(); else setCursor(0) }, [stop, kind, goToStartLoading, setCursor])
   const pauseFollow = useCallback(() => setFollow((f) => f === 'on' ? 'paused' : f), [])
-  return { kind, setKind, focusStop, setFocusStop, showMass, setShowMass, showZones, setShowZones,
+  return { kind, setKind, focusStop, setFocusStop, showMass, setShowMass, showDock, setShowDock,
     follow, setFollow, pauseFollow,
     inspectBlockers, setInspectBlockers, semantics, cargo, current, next, unload, stop,
     playing: kind === 'loading' ? state.playing : unload.playing, togglePlaying, stepForward, stepBackward, goToStart }

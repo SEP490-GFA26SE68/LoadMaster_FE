@@ -95,6 +95,7 @@ export type MockDbErrorParams = {
    * tài khoản nền tảng, quản trị công ty chỉ tạo vai trò công ty, và không tài khoản nào đổi giữa hai nhóm vai trò.
    */
   ROLE_OUT_OF_SCOPE: { role: Role }
+  WORK_REGION_REQUIRED: Record<string, never>
   /** Phiên nền tảng sửa hoặc xoá nhân sự của một công ty: việc của quản trị công ty đó; nền tảng chỉ khoá, mở khoá, đặt lại mật khẩu. */
   USER_MANAGED_BY_COMPANY: { userId: string }
   /** Xoá tài xế còn được gán cho chuyến chưa kết thúc. */
@@ -170,10 +171,11 @@ export type MockDbErrorParams = {
 
   // Luật duyệt và đổi xe (FE-5b-08, D-80)
   /**
-   * Duyệt phương án còn lý do chặn: lỗi ràng buộc, vượt tải trục, kiện bắt buộc chưa xếp. `count` là số lý do, `codes` là mã của
-   * chúng (không lặp, theo thứ tự gặp).
+   * Duyệt phương án còn lỗi ràng buộc. `count` là số lỗi, `codes` là mã của chúng (không lặp, theo thứ tự gặp).
    */
   APPROVAL_BLOCKED: { revisionId: string; count: number; codes: string[] }
+  /** Duyệt phương án còn kiện chưa xếp lên xe: `count` là số kiện đó. Cùng mã với máy chủ. */
+  PLAN_INCOMPLETE: { revisionId: string; count: number }
   /** Duyệt khi tuyến của chuyến có điểm trễ hạn dự kiến mà người duyệt chưa xác nhận (`force`). `stopNumbers`: số điểm, 1-based. */
   LATE_STOPS_UNCONFIRMED: { tripId: string; stopIds: string[]; stopNumbers: number[] }
   /**
@@ -181,9 +183,9 @@ export type MockDbErrorParams = {
    * từng lý do là `pinnedIssues` của domain — màn Thiết lập tối ưu hiện chúng trước khi chạy.
    */
   PINNED_SET_INVALID: { tripId: string; count: number; codes: string[] }
-  /** Đổi xe khi chuyến chưa Đã lập kế hoạch (còn Nháp: chưa tối ưu tuyến). */
+  /** Đổi xe khi chuyến chưa Đã lập kế hoạch (còn Nháp: chưa chốt thứ tự điểm giao). */
   TRIP_NOT_PLANNED: { tripId: string }
-  /** Chạy tối ưu xếp hàng khi chuyến chưa Đã lập kế hoạch (FE-5b-05): phải tối ưu tuyến trước. */
+  /** Chạy tối ưu xếp hàng khi chuyến chưa Đã lập kế hoạch (FE-5b-05): phải chốt thứ tự điểm giao trước. */
   ROUTE_NOT_PLANNED: { tripId: string }
   /** Đổi sang chính xe chuyến đang dùng. */
   VEHICLE_UNCHANGED: { vehicleId: string }
@@ -264,8 +266,8 @@ export type MockDbErrorParams = {
   BATCH_TOO_LARGE: { max: number; rows: number }
   /** Dòng tiêu đề thiếu cột bắt buộc `columns` (tên cột của backend). */
   IMPORT_COLUMNS_MISSING: { columns: string[] }
-  // Đổi thứ tự điểm khi xe đang chạy (FE-BL-03)
-  /** Thứ tự đề xuất không phải hoán vị của các điểm hiện có, hoặc không khác thứ tự hiện tại. */
+  // Chốt thứ tự điểm giao lúc lập kế hoạch; đổi thứ tự điểm khi xe đang chạy (FE-BL-03)
+  /** Thứ tự đề xuất không phải hoán vị của các điểm hiện có; với xe đang chạy còn là không khác thứ tự hiện tại. */
   STOP_ORDER_INVALID: { tripId: string }
   /** Thứ tự đề xuất dời điểm đã hoàn tất hoặc điểm xe đã tới (`stopIds`). */
   STOP_NOT_MOVABLE: { tripId: string; stopIds: string[] }

@@ -30,7 +30,7 @@ const isPhone = () => hasMatchMedia() && window.matchMedia(PHONE_QUERY).matches
  * màn hình, bẫy focus). Mở thì focus vào ô gõ; Esc (khi focus ở khung hoặc nút mở) hay nút đóng thì focus về nút mở — trừ khi đóng để
  * điều hướng (liên kết của câu trả lời, Lumo tự mở màn được bảo mở trên điện thoại, chuyển sang form liên hệ): trang đích tự đặt focus. `skipInitialFocus`: khung dựng lại khi đã mở
  * sẵn (chuyển giữa hai trang công khai) thì không giành focus của trang. Mô tả của hộp thoại là dòng nhỏ dưới ô gõ: Lumo trả lời từ tài
- * liệu, không phải nhân viên tư vấn (nối máy chủ: Lumo là trợ lý AI và có thể nhầm). Từ 768 px nút phóng to ở đầu khung mở khung rộng 720 px, cao gần hết màn để đọc câu trả lời dài; nhãn
+ * liệu, không phải nhân viên tư vấn (nối máy chủ: Lumo là trợ lý AI, có thể nhầm, giá cước chỉ để tham khảo). Từ 768 px nút phóng to ở đầu khung mở khung rộng 720 px, cao gần hết màn để đọc câu trả lời dài; nhãn
  * của nút đổi theo trạng thái ("Phóng to" / "Thu nhỏ"). Từ 768 px khung kéo đi được bằng đầu khung, hay dời bằng phím ở tay nắm
  * (`usePanelPlacement`); chỗ đã chọn nằm trong phiên trò chuyện.
  */
@@ -127,6 +127,7 @@ export default function AssistantPanel({ launcherRef, skipInitialFocus = false, 
             onRuns={chat.sendRuns}
             onHandoff={chat.handoff}
             onEscalate={chat.escalate}
+            onRetry={chat.retry}
             onBriefing={chat.briefing}
             onNavigate={phone ? leave : undefined}
           />

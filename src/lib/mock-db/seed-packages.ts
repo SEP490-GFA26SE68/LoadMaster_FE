@@ -1,4 +1,5 @@
 import type { HandlingClass } from '@/domain/models'
+import type { PackagingKind } from '@/types/packaging-kind'
 import type { Package, PackageFlag, PackageSource } from './package-model'
 import { randomQrToken } from './qr-token'
 import type { SeedEvent } from './seed-progress'
@@ -17,6 +18,8 @@ export type PackageBatch = {
   heightCm: number
   weightKg: number
   handlingClass: HandlingClass
+  /** Bao bì đã khai của cả đợt; vắng là chưa khai. */
+  packagingKind?: PackagingKind
   packageTypeId?: string
   /** Cờ của kiện **cuối** đợt (kiện demo gỡ cờ). */
   lastFlag?: PackageFlag
@@ -50,6 +53,7 @@ export function packageSeeder(options: {
         const pkg: Package = {
           id: idOf(packages.length + 1), companyId, packageCode: `${batch.codePrefix}-${String(index + 1).padStart(2, '0')}`, qrToken,
           lengthCm: batch.lengthCm, widthCm: batch.widthCm, heightCm: batch.heightCm, weightKg: batch.weightKg, handlingClass: batch.handlingClass,
+          ...(batch.packagingKind === undefined ? {} : { packagingKind: batch.packagingKind }),
           destination: batch.destination, ...(batch.packageTypeId === undefined ? {} : { packageTypeId: batch.packageTypeId }),
           status: 'IMPORTED', flags: flagged && batch.lastFlag ? [batch.lastFlag] : [], source, createdAt: at, createdBy: actorId,
           history: [{ at, actorId, kind: 'created', source }],
@@ -69,15 +73,16 @@ export function packageSeeder(options: {
 
 /**
  * 40 kiện Long Bình nhập từ một file, chưa vào chuyến nào (tám kiện thuộc bốn yêu cầu giao của seed, FE-4b-01) — để demo lập chuyến từ kho kiện. Tám điểm đến là khu công nghiệp
- * thật; đủ năm loại hàng; không kiện nào gắn loại kiện (ràng buộc xếp mặc định theo loại hàng). Hai kiện mang cờ để demo gỡ cờ.
+ * thật; đủ năm loại hàng; không kiện nào gắn loại kiện (ràng buộc xếp mặc định theo loại hàng). Đủ sáu loại bao bì, đợt Amata chưa khai.
+ * Hai kiện mang cờ để demo gỡ cờ.
  */
 export const LONG_BINH_IMPORT: readonly PackageBatch[] = [
-  { codePrefix: 'HK-DNG-2609', count: 5, destination: 'KCN Hoà Khánh, Q. Liên Chiểu, Đà Nẵng', lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 18, handlingClass: 'STANDARD' },
-  { codePrefix: 'PB-HUE-2609', count: 5, destination: 'KCN Phú Bài, TX. Hương Thuỷ, Thừa Thiên Huế', lengthCm: 50, widthCm: 40, heightCm: 30, weightKg: 9.5, handlingClass: 'FRAGILE' },
-  { codePrefix: 'BV-VIN-2609', count: 5, destination: 'KCN Bắc Vinh, TP. Vinh, Nghệ An', lengthCm: 80, widthCm: 60, heightCm: 50, weightKg: 32, handlingClass: 'STANDARD', lastFlag: 'NOT_FOUND' },
-  { codePrefix: 'TL-HNI-2609', count: 5, destination: 'KCN Thăng Long, H. Đông Anh, Hà Nội', lengthCm: 45, widthCm: 35, heightCm: 30, weightKg: 7.2, handlingClass: 'HIGH_VALUE' },
-  { codePrefix: 'TN-CTH-2609', count: 5, destination: 'KCN Trà Nóc, Q. Bình Thuỷ, Cần Thơ', lengthCm: 60, widthCm: 40, heightCm: 35, weightKg: 22, handlingClass: 'REFRIGERATED' },
+  { codePrefix: 'HK-DNG-2609', count: 5, destination: 'KCN Hoà Khánh, Q. Liên Chiểu, Đà Nẵng', lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 18, handlingClass: 'STANDARD', packagingKind: 'CARTON_5PLY' },
+  { codePrefix: 'PB-HUE-2609', count: 5, destination: 'KCN Phú Bài, TX. Hương Thuỷ, Thừa Thiên Huế', lengthCm: 50, widthCm: 40, heightCm: 30, weightKg: 9.5, handlingClass: 'FRAGILE', packagingKind: 'CARTON_3PLY' },
+  { codePrefix: 'BV-VIN-2609', count: 5, destination: 'KCN Bắc Vinh, TP. Vinh, Nghệ An', lengthCm: 80, widthCm: 60, heightCm: 50, weightKg: 32, handlingClass: 'STANDARD', packagingKind: 'WOOD_CRATE', lastFlag: 'NOT_FOUND' },
+  { codePrefix: 'TL-HNI-2609', count: 5, destination: 'KCN Thăng Long, H. Đông Anh, Hà Nội', lengthCm: 45, widthCm: 35, heightCm: 30, weightKg: 7.2, handlingClass: 'HIGH_VALUE', packagingKind: 'CARTON_5PLY' },
+  { codePrefix: 'TN-CTH-2609', count: 5, destination: 'KCN Trà Nóc, Q. Bình Thuỷ, Cần Thơ', lengthCm: 60, widthCm: 40, heightCm: 35, weightKg: 22, handlingClass: 'REFRIGERATED', packagingKind: 'FOAM_BOX' },
   { codePrefix: 'AM-BHA-2609', count: 5, destination: 'KCN Amata, TP. Biên Hoà, Đồng Nai', lengthCm: 40, widthCm: 30, heightCm: 30, weightKg: 14, handlingClass: 'HAZARDOUS', lastFlag: 'DAMAGED' },
-  { codePrefix: 'SD-KHA-2609', count: 5, destination: 'KCN Suối Dầu, H. Cam Lâm, Khánh Hoà', lengthCm: 55, widthCm: 40, heightCm: 35, weightKg: 11, handlingClass: 'STANDARD' },
-  { codePrefix: 'PT-QNH-2609', count: 5, destination: 'KCN Phú Tài, TP. Quy Nhơn, Bình Định', lengthCm: 70, widthCm: 50, heightCm: 45, weightKg: 26, handlingClass: 'STANDARD' },
+  { codePrefix: 'SD-KHA-2609', count: 5, destination: 'KCN Suối Dầu, H. Cam Lâm, Khánh Hoà', lengthCm: 55, widthCm: 40, heightCm: 35, weightKg: 11, handlingClass: 'STANDARD', packagingKind: 'SOFT_BAG' },
+  { codePrefix: 'PT-QNH-2609', count: 5, destination: 'KCN Phú Tài, TP. Quy Nhơn, Bình Định', lengthCm: 70, widthCm: 50, heightCm: 45, weightKg: 26, handlingClass: 'STANDARD', packagingKind: 'PALLET' },
 ]

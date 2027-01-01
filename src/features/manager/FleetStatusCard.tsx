@@ -20,7 +20,7 @@ const STATUS_GLYPH: Record<FleetStatus, { icon: LucideIcon; tint: string }> = {
 }
 
 /**
- * Thẻ đội xe (V2): số xe đang phục vụ chuyến trên tổng, rồi ba trạng thái theo thứ tự và nhãn của màn Đội xe. Đếm trên cả đội lúc
+ * Thẻ đội xe (V2): tổng số xe rồi các trạng thái theo thứ tự và nhãn của màn Đội xe. Đếm trên cả đội lúc
  * đọc kho (`summary.vehicles`), không theo kỳ — thẻ nói rõ điều đó. Lối sang Đội xe chỉ hiện khi người dùng được xem đội xe.
  */
 export function FleetStatusCard({ vehicles, className }: { vehicles: DashboardSummary['vehicles']; className?: string }) {
@@ -30,12 +30,11 @@ export function FleetStatusCard({ vehicles, className }: { vehicles: DashboardSu
   const titleId = useId()
 
   return (
-    <section aria-labelledby={titleId} className={cn('flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-bg p-5', className)}>
-      <h2 id={titleId} className="text-h3 font-semibold text-ink-strong">{t('manager.fleet.title')}</h2>
-      <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-        <span className="text-[26px] leading-[1.1] font-semibold text-ink-strong tabular-nums">{format.integer(vehicles.inUse)}</span>
-        <span className="text-body text-ink-2">{t('manager.fleet.ratio', { total: format.integer(vehicles.total) })}</span>
-      </p>
+    <section aria-labelledby={titleId} className={cn('flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-bg p-5 shadow-card', className)}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id={titleId} className="text-h3 font-semibold text-ink-strong">{t('manager.fleet.title')}</h2>
+        <span className="text-small text-ink-3 tabular-nums">{t('manager.fleet.total', { total: format.integer(vehicles.total) })}</span>
+      </div>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {FLEET_STATUSES.map((status) => {
           const count = vehicles.byStatus[status]
@@ -51,7 +50,6 @@ export function FleetStatusCard({ vehicles, className }: { vehicles: DashboardSu
           )
         })}
       </ul>
-      <p className="m-0 text-caption text-ink-3">{t('manager.fleet.note')}</p>
       {canViewFleet ? (
         <Button variant="secondary" asChild className="mt-auto self-start">
           <Link to="/doi-xe">

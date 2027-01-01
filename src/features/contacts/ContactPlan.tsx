@@ -3,7 +3,7 @@ import type { ContactRow } from './contact-list'
 
 /**
  * Gói khách quan tâm, ở bảng và khung bên phải: tên gói; chưa có tên (danh mục gói tải lỗi, gói đã bị xoá) thì mã gói — khách vẫn đã
- * chọn một gói; "Chưa chọn" chỉ khi khách không chọn gói nào.
+ * chọn một gói; "Chưa chọn" chỉ khi khách không chọn gói nào (bảng ghi "—").
  */
 export function ContactPlan({ row }: { row: ContactRow }) {
   const t = useT()

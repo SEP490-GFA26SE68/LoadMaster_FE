@@ -22,6 +22,7 @@ import { warehouse } from './en/warehouse'
 import { viewer } from './en/viewer'
 import { plannerRecovery } from './en/plannerRecovery'
 import { plannerPhysics } from './en/plannerPhysics'
+import { plannerDrive } from './en/plannerDrive'
 import { fields } from './en/fields'
 import { admin } from './en/admin'
 import { designSystem } from './en/designSystem'
@@ -37,8 +38,10 @@ import { qr } from './en/qr'
 import { sourcing } from './en/sourcing'
 import { requirements } from './en/requirements'
 import { readiness } from './en/readiness'
+import { stopOrder } from './en/stopOrder'
 import { vehicleTypes } from './en/vehicleTypes'
 import { tripReport } from './en/tripReport'
+import { planMetrics } from './en/planMetrics'
 import { runs } from './en/runs'
 import { lookup } from './en/lookup'
 import { map } from './en/map'
@@ -74,7 +77,6 @@ import { serverPlans } from './en/serverPlans'
 import { serverRun } from './en/serverRun'
 import { companyWarehouses } from './en/companyWarehouses'
 import { tripWarehouse } from './en/tripWarehouse'
-import { packageStatus } from './en/packageStatus'
 import { serverAudit } from './en/serverAudit'
 import { serverWarehouse } from './en/serverWarehouse'
 import { trialRegistration } from './en/trialRegistration'
@@ -82,6 +84,7 @@ import { guestRegistration } from './en/guestRegistration'
 import { physicalData } from './en/physicalData'
 import { packingSuggestion } from './en/packingSuggestion'
 import { capacityCheck } from './en/capacityCheck'
+import { vehicleSuggest } from './en/vehicleSuggest'
 import { assistant } from './en/assistant'
 
 /** Bản tiếng Anh: mỗi nhánh một file trong `en/`, kiểm thiếu/thừa key theo nhánh nguồn `vi/`. */
@@ -107,6 +110,7 @@ export const en = {
   viewer,
   plannerRecovery,
   plannerPhysics,
+  plannerDrive,
   fields,
   admin,
   designSystem,
@@ -122,8 +126,10 @@ export const en = {
   sourcing,
   requirements,
   readiness,
+  stopOrder,
   vehicleTypes,
   tripReport,
+  planMetrics,
   runs,
   lookup,
   map,
@@ -159,7 +165,6 @@ export const en = {
   serverRun,
   companyWarehouses,
   tripWarehouse,
-  packageStatus,
   serverAudit,
   serverWarehouse,
   trialRegistration,
@@ -168,6 +173,7 @@ export const en = {
   physicalData,
   packingSuggestion,
   capacityCheck,
+  vehicleSuggest,
 
   assistant,
 } satisfies Dictionary<typeof vi>

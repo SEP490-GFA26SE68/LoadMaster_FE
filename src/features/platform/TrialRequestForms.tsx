@@ -206,7 +206,7 @@ function ApproveFields({ request, pending, onBack, onSubmit, plans }: ApproveFor
           {/* Card 2: Cấu hình gói cước & Hạn mức dùng thử */}
           <div className="rounded-xl border border-line-soft bg-surface p-4 shadow-xs">
             <div className="mb-3 flex items-center gap-2 text-small font-semibold text-ink-strong">
-              <Sparkles className="h-4 w-4 text-amber-500" />
+              <Sparkles className="h-4 w-4 text-ink-3" />
               <span>{t('platform.trialRequests.approve.quotaSection')}</span>
             </div>
             <div className="space-y-4">
@@ -262,7 +262,7 @@ function ApproveFields({ request, pending, onBack, onSubmit, plans }: ApproveFor
           <div className="space-y-3">
             {request.managerNote ? (
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5 text-caption">
-                <div className="mb-1.5 flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
+                <div className="mb-1.5 flex items-center gap-1.5 font-medium text-amber-700">
                   <ShieldCheck className="h-4 w-4" />
                   <span>{t('platform.trialRequests.approve.managerNoteQuote', { name: request.managerReviewedByName || 'System Manager' })}</span>
                 </div>

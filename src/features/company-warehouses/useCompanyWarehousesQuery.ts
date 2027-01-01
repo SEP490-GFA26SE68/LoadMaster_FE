@@ -9,6 +9,7 @@ import {
   createCompanyWarehouse,
   fetchCompanyWarehouse,
   fetchCompanyWarehouses,
+  fetchTripDestinations,
   setCompanyWarehouseActive,
   setDefaultCompanyWarehouse,
   updateCompanyWarehouse,
@@ -31,10 +32,19 @@ export const companyWarehouseKeys = {
 /** Lấy danh sách kho của công ty đang đăng nhập. */
 export function useCompanyWarehousesQuery(
   activeOnly = false,
+  enabled = true,
 ) {
   return useQuery({
+    enabled,
     queryKey: companyWarehouseKeys.list(activeOnly),
     queryFn: () => fetchCompanyWarehouses(activeOnly),
+  })
+}
+
+export function useTripDestinationsQuery() {
+  return useQuery({
+    queryKey: [...companyWarehouseKeys.all, 'trip-destinations'],
+    queryFn: fetchTripDestinations,
   })
 }
 

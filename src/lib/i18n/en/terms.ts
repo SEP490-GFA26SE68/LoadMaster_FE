@@ -16,7 +16,7 @@ export const terms = {
     body: 'LoadMaster is browser-based software that helps small and medium transport companies plan trips and load cargo onto vehicles. The service covers:',
     items: {
       plan: 'creating delivery requirements, planning trips and optimizing the order of delivery stops;',
-      optimize: '3D load optimization: each run gives three plans for the dispatcher to review, adjust by hand and approve;',
+      optimize: '3D load optimization: each run gives up to three plans for the dispatcher to review, adjust by hand and approve;',
       operate: 'loading at the warehouse and delivery by drivers following the approved plan, checking every package by its QR code;',
       monitor: 'monitoring trips on the road, trip reports, the dashboard and driver payroll.',
     },
@@ -41,7 +41,7 @@ export const terms = {
   },
   billing: {
     title: 'Plans, credits, renewal and cancellation',
-    plans: 'Each plan has a price per period, a number of credits per month and an optimization tier; the plans on sale are on the Pricing page. A plan labelled “{provisional}” has a price that is not final and may change. A plan’s new price and credits apply only from each company’s next renewal.',
+    plans: 'Each plan has a price per period, a number of credits per month and an optimization tier; the plans on sale are on the Pricing page. That page names any plan whose price is not final and may change. A plan’s new price and credits apply only from each company’s next renewal.',
     pricingLink: 'See Pricing',
     period: 'A plan period lasts {days} days. At the start of each period the credit balance is reset to the plan’s monthly credits: leftover credits, including credits bought on top, do not carry over to the next period.',
     cost: 'One 3D load optimization run uses {cost} credits, even when that run produces three plans. A run that produces no result uses no credits. Plans with unlimited credits are not charged.',

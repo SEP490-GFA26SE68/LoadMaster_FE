@@ -3,7 +3,7 @@ import type { DeliveryRequirement, RequirementChanges, RequirementInput } from '
 import { requirementFromApi, serverId, toVietnamLocalDateTime, type DeliveryRequirementApi } from './requirement-dto'
 
 /**
- * Ghi yêu cầu giao vào máy chủ (điều phối viên, `DELIVERY_DEMAND_MANAGE`). Mã trong đường dẫn là mã số của máy chủ.
+ * Khi lập yêu cầu, quản lý gửi mã kho xuất phát để máy chủ tra vùng. Điều phối viên dùng vùng tài khoản.
  *
  * | Hàm                            | Endpoint                                                    |
  * |--------------------------------|-------------------------------------------------------------|
@@ -21,7 +21,7 @@ const path = (id: string) => `/api/delivery-requirements/${serverId(id)}`
 const read = (dto: DeliveryRequirementApi) => requirementFromApi(dto)
 
 // POST /api/delivery-requirements
-export async function createDeliveryRequirement(input: RequirementInput): Promise<DeliveryRequirement> {
+export async function createDeliveryRequirement(input: RequirementInput & { originWarehouseId?: string }): Promise<DeliveryRequirement> {
   const customerId = serverId(input.customerId ?? '')
   const expectedPackageCount = input.expectedPackageCount
   if (expectedPackageCount === undefined || !Number.isSafeInteger(expectedPackageCount) || expectedPackageCount < 1) {
@@ -29,6 +29,7 @@ export async function createDeliveryRequirement(input: RequirementInput): Promis
   }
   const body = {
     customerId,
+    ...(input.originWarehouseId ? { originWarehouseId: serverId(input.originWarehouseId) } : {}),
     destination: input.address.trim(),
     destinationLat: input.lat ?? null,
     destinationLng: input.lng ?? null,
@@ -101,4 +102,66 @@ export type UnassignRequirementInput = { readonly requirementId: string; readonl
 // DELETE /api/trips/{tripId}/delivery-requirements/{requirementId}
 export async function unassignRequirementFromTrip({ requirementId, tripId }: UnassignRequirementInput): Promise<void> {
   await api().delete<unknown>(`/api/trips/${serverId(tripId)}/delivery-requirements/${serverId(requirementId)}`)
+}
+
+export type RequirementExcelPreview = {
+  readonly expectedPackageCount: number
+  readonly destinations: readonly { readonly stopName: string | null; readonly address: string; readonly packageCount: number }[]
+  readonly packages: readonly {
+    readonly rowIndex: number
+    readonly customerPackageCode: string
+    readonly packageName: string | null
+    readonly lengthCm: number
+    readonly widthCm: number
+    readonly heightCm: number
+    readonly weightKg: number
+    readonly quantity: number
+    readonly stopName: string | null
+    readonly address: string
+    readonly note: string | null
+  }[]
+}
+
+export function downloadRequirementExcelTemplate(): Promise<Blob> {
+  return api().download('/api/delivery-requirements/excel/template')
+}
+
+export function previewRequirementExcel(file: File): Promise<RequirementExcelPreview> {
+  const form = new FormData()
+  form.append('file', file)
+  return api().postForm<RequirementExcelPreview>('/api/delivery-requirements/excel/preview', form)
+}
+
+export function createDeliveryRequirementFromExcel(input: {
+  customerId: string
+  deadline: string
+  priority: string
+  note?: string
+  originWarehouseId?: string
+  file: File
+  destinations?: readonly {
+    latitude?: number
+    longitude?: number
+    deadline: string
+  }[]
+}): Promise<DeliveryRequirement> {
+  const form = new FormData()
+  form.append('file', input.file)
+  form.append('customerId', String(serverId(input.customerId)))
+  form.append('deadline', toVietnamLocalDateTime(input.deadline))
+  form.append('priority', input.priority)
+  if (input.note) form.append('note', input.note)
+  if (input.originWarehouseId) form.append('originWarehouseId', String(serverId(input.originWarehouseId)))
+  if (input.destinations && input.destinations.length > 0) {
+    form.append('destinations', JSON.stringify(input.destinations.map((destination) => ({
+      latitude: destination.latitude ?? null,
+      longitude: destination.longitude ?? null,
+      deadline: toVietnamLocalDateTime(destination.deadline),
+    }))))
+  }
+  return api().postForm<DeliveryRequirementApi>('/api/delivery-requirements/excel', form).then(read)
+}
+
+export function downloadRequirementExcel(id: string): Promise<Blob> {
+  return api().download(`${path(id)}/excel`)
 }

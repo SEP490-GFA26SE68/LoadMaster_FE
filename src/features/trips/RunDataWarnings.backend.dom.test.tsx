@@ -26,12 +26,11 @@ const box = (id: number, packageId: number, packageCode: string | null) => ({
 })
 const plan = (id: number, label: string, objective: string) => ({
   id, tripId: 42, jobUuid: 'job-1', objective, candidateLabel: label, algorithmName: 'EP_DBLF', computationMs: null, volumeUtilization: '0.5',
-  weightUtilization: null, approved: false, approvedByName: null, rehandlingCount: 0,
+  weightUtilization: null, approved: false, approvedByName: null,
   placements: [box(1, 70, 'KT-A-001'), box(2, 71, 'KT-A-002'), box(3, 72, null)], unplaced: [],
 })
 const WARNINGS = [
-  { code: 'TOP_LOAD_CAPACITY_MISSING', packageIds: ['70', '71', '72'] },
-  { code: 'PACKAGE_TYPE_MISSING', packageIds: ['72'] },
+  { code: 'PACKAGE_TYPE_MISSING', packageIds: ['70', '71', '72'] },
   { code: 'FUTURE_SERVER_WARNING', packageIds: ['70'] },
 ]
 
@@ -58,16 +57,15 @@ function renderComparison() {
 test('So sánh: một banner cho cả lần chạy, mã kiện đổi từ mã số, lối sửa theo quyền của điều phối viên', async () => {
   signedInAs('dispatcher')
   stubBackend({
-    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', 'MAX_VOLUME'), plan(2, 'B', 'AXLE_BALANCE')]) },
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', 'GON_NHAT'), plan(2, 'B', 'GOM_DIEM_GIAO')]) },
     'GET /api/trips/optimization-jobs/job-1': { body: envelope({ jobId: 'job-1', status: 'COMPLETED', dataWarnings: WARNINGS }) },
   })
   renderComparison()
 
   expect(await screen.findByText('Dữ liệu kiện còn thiếu')).toBeInTheDocument()
-  expect(screen.getByText(/^3 kiện chưa có sức chịu nén mặt trên/)).toBeInTheDocument()
+  expect(screen.getByText('3 kiện chưa gắn loại kiện nên không được xoay khi xếp.')).toBeInTheDocument()
   expect(screen.getByText('Kiện: KT-A-001, KT-A-002 và 1 kiện khác')).toBeInTheDocument()
-  expect(screen.getByText('1 kiện chưa gắn loại kiện nên không được xoay khi xếp.')).toBeInTheDocument()
-  expect(screen.queryByText(/FUTURE_SERVER_WARNING|PACKAGE_TYPE_MISSING|TOP_LOAD_CAPACITY_MISSING/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/FUTURE_SERVER_WARNING|PACKAGE_TYPE_MISSING/)).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Mở Kho kiện' })).toHaveAttribute('href', '/kien-hang')
   expect(screen.queryByRole('link', { name: 'Mở Loại kiện' })).not.toBeInTheDocument()
 })
@@ -75,7 +73,7 @@ test('So sánh: một banner cho cả lần chạy, mã kiện đổi từ mã s
 test('So sánh: nhân viên kho có thêm lối tới Loại kiện', async () => {
   signedInAs('warehouse')
   stubBackend({
-    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', 'MAX_VOLUME')]) },
+    'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', 'GON_NHAT')]) },
     'GET /api/trips/optimization-jobs/job-1': { body: envelope({ jobId: 'job-1', status: 'COMPLETED', dataWarnings: WARNINGS }) },
   })
   renderComparison()
@@ -84,9 +82,9 @@ test('So sánh: nhân viên kho có thêm lối tới Loại kiện', async () =
 
 test('So sánh: job không đọc được thì bỏ qua cảnh báo', async () => {
   signedInAs('dispatcher')
-  stubBackend({ 'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', 'MAX_VOLUME')]) } })
+  stubBackend({ 'GET /api/trips/optimization-jobs/job-1/plans': { body: envelope([plan(1, 'A', 'GON_NHAT')]) } })
   renderComparison()
-  expect(await screen.findByRole('heading', { level: 2, name: 'Phương án A' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 2, name: 'Phương án A: Gọn nhất' })).toBeInTheDocument()
   expect(screen.queryByText('Dữ liệu kiện còn thiếu')).not.toBeInTheDocument()
 })
 
@@ -100,7 +98,7 @@ test('hộp thoại chạy: cảnh báo hiện ngay khi job trả, chỉ có s�
           jobId="job-1"
           job={{
             jobId: 'job-1', status: 'RUNNING', finished: false, packedPlanCount: null, pinnedCount: null, computationMs: null, createdAt: null,
-            runAlgorithm: null, dataWarnings: [{ code: 'TOP_LOAD_CAPACITY_MISSING', packageIds: ['70', '71'] }],
+            runAlgorithm: null, dataWarnings: [{ code: 'PACKAGE_TYPE_MISSING', packageIds: ['70', '71'] }],
           }}
           error={null}
           hasPlans={false}
@@ -109,6 +107,6 @@ test('hộp thoại chạy: cảnh báo hiện ngay khi job trả, chỉ có s�
       </MemoryRouter>
     </I18nProvider>,
   )
-  expect(screen.getByText(/^2 kiện chưa có sức chịu nén mặt trên/)).toBeInTheDocument()
+  expect(screen.getByText('2 kiện chưa gắn loại kiện nên không được xoay khi xếp.')).toBeInTheDocument()
   expect(screen.queryByText(/^Kiện:/)).not.toBeInTheDocument()
 })

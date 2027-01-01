@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { savesData } from '@/lib/saves-data'
 
 /** jsdom và trình duyệt tắt WebGL không có lớp này: khung 3D nhường chỗ cho hình minh hoạ SVG ngay từ lần vẽ đầu. */
 const HAS_WEBGL = typeof WebGLRenderingContext !== 'undefined'
@@ -9,12 +10,6 @@ const IDLE_TIMEOUT_MS = 1200
 const NEAR_MARGIN = '250px 0px'
 
 export type StageGate = 'off' | 'wait' | 'go'
-
-/** Người xem bật tiết kiệm dữ liệu (`navigator.connection.saveData`): trang không tải Three.js, không chạy bộ tối ưu mẫu. */
-export function savesData(): boolean {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-  return connection?.saveData === true
-}
 
 /**
  * Có lớp WebGL chưa chắc tạo được ngữ cảnh (card đồ hoạ bị chặn, hết ngữ cảnh, tiến trình GPU vừa hỏng): thử tạo một ngữ cảnh nhỏ rồi

@@ -24,7 +24,7 @@ export const billing = {
   },
   plan: {
     title: 'Current plan',
-    status: { ACTIVE: 'Active', CANCELLED: 'Cancelled — still valid', EXPIRED: 'Expired', TRIAL: 'Trial' },
+    status: { ACTIVE: 'In effect', CANCELLED: 'Cancelled — still valid', EXPIRED: 'Expired', TRIAL: 'Trial' },
     started: 'Started',
     expires: 'Expires',
     autoRenew: 'Auto-renew',
@@ -38,7 +38,15 @@ export const billing = {
     renewYear: 'Renew for a year',
     expiredNote: 'The plan has expired, so optimisation cannot run. The credit balance is kept; choose a new plan to continue.',
     trialNote: 'Trial plan is active until {date}.',
-    cancelledNote: 'The plan is cancelled. It can be used until {date}, then expires and does not renew.',
+    cancel: 'Cancel plan',
+    cancelledNote: 'Renewal cancelled, usable until {date}',
+  },
+  cancelDialog: {
+    title: 'Cancel plan {plan}?',
+    description:
+      'The plan and its credits stay usable until the end of {date}. After that the plan expires and does not renew. Fees already paid are not refunded, except for a technical fault on LoadMaster’s side.',
+    cancel: 'Keep the plan',
+    confirm: 'Cancel plan',
   },
   noPlan: {
     title: 'The company has no plan yet',
@@ -81,7 +89,14 @@ export const billing = {
   },
   credit: {
     balance: 'Balance',
-    note: 'The first optimisation run uses {cost} credits; each re-run that keeps pinned packages uses {rerunCost} credit.',
+    ofPeriod: '/ {credits} credits this period',
+    unit: 'credits',
+    runsLeft: { one: '≈ {count} optimisation run left', other: '≈ {count} optimisation runs left' },
+    runsNone: 'Not enough credits for one optimisation run',
+    aboveQuota: '{credits} credits more than this period grants',
+    low: 'Running low',
+    note: 'Credits per optimisation run: {cost}.',
+    noteWithRerun: 'Credits per optimisation run: {cost}. Per re-run: {rerunCost}.',
     unlimitedNote: 'The plan is unlimited, so the balance is not reduced by optimisation runs.',
   },
   activated: 'Plan {plan} is active',
@@ -106,7 +121,8 @@ export const billing = {
     tabs: { credit: 'Credits', payments: 'Payments', invoices: 'Invoices', usage: 'Usage / Refunds' },
   },
   ledger: {
-    columns: { time: 'Time', type: 'Type', amount: 'Credits', reference: 'Reference', note: 'Note' },
+    columns: { time: 'Time', type: 'Type', amount: 'Credits', note: 'Note' },
+    reference: 'Reference: {reference}',
     types: { MONTHLY_GRANT: 'Monthly grant', PURCHASE: 'Purchase', USAGE: 'Usage', REFUND: 'Refund' },
     usage: { RESERVED: 'On hold', DEDUCTED: 'Deducted', REFUNDED: 'Refunded' },
     empty: 'No credit transactions yet.',

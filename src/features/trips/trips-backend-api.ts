@@ -12,6 +12,7 @@ import { getCachedCurrentUser } from '@/features/auth/auth-api'
 import { fetchCompanyWarehouses } from '@/features/company-warehouses/company-warehouses-api'
 import type { CompanyDepot, VehicleStatus } from '@/lib/mock-db'
 import { fetchAllPages, fetchFirstPage } from '@/lib/api-page'
+import { proposalsOf, type RouteProposal } from './route-proposals'
 import type { TripRow } from './trip-list'
 import type { TripFormOptions, VehicleOption } from './trips-api'
 import { tripRowOf, type TripDto } from './trips-dto'
@@ -67,6 +68,8 @@ export type TripStopApiResponse = {
 export type BackendTripDetail = {
   trip: TripDetailApiResponse
   stops: TripStopApiResponse[]
+  /** Kho đã xếp xong, chờ xe xuất phát hay chưa; máy chủ cũ không trả. */
+  loadingCompleted?: boolean
 }
 
 type BackendTripDetailApiResponse = {
@@ -192,7 +195,10 @@ export type BackendTripFrame = {
   readonly vehicleId: string
   readonly departureAt: string
   readonly originWarehouseId: string
+  readonly destinationWarehouseId: string
   readonly driverId?: string | null
+  /** Yêu cầu giao đưa vào chuyến ngay khi tạo, theo thứ tự giao; vắng là chuyến rỗng như trước. */
+  readonly requirementIds?: readonly string[]
 }
 
 type TripCreateApiResponse = {
@@ -273,6 +279,13 @@ export type BackendActiveRoutePlan = {
   legs: BackendRouteLeg[]
 }
 
+export type BackendRoutePlanLateStop = {
+  stopId: number
+  plannedArrival: string
+  deadline: string
+  extensionMinutes: number
+}
+
 export type BackendRoutePlanSummary = {
   id: number
   tripId: number
@@ -285,7 +298,9 @@ export type BackendRoutePlanSummary = {
   objective: string | null
   approved: boolean
   orderedStops: number[] | null
+  deadlineMissedStops?: number[] | null
   deadlineMissedCount: number | null
+  lateStops?: BackendRoutePlanLateStop[] | null
   createdAt: string
 }
 
@@ -308,8 +323,8 @@ export type TripDetailApiResponse = {
   departureTime: string
   originName: string
   originAddress: string | null
-  originLatitude: number
-  originLongitude: number
+  readonly originLatitude: number | null
+  readonly originLongitude: number | null
   status:
   | 'DRAFT'
   | 'PLANNED'
@@ -353,8 +368,10 @@ export async function fetchTripVehicleConfig(
   return response.data
 }
 /**
- * Tạo chuyến (FE-4b-04): kho cấp mã chuyến. Chuyến mới chưa có điểm giao và kiện — điểm giao tự sinh khi đưa yêu cầu giao vào chuyến,
- * hoặc thêm tay ở Chi tiết chuyến (D-73).
+ * Tạo chuyến (FE-4b-04): kho cấp mã chuyến. Không có `requirementIds` thì chuyến mới chưa có điểm giao và kiện — điểm giao tự sinh khi đưa
+ * yêu cầu giao vào chuyến ở Chi tiết chuyến (D-73). Có `requirementIds` (luồng gợi ý xe, Review 3 giai đoạn 5) thì máy chủ, trong **một**
+ * giao dịch, kiểm xe chở được hàng của các yêu cầu đó (`VEHICLE_CANNOT_CARRY_CARGO`), tạo chuyến rồi đưa từng yêu cầu vào theo đúng thứ tự
+ * gửi — thứ tự đó là thứ tự điểm giao; lỗi ở bước nào thì không tạo gì.
  */
 // POST /api/trips
 export async function createBackendTrip({
@@ -362,14 +379,22 @@ export async function createBackendTrip({
   vehicleId,
   departureAt,
   originWarehouseId,
+  destinationWarehouseId,
   driverId = null,
+  requirementIds,
 }: BackendTripFrame): Promise<CreatedTrip> {
-
-
+  const requirementNumbers = requirementIds?.map(Number)
+  if (requirementNumbers?.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+    throw new Error('Invalid delivery requirement ID')
+  }
 
   const vehicleIdNumber = Number(vehicleId)
   const driverIdNumber = driverId ? Number(driverId) : null
   const warehouseIdNumber = Number(originWarehouseId)
+  const destinationId = Number(destinationWarehouseId)
+  if (!Number.isSafeInteger(destinationId) || destinationId <= 0) {
+    throw new Error('Invalid destination warehouse ID')
+  }
 
   if (
     !Number.isSafeInteger(warehouseIdNumber) ||
@@ -425,6 +450,8 @@ export async function createBackendTrip({
         vehicleId: vehicleIdNumber,
         driverId: driverIdNumber,
         originWarehouseId: warehouseIdNumber,
+        destinationWarehouseId: destinationId,
+        ...(requirementNumbers === undefined ? {} : { requirementIds: requirementNumbers }),
       }),
     },
   )
@@ -572,12 +599,12 @@ export async function optimizeBackendTrip(
   return { runId: job.runId ?? '', origin: { latitude: 0, longitude: 0 }, plans: [] }
 }
 
-/** `GET /api/trips/{id}/route-plans` — mọi bản, gồm ba ứng viên A · B · C chưa duyệt. */
-export async function fetchBackendRoutePlans(tripId: string): Promise<BackendRoutePlanSummary[]> {
-  return fetchAllPages<BackendRoutePlanSummary>(
+/** `GET /api/trips/{id}/route-plans` — máy chủ trả mọi tuyến đã lưu của chuyến; ở đây chỉ giữ đề xuất A · B · C của các lần tối ưu. */
+export async function fetchBackendRoutePlans(tripId: string): Promise<RouteProposal[]> {
+  return proposalsOf(await fetchAllPages<BackendRoutePlanSummary>(
     `/api/trips/${encodeURIComponent(tripId)}/route-plans`,
     { size: PAGE_SIZE },
-  )
+  ))
 }
 
 /** `POST /api/route-plans/{id}/approve` — áp thứ tự điểm của phương án, chuyến Nháp thành Đã lập kế hoạch. */
@@ -652,6 +679,7 @@ export async function fetchBackendTripFormOptions(warehouseId?: string, tripId?:
   return {
     vehicles: options,
     drivers: drivers.map((driver) => ({
+      busy: driver.busy ?? false,
       id: String(driver.id),
       fullName: driver.fullName,
       email: '',
@@ -666,6 +694,7 @@ export async function fetchBackendTripFormOptions(warehouseId?: string, tripId?:
 }
 
 type DriverOptionApi = {
+  busy?: boolean
   id: number
   fullName: string
 }

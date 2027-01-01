@@ -64,6 +64,8 @@ test('phone: unload order equals the approved revision; Three.js loads only on "
 
   const expected = await planUnloadOrder(page, SEED_TRIP, 1)
   expect(expected.ids.length).toBeGreaterThan(10)
+  // Kiện giống nhau là một dòng, mở ra mới thấy mã từng kiện
+  await page.getByRole('button', { name: new RegExp(`^${expected.ids.length} × `) }).tap()
   expect(await rowIds(page)).toStrictEqual(expected.ids.slice(0, 10))
   await expect(page.getByRole('toolbar', { name: 'Chuyển trang danh sách kiện' })).toContainText(`Trang 1 / ${Math.ceil(expected.ids.length / 10)} · kiện 1–10 / ${expected.ids.length}`)
   expect(await page.locator('canvas:not(.maplibregl-canvas)').count()).toBe(0)
@@ -128,6 +130,7 @@ test('phone: the driver screens run in English and switching language mid-delive
 
   await vietnamese.tap()
   await expect(page.getByRole('heading', { name: 'Điểm 1 / 3', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Đã dỡ 1 kiện', exact: true }).tap()
   await expect(page.locator(`li[data-package-id="${first.ids[0]}"]`)).toHaveAttribute('data-state', 'unloaded')
   await expect(page.locator(`li[data-package-id="${first.ids[0]}"]`)).toContainText('Đã dỡ · gõ mã')
   await english.tap()
@@ -152,6 +155,7 @@ test('a newly approved revision reaches the driver screen once the warehouse sta
   await expect(page.getByRole('heading', { name: 'Điểm 1 / 4', exact: true })).toBeVisible()
   const expected = await planUnloadOrder(page, SEED_TRIP, 1)
   expect(expected.revisionId).not.toBe('REV-002')
+  await page.getByRole('button', { name: new RegExp(`^${expected.ids.length} × `) }).click()
   await expect.poll(() => rowIds(page)).toStrictEqual(expected.ids.slice(0, 10))
   expect(browserErrors).toStrictEqual([])
 })

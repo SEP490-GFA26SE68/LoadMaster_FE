@@ -37,6 +37,15 @@ const AI_REJECTED = {
   interestedPlanId: 1, interestedPlanName: 'Basic', status: 'REJECTED', aiPrecheckStatus: 'FAILED', handledByName: 'AI tự xử lý',
   createdAt: '2026-10-23 08:30:00',
 }
+const PASSED = {
+  ...PENDING, id: 4, fullName: 'Phạm Quốc Bảo', email: 'bao@tanphu.vn', companyName: 'Tân Phú', aiPrecheckStatus: 'PASSED',
+  handledByName: 'AI tự xử lý', createdAt: '2026-10-21 08:30:00',
+}
+const REVIEWED = {
+  id: 5, fullName: 'Đỗ Minh Châu', email: 'chau@minhchau.vn', companyName: 'Minh Châu', status: 'PENDING_ADMIN_CREATION',
+  aiPrecheckStatus: 'PASSED', managerReviewedByName: 'Trần Quốc Dũng', managerReviewedByEmail: 'dung@loadmaster.vn',
+  createdAt: '2026-10-19 08:30:00',
+}
 const PLAN = {
   id: 2, planCode: 'PRO', name: 'Pro', priceVnd: 1490000, tier: 'PRO', monthlyCredits: 500, algorithmTier: 'EP_DBLF_GA', features: '[]',
   billingCycle: 'MONTHLY', maxVehicles: 20, maxMonthlyJobs: 500, active: true, activeCompanyCount: 0,
@@ -121,7 +130,7 @@ test('rejecting fills reason from standard reason, shows double-check confirmati
   await user.click(within(dialog).getByRole('button', { name: 'Từ chối yêu cầu' }))
 
   // Double check confirmation dialog
-  const confirm = await screen.findByRole('dialog', { name: 'Xác nhận từ chối đơn dùng thử' })
+  const confirm = await screen.findByRole('dialog', { name: 'Xác nhận từ chối yêu cầu dùng thử' })
   expect(confirm).toHaveTextContent('Hoa Logistics')
   await user.click(within(confirm).getByRole('button', { name: 'Xác nhận từ chối' }))
 
@@ -148,4 +157,41 @@ test('systemAdmin never sees pending requests or AI-rejected requests in trial r
   expect(rows.some((row) => row.textContent?.includes('Nguyễn Văn An'))).toBe(false)
   expect(rows.some((row) => row.textContent?.includes('Lê Thị Hoa'))).toBe(false)
   expect(rows.some((row) => row.textContent?.includes('Trần Văn Bình'))).toBe(true)
+})
+
+/** Chip là nhãn có nền tint `bg-badge-*`. */
+const chips = (row: HTMLElement) => row.querySelectorAll('[class*="bg-badge-"]').length
+
+test('each row carries one chip and one line saying who handled it or what the automated check found', async () => {
+  stubBackend({
+    'GET /api/trial-requests': { body: { success: true, data: [APPROVED, PASSED, AI_REJECTED, REVIEWED], page: 0, totalPages: 1, last: true } },
+  })
+  signedInAs('systemManager')
+  renderPage()
+  const table = await screen.findByRole('table', {}, SLOW)
+  expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+    'Khách hàng', 'Liên hệ', 'Gói quan tâm', 'Gửi lúc', 'Trạng thái', 'Thao tác',
+  ])
+  const rowOf = (name: string) => within(table).getByRole('row', { name: new RegExp(name) })
+  const passed = rowOf('Phạm Quốc Bảo')
+  const reviewed = rowOf('Đỗ Minh Châu')
+  const approved = rowOf('Trần Văn Bình')
+  const failed = rowOf('Nguyễn Văn An')
+  expect([passed, reviewed, approved, failed].map(chips)).toEqual([1, 1, 1, 1])
+  expect(passed).toHaveTextContent('Rà soát tự động: đạt')
+  expect(reviewed).toHaveTextContent('Trần Quốc Dũng duyệt')
+  expect(approved).toHaveTextContent('Nguyễn Thị Quản Trị tạo tài khoản')
+  expect(failed).toHaveTextContent('Rà soát tự động: không đạt')
+})
+
+test('the row button is a secondary one; the primary button is only in the detail dialog', async () => {
+  const user = userEvent.setup()
+  signedInAs('systemManager')
+  renderPage()
+  const table = await screen.findByRole('table', {}, SLOW)
+  const isPrimary = (element: HTMLElement) => element.className.includes('from-primary-fill-from')
+  expect(within(table).getAllByRole('button').filter(isPrimary)).toEqual([])
+  await user.click(within(table).getByRole('button', { name: 'Duyệt' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Lê Thị Hoa' })
+  expect(within(dialog).getAllByRole('button').filter(isPrimary)).toEqual([within(dialog).getByRole('button', { name: 'Duyệt yêu cầu' })])
 })

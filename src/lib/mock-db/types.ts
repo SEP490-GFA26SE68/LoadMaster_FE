@@ -2,7 +2,7 @@ import type { PlacementPatch } from '@/domain/constraints'
 import type { CargoPackage, OptimizationRequest, OptimizationResult, PackagePlacement, PlanObjective } from '@/domain/models'
 import type { User } from '@/types/user'
 import type { RequirementPriority } from './requirement-model'
-import type { CompanyDepot, OptimizationAlgorithm, OptimizationRun, RunSettings, TripRoutePlan } from './source-types'
+import type { CompanyDepot, ConfirmedStopOrder, OptimizationAlgorithm, OptimizationRun, RunSettings, TripRoutePlan } from './source-types'
 import type { PackageVerification } from './verify-model'
 
 /**
@@ -37,7 +37,7 @@ export type DeliveryStop = {
 
 /**
  * Pha vận hành của chuyến (D-45), do kho lưu. `planning` là mọi thứ trước khi kho bắt đầu xếp — trạng thái hiển thị của pha này
- * suy lúc đọc: Nháp / Đã lập kế hoạch theo tuyến đã tối ưu (`Trip.routePlan`, FE-4b-09), dòng phụ chờ duyệt · đã duyệt · lỗi thời theo
+ * suy lúc đọc: Nháp / Đã lập kế hoạch theo thứ tự điểm giao đã chốt (`Trip.stopOrder`), dòng phụ chờ duyệt · đã duyệt · lỗi thời theo
  * revision (`tripStatus`, `tripSubStatus`). Từ `loading` trở đi xe, điểm giao và kiện bị khoá.
  */
 export const TRIP_PHASES = ['planning', 'loading', 'loaded', 'delivering', 'completed', 'cancelled'] as const
@@ -161,7 +161,9 @@ export type Trip = {
    * (mã trong phương án cũ) và `keep` vắng.
    */
   replan?: { reason: ReplanReason; at: string; unload: boolean; keep?: PackagePlacement[]; blocked?: string[] }
-  /** Tuyến đã tối ưu (FE-4b-09); vắng là chưa tối ưu tuyến, hoặc điểm giao đã thêm / bớt sau lần tối ưu. */
+  /** Thứ tự điểm giao đã chốt; vắng là chưa chốt, hoặc điểm giao đã thêm / bớt sau lần chốt — chuyến là Nháp. */
+  stopOrder?: ConfirmedStopOrder
+  /** Tuyến của thứ tự đã chốt (FE-4b-09); vắng là chưa chốt, hoặc có điểm giao chưa có toạ độ. */
   routePlan?: TripRoutePlan
   /** Lý do điều phối viên cho chở chung kiện khác loại hàng (FE-4b-06, D-74); kho tự gỡ khi chuyến hết kiện khác loại. */
   overrideReason?: string
@@ -213,7 +215,7 @@ export type Revision = {
   ordersRecomputed: boolean
   /** Mục tiêu và thuật toán của lần chạy tạo revision (LM-104); revision đã duyệt giữ của revision nguồn. */
   run?: RunSettings
-  /** Lần chạy đã tạo revision (`RUN-NNN`, FE-5b-05): ba phương án ứng viên của một lần chạy cùng mã này; revision đã duyệt giữ của revision nguồn. */
+  /** Lần chạy đã tạo revision (`RUN-NNN`, FE-5b-05): các phương án (một tới ba) của một lần chạy cùng mã này; revision đã duyệt giữ của revision nguồn. */
   runId?: string
   /** Chỉ ở revision đã duyệt: người bấm Duyệt (`null` khi không có phiên — test logic kho). */
   approvedBy?: string | null
@@ -223,10 +225,10 @@ export type Revision = {
  * Kết quả tối ưu cần lưu: `request` đã gửi service và `result` nhận về. `jobId` lấy từ `result`. `run` vắng thì kho ghi mục tiêu và
  * thuật toán mặc định (`DEFAULT_RUN_SETTINGS`).
  */
-export type NewRevision = Pick<Revision, 'tripId' | 'request' | 'result'> & { run?: RunSettings }
+export type NewRevision = Pick<Revision, 'tripId' | 'request' | 'result'> & { run?: Omit<RunSettings, 'label'> }
 
 /**
- * Ba phương án ứng viên của một job tối ưu cần lưu (FE-5b-05, D-77): cùng `request`, mỗi phương án một mục tiêu và một kết quả.
+ * Các phương án (một tới ba) của một job tối ưu cần lưu (FE-5b-05, D-77): cùng `request`, theo thứ tự nhãn A · B · C.
  * `jobId` là mã job của service; `algorithm` vắng thì kho ghi `DEFAULT_RUN_ALGORITHM`.
  */
 export type NewOptimizationRun = {
@@ -263,9 +265,9 @@ export type VehicleState = {
 }
 
 /** Dữ liệu tạo người dùng: kho cấp mã, trạng thái hoạt động và mật khẩu tạm. */
-export type NewUser = Pick<User, 'fullName' | 'email' | 'phone' | 'role' | 'depot'> & Partial<Pick<User, 'companyId'>>
+export type NewUser = Pick<User, 'fullName' | 'email' | 'phone' | 'role' | 'depot' | 'region'> & Partial<Pick<User, 'companyId'>>
 
-export type UserChanges = Partial<Pick<User, 'fullName' | 'email' | 'phone' | 'role' | 'depot'>>
+export type UserChanges = Partial<Pick<User, 'fullName' | 'email' | 'phone' | 'role' | 'depot' | 'region'>>
 
 export type ProfileChanges = Partial<Pick<User, 'fullName' | 'phone'>>
 

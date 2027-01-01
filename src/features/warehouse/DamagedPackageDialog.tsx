@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
 import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { useT } from '@/lib/i18n'
+import { ownPackageName } from '@/lib/package-name'
 import { StopChip } from '@/components/StopChip'
 
 /**
@@ -33,7 +34,7 @@ export function DamagedPackageDialog({ placement, resting, onOpenChange, onConfi
           />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-7 pt-4 pb-6">
             <span className="font-mono text-body-lg font-semibold text-ink-strong">{placement.id}</span>
-            <span className="text-body-lg text-ink-2">{placement.name}</span>
+            <span className="text-body-lg text-ink-2">{ownPackageName(placement.id, placement.name)}</span>
             {placement.stop === null ? null : <StopChip stop={placement.stop} label={t('common.stop', { number: placement.stop })} />}
           </div>
           <DialogFooter>

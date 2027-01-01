@@ -2,7 +2,7 @@ import { Maximize2 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { CargoArtwork } from '@/components/CargoArtwork'
-import { PLAN_LABELS, type PlanLabel } from '@/domain/models'
+import type { PlanLabel } from '@/domain/models'
 import { PUBLIC_SAMPLE_PLAN } from '@/features/auth/landing'
 import type { StageView } from '@/features/viewer3d/landing/diorama-layout'
 import { LOADING_AT } from '@/features/viewer3d/landing/story-timeline'
@@ -16,8 +16,8 @@ import { StageBoundary } from './StageBoundary'
 import { StagePlans } from './StagePlans'
 import { StoryNarrator, type NarratorLine } from './StoryNarrator'
 import { StoryTripCard, StoryTripCardLive } from './StoryTripCard'
-import { DEFAULT_OBJECTIVE, landingPlans } from './landing-plans'
-import { LANDING_REQUEST, LANDING_STOP_COUNT } from './landing-sample.mock'
+import { DEFAULT_PLAN, landingPlans } from './landing-plans'
+import { LANDING_PACKAGING, LANDING_REQUEST, LANDING_STOP_COUNT } from './landing-sample.mock'
 import { useHeroFit } from './useHeroFit'
 import { DEFAULT_SAMPLE_STATE, sampleSearch } from './sample-plan/sample-plan-url'
 import { useLandingSample } from './useLandingSample'
@@ -34,8 +34,8 @@ const STAGE_TIMEOUT_MS = 15_000
 const PACKAGE_COUNT = LANDING_REQUEST.packages.reduce((count, line) => count + line.quantity, 0)
 
 /**
- * Nhãn "Cửa sau · Hướng dỡ" của khung 3D chỉ hiện ở góc Thùng xe: góc Toàn cảnh có cầu dẫn nằm đúng chỗ đó, góc Vùng điểm giao có nhãn
- * vùng; điện thoại thì nhãn xuống hai dòng và bị mép khung cắt.
+ * Nhãn "Cửa sau · Hướng dỡ" của khung 3D chỉ hiện ở góc Thùng xe: góc Toàn cảnh có cầu dẫn nằm đúng chỗ đó, góc Nhìn từ
+ * trên nhìn cửa từ trên xuống; điện thoại thì nhãn xuống hai dòng và bị mép khung cắt.
  */
 const DOOR_CUE = 'max-sm:[&_[data-rear-door-cue]]:hidden [&:not([data-view=truck])_[data-rear-door-cue]]:hidden'
 /** Khung cao 600 px từ 1.440 px, 560 px tới 1.439 px; hẹp hơn theo tỉ lệ. */
@@ -63,7 +63,7 @@ function StageFallback() {
  * rảnh và khung đã tới gần khung nhìn (`useStageGate`), trang tải bộ máy 3D của ứng dụng và cho bộ tối ưu mô phỏng tính chuyến mẫu ngay
  * trên máy người xem — một lần chạy, ba phương án A · B · C —, rồi khung hình thay ảnh tĩnh và chuyện chừng 24 giây chạy một lần
  * (`useStoryDriver`): kiện vào làn → tối ưu → xếp → xếp xong → cửa thùng đóng, xe lăn bánh rời kho → tới điểm 1 (`StageArrival`) → dỡ
- * đúng hàng của điểm 1 → đã giao điểm 1 (giảm chuyển động: dừng ở xếp xong). Khung vẽ phương án C; bộ chọn `StagePlans` đổi phương án và
+ * đúng hàng của điểm 1 → đã giao điểm 1 (giảm chuyển động: dừng ở xếp xong). Khung vẽ phương án B; bộ chọn `StagePlans` đổi phương án và
  * cho chuyện chạy lại từ pha xếp. Quanh khung: thẻ chuyến với chip của ứng dụng, Lumo dẫn chuyện, nút ba trạng thái, ba góc nhìn và
  * bộ chọn kèm số của phương án đang chọn (không MOCK RESULT trên trang công khai; bảng so cả ba nằm ở "Một chuyến hàng"). Từ 1.280 px thẻ,
  * nút và Lumo nằm đè trên khung; hẹp hơn thì thẻ ở trên, Lumo ở dưới khung. Không có WebGL hay hỏng: `StageFallback`.
@@ -77,7 +77,7 @@ export function LandingStage() {
   const gate = useStageGate(figure)
   const sample = useLandingSample(gate === 'go')
   const plans = useMemo(() => (sample.data ? landingPlans(LANDING_REQUEST, sample.data) : undefined), [sample.data])
-  const [picked, setPicked] = useState<PlanLabel>(PLAN_LABELS[DEFAULT_OBJECTIVE])
+  const [picked, setPicked] = useState<PlanLabel>(DEFAULT_PLAN)
   const plan = plans?.find((candidate) => candidate.id === picked)
   const result = plan?.result
   const [failed, setFailed] = useState(false)
@@ -159,7 +159,7 @@ export function LandingStage() {
             <div aria-hidden className="absolute inset-0 isolate">
               <StageBoundary onError={handleError}>
                 <Suspense fallback={null}>
-                  <LandingStageViewer request={LANDING_REQUEST} result={result} stopNames={stopNames} view={view} tier={tier}
+                  <LandingStageViewer request={LANDING_REQUEST} result={result} packaging={LANDING_PACKAGING} stopNames={stopNames} view={view} tier={tier}
                     story={story} onReady={handleReady} onFail={handleError} />
                 </Suspense>
               </StageBoundary>

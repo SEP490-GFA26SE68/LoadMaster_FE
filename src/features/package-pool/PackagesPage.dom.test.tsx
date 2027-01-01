@@ -57,15 +57,16 @@ const csvFile = (lines: readonly string[]) =>
 test('the warehouse worker sees the pool newest first with every column', async () => {
   renderPool('warehouse')
   expect(await screen.findByText('2.951 kiện trong kho kiện', {}, SLOW)).toBeInTheDocument()
-  // Cột đầu là ô chọn (không chữ), rồi chín cột dữ liệu
-  expect(headers().slice(1)).toStrictEqual(['Mã kiện', 'Kích thước (D × R × C)', 'Khối lượng', 'Loại hàng', 'Điểm đến', 'Trạng thái', 'Cờ', 'Yêu cầu', 'Chuyến'])
+  // Cột đầu là ô chọn (không chữ), rồi bảy cột dữ liệu; cờ nằm dưới trạng thái, yêu cầu và chuyến chung một cột
+  expect(headers().slice(1)).toStrictEqual(['Mã kiện', 'Kích thước (D × R × C)', 'Khối lượng', 'Loại hàng', 'Điểm đến', 'Trạng thái', 'Yêu cầu · chuyến'])
   expect(screen.getByRole('checkbox', { name: 'Chọn mọi kiện khớp bộ lọc' })).toBeInTheDocument()
   // FE-3b-06: điều phối viên mở Tra cứu kiện từ đây
   expect(screen.getByRole('link', { name: 'Tra cứu kiện' })).toHaveAttribute('href', '/tra-cuu-kien')
   expect(poolIds().slice(0, 3)).toStrictEqual(['PK-0088', 'PK-0087', 'PK-0086'])
   const newest = screen.getByRole('row', { name: /PK-0088/ })
   for (const text of ['PT-QNH-2609-05', '70 × 50 × 45 cm', '26 kg', 'Thường', 'KCN Phú Tài, TP. Quy Nhơn, Bình Định', 'Đã nhập']) expect(newest).toHaveTextContent(text)
-
+  // Loại hàng thường và kiện vừa nhập là điều bình thường nên chỉ là chữ, không chip
+  for (const text of ['Thường', 'Đã nhập']) expect(within(newest).getByText(text).className).not.toMatch(/badge|tint|bg-/)
 })
 
 test('search ignores accents and clearing it restores the complete pool', async () => {
@@ -74,11 +75,9 @@ test('search ignores accents and clearing it restores the complete pool', async 
   // Tìm bỏ dấu theo điểm đến: 5 kiện đi Phú Bài
   await user.type(screen.getByRole('searchbox'), 'phu bai')
   await waitFor(() => expect(poolIds()).toStrictEqual(['PK-0058', 'PK-0057', 'PK-0056', 'PK-0055', 'PK-0054']), SLOW)
-  expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent(/^Tất cả\s*5$/)
   await user.click(screen.getByRole('button', { name: 'Xoá lọc' }))
 
   await waitFor(() => expect(poolIds().slice(0, 3)).toStrictEqual(['PK-0088', 'PK-0087', 'PK-0086']), SLOW)
-  expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent(/^Tất cả\s*2\.951$/)
   expect(screen.getByTestId('url')).toHaveTextContent(/^\/kien-hang$/)
 })
 
@@ -105,9 +104,9 @@ test('the requirement filter lives on the URL, counts every status and respects 
   await user.keyboard('{ArrowDown}')
   await user.click(await screen.findByRole('option', { name: 'Đã vào yêu cầu hoặc chuyến' }))
   // 30 kiện của sáu yêu cầu giao chờ xếp chuyến và 2.692 kiện đang thuộc chuyến; tab trạng thái đếm theo bộ lọc
-  await waitFor(() => expect(screen.getByRole('tab', { name: /^Tất cả/ })).toHaveTextContent(/^Tất cả\s*2\.722$/), SLOW)
+  await waitFor(() => expect(screen.getByRole('tab', { name: /^Đã nhập/ })).toHaveTextContent(/^Đã nhập\s*30$/), SLOW)
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent?.replace(/\s+/g, ' '))).toStrictEqual([
-    'Tất cả2.722', 'Đã nhập30', 'Đã gán chuyến548', 'Đã soạn280', 'Đã xếp210', 'Đang vận chuyển120', 'Đã giao1.533', 'Hoàn trả1',
+    'Tất cả', 'Đã nhập30', 'Đã gán chuyến548', 'Đã soạn280', 'Đã xếp210', 'Đang vận chuyển120', 'Đã giao1.533', 'Hoàn trả1',
   ])
   expect(screen.getByTestId('url')).toHaveTextContent('/kien-hang?gan=da-vao')
   // Nhân viên kho không mở được Yêu cầu giao (`requirements.view`): mã yêu cầu là chữ, không phải liên kết
@@ -152,7 +151,7 @@ test('the detail panel shows the QR code and the history the store kept; the dis
   const qr = await panel.findByRole('img', { name: /^Mã QR LM-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/ }, SLOW)
   expect(qr).toBeInTheDocument()
   // Điều phối viên không chọn kiện (`packages.manage`): không có cột chọn
-  expect(headers()).toStrictEqual(['Mã kiện', 'Loại hàng', 'Điểm đến', 'Trạng thái', 'Cờ'])
+  expect(headers()).toStrictEqual(['Mã kiện', 'Loại hàng', 'Điểm đến', 'Trạng thái'])
   for (const text of ['PK-0063', '80 × 60 × 50 cm', '32 kg', 'KCN Bắc Vinh, TP. Vinh, Nghệ An', 'Không gắn loại kiện', 'Nhập file', 'Chưa vào yêu cầu giao hay chuyến']) {
     expect(panel.getByText(text)).toBeInTheDocument()
   }
@@ -168,7 +167,7 @@ test('the detail panel shows the QR code and the history the store kept; the dis
   // Đóng panel: bảng trả đủ cột, con trỏ về nút mã kiện
   await user.click(panel.getByRole('button', { name: 'Đóng chi tiết kiện' }))
   await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument())
-  expect(headers()).toHaveLength(9)
+  expect(headers()).toHaveLength(7)
 })
 
 test('adding one package: the form names what is missing, then the package lands on top with its QR code shown at once', async () => {
@@ -187,6 +186,11 @@ test('adding one package: the form names what is missing, then the package lands
   await user.type(dialog.getByRole('spinbutton', { name: 'Khối lượng' }), '18.5')
   await user.click(dialog.getByRole('combobox', { name: 'Loại hàng' }))
   await user.click(await screen.findByRole('option', { name: 'Dễ vỡ' }))
+  // Bao bì là ô tuỳ chọn: mở ra ở "chưa khai", chọn thì lưu cùng kiện
+  const packaging = dialog.getByRole('combobox', { name: 'Bao bì' })
+  expect(packaging).toHaveTextContent('Chưa cấu hình')
+  await user.click(packaging)
+  await user.click(await screen.findByRole('option', { name: 'Thùng gỗ' }))
   await user.type(dialog.getByRole('textbox', { name: 'Điểm đến' }), 'KCN Hoà Khánh, Q. Liên Chiểu, Đà Nẵng')
   await user.click(dialog.getByRole('button', { name: 'Thêm kiện' }))
   expect(await dialog.findByText('Kích thước phải lớn hơn 0.')).toBeInTheDocument()
@@ -203,7 +207,8 @@ test('adding one package: the form names what is missing, then the package lands
   expect(panel.getByText('Vào kho kiện: Thêm lẻ')).toBeInTheDocument()
   expect(poolIds()[0]).toBe('PK-0089')
   expect(await getMockDb().getPackage('PK-0089')).toMatchObject({
-    packageCode: 'HK-DNG-2609-06', lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 18.5, handlingClass: 'FRAGILE', status: 'IMPORTED', source: 'MANUAL',
+    packageCode: 'HK-DNG-2609-06', lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 18.5, handlingClass: 'FRAGILE', packagingKind: 'WOOD_CRATE',
+    status: 'IMPORTED', source: 'MANUAL',
   })
 })
 

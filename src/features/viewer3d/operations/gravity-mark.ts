@@ -1,6 +1,6 @@
 import type { VehicleConfig } from '@/domain/models'
 import type { PositionCm } from '@/features/viewer3d/scene-input'
-import { toScene } from '../scene/units'
+import { scenePoint, toScene } from '../scene/units'
 
 /** Sáu đoạn thẳng × hai đầu × ba toạ độ: kích thước cố định của bộ đệm dấu G. */
 export const GRAVITY_MARK_FLOATS = 36
@@ -16,7 +16,7 @@ const CROSS = 0.1
  */
 export function writeGravityMark(out: Float32Array, center: PositionCm,
   vehicle: Pick<VehicleConfig, 'innerLengthCm' | 'innerWidthCm'>): Float32Array {
-  const gx = toScene(center.x), gy = toScene(center.z), gz = toScene(center.y)
+  const [gx, gy, gz] = scenePoint(center, vehicle.innerWidthCm)
   const cx = toScene(vehicle.innerLengthCm / 2), cz = toScene(vehicle.innerWidthCm / 2)
   out.set([
     gx, FLOOR_Y, gz, gx, gy, gz,

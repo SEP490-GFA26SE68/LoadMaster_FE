@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
-import { cargoCenterOfMass, stopOrderConsistent, timelineBins } from '@/features/viewer3d/operations/operations-model'
-import { countLifoIssues, createLifoIndex } from '@/features/viewer3d/operations/unloading'
+import { cargoCenterOfMass, stopOrderConsistent, timelineBins, timelineSegments } from '@/features/viewer3d/operations/operations-model'
+import { countLifoIssues, createLifoIndex, unloadSequence } from '@/features/viewer3d/operations/unloading'
 import { deriveSceneSemantics } from '@/features/viewer3d/operations/scene-semantics'
 import { placementMeasurements } from '@/features/viewer3d/operations/placement-measurements'
 import { createQualityPolicy, observeQuality, QUALITY_COOLDOWN_MS } from '@/features/viewer3d/quality-policy'
-import { benchmarkScene, sceneBox as box } from '@/test/scene'
+import { benchmarkScene, sceneBox as box, seedScene } from '@/test/scene'
 
 const plan = benchmarkScene(1000)
 
@@ -74,6 +74,31 @@ test('timeline bins stay bounded and cover all 1,000 placements exactly once', (
   expect(bins.at(-1)!.end).toBe(1000)
   expect(bins.reduce((sum, bin) => sum + bin.end - bin.start, 0)).toBe(1000)
   expect(timelineBins([])).toStrictEqual([])
+})
+
+test('timeline segments join neighbouring bins that belong mostly to the same stop', () => {
+  const cargo = [4, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1].map((stop, i) => box(`k${i}`, i * 10, 0, 0, { stop, step: i + 1 }))
+  // sáu ô hai kiện: 4·4 | 4·3 | 3·3 | 2·2 | 2·1 | 1·1 — ô chia đôi thuộc điểm đứng trước, như màu của ô
+  expect(timelineSegments(timelineBins(cargo, 6))).toStrictEqual([
+    { stop: 4, from: 0, count: 2 }, { stop: 3, from: 2, count: 1 }, { stop: 2, from: 3, count: 2 }, { stop: 1, from: 5, count: 1 }])
+  expect(timelineSegments(timelineBins([...cargo].reverse(), 6))).toStrictEqual([
+    { stop: 1, from: 0, count: 2 }, { stop: 2, from: 2, count: 1 }, { stop: 3, from: 3, count: 2 }, { stop: 4, from: 5, count: 1 }])
+  // ba kiện một ô: điểm có nhiều kiện nhất trong ô thắng, dù đứng sau
+  expect(timelineSegments(timelineBins([2, 1, 1].map((stop, i) => box(`m${i}`, i * 10, 0, 0, { stop, step: i + 1 })), 1))).toStrictEqual([{ stop: 1, from: 0, count: 1 }])
+})
+
+test('timeline segments of the seed plan run 4 → 1 when loading and 1 → 4 when unloading, and cover every bin', async () => {
+  const { placements } = await seedScene()
+  const loading = timelineBins([...placements].sort((a, b) => a.step - b.step), 40), unloading = timelineBins(unloadSequence(placements).ordered, 40)
+  expect(timelineSegments(loading).map((segment) => segment.stop)).toStrictEqual([4, 3, 2, 1])
+  expect(timelineSegments(unloading).map((segment) => segment.stop)).toStrictEqual([1, 2, 3, 4])
+  for (const bins of [loading, unloading]) expect(timelineSegments(bins).reduce((sum, segment) => sum + segment.count, 0)).toBe(bins.length)
+})
+
+test('one stop is one segment; no cargo has none', () => {
+  const bins = timelineBins(Array.from({ length: 9 }, (_, i) => box(`o${i}`, i * 10, 0, 0, { stop: 3, step: i + 1 })), 4)
+  expect(timelineSegments(bins)).toStrictEqual([{ stop: 3, from: 0, count: bins.length }])
+  expect(timelineSegments([])).toStrictEqual([])
 })
 
 test('measurements use actual extents in cm, not mock row spacing', () => {

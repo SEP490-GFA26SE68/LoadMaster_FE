@@ -3,8 +3,10 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
+import { isApiError } from '@/lib/api-client'
+import { claimErrorMessage } from './trip-claim-message'
 import { useCan } from '@/features/auth/useCan'
-import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
+import { useFormat, useT } from '@/lib/i18n'
 import type { TripClaimRow } from './trip-claims-api'
 import { TripClaimRejectDialog } from './TripClaimRejectDialog'
 import { useApproveTripClaimMutation, useRejectTripClaimMutation, useTripClaimsQuery } from './useTripClaimsQuery'
@@ -27,7 +29,7 @@ export function TripClaimsCard({ tripId }: { tripId: string }) {
   function handleApprove(row: TripClaimRow) {
     approve.mutate(row.id, {
       onSuccess: () => toast.success(t('tripClaims.approved', { name: row.driverName })),
-      onError: (error) => toast.error(dataErrorMessage(error, t)),
+      onError: (error) => toast.error(claimErrorMessage(error, t)),
     })
   }
 
@@ -39,7 +41,8 @@ export function TripClaimsCard({ tripId }: { tripId: string }) {
       toast.success(t('tripClaims.rejected', { name: row.driverName }))
       setRejecting(null)
     } catch (error) {
-      toast.error(dataErrorMessage(error, t))
+      if (isApiError(error) && error.code === 'TRIP_CLAIM_ALREADY_DECIDED') setRejecting(null)
+      toast.error(claimErrorMessage(error, t))
     }
   }
 

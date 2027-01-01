@@ -24,11 +24,11 @@ export const OBSTACLE_EDGE_VERTICES = 24
  * Toạ độ scene của toàn bộ cạnh hộp, gộp vào một buffer để mọi vật cản dùng chung một draw call `LineSegments`.
  * Mỗi vật cản đúng `OBSTACLE_EDGE_VERTICES` đỉnh, theo thứ tự danh sách.
  */
-export function obstacleEdgePositions(obstacles: readonly ObstacleBox[]): Float32Array {
+export function obstacleEdgePositions(obstacles: readonly ObstacleBox[], innerWidthCm: number): Float32Array {
   const positions = new Float32Array(obstacles.length * OBSTACLE_EDGE_VERTICES * 3)
   let offset = 0
   for (const obstacle of obstacles) {
-    const [min, max] = obstacleCorners(obstacle)
+    const [min, max] = obstacleCorners(obstacle, innerWidthCm)
     const corner = (bits: number) => [bits & 1 ? max[0] : min[0], bits & 2 ? max[1] : min[1], bits & 4 ? max[2] : min[2]]
     // Mỗi cạnh nối hai góc chỉ khác nhau đúng một trục.
     for (let from = 0; from < 8; from++) {

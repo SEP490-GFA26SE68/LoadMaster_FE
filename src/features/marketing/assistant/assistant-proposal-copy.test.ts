@@ -4,7 +4,7 @@ import { createTranslator, dataErrorMessage, loadLocale, type TFunction } from '
 
 /**
  * Lời của thẻ đề xuất. Tiếng Việt do các test DOM của thẻ kiểm; ở đây là tiếng Anh, gọi đúng như phần còn lại của app: "delivery requirement(s)"
- * (không phải "request"), "optimized route", "load plan", "outdated", Draft / Planned.
+ * (không phải "request"), "stop order", "route", "load plan", "outdated", Draft / Planned.
  */
 let en: TFunction
 
@@ -33,12 +33,12 @@ test('the line of a requirement that is no longer waiting is true whichever trip
   expect(dataErrorMessage(new ApiError('INVALID_DELIVERY_REQUIREMENT_TRANSITION', { status: 400 }), en)).toBe('The delivery requirement cannot move to this status.')
 })
 
-test('both warnings say what is lost: the optimized route, the load plan (outdated), and the trip going back to Draft', () => {
+test('both warnings say what is lost: the confirmed stop order, the route, the load plan (outdated), and the trip going back to Draft', () => {
   expect(en('assistant.proposal.backToDraft')).toBe(
-    'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
+    'The trip is Planned. Adding delivery requirements discards the confirmed stop order and the route, makes the load plan outdated (confirm the order, optimize and approve again) and moves the trip back to Draft.',
   )
   expect(en('assistant.proposal.mayBackToDraft')).toBe(
-    'If the trip already has an optimized route or a load plan, adding delivery requirements discards the route, makes the plan outdated and moves the trip back to Draft.',
+    'If the stop order is already confirmed or the trip has a load plan, adding delivery requirements discards the confirmed order and the route, makes the plan outdated and moves the trip back to Draft.',
   )
 })
 

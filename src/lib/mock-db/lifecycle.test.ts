@@ -172,17 +172,17 @@ test('only an active driver can be assigned to a trip', async () => {
   expect((await db.updateTrip('TRIP-012', { driverId: 'US-0006' })).driverId).toBe('US-0006')
 })
 
-test('trip status is one of the six backend statuses (FE-0-05): the phase decides; while planning, a trip with an optimized route is planned (FE-4b-09)', () => {
-  const routePlan = { stops: [], missedStopIds: [], totalKm: 0, totalMinutes: 0, optimizedAt: '2026-09-14T01:15:00.000Z', optimizedBy: null, isMockResult: true as const }
-  // PRD v2 mục 7.1: chuyến sang Đã lập kế hoạch khi tối ưu tuyến xong — có phương án 3D hay chưa không quyết định trạng thái
+test('trip status is one of the six backend statuses (FE-0-05): the phase decides; while planning, a trip whose stop order is confirmed is planned', () => {
+  const stopOrder = { stopIds: ['STOP-01'], confirmedAt: '2026-09-14T01:15:00.000Z', confirmedBy: null }
+  // Chuyến sang Đã lập kế hoạch khi thứ tự điểm giao đã chốt — có tuyến hay phương án 3D hay chưa không quyết định trạng thái
   expect(tripStatus({ phase: 'planning' })).toBe('DRAFT')
-  expect(tripStatus({ phase: 'planning', routePlan })).toBe('PLANNED')
-  expect(tripStatus({ phase: 'loading', routePlan })).toBe('LOADING')
-  expect(tripStatus({ phase: 'loaded', routePlan })).toBe('LOADING')
-  expect(tripStatus({ phase: 'delivering', routePlan })).toBe('IN_TRANSIT')
-  expect(tripStatus({ phase: 'completed', routePlan })).toBe('DELIVERED')
-  expect(tripStatus({ phase: 'cancelled', routePlan })).toBe('CANCELLED')
-  // Huỷ khi chưa tối ưu tuyến vẫn là Đã huỷ, không phải Nháp
+  expect(tripStatus({ phase: 'planning', stopOrder })).toBe('PLANNED')
+  expect(tripStatus({ phase: 'loading', stopOrder })).toBe('LOADING')
+  expect(tripStatus({ phase: 'loaded', stopOrder })).toBe('LOADING')
+  expect(tripStatus({ phase: 'delivering', stopOrder })).toBe('IN_TRANSIT')
+  expect(tripStatus({ phase: 'completed', stopOrder })).toBe('DELIVERED')
+  expect(tripStatus({ phase: 'cancelled', stopOrder })).toBe('CANCELLED')
+  // Huỷ khi chưa chốt thứ tự vẫn là Đã huỷ, không phải Nháp
   expect(tripStatus({ phase: 'cancelled' })).toBe('CANCELLED')
 })
 

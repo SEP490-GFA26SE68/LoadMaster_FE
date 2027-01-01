@@ -10,9 +10,20 @@ export const requirements = {
   emptyDescription: 'Tạo yêu cầu giao từ kiện ở kho kiện: điểm đến, hạn giao, ưu tiên. Điều phối viên sẽ đưa yêu cầu vào chuyến.',
   emptyReadOnly: 'Quản lý công ty tạo yêu cầu giao. Khi có yêu cầu, bạn đưa yêu cầu vào chuyến từ màn này.',
   loading: 'Đang tải yêu cầu giao',
+  noMatch: 'Không có yêu cầu khớp bộ lọc',
+  noMatchDescription: 'Đổi từ khoá hay bộ lọc, hoặc bỏ lọc để xem mọi yêu cầu giao.',
+  clearFilters: 'Bỏ lọc',
+  /** Dòng dưới hạn giao khi yêu cầu chưa giao mà hạn còn dưới 24 giờ hoặc đã qua. */
+  deadlineNote: {
+    soon: 'còn {duration}',
+    late: 'quá hạn {duration}',
+    minutes: { one: '{count} phút', other: '{count} phút' },
+    hours: { one: '{count} giờ', other: '{count} giờ' },
+    days: { one: '{count} ngày', other: '{count} ngày' },
+  },
   add: 'Tạo yêu cầu giao',
   search: 'Tìm theo mã, điểm đến, địa chỉ, chuyến',
-  sourceNote: 'Khối lượng là tổng khối lượng từng kiện của yêu cầu. "Đã giao" và "Giao thiếu" lấy từ trạng thái và cờ của kiện.',
+
   status: {
     PENDING: 'Chờ xếp chuyến',
     ASSIGNED: 'Đã vào chuyến',
@@ -38,12 +49,10 @@ export const requirements = {
     priority: 'Ưu tiên',
     packages: 'Kiện',
     status: 'Trạng thái',
-    trip: 'Chuyến',
     actions: 'Thao tác',
-
   },
   packageCount: { one: '{count} kiện', other: '{count} kiện' },
-  createdAt: 'Tạo {date}',
+
   notAssigned: 'Chưa vào chuyến',
   stop: 'Điểm {number}',
   open: 'Xem chi tiết yêu cầu {id}',
@@ -60,6 +69,7 @@ export const requirements = {
     hasPackages: 'Yêu cầu đang giữ kiện: bỏ hết kiện ở form sửa rồi mới xoá được',
     viewTrip: 'Xem chuyến đã gán',
   },
+  customerManagement: { title: 'Khách hàng', description: 'Quản lý khách hàng của công ty.', add: 'Thêm khách hàng', edit: 'Chỉnh sửa khách hàng', search: 'Tìm theo tên, số điện thoại, địa chỉ', empty: 'Chưa có khách hàng', saved: 'Đã lưu khách hàng', retry: 'Thử lại' },
   customer: {
     add: 'Thêm khách hàng mới',
     created: 'Đã tạo khách hàng thành công',
@@ -67,9 +77,42 @@ export const requirements = {
     phone: 'Số điện thoại liên hệ',
     address: 'Địa chỉ khách hàng',
     save: 'Lưu khách hàng',
-    invalid: 'Vui lòng nhập thông tin khách hàng hợp lệ'
+    errors: { name: 'Nhập tên khách hàng', phone: 'Nhập số điện thoại liên hệ', address: 'Nhập địa chỉ khách hàng', tooLong: 'Tối đa {max} ký tự' },
   },
 
+  excel: {
+    title: 'File Excel kiện và điểm giao',
+    hint: 'Bắt buộc khi tạo yêu cầu. Tải mẫu, điền mã kiện khách, kích thước, khối lượng, số lượng, điểm giao và thông số xếp còn lại (hướng đặt, giữ thẳng đứng, độ ưu tiên, nhóm, loại hàng, mã loại kiện). Không điền mức dễ vỡ, xếp chồng, tải trên, số tầng, tỷ lệ đỡ đáy, bắt buộc xếp hay sức chịu nén — hội đồng đã bỏ. File lệch mẫu không tạo được.',
+    required: 'Chọn file Excel đúng mẫu LoadMaster trước khi tạo yêu cầu.',
+    waitForFile: 'Chọn file Excel đúng mẫu để hiện kiện, kích thước và điểm giao.',
+    downloadTemplate: 'Tải mẫu Excel',
+    choose: 'Chọn tệp .xlsx',
+    change: 'Chọn tệp khác',
+    drop: 'Kéo thả file .xlsx vào đây, hoặc chọn tệp',
+    reading: 'Đang đọc file…',
+    clear: 'Bỏ tệp',
+    xlsxOnly: 'Chỉ nhận file .xlsx theo mẫu LoadMaster.',
+    summary: '{packages} kiện · {stops} điểm giao',
+    stopPackages: '{count} kiện',
+    tableTitle: 'Kiện trong file',
+    destinationsTitle: 'Điểm giao trong file',
+    editDestinationsTitle: 'Điểm giao của yêu cầu',
+    destinationIndex: 'Điểm giao {n} · {count} kiện',
+    destinationHint: 'Điền từng điểm giao. Số dưới khung là các điểm trong file; số xanh lá là điểm đã đủ hạn giao.',
+    editDestinationsHint: 'Cùng bố cục với tạo yêu cầu: chọn điểm trên bản đồ hoặc số dưới khung. Hạn giao và ưu tiên lưu cho cả yêu cầu.',
+    destinationStep: 'Điểm giao {n}',
+    destinationSteps: 'Chọn điểm giao',
+    formDescription: 'Kiện và điểm giao lấy từ file Excel. Một yêu cầu có thể có nhiều điểm giao; kho dùng cùng file để nhập kiện.',
+    downloadFile: 'Tải file Excel của yêu cầu',
+    columns: {
+      code: 'Mã kiện khách',
+      name: 'Tên kiện',
+      measure: 'Kích thước',
+      weight: 'Khối lượng',
+      quantity: 'SL',
+      stop: 'Điểm giao',
+    },
+  },
   form: {
     savedSchedule: 'Đã cập nhật hạn giao và ưu tiên',
     saveSchedule: 'Lưu hạn giao và ưu tiên',
@@ -83,6 +126,10 @@ export const requirements = {
     saveCoordinates: 'Lưu tọa độ',
     coordinatesSaved: 'Đã bổ sung tọa độ điểm đến',
     customer: 'Khách hàng / Chủ hàng',
+    originWarehouse: 'Kho xuất phát',
+    originPlaceholder: 'Chọn kho xuất phát',
+    originHint: 'Yêu cầu giao sẽ lấy vùng của kho này.',
+    noRegionalWarehouse: 'Chưa có kho đang hoạt động được gán vùng. Hãy cập nhật vị trí kho trong mục Quản lý kho.',
     expectedPackageCount: 'Số kiện dự kiến',
     packagesAfterReceiving: 'Có thể để trống: kho nhập kiện kèm yêu cầu khi tiếp nhận hàng.',
     packagesLoading: 'Đang tải kiện ở kho kiện',
@@ -91,7 +138,7 @@ export const requirements = {
 
     createTitle: 'Tạo yêu cầu giao',
     editTitle: 'Sửa yêu cầu {id}',
-    description: 'Yêu cầu gồm kiện ở kho kiện, giao tới một điểm đến trước hạn. Một kiện chỉ thuộc một yêu cầu.',
+    description: 'Yêu cầu gồm kiện ở kho kiện, giao tới một hoặc nhiều điểm đến trước hạn. Một kiện chỉ thuộc một yêu cầu.',
     lockedNote: 'Yêu cầu đã vào chuyến: chỉ còn sửa được hạn giao và ưu tiên.',
     destinationName: 'Tên điểm đến',
     address: 'Địa chỉ',
@@ -112,6 +159,7 @@ export const requirements = {
     errors: {
       invalidCount: 'Số kiện dự kiến phải là số nguyên lớn hơn 0',
       customerRequired: 'Vui lòng chọn khách hàng',
+      originRequired: 'Vui lòng chọn kho xuất phát',
 
 
 
@@ -149,7 +197,7 @@ export const requirements = {
     title: 'Điền nhanh từ tin nhắn của khách',
     intro: 'Dán tin nhắn, email hay ghi chú điện thoại của khách. Trợ lý AI đọc ra bản nháp và điền sẵn điểm đến, hạn giao, ưu tiên, số kiện và ghi chú; bạn xem lại, chọn khách hàng rồi mới bấm Tạo yêu cầu.',
     text: 'Nội dung khách gửi',
-    disclosure: 'Lumo Assistant — trợ lý AI của LoadMaster — sẽ đọc nội dung bạn dán để soạn bản nháp. Máy chủ không lưu nội dung này. Chỉ dán phần nói về lần giao.',
+    disclosure: 'Lumo Assistant — trợ lý AI của LoadMaster — sẽ đọc nội dung bạn dán để soạn bản nháp. Nội dung này không được lưu lại. Chỉ dán phần nói về lần giao.',
     count: '{count}/{max} ký tự',
     submit: 'Đọc và điền form',
     reading: 'Đang đọc nội dung…',
@@ -220,7 +268,6 @@ export const requirements = {
   },
   trip: {
     title: 'Yêu cầu giao của chuyến',
-    empty: 'Chưa có yêu cầu giao nào trên chuyến này.',
     stop: 'Điểm {number} · {name}',
     deadline: 'Hạn {time} {date}',
     note: 'Điểm giao tự sinh theo địa chỉ và toạ độ của yêu cầu; yêu cầu cùng điểm gộp chung, hạn của điểm là hạn sớm nhất. Gỡ yêu cầu cuối cùng của một điểm tự sinh thì điểm đó tự mất.',
@@ -230,11 +277,26 @@ export const requirements = {
   },
   /** Bảng yêu cầu giao khi đọc ghi máy chủ (`requirements/backend`). */
   server: {
+    /** Tên yêu cầu trong toast và hộp thoại: khách (điểm đến); mã số của máy chủ không in ra. */
+    name: '{customer} ({destination})',
+    detailTitle: 'Chi tiết yêu cầu giao',
+    editTitle: 'Sửa yêu cầu giao tới {name}',
+    created: 'Đã tạo yêu cầu giao tới {name}.',
+    saved: 'Đã lưu yêu cầu giao tới {name}.',
+    assignTitle: 'Đưa {name} vào chuyến',
+    assigned: 'Đã đưa {name} vào {trip}, điểm {number}.',
+    unassigned: 'Đã gỡ {name} khỏi chuyến.',
+    removeTitle: 'Xoá yêu cầu giao tới {name}?',
+    removed: 'Đã xoá yêu cầu giao tới {name}.',
+    retry: 'Thử lại',
+    /** Cột đầu của bảng: tên khách, dưới là điểm đến. */
+    customerColumn: 'Khách hàng · điểm đến',
+    open: 'Xem chi tiết yêu cầu {id}: {name}',
     received: '{received} kiện',
     receivedOf: '{received}/{expected} kiện',
-    viewTrip: 'Xem chuyến #{code}',
-    assignDescription: 'Máy chủ chỉ nhận yêu cầu vào chuyến Nháp và tự sinh hoặc gộp điểm giao theo địa chỉ của yêu cầu.',
-    linkedForAssignment: 'Đã liên kết {linkedCount}/{expectedCount} kiện. Máy chủ sẽ kiểm tra lại số kiện và điều kiện phân chuyến; số liên kết chưa bảo đảm mọi kiện đủ điều kiện.',
+    viewTrip: 'Xem chuyến {code}',
+    assignDescription: 'Chỉ đưa được vào chuyến Nháp. Điểm giao của chuyến được tạo hoặc gộp theo địa chỉ của yêu cầu.',
+    linkedForAssignment: 'Đã nhận {linkedCount}/{expectedCount} kiện. Số kiện và điều kiện của từng kiện được kiểm lại khi bấm đưa vào chuyến.',
     noDraftTrips: 'Không có chuyến Nháp nào để nhận yêu cầu.',
   },
 } as const

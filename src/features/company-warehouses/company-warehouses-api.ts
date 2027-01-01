@@ -1,6 +1,9 @@
 
-import { ApiError, apiFetch } from '@/lib/api-client'
+import { api, ApiError, apiFetch } from '@/lib/api-client'
 import { usesBackend } from '@/lib/backend-config'
+import type { Region } from '@/lib/mock-db/region-model'
+
+import { lookupWarehouseRegion, type RegionLookupInput, type RegionLookupResult } from './region-lookup'
 
 /** Kho của công ty chỉ có ở máy chủ: kho mẫu không có danh mục này, nên khi nhóm `companies` chưa nối mọi hàm từ chối `NOT_SUPPORTED` mà không gọi mạng. */
 const ON_BACKEND = usesBackend('companies')
@@ -9,6 +12,7 @@ const unsupported = (): Promise<never> => Promise.reject(new ApiError('NOT_SUPPO
 export type CompanyWarehouse = {
   id: number
   companyId: number
+  region?: Region | null
   warehouseName: string
   address: string
   latitude: number | null
@@ -19,16 +23,29 @@ export type CompanyWarehouse = {
   updatedAt: string
 }
 
-export type CompanyWarehouseInput = {
+export type TripDestination = Pick<CompanyWarehouse, 'id' | 'warehouseName'> & { region: Region }
+
+/** Chỉ dùng để chọn điểm kết thúc chuyến, kể cả khi kho đích ở vùng khác. */
+export function fetchTripDestinations(): Promise<TripDestination[]> {
+  if (!ON_BACKEND) return unsupported()
+  return api().get<TripDestination[]>('/api/company-warehouses/trip-destinations')
+}
+
+export type CompanyWarehouseInput = RegionLookupInput & {
   warehouseName: string
   address: string
-  latitude: number | null
-  longitude: number | null
 }
 
 type ApiResponse<T> = {
   success: boolean
   data: T
+}
+
+export async function previewWarehouseRegion(input: RegionLookupInput) {
+  if (!ON_BACKEND) return unsupported()
+  return lookupWarehouseRegion(input, area =>
+    api().post<RegionLookupResult>('/api/company-warehouses/region-lookup', { body: area }),
+  )
 }
 
 /** Danh sách kho thuộc công ty đang đăng nhập. */

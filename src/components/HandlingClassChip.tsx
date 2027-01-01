@@ -4,16 +4,16 @@ import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /**
- * Chip loại hàng của kiện (FE-3b-04, D-69). Màu là tint theo **nghĩa cố định** (AGENTS mục 4), không phải màu định danh: hàng thường
- * là ngữ cảnh (slate), bốn loại còn lại đều cần người xếp chú ý (amber). Loại hàng nhận ra bằng icon và chữ, không bằng màu — không
- * dùng tám màu điểm giao.
+ * Chip loại hàng của kiện (FE-3b-04, D-69). Chỉ hai loại đổi cách xếp cả chuyến (phân tách hàng, xe lạnh) có
+ * màu: nguy hiểm đỏ, hàng lạnh xanh lam; ba loại còn lại xám để bảng dài không thành một dải màu. Loại hàng nhận ra bằng icon và chữ,
+ * không bằng màu — không dùng tám màu điểm giao.
  */
 const LOOK: Readonly<Record<HandlingClass, { icon: LucideIcon; tint: string }>> = {
   STANDARD: { icon: Package, tint: 'bg-tint-slate text-tint-slate-fg' },
-  FRAGILE: { icon: Wine, tint: 'bg-tint-amber text-tint-amber-fg' },
-  REFRIGERATED: { icon: Snowflake, tint: 'bg-tint-amber text-tint-amber-fg' },
-  HAZARDOUS: { icon: TriangleAlert, tint: 'bg-tint-amber text-tint-amber-fg' },
-  HIGH_VALUE: { icon: Gem, tint: 'bg-tint-amber text-tint-amber-fg' },
+  FRAGILE: { icon: Wine, tint: 'bg-tint-slate text-tint-slate-fg' },
+  REFRIGERATED: { icon: Snowflake, tint: 'bg-tint-azure text-tint-azure-fg' },
+  HAZARDOUS: { icon: TriangleAlert, tint: 'bg-badge-danger-bg text-badge-danger-fg' },
+  HIGH_VALUE: { icon: Gem, tint: 'bg-tint-slate text-tint-slate-fg' },
 }
 
 export function HandlingClassChip({ handlingClass, className }: { handlingClass: HandlingClass; className?: string }) {

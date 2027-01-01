@@ -1,129 +1,122 @@
-import type { PackageInstance } from '@/domain/cargo'
 import { gt, lt } from '@/domain/geometry'
-import { axleLoadsOf, cargoMass } from '@/domain/metrics'
-import { packInput, rehandlingOf, type MockPlan } from './mock-plan'
+import { PLAN_OBJECTIVES, type PlanObjective } from '@/domain/models'
+import { stopMetricsOf, stopOverlapCm, usedLengthCm } from '@/domain/plan-metrics'
+import { packInput, type MockPlan } from './mock-plan'
 import type { OptimizationProgress } from './OptimizationService'
-import { packShelves, packWholeLane, type Packed } from './shelf-packer'
+import { packByStop, packWholeLane, type Packed } from './shelf-packer'
 
-/** Bước lùi của lượt cân tải trục, cm — cùng bước lưới của editor. */
-const SHIFT_STEP_CM = 5
+/** Bước của trần chiều cao khi tìm cách xếp thấp nhất, cm. */
+const HEIGHT_STEP_CM = 5
 
-/** Một cách xếp đã chấm theo ba mục tiêu. */
-export type Layout = {
+/** Một cách xếp đã chấm: mỗi mục tiêu so bằng chỉ số của chính nó, hoà thì so độ gọn. */
+type Layout = {
   readonly packed: Packed
-  readonly placed: number
-  readonly volumeCm3: number
-  /**
-   * Hàng dồn về đầu nào: mức dùng nhóm trục trước − mức dùng nhóm trục sau (tải / giới hạn); dương là nặng đầu. Xe không đủ dữ liệu
-   * trục, hoặc một nhóm chưa có giới hạn, thì là độ lệch trọng tâm hàng so với giữa thùng theo tỷ lệ chiều dài (dương là dồn về vách
-   * trong). Giá trị tuyệt đối là độ lệch mà mục tiêu cân tải trục muốn nhỏ nhất.
-   */
-  readonly lean: number
-  readonly rehandling: number
+  readonly usedLengthCm: number
+  /** Khoảng cách từ cửa tới kiện nằm sâu nhất của từng điểm giao, theo thứ tự giao. */
+  readonly farthestCm: readonly number[]
+  readonly stopOverlapCm: number
+  /** Tổng khối lượng × độ cao đáy kiện, kg·cm. */
+  readonly weightHeightKgCm: number
 }
 
-type Report = ((progress: OptimizationProgress) => void) | undefined
+export type ChosenLayout = { readonly objective: PlanObjective; readonly packed: Packed }
+/** Trước 0: `a` tốt hơn; 0: hoà. */
+type Compare = (a: Layout, b: Layout) => number
 
-function layoutOf(plan: MockPlan, packed: Packed): Layout {
-  const { vehicle } = plan.request
-  const mass = cargoMass(packed.placements, ({ packageInstanceId }) => plan.instances.get(packageInstanceId)?.weightKg ?? 0)
-  const centerXCm = mass.center?.x
-  const loads = axleLoadsOf(vehicle, { totalKg: mass.totalKg, centerXCm })
-  const byAxles = loads.status === 'computed' && loads.front.limitKg !== undefined && loads.rear.limitKg !== undefined
-    ? loads.front.loadKg / loads.front.limitKg - loads.rear.loadKg / loads.rear.limitKg
-    : undefined
+function layoutOf({ request, instances }: MockPlan, packed: Packed): Layout {
+  const { placements } = packed
+  const stops = stopMetricsOf(request.vehicle, placements, instances)
   return {
     packed,
-    placed: packed.placements.length,
-    volumeCm3: packed.placements.reduce((sum, p) => sum + p.placedLengthCm * p.placedWidthCm * p.placedHeightCm, 0),
-    lean: byAxles ?? (centerXCm === undefined ? 0 : (vehicle.innerLengthCm / 2 - centerXCm) / vehicle.innerLengthCm),
-    rehandling: rehandlingOf(plan, packed),
+    usedLengthCm: usedLengthCm(placements),
+    farthestCm: stops.map(({ farthestFromDoorCm }) => farthestFromDoorCm),
+    stopOverlapCm: stopOverlapCm(stops),
+    weightHeightKgCm: placements.reduce((sum, { packageInstanceId, zCm }) => sum + (instances.get(packageInstanceId)?.weightKg ?? 0) * zCm, 0),
   }
 }
 
-/** Còn kiện ở lại vì hết chỗ (không phải vì lý do biết trước hay ràng buộc). */
-function outOfSpace({ packed }: Layout): boolean {
-  return packed.unplaced.some(({ reasonCode }) => reasonCode === 'NO_SPACE' || reasonCode === 'STACKING_VIOLATION')
+const byNumber = (a: number, b: number) => (lt(a, b) ? -1 : gt(a, b) ? 1 : 0)
+/** Gọn: nhiều kiện hơn, rồi chiều dài dùng ngắn hơn, rồi hàng của điểm giao trước gần cửa hơn. */
+const byCompactness: Compare = (a, b) => {
+  const first = b.packed.placements.length - a.packed.placements.length || byNumber(a.usedLengthCm, b.usedLengthCm)
+  if (first !== 0) return first
+  const differing = a.farthestCm.findIndex((value, index) => byNumber(value, b.farthestCm[index] ?? value) !== 0)
+  return differing < 0 ? 0 : byNumber(a.farthestCm[differing]!, b.farthestCm[differing]!)
+}
+const COMPARE: Readonly<Record<PlanObjective, Compare>> = {
+  GON_NHAT: byCompactness,
+  GOM_DIEM_GIAO: (a, b) => byNumber(a.stopOverlapCm, b.stopOverlapCm) || byCompactness(a, b),
+  VUNG_NHAT: (a, b) => byNumber(a.weightHeightKgCm, b.weightHeightKgCm) || byCompactness(a, b),
 }
 
-/** Nặng đầu: có kiện ở lại vì nhóm trục trước vượt giới hạn, hoặc hàng đang dồn về phía trước. */
-function frontHeavy(layout: Layout): boolean {
-  const overloaded = layout.packed.unplaced.flatMap(({ violatedConstraints = [] }) => violatedConstraints)
-    .flatMap((issue) => (issue.code === 'AXLE_OVERLOAD' ? [issue.params.group] : []))
-  if (overloaded.length > 0) return overloaded.includes('front')
-  return gt(layout.lean, 0)
+/** Cách tốt nhất của danh sách; hoà thì giữ cách đứng trước. */
+function best(layouts: readonly Layout[], compare: Compare): Layout {
+  return layouts.reduce((kept, layout) => (compare(layout, kept) < 0 ? layout : kept))
+}
+
+/** Hai cách xếp đặt mọi kiện vào cùng chỗ, cùng hướng (toạ độ của placement đã làm tròn 0,1 cm). */
+function samePlaces(a: Layout, b: Layout): boolean {
+  const places = ({ packed }: Layout) => new Map(packed.placements.map((p) => [p.packageInstanceId, `${p.xCm}|${p.yCm}|${p.zCm}|${p.orientation}`]))
+  const [first, second] = [places(a), places(b)]
+  return first.size === second.size && [...first].every(([id, place]) => second.get(id) === place)
 }
 
 /**
- * Các lượt xếp lùi về phía cửa: cùng dải liền của lượt dồn sát nhưng bắt đầu cách vách trong một đoạn. Chỉ thử khi lượt dồn sát nặng
- * đầu và không thiếu chỗ. Tìm nhị phân trên lưới 5 cm điểm bắt đầu mà hàng thôi nặng đầu: lượt còn nặng đầu thì lùi thêm, lượt hết chỗ
- * hoặc đã nặng đuôi thì lùi ít lại — vài lượt là tới hai mốc lưới kề nhau quanh điểm cân. Trả mọi lượt đã thử, theo điểm bắt đầu tăng dần.
+ * Các cách xếp thấp: một dải liền, kiện nặng của từng điểm giao xuống sàn trước, dưới một trần chiều cao. Tìm nhị phân trên lưới 5 cm
+ * trần thấp nhất mà vẫn xếp đủ kiện — trần không thể thấp hơn thể tích hàng chia diện tích sàn. Trả mọi lượt đã thử; lượt đầu (trần là
+ * nóc thùng) đã thiếu kiện thì thôi.
  */
-function shiftedLayouts(plan: MockPlan, order: readonly PackageInstance[], compact: Layout, report: Report): Layout[] {
-  if (outOfSpace(compact) || !frontHeavy(compact)) return []
-  const tried: { startXCm: number; layout: Layout }[] = []
-  let near = 0
-  let far = Math.floor(plan.request.vehicle.innerLengthCm / SHIFT_STEP_CM)
-  while (far - near > 1) {
-    const middle = Math.floor((near + far) / 2)
-    const startXCm = middle * SHIFT_STEP_CM
-    // Chỉ lượt đầu báo tiến độ: các lượt sau xếp lại cùng số kiện
-    const layout = layoutOf(plan, packWholeLane({ ...packInput(plan, order), onProgress: tried.length === 0 ? report : undefined }, startXCm))
-    tried.push({ startXCm, layout })
-    if (!outOfSpace(layout) && frontHeavy(layout)) near = middle
-    else far = middle
+function lowLayouts(plan: MockPlan, onProgress: PackProgress): Packed[] {
+  const { vehicle, settings } = plan.request
+  const rank = new Map(plan.lifo.map(({ packageInstanceId }, index) => [packageInstanceId, index]))
+  const instances = plan.lifo.toSorted((a, b) =>
+    (settings.enforceLifo ? b.deliveryStop - a.deliveryStop : 0) || b.weightKg - a.weightKg || rank.get(a.packageInstanceId)! - rank.get(b.packageInstanceId)!)
+  const pack = (maxHeightCm: number, report?: PackProgress) => packWholeLane({ ...packInput(plan, instances), lowCenterOfGravity: true, maxHeightCm, onProgress: report })
+  const tried = [pack(vehicle.innerHeightCm, onProgress)]
+  if (tried[0]!.unplaced.length > 0) return tried
+  const volumeCm3 = instances.reduce((sum, { lengthCm, widthCm, heightCm }) => sum + lengthCm * widthCm * heightCm, 0)
+  let tooLow = Math.ceil(volumeCm3 / (vehicle.innerLengthCm * vehicle.innerWidthCm) / HEIGHT_STEP_CM) - 1
+  let enough = Math.ceil(vehicle.innerHeightCm / HEIGHT_STEP_CM)
+  while (enough - tooLow > 1) {
+    const middle = Math.floor((enough + tooLow) / 2)
+    const packed = pack(middle * HEIGHT_STEP_CM)
+    tried.push(packed)
+    if (packed.unplaced.length > 0) tooLow = middle
+    else enough = middle
   }
-  return tried.toSorted((a, b) => a.startXCm - b.startXCm).map(({ layout }) => layout)
+  return tried
 }
 
-/** Cách xếp tốt nhất theo `better`; hoà thì giữ cách đứng trước trong `layouts`. */
-function pick(layouts: readonly Layout[], better: (a: Layout, b: Layout) => boolean): Layout {
-  return layouts.reduce((best, layout) => (better(layout, best) ? layout : best))
-}
-
-export type CandidateLayouts = {
-  /** Cách xếp mỗi mục tiêu chọn. Hai mục tiêu có thể chọn trùng một cách xếp (cùng một đối tượng). */
-  readonly chosen: { readonly MAX_VOLUME: Layout; readonly AXLE_BALANCE: Layout; readonly MIN_REHANDLING: Layout }
-  /** Thời gian của ba lượt xếp — dồn sát, lùi về phía cửa, theo vùng — theo đúng thứ tự A · B · C, ms. */
-  readonly packMs: readonly [number, number, number]
+type PackProgress = ((progress: OptimizationProgress) => void) | undefined
+type LayoutOptions = {
+  readonly clock: () => number
+  /** Nơi nhận tiến trình của lượt xếp phục vụ một mục tiêu. */
+  readonly report: (objective: PlanObjective) => PackProgress
 }
 
 /**
- * Dựng các cách xếp của một lần chạy rồi chọn cho từng mục tiêu (FE-5b-05, D-77):
- * - **dồn sát**: một dải liền từ vách trong, không chừa vùng — dùng ít chiều dài thùng nhất;
- * - **lùi về phía cửa** (`shiftedLayouts`): dải liền đó, bắt đầu cách vách trong một đoạn để hai nhóm trục cùng mức dùng;
- * - **theo vùng điểm giao**: `packShelves` với các vùng của D-79, điểm cuối trước.
- * Kiện đặt chỗ theo `order`; lượt theo vùng luôn theo điểm giao.
+ * Các phương án của một lần chạy: dựng vài cách xếp trên cùng request — dồn sát, mỗi điểm giao một dải, xếp thấp — rồi mỗi mục tiêu lấy
+ * cách tốt nhất trong **mọi** cách xếp đủ kiện. Mục tiêu nào chọn trúng cách xếp đã thuộc phương án trước thì không có phương án riêng,
+ * nên một lần chạy ra một tới ba phương án. Không cách nào đủ kiện thì chỉ còn một phương án: cách xếp được nhiều kiện nhất.
  *
- * - `MAX_VOLUME`: cách xếp được nhiều thể tích nhất; hoà thì nhiều kiện hơn, rồi cách dồn về vách trong hơn.
- * - `AXLE_BALANCE`: trong các cách xếp được nhiều kiện nhất, cách lệch tải giữa hai nhóm trục ít nhất.
- * - `MIN_REHANDLING`: trong các cách xếp được nhiều kiện nhất, cách có ít kiện nằm ngoài vùng điểm giao nhất; hoà thì cách theo vùng.
- * Không mục tiêu nào đổi kiện lấy chỉ số: B và C chỉ chọn trong các cách xếp được nhiều kiện nhất.
+ * `packMs` là thời gian dựng các cách xếp.
  */
-export function candidateLayouts(
-  plan: MockPlan,
-  order: readonly PackageInstance[],
-  { clock, report }: { clock: () => number; report: (objective: 'MAX_VOLUME' | 'AXLE_BALANCE' | 'MIN_REHANDLING') => Report },
-): CandidateLayouts {
-  const marks = [clock()]
-  const compact = layoutOf(plan, packWholeLane({ ...packInput(plan, order), onProgress: report('MAX_VOLUME') }))
-  marks.push(clock())
-  const shifted = shiftedLayouts(plan, order, compact, report('AXLE_BALANCE'))
-  // Không có lượt lùi nào: phương án cân tải trục chọn trong các lượt khác, coi như đã xét xong
-  if (shifted.length === 0 && order.length > 0) report('AXLE_BALANCE')?.({ placed: order.length, total: order.length })
-  marks.push(clock())
-  const zoned = layoutOf(plan, packShelves({ ...packInput(plan, plan.lifo), zones: plan.zones, onProgress: report('MIN_REHANDLING') }))
-  marks.push(clock())
-
-  const most = Math.max(compact.placed, zoned.placed, ...shifted.map(({ placed }) => placed))
-  const fullest = (layouts: readonly Layout[]) => layouts.filter(({ placed }) => placed === most)
-  const [t0, t1, t2, t3] = marks as [number, number, number, number]
-  return {
-    chosen: {
-      MAX_VOLUME: pick([compact, ...shifted, zoned], (a, b) => gt(a.volumeCm3, b.volumeCm3) || (!lt(a.volumeCm3, b.volumeCm3) && a.placed > b.placed)),
-      AXLE_BALANCE: pick(fullest([...shifted, compact, zoned]), (a, b) => lt(Math.abs(a.lean), Math.abs(b.lean))),
-      MIN_REHANDLING: pick(fullest([zoned, compact, ...shifted]), (a, b) => a.rehandling < b.rehandling),
-    },
-    packMs: [t1 - t0, t2 - t1, t3 - t2],
+export function chooseLayouts(plan: MockPlan, { clock, report }: LayoutOptions): { chosen: ChosenLayout[]; packMs: number } {
+  const startedAt = clock()
+  const packed = [
+    packWholeLane({ ...packInput(plan, plan.request.settings.enforceLifo ? plan.lifo : plan.chosen), onProgress: report('GON_NHAT') }),
+    packByStop({ ...packInput(plan, plan.lifo), onProgress: report('GOM_DIEM_GIAO') }),
+    ...lowLayouts(plan, report('VUNG_NHAT')),
+  ]
+  const layouts = packed.map((item) => layoutOf(plan, item))
+  const complete = layouts.filter((layout) => layout.packed.unplaced.length === 0)
+  const chosen: { objective: PlanObjective; layout: Layout }[] = []
+  if (complete.length === 0) chosen.push({ objective: 'GON_NHAT', layout: best(layouts, byCompactness) })
+  else {
+    for (const objective of PLAN_OBJECTIVES) {
+      const layout = best(complete, COMPARE[objective])
+      if (!chosen.some((item) => samePlaces(item.layout, layout))) chosen.push({ objective, layout })
+    }
   }
+  return { chosen: chosen.map(({ objective, layout }) => ({ objective, packed: layout.packed })), packMs: clock() - startedAt }
 }

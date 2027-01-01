@@ -65,7 +65,7 @@ export function VehiclePreviewViewer({ vehicle, frameVehicle, highlightedObstacl
       selectedId={null} onSelect={noop} step={0} animateLoading={false} specView frameInsets={frameInsets} onUserControl={handleUserControl}
       frameVehicle={frameVehicle} highlightedObstacleId={highlightedObstacleId} onObstacleSelect={onObstacleSelect} vehicleBodyStyle={vehicleBodyStyle}>
       <VehicleSpecMarks vehicle={vehicle} hidden={hidden} bodyStyle={vehicleBodyStyle} />
-      {highlighted ? <ObstacleCallout key={highlighted.id} obstacle={highlighted} /> : null}
+      {highlighted ? <ObstacleCallout key={highlighted.id} obstacle={highlighted} innerWidthCm={vehicle.innerWidthCm} /> : null}
     </SceneCanvas>
   </>
 }

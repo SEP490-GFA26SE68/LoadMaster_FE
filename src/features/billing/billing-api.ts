@@ -9,6 +9,7 @@
  *   getTopUpTerms           → GET /api/credits/pricing (giá một credit theo hạng gói; kho mẫu một giá)
  *   getRenewal              → GET /api/subscription/renewal (gói gia hạn được không, thanh toán gói còn chờ; chỉ backend)
  *   renewSubscription       → POST /api/subscription/renew (gia hạn đúng gói đang hoặc vừa dùng; trả URL thanh toán; chỉ backend)
+ *   cancelSubscription      → POST /api/subscription/cancel (tắt tự gia hạn, gói vẫn hiệu lực tới hết kỳ)
  *   listInvoices            → GET /api/company/invoices (kho mẫu không có hoá đơn)
  *   chưa có ở BE: listPayments
  * Có backend thì đăng ký và nạp đi qua cổng thử của backend và trang xác nhận `/thanh-toan/ket-qua` (`server-payment-api.ts`); trang
@@ -29,6 +30,7 @@ import {
   listCreditTransactionDtos,
   planFromDto,
   subscriptionStatusOf,
+  withBusinessCode,
 } from '@/lib/billing-backend-api'
 import {
   BILLING_CONSTANTS,
@@ -41,6 +43,7 @@ import {
   type PlanTier,
   type SubscriptionPlan,
 } from '@/lib/mock-db'
+import { lowCreditThreshold } from '@/lib/mock-db/billing-model'
 import { startServerPayment, type PaymentStart } from './server-payment-api'
 
 const ON_BACKEND = usesBackend('billing')
@@ -70,7 +73,8 @@ export const BILLING_CAPABILITIES = {
 /**
  * Điều kiện nạp credit: giá một credit, hạng tính giá (`null`: theo gói trên màn), số credit nạp ít nhất, trần số dư (`null`: không
  * trần) và nạp được không. Kho mẫu: một giá, không trần, luôn nạp được. Backend: bảng giá của máy chủ theo hạng gói đang dùng (chưa có
- * gói tính như Basic); gói đã hết hạn thì không nạp được (`topUpAllowed`) — gia hạn trước.
+ * gói tính như Basic); gói đã hết hạn thì không nạp được (`topUpAllowed`) — gia hạn trước. `runCost`: credit một lần chạy tối ưu;
+ * `rerunCost`: credit một lần chạy lại, `null` khi nguồn không có giá riêng (kho mẫu, máy chủ cũ).
  */
 export type TopUpTerms = {
   readonly tier: PlanTier | null
@@ -78,6 +82,10 @@ export type TopUpTerms = {
   readonly minCredits: number
   readonly maxBalance: number | null
   readonly allowed: boolean
+  readonly runCost: number
+  readonly rerunCost: number | null
+  /** Số dư từ mức này trở xuống là sắp hết credit; `null`: gói không giới hạn, chưa có gói, máy chủ cũ. */
+  readonly lowThreshold: number | null
 }
 
 // GET /api/credits/pricing
@@ -85,10 +93,16 @@ export async function getTopUpTerms(): Promise<TopUpTerms> {
   if (!ON_BACKEND) {
     // Như máy chủ: chưa có gói thì nạp được, gói đã hết hạn thì không (gia hạn trước) — số dư vẫn dùng được ở hạng Cơ bản
     const current = await getMockDb().getCurrentSubscription()
-    return { tier: null, priceVnd: BILLING_CONSTANTS.creditPriceVnd, minCredits: 1, maxBalance: null, allowed: current?.subscription.status !== 'EXPIRED' }
+    return {
+      tier: null, priceVnd: BILLING_CONSTANTS.creditPriceVnd, minCredits: 1, maxBalance: null, allowed: current?.subscription.status !== 'EXPIRED',
+      runCost: BILLING_CONSTANTS.optimizationCost, rerunCost: null, lowThreshold: current === null ? null : lowCreditThreshold(current.plan),
+    }
   }
   const pricing = await getCreditPricing()
-  return { tier: pricing.tier, priceVnd: pricing.priceVnd, minCredits: pricing.minTopUpCredits, maxBalance: null, allowed: pricing.topUpAllowed }
+  return {
+    tier: pricing.tier, priceVnd: pricing.priceVnd, minCredits: pricing.minTopUpCredits, maxBalance: null, allowed: pricing.topUpAllowed,
+    runCost: pricing.optimizationCost, rerunCost: pricing.rerunOptimizationCost, lowThreshold: pricing.lowBalanceThreshold,
+  }
 }
 
 /**
@@ -302,4 +316,14 @@ export async function getRenewal(): Promise<Renewal> {
 export async function renewSubscription(): Promise<PaymentStart> {
   if (!ON_BACKEND) throw new ApiError('NOT_SUPPORTED')
   return startServerPayment('/api/subscription/renew', {}, 'SUBSCRIBE', { CONFLICT: 'SUBSCRIPTION_NOT_RENEWABLE', NOT_FOUND: 'NO_ACTIVE_SUBSCRIPTION' })
+}
+
+/** Huỷ gói: còn hiệu lực tới hết kỳ, không tự gia hạn. Chỉ quản trị công ty; không trả gói, màn đọc lại sau khi huỷ. */
+// POST /api/subscription/cancel
+export async function cancelSubscription(): Promise<void> {
+  if (!ON_BACKEND) {
+    await getMockDb().cancelSubscription()
+    return
+  }
+  await withBusinessCode(api().post<null>('/api/subscription/cancel'), { NOT_FOUND: 'NO_ACTIVE_SUBSCRIPTION' })
 }

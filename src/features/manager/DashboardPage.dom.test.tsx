@@ -38,7 +38,7 @@ const search = () => screen.getByTestId('search').textContent
 function renderDashboard(role: Role, url = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   signedInAs(role)
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <AuthProvider>
         <I18nProvider>
@@ -68,11 +68,21 @@ test('kỳ mặc định 30 ngày: KPI theo kỳ lấy từ kho, mỗi ô nói n
   expect((await kpi('Xe đang phục vụ chuyến')).getByText('/ 8 xe')).toBeInTheDocument()
   expect((await kpi('Xe đang phục vụ chuyến')).getByText('3')).toBeInTheDocument()
   // Tỷ lệ lấp đầy từ kết quả mock mang nhãn MOCK RESULT
-  const fill = await kpi('Lấp đầy thể tích trung bình')
+  const fill = await kpi('Lấp đầy trung bình')
   expect(fill.getByText('MOCK RESULT')).toBeInTheDocument()
   expect(fill.getByText(/^\d{1,3},\d%$/)).toBeInTheDocument()
   expect(screen.getByText('16/08/2026 – 14/09/2026')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: '30 ngày' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('đang tải: khung chờ năm ô số và bốn thẻ, thay cho một dòng chữ', async () => {
+  const { container } = renderDashboard('companyManager')
+  expect(screen.getByRole('status')).toHaveTextContent('Đang tải số liệu…')
+  expect(container.querySelectorAll('[data-skeleton="kpi"]')).toHaveLength(5)
+  expect(container.querySelectorAll('[data-skeleton="chart"]')).toHaveLength(4)
+
+  await kpi('Chuyến hoàn thành')
+  expect(container.querySelectorAll('[data-skeleton="kpi"]')).toHaveLength(0)
 })
 
 test('đổi kỳ: KPI tính lại ngay và kỳ nằm trên URL', async () => {
@@ -102,10 +112,39 @@ test('kỳ không có chuyến: KPI bằng 0 hoặc "—", trạng thái rỗng 
   renderDashboard('companyManager', '/?ky=tuy-chon&tu=2026-07-01&den=2026-07-31')
 
   expect((await kpi('Chuyến hoàn thành')).getByText('/ 0 chuyến')).toBeInTheDocument()
-  expect((await kpi('Lấp đầy thể tích trung bình')).getByText('—')).toBeInTheDocument()
+  expect((await kpi('Lấp đầy trung bình')).getByText('—')).toBeInTheDocument()
   expect(screen.getByText('Không có chuyến nào trong kỳ')).toBeInTheDocument()
   expect(screen.queryByRole('figure')).not.toBeInTheDocument()
   expect(screen.queryByText('Chuyến trong kỳ')).not.toBeInTheDocument()
+})
+
+test('kỳ không có chuyến: không có gì để xuất nên nút mờ kèm lý do; quản lý không được mời tạo chuyến, có lối về 30 ngày', async () => {
+  const user = userEvent.setup()
+  renderDashboard('companyManager', '/?ky=tuy-chon&tu=2026-07-01&den=2026-07-31')
+
+  expect(await screen.findByText('Kỳ này không có chuyến nào chạy.', undefined, SLOW)).toBeInTheDocument()
+  expect(screen.queryByText(/tạo chuyến/)).not.toBeInTheDocument()
+  const exportButton = screen.getByRole('button', { name: 'Xuất báo cáo' })
+  expect(exportButton).toBeDisabled()
+  expect(exportButton).toHaveAccessibleDescription('Kỳ này không có chuyến để xuất báo cáo.')
+
+  await user.click(screen.getByRole('button', { name: 'Xem 30 ngày gần đây' }))
+  // Kỳ mặc định không ghi lên URL
+  expect(search()).toBe('')
+  expect((await kpi('Chuyến hoàn thành')).getByText('/ 12 chuyến')).toBeInTheDocument()
+})
+
+test('kỳ không có chuyến: điều phối viên được mời tạo chuyến', async () => {
+  renderDashboard('dispatcher', '/?ky=tuy-chon&tu=2026-07-01&den=2026-07-31')
+  expect(await screen.findByText('Kỳ này không có chuyến nào chạy. Chọn kỳ khác hoặc tạo chuyến mới.', undefined, SLOW)).toBeInTheDocument()
+})
+
+test('bảng chuyến: chuyến đã huỷ không có nút mở phương án; có lối xem tất cả chuyến', async () => {
+  renderDashboard('companyManager')
+  const cancelled = within(await screen.findByRole('row', { name: /TRIP-004/ }, SLOW))
+  expect(cancelled.getByText('Đã huỷ')).toBeInTheDocument()
+  expect(cancelled.queryByRole('link', { name: /Mở phương án/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Xem tất cả chuyến' })).toHaveAttribute('href', '/chuyen')
 })
 
 test('ba biểu đồ có bảng số cho trình đọc màn hình; bảng chuyến dẫn tới chi tiết và Planner', async () => {
@@ -144,7 +183,9 @@ test('thẻ đội xe: bốn trạng thái như màn Đội xe, không theo kỳ
   renderDashboard('companyManager')
 
   const card = within(await screen.findByRole('region', { name: 'Trạng thái đội xe' }, SLOW))
-  expect(card.getByText('/ 8 xe đang phục vụ chuyến')).toBeInTheDocument()
+  // Số xe đang phục vụ chỉ nói một lần trong thẻ (dòng trạng thái); đầu thẻ là tổng đội xe
+  expect(card.getByText('8 xe, lúc này')).toBeInTheDocument()
+  expect(card.getAllByText(/đang phục vụ/i)).toHaveLength(1)
   // Hôm nay: 003, 006, 007 đang chạy; 008 bảo dưỡng; bốn xe còn lại sẵn sàng
   expect(card.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
     '4Sẵn sàng', '3Đang phục vụ chuyến', '1Bảo dưỡng', '0Ngừng sử dụng',
@@ -160,19 +201,19 @@ test('thẻ đội xe: bốn trạng thái như màn Đội xe, không theo kỳ
 
 test('kỳ không có chuyến vẫn hiện thẻ đội xe', async () => {
   renderDashboard('companyManager', '/?ky=tuy-chon&tu=2026-07-01&den=2026-07-31')
-  expect(await screen.findByRole('region', { name: 'Trạng thái đội xe' }, SLOW)).toHaveTextContent('/ 8 xe đang phục vụ chuyến')
+  expect(await screen.findByRole('region', { name: 'Trạng thái đội xe' }, SLOW)).toHaveTextContent('8 xe, lúc này')
 })
 
-test('một nút primary theo quyền: quản lý xuất báo cáo; điều phối tạo kế hoạch', async () => {
+test('một nút primary theo quyền: quản lý xuất báo cáo; điều phối tạo chuyến', async () => {
   renderDashboard('companyManager')
   const exportButton = await screen.findByRole('button', { name: 'Xuất báo cáo' }, SLOW)
   expect(exportButton).toHaveClass('text-on-primary')
-  expect(screen.queryByRole('link', { name: 'Tạo kế hoạch xếp' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Tạo chuyến' })).not.toBeInTheDocument()
 })
 
-test('điều phối viên không có quyền xuất báo cáo: chỉ còn "Tạo kế hoạch xếp"', async () => {
+test('điều phối viên không có quyền xuất báo cáo: chỉ còn "Tạo chuyến"', async () => {
   renderDashboard('dispatcher')
   await kpi('Chuyến hoàn thành')
-  expect(screen.getByRole('link', { name: 'Tạo kế hoạch xếp' })).toHaveAttribute('href', '/chuyen/moi')
+  expect(screen.getByRole('link', { name: 'Tạo chuyến' })).toHaveAttribute('href', '/chuyen/moi')
   expect(screen.queryByRole('button', { name: 'Xuất báo cáo' })).not.toBeInTheDocument()
 })

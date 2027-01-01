@@ -13,3 +13,8 @@ test('the existing company warehouse permission has a real group at its catalog 
   expect(PERMISSION_GROUPS.find(group => group.id === 'companyWarehouses')).toStrictEqual({ id: 'companyWarehouses', permissions: ['companyWarehouses.manage'] })
   expect(PERMISSION_GROUPS.every((group) => PERMISSION_GROUP_IDS.includes(group.id))).toBe(true)
 })
+
+test('quyền lương có khu vực riêng, không nằm trong gói cước', () => {
+  expect(PERMISSION_GROUPS.find((group) => group.id === 'billing')?.permissions).toStrictEqual(['subscriptionPlans.manage', 'billing.manage'])
+  expect(PERMISSION_GROUPS.find((group) => group.id === 'payroll')?.permissions).toStrictEqual(['payroll.manage', 'payroll.viewOwn'])
+})

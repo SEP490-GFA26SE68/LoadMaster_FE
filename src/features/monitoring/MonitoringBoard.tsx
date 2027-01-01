@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { RouteMap, pathFromEncodedPolylines } from '@/components/map'
 import { Badge } from '@/components/ui/Badge'
-import { Card, CardBody, CardHeader, CardMeta, CardTitle } from '@/components/ui/Card'
+import { Card, CardBody, CardHeader, CardTitle } from '@/components/ui/Card'
 import { useT } from '@/lib/i18n'
 import type { MonitoringBoard as Board, LiveMonitoring, MonitoringTrip } from './monitoring-api'
 import { MonitoringTripList } from './MonitoringTripList'
@@ -87,6 +87,7 @@ function FleetMap({ fleet, selected }: { fleet: readonly LiveMonitoring[]; selec
     stops: stops.map((stop) => ({ lat: stop.lat, lng: stop.lng })),
   }), [depot, stops])
   const routePathQuery = useTripRoutePathQuery(selected?.tripId ?? '', pathFallback, Boolean(selected && stops.length > 0), caps.backend)
+  // GET monitoring `routeLegs` is the active RoutePlan after reroute confirm — never let the cached fallback path win over it.
   const monitoringPath = useMemo(() => {
     const legs = liveSelected?.routeLegs
     if (!legs?.length) return undefined
@@ -102,7 +103,6 @@ function FleetMap({ fleet, selected }: { fleet: readonly LiveMonitoring[]; selec
       <CardHeader>
         <CardTitle as="h2">{t('monitoring.map.title')}</CardTitle>
         {mock ? <Badge shape="tag" tone="mock">MOCK RESULT</Badge> : null}
-        <CardMeta className="basis-full">{t('monitoring.map.note')}</CardMeta>
       </CardHeader>
       <CardBody className="flex min-h-0 flex-1 flex-col gap-2.5">
         {hasPosition ? null : (

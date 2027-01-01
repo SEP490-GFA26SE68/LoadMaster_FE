@@ -32,8 +32,8 @@ test.each<[Role, string, string, string]>([
   // FE-3b-05, FE-3b-06: in nhãn theo `labels.print`, tra cứu kiện theo `packages.lookup` — điều phối viên và nhân viên kho
   ['dispatcher', '/kien-hang/nhan?kien=PK-0001,PK-0002', 'In nhãn QR', '2 nhãn có thể in'],
   ['warehouse', '/kien-hang/nhan?kien=PK-0001', 'In nhãn QR', '1 nhãn có thể in'],
-  ['dispatcher', '/tra-cuu-kien', 'Tra cứu kiện', 'Quét hoặc nhập mã để xem kiện'],
-  ['warehouse', '/tra-cuu-kien', 'Tra cứu kiện', 'Quét hoặc nhập mã để xem kiện'],
+  ['dispatcher', '/tra-cuu-kien', 'Tra cứu kiện', 'Chưa tra kiện nào'],
+  ['warehouse', '/tra-cuu-kien', 'Tra cứu kiện', 'Chưa tra kiện nào'],
   // FE-4b-02: yêu cầu giao theo `requirements.view` — quản lý công ty và điều phối viên; đường dẫn cũ của màn Đơn hàng chuyển hướng sang đây
   ['companyManager', '/yeu-cau-giao', 'Yêu cầu giao', '6 yêu cầu chờ xếp chuyến'],
   ['dispatcher', '/yeu-cau-giao', 'Yêu cầu giao', '6 yêu cầu chờ xếp chuyến'],

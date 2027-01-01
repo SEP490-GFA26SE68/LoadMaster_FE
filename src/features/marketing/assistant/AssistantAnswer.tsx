@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { ASSISTANT_USES_AI } from './assistant-api'
 import { PRICING_ACTION, topicOf, type AssistantContext, type TopicId } from './assistant-kb'
 import { AssistantFact } from './AssistantFacts'
 import { CHAT_TOUCH } from './AssistantChips'
@@ -21,8 +22,10 @@ export function TopicAnswer({ topicId, context, onNavigate, actionClassName }: {
   const topic = topicOf(topicId)
   // Đang ở Bảng giá thì không mời mở Bảng giá
   const actions = topic.actions(context).filter((action) => action.id !== PRICING_ACTION.id || pathname !== PRICING_ACTION.to)
-  const answer =
-    topicId === 'start' && context.selfSignUp ? t('assistant.topics.start.answerSelf') : t(`assistant.topics.${topicId}.answer`)
+  let answer = t(`assistant.topics.${topicId}.answer`)
+  if (topicId === 'start' && context.selfSignUp) answer = t('assistant.topics.start.answerSelf')
+  // Nối máy chủ thì Lumo là trợ lý AI: câu tự giới thiệu phải khớp dòng dưới ô gõ
+  if (topicId === 'about' && ASSISTANT_USES_AI) answer = t('assistant.topics.about.answerAi')
 
   return (
     <div className="flex flex-col gap-2">

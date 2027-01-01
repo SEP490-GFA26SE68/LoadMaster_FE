@@ -1,4 +1,4 @@
-import { createBackendOptimizationJob } from './backend-optimization-api'
+import { createBackendOptimizationJob, type BackendLoadPlan } from './backend-optimization-api'
 /**
  * Tối ưu xếp hàng của chuyến khi nhóm `trips` nối backend. Hàm → endpoint:
  *   startLoadingOptimization → POST /api/trips/{tripId}/optimize-loading
@@ -23,16 +23,16 @@ import {
 } from './load-plan-dto'
 
 /** Kiểu của app dựng từ DTO — màn import từ đây, không từ `load-plan-dto.ts`. */
-export type { JobProgress, JobStage, LoadPlacement, LoadPlan, OptimizationJob } from './load-plan-dto'
-export type { PlacementReason, PlacementWhy, PlanScore, ScoreComponent, ScoreComponentCode, ScoreTerm } from './plan-score-dto'
-export { SCORE_PROFILES } from './plan-score-dto'
+export type { JobProgress, JobStage, LoadPlacement, LoadPlan, OptimizationJob, SmallerVehicle } from './load-plan-dto'
+export type { PlacementReason, PlacementWhy } from './placement-why-dto'
+export type { PlanUnfit, UnfitReason } from '@/types/plan-unfit'
 
 const tripPath = (tripId: string) => `/api/trips/${encodeURIComponent(tripId)}`
 const jobPath = (jobId: string) => `/api/trips/optimization-jobs/${encodeURIComponent(jobId)}`
 
 /**
- * Gửi một lần chạy (credit của một lần chạy, ba phương án). Hết credit: 402 `INSUFFICIENT_CREDITS`, không tạo job nào. `keepPinsFromPlanId`: giữ nguyên
- * các kiện đã ghim của phương án đó (cùng chuyến) trong cả ba phương án; bộ ghim không đứng vững là 400 `PINNED_SET_INVALID` trước khi chạy,
+ * Gửi một lần chạy (credit của một lần chạy, một tới ba phương án). Hết credit: 402 `INSUFFICIENT_CREDITS`, không tạo job nào. `keepPinsFromPlanId`: giữ nguyên
+ * các kiện đã ghim của phương án đó (cùng chuyến) trong mọi phương án; bộ ghim không đứng vững là 400 `PINNED_SET_INVALID` trước khi chạy,
  * không trừ credit.
  */
 // POST /api/trips/{tripId}/optimize-loading
@@ -52,6 +52,18 @@ export async function fetchOptimizationJob(jobId: string): Promise<OptimizationJ
 // GET /api/trips/optimization-jobs/{jobId}/plans
 export async function fetchJobPlans(jobId: string): Promise<LoadPlan[]> {
   return sortCandidates((await api().get<readonly LoadPlanDto[]>(`${jobPath(jobId)}/plans`)).map(loadPlanOf))
+}
+
+/**
+ * Phương án mà hành động tối ưu đã đọc ở `GET …/optimization-jobs/{jobId}/plans` (thân thô của chính endpoint đó) đổi sang kiểu của app, để
+ * cảnh kết của hộp chạy và màn So sánh dùng lại mà không đọc lần hai. Thân thiếu trường bắt buộc thì `null`.
+ */
+export function jobPlansOf(raw: readonly BackendLoadPlan[]): LoadPlan[] | null {
+  try {
+    return sortCandidates(raw.map((plan) => loadPlanOf(plan as unknown as LoadPlanDto)))
+  } catch {
+    return null
+  }
 }
 
 // GET /api/trips/{tripId}/load-plans

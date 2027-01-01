@@ -8,27 +8,36 @@
  */
 
 import type { PlacementPatch } from '@/domain/constraints'
-import { PLAN_LABELS, type PlanLabel } from '@/domain/models'
-import { getMockDb, type ApproveOptions, type Revision, type Trip } from '@/lib/mock-db'
+import type { PlanLabel } from '@/domain/models'
+import { getMockDb, openingRevision, packagingByInstance, type ApproveOptions, type Revision, type Trip } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
 
-export type PlanSource = { readonly trip: Trip; readonly revision: Revision }
+export type PlanSource = {
+  readonly trip: Trip
+  readonly revision: Revision
+  /** Bao bì đã khai của từng kiện (mã instance), ghép lúc đọc phương án — không nằm trong revision hay request tối ưu. */
+  readonly packaging?: Readonly<Record<string, PackagingKind>> | undefined
+}
 
 /**
  * Lớp dữ liệu của Planner (LM-030): nơi duy nhất trong `viewer3d` biết về kho. Nối backend thật chỉ thay thân hàm.
  *
  * Chọn revision: `ref` là mã revision thì lấy đúng bản đó; là `jobId` thì lấy revision mới nhất của job (bản đã duyệt dùng chung
- * `jobId` với bản nguồn nên bản đã duyệt thắng — Tối ưu mở bằng `jobId`, Duyệt và So sánh mở bằng mã revision); không có thì lấy revision đã duyệt mới nhất, rồi tới revision mới nhất. Chuyến chưa có revision nào
+ * `jobId` với bản nguồn nên bản đã duyệt thắng — Tối ưu mở bằng `jobId`, Duyệt và So sánh mở bằng mã revision); không có thì lấy revision đã duyệt mới nhất, rồi tới phương án đầu của lần chạy mới nhất (`openingRevision`). Chuyến chưa có revision nào
  * trả `revision: undefined` để màn hiện trạng thái rỗng thay vì phương án giả.
  */
 // GET /api/v1/optimization/jobs/{id}/plans (theo jobId); theo chuyến, theo mã revision: chưa có ở BE
-export async function fetchPlanSource(tripId: string, ref?: string): Promise<{ trip: Trip; revision?: Revision }> {
+export async function fetchPlanSource(
+  tripId: string,
+  ref?: string,
+): Promise<{ trip: Trip; revision?: Revision; packaging: Readonly<Record<string, PackagingKind>> }> {
   const db = getMockDb()
-  const [trip, revisions] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId)])
+  const [trip, revisions, labels] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId), db.listTripLabels(tripId)])
   const newestFirst = revisions.toReversed()
   const revision = ref
     ? (newestFirst.find((item) => item.id === ref) ?? newestFirst.find((item) => item.jobId === ref))
-    : (newestFirst.find((item) => item.approvedAt !== undefined) ?? newestFirst[0])
-  return { trip, revision }
+    : openingRevision(revisions)
+  return { trip, revision, packaging: packagingByInstance(labels) }
 }
 
 /** Trạng thái duyệt của một revision ở thanh trên Planner ("Duyệt bởi … lúc …"). */
@@ -37,7 +46,7 @@ export type PlanApproval = {
   readonly approvedByName: string | null
   /**
    * Revision là một phương án ứng viên (hoặc bản duyệt dựng từ nó) của lần chạy có nhiều phương án (FE-5b-05): mã lần chạy và nhãn
-   * A · B · C theo mục tiêu. `null` khi lần chạy chỉ có một phương án, hoặc revision không thuộc lần chạy nào.
+   * A · B · C theo thứ tự trong lần chạy. `null` khi lần chạy chỉ có một phương án, hoặc revision không thuộc lần chạy nào.
    */
   readonly candidate: { readonly runId: string; readonly label: PlanLabel } | null
 }
@@ -52,11 +61,10 @@ export async function fetchPlanApproval(revisionId: string): Promise<PlanApprova
   const [revision, users] = await Promise.all([db.getRevision(revisionId), db.listUsers()])
   const approverId = revision.approvedAt === undefined ? null : (revision.approvedBy ?? null)
   const run = revision.runId === undefined ? undefined : (await db.listOptimizationRuns(revision.tripId)).find((item) => item.id === revision.runId)
-  const objective = revision.run?.objective
-  const isCandidate = run !== undefined && objective !== undefined && (run.plans?.length ?? 0) > 1 && run.plans?.some((plan) => plan.objective === objective)
+  const label = run?.plans && run.plans.length > 1 ? revision.run?.label : undefined
   return {
     approvedByName: users.find((user) => user.id === approverId)?.fullName ?? null,
-    candidate: isCandidate ? { runId: run.id, label: PLAN_LABELS[objective] } : null,
+    candidate: run && label ? { runId: run.id, label } : null,
   }
 }
 

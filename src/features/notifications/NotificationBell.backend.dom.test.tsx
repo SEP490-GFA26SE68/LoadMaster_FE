@@ -21,6 +21,9 @@ vi.mock('@/lib/backend-config', () => ({
   usesBackend: (feature: string) => ['notifications', 'trips', 'driver', 'warehouse'].includes(feature),
 }))
 
+const notify = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({ toast: { info: notify } }))
+
 const session = vi.hoisted(() => ({ role: 'dispatcher' as string }))
 
 vi.mock('@/features/auth/AuthProvider', () => ({
@@ -199,4 +202,22 @@ test('hỗ trợ khách hàng không có chuông và không gọi máy chủ', (
   renderBell('systemSupporter')
   expect(screen.queryByRole('button', { name: /Thông báo/ })).toBeNull()
   expect(backend.calls).toStrictEqual([])
+})
+
+test('điều phối viên chỉ thấy thông báo nổi cho quyết định mới khi làm mới', async () => {
+  notify.mockClear()
+  const previous = notification({ id: 510, actionType: 'TRIP_CLAIM_REJECTED', actorName: 'Hà' })
+  const latest = notification({
+    id: 511, actionType: 'TRIP_CLAIM_APPROVED', actorId: 99, actorName: 'Minh', actorRole: 'DISPATCHER',
+    entityName: 'Trip', newValues: { driverName: 'An' },
+  })
+  let refreshed = false
+  stubBackend({ 'GET /api/notifications': () => ({ body: list(refreshed ? [latest, previous] : [previous]) }) })
+  renderBell('dispatcher')
+  const bell = await screen.findByRole('button', { name: 'Thông báo, 1 chưa đọc' })
+  expect(notify).not.toHaveBeenCalled()
+  refreshed = true
+  await userEvent.click(bell)
+  await waitFor(() => expect(notify).toHaveBeenCalledWith('Minh đã duyệt phiếu xin chuyến.', { description: 'TRIP-20261106-A1 · An' }))
+  expect(notify).toHaveBeenCalledTimes(1)
 })

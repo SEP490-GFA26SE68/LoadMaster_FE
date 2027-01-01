@@ -71,11 +71,11 @@ test('a shared link opens plan B unloading at stop 2: illustration without WebGL
   expect(screen.getByText(/không vẽ được khung 3D/)).toBeInTheDocument()
   expect(screen.queryByRole('group', { name: 'Góc nhìn' })).not.toBeInTheDocument()
 
-  expect(screen.getByRole('button', { name: 'Phương án B — Cân bằng tải trục' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Phương án B — Gom theo điểm giao' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('button', { name: 'Dỡ hàng' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('button', { name: 'Điểm 2 · Cửa hàng tiện lợi' })).toHaveAttribute('aria-pressed', 'true')
 
-  const planB = sample.find((plan) => plan.objective === 'AXLE_BALANCE')!
+  const planB = sample.find((plan) => plan.objective === 'GOM_DIEM_GIAO')!
   const stop = screen.getByRole('region', { name: 'Ở điểm 2 · Cửa hàng tiện lợi' })
   expect(within(stop).getByText('Kiện dỡ ra').nextElementSibling).toHaveTextContent(String(stopCount(planB, 2)))
   const trip = screen.getByRole('region', { name: 'Phương án B' })
@@ -94,7 +94,7 @@ test('choices go to the URL with unaccented slugs, and "Tính thế nào?" expla
   setNavigator('clipboard', undefined)
   renderPage('/phuong-an-mau?lang=vi&phuong-an=b&che-do=do&diem=2')
 
-  await user.click(screen.getByRole('button', { name: 'Phương án A — Tối đa thể tích' }))
+  await user.click(screen.getByRole('button', { name: 'Phương án A — Gọn nhất' }))
   expect(search()).toBe('?lang=vi&phuong-an=a&che-do=do&diem=2')
   await user.click(screen.getByRole('button', { name: 'Điểm 4 · Đại lý tạp hoá' }))
   expect(search()).toBe('?lang=vi&phuong-an=a&che-do=do&diem=4')

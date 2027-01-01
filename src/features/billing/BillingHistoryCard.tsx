@@ -2,7 +2,7 @@ import { RotateCcw } from 'lucide-react'
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
-import { Spinner } from '@/components/ui/Spinner'
+import { TableSkeleton, type TableSkeletonColumn } from '@/components/TableSkeleton'
 import { TabCount, Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useListUrlState } from '@/components/useListUrlState'
 import { dataErrorMessage, useT } from '@/lib/i18n'
@@ -14,6 +14,13 @@ import { useCreditTransactionsQuery, useInvoicesQuery, usePaymentsQuery } from '
 
 /** Tab lịch sử trên URL (`?lich-su=thanh-toan` | `hoa-don` | `tru-hoan`); vắng, hoặc tab nguồn dữ liệu không có, là lịch sử credit. */
 const HISTORY_TAB = 'lich-su'
+
+/** Khung chờ chung của bốn bảng: ngày giờ, nội dung, số căn phải. */
+const HISTORY_COLUMNS: readonly TableSkeletonColumn[] = [
+  { width: '180px', kind: 'line' },
+  { width: 'minmax(0, 1fr)', kind: 'line' },
+  { width: '140px', kind: 'number' },
+]
 type HistoryTab = 'credit' | 'payments' | 'invoices' | 'usage'
 const TAB_SLUGS: Readonly<Record<HistoryTab, string>> = { credit: '', payments: 'thanh-toan', invoices: 'hoa-don', usage: 'tru-hoan' }
 const TABS: readonly HistoryTab[] = [
@@ -70,7 +77,7 @@ export function BillingHistoryCard() {
           action={<Button variant="secondary" onClick={() => void active.refetch()}><RotateCcw strokeWidth={1.5} />{t('billing.retry')}</Button>}
         />
       ) : active.isPending ? (
-        <div className="flex justify-center py-8"><Spinner /></div>
+        <TableSkeleton label={t('billing.loading')} columns={HISTORY_COLUMNS} rows={5} />
       ) : tab === 'credit' ? (
         <CreditLedgerTable rows={creditRows} pagination={pagination} />
       ) : tab === 'usage' ? (

@@ -1,6 +1,6 @@
 /**
  * Tên màn trên tab trình duyệt (`document.title`, LM-100): "<tên màn> · LoadMaster". Màn có mã thì kèm mã (`{id}`).
- * Khai trên `handle` của route trong `app/App.tsx`, đặt bởi `app/route-title.ts`.
+ * Khai trên `handle` của route trong `app/routes/`, đặt bởi `app/route-title.ts`.
  */
 export const titles = {
   login: 'Đăng nhập',
@@ -42,7 +42,7 @@ export const titles = {
   // FE-8-02 → FE-8-04
   subscriptionPlans: 'Gói cước',
   subscriptionHistory: 'Lịch sử gói cước',
-  trialRequests: 'Đơn yêu cầu tạo tài khoản dùng thử',
+  trialRequests: 'Yêu cầu dùng thử',
   billing: 'Gói cước và credit',
   payroll: 'Bảng lương',
   dispatcherPayroll: 'Phiếu lương',

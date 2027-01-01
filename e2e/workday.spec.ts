@@ -50,7 +50,7 @@ test('one working day: plan, load, deliver, report and audit a trip across the f
   await page.waitForURL(new RegExp(`/chuyen/${TRIP}$`))
   // FE-4b-04: điểm giao thêm ở Chi tiết chuyến, không nhập lúc tạo
   await addStop(page, { name: 'Siêu thị Co.opmart Biên Hoà', phone: '0251 381 4420', place: 'kcn amata' })
-  // FE-4b-09: tối ưu tuyến trước, chuyến Nháp thành Đã lập kế hoạch; phương án xếp hàng là dòng phụ
+  // Chốt thứ tự điểm giao trước — ở đây bằng "Tối ưu tuyến" —, chuyến Nháp thành Đã lập kế hoạch; phương án xếp hàng là dòng phụ
   await expect(page.locator('header').getByText('Nháp', { exact: true })).toBeVisible()
   await optimizeRoute(page)
   await expect(page.locator('header').getByText('Đã lập kế hoạch', { exact: true })).toBeVisible()
@@ -131,12 +131,13 @@ test('one working day: plan, load, deliver, report and audit a trip across the f
   // Kiện móp khách vẫn nhận: vẫn dỡ bằng đối chiếu như các kiện khác
   await page.getByRole('button', { name: 'Đối chiếu kiện dỡ', exact: true }).click()
   const unloading = page.getByRole('dialog', { name: 'Đối chiếu kiện dỡ tại điểm 1' })
-  for (const id of onTruck) {
+  for (const [index, id] of onTruck.entries()) {
     await typeVerifyCode(unloading, id)
-    await expect(page.locator(`li[data-package-id="${id}"]`)).toHaveAttribute('data-state', 'unloaded')
+    // Kiện cuối: hộp tự đóng; kiện đã dỡ nằm trong dòng thu gọn nên đọc số đã dỡ ngay trên hộp
+    if (index < onTruck.length - 1) await expect(unloading).toContainText(`đã dỡ ${index + 1} / ${onTruck.length} kiện`)
   }
   await expect(unloading).toBeHidden()
-  await expect(page.getByText('Mọi kiện của điểm này đã dỡ.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hoàn tất điểm giao', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: 'Hoàn tất điểm giao', exact: true }).click()
   await page.getByRole('dialog', { name: /^Hoàn tất điểm 1 — / }).getByRole('button', { name: 'Hoàn tất', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng kết chuyến', exact: true })).toBeVisible()

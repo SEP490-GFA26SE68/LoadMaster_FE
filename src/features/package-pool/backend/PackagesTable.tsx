@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, type KeyboardEvent } from 'react'
 
 import { Banner } from '@/components/Banner'
-import { Spinner } from '@/components/ui/Spinner'
+import { Button } from '@/components/ui/Button'
 import { DataTable } from '@/components/DataTable'
 import { FilterBar, type FilterField } from '@/components/FilterBar'
 import type { ListUrlState } from '@/components/useListUrlState'
@@ -10,6 +10,9 @@ import { dataErrorMessage, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { createColumnHelper } from '@tanstack/react-table'
 import type { BaseTableFeatures } from '@/components/DataTable'
+import { useCan } from '@/features/auth/useCan'
+import { PackageSelectionBar } from '../PackageSelectionBar'
+import { PackagesSkeleton } from '../PackagesSkeleton'
 import { packageColumns, packageOpenButtonId, PackageTableContext, type PackageTableState } from './package-columns'
 import { PackageSelectionContext, selectionColumn, type PackageSelectionState } from './package-selection'
 import { PackageDetailPanel } from './PackageDetailPanel'
@@ -18,8 +21,12 @@ import { CLASS_FILTER, HANDLING_CLASS_SLUGS, STATUS_FILTER, type CargoPackageRow
 type CargoFilterName = typeof STATUS_FILTER | typeof CLASS_FILTER
 
 type Props = {
-  pending?: boolean
-  error?: Error | null
+  /** Lần đọc đầu: chưa có dòng nào để hiện. */
+  pending: boolean
+  /** Đang đọc trang khác: dòng trên bảng là của lần đọc trước. */
+  isRefreshing: boolean
+  error: Error | null
+  onRetry: () => void
   rows: readonly CargoPackageRow[]
   list: ListUrlState<CargoFilterName>
   totalElements: number
@@ -41,8 +48,10 @@ const helper = createColumnHelper<BaseTableFeatures, CargoPackageRow>()
 
 export function PackagesTable({
   rows,
-  pending = false,
+  pending,
+  isRefreshing,
   error,
+  onRetry,
   list,
   totalElements,
   tabbed,
@@ -52,6 +61,7 @@ export function PackagesTable({
   onSelectionChange,
 }: Props) {
   const t = useT()
+  const canPrint = useCan()('labels.print')
   const panelId = useId()
 
   const open = openId !== null && rows.some((row) => row.id === openId) ? openId : null
@@ -113,7 +123,7 @@ export function PackagesTable({
   )
 
   // Cột chỉ dựng lại khi đổi ngôn ngữ hay mở / đóng panel (đổi tập cột); tập đã chọn đi qua context
-  const columns = useMemo(() => helper.columns([selectionColumn, ...packageColumns(t, { panelOpen })]), [t, panelOpen])
+  const columns = useMemo(() => helper.columns([...(canPrint ? [selectionColumn] : []), ...packageColumns(t, { panelOpen })]), [t, canPrint, panelOpen])
   const data = useMemo(() => [...rows], [rows])
 
   const state = useMemo<PackageTableState>(() => ({ openId: open, onOpen: toggleOpen, panelId }), [open, toggleOpen, panelId])
@@ -153,21 +163,26 @@ export function PackagesTable({
           onClear={list.clearAll}
         />
 
+        {canPrint && selectedIds.size > 0 ? <PackageSelectionBar selected={[...selectedIds]} onClear={() => onSelectionChange(new Set())} /> : null}
+
         <div className="relative overflow-x-auto">
-          <div className={panelOpen ? 'min-w-180' : 'min-w-240'}>
+          <div className={panelOpen ? 'min-w-200' : 'min-w-280'}>
             <PackageTableContext value={state}>
               <PackageSelectionContext value={selection}>
                 {pending ? (
-                  <div role="status" className="p-8">
-                    <Spinner />
-                  </div>
+                  <PackagesSkeleton />
                 ) : error ? (
-                  <Banner tone="danger">{dataErrorMessage(error, t)}</Banner>
+                  <div className="p-4">
+                    <Banner tone="danger" role="alert" action={<Button size="sm" variant="secondary" onClick={onRetry}>{t('sourcing.server.retry')}</Button>}>
+                      {dataErrorMessage(error, t)}
+                    </Banner>
+                  </div>
                 ) : (
                   <DataTable
                     data={data}
                     columns={columns}
                     getRowId={(row) => row.id}
+                    isRefreshing={isRefreshing}
                     density="roomy"
                     appearance="paper"
                     serverPagination

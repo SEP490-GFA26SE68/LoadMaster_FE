@@ -1,14 +1,14 @@
 import { AlertTriangle, Boxes, GitCompareArrows, Sparkles, type LucideIcon } from 'lucide-react'
+import type { PlanLoad } from '@/components/plan/plan-load'
+import { PlanTruck, type TruckEnter } from '@/components/plan/PlanTruck'
 import { Badge } from '@/components/ui/Badge'
 import { useFormat, useT } from '@/lib/i18n'
 import type { AlgorithmTier, SubscriptionPlan } from '@/lib/mock-db'
 import { cn } from '@/lib/utils'
 import type { PlanFigures } from './plan-figures'
-import type { PlanLoad } from './plan-load'
 import { adviceVoice, publicPlanName } from './plan-names'
 import { PlanCardActions } from './PlanCardActions'
 import { PlanTierBadge } from './PlanTierBadge'
-import { PlanTruck, type TruckEnter } from './PlanTruck'
 import { PUBLIC_TOUCH_TAG } from './public-chrome'
 import { Odometer } from './reveal'
 import { useInViewAttr } from './useInViewAttr'
@@ -49,7 +49,7 @@ function LoadCaption({ load, credits, dark }: { load: PlanLoad; credits: number 
 
 /**
  * Thẻ một gói ở Bảng giá — mỗi gói là một thùng xe. Năm hàng, thẳng nhau giữa các thẻ nhờ subgrid của lưới (`.plan-grid`, `pricing.css`):
- * tên (kèm nhãn hạng, nhãn gói gợi ý theo hạng — `adviceVoice`, "Giá trị tạm — chờ chốt"); thùng xe lấp kiện theo credit cần ÷ credit tháng (`PlanTruck`) cùng
+ * tên (kèm nhãn hạng, nhãn gói gợi ý theo hạng — `adviceVoice`; giá tạm nói một câu dưới lưới, `PricingPage`); thùng xe lấp kiện theo credit cần ÷ credit tháng (`PlanTruck`) cùng
  * dòng chữ nói đúng con số; số lớn "≈ N lần tối ưu 3D mỗi tháng" (lăn số một lần) và giá; ô hạng thuật toán; nút. Gói hạng AI là thẻ tối
  * có viền gradient AI xoay chậm khi thẻ ở trong khung nhìn (`useInViewAttr`, `pricing.css`). Thẻ không nâng khi rê chuột. `enter` / `delay`: cách kiện hiện ra (`PlanTruck`).
  */
@@ -90,12 +90,7 @@ export function PlanCard({ plan, figures, load, advised, primary, enter, delay }
           <h2 id={titleId} className={cn('m-0 font-display text-h2 leading-7 font-[650] font-stretch-106%', strong)}>{name}</h2>
           <PlanTierBadge plan={plan} />
         </div>
-        {advised || plan.provisional ? (
-          <div className="flex flex-wrap gap-2">
-            {advised ? <Badge shape="tag" tone="cyan" className={PUBLIC_TOUCH_TAG}>{t(`landing.plans.advisor.fits.${adviceVoice(plan)}`)}</Badge> : null}
-            {plan.provisional ? <Badge shape="tag" tone="warning" outlined className={PUBLIC_TOUCH_TAG}>{t('common.provisionalPlan')}</Badge> : null}
-          </div>
-        ) : null}
+        {advised ? <Badge shape="tag" tone="cyan" className={PUBLIC_TOUCH_TAG}>{t(`landing.plans.advisor.fits.${adviceVoice(plan)}`)}</Badge> : null}
       </div>
 
       {/* 2 — thùng xe và mức dùng credit */}

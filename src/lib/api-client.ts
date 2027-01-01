@@ -49,6 +49,15 @@ export function isTransientApiError(error: unknown): boolean {
   return isApiError(error) && (error.status === 0 || error.status >= 500)
 }
 
+/**
+ * Không biết lệnh ghi đã chạy hay chưa: mất mạng, hết giờ chờ, và 502 / 503 / 504 **không kèm mã nghiệp vụ** (cổng hay máy chủ phía sau
+ * chết giữa chừng). Mã nghiệp vụ là một lời từ chối rõ ràng; 500 không kèm mã là máy chủ nói nó lỗi.
+ */
+export function isUnansweredApiError(error: unknown): boolean {
+  if (!isApiError(error)) return false
+  return error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT' || (error.code === 'SERVER_ERROR' && [502, 503, 504].includes(error.status))
+}
+
 export type ApiClientOptions = {
   readonly baseUrl: string
   /** Token truy cập của phiên hiện tại; `null` khi chưa đăng nhập. */
@@ -71,6 +80,11 @@ export type RequestOptions = {
   readonly body?: unknown
   /** Giới hạn thời gian của riêng lượt gọi này (mặc định của client: 15 giây) — trợ lý chờ mô hình trả lời lâu hơn. */
   readonly timeoutMs?: number
+  /**
+   * Huỷ lượt gọi từ phía nơi gọi (TanStack Query huỷ truy vấn cũ khi khoá đổi): lượt gọi bị huỷ ném lại lý do huỷ của `signal`, không
+   * thành `ApiError` — không phải lỗi mạng hay quá giờ.
+   */
+  readonly signal?: AbortSignal
 }
 
 export type DownloadOptions = RequestOptions & { readonly method?: 'GET' | 'POST' }
@@ -176,19 +190,25 @@ async function sendWithRetry(
 }
 
 export function createApiClient({ baseUrl, accessToken, refreshToken, onUnauthorized, fetch: fetchImpl = browserFetch, timeoutMs = DEFAULT_TIMEOUT_MS }: ApiClientOptions): ApiClient {
-  function send(method: string, path: string, query: RequestOptions['query'], body: Body, accept: string, limitMs = timeoutMs): Promise<Response> {
-    return sendWithRetry(accessToken, refreshToken, onUnauthorized, (token) => sendOnce(method, path, query, body, accept, token, limitMs))
+  function send(
+    method: string, path: string, query: RequestOptions['query'], body: Body, accept: string, limitMs = timeoutMs, signal?: AbortSignal,
+  ): Promise<Response> {
+    return sendWithRetry(accessToken, refreshToken, onUnauthorized, (token) => sendOnce(method, path, query, body, accept, token, limitMs, signal))
   }
 
   async function sendOnce(
     method: string, path: string, query: RequestOptions['query'], body: Body, accept: string, token: string | null, limitMs: number,
+    signal: AbortSignal | undefined,
   ): Promise<Response> {
+    signal?.throwIfAborted()
     const headers: Record<string, string> = { Accept: accept }
     if (body !== null && 'json' in body) headers['Content-Type'] = 'application/json'
     if (token !== null) headers.Authorization = `Bearer ${token}`
 
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), limitMs)
+    const onAbort = () => controller.abort()
+    signal?.addEventListener('abort', onAbort, { once: true })
     try {
       return await fetchImpl(urlOf(baseUrl, path, query), {
         method,
@@ -196,24 +216,27 @@ export function createApiClient({ baseUrl, accessToken, refreshToken, onUnauthor
         signal: controller.signal,
         ...(body === null ? {} : { body: 'json' in body ? JSON.stringify(body.json) : body.form }),
       })
-    } catch {
+    } catch (error) {
+      // Nơi gọi tự huỷ: ném lại lý do huỷ để TanStack Query coi là huỷ, không phải lỗi mạng
+      if (signal?.aborted) throw signal.reason ?? error
       throw new ApiError(controller.signal.aborted ? 'TIMEOUT' : 'NETWORK_ERROR')
     } finally {
       clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
     }
   }
 
   /** Gửi rồi kiểm thất bại; trả nguyên thân và phong bì (nếu có). */
-  async function exchange(method: string, path: string, query: RequestOptions['query'], body: Body, limitMs?: number) {
-    const response = await send(method, path, query, body, 'application/json', limitMs)
+  async function exchange(method: string, path: string, query: RequestOptions['query'], body: Body, limitMs?: number, signal?: AbortSignal) {
+    const response = await send(method, path, query, body, 'application/json', limitMs, signal)
     const payload = await readJson(response)
     const envelope = envelopeOf(payload)
     if (!response.ok || envelope?.success === false) throw failureOf(response.status, envelope)
     return { payload, envelope }
   }
 
-  async function request<T>(method: string, path: string, { query, body, timeoutMs: limitMs }: RequestOptions = {}): Promise<T> {
-    const { payload, envelope } = await exchange(method, path, query, body === undefined ? null : { json: body }, limitMs)
+  async function request<T>(method: string, path: string, { query, body, timeoutMs: limitMs, signal }: RequestOptions = {}): Promise<T> {
+    const { payload, envelope } = await exchange(method, path, query, body === undefined ? null : { json: body }, limitMs, signal)
     return (envelope === null ? payload : envelope.data) as T
   }
 

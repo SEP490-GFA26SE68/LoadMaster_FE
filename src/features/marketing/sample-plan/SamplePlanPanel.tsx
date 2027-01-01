@@ -81,7 +81,7 @@ export function SamplePlanPanel({ state, plans, stopNames, onChange, children }:
             <Fact label={t('samplePlan.trip.placed')} value={t('samplePlan.trip.placedValue', { placed: format.integer(metrics.placedCount), total: format.integer(PACKAGE_COUNT) })} />
             <Fact label={t('samplePlan.trip.payload')} value={t('samplePlan.trip.payloadValue', { used: format.weight(metrics.usedPayloadKg), max: format.weight(metrics.maxPayloadKg) })} />
           </dl>
-          <PlanHow tone="dark" request={LANDING_REQUEST} result={plan.result} metrics={['placed', 'payload']}
+          <PlanHow tone="dark" request={LANDING_REQUEST} result={plan.result} plan={plan.metrics} metrics={['packed', 'payload']}
             subject={t('samplePlan.trip.howSubject', { label: plan.id })} className="-my-1" />
         </section>
       ) : null}
@@ -92,15 +92,18 @@ export function SamplePlanPanel({ state, plans, stopNames, onChange, children }:
           <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-2.5">
             <Fact label={t('samplePlan.stop.count')} value={format.integer(stop.count)} />
             <Fact label={t('samplePlan.stop.moved')} value={format.integer(stop.moved)} />
-            {stop.outOfZone ? (
-              <Fact label={t('samplePlan.stop.outOfZone')}
-                value={t('samplePlan.stop.outOfZoneValue', { foreign: format.integer(stop.outOfZone.foreign), stray: format.integer(stop.outOfZone.stray) })} />
+            {stop.span ? (
+              <>
+                <Fact label={t('landingStage.stop.span')}
+                  value={t('landingStage.stop.spanValue', { start: format.lengthValue(stop.span.startCm), end: format.length(stop.span.endCm) })} />
+                <Fact label={t('landingStage.stop.farthest')} value={format.length(stop.span.farthestCm)} />
+              </>
             ) : null}
           </dl>
           <HowComputed tone="dark" subject={t('samplePlan.stop.howSubject', { number: state.stop })} className="-my-1" entries={[
             { key: 'moved', label: t('samplePlan.stop.moved'), text: t('samplePlan.stop.note', { label: plan.id }) },
-            ...(stop.outOfZone ? [{ key: 'zone', label: t('samplePlan.stop.outOfZone'), text: t('samplePlan.stop.outOfZoneHow', {
-              number: state.stop, foreign: format.integer(stop.outOfZone.foreign), stray: format.integer(stop.outOfZone.stray),
+            ...(stop.span ? [{ key: 'span', label: t('landingStage.stop.span'), text: t('samplePlan.stop.spanHow', {
+              start: format.length(stop.span.startCm), end: format.length(stop.span.endCm), farthest: format.length(stop.span.farthestCm),
             }) }] : []),
           ]} />
         </section>

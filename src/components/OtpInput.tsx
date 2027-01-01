@@ -1,150 +1,73 @@
-import {
-  useRef,
-  type ChangeEvent,
-  type ClipboardEvent,
-  type KeyboardEvent,
-} from 'react'
+import { useId, type FocusEventHandler, type Ref } from 'react'
+import { FieldLabel, FieldMessage } from '@/components/ui/field-styles'
+import { cn } from '@/lib/utils'
+
+const LENGTH = 6
+const CELLS = Array.from({ length: LENGTH }, (_, index) => index)
 
 type OtpInputProps = {
-  length?: number
+  label: string
   value: string
-  onChange: (value: string) => void
+  onChange: (digits: string) => void
+  onBlur?: FocusEventHandler<HTMLInputElement>
+  error?: string
   disabled?: boolean
+  autoFocus?: boolean
+  id?: string
+  name?: string
+  ref?: Ref<HTMLInputElement>
 }
 
-export function OtpInput({
-  length = 6,
-  value,
-  onChange,
-  disabled = false,
-}: OtpInputProps) {
-  const refs = useRef<Array<HTMLInputElement | null>>([])
-
-  const digits = Array.from(
-    { length },
-    (_, index) => value[index] ?? '',
-  )
-
-  function setDigit(index: number, digit: string) {
-    const next = [...digits]
-    next[index] = digit
-    onChange(next.join(''))
-  }
-
-  function handleChange(
-    index: number,
-    event: ChangeEvent<HTMLInputElement>,
-  ) {
-    const digit = event.target.value
-      .replace(/\D/g, '')
-      .slice(-1)
-
-    if (!digit) {
-      setDigit(index, '')
-      return
-    }
-
-    setDigit(index, digit)
-
-    if (index < length - 1) {
-      refs.current[index + 1]?.focus()
-    }
-  }
-
-  function handleKeyDown(
-    index: number,
-    event: KeyboardEvent<HTMLInputElement>,
-  ) {
-    if (event.key === 'Backspace') {
-      if (digits[index]) {
-        setDigit(index, '')
-        return
-      }
-
-      if (index > 0) {
-        refs.current[index - 1]?.focus()
-        setDigit(index - 1, '')
-      }
-    }
-
-    if (event.key === 'ArrowLeft' && index > 0) {
-      refs.current[index - 1]?.focus()
-    }
-
-    if (
-      event.key === 'ArrowRight' &&
-      index < length - 1
-    ) {
-      refs.current[index + 1]?.focus()
-    }
-  }
-
-  function handlePaste(
-    event: ClipboardEvent<HTMLInputElement>,
-  ) {
-    event.preventDefault()
-
-    const pasted = event.clipboardData
-      .getData('text')
-      .replace(/\D/g, '')
-      .slice(0, length)
-
-    if (!pasted) return
-
-    onChange(pasted)
-
-    const nextIndex = Math.min(
-      pasted.length,
-      length - 1,
-    )
-
-    refs.current[nextIndex]?.focus()
-  }
+/**
+ * Ô mã xác nhận 6 chữ số gửi qua email, dùng chung cho đăng ký và đặt mật khẩu mới. Nhìn là sáu ô, thật ra là **một** ô nhập trong suốt phủ
+ * lên trên: gõ, dán cả mã, tự điền của điện thoại và trình đọc màn hình đều như ô thường. Con trỏ luôn ở cuối, nên ô đang chờ số kế tiếp là
+ * ô mang quầng focus. Chỉ nhận chữ số — dán "482 913" thành 482913.
+ */
+export function OtpInput({ label, value, onChange, error, disabled, id, ...props }: OtpInputProps) {
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+  const messageId = `${inputId}-mo-ta`
+  const active = Math.min(value.length, LENGTH - 1)
 
   return (
-    <div className="flex justify-center gap-2 sm:gap-3">
-      {digits.map((digit, index) => (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+      <div className="group/otp relative grid max-w-97 grid-cols-6 gap-2.5 max-sm:gap-1.5">
+        {CELLS.map((index) => (
+          <span
+            key={index}
+            aria-hidden
+            className={cn(
+              'grid h-16 min-w-0 place-items-center rounded-lg border bg-bg font-mono text-[26px] font-semibold text-ink-strong transition-[border-color,background-color,box-shadow] duration-(--dur-fast)',
+              error ? 'border-red-500' : value[index] ? 'border-cyan-500 bg-primary-bg' : 'border-line-strong',
+              index === active && 'group-focus-within/otp:border-cyan-500 group-focus-within/otp:shadow-focus',
+              disabled && 'border-n-200 bg-n-50 text-n-600',
+            )}
+          >
+            {value[index] ?? ''}
+          </span>
+        ))}
         <input
-          key={index}
-          ref={(element) => {
-            refs.current[index] = element
-          }}
+          id={inputId}
           type="text"
           inputMode="numeric"
-          maxLength={1}
-          value={digit}
+          autoComplete="one-time-code"
+          value={value}
           disabled={disabled}
-          autoComplete={
-            index === 0
-              ? 'one-time-code'
-              : 'off'
-          }
-          onChange={(event) =>
-            handleChange(index, event)
-          }
-          onKeyDown={(event) =>
-            handleKeyDown(index, event)
-          }
-          onPaste={handlePaste}
-          aria-label={`OTP digit ${index + 1}`}
-          className="
-            h-14 w-12 rounded-lg
-            border border-border
-            bg-white
-            text-center
-            text-2xl font-semibold
-            text-ink-strong
-            outline-none
-            transition
-            focus:border-primary
-            focus:ring-2
-            focus:ring-primary/20
-            disabled:cursor-not-allowed
-            disabled:opacity-60
-            sm:h-16 sm:w-14
-          "
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? messageId : undefined}
+          onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, LENGTH))}
+          onSelect={(event) => {
+            const field = event.currentTarget
+            if (field.selectionStart === field.selectionEnd && field.selectionEnd !== field.value.length) {
+              field.setSelectionRange(field.value.length, field.value.length)
+            }
+          }}
+          className="absolute inset-0 size-full cursor-text opacity-0 disabled:cursor-not-allowed"
+          {...props}
         />
-      ))}
+      </div>
+      <FieldMessage id={messageId} error={error} />
     </div>
   )
 }

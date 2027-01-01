@@ -26,6 +26,12 @@ function event(
 /** Người xem mở được mọi trang đích: liên kết chỉ còn phụ thuộc vào đối tượng có còn trong kho hay không. */
 const canOpenAll = () => true
 
+test('nhật ký sửa vùng làm việc của tài khoản', () => {
+  const updated = event('user.updated', { type: 'user', id: 'US-0010' }, { fields: 'region' })
+  expect(describe(updated).details).toContain('Vùng làm việc')
+  expect(describe(updated, en).details).toContain('Work region')
+})
+
 function describe(value: AuditEvent, { t, format } = vi) {
   return describeEvent(value, DIRECTORY, t, format, canOpenAll)
 }
@@ -47,6 +53,14 @@ test('số trong tham số theo định dạng của ngôn ngữ', () => {
   expect(describe(saved).details).toBe('Phương án: REV-031 · Xếp được: 1.320 · Không xếp được: 0')
   expect(describe(saved, en).details).toBe('Plan: REV-031 · Placed: 1,320 · Not placed: 0')
   expect(describe(saved, en).action).toBe('Saved optimization result')
+})
+
+test('dòng của bảng nhật ký bỏ số đếm bằng 0 và mã nội bộ của lần chạy; số dư 0 vẫn nói', () => {
+  const line = (value: AuditEvent) => describeLogRow(value, DIRECTORY, vi.t, vi.format, canOpenAll).details
+  expect(line(event('optimization.saved', { type: 'trip', id: 'TRIP-004' }, { runId: 'RUN-015', revisionId: 'REV-031', algorithm: 'EP_DBLF', placed: 1320, unplaced: 0 })))
+    .toBe('Xếp được: 1.320')
+  expect(line(event('revision.approved', { type: 'trip', id: 'TRIP-004' }, { sourceRevisionId: 'REV-030', edits: 0 }))).toBe('')
+  expect(line(event('credit.lowBalance', { type: 'company', id: 'LOG-001' }, { balance: 0 }, null))).toBe('Số dư: 0')
 })
 
 test('mã trong tham số được dịch: tên trường, loại sự cố, vai trò, lý do khoá', () => {

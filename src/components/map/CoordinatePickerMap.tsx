@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { useT } from '@/lib/i18n'
+import { stopColor, stopForeground } from '@/lib/stops'
 import type { Coordinates } from './coordinates'
 import { GOONG_STYLE_URL } from './map-style'
-import { MapLibreMap, Marker, NavigationControl } from './maplibre-runtime'
+import { LngLatBounds, MapLibreMap, Marker, NavigationControl } from './maplibre-runtime'
 import { cn } from '@/lib/utils'
 
 /** Tâm khi chưa có toạ độ: giữa vùng TP. Hồ Chí Minh – Đồng Nai – Bình Dương, như `RouteMapCanvas`. */
 const FALLBACK_CENTER: [number, number] = [106.8, 10.9]
+
+export type CoordinateMapPoint = Coordinates & { number: number; index: number; selected?: boolean; label?: string }
 
 /**
  * Bản đồ bấm chọn toạ độ của `CoordinatePicker` (FE-4b-03, D-72) — chỉ dựng khi có khoá map tiles của Goong **và** có WebGL; không có
@@ -16,13 +19,18 @@ const FALLBACK_CENTER: [number, number] = [106.8, 10.9]
 export default function CoordinatePickerMap({
   apiKey,
   value,
+  points,
   onPick,
+  onSelectPoint,
   onUnavailable,
   heightClassName = 'h-44 sm:h-52',
 }: {
   apiKey: string
-  value: Coordinates | null
+  value?: Coordinates | null
+  /** Nhiều mốc đánh số: form Excel. Không truyền thì bản đồ một mốc theo `value`. */
+  points?: readonly CoordinateMapPoint[]
   onPick: (point: Coordinates) => void
+  onSelectPoint?: (index: number) => void
   onUnavailable: () => void
   heightClassName?: string
 }) {
@@ -30,12 +38,18 @@ export default function CoordinatePickerMap({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const markerRef = useRef<Marker | null>(null)
+  const pointMarkersRef = useRef<Marker[]>([])
   const onPickRef = useRef(onPick)
-  const initialRef = useRef(value)
+  const onSelectPointRef = useRef(onSelectPoint)
+  const initialRef = useRef(value ?? points?.[0] ?? null)
 
   useEffect(() => {
     onPickRef.current = onPick
   }, [onPick])
+
+  useEffect(() => {
+    onSelectPointRef.current = onSelectPoint
+  }, [onSelectPoint])
 
   useEffect(() => {
     const container = containerRef.current
@@ -78,6 +92,8 @@ export default function CoordinatePickerMap({
     return () => {
       resize.disconnect()
       markerRef.current = null
+      for (const marker of pointMarkersRef.current) marker.remove()
+      pointMarkersRef.current = []
       mapRef.current = null
       map.remove()
     }
@@ -87,9 +103,46 @@ export default function CoordinatePickerMap({
 
   const lat = value?.lat
   const lng = value?.lng
+  const pointsKey = JSON.stringify(points ?? null)
+  const pointsRef = useRef(points)
+  pointsRef.current = points
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
+    const nextPoints = pointsRef.current
+    if (nextPoints) {
+      markerRef.current?.remove()
+      markerRef.current = null
+      for (const marker of pointMarkersRef.current) marker.remove()
+      pointMarkersRef.current = nextPoints.map((point) => {
+        const element = document.createElement('button')
+        element.type = 'button'
+        element.textContent = String(point.number)
+        element.title = point.label ?? String(point.number)
+        element.setAttribute('aria-label', point.label ?? String(point.number))
+        element.className = `grid size-7 place-items-center rounded-full border-2 border-bg font-mono text-caption font-semibold tabular-nums shadow-e1 ${point.selected ? 'ring-2 ring-primary ring-offset-2' : ''}`
+        element.style.background = stopColor(point.number)
+        element.style.color = stopForeground(point.number)
+        element.addEventListener('click', (event) => {
+          event.stopPropagation()
+          onSelectPointRef.current?.(point.index)
+        })
+        return new Marker({ element }).setLngLat([point.lng, point.lat]).addTo(map)
+      })
+      const [first] = nextPoints
+      if (first && nextPoints.length >= 2) {
+        const bounds = nextPoints.reduce(
+          (next, point) => next.extend([point.lng, point.lat]),
+          new LngLatBounds([first.lng, first.lat], [first.lng, first.lat]),
+        )
+        map.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 300 })
+      } else if (first && !map.getBounds().contains([first.lng, first.lat])) {
+        map.easeTo({ center: [first.lng, first.lat], zoom: 12 })
+      }
+      return
+    }
+    for (const marker of pointMarkersRef.current) marker.remove()
+    pointMarkersRef.current = []
     if (lat === undefined || lng === undefined) {
       markerRef.current?.remove()
       markerRef.current = null
@@ -100,7 +153,7 @@ export default function CoordinatePickerMap({
     markerRef.current.setLngLat([lng, lat])
     // Toạ độ đến từ danh sách hoặc ô gõ có thể nằm ngoài khung nhìn: đưa bản đồ về đó
     if (!map.getBounds().contains([lng, lat])) map.easeTo({ center: [lng, lat] })
-  }, [lat, lng])
+  }, [lat, lng, pointsKey])
 
   return (
   <div

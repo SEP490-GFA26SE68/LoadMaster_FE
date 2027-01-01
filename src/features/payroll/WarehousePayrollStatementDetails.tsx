@@ -1,6 +1,7 @@
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
+import { Metric } from './payroll-cells'
 import type { WarehousePayrollStatement } from './warehouse-payroll-api'
 
 type CalculatedStatement = Extract<WarehousePayrollStatement, { calculated: true }>
@@ -19,7 +20,7 @@ export function WarehousePayrollStatementDetails({ statement, touch = false }: {
         <Metric touch={touch} label={t('payroll.statement.baseSalary')} value={format.currency(statement.baseSalaryVnd)} />
         <Metric touch={touch} label={t('payroll.warehouse.loadedPackages')} value={format.integer(statement.loadedPackages)} />
         <Metric touch={touch} label={t('payroll.warehouse.loadedKg')} value={format.weight(statement.loadedKg)} />
-        <Metric touch={touch} label={t('payroll.warehouse.perKg')} value={`${format.currency(statement.rateVndPerKg)} ${t('payroll.rate.perKgUnit')}`} />
+        <Metric touch={touch} label={t('payroll.warehouse.perKg')} value={t('payroll.rate.perKgValue', { amount: format.currency(statement.rateVndPerKg) })} />
         <Metric touch={touch} label={t('payroll.warehouse.loadedAmount')} value={format.currency(statement.loadedAmountVnd)} />
         {usesKpi ? (
           <Metric
@@ -70,15 +71,6 @@ export function WarehousePayrollStatementDetails({ statement, touch = false }: {
           </div>
         )}
       </section>
-    </div>
-  )
-}
-
-export function Metric({ label, value, touch = false }: { label: string; value: string; touch?: boolean }) {
-  return (
-    <div className="rounded-md bg-surface-2 p-3">
-      <p className={cn('text-ink-2', touch ? 'text-body-lg' : 'text-small')}>{label}</p>
-      <p className="mt-1 font-display text-h3 font-bold text-ink-strong">{value}</p>
     </div>
   )
 }

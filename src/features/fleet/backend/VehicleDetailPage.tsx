@@ -1,95 +1,73 @@
-import { lazy, Suspense, useState } from 'react'
-import { ChevronLeft } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { useState } from 'react'
+import { useParams } from 'react-router'
 
+import { EmptyState } from '@/components/EmptyState'
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/Button'
+import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import { adaptBackendVehicle } from '@/features/viewer3d/backend-scene-adapter'
-import { parseVehicleBodyStyle, type VehicleBodyStyle } from '@/types/vehicle-body-style'
+import { parseVehicleBodyStyle } from '@/types/vehicle-body-style'
 
+import { configVehicleOf } from '../fleet-dto'
 import { VehicleStateBanner } from '../VehicleStateBanner'
+import { VehicleActions } from './VehicleActions'
 import { VehicleForm } from './VehicleForm'
+import { VehicleModelCard } from './VehicleModelCard'
 import { VehicleStatusBadge } from './VehicleStatusBadge'
 import { fleetStateOf } from './vehicle-status'
-import { VehicleActions } from './VehicleActions'
 import { useVehicleConfigQuery, useVehicleQuery } from './useVehiclesQuery'
 
-const VehiclePreviewViewer = lazy(() =>
-  import('@/features/viewer3d/VehiclePreviewViewer').then(
-    (module) => ({ default: module.VehiclePreviewViewer }),
-  ),
-)
+const FLEET_PATH = '/doi-xe'
 
-const HAS_WEBGL =
-  typeof WebGLRenderingContext !== 'undefined'
-
+/** Trang xe khi nối máy chủ: `/doi-xe/moi` thêm xe, `/doi-xe/:vehicleId` xem cấu hình (mô hình 3D + bảng số), bấm Sửa thì mở form. */
 export function VehicleDetailPage() {
   const { vehicleId } = useParams()
-
-  if (vehicleId === undefined) {
-    return <VehicleForm />
-  }
-
-  return <BackendVehicleDetail vehicleId={vehicleId} />
+  if (vehicleId === undefined) return <VehicleForm />
+  return <BackendVehicleDetail key={vehicleId} vehicleId={vehicleId} />
 }
 
-function BackendVehicleDetail({
-  vehicleId,
-}: {
-  vehicleId: string
-}) {
+function BackendVehicleDetail({ vehicleId }: { vehicleId: string }) {
   const t = useT()
   const [editing, setEditing] = useState(false)
-
   const vehicleQuery = useVehicleQuery(vehicleId)
   const configQuery = useVehicleConfigQuery(vehicleId)
 
   if (vehicleQuery.isPending || configQuery.isPending) {
     return (
-      <div role="status" className="p-8">
-        {t('fleet.preview.loading')}
+      <div role="status" aria-label={t('fleet.detail.loading')} className="flex flex-1 items-center justify-center p-8">
+        <Spinner />
       </div>
     )
   }
 
   if (vehicleQuery.isError || configQuery.isError) {
-    const error = vehicleQuery.error ?? configQuery.error
-
     return (
-      <div className="flex flex-col gap-4 p-8">
-        <p role="alert" className="text-body text-danger">
-          {dataErrorMessage(error, t)}
-        </p>
-        <Button variant="secondary" asChild>
-          <Link to="/doi-xe">
-            <ChevronLeft strokeWidth={1.5} />
-            {t('fleet.detail.back')}
-          </Link>
-        </Button>
-      </div>
+      <VehicleUnavailable
+        message={dataErrorMessage(vehicleQuery.error ?? configQuery.error, t)}
+        onRetry={() => {
+          if (vehicleQuery.isError) void vehicleQuery.refetch()
+          if (configQuery.isError) void configQuery.refetch()
+        }}
+      />
     )
   }
 
   const vehicle = vehicleQuery.data
   const config = configQuery.data
+  if (String(config.vehicleId) !== vehicle.id) return <VehicleUnavailable message={t('fleet.detail.detailNotAvailable')} />
 
-  if (String(config.vehicleId) !== vehicle.id) {
-    return (
-      <p role="alert" className="p-8 text-body text-danger">
-        {t('fleet.detail.detailNotAvailable')}
-      </p>
-    )
-  }
+  // Xe sẵn sàng là trạng thái thường: không chip
+  const status = vehicle.status === 'AVAILABLE' ? null : <VehicleStatusBadge status={vehicle.status} />
 
   if (editing) {
     return (
       <VehicleForm
         key={vehicle.id}
         vehicle={vehicle}
-        status={<VehicleStatusBadge status={vehicle.status} />}
+        status={status}
         onDone={() => setEditing(false)}
         actions={(
-          <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+          <Button type="button" variant="glass" onClick={() => setEditing(false)}>
             {t('fleet.detail.cancelEdit')}
           </Button>
         )}
@@ -97,120 +75,36 @@ function BackendVehicleDetail({
     )
   }
 
-  // Dùng adapter đã được kiểm thử với LoadPlan 3D.
-  const vehicleConfig = adaptBackendVehicle(config)
-
   return (
-    <div className="flex flex-1 flex-col gap-6 overflow-auto p-6">
-      <div className="flex flex-wrap items-center gap-4">
-        <Button variant="secondary" asChild>
-          <Link to="/doi-xe">
-            <ChevronLeft strokeWidth={1.5} />
-            {t('fleet.detail.back')}
-          </Link>
-        </Button>
-
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold">
-            {vehicle.name}
-          </h1>
-          <p className="text-sm text-text-2">
-            {vehicle.licensePlate}
-            {' · '}
-            {vehicle.vehicleTypeName}
-          </p>
-        </div>
-
-        <VehicleStatusBadge status={vehicle.status} />
-        <VehicleActions vehicle={vehicle} onEdit={() => setEditing(true)} />
+    <div className="flex min-w-0 flex-1 flex-col">
+      <PageHero
+        title={vehicle.name}
+        crumbs={[{ label: t('fleet.title'), to: FLEET_PATH }, { label: vehicle.licensePlate, mono: true }]}
+        badge={status}
+        description={vehicle.vehicleTypeName}
+        actions={<VehicleActions vehicle={vehicle} onEdit={() => setEditing(true)} />}
+      />
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-shell py-6">
+        <VehicleStateBanner state={fleetStateOf(vehicle)} serverSource />
+        <VehicleModelCard vehicle={configVehicleOf(config)} bodyStyle={parseVehicleBodyStyle(config.bodyStyle)} />
       </div>
-
-      <VehicleStateBanner state={fleetStateOf(vehicle)} serverSource />
-
-      <VehiclePreviewSection vehicleConfig={vehicleConfig} vehicleBodyStyle={parseVehicleBodyStyle(config.bodyStyle)} />
-
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <DetailField
-          label={t('fleet.preview.label')}
-          value={`X ${config.innerLength} × Y ${config.innerWidth} × Z ${config.innerHeight} cm`}
-        />
-
-        <DetailField
-          label={t('fleet.preview.readout.door')}
-          value={
-            config.doorWidth != null &&
-              config.doorHeight != null
-              ? `${t('fleet.preview.readout.width')}: ${config.doorWidth} cm · ${t('fleet.preview.readout.heigh')}: ${config.doorHeight} cm`
-              : '—'
-          }
-        />
-
-        <DetailField
-          label={t('fleet.preview.readout.payload')}
-          value={`${config.maxPayloadKg} kg`}
-        />
-      </section>
     </div>
   )
 }
 
-function VehiclePreviewSection({ vehicleConfig, vehicleBodyStyle }: {
-  vehicleConfig: ReturnType<typeof adaptBackendVehicle>
-  /** Kiểu thân của loại xe (cấu hình xe đã đọc); vắng là tự chọn dáng theo kích thước */
-  vehicleBodyStyle?: VehicleBodyStyle
-}) {
+/** Không đọc được xe: vẫn có dải tiêu đề kèm đường về Đội xe. */
+function VehicleUnavailable({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const t = useT()
-  const [highlightedObstacleId, setHighlightedObstacleId] =
-    useState<string | null>(null)
-
   return (
-    <section className="flex flex-col gap-3">
-      <div
-        className="relative h-[520px] overflow-hidden rounded-xl border border-border-dark bg-canvas-1"
-        role="region"
-        aria-label={t('fleet.preview.label')}
-      >
-        {HAS_WEBGL ? (
-          <Suspense
-            fallback={
-              <div className="p-6" role="status">
-                {t('fleet.preview.loading')}
-              </div>
-            }
-          >
-            <VehiclePreviewViewer
-              vehicle={vehicleConfig}
-              frameVehicle={vehicleConfig}
-              highlightedObstacleId={highlightedObstacleId}
-              onObstacleSelect={setHighlightedObstacleId}
-              vehicleBodyStyle={vehicleBodyStyle}
-            />
-          </Suspense>
-        ) : (
-          <p className="p-6 text-sm text-text-2">
-            {t('fleet.preview.unsupported')}
-          </p>
-        )}
+    <div className="flex min-w-0 flex-1 flex-col">
+      <PageHero title={t('fleet.detail.unavailableTitle')} crumbs={[{ label: t('fleet.title'), to: FLEET_PATH }]} />
+      <div role="alert" className="min-h-0 flex-1 overflow-auto px-shell py-6">
+        <EmptyState
+          mascot="error"
+          title={message}
+          action={onRetry ? <Button variant="secondary" onClick={onRetry}>{t('fleet.detail.retry')}</Button> : undefined}
+        />
       </div>
-
-      <p className="text-sm text-text-2">
-        {t('fleet.preview.hint')}
-      </p>
-    </section>
-  )
-}
-
-function DetailField({
-  label,
-  value,
-}: {
-  label: string
-  value: string
-}) {
-  return (
-    <div className="rounded-lg border p-4">
-      <p className="text-sm text-text-2">{label}</p>
-      <p className="mt-2 font-semibold">{value}</p>
     </div>
   )
 }

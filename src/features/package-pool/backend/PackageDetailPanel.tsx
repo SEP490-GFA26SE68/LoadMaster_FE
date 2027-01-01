@@ -1,18 +1,20 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Pencil, X } from 'lucide-react'
+import { Layers, Pencil, X } from 'lucide-react'
 
 import { Banner } from '@/components/Banner'
-import { HandlingClassChip } from '@/components/HandlingClassChip'
+import { HandlingClassLabel } from '../HandlingClassLabel'
 import { PackageQrImage } from '@/components/PackageQrImage'
 import { Spinner } from '@/components/ui/Spinner'
-import { Badge } from '@/components/ui/Badge'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/Button'
 import { useCan } from '@/features/auth/useCan'
+import { PackageStatusCell } from './package-columns'
 import { PackageFlagSection } from './PackageFlagSection'
 import { PackageFormDialog } from './PackageFormDialog'
 import { PackageHistorySection } from './PackageHistorySection'
 import { PackageDeleteAction } from '../PackageDeleteAction'
+import { FRAGILE_LEVEL_MIN } from '../package-limits'
+import { topLoadText } from '@/lib/top-load-text'
 
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
@@ -35,7 +37,7 @@ export function PackageDetailPanel({
   const can = useCan()
   const canManage = can('packages.manage')
 
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<'one' | 'batch' | false>(false)
 
   const titleId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -69,47 +71,61 @@ export function PackageDetailPanel({
       aria-label={t('sourcing.detail.panelTitle', { code: displayCode })}
       className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-bg xl:sticky xl:top-0 xl:max-h-[calc(100dvh-236px)]"
     >
-      <header className="flex flex-none items-start gap-3 border-b border-border py-4 pr-2 pl-4">
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-          <h2
-            ref={titleRef}
-            id={titleId}
-            tabIndex={-1}
-            className="max-w-full rounded-sm font-mono text-h3 font-semibold text-ink-strong outline-none wrap-anywhere"
-          >
-            {displayCode}
-          </h2>
+      <header className="flex flex-none flex-col gap-3 border-b border-border py-4 pr-2 pl-4">
+        <div className="flex items-start gap-3">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+            <h2
+              ref={titleRef}
+              id={titleId}
+              tabIndex={-1}
+              className="max-w-full rounded-sm font-mono text-h3 font-semibold break-words text-ink-strong outline-none"
+            >
+              {displayCode}
+            </h2>
 
-          {pkg ? (
-            <Badge>
-              {t(`sourcing.detail.status.${pkg.status}`)}
-            </Badge>
-          ) : null}
-        </div>
-        {pkg && canManage ? (
-          <Button
+            {pkg ? (
+              <PackageStatusCell status={pkg.status} />
+            ) : null}
+          </div>
+
+          <button
             type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => setEditing(true)}
+            aria-label={t('sourcing.detail.close')}
+            onClick={onClose}
+            className="grid size-9 flex-none cursor-pointer place-items-center rounded-md text-ink-3 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <Pencil size={16} strokeWidth={1.5} />
-            {t('sourcing.detail.edit')}
-          </Button>
-        ) : null}
+            <X
+              className="size-4"
+              strokeWidth={1.5}
+              aria-hidden
+            />
+          </button>
+        </div>
 
-        <button
-          type="button"
-          aria-label={t('sourcing.detail.close')}
-          onClick={onClose}
-          className="grid size-9 flex-none cursor-pointer place-items-center rounded-md text-ink-3 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <X
-            className="size-4"
-            strokeWidth={1.5}
-            aria-hidden
-          />
-        </button>
+        {pkg && canManage ? (
+          <div className="flex flex-wrap items-center gap-2 pr-1">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setEditing('one')}
+            >
+              <Pencil size={16} strokeWidth={1.5} />
+              {t('sourcing.detail.edit')}
+            </Button>
+            {(pkg.sourceGroupSize ?? 1) > 1 && (pkg.sourcePackageCode || pkg.packageCode) ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditing('batch')}
+              >
+                <Layers size={16} strokeWidth={1.5} />
+                {t('sourcing.detail.editBatch')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
       {packageQuery.isPending ? (
@@ -159,7 +175,7 @@ export function PackageDetailPanel({
               </Field>
 
               <Field label={t('sourcing.form.handlingClass')}>
-                <HandlingClassChip
+                <HandlingClassLabel
                   handlingClass={pkg.handlingClass}
                 />
               </Field>
@@ -275,56 +291,14 @@ export function PackageDetailPanel({
                     : t('common.no')}
               </Field>
 
-              <Field label={t('sourcing.form.fragilityLevel')}>
-                {pkg.fragilityLevel ?? '—'}
-              </Field>
-
-              <Field label={t('sourcing.form.stackable')}>
-                {pkg.stackable == null
-                  ? '—'
-                  : pkg.stackable
-                    ? t('common.yes')
-                    : t('common.no')}
+              <Field label={t('sourcing.form.fragile')}>
+                {(pkg.fragilityLevel ?? 0) >= FRAGILE_LEVEL_MIN ? t('common.yes') : t('common.no')}
               </Field>
 
               <Field label={t('sourcing.form.maxTopLoad')}>
-                {pkg.maxTopLoadKg == null
-                  ? '—'
-                  : format.weight(pkg.maxTopLoadKg)}
-              </Field>
-
-              <Field label={t('sourcing.form.maxLayers')}>
-                {pkg.maxLayers ?? '—'}
-              </Field>
-
-              <Field label={t('sourcing.form.minSupportRatio')}>
-                {pkg.minSupportRatio == null
-                  ? '—'
-                  : `${Math.round(pkg.minSupportRatio * 100)}%`}
-              </Field>
-            </dl>
-          </section>
-
-          <section className="flex flex-col gap-3">
-            <h3 className="text-body font-semibold text-ink-strong">
-              {t('sourcing.form.optimization')}
-            </h3>
-
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-              <Field label={t('sourcing.form.priority')}>
-                {pkg.priority ?? '—'}
-              </Field>
-
-              <Field label={t('sourcing.form.mustLoad')}>
-                {pkg.mustLoad == null
-                  ? '—'
-                  : pkg.mustLoad
-                    ? t('common.yes')
-                    : t('common.no')}
-              </Field>
-
-              <Field label={t('sourcing.form.packingGroup')} wide>
-                {pkg.packingGroup || '—'}
+                {pkg.stackable !== false && pkg.maxTopLoadKg == null && pkg.packageTypeId
+                  ? t('sourcing.topLoad.byType')
+                  : topLoadText(pkg.stackable === false ? 0 : pkg.maxTopLoadKg, t, format)}
               </Field>
             </dl>
           </section>
@@ -338,6 +312,7 @@ export function PackageDetailPanel({
     {canManage && editing && pkg ? (
       <PackageFormDialog
         editPackage={pkg}
+        editBatch={editing === 'batch'}
         onClose={() => setEditing(false)}
         onDone={() => {}}
         onUpdated={(updated) => {
@@ -349,6 +324,22 @@ export function PackageDetailPanel({
                 updated.packageCode ||
                 `PKG-${updated.id}`,
             }),
+          )
+        }}
+        onBatchUpdated={(result) => {
+          setEditing(false)
+          const code = result.sourcePackageCode || pkg.packageCode
+          toast.success(
+            result.skippedCount > 0
+              ? t('sourcing.detail.updatedBatchSkipped', {
+                  code,
+                  updated: result.updatedCount,
+                  skipped: result.skippedCount,
+                })
+              : t('sourcing.detail.updatedBatch', {
+                  code,
+                  updated: result.updatedCount,
+                }),
           )
         }}
       />

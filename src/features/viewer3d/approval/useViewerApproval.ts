@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router'
+import { JUST_APPROVED } from './just-approved'
 import { toast } from 'sonner'
 import { blockerSummary, deadlineReview } from '@/domain/constraints'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
@@ -13,8 +14,8 @@ import { planApproval } from './plan-approval'
  * được duyệt cùng lúc, không có bước lưu riêng (FE-0-07). Duyệt xong mở đúng revision approved theo mã revision; phiên Planner mới
  * có draft rỗng.
  *
- * Luật duyệt (FE-5b-08, D-80): lý do chặn nói theo từng loại — lỗi thời, dòng kiện bắt buộc chưa xếp đủ, vượt tải trục, lỗi ràng buộc
- * khác. Mức hạn của các điểm giao (`deadlines`) lấy từ tuyến đã tối ưu của chuyến: có điểm trễ hạn dự kiến thì `confirm` phải mang
+ * Luật duyệt: lý do chặn nói theo từng loại — lỗi thời, còn kiện chưa xếp, lỗi ràng buộc. Tải trục chỉ để tham khảo, không chặn.
+ * Mức hạn của các điểm giao (`deadlines`) lấy từ tuyến đã tối ưu của chuyến: có điểm trễ hạn dự kiến thì `confirm` phải mang
  * `force` — hộp thoại hỏi xác nhận trước; kho từ chối thì câu của kho hiện ở toast.
  */
 export function useViewerApproval(model: ViewerSceneModel, state: LoadPlanViewerState) {
@@ -30,8 +31,7 @@ export function useViewerApproval(model: ViewerSceneModel, state: LoadPlanViewer
     const summary = blockerSummary(approval.blockers)
     const reasons = [
       summary.stale ? t('viewer.plan.blockedBy.stale') : null,
-      summary.mustLoadUnplaced > 0 ? t('viewer.plan.blockedBy.mustLoad', { count: summary.mustLoadUnplaced }) : null,
-      summary.axleOverload > 0 ? t('viewer.plan.blockedBy.axle') : null,
+      summary.unplaced > 0 ? t('viewer.plan.blockedBy.unplaced', { count: summary.unplaced }) : null,
       summary.constraintErrors > 0 ? t('viewer.plan.blockedBy.errors', { count: summary.constraintErrors }) : null,
     ].filter((reason): reason is string => reason !== null)
     return reasons.length > 0 ? t('viewer.plan.blockedReason', { reasons: format.list(reasons) }) : null
@@ -44,7 +44,7 @@ export function useViewerApproval(model: ViewerSceneModel, state: LoadPlanViewer
       onSuccess: (approved) => {
         onDone()
         toast.success(t('viewer.plan.dialog.done'))
-        void navigate(`/chuyen/${tripId}/phuong-an?revision=${approved.id}`, { replace: true })
+        void navigate(`/chuyen/${tripId}/phuong-an?revision=${approved.id}`, { replace: true, state: JUST_APPROVED })
       },
       onError: (error) => toast.error(t('viewer.plan.dialog.failed'), { description: dataErrorMessage(error, t) }),
     })

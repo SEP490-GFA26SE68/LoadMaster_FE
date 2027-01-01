@@ -51,7 +51,7 @@ export function ChoicesCard({
       <div className="flex flex-wrap items-center gap-x-4.5 gap-y-2.5">
         <Checkbox defaultChecked label={t('trips.packages.onlyFragile')} />
         <Checkbox label={t('trips.packages.onlyIssues')} />
-        <Checkbox disabled label={t('trips.form.stackable')} />
+        <Checkbox disabled label={t('trips.form.keepUpright')} />
       </div>
       <RadioGroup aria-label={t('optimization.method')} defaultValue="MOCK" className="flex-row flex-wrap gap-x-4.5 gap-y-2.5">
         <RadioGroupItem value="MOCK" label={t('optimization.methods.MOCK')} />

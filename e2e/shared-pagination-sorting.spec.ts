@@ -70,10 +70,9 @@ test('shared client complete dataset sorts before paging and searches all rows',
  await page.screenshot({path:info.outputPath('client.png')})
  expect(browserErrors).toEqual([])
 })
-test('shared server table without sort support disables controls and explains server order',async({page,browserErrors})=>{
+test('shared server table without sort support disables controls and keeps server order',async({page,browserErrors})=>{
  const {calls}=await openFixture(page,'unsupported')
  await expect(page.getByRole('button',{name:'Number',exact:true})).toHaveCount(0)
- await expect(page.getByRole('status').filter({hasText:'Hiển thị theo thứ tự máy chủ.'})).toBeVisible()
  await expect(first(page)).toHaveText('1')
  expect(calls).toHaveLength(1)
  expect(browserErrors).toEqual([])

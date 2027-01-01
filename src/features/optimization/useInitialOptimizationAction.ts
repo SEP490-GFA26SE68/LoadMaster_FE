@@ -32,6 +32,7 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
 
   const mutation = useMutation({
     retry: false, // A retry is an explicit action using the immutable snapshot below.
+    networkMode: 'always', // Mất mạng thì báo ngay: giữ lại rồi tự gửi khi có mạng là chạy và trừ credit lúc không ai bấm
     mutationFn: ({ snapshot, controller }: { snapshot: InitialOptimizationAction; controller: AbortController }) =>
       createBackendOptimizationJob(snapshot.request.tripId, snapshot.key, controller.signal, snapshot.request.keepPinsFromPlanId, snapshot.request.rerun === true),
     onSuccess: (job, { snapshot, controller }) => {
@@ -104,5 +105,6 @@ export function useInitialOptimizationAction(scope: OptimizationActionScope) {
     submit(snapshot)
   }
 
-  return { action, notice, rejection, isPending: mutation.isPending, handleStartNew, handleRetry }
+  // Job của hành động có sẵn từ trước khi màn mở: màn không tự mở hộp hay chuyển trang cho lần chạy cũ đã xong
+  return { action, notice, rejection, restoredJobId: restored.action?.jobId ?? null, isPending: mutation.isPending, handleStartNew, handleRetry }
 }

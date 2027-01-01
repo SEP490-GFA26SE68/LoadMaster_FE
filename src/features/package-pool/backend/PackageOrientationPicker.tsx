@@ -21,7 +21,7 @@ export function PackageOrientationPicker({ values, uprightOnly, error, onToggle,
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="text-sm font-medium">
+      <label className="text-small font-semibold text-ink-2">
         {t('sourcing.form.orientation')}
       </label>
 
@@ -41,13 +41,13 @@ export function PackageOrientationPicker({ values, uprightOnly, error, onToggle,
         {open && (
           <div className="absolute z-50 mt-1 w-full rounded-lg border border-border bg-bg p-3 shadow-e2">
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm font-medium">
+              <span className="text-small font-semibold text-ink-2">
                 {t('sourcing.form.orientation')}
               </span>
 
               <button
                 type="button"
-                className="text-sm text-primary hover:underline"
+                className="text-small text-primary hover:underline"
                 onClick={() => onSelect(uprightOnly ? [0, 2] : [0, 1, 2, 3, 4, 5])}
               >
                 {t('sourcing.form.orientationSelectAll')}
@@ -61,7 +61,7 @@ export function PackageOrientationPicker({ values, uprightOnly, error, onToggle,
                 return (
                   <label
                     key={option.value}
-                    className={`flex items-start gap-2 text-sm ${disabled ? 'opacity-40' : 'cursor-pointer'
+                    className={`flex items-start gap-2 text-body ${disabled ? 'opacity-40' : 'cursor-pointer'
                       }`}
                   >
                     <input

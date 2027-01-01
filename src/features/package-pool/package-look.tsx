@@ -1,14 +1,15 @@
 import { Badge, type BadgeDot, type BadgeTone } from '@/components/ui/Badge'
 import { useT } from '@/lib/i18n'
 import type { PackageFlag, PackageStatus } from '@/lib/mock-db'
+import { cn } from '@/lib/utils'
 
 /**
- * Chip trạng thái kiện của kho kiện (FE-3b-01) theo ngữ pháp chấm V2.3: xám đã nhập · cyan đã gán chuyến · cyan vòng rỗng đã soạn
+ * Trạng thái kiện của kho kiện (FE-3b-01). "Đã nhập" là trạng thái thường nên chỉ là chữ; còn lại là chip theo ngữ pháp chấm V2.3:
+ * cyan đã gán chuyến · cyan vòng rỗng đã soạn
  * (chờ kho xếp) · xanh lam vòng rỗng đã xếp (chờ xuất phát) · xanh lam có quầng đang vận chuyển · xanh lá đã giao · hổ phách hoàn trả.
  * `className`: màn cảm ứng (Tra cứu kiện của kho) phóng chip lên chữ 16 px.
  */
-const STATUS: Record<PackageStatus, { tone: BadgeTone; dot: BadgeDot }> = {
-  IMPORTED: { tone: 'neutral', dot: 'solid' },
+const STATUS: Record<Exclude<PackageStatus, 'IMPORTED'>, { tone: BadgeTone; dot: BadgeDot }> = {
   ASSIGNED: { tone: 'cyan', dot: 'solid' },
   STAGED: { tone: 'cyan', dot: 'ring' },
   LOADED: { tone: 'azure', dot: 'ring' },
@@ -19,6 +20,7 @@ const STATUS: Record<PackageStatus, { tone: BadgeTone; dot: BadgeDot }> = {
 
 export function PackageStatusBadge({ status, className }: { status: PackageStatus; className?: string }) {
   const t = useT()
+  if (status === 'IMPORTED') return <span className={cn('text-body text-text-2', className, 'h-auto px-0')}>{t('common.packageStatuses.IMPORTED')}</span>
   const spec = STATUS[status]
   return <Badge tone={spec.tone} dot={spec.dot} className={className}>{t(`common.packageStatuses.${status}`)}</Badge>
 }

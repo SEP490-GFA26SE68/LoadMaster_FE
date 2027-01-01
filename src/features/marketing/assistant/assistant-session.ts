@@ -6,6 +6,7 @@ import type { ProposalResult, ProposalRun } from './assistant-proposal'
 import type { AssistantCard, RunProgress } from './cards/card-types'
 import type { PanelPlacement } from './panel-position'
 import type { SmallTalkKind } from './assistant-route'
+import type { UnavailableReason } from './assistant-unavailable'
 
 /**
  * Cuộc trò chuyện với trợ lý, chỉ trong bộ nhớ của trang (không `localStorage`): đóng rồi mở lại, hay chuyển giữa các trang công khai,
@@ -23,6 +24,8 @@ export type AssistantEntry =
   /** Câu xã giao của từ điển (chào, cảm ơn, tạm biệt, "ok"). */
   | { readonly id: number; readonly kind: 'smallTalk'; readonly smallTalk: SmallTalkKind }
   | { readonly id: number; readonly kind: 'fallback' }
+  /** Lumo nói thật là chưa trả lời được; `question`: câu vừa hỏi, để "Thử lại" gửi lại đúng câu đó. */
+  | { readonly id: number; readonly kind: 'unavailable'; readonly reason: UnavailableReason; readonly question: string }
   | { readonly id: number; readonly kind: 'advisor'; readonly runs: number }
   /** `cause`: lỗi của lượt gọi không có câu soạn sẵn thay thế (bản tin) — màn nói đúng lý do; vắng là câu "chưa trả lời được" chung. */
   | { readonly id: number; readonly kind: 'error'; readonly cause?: unknown }

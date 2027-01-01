@@ -36,7 +36,7 @@ export type ReadinessInput = {
   /** Lý do vượt luật phân tách hàng đã ghi cho chuyến (D-74); vắng là chưa vượt. */
   overrideReason?: string
   /**
-   * Chuyến đã tối ưu tuyến — Đã lập kế hoạch (FE-5b-05, PRD v2 mục 8.3): xếp 3D theo tuyến nên thứ tự điểm giao phải chốt trước. Chưa
+   * Chuyến đã chốt thứ tự điểm giao — Đã lập kế hoạch (FE-5b-05, PRD v2 mục 8.3), có tuyến hay không: xếp 3D theo thứ tự đó. Chưa
    * thì chặn tối ưu.
    */
   routePlanned: boolean

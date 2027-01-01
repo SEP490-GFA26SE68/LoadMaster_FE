@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { connectApiAuth } from '@/lib/api-client'
 import { envelope, stubBackend } from '@/test/fake-backend'
-import { previewCargoPackageImport } from './package-import-api'
-import { clearPackageFlag, fetchLabelsPdf, fetchPackage, fetchPackageHistory } from './packages-api'
+import { physicalPackageCount, previewCargoPackageImport } from './package-import-api'
+import { clearPackageFlag, createPackages, fetchLabelsPdf, fetchPackage, fetchPackageHistory, updatePackage, updatePackagesBySourceCode, type CargoPackageInput } from './packages-api'
 
 vi.mock('@/lib/backend-config', () => ({
   backendConfig: { authSource: 'keycloak', apiUrl: 'http://be.test', features: new Set(['packages']), keycloak: { url: '', realm: '', clientId: '' } },
@@ -34,6 +34,35 @@ test('kiện đọc kèm cờ của máy chủ; máy chủ cũ không trả cờ
   })
   expect((await fetchPackage('5')).flag).toBe('NOT_FOUND')
   expect((await fetchPackage('6')).flag).toBeNull()
+})
+
+test('sửa đồng loại gọi PUT source-group theo mã gốc, không đổi từng mã kiện', async () => {
+  const { calls } = stubBackend({
+    'PUT /api/packages/source-group': {
+      body: envelope({
+        sourcePackageCode: 'LB',
+        updatedCount: 2,
+        skippedCount: 1,
+        updated: [{ ...PACKAGE, id: 5, packageCode: 'LB-001', sourcePackageCode: 'LB', sourceGroupSize: 3 }],
+      }),
+    },
+  })
+  const result = await updatePackagesBySourceCode('LB', {
+    packageCode: 'LB',
+    packageName: 'Thùng sữa',
+    quantity: 1,
+    lengthCm: 40,
+    widthCm: 30,
+    heightCm: 20,
+    weightKg: 8.5,
+    handlingClass: 'FRAGILE',
+    destination: 'KCN Hoà Khánh',
+  })
+  expect(calls.map((call) => [`${call.method} ${call.path}`, call.query])).toEqual([
+    ['PUT /api/packages/source-group', { sourcePackageCode: 'LB' }],
+  ])
+  expect(result).toMatchObject({ sourcePackageCode: 'LB', updatedCount: 2, skippedCount: 1 })
+  expect(result.updated[0]).toMatchObject({ packageCode: 'LB-001', sourcePackageCode: 'LB', sourceGroupSize: 3 })
 })
 
 test('gỡ cờ gọi DELETE …/flag và trả kiện không cờ', async () => {
@@ -90,10 +119,10 @@ test('xem trước file: máy chủ trả 400 không mã (file mẫu còn trốn
 })
 
 
-test('import preview retains all packing fields including zero, false and sigma strings', async () => {
+test('import preview passes the rows of the server through, zero and false included', async () => {
   const row={ rowIndex:2,packageCode:'SYNTHETIC',lengthCm:1,widthCm:1,heightCm:1,weightKg:1,quantity:2,
     destination:'Test',handlingClass:'STANDARD',orientation:'0,2',uprightOnly:false,stackable:true,maxTopLoadKg:0,
-    fragilityLevel:0,topLoadCapacityKgM2:'12.34',maxLayers:2,minSupportRatio:0,priority:0,mustLoad:false,packingGroup:'group-a' }
+    fragilityLevel:0 }
   const data={totalRows:1,validCount:1,validRows:[row],errors:[],warnings:[]}
   const backend=stubBackend({'POST /api/packages/import/preview':{body:envelope(data)}})
   const file=new File(['synthetic'],'test.csv',{type:'text/csv'})
@@ -101,9 +130,45 @@ test('import preview retains all packing fields including zero, false and sigma 
   expect(backend.calls).toHaveLength(1)
   expect(backend.calls[0]?.form?.get('file')).toBe(file)
 })
+test('physical package count sums quantity and treats missing quantity as 1', () => {
+  expect(physicalPackageCount(undefined)).toBe(0)
+  expect(physicalPackageCount([])).toBe(0)
+  expect(physicalPackageCount([{ rowIndex: 2, packageCode: 'A', lengthCm: 1, widthCm: 1, heightCm: 1, weightKg: 1, handlingClass: 'STANDARD', destination: 'X' }])).toBe(1)
+  expect(physicalPackageCount([
+    { rowIndex: 2, packageCode: 'A', lengthCm: 1, widthCm: 1, heightCm: 1, weightKg: 1, quantity: 2, handlingClass: 'STANDARD', destination: 'X' },
+    { rowIndex: 3, packageCode: 'B', lengthCm: 1, widthCm: 1, heightCm: 1, weightKg: 1, quantity: 1, handlingClass: 'STANDARD', destination: 'X' },
+  ])).toBe(3)
+})
+
 test('legacy preview response without profile fields remains compatible', async () => {
   const data={totalRows:1,validCount:1,validRows:[{rowIndex:2,packageCode:'OLD',lengthCm:1,widthCm:1,heightCm:1,
     weightKg:1,handlingClass:'STANDARD',destination:'Test'}],errors:[],warnings:[]}
   stubBackend({'POST /api/packages/import/preview':{body:envelope(data)}})
   expect(await previewCargoPackageImport(new File(['synthetic'],'old.xlsx'))).toEqual(data)
+})
+
+test('bao bì: đọc giá trị máy chủ trả; trống, giá trị lạ hay máy chủ cũ không trả đều là chưa khai', async () => {
+  stubBackend({
+    'GET /api/packages/5': { body: envelope({ ...PACKAGE, packagingKind: 'PALLET' }) },
+    'GET /api/packages/6': { body: envelope({ ...PACKAGE, id: 6, packagingKind: null }) },
+    'GET /api/packages/7': { body: envelope({ ...PACKAGE, id: 7, packagingKind: 'BARREL' }) },
+    'GET /api/packages/8': { body: envelope({ ...PACKAGE, id: 8 }) },
+  })
+  expect((await fetchPackage('5')).packagingKind).toBe('PALLET')
+  for (const id of ['6', '7', '8']) expect(await fetchPackage(id)).not.toHaveProperty('packagingKind')
+})
+
+test('bao bì chỉ có trong thân gửi khi đã khai: máy chủ cũ nhận đúng thân như trước', async () => {
+  const input: CargoPackageInput = { packageCode: 'LB', weightKg: 1, handlingClass: 'STANDARD', destination: 'KCN Hoà Khánh' }
+  const { calls } = stubBackend({
+    'PUT /api/packages/5': { body: envelope(PACKAGE) },
+    'POST /api/packages/batch': { body: envelope([PACKAGE]) },
+  })
+  await updatePackage('5', input)
+  await updatePackage('5', { ...input, packagingKind: 'WOOD_CRATE' })
+  await createPackages(input)
+  await createPackages({ ...input, packagingKind: 'SOFT_BAG' })
+  expect(calls.map((call) => (call.body as { packagingKind?: string }).packagingKind)).toEqual([undefined, 'WOOD_CRATE', undefined, 'SOFT_BAG'])
+  expect(calls[0]?.body).not.toHaveProperty('packagingKind')
+  expect(calls[2]?.body).not.toHaveProperty('packagingKind')
 })

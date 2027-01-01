@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { toast } from 'sonner'
 import { describeLogRow, type AuditDirectory, type CanOpen } from '@/features/admin/audit-log'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useCan } from '@/features/auth/useCan'
@@ -82,6 +83,22 @@ export function useBellFeed(): BellFeed {
     const context = { directory: mockFeed.directory, t, format, can }
     return mockFeed.events.map((event, index) => notificationRow(event, viewer, hrefs[index] ?? null, context))
   }, [server, serverFeed, mockFeed, t, format, can, viewerId, role])
+
+  const previous = useRef<{ viewer: string; ids: Set<string> } | null>(null)
+  useEffect(() => {
+    if (!server || !serverFeed || !viewerId || role !== 'dispatcher') {
+      previous.current = null
+      return
+    }
+    const last = previous.current
+    previous.current = { viewer: viewerId, ids: new Set(serverFeed.items.map(item => item.id)) }
+    if (last?.viewer !== viewerId) return
+    for (const item of serverFeed.items) {
+      if (item.read || last.ids.has(item.id) || !item.actionType.startsWith('TRIP_CLAIM_')) continue
+      const row = rows.find(candidate => candidate.id === item.id)
+      if (row) toast.info(row.action, { description: [item.entityCode, row.details].filter(Boolean).join(' · ') })
+    }
+  }, [server, serverFeed, viewerId, role, rows])
 
   if (server) {
     const readOnServer = new Set((serverFeed?.items ?? []).filter((item) => item.read).map((item) => item.id))

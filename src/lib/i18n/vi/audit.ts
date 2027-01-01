@@ -8,7 +8,7 @@ export const audit = {
   actions: {
     auth: { signedIn: 'Đăng nhập', signedOut: 'Đăng xuất', signInFailed: 'Đăng nhập không thành công' },
     vehicle: { created: 'Thêm xe', updated: 'Sửa cấu hình xe', deleted: 'Xoá xe', retired: 'Cho xe ngừng sử dụng', maintenanceOn: 'Đưa xe vào bảo dưỡng', maintenanceOff: 'Kết thúc bảo dưỡng xe' },
-    trip: { created: 'Tạo chuyến', updated: 'Sửa chuyến', cancelled: 'Huỷ chuyến', packagesAdded: 'Đưa kiện kho kiện vào chuyến', packageRemoved: 'Bỏ kiện khỏi chuyến', segregationOverridden: 'Cho chở chung kiện khác loại hàng', routeOptimized: 'Tối ưu tuyến', vehicleChanged: 'Đổi xe của chuyến', rerouted: 'Chọn tuyến thay thế', stopsReordered: 'Đổi thứ tự điểm giao khi xe đang chạy' },
+    trip: { created: 'Tạo chuyến', updated: 'Sửa chuyến', cancelled: 'Huỷ chuyến', packagesAdded: 'Đưa kiện kho kiện vào chuyến', packageRemoved: 'Bỏ kiện khỏi chuyến', segregationOverridden: 'Cho chở chung kiện khác loại hàng', routeOptimized: 'Tối ưu tuyến', stopOrderConfirmed: 'Chốt thứ tự điểm giao', vehicleChanged: 'Đổi xe của chuyến', rerouted: 'Chọn tuyến thay thế', stopsReordered: 'Đổi thứ tự điểm giao khi xe đang chạy' },
     optimization: { saved: 'Lưu kết quả tối ưu', failed: 'Lần chạy tối ưu không ra kết quả' },
     revision: { approved: 'Duyệt phương án' },
     loading: {
@@ -83,25 +83,9 @@ export const audit = {
     company: 'Công ty',
     allCompanies: 'Mọi công ty',
     platform: 'Nền tảng',
-    /** Nhãn cạnh tiêu đề: màn không có thao tác ghi nào. */
-    readOnly: 'Chỉ đọc',
-    /**
-     * Ba ô số liệu trên đầu màn (V2), đếm trên cả nhật ký của kho — không theo bộ lọc hay ô tìm. Ô "ngày gần nhất" là công tắc lọc
-     * khoảng ngày về đúng ngày đó.
-     */
-    summary: {
-      region: 'Tóm tắt nhật ký',
-      total: 'Sự kiện trong nhật ký',
-      totalNote: 'Cả nhật ký, không theo bộ lọc',
-      latestDay: 'Sự kiện ngày {date}',
-      latestDayNote: 'Ngày gần nhất có ghi nhận · bấm để lọc',
-      latestDayNone: 'Sự kiện ngày gần nhất',
-      latestAt: 'Ghi nhận gần nhất',
-      latestAtNote: 'Ngày {date}',
-      /** Nhật ký rỗng: không có ngày, không có giờ để hiện. */
-      noEvents: 'Chưa có sự kiện',
-      noValue: '—',
-    },
+    /** Công tắc cạnh bộ lọc: ngày gần nhất có ghi nhận, đếm trên cả nhật ký; `events` là `count` đã ghép số. */
+    latestDay: 'Ngày {date} · {events}',
+    latestDayHint: 'Ngày gần nhất có ghi nhận, bấm để lọc',
     columns: { at: 'Thời điểm', actor: 'Người làm', action: 'Hành động', target: 'Đối tượng', details: 'Chi tiết' },
     /** Ngày giờ ghép từ hai phần đã format theo ngôn ngữ. */
     dateTime: '{time} {date}',
@@ -213,6 +197,7 @@ export const audit = {
       phone: 'Số điện thoại',
       role: 'Vai trò',
       depot: 'Kho / chi nhánh',
+      region: 'Vùng làm việc',
       companyName: 'Tên công ty',
       // Yêu cầu giao (FE-4b-01)
       destinationName: 'Tên điểm đến',
@@ -238,9 +223,6 @@ export const audit = {
       weightKg: 'Khối lượng',
       quantity: 'Số lượng',
       deliveryStop: 'Điểm giao',
-      fragilityLevel: 'Mức dễ vỡ',
-      maxTopLoadKg: 'Tải tối đa bên trên',
-      priority: 'Ưu tiên',
     },
   },
 } as const

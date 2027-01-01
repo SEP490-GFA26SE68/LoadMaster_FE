@@ -65,6 +65,17 @@ test('support below minSupportRatio still commits, as a warning with the measure
   expect([check.valid, codes(check.warnings), check.supportRatio]).toStrictEqual([true, ['SUPPORT_BELOW_MIN'], 0.4])
 })
 
+test('kiện vướng là các kiện khác nằm trong lỗi chặn; vật cản, ra ngoài thùng hay cảnh báo thì không có kiện nào', () => {
+  const { model, engine } = scene()
+  const b = model.placementById.get('B-01')!
+  const blockers = (position: ScenePlacement['position']) => engine.check(moved(b, position)).blockerIds
+  expect(blockers({ x: 0, y: 0, z: 50 })).toStrictEqual(['A-01'])
+  expect(blockers({ x: 20, y: 20, z: 0 })).toStrictEqual(['A-01'])
+  expect(blockers({ x: 300, y: 0, z: 45 })).toStrictEqual([])
+  expect(blockers({ x: 690, y: 0, z: 0 })).toStrictEqual([])
+  expect(blockers({ x: 80, y: 120, z: 50 })).toStrictEqual([])
+})
+
 test('leaving the cargo space is an error', () => {
   const { model, engine } = scene()
   expect(codes(engine.check(moved(model.placementById.get('B-01')!, { x: 690, y: 0, z: 0 })).errors)).toStrictEqual(['EXCEEDS_BOUNDARY'])

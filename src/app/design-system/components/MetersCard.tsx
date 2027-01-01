@@ -52,7 +52,7 @@ function Meter({ label, value, text }: { label: string; value: number; text: str
         <span className="text-small text-ink-3">{label}</span>
         <span className={cn('font-display text-small font-[650] tabular-nums', tone === 'danger' ? 'text-danger' : 'text-ink-strong')}>{text}</span>
       </div>
-      <ProgressBar value={value} tone={tone} />
+      <ProgressBar value={value} tone={tone} grow />
     </div>
   )
 }

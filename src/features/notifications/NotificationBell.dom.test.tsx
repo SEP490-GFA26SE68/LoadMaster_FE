@@ -91,12 +91,12 @@ test('the dispatcher sees what others did in the last seven days; opening one ma
     { text: ['Hoàn thành chuyến', 'Tuyến Biên Hoà – Thủ Đức – Bình Thạnh – Q.3 · TRIP-008'], at: '2026-09-11T06:50:30.000Z', unread: true, href: '/chuyen/TRIP-008' },
     { text: ['Xếp xong', 'Tuyến Biên Hoà – Thủ Đức – Bình Thạnh – Q.3 · TRIP-008'], at: '2026-09-11T01:50:30.000Z', unread: true, href: '/chuyen/TRIP-008' },
   ])
-  // Dòng thứ ba: người làm và chi tiết đúng như nhật ký ghi — xếp xong nêu tài xế của chuyến (chuông của tài xế đọc tham số đó)
+  // Dòng thứ ba: người làm và chi tiết như nhật ký, bỏ số đếm bằng 0 — xếp xong nêu tài xế của chuyến (chuông của tài xế đọc tham số đó)
   expect(menuItems().map((item) => part(item, 'meta'))).toStrictEqual([
-    'Lê Văn Hải · Đã lên xe: 210 · Hỏng, bỏ lại kho: 0 · Tài xế: Phạm Quốc Dũng',
-    'Lê Văn Hải · Đã lên xe: 160 · Hỏng, bỏ lại kho: 0 · Tài xế: Ngô Văn Bảo',
-    'Đặng Hoài Nam · Số điểm giao: 4 · Sự cố: 0',
-    'Đỗ Thị Hạnh · Đã lên xe: 400 · Hỏng, bỏ lại kho: 0 · Tài xế: Đặng Hoài Nam',
+    'Lê Văn Hải · Đã lên xe: 210 · Tài xế: Phạm Quốc Dũng',
+    'Lê Văn Hải · Đã lên xe: 160 · Tài xế: Ngô Văn Bảo',
+    'Đặng Hoài Nam · Số điểm giao: 4',
+    'Đỗ Thị Hạnh · Đã lên xe: 400 · Tài xế: Đặng Hoài Nam',
   ])
   expect(within(screen.getByRole('menu')).getByText('4 chưa đọc')).toBeInTheDocument()
   expect(screen.getByText('Sự kiện 7 ngày gần nhất, không gồm việc bạn làm.')).toBeInTheDocument()
@@ -197,7 +197,7 @@ test('a plan approved by a colleague reaches the dispatcher bell and opens the t
   expect({ text: newest?.text, unread: newest?.unread, href: newest?.href }).toStrictEqual({
     text: ['Duyệt phương án', 'Tuyến Q.7 – Thủ Dầu Một – Dĩ An – Biên Hoà · TRIP-2026-0914'], unread: true, href: '/chuyen/TRIP-2026-0914',
   })
-  expect(part(menuItems()[0] ?? document.body, 'meta')).toMatch(/^Hoàng Đức Anh · /)
+  expect(part(menuItems()[0] ?? document.body, 'meta')).toBe('Hoàng Đức Anh')
 })
 
 /** FE-8-05, FE-8-03: Phương Nam còn 2 credit — lần chạy (2 credit) của điều phối viên đưa số dư xuống ngưỡng, quản trị công ty được báo và bấm mở được màn gói cước. */

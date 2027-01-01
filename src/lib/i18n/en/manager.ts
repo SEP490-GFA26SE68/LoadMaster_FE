@@ -3,11 +3,11 @@ import type { manager as source } from '../vi/manager'
 
 export const manager = {
   title: 'Dashboard',
-  createPlan: 'Create a load plan',
+  createTrip: 'Create trip',
   loading: 'Loading figures…',
   errorTitle: 'Could not load the figures',
   errorDescription: 'The data store did not answer. Try again in a moment.',
-  periodRejected: 'The server reads at most 366 days at a time. Pick a shorter period.',
+  periodRejected: 'A period can be at most 366 days. Pick a shorter period.',
   retry: 'Try again',
   noValue: '—',
   dateTime: '{date} {time}',
@@ -22,7 +22,7 @@ export const manager = {
     trips: 'Trips completed',
     tripsUnit: '/ {total} trips',
     tripsNote: 'Trips scheduled in the period; the total includes cancelled trips',
-    fill: 'Average volume utilization',
+    fill: 'Average utilization',
     fillNote: {
       one: 'Latest approved plan of {count} trip, cancelled trips excluded',
       other: 'Latest approved plans of {count} trips, cancelled trips excluded',
@@ -49,8 +49,7 @@ export const manager = {
   },
   fleet: {
     title: 'Fleet status',
-    ratio: '/ {total} vehicles on a trip',
-    note: 'Current status of the whole fleet; it does not change with the reporting period.',
+    total: '{total} vehicles, right now',
     open: 'View the fleet',
   },
   charts: {
@@ -83,12 +82,15 @@ export const manager = {
   },
   empty: {
     title: 'No trips in this period',
-    description: 'Pick another period, or create a trip scheduled in this one.',
+    description: 'No trip runs in this period.',
+    descriptionCreate: 'No trip runs in this period. Pick another period or create a trip.',
+    viewLast30: 'View the last 30 days',
   },
   recent: {
     title: 'Trips in the period',
     subtitle: 'Up to {count} trips with the latest scheduled dates',
     trip: 'Trip',
+    viewAll: 'View all trips',
     count: { one: '{count} trip', other: '{count} trips' },
     date: 'Scheduled',
     vehicle: 'Vehicle',
@@ -102,6 +104,7 @@ export const manager = {
   },
   export: {
     button: 'Export report',
+    nothing: 'This period has no trips to export.',
     fileName: 'operations-report_{from}_{to}.xlsx',
     excelDateFormat: 'mmm d, yyyy',
     done: 'Downloaded {name}',

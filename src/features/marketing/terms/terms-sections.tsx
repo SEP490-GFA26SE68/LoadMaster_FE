@@ -70,7 +70,7 @@ export function useTermsSections(): LegalSectionSpec[] {
       title: t('terms.billing.title'),
       content: (
         <>
-          <LegalText>{t('terms.billing.plans', { provisional: t('common.provisionalPlan') })}</LegalText>
+          <LegalText>{t('terms.billing.plans')}</LegalText>
           <LegalLink to={PUBLIC_PRICING}>{t('terms.billing.pricingLink')}</LegalLink>
           <LegalText>{t('terms.billing.period', { days: BILLING_CONSTANTS.periodDays })}</LegalText>
           <LegalText>{t('terms.billing.cost', { cost: BILLING_CONSTANTS.optimizationCost })}</LegalText>

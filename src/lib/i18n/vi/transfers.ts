@@ -48,11 +48,18 @@ export const transfers = {
   "vehiclePrevious": "Trang xe trước",
   "vehicleNext": "Trang xe sau",
   "retry": "Thử lại cùng thao tác",
-  "recorded": "Máy chủ đã xử lý thao tác. Danh sách hiển thị trạng thái hiện tại.",
-  "uncertain": "Chưa xác định kết quả. Tải lại danh sách hoặc thử lại cùng thao tác; không tạo yêu cầu thay thế.",
-  "policy": "Yêu cầu chưa làm xe rời kho. Xe được giữ cho điều chuyển; chỉ khả dụng tại kho đích sau khi nhân viên kho xác nhận đến và xe đủ điều kiện. Chuyến nháp đã tồn tại được giữ nhưng chưa thể bắt đầu khi điều chuyển còn hiệu lực.",
-  "backendOnlyTitle": "Cần kết nối máy chủ",
-  "backendOnly": "Điều chuyển chỉ sử dụng dữ liệu máy chủ.",
+  "recorded": "Đã ghi nhận. Danh sách đang hiện trạng thái mới nhất.",
+  "uncertain": "Chưa rõ thao tác đã được ghi hay chưa. Tải lại danh sách hoặc thử lại cùng thao tác, đừng tạo yêu cầu mới.",
+  /** Ba bước của một lần điều chuyển, hiện trước form. */
+  "steps": "Các bước điều chuyển",
+  "stepRequest": "Gửi yêu cầu: xe được giữ lại cho điều chuyển.",
+  "stepDeparture": "Kho nguồn xác nhận xe rời kho.",
+  "stepArrival": "Kho đích xác nhận xe đến: xe dùng được ở kho đích.",
+  /** Hộp xác nhận trước khi gửi yêu cầu. */
+  "requestHint": "Xe được giữ cho điều chuyển tới khi kho đích xác nhận xe đến. Chuyến nháp đang dùng xe này vẫn còn nhưng chưa bắt đầu được.",
+  "incomplete": "Chọn kho nguồn, xe, kho đích và ghi lý do để gửi yêu cầu.",
+  "backendOnlyTitle": "Chưa dùng được điều chuyển xe",
+  "backendOnly": "Bản dùng thử không có điều chuyển xe giữa các kho.",
   "noCandidates": "Không có xe đủ điều kiện tại kho này.",
   /** Thẻ Điều chuyển xe của màn Xe trong kho khi chưa chọn kho. */
   "selectWarehouseTitle": "Chọn kho để xem điều chuyển",

@@ -28,10 +28,25 @@ function errorText(field: keyof RequirementFormValues, code: RequirementFieldErr
   return t('requirements.form.errors.priorityRequired')
 }
 
-export function requirementSchema(t: TFunction, original?: DeliveryRequirement) {
+export function excelStopErrorText(
+  field: 'deadlineDate' | 'deadlineTime' | 'coordinates',
+  code: RequirementFieldError,
+  t: TFunction,
+): string {
+  if (code === 'required' && field === 'deadlineDate') return t('requirements.form.errors.deadlineDateRequired')
+  if (code === 'required' && field === 'deadlineTime') return t('requirements.form.errors.deadlineTimeRequired')
+  return errorText(field, code, t)
+}
+
+export function requirementSchema(
+  t: TFunction,
+  original?: DeliveryRequirement,
+  options?: { readonly perDestinationSchedule?: boolean; readonly originIds?: readonly string[] },
+) {
   return z
     .object({
       customerId: z.string(),
+      originWarehouseId: z.string().optional(),
       expectedPackageCount: z.string(),
       destinationName: z.string(),
       address: z.string(),
@@ -43,7 +58,10 @@ export function requirementSchema(t: TFunction, original?: DeliveryRequirement) 
       coordinates: z.object({ lat: z.string(), lng: z.string() }),
     })
     .superRefine((values, ctx) => {
-      const errors = validateRequirement(values, new Date(), original)
+      if (options?.originIds && !options.originIds.includes(values.originWarehouseId ?? '')) {
+        ctx.addIssue({ code: 'custom', path: ['originWarehouseId'], message: t('requirements.form.errors.originRequired') })
+      }
+      const errors = validateRequirement(values, new Date(), original, options)
       for (const field of Object.keys(errors) as (keyof RequirementFormValues)[]) {
         const code = errors[field]
         if (code) ctx.addIssue({ code: 'custom', path: [field], message: errorText(field, code, t) })

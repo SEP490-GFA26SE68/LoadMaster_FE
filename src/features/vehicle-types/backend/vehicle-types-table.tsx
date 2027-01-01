@@ -22,7 +22,7 @@ import {
   type TFunction,
 } from '@/lib/i18n'
 
-import { ratioToPercent } from './vehicle-type-form'
+import { VehicleTypeLimits } from '../VehicleTypeLimits'
 import type { VehicleType } from './vehicle-types-api'
 import { VehicleTypeMiniPreview } from './VehicleTypeMiniPreview'
 
@@ -67,14 +67,8 @@ function NameCell({
   type: VehicleType
 }) {
   return (
-    <span className="flex min-w-0 flex-col whitespace-normal">
-      <span className="line-clamp-2 font-medium text-ink-strong">
-        {type.name}
-      </span>
-
-      <span className="font-mono text-caption text-ink-3">
-        {type.id}
-      </span>
+    <span className="line-clamp-2 min-w-0 whitespace-normal font-medium text-ink-strong">
+      {type.name}
     </span>
   )
 }
@@ -107,45 +101,6 @@ function PayloadCell({
   return (
     <span className={mono}>
       {format.weight(type.payloadKg)}
-    </span>
-  )
-}
-
-function LimitsCell({
-  type,
-}: {
-  type: VehicleType
-}) {
-  const t = useT()
-  const format = useFormat()
-
-  const {
-    frontAxleLimitKg,
-    rearAxleLimitKg,
-    maxCogOffsetRatio,
-  } = type
-
-  const limit = (kg: number | undefined) =>
-    kg === undefined
-      ? t('vehicleTypes.limits.noAxleLimit')
-      : format.weight(kg)
-
-  return (
-    <span className="flex min-w-0 flex-col whitespace-normal text-caption text-ink-1">
-      <span>
-        {t('vehicleTypes.limits.axles', {
-          front: limit(frontAxleLimitKg),
-          rear: limit(rearAxleLimitKg),
-        })}
-      </span>
-
-      <span className="text-ink-3">
-        {t('vehicleTypes.limits.cogOffset', {
-          percent: format.percent(
-            ratioToPercent(maxCogOffsetRatio),
-          ),
-        })}
-      </span>
     </span>
   )
 }
@@ -289,7 +244,7 @@ export function createTypeColumns(t: TFunction) {
       } satisfies ColumnMeta,
 
       cell: (info) => (
-        <LimitsCell type={info.row.original} />
+        <VehicleTypeLimits {...info.row.original} />
       ),
     }),
 

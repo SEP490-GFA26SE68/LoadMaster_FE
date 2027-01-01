@@ -26,7 +26,7 @@ export const driver = {
   /** Danh sách "Chuyến của tôi" `/tai-xe` (D-46). */
   list: {
     refresh: 'Làm mới danh sách',
-    freshnessHint: 'Tự cập nhật khi còn chuyến đang chuẩn bị, 10 giây/lần trong 20 phút. Sau đó bấm Làm mới danh sách.',
+    freshnessHint: 'Danh sách tự cập nhật khi kho đang chuẩn bị chuyến.',
     title: 'Chuyến của tôi',
     /** Nhóm theo trạng thái và dòng phụ của chuyến (FE-6-01). */
     groups: {
@@ -71,7 +71,7 @@ export const driver = {
   gps: {
     title: 'Vị trí xe',
     toggle: 'Dùng GPS thật',
-    localOnly: 'Chưa có máy chủ: vị trí từ điện thoại chỉ hiện trong trình duyệt này.',
+    localOnly: 'Vị trí chỉ hiện trong trình duyệt này.',
     requesting: 'Đang chờ quyền vị trí và tín hiệu GPS…',
     sent: 'Đã gửi vị trí lúc {time}. Gửi lại mỗi 30 giây.',
     /** Vẫn đang chia sẻ: lần gửi hỏng tạm thời, hoặc trình duyệt tạm mất tín hiệu GPS. */
@@ -84,7 +84,7 @@ export const driver = {
       error: 'Không gửi được vị trí: vị trí xe về mô phỏng. {message}',
     },
     /** Dữ liệu từ backend: không có xe mô phỏng — tắt GPS là thôi gửi vị trí. */
-    serverNote: 'Bật để gửi vị trí của điện thoại lên máy chủ cho chuyến này.',
+    serverNote: 'Bật để điều phối viên theo dõi vị trí của bạn trong chuyến này.',
     stoppedServer: {
       user: 'Đã tắt GPS thật: không gửi vị trí nữa.',
       denied: 'Trình duyệt không cho dùng vị trí: chưa gửi được vị trí. Cấp quyền vị trí cho trang rồi bật lại.',
@@ -104,7 +104,6 @@ export const driver = {
   guidance: {
     title: 'Chỉ đường',
     map: 'Tuyến tới {name}',
-    version: 'Tuyến phiên bản {version}',
     next: 'Còn {distance} · {instruction}',
     arrived: 'Đã đến điểm',
     fallback: 'Đi tới {name}',
@@ -132,7 +131,14 @@ export const driver = {
   viewCargo: 'Xem vị trí hàng',
   noItems: 'Không có kiện nào của điểm giao này trên xe.',
   remaining: { one: 'Còn {count} kiện chưa dỡ', other: 'Còn {count} kiện chưa dỡ' },
-  allHandled: 'Mọi kiện của điểm này đã dỡ.',
+  /** Danh sách kiện của điểm: kiện giống nhau gộp một dòng, kiện đã dỡ thu gọn. */
+  group: {
+    same: '{count} × {name}',
+    weightEach: '{weight} mỗi kiện',
+    orderRange: 'Dỡ thứ {from}–{to}',
+    orderFrom: 'Dỡ từ thứ {from}',
+    done: { one: 'Đã dỡ {count} kiện', other: 'Đã dỡ {count} kiện' },
+  },
   complete: 'Hoàn tất điểm giao',
   /** Hộp hỏi lại trước khi hoàn tất điểm giao hoặc điểm nhận: số kiện lấy từ tiến độ của điểm trên màn. */
   completeConfirm: {
@@ -178,6 +184,10 @@ export const driver = {
     title: 'Đối chiếu kiện dỡ tại điểm {number}',
     description: 'Quét nhãn QR của từng kiện khi đưa xuống xe, hoặc gõ mã in trên nhãn. Điểm {number}: đã dỡ {done} / {total} kiện.',
     lastUnloaded: 'Vừa dỡ {id} · {name}.',
+    scanStop: 'Dỡ cả điểm',
+    scanStopTitle: 'Dỡ hết kiện tại điểm {number}',
+    scanStopDescription: 'Quét hoặc gõ mã một nhãn của điểm này để dỡ hết kiện còn lại. Điểm {number}: đã dỡ {done} / {total} kiện.',
+    stopUnloaded: 'Đã dỡ hết {count} kiện của điểm {number}.',
     wrongStop: 'Kiện {id} ({name}) thuộc điểm {stop} · {stopName}, không phải điểm này. Chưa ghi gì — để kiện lại trên xe.',
     manualRecorded: 'Đã ghi xác nhận tay {id}',
     manualRecordedDescription: 'Chờ điều phối viên duyệt trước khi hoàn tất điểm giao.',

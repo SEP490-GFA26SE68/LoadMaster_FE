@@ -276,9 +276,6 @@ export type VehicleRef = { readonly id: string; readonly name: string }
 /** Loại xe kèm các xe đang gắn (mã và tên, theo tên xe). */
 export type VehicleTypeRow = { readonly type: VehicleType; readonly vehicleIds: readonly string[]; readonly vehicles: readonly VehicleRef[] }
 
-/** Một xe của đội và loại đang gắn (`null` khi chưa gắn) — bảng "Gắn loại cho xe". */
-export type VehicleAssignmentRow = { readonly vehicle: VehicleRef; readonly vehicleTypeId: string | null }
-
 // GET /api/vehicle-types (xe đang gắn loại: chưa có ở BE)
 /** Complete tenant-scoped catalog, bounded by the shared completeness guard. */
 export async function fetchAllVehicleTypes(): Promise<VehicleType[]> {

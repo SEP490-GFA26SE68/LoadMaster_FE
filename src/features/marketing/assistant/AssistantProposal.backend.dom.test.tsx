@@ -118,8 +118,8 @@ const CONFIRM = { name: 'Xác nhận đưa vào chuyến' }
  */
 const NOT_WAITING = 'Yêu cầu này không còn chờ xếp chuyến, có thể đã được đưa vào một chuyến (kể cả chuyến này).'
 const TRANSITION_GENERIC = 'Yêu cầu giao không chuyển được sang trạng thái này.'
-const PLANNED_WARNING = 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.'
-const MAY_DROP_WARNING = 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.'
+const PLANNED_WARNING = 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ thứ tự điểm giao đã chốt và tuyến đang có, làm phương án xếp hàng thành lỗi thời (phải chốt lại thứ tự, tối ưu và duyệt lại) và đưa chuyến về Nháp.'
+const MAY_DROP_WARNING = 'Nếu chuyến đã chốt thứ tự điểm giao hay có phương án xếp hàng, thêm yêu cầu sẽ bỏ thứ tự đã chốt và tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.'
 /** Đúng cho cả hai ca bị chặn: đang ở chế độ Chỉnh sửa (có thể chưa có bản chỉnh nào) hay đã bấm Xem mà bản chỉnh còn đó. */
 const EDITS_PENDING = 'Khung 3D đang ở chế độ Chỉnh sửa hoặc có bản chỉnh chưa duyệt. Duyệt hoặc hoàn tác bản chỉnh, bấm Xem, rồi bấm lại.'
 
@@ -359,7 +359,7 @@ test('the prepared time is the one of the moment of the answer, also when the pa
   expect(card().getByText('Soạn lúc 14:05')).toBeInTheDocument()
 })
 
-test('a trip that is already planned says that adding requests drops its optimized route', async () => {
+test('a trip that is already planned says that adding requests drops its confirmed stop order and route', async () => {
   const { card } = await askForCard({ lines: 1, backToDraft: true })
 
   expect(card().getByText(PLANNED_WARNING)).toBeInTheDocument()
@@ -369,7 +369,7 @@ test('a trip that is already planned says that adding requests drops its optimiz
 })
 
 /**
- * Xác nhận trên chuyến Đã lập kế hoạch bỏ tuyến tối ưu, làm mọi phương án xếp hàng của chuyến lỗi thời (chưa duyệt) và đưa chuyến về Nháp; thẻ soạn lúc
+ * Xác nhận trên chuyến Đã lập kế hoạch bỏ thứ tự điểm giao đã chốt và tuyến, làm mọi phương án xếp hàng của chuyến lỗi thời (chưa duyệt) và đưa chuyến về Nháp; thẻ soạn lúc
  * chuyến còn Nháp có thể được bấm sau khi chuyến đã Đã lập kế hoạch. Nên thẻ nào cũng có một câu cảnh báo khi còn mở hay đang chạy.
  */
 test('a card that was drafted for a Draft trip still warns that a planned trip loses its route and plans, in a quieter look', async () => {

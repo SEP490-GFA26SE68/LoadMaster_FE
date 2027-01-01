@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest'
 import { allowedRotations, fleetFitWarnings, type FleetBox, type FleetFitPackage } from './fleet-fit'
-import { suggestPackingRules } from './packing-suggestion'
 
 const VAN: FleetBox = { name: 'Van 1 tấn', lengthCm: 300, widthCm: 160, heightCm: 150, payloadKg: 1000 }
 const TRUCK: FleetBox = { name: 'Tải 5 tấn', lengthCm: 620, widthCm: 235, heightCm: 240, payloadKg: 5000 }
@@ -43,16 +42,3 @@ describe('fleetFitWarnings', () => {
   })
 })
 
-test('suggestions stay inside the package limits: top load and σ at most 50,000, layers at most 20', () => {
-  const values = suggestPackingRules({ packaging: 'WOOD_CRATE', contents: 'STANDARD', lengthCm: 1500, widthCm: 1500, heightCm: 100, weightKg: 1 })!.values
-  expect(values.maxTopLoadKg).toBe(50_000)
-  expect(values.maxLayers).toBe(20)
-  expect(values.topLoadCapacityKgM2).toBe(2500)
-})
-
-test('a packaging that bears load never gets σ or top load 0, even on a tiny top', () => {
-  const values = suggestPackingRules({ packaging: 'FOAM_BOX', contents: 'STANDARD', lengthCm: 5, widthCm: 5, heightCm: 5, weightKg: 0.1 })!.values
-  expect(values.stackable).toBe(true)
-  expect(values.topLoadCapacityKgM2).toBe(150)
-  expect(values.maxTopLoadKg).toBe(0.37)
-})

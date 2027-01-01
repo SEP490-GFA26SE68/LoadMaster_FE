@@ -1,5 +1,6 @@
 import type { ServerAuditEntry } from '@/features/admin/audit-backend-api'
 import { serverAuditRow } from '@/features/admin/server-audit-rows'
+import { claimDecisionMessage } from '@/features/trips/trip-claim-message'
 import type { Formatter } from '@/lib/format'
 import type { TFunction } from '@/lib/i18n'
 import type { Role } from '@/types/user'
@@ -103,17 +104,20 @@ export function serverBellRows(feed: ServerNotificationFeed, role: Role, links: 
     const notice = role === 'driver' ? driverNotice(item, feed.viewerId) : null
     const kept = notice === null ? null : DRIVER_NOTICE_KEYS[notice]
     const entry = kept === null ? item : { ...item, before: {}, after: Object.fromEntries(Object.entries(item.after).filter(([key]) => kept.includes(key))) }
+    const decision = item.actionType.startsWith('TRIP_CLAIM_')
+      ? claimDecisionMessage(item.actionType.slice('TRIP_CLAIM_'.length), item.actorName, t)
+      : undefined
     const row = serverAuditRow(entry, t, format)
     const look = SERVER_OPERATION_LOOK[item.actionType] ?? { icon: row.icon, tone: row.tone }
     return {
       id: item.id,
       at: item.at,
-      action: notice === null ? row.action : t(`notifications.driver.${notice}`),
+      action: decision ?? (notice === null ? row.action : t(`notifications.driver.${notice}`)),
       icon: look.icon,
       tone: look.tone,
       target: { id: item.entityCode ?? row.targetRef ?? '', label: row.target || null, href: hrefOf(item, role, links, released) },
       actor: row.actor,
-      details: row.details,
+      details: decision && typeof item.after.driverName === 'string' ? item.after.driverName : row.details,
     }
   })
 }

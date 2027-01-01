@@ -9,13 +9,17 @@ type Unit = 'm3' | 'kg' | 'm2'
 /** Hai số của mỗi mã: phần hàng bị so và sức chở của xe. */
 function pairOf(code: CapacityIssueCode, check: CapacityCheck): Pair & { readonly unit: Unit } {
   switch (code) {
-    case 'MUST_LOAD_VOLUME_EXCEEDS': return { cargo: check.mustLoadVolumeM3, vehicle: check.vehicleVolumeM3, unit: 'm3' }
-    case 'MUST_LOAD_WEIGHT_EXCEEDS': return { cargo: check.mustLoadWeightKg, vehicle: check.vehiclePayloadKg, unit: 'kg' }
-    case 'MUST_LOAD_FLOOR_EXCEEDS': return { cargo: check.mustLoadNonStackableFootprintM2, vehicle: check.floorAreaM2, unit: 'm2' }
     case 'CARGO_VOLUME_EXCEEDS': return { cargo: check.cargoVolumeM3, vehicle: check.vehicleVolumeM3, unit: 'm3' }
     case 'CARGO_WEIGHT_EXCEEDS': return { cargo: check.cargoWeightKg, vehicle: check.vehiclePayloadKg, unit: 'kg' }
     case 'NON_STACKABLE_FLOOR_EXCEEDS': return { cargo: check.nonStackableFootprintM2, vehicle: check.floorAreaM2, unit: 'm2' }
   }
+}
+
+/** Thước đo của thẻ "Sức chở" có vẽ hai số của mã: đủ số, xe có sức chở và hàng của thước đo đó có mặt trong thẻ. */
+export function hasMeasure(code: CapacityIssueCode, check: CapacityCheck): boolean {
+  const { cargo, vehicle } = pairOf(code, check)
+  const listed = code === 'NON_STACKABLE_FLOOR_EXCEEDS' ? (check.nonStackableCount ?? 0) > 0 : check.cargoCount !== null
+  return listed && cargo !== null && vehicle !== null && vehicle > 0
 }
 
 /** Số theo ngôn ngữ: m³, m² một chữ số thập phân (đơn vị nằm trong câu), kg kèm đơn vị. */

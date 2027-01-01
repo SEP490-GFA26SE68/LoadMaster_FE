@@ -8,6 +8,7 @@ export const assistant = {
   },
   panel: {
     subtitle: 'Questions about LoadMaster',
+    subtitleAi: 'Freight and LoadMaster',
     close: 'Close the assistant',
     restart: 'Start over',
     expand: 'Enlarge the chat',
@@ -20,7 +21,7 @@ export const assistant = {
     edges: { left: 'left', right: 'right', top: 'top', bottom: 'bottom' },
     log: 'Conversation with {name}',
     disclaimer: '{name} answers from the LoadMaster documentation — not a sales or support person.',
-    disclaimerAi: '{name} is an AI assistant that answers from the LoadMaster documentation and can be wrong — ask the LoadMaster team about anything important.',
+    disclaimerAi: '{name} is an AI assistant for freight questions and LoadMaster. It can be wrong; any freight price is only a rough guide.',
     disclaimerAiApp: '{name} is an AI assistant that answers from the documentation and the data you can see, and can be wrong — check before acting on anything important.',
     introHintApp: 'Ask me about the screen you have open or the data you can see in LoadMaster.',
     appStarters: {
@@ -36,6 +37,7 @@ export const assistant = {
     },
     greeting: 'Hi, I’m {name}.',
     introHint: 'Ask me about plans, credits, how LoadMaster plans a load or how to try it.',
+    introHintAi: 'Ask me about moving goods, choosing a truck, packing, or about plans and how to use LoadMaster.',
     starters: 'Suggested questions',
     followUps: 'Ask next',
     typing: '{name} is answering…',
@@ -101,7 +103,7 @@ export const assistant = {
     routes: {
       chip: 'Does it optimize routes?',
       answer:
-        'Yes. Dispatchers order the delivery stops with the route optimization button and see each stop’s estimated arrival against its deadline. While the truck is on the road, the monitoring screen shows it on a map, updates arrival times and warns about stops at risk of being late.',
+        'Yes, and it is optional: dispatchers keep the order as entered, rearrange the stops themselves, or ask route optimization for suggestions. When arrival times can be estimated, each stop is compared with its deadline. While the truck is on the road, the monitoring screen shows it on a map, updates arrival times and warns about stops at risk of being late.',
     },
     tenancy: {
       chip: 'Is my company’s data kept separate?',
@@ -120,6 +122,8 @@ export const assistant = {
       chip: 'Who are you?',
       answer:
         'I am the LoadMaster mascot, answering from the product documentation — not a sales or support person. I forget everything when you reload the page. For anything unclear, send it to the LoadMaster team.',
+      answerAi:
+        'I am the LoadMaster AI assistant, here for freight questions and how to use LoadMaster — not a sales or support person. I can be wrong, and any freight price I give is only a rough guide. For anything important, send your question to the LoadMaster team.',
     },
   },
   facts: {
@@ -127,8 +131,8 @@ export const assistant = {
     planLine: '{name}: {price} a month, {credits}',
     unlimited: 'unlimited credits',
     objectives: {
-      one: 'Each optimization run produces {count} plan to compare:',
-      other: 'Each optimization run produces {count} plans to compare:',
+      one: 'Each optimization run produces up to {count} plan to compare:',
+      other: 'Each optimization run produces up to {count} plans to compare:',
     },
     restRule: 'Estimated arrivals include a mandatory {rest}-minute break after every {drive} hours of continuous driving.',
     roleLine: '{role}: {device}',
@@ -184,9 +188,9 @@ export const assistant = {
   proposal: {
     title: { one: 'Add {count} delivery requirement to trip {trip}', other: 'Add {count} delivery requirements to trip {trip}' },
     backToDraft:
-      'The trip is Planned. Adding delivery requirements discards the optimized route, makes the load plan outdated (it must be optimized and approved again) and moves the trip back to Draft.',
+      'The trip is Planned. Adding delivery requirements discards the confirmed stop order and the route, makes the load plan outdated (confirm the order, optimize and approve again) and moves the trip back to Draft.',
     mayBackToDraft:
-      'If the trip already has an optimized route or a load plan, adding delivery requirements discards the route, makes the plan outdated and moves the trip back to Draft.',
+      'If the stop order is already confirmed or the trip has a load plan, adding delivery requirements discards the confirmed order and the route, makes the plan outdated and moves the trip back to Draft.',
     preparedAt: 'Prepared at {time}',
     editsPending: 'The 3D view is in Edit mode or has unapproved edits. Approve or undo the edits, press View, then press again.',
     lineName: '{customer} ({destination})',
@@ -252,6 +256,11 @@ export const assistant = {
     credit: { one: 'This run uses {count} credit.', other: 'This run uses {count} credits.' },
     runCredit: { one: 'Run optimization · {count} credit', other: 'Run optimization · {count} credits' },
     balance: { one: 'Balance: {count} credit', other: 'Balance: {count} credits' },
+    /** Thẻ duyệt tuyến: chưa biết tuyến có đổi thứ tự điểm giao không. Đọc được rồi thì dùng câu của `stopOrder.dialog`. */
+    order: {
+      reading: 'Reading the trip’s stop order…',
+      unread: 'The stop order of this route could not be read. The route may change the delivery order: check the trip detail before confirming.',
+    },
     viewProgress: 'View progress',
     run: {
       attached: 'This trip already has an optimization that has not finished. The card follows that one, creates no new run and uses no more credits.',
@@ -273,7 +282,6 @@ export const assistant = {
       VOLUME_PERCENT: 'Volume used',
       PLACED: 'Packages placed',
       UNPLACED: 'Packages not placed',
-      REHANDLING: 'Re-handled packages',
       DRIVER: 'Driver',
       DEPARTURE: 'Departure',
     },
@@ -289,6 +297,17 @@ export const assistant = {
     generatedAt: 'Figures as of {time}.',
   },
   fallback: 'I have no answer for that in the LoadMaster documentation yet. Pick a question below, or send your question to the LoadMaster team.',
+  unavailable: {
+    public: {
+      DOWN: 'I can’t answer this one right now. Please try again, or leave your question for the LoadMaster team.',
+      LIMIT: 'You have asked me a lot of questions in the past hour, so I can’t answer for now. Try again later, or leave your question for the LoadMaster team.',
+    },
+    app: {
+      DOWN: 'I can’t answer this one right now. Please try again.',
+      LIMIT: 'You have asked me a lot of questions in the past hour, so I can’t answer for now. Please try again later.',
+    },
+    retry: 'Try again',
+  },
   smallTalk: {
     GREETING: 'Hi! I’m {name}. Ask me anything about LoadMaster.',
     THANKS: 'You’re welcome! Ask me any time you have another question.',

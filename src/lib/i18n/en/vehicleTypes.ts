@@ -21,7 +21,8 @@ export const vehicleTypes = {
   },
   noVehicles: 'No vehicles yet',
   limits: {
-    axles: 'Front axle {front} · rear axle {rear}',
+    front: 'Front axle',
+    rear: 'Rear axle',
     noAxleLimit: 'not set',
     cogOffset: 'Center of gravity offset up to {percent}',
   },
@@ -110,16 +111,6 @@ export const vehicleTypes = {
     cancel: 'Keep it',
   },
   deleted: 'Vehicle type {name} deleted',
-  assign: {
-    title: 'Set a type on each vehicle',
-    description: 'Each vehicle has at most one type. Setting a type does not change the sizes in the vehicle configuration.',
-    vehicle: 'Vehicle',
-    type: 'Vehicle type',
-    none: 'No type',
-    select: 'Vehicle type of {name}',
-    saved: '{vehicle} set to {type}',
-    cleared: 'Type removed from {vehicle}',
-  },
   server: {
     count: '{count} vehicle types',
     miniPreview: 'Cargo floor plan {length} × {width} cm',

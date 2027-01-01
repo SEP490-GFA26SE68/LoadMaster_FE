@@ -25,7 +25,6 @@ const EDIT_PACKAGE: CargoPackage = {
   expectedPackageCount: null, packageCode: 'LB-0005', trackingBarcode: null, qrToken: 'qr-5', lengthCm: 60, widthCm: 40, heightCm: 30,
   weightKg: 12.5, handlingClass: 'STANDARD', destination: '12 Lê Lợi, Quận 1', status: 'PENDING', flag: null, isPinned: false,
   packageName: 'Tủ lạnh', note: null, orientation: null, uprightOnly: null, fragilityLevel: null, stackable: null, maxTopLoadKg: null,
-  maxLayers: null, minSupportRatio: null, priority: null, mustLoad: null, packingGroup: null, topLoadCapacityKgM2: null,
 }
 const listPage = (data: unknown[]) => ({ success: true, data, page: 0, size: 100, totalElements: data.length, totalPages: 1, last: true })
 const TYPE = (id: number, name: string, inner: [number, number, number], payload: number, vehicleCount: number) => ({

@@ -20,15 +20,12 @@ export function RequirementStatusBadge({ status }: { status: RequirementStatus }
   return <Badge tone={look.tone} dot={look.dot}>{t(`requirements.status.${status}`)}</Badge>
 }
 
-/** Thẻ ưu tiên: màu chỉ nhấn hai mức cần chú ý (Cao hổ phách, Khẩn đỏ); chữ luôn nói mức. */
-const PRIORITY_TONE: Record<RequirementPriority, BadgeTone> = {
-  LOW: 'neutral',
-  NORMAL: 'neutral',
-  HIGH: 'warning',
-  URGENT: 'danger',
-}
+/** Chip ưu tiên chỉ cho hai mức cần chú ý (Cao hổ phách, Khẩn đỏ); Thấp và Bình thường là chữ. */
+const PRIORITY_TONE: Partial<Record<RequirementPriority, BadgeTone>> = { HIGH: 'warning', URGENT: 'danger' }
 
 export function RequirementPriorityTag({ priority }: { priority: RequirementPriority }) {
   const t = useT()
-  return <Badge shape="tag" tone={PRIORITY_TONE[priority]}>{t(`requirements.priority.${priority}`)}</Badge>
+  const tone = PRIORITY_TONE[priority]
+  const label = t(`requirements.priority.${priority}`)
+  return tone ? <Badge shape="tag" tone={tone}>{label}</Badge> : <span className="text-text-2">{label}</span>
 }

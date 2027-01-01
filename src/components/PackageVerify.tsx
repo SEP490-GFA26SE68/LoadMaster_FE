@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ScanLine } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
@@ -58,6 +58,12 @@ function initialMethod(methods: readonly VerifyMethod[]): VerifyMethod {
   return methods[0] ?? 'CODE'
 }
 
+/** Ô đang chứa mã kế tiếp, gõ trong lúc mã vừa gửi còn chờ trả lời: không được xoá. */
+function holdsNextCode(sent: string | null, value: string): boolean {
+  const typed = value.trim()
+  return sent !== null && typed !== '' && typed !== sent
+}
+
 function candidateKey(candidates: readonly VerifyCandidate[]): string {
   return candidates.map((candidate) => candidate.packageInstanceId).join('|')
 }
@@ -68,7 +74,7 @@ const TOUCH_FIELD = 'h-14 w-full min-w-0 px-3 text-body-lg'
 function VerifyBody({
   inputRef, title, description, onVerify, candidates, onManual, result, pending = false, methods = VERIFY_METHODS,
   codeLabel, codeHint, submitLabel, queueWhilePending = true, disabled = false, onClose, onPeek,
-  method, onMethodChange, draftCode, onDraftCode, formResetKey,
+  method, onMethodChange, draftCode, onDraftCode, formResetKey, sentCode, onSent,
 }: Omit<PackageVerifyProps, 'open' | 'onOpenChange' | 'methods'> & {
   methods: readonly VerifyMethod[]
   formResetKey: string
@@ -79,6 +85,9 @@ function VerifyBody({
   onMethodChange: (method: VerifyMethod) => void
   draftCode: string
   onDraftCode: (code: string) => void
+  /** Mã gõ gửi đi gần nhất trong lần mở này; `null` khi chưa gửi mã nào. */
+  sentCode: RefObject<string | null>
+  onSent: (code: string) => void
 }) {
   const t = useT()
   const codeId = useId()
@@ -107,17 +116,18 @@ function VerifyBody({
       skipResetOnMount.current = false
       return
     }
-    form.reset({ code: '' })
-  }, [formResetKey, form])
+    if (!holdsNextCode(sentCode.current, form.getValues('code'))) form.reset({ code: '' })
+  }, [formResetKey, form, sentCode])
 
   useEffect(() => {
-    if (result?.tone !== 'success') return
+    if (result?.tone !== 'success' || holdsNextCode(sentCode.current, form.getValues('code'))) return
     form.reset({ code: '' })
     onDraftCode('')
-  }, [result, form, onDraftCode])
+  }, [result, form, onDraftCode, sentCode])
 
   function submitCode(input: VerifyCode) {
     if (disabled) return
+    if (!pending || queueWhilePending) onSent(input.code.trim())
     if (pending) {
       if (queueWhilePending && !queued.current.some((entry) => entry.code === input.code)) queued.current.push(input)
     } else onVerify(input)
@@ -250,31 +260,43 @@ export function PackageVerify({ open, onOpenChange, methods = VERIFY_METHODS, ca
   const methodKey = levels.join(',')
   const draftKey = candidateKey(candidates)
   const [draftCode, setDraftCode] = useState('')
+  const draft = useRef('')
+  const changeDraft = useCallback((code: string) => {
+    draft.current = code
+    setDraftCode(code)
+  }, [])
+  const sentCode = useRef<string | null>(null)
+  const markSent = useCallback((code: string) => { sentCode.current = code }, [])
   const [method, setMethod] = useState<VerifyMethod>(() => initialMethod(levels))
   const [peeking, setPeeking] = useState(false)
   const startsOnCode = initialMethod(levels) === 'CODE'
 
   useEffect(() => {
-    const nextLevels = methodKey.split(',') as VerifyMethod[]
-    setDraftCode('')
-    setMethod(initialMethod(nextLevels.length > 0 ? nextLevels : VERIFY_METHODS))
     setPeeking(false)
-  }, [draftKey, methodKey])
+    if (holdsNextCode(sentCode.current, draft.current)) return
+    const nextLevels = methodKey.split(',') as VerifyMethod[]
+    changeDraft('')
+    setMethod(initialMethod(nextLevels.length > 0 ? nextLevels : VERIFY_METHODS))
+  }, [draftKey, methodKey, changeDraft])
 
   useEffect(() => {
-    if (!open) setPeeking(false)
+    if (open) return
+    setPeeking(false)
+    sentCode.current = null
   }, [open])
 
   useEffect(() => {
-    if (result?.tone === 'success') setDraftCode('')
-  }, [result])
+    if (result?.tone === 'success' && !holdsNextCode(sentCode.current, draft.current)) changeDraft('')
+  }, [result, changeDraft])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         ref={contentRef}
         sheet
-        overlayClassName={peeking ? 'place-items-end bg-transparent p-4 sm:p-6' : 'bg-cyan-950/25'}
+        overlayClassName={
+          peeking ? 'place-items-end bg-transparent p-4 max-md:before:bg-transparent sm:p-6' : 'bg-cyan-950/25 max-md:before:bg-cyan-950/25'
+        }
         className={cn(
           'pointer-events-auto',
           peeking
@@ -306,11 +328,13 @@ export function PackageVerify({ open, onOpenChange, methods = VERIFY_METHODS, ca
             result={result}
             methods={levels}
             formResetKey={draftKey}
+            sentCode={sentCode}
+            onSent={markSent}
             inputRef={inputRef}
             method={method}
             onMethodChange={setMethod}
             draftCode={draftCode}
-            onDraftCode={setDraftCode}
+            onDraftCode={changeDraft}
             onPeek={() => setPeeking(true)}
             onClose={() => onOpenChange(false)}
           />

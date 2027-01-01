@@ -21,9 +21,12 @@ import {dataErrorMessage} from '@/lib/i18n'
 import type { TripStatus } from '@/types/trip'
 
 const NO_ROWS: TripRow[] = []
-/** Máy chủ chưa trả tên các điểm giao và phương án xếp hàng; có trả chuyến đã có tuyến tối ưu hay chưa. */
-const BACKEND_COLUMNS = { routeNames: false, plans: false, routePlan: true } as const
+/** Máy chủ chưa trả tên các điểm giao và phương án xếp hàng, chưa sắp theo xe, tài xế, số kiện; có trả chuyến đã có tuyến hay chưa. */
+const BACKEND_COLUMNS = { routeNames: false, plans: false, detailSort: false } as const
 const BY_DATE = 'scheduledDate'
+const DEFAULT_SORTING = [{ id: BY_DATE, desc: true }]
+/** Cột → trường sắp xếp của `GET /api/trips`. */
+const SORT_FIELDS: Record<string, string> = { scheduledDate: 'departureTime', name: 'tripName', id: 'tripCode', status: 'status' }
 
 /**
  * Danh sách chuyến khi nhóm `trips` nối backend (bản của nhóm): `GET /api/trips` phân trang, tìm, lọc theo trạng thái / ngày / xe / tài
@@ -38,7 +41,7 @@ export function BackendTripListPage() {
   // "Cần bạn xử lý" là việc của người duyệt phương án (điều phối viên, FE-0-07); quản lý công ty chỉ đọc nên chỉ thấy các số thường
   const list = useListUrlState({
     filters: TRIP_LIST_FILTERS,
-    defaultSort: { id: BY_DATE, desc: true },
+    defaultSort: DEFAULT_SORTING[0],
   })
 
   const statusSlug = normalizeStatusFilter(list.filters['trang-thai'])
@@ -52,14 +55,9 @@ export function BackendTripListPage() {
   const lookups = useTripFilterLookups()
   const driverFilter = list.filters['tai-xe']
 
-  const [currentSort] = list.sorting
-
-  const sortFields: Record<string, string> = {
-    scheduledDate: 'departureTime',
-    name: 'tripName',
-    id: 'tripCode',
-    status: 'status',
-  }
+  // Liên kết cũ còn sắp theo cột máy chủ không hỗ trợ thì về ngày chạy, để bảng nhóm theo ngày đúng như thứ tự nhận được
+  const sorting = SORT_FIELDS[list.sorting[0]?.id ?? ''] ? list.sorting : DEFAULT_SORTING
+  const [currentSort] = sorting
 
   const query = useTripsPageQuery({
     page: list.pageIndex,
@@ -74,7 +72,7 @@ export function BackendTripListPage() {
         ? driverFilter
         : undefined,
     unassignedDriver: driverFilter === UNASSIGNED_DRIVER,
-    sortBy: sortFields[currentSort?.id ?? ''] ?? 'departureTime',
+    sortBy: SORT_FIELDS[currentSort?.id ?? ''] ?? 'departureTime',
     sortDir: currentSort?.desc === false ? 'asc' : 'desc',
   })
 
@@ -143,11 +141,11 @@ export function BackendTripListPage() {
               list={list}
               vehicles={options.vehicles}
               drivers={options.drivers}
-              grouped={list.sorting[0]?.id === BY_DATE}
-              newestFirst={list.sorting[0]?.desc ?? true}
+              grouped={sorting[0]?.id === BY_DATE}
+              newestFirst={sorting[0]?.desc ?? true}
               onGroupByDate={() => {
-                const grouped = list.sorting[0]?.id === BY_DATE
-                const newestFirst = list.sorting[0]?.desc ?? true
+                const grouped = sorting[0]?.id === BY_DATE
+                const newestFirst = sorting[0]?.desc ?? true
 
                 list.setSorting([
                   {
@@ -169,7 +167,7 @@ export function BackendTripListPage() {
                 <TripListTable
                   data={rows}
                   columns={columns}
-                  sorting={list.sorting}
+                  sorting={sorting}
                   onSortingChange={list.setSorting}
                   pagination={{
                     pageIndex: list.pageIndex,
@@ -181,6 +179,7 @@ export function BackendTripListPage() {
                   totalRows={totalRows}
                   countsByDate={countsByDate}
                   today={todayInVietnam()}
+                  isFiltering={list.isFiltering}
                   onClearFilters={list.clearAll}
                   onRowClick={(trip) => void navigate(`/chuyen/${trip.id}`)}
                 />

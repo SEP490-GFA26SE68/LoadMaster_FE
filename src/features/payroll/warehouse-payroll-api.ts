@@ -104,7 +104,6 @@ export type WarehousePayrollStatement =
 export type WarehousePayrollRateInput = {
   /** Ngày đầu tháng `yyyy-MM-01`. */
   readonly effectiveFrom: string
-  readonly baseSalaryVnd: number
   readonly rateVndPerKg: number
   /** `null` là công ty không dùng KPI cho nhân viên kho. */
   readonly kpiTargetKg: number | null
@@ -141,7 +140,6 @@ export async function createWarehousePayrollRate(input: WarehousePayrollRateInpu
   const rate = await api().put<WarehousePayrollRateDto>(`${BASE}/settings`, {
     body: {
       effectiveFrom: input.effectiveFrom,
-      baseSalaryVnd: input.baseSalaryVnd,
       rateVndPerKg: input.rateVndPerKg,
       kpiTargetKg: usesKpi ? input.kpiTargetKg : null,
       kpiBonusVnd: usesKpi ? input.kpiBonusVnd : null,

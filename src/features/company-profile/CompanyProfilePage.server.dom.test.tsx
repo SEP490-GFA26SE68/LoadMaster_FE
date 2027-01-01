@@ -89,7 +89,7 @@ test('code and status are read only; name, tax code and billing email have a fie
   expect(identity).toHaveTextContent('Mã công ty và trạng thái do quản trị hệ thống LoadMaster thay đổi.')
 
   const form = within(screen.getByRole('region', { name: 'Thông tin chung' }))
-  expect(form.getByText('Tên công ty, mã số thuế và email thanh toán. Máy chủ chưa lưu địa chỉ hay số điện thoại của công ty.')).toBeInTheDocument()
+  expect(form.queryByText(/máy chủ/i)).not.toBeInTheDocument()
   expect(form.getAllByRole('textbox').map((field) => field.getAttribute('name'))).toStrictEqual(['name', 'taxCode', 'billingEmail'])
   expect(form.getByRole('textbox', { name: 'Tên công ty' })).toHaveValue('Vận tải Long Bình')
   expect(form.getByRole('textbox', { name: 'Mã số thuế' })).toHaveValue('TAX-LM-001')

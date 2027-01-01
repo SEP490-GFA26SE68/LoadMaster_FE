@@ -66,7 +66,7 @@ function createSeed(today: string): SeedData {
     revisionId: (order) => `REV-${String(order).padStart(3, '0')}`,
   })
 
-  // Chuyến chính: ba phương án ứng viên tối ưu 08:30 (REV-001 là bản ít dỡ-xếp lại), REV-002 duyệt 09:00 ngày neo — giữ đúng mã và
+  // Chuyến chính: ba phương án ứng viên tối ưu 08:30 (REV-001 là bản được duyệt sau đó), REV-002 duyệt 09:00 ngày neo — giữ đúng mã và
   // thời điểm của seed trước đợt 6
   // Tuyến tối ưu 08:15, trước lần chạy tối ưu xếp hàng đầu tiên
   const hero = withSeedRoute(seedTrip(today), vnTime(today, '08:15'), SEED_DISPATCHER)

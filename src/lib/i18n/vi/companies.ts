@@ -8,6 +8,9 @@ export const companies = {
   count: { one: '{count} công ty', other: '{count} công ty' },
   loading: 'Đang tải công ty',
   retry: 'Thử lại',
+  search: 'Tìm theo tên, mã công ty',
+  allPlanStatuses: 'Tất cả',
+  noMatch: 'Không có công ty nào khớp.',
   empty: 'Chưa có công ty nào.',
   emptyDescription: 'Tạo công ty cùng quản trị công ty đầu tiên để họ bắt đầu dùng LoadMaster.',
   add: 'Tạo công ty',
@@ -55,12 +58,13 @@ export const companies = {
   },
   /** Bản nối backend: cột theo dữ liệu máy chủ có (mã số thuế, email thanh toán, trạng thái công ty); không có kho xuất phát. */
   server: {
+    search: 'Tìm theo tên, mã, mã số thuế, email',
     columns: { company: 'Công ty', billing: 'Thanh toán', plan: 'Gói', planStatus: 'Trạng thái gói', users: 'Người dùng', status: 'Trạng thái', createdAt: 'Ngày tạo', actions: 'Thao tác' },
     taxCode: 'MST {taxCode}',
     expires: 'Hết hạn {date}',
     noAdmin: 'Chưa có quản trị',
     notLoaded: 'Chưa đọc được',
-    planStatus: { ACTIVE: 'Đang hoạt động', TRIAL: 'Dùng thử', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã huỷ' },
+    planStatus: { ACTIVE: 'Đang hiệu lực', TRIAL: 'Dùng thử', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã huỷ' },
     status: { ACTIVE: 'Đang hoạt động', SUSPENDED: 'Tạm ngưng', EXPIRED: 'Hết hạn' },
     statusUnknown: 'Không rõ',
     partial: {
@@ -92,7 +96,7 @@ export const companies = {
     adminCreated: 'Đã tạo quản trị công ty cho {name}',
     form: {
       createDescription: 'Mã công ty, thông tin thanh toán và tài khoản Quản trị công ty đầu tiên. Công ty mới chưa có gói cước.',
-      editDescription: 'Sửa tên, mã số thuế và email thanh toán. Máy chủ chưa lưu địa chỉ, số điện thoại hay kho xuất phát của công ty.',
+      editDescription: 'Sửa tên, mã số thuế và email thanh toán.',
       adminTitle: 'Tạo quản trị cho {name}',
       adminDescription: 'Công ty chưa có tài khoản Quản trị công ty. Tài khoản mới nhận mật khẩu tạm, chỉ hiện một lần sau khi tạo.',
       adminFailed: 'Đã tạo công ty {name} nhưng chưa tạo được tài khoản quản trị. Sửa thông tin bên dưới rồi tạo lại.',

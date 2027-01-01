@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/Badge'
-import { PLAN_LABELS, PLAN_OBJECTIVES } from '@/domain/models'
+import { PLAN_OBJECTIVES, planLabelAt } from '@/domain/models'
 import { useFormat, useT } from '@/lib/i18n'
 import { BILLING_CONSTANTS } from '@/lib/mock-db/billing-model'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ const PACKAGE_COUNT = LANDING_REQUEST.packages.reduce((sum, line) => sum + line.
 const CELL = 'border-t border-line-soft px-1.5 py-2 text-right align-top sm:px-3 sm:py-2.5'
 const BAR = 'ml-auto block h-5 w-12 rounded-sm bg-n-100'
 
-/** Dán từ cuối vào từ đứng trước bằng khoảng trắng không ngắt: cột hẹp xuống dòng thành "0,4" / "điểm %", không để "%" đứng riêng. */
+/** Dán từ cuối vào từ đứng trước bằng khoảng trắng không ngắt: cột hẹp xuống dòng ngay trước con số cuối, không để đơn vị đứng riêng. */
 function keepUnit(value: string): string {
   return value.replace(/ (\S+)$/, ' $1')
 }
@@ -28,13 +28,14 @@ function keepUnit(value: string): string {
  * Bảng so ba phương án của chặng điều phối: hàng là bốn chỉ số, cột là A · B · C (chữ cái kèm mục tiêu), số của lần chạy mẫu trên trình
  * duyệt của người xem — cùng lần chạy với khung 3D ở đầu trang. Số tốt nhất in đậm kèm nhãn xám "Tốt nhất" (không tô xanh hay đỏ). Chưa
  * có số: vạch giữ chỗ (`aria-hidden`) và một câu nói vì sao. Dưới 640 px bảng tràn hết bề ngang, chia cột cố định, lề ô hẹp lại; tên
- * mục tiêu và giá trị xuống dòng ("17,5" / "điểm %") nên bảng vừa cả điện thoại 360 px. Dưới bảng là hai số cố định của lần chạy
+ * mục tiêu và giá trị xuống dòng ("560 cm ·" / "93,3%") nên bảng vừa cả điện thoại 360 px. Dưới bảng là hai số cố định của lần chạy
  * (credit, thời gian) đứng cạnh nhau, mỗi số một câu nguồn.
  */
 export function JourneyPlans({ sample }: { sample: JourneySample }) {
   const t = useT()
   const format = useFormat()
   const figures = usePlanFigures(sample.plans)
+  const columns = sample.plans ?? PLAN_OBJECTIVES.map((objective, index) => ({ id: planLabelAt(index), objective }))
   return (
     <div className="flex flex-col gap-4">
       {/* Dưới 640 px bảng tràn hết bề ngang (bỏ viền hai bên) và chia cột cố định: ba cột số đủ chỗ cho nhãn "Tốt nhất" 16 px */}
@@ -44,9 +45,9 @@ export function JourneyPlans({ sample }: { sample: JourneySample }) {
           <thead>
             <tr>
               <th scope="col" className="w-1/4 px-1.5 py-2 text-left align-bottom text-small font-semibold text-ink-2 pointer-coarse:text-body-lg sm:w-auto sm:px-3">{t('landingJourney.plans.metric')}</th>
-              {PLAN_OBJECTIVES.map((objective) => (
-                <th key={objective} scope="col" className="px-1.5 py-2 text-right align-bottom font-normal sm:px-3 sm:py-2.5">
-                  <span className="block font-display text-h2 leading-7 font-bold text-ink-strong font-stretch-112%">{PLAN_LABELS[objective]}</span>
+              {columns.map(({ id, objective }) => (
+                <th key={id} scope="col" className="px-1.5 py-2 text-right align-bottom font-normal sm:px-3 sm:py-2.5">
+                  <span className="block font-display text-h2 leading-7 font-bold text-ink-strong font-stretch-112%">{id}</span>
                   <span className="block text-small leading-tight text-balance text-ink-2 pointer-coarse:text-body-lg">{t(`runs.objectives.${objective}`)}</span>
                 </th>
               ))}
@@ -56,10 +57,10 @@ export function JourneyPlans({ sample }: { sample: JourneySample }) {
             {FIGURE_ORDER.map((metric, row) => (
               <tr key={metric}>
                 <th scope="row" className="border-t border-line-soft px-1.5 py-2 text-left align-top font-medium text-ink-2 sm:px-3 sm:py-2.5">{t(FIGURE_LABELS[metric])}</th>
-                {PLAN_OBJECTIVES.map((objective) => {
-                  const figure = figures?.get(PLAN_LABELS[objective])?.[row]
+                {columns.map(({ id }) => {
+                  const figure = figures?.get(id)?.[row]
                   return (
-                    <td key={objective} className={CELL}>
+                    <td key={id} className={CELL}>
                       {figure ? (
                         <span className="flex flex-col items-end gap-1">
                           <span className={cn('font-mono text-ink-strong tabular-nums sm:whitespace-nowrap', figure.best ? 'font-semibold' : 'font-normal')}>{figure.value === null ? '—' : keepUnit(figure.value)}</span>

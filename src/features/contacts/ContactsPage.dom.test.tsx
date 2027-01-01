@@ -53,8 +53,8 @@ test('lists every guest request newest first with the count of new ones; status 
   const rows = await dataRows()
   expect(rows.map((row) => within(row).getAllByRole('cell').slice(1).map((cell) => cell.textContent))).toStrictEqual([
     ['Lê Hoàng NamLH-001 · Công ty TNHH Vận tải Minh Phát', 'nam.le@vantaiminhphat.vn0903 412 875', 'Hỗ trợ tư vấn', 'Pro', 'Mới', 'Chưa ai nhận'],
-    ['Phạm Thu TrangLH-002 · Giao nhận Hoà An', 'trang.pham@giaonhanhoaan.com0938 220 641', 'Đăng ký tài khoản dùng thử', 'Chưa chọn', 'Đang xử lý', 'Tạ Thị Ngọc Ánh'],
-    ['Trần Quốc BảoLH-003', 'bao.tran@logisticsvietbac.vn', 'Hỏi thông tin', 'Chưa chọn', 'Đã giải quyết', 'Tạ Thị Ngọc Ánh'],
+    ['Phạm Thu TrangLH-002 · Giao nhận Hoà An', 'trang.pham@giaonhanhoaan.com0938 220 641', 'Đăng ký tài khoản dùng thử', '—', 'Đang xử lý', 'Tạ Thị Ngọc Ánh'],
+    ['Trần Quốc BảoLH-003', 'bao.tran@logisticsvietbac.vn', 'Hỏi thông tin', '—', 'Đã giải quyết', 'Tạ Thị Ngọc Ánh'],
   ])
 
   await user.click(screen.getByRole('combobox', { name: 'Trạng thái' }))
@@ -114,6 +114,9 @@ test('supporter can click "Đảm nhận" on a new contact to assign themselves 
     status: 'IN_PROGRESS',
     assignedToId: SUPPORTER,
   })
+
+  // Trạng thái chỉ hiện một chỗ trong khung (chip cạnh tên), phần xử lý không nhắc lại
+  expect(within(panel).getAllByText('Đang xử lý')).toHaveLength(1)
 
   // Sau khi đã đảm nhận: nút "Đảm nhận" không còn, các nút "Đã giải quyết" và "Liên hệ thất bại" xuất hiện
   expect(within(panel).queryByRole('button', { name: 'Đảm nhận' })).not.toBeInTheDocument()

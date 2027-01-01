@@ -87,7 +87,7 @@ function EditForm({ trip }: { trip: TripDetailApiResponse }) {
   const [unchanged, setUnchanged] = useState(false)
   const [saved, setSaved] = useState(false)
   const vehicleId = useWatch({ control: form.control, name: 'vehicleId' })
-  const current = useMemo(() => ({ vehicleId: initial.vehicleId, driverId: driverIdOf(initial.driverId) }), [initial])
+  const current = useMemo(() => ({ vehicleId: initial.vehicleId, driverId: driverIdOf(initial.driverId), driverName: trip.driverName }), [initial, trip.driverName])
   const choices = useMemo(() => tripFormChoices(options.data, current, t), [options.data, current, t])
   useEffect(() => {
     if (vehicleId && options.isSuccess && !options.data.vehicles.some(({ vehicle }) => vehicle.id === vehicleId)) form.setValue('vehicleId', '', { shouldDirty: true, shouldValidate: true })

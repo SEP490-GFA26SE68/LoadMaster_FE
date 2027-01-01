@@ -1,17 +1,22 @@
 import type { TruckBodyStyle } from '@/types/vehicle-body-style'
 import { boardHeight, evenCenters, headboardHeight } from './body-pieces'
 import {
-  containerShell, PLANK_WIDTH, QuadWriter, scale, type ContainerBox, type Face, type Rgb, type ShellColors, type ShellGeometry,
+  boxFaces, containerShell, PLANK_WIDTH, QuadWriter, scale, writeContainer,
+  type ContainerBox, type Face, type Rgb, type ShellColors, type ShellGeometry,
 } from './container-structure'
+import { paintArea } from './face-paint'
+import { sideBoardPaints } from './truck-side-boards'
+import { paintSideDoor, sideDoor } from './truck-side-door'
 
 /**
  * Vỏ trong của bốn thân xe tải (hệ góc thùng, đơn vị scene): mọi mặt đơn, pháp tuyến hướng vào lòng thùng (sàn hướng lên, nóc bạt
  * hướng xuống), nên mặt gần camera tự biến mất và nhìn từ trên luôn thấy hàng. Ván, bạt, gân, vạch nối chỉ là màu đỉnh trên chính mặt
  * đó — **không nhô** vào lòng thùng. `detail` tắt (tier low): mỗi phần một ô một màu. Một lưới, một draw call. Thuần, không Three.js.
  *
- * - Thùng kín: `containerShell` (sàn ván, vách sóng tôn).
- * - Mui bạt: sàn ván, thành thấp bằng ván (`boardHeight`), phía trên là bạt ở hai bên, vách trước và nóc — vệt sáng ở chỗ khung mui.
- * - Lửng: sàn ván, thành thấp ở hai bên, tấm chắn đầu (`headboardHeight`) ở vách trước; không nóc.
+ * - Thùng kín: sàn ván, vách sóng tôn, một cửa hông đóng kín gần đầu thùng (`truck-side-door.ts`).
+ * - Mui bạt: sàn ván, bửng hông chia đoạn (`boardHeight`, `truck-side-boards.ts`), phía trên là bạt ở hai bên, vách trước và nóc — vệt
+ *   sáng ở chỗ khung mui, dây chằng từ mép dưới của bạt xuống bửng.
+ * - Lửng: sàn ván, bửng hông chia đoạn ở hai bên, tấm chắn đầu (`headboardHeight`) ở vách trước; không nóc.
  * - Đông lạnh: sàn nhôm có rãnh, vách cách nhiệt trắng phẳng có nẹp chân, nẹp trên và vạch nối tấm.
  */
 export type BodyShellColors = ShellColors & { readonly tarp: Rgb; readonly insulated: Rgb; readonly metal: Rgb }
@@ -28,15 +33,7 @@ const KICK_PLATE = 0.3
 const SEAM = 0.02
 const SEAM_PITCH = 1
 
-function faces(W: number, H: number) {
-  return {
-    floor: { origin: [0, 0, 0], u: [0, 0, 1], v: [1, 0, 0], normal: [0, 1, 0] } as Face,
-    front: { origin: [0, 0, 0], u: [0, 0, 1], v: [0, 1, 0], normal: [1, 0, 0] } as Face,
-    left: { origin: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, 1] } as Face,
-    right: { origin: [0, 0, W], u: [1, 0, 0], v: [0, 1, 0], normal: [0, 0, -1] } as Face,
-    roof: { origin: [0, H, 0], u: [0, 0, 1], v: [1, 0, 0], normal: [0, -1, 0] } as Face,
-  }
-}
+type Faces = ReturnType<typeof boxFaces>
 
 /** Chia [from, to] thành các dải màu xen kẽ bước `pitch`, dải cuối hẹp hơn để vừa đúng. */
 function alternating(from: number, to: number, pitch: number, a: Rgb, b: Rgb): Bands {
@@ -73,30 +70,39 @@ function boardRows(height: number, c: BodyShellColors): Bands {
   return [...alternating(0, height - 0.05, BOARD_ROW, c.wall, scale(c.wall, 1.08)), { from: height - 0.05, to: height, color: c.trim }]
 }
 
-function canvasShell(out: QuadWriter, f: ReturnType<typeof faces>, { length: L, width: W, height: H }: ContainerBox, c: BodyShellColors) {
-  const board = boardHeight(H)
+/** Vách bên của thân có bửng: các hàng ngang `rows` từ sàn lên, trụ, bản lề, chốt và dây chằng của bửng chia đoạn vẽ đè lên. */
+function boardSide(out: QuadWriter, side: Face, L: number, rows: Bands, board: number, c: BodyShellColors, ropes: boolean) {
+  const stripes = rows.map((row) => ({ u0: 0, u1: L, v0: row.from, v1: row.to, color: row.color }))
+  const area = { u0: 0, u1: L, v0: 0, v1: rows.at(-1)!.to }
+  paintArea(out, side, area, c.wall, [...stripes, ...sideBoardPaints(L, board, { ...c, rope: c.insulated }, ropes)])
+}
+
+function boxShell(out: QuadWriter, f: Faces, box: ContainerBox, c: BodyShellColors) {
+  const door = sideDoor(box)
+  writeContainer(out, box, c, door)
+  if (door) paintSideDoor(out, f.left, door, c)
+}
+
+function canvasShell(out: QuadWriter, f: Faces, { length: L, width: W, height: H }: ContainerBox, c: BodyShellColors) {
+  const board = boardHeight(H), hem = Math.min(H, board + HEM), top = Math.max(hem, H - 0.05)
   const bows = evenCenters(L, BOW_PITCH)
-  const tarpRows: Bands = [
-    { from: board, to: board + HEM, color: scale(c.tarp, 0.78) },
-    { from: board + HEM, to: H - 0.05, color: c.tarp },
-    { from: H - 0.05, to: H, color: scale(c.tarp, 0.9) },
-  ].filter((row) => row.to > row.from)
-  const isTarp = (row: Bands[number]) => row.color === c.tarp
+  const lowerRows: Bands = [...boardRows(board, c), { from: board, to: hem, color: scale(c.tarp, 0.78) }]
+  const tarpRows: Bands = [{ from: hem, to: top, color: c.tarp }, { from: top, to: H, color: scale(c.tarp, 0.9) }]
   planks(out, f.floor, W, L, c)
   const sideBows = marked(L, bows, BOW_BAND, c.tarp, scale(c.tarp, 1.14))
   for (const side of [f.left, f.right]) {
-    grid(out, side, [{ from: 0, to: L, color: c.wall }], boardRows(board, c), () => false)
-    grid(out, side, sideBows, tarpRows, isTarp)
+    boardSide(out, side, L, lowerRows, board, c, true)
+    grid(out, side, sideBows, tarpRows, (row) => row.color === c.tarp)
   }
-  grid(out, f.front, [{ from: 0, to: W, color: c.wall }], [...boardRows(board, c), ...tarpRows], () => false)
+  grid(out, f.front, [{ from: 0, to: W, color: c.wall }], [...lowerRows, ...tarpRows], () => false)
   // Nóc bạt: u theo bề rộng, v dọc thùng — vệt sáng dưới từng khung mui
   for (const band of marked(L, bows, BOW_BAND, scale(c.tarp, 0.92), scale(c.tarp, 1.14))) out.quad(f.roof, 0, W, band.from, band.to, band.color)
 }
 
-function flatbedShell(out: QuadWriter, f: ReturnType<typeof faces>, { length: L, width: W, height: H }: ContainerBox, c: BodyShellColors) {
+function flatbedShell(out: QuadWriter, f: Faces, { length: L, width: W, height: H }: ContainerBox, c: BodyShellColors) {
   const board = boardHeight(H), head = headboardHeight(H)
   planks(out, f.floor, W, L, c)
-  for (const side of [f.left, f.right]) grid(out, side, [{ from: 0, to: L, color: c.wall }], boardRows(board, c), () => false)
+  for (const side of [f.left, f.right]) boardSide(out, side, L, boardRows(board, c), board, c, false)
   grid(out, f.front, [{ from: 0, to: W, color: c.wall }], boardRows(board, c), () => false)
   if (head > board + 1e-6) {
     // Tấm chắn đầu trên thành: tôn có gân đứng, nẹp trên
@@ -105,7 +111,7 @@ function flatbedShell(out: QuadWriter, f: ReturnType<typeof faces>, { length: L,
   }
 }
 
-function reeferShell(out: QuadWriter, f: ReturnType<typeof faces>, { length: L, width: W, height: H }: ContainerBox, c: BodyShellColors) {
+function reeferShell(out: QuadWriter, f: Faces, { length: L, width: W, height: H }: ContainerBox, c: BodyShellColors) {
   // Sàn nhôm có rãnh dọc thùng
   for (const band of alternating(0, W, 0.05, c.metal, scale(c.metal, 0.82))) out.quad(f.floor, band.from, band.to, 0, L, band.color)
   const kick = Math.min(KICK_PLATE, H * 0.2)
@@ -120,7 +126,7 @@ function reeferShell(out: QuadWriter, f: ReturnType<typeof faces>, { length: L, 
 }
 
 /** Bản gọn (tier low): sàn một ô, mỗi vách một hay hai ô (thành / bạt), nóc bạt một ô. */
-function simpleShell(out: QuadWriter, body: TruckBodyStyle, f: ReturnType<typeof faces>, { length: L, width: W, height: H }: ContainerBox, c: BodyShellColors) {
+function simpleShell(out: QuadWriter, body: TruckBodyStyle, f: Faces, { length: L, width: W, height: H }: ContainerBox, c: BodyShellColors) {
   const board = boardHeight(H)
   const floor = body === 'TRUCK_REEFER' ? c.metal : c.floor
   const wall = body === 'TRUCK_REEFER' ? c.insulated : c.wall
@@ -136,10 +142,11 @@ function simpleShell(out: QuadWriter, body: TruckBodyStyle, f: ReturnType<typeof
 }
 
 export function truckBodyShell(body: TruckBodyStyle, box: ContainerBox, colors: BodyShellColors, detail: boolean): ShellGeometry {
-  if (body === 'TRUCK_BOX') return containerShell(box, colors, detail)
+  if (body === 'TRUCK_BOX' && !detail) return containerShell(box, colors, false)
   const out = new QuadWriter()
-  const f = faces(box.width, box.height)
+  const f = boxFaces(box.width, box.height)
   if (!detail) simpleShell(out, body, f, box, colors)
+  else if (body === 'TRUCK_BOX') boxShell(out, f, box, colors)
   else if (body === 'TRUCK_CANVAS') canvasShell(out, f, box, colors)
   else if (body === 'TRUCK_FLATBED') flatbedShell(out, f, box, colors)
   else reeferShell(out, f, box, colors)

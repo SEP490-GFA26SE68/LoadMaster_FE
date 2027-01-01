@@ -49,6 +49,15 @@ test('danh sách: một lượt gọi tasks; trạng thái chuyến và phiên q
   expect(calls[0]?.query).toEqual({ includeAwaitingReplan: 'true' })
 })
 
+test('danh sách: tên tuyến, số kiện đã soạn và đã xếp theo máy chủ; máy chủ cũ hay null thì không có số', async () => {
+  const full = { ...LOADING, tripName: ' Tuyến Thủ Đức – Dĩ An ', stagedPackages: 2, loadedPackages: 0 }
+  const empty = { ...LOADED, tripName: null, stagedPackages: null, loadedPackages: null }
+  stubBackend({ 'GET /api/warehouse/tasks': { body: envelope([TASK, full, empty]) } })
+  const rows = await createWarehouseBackend().fetchTrips()
+  expect(rows.find((row) => row.id === '8')).toMatchObject({ name: 'Tuyến Thủ Đức – Dĩ An', staged: 2, loaded: 0 })
+  for (const id of ['7', '9']) expect(rows.find((row) => row.id === id)).toMatchObject({ name: null, staged: null, loaded: null })
+})
+
 test('danh sách: chuyến chờ điều phối tối ưu lại thành nhóm riêng kèm lý do', async () => {
   const stale = { ...TASK, tripId: 11, tripCode: 'TRIP-11', totalPackages: null, loadPlanId: null, status: 'DRAFT', awaitingReplan: true, replanReason: 'STAGING_SHORTAGE' }
   const damaged = { ...stale, tripId: 12, tripCode: 'TRIP-12', status: 'PLANNED', replanReason: 'DAMAGED_PACKAGE' }

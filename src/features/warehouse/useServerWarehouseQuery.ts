@@ -31,8 +31,8 @@ export function useServerWarehouseTripsQuery() {
 }
 
 /** Phiên xếp của chuyến, đọc lại từ máy chủ ở thiết bị nào cũng được; `retry: false` — chuyến không còn đang xếp thì đọc lại vẫn vậy. */
-export function useServerLoadingSessionQuery(tripId: string) {
-  return useQuery({ queryKey: sessionKey(tripId), queryFn: () => fetchServerLoadingSession(tripId), staleTime: 0, retry: false })
+export function useServerLoadingSessionQuery(tripId: string, enabled = true) {
+  return useQuery({ queryKey: sessionKey(tripId), queryFn: () => fetchServerLoadingSession(tripId), staleTime: 0, retry: false, enabled })
 }
 
 /**

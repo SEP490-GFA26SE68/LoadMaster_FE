@@ -97,6 +97,36 @@ test('giám sát các chuyến: giờ đến của máy chủ không phải mock
   expect(live?.routeLegs).toEqual([{ legId: 11, legSequence: 1, startStopId: null, endStopId: null, polyline: '_p~iF~ps|U' }])
 })
 
+test('điểm chưa có toạ độ: máy chủ không gửi giờ đến thì điểm vẫn còn, có hạn thì giữ hạn, trễ hay không theo máy chủ', async () => {
+  stubBackend({
+    'GET /api/trips/monitoring': {
+      body: envelope([{
+        tripId: TRIP,
+        location: { lat: 10.9, lng: 106.8, speedKmh: 40, heading: 90, recordedAt: '2026-10-18T09:05:00', source: 'GPS' },
+        stops: [
+          // Trường vắng hẳn trong JSON của máy chủ
+          { stopId: '9', number: 1, deadline: '2026-10-18T10:10:00' },
+          { stopId: '10', number: 2, deadline: '2026-10-18T09:00:00', deadlineStatus: 'MISSED', arrived: true },
+          { stopId: '11', number: 3 },
+          // Đọc được cả `null`
+          { stopId: '12', number: 4, eta: null, deadline: null, deadlineStatus: null, arrived: null },
+          { stopId: '13', number: 5, eta: '2026-10-18T10:00:00', deadline: '2026-10-18T10:10:00', deadlineStatus: 'AT_RISK' },
+        ],
+        refreshMs: 30000,
+        isMockResult: false,
+      }]),
+    },
+  })
+  const [live] = await listTripMonitoring()
+  expect(live?.stops).toStrictEqual([
+    { stopId: '9', number: 1, deadline: '2026-10-18T03:10:00.000Z' },
+    { stopId: '10', number: 2, deadline: '2026-10-18T02:00:00.000Z', deadlineStatus: 'MISSED' },
+    { stopId: '11', number: 3 },
+    { stopId: '12', number: 4 },
+    { stopId: '13', number: 5, eta: '2026-10-18T03:00:00.000Z', deadline: '2026-10-18T03:10:00.000Z', deadlineStatus: 'AT_RISK' },
+  ])
+})
+
 test('vị trí mới nhất và lịch sử vị trí đọc theo mã chuyến', async () => {
   const point = { lat: 10.9, lng: 106.8, recordedAt: '2026-10-18T09:05:00Z' }
   const { calls } = stubBackend({

@@ -136,7 +136,7 @@ export function insetFrame(points: readonly Vec3[], direction: Vec3, view: {
 }
 
 /** Phần lớn nhất của một chiều khung mà lề một phía được lấy: quá mức đó camera phải lùi rất xa cho hình nằm gọn phần còn lại. */
-const MAX_INSET_SHARE = 0.4
+export const MAX_INSET_SHARE = 0.4
 
 /**
  * Canh `points` vào phần khung còn lại sau khi trừ `insets` (thanh nút nổi đè ở mép khung xem trước xe). Khác `insetFrame` ở chỗ

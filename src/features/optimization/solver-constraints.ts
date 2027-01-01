@@ -81,3 +81,38 @@ export function uniqueSolverConstraints(
   }
   return codes
 }
+
+/** Lý do thô của máy chủ khi kiện chưa có `violatedConstraints`. */
+const UNPLACED_REASON_AS_CODE: Record<string, string> = {
+  OVER_WEIGHT: 'WEIGHT_LIMIT_EXCEEDED',
+  OVER_PAYLOAD: 'WEIGHT_LIMIT_EXCEEDED',
+  NO_SPACE: 'NO_FEASIBLE_SPACE',
+  NO_FEASIBLE_SPACE: 'NO_FEASIBLE_SPACE',
+  CONSTRAINT_VIOLATED: 'NO_FEASIBLE_SPACE',
+}
+
+export type UnplacedConstraintCount = { readonly code: string; readonly count: number }
+
+/**
+ * Đếm kiện chưa xếp theo mã ràng buộc, nhiều mã nhất trước. Một kiện có nhiều mã được đếm ở từng mã.
+ * Không có mã thì gom theo `reason` (đã đổi sang mã solver khi biết).
+ */
+export function unplacedConstraintCounts(
+  unplaced: readonly { reason?: string | null; violatedConstraints?: readonly string[] | null }[],
+): UnplacedConstraintCount[] {
+  const counts = new Map<string, number>()
+  for (const item of unplaced) {
+    const codes = [
+      ...new Set((item.violatedConstraints ?? []).map((raw) => raw.trim()).filter(Boolean)),
+    ]
+    const keys = codes.length > 0
+      ? codes
+      : [UNPLACED_REASON_AS_CODE[item.reason?.trim() ?? ''] ?? (item.reason?.trim() || 'UNKNOWN')]
+    for (const key of keys) {
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+  }
+  return [...counts.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .map(([code, count]) => ({ code, count }))
+}

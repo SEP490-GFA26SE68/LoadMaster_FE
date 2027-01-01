@@ -5,7 +5,7 @@ import { userFormSchema, type UserFormInput } from './user-form.schema'
  * Form người dùng (LM-092): schema trả key từ điển làm message. FE-0-08: form theo phạm vi của người quản trị — quản trị công ty chỉ có
  * vai trò công ty và kho bắt buộc; quản trị hệ thống chỉ có vai trò nền tảng và không có kho.
  */
-const VALID: UserFormInput = { fullName: 'Vương Thị Bích Ngọc', email: 'ngoc.vuong@loadmaster.vn', phone: '0926971238', role: 'dispatcher', depot: 'Kho Long Bình' }
+const VALID: UserFormInput = { fullName: 'Vương Thị Bích Ngọc', email: 'ngoc.vuong@loadmaster.vn', phone: '0926971238', role: 'dispatcher', depot: 'Kho Long Bình', region: 'II' }
 
 /** Lỗi của schema dạng `ô: key`. */
 function errorsOf(scope: 'platform' | 'company', input: UserFormInput) {
@@ -15,8 +15,24 @@ function errorsOf(scope: 'platform' | 'company', input: UserFormInput) {
 
 test('a valid account is normalised: text trimmed, phone stored in its display form', () => {
   expect(userFormSchema('company').parse({ ...VALID, fullName: '  Vương Thị Bích Ngọc ', depot: ' Kho Long Bình ' })).toStrictEqual({
-    fullName: 'Vương Thị Bích Ngọc', email: 'ngoc.vuong@loadmaster.vn', phone: '0926 971 238', role: 'dispatcher', depot: 'Kho Long Bình',
+    fullName: 'Vương Thị Bích Ngọc', email: 'ngoc.vuong@loadmaster.vn', phone: '0926 971 238', role: 'dispatcher', depot: 'Kho Long Bình', region: 'II',
   })
+})
+
+test('requires a valid work region for new and existing operational staff', () => {
+  for (const role of ['dispatcher', 'warehouse', 'driver'] as const) {
+    for (const region of [undefined, '', 'V']) {
+      expect(errorsOf('company', { ...VALID, role, region })).toStrictEqual(['region: admin.users.errors.regionRequired'])
+    }
+    for (const region of ['I', 'II', 'III', 'IV']) {
+      expect(userFormSchema('company').parse({ ...VALID, role, region })).toHaveProperty('region', region)
+    }
+  }
+  expect(userFormSchema('company').parse({ ...VALID, role: 'companyAdmin' })).not.toHaveProperty('region')
+  expect(userFormSchema('company').parse({ ...VALID, role: 'companyManager' })).not.toHaveProperty('region')
+  expect(errorsOf('company', { ...VALID, role: 'companyManager', region: undefined })).toStrictEqual([])
+  expect(errorsOf('company', { ...VALID, role: 'companyAdmin', region: undefined })).toStrictEqual([])
+  expect(userFormSchema('company').safeParse({ ...VALID, region: '' }).success).toBe(false)
 })
 
 test('the company form takes the five company roles, and each needs a depot; a blank one is reported at the depot field', () => {
@@ -53,6 +69,7 @@ test('every broken field is reported together, the depot included', () => {
     'email: admin.users.errors.emailInvalid',
     'phone: admin.users.errors.phoneInvalid',
     'depot: admin.users.errors.depotRequired',
+    'region: admin.users.errors.regionRequired',
   ])
 })
 

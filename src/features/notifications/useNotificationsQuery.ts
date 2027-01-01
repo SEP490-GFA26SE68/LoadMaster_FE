@@ -37,7 +37,7 @@ export function useServerNotificationsQuery() {
   return useQuery({
     queryKey: ['notifications', 'server', viewer?.id, viewer?.role],
     queryFn: viewer ? fetchServerNotifications : skipToken,
-    refetchInterval: (query) => pollInterval(query, REFRESH_MS),
+    refetchInterval: (query) => pollInterval(query, viewer?.role === 'dispatcher' ? 10_000 : REFRESH_MS),
     staleTime: 0,
   })
 }

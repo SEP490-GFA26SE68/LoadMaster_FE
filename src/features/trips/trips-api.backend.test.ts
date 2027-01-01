@@ -7,7 +7,7 @@ import { overrideTripSegregation } from './segregation-api'
 import { resolveStagingShortage } from './shortage-api'
 import { deletePackage } from './trip-package-lines-api'
 import { addTripPackages, removeTripPackage } from './trip-pool-api'
-import { removeTripStop, updateTripStops } from './trip-stops-api'
+import { removeTripStop } from './trip-stops-api'
 import { cancelTrip, fetchTrips, updateTripFrame } from './trips-api'
 import { resolveBackendTripId } from './trips-backend-api'
 
@@ -86,7 +86,6 @@ test('lệnh ghi của chuyến từ chối NOT_SUPPORTED, không gọi mạng v
     updateTripFrame(CODE, { name: 'Khác', departureAt: '2026-10-19T00:00:00.000Z', driverId: null }),
     cancelTrip(CODE, 'Khách huỷ'),
     deletePackage(CODE, 'PKG-001'),
-    updateTripStops(CODE, []),
     removeTripStop(CODE, '7'),
     addTripPackages(CODE, { packageIds: ['PK-0001'], target: { stopId: '7' } }),
     removeTripPackage(CODE, 'PK-0001'),
@@ -94,7 +93,7 @@ test('lệnh ghi của chuyến từ chối NOT_SUPPORTED, không gọi mạng v
     overrideTripSegregation(CODE, 'Cùng khách'),
     resolveStagingShortage(CODE, 'PKG-001-01', 'DROP'),
   ])
-  expect(results.map((result) => (result.status === 'rejected' ? (result.reason as { code?: string }).code : 'fulfilled'))).toEqual(Array(10).fill('NOT_SUPPORTED'))
+  expect(results.map((result) => (result.status === 'rejected' ? (result.reason as { code?: string }).code : 'fulfilled'))).toEqual(Array(9).fill('NOT_SUPPORTED'))
   expect(calls).toEqual([])
   for (const write of writes) expect(write).not.toHaveBeenCalled()
 })

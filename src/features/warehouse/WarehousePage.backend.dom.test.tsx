@@ -179,3 +179,31 @@ test.each([
   await screen.findByRole('region', { name: committed ? 'Kiện cần xếp — bước 2 / 2' : 'Kiện cần xếp — bước 1 / 2' }, LOAD)
   expect(intercepted.calls.filter((call) => call.method === 'POST')).toHaveLength(1)
 })
+
+test('mở thẳng chuyến chưa bắt đầu soạn: nói đúng mã chuyến và việc cần làm, bắt đầu được ngay, không đọc phiên chưa có', async () => {
+  const user = userEvent.setup()
+  renderWarehouse('/kho?chuyen=7')
+  expect(await screen.findByText('Chuyến chưa bắt đầu soạn hàng', undefined, LOAD)).toBeInTheDocument()
+  expect(screen.getByText(TASK.tripCode)).toBeInTheDocument()
+  expect(screen.queryByText('7')).not.toBeInTheDocument()
+  expect(calls.some((call) => call.path === '/api/warehouse/tasks/7')).toBe(false)
+  await user.click(screen.getByRole('button', { name: 'Bắt đầu soạn hàng' }))
+  await screen.findByRole('region', { name: 'Kiện cần xếp — bước 1 / 2' }, LOAD)
+})
+
+test('mở thẳng chuyến không có trong việc của kho: nói lý do có thể, không hiện mã số nội bộ, không gọi phiên', async () => {
+  renderWarehouse('/kho?chuyen=13')
+  expect(await screen.findByText('Chưa có việc soạn, xếp cho chuyến này', undefined, LOAD)).toBeInTheDocument()
+  expect(screen.queryByText('13')).not.toBeInTheDocument()
+  expect(calls.some((call) => call.path === '/api/warehouse/tasks/13')).toBe(false)
+})
+
+test('mở thẳng chuyến chờ điều phối tối ưu lại: nói lý do của chuyến, không có nút bắt đầu', async () => {
+  const stale = { ...TASK, tripId: 11, tripCode: 'TRIP-20261106-D4', loadPlanId: null, status: 'DRAFT', awaitingReplan: true, replanReason: 'STAGING_SHORTAGE' }
+  calls = stubBackend({ 'GET /api/warehouse/tasks': () => ({ body: envelope([stale]) }) }).calls
+  renderWarehouse('/kho?chuyen=11')
+  expect(await screen.findByText('Chờ điều phối tối ưu lại', undefined, LOAD)).toBeInTheDocument()
+  expect(screen.getByText(/Điều phối viên đã bỏ kiện kho báo thiếu/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Bắt đầu soạn hàng' })).not.toBeInTheDocument()
+  expect(calls.some((call) => call.path === '/api/warehouse/tasks/11')).toBe(false)
+})

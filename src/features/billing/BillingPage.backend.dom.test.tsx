@@ -111,22 +111,22 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   serve(ACTIVE, 1200)
   renderBilling()
   const plan = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
-  for (const text of ['Đang hoạt động', '1.490.000 ₫', '500', '01/11/2026']) expect(plan.getByText(text)).toBeInTheDocument()
+  for (const text of ['Đang hiệu lực', '1.490.000 ₫', '01/11/2026']) expect(plan.getByText(text)).toBeInTheDocument()
   // Tên gói "Pro" đã nói hạng: không kèm nhãn hạng "Pro" lần nữa
   expect(plan.getAllByText('Pro')).toHaveLength(1)
   expect(plan.queryByText('Giá trị tạm — chờ chốt')).toBeNull()
   expect(plan.queryByText('Tự gia hạn')).toBeNull()
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('1.200')).toBeInTheDocument()
-  expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('Chạy tối ưu lần đầu dùng 2 credit, mỗi lần chạy lại giữ kiện đã ghim dùng 1 credit.')).toBeInTheDocument()
+  // Máy chủ cũ không báo giá chạy lại: chỉ nói giá một lần chạy
+  expect(await within(screen.getByRole('group', { name: 'Số dư' })).findByText('Mỗi lần chạy tối ưu dùng 2 credit.')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Chọn gói' })).toBeNull()
 
   await waitFor(() => expect(rowsOf()).toHaveLength(2), SLOW)
   await waitFor(() => expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toStrictEqual(['Credit2', 'Hoá đơn1', 'Trừ / Hoàn credit2']))
   expect(within(rowsOf()[0] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('Mua')
-  // Tham chiếu dài của máy chủ cắt trong cột, đủ chữ ở title
-  const reference = within(rowsOf()[0] as HTMLElement).getAllByRole('cell')[3]?.firstElementChild
-  expect(reference).toHaveAttribute('title', 'MOCK_09D3DE34151E4578')
-  expect(reference).toHaveClass('truncate')
+  // Tham chiếu của máy chủ không in ra bảng, chỉ ở title của dòng
+  expect(rowsOf()[0]).toHaveAttribute('title', 'Tham chiếu: MOCK_09D3DE34151E4578')
+  expect(screen.queryByText('MOCK_09D3DE34151E4578')).toBeNull()
 
   await user.click(screen.getByRole('tab', { name: /Hoá đơn/ }))
   await waitFor(() => expect(rowsOf()).toHaveLength(1))
@@ -137,7 +137,7 @@ test('the plan and balance of the backend; credit and invoice history, no paymen
   await waitFor(() => expect(rowsOf()).toHaveLength(2))
   expect(within(rowsOf()[0] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('Hoàn')
   expect(within(rowsOf()[1] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('Dùng')
-  expect(within(rowsOf()[1] as HTMLElement).getAllByRole('cell')[4]).toHaveTextContent('Đã trừ')
+  expect(within(rowsOf()[1] as HTMLElement).getAllByRole('cell')[3]).toHaveTextContent('Đã trừ')
 })
 
 test('topping up at the backend price shows monthly reset warning without cap and opens the confirmation page', async () => {
@@ -245,16 +245,18 @@ test('coming back from VNPay with paymentStatus=success shows the success toast 
   expect(screen.getAllByText(message)).toHaveLength(1)
 })
 
-test('a running plan whose auto-renew was turned off is still an active plan: no "cancelled" badge, no Cancel button, upgrade to a higher tier offered', async () => {
+test('a running plan whose auto-renew was turned off is still an active plan: one line instead of the Cancel button, renewing and upgrading still offered', async () => {
   serve({ ...ACTIVE, autoRenew: false }, 1200)
   const ULTIMATE: PlanDto = { ...BASIC, id: 3, planCode: 'ULTIMATE', name: 'Ultimate', priceVnd: 4990000, tier: 'ULTIMATE', monthlyCredits: null, algorithmTier: 'EP_DBLF_GA_AI' }
   backend.routes['GET /api/subscription/plans'] = [PRO, BASIC, ULTIMATE]
   renderBilling()
 
   const planRegion = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
-  expect(planRegion.getByText('Đang hoạt động')).toBeInTheDocument()
+  expect(planRegion.getByText('Đang hiệu lực')).toBeInTheDocument()
   expect(planRegion.queryByText('Đã huỷ — còn hiệu lực')).toBeNull()
   expect(planRegion.queryByRole('button', { name: 'Huỷ gói' })).toBeNull()
+  expect(planRegion.getByText('Đã huỷ gia hạn, dùng được tới 01/11/2026')).toBeInTheDocument()
+  expect(planRegion.getByRole('button', { name: 'Gia hạn thêm một kỳ' })).toBeEnabled()
   const choose = within(await screen.findByRole('region', { name: 'Chọn gói' }, SLOW))
   expect(choose.getByRole('button', { name: 'Nâng cấp lên gói Ultimate' })).toBeInTheDocument()
   expect(choose.queryByText('Basic')).toBeNull()
@@ -295,7 +297,7 @@ test('renews current plan by year from PlanSummaryCard and allows selecting year
   const planRegion = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
   expect(planRegion.getByText('16.390.000 ₫')).toBeInTheDocument()
   const buttons = planRegion.getAllByRole('button').map((b) => b.textContent)
-  expect(buttons).toStrictEqual(['Gia hạn thêm một kỳ', 'Gia hạn theo năm'])
+  expect(buttons).toStrictEqual(['Gia hạn thêm một kỳ', 'Gia hạn theo năm', 'Huỷ gói'])
 
   // 1) Bấm Nâng cấp -> mở dialog có lựa chọn Theo tháng / Theo năm
   const choose = within(screen.getByRole('region', { name: 'Chọn gói' }))
@@ -390,7 +392,8 @@ test('a trial company on Pro plan can see and choose all plans including Basic t
   const planRegion = within(await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW))
   expect(planRegion.getByText('Dùng thử')).toBeInTheDocument()
   expect(planRegion.getByText(/Gói dùng thử có hiệu lực đến hết ngày/i)).toBeInTheDocument()
-  expect(planRegion.queryByText(/Gói đã huỷ/i)).not.toBeInTheDocument()
+  expect(planRegion.queryByText(/Đã huỷ gia hạn/i)).not.toBeInTheDocument()
+  expect(planRegion.queryByRole('button', { name: 'Huỷ gói' })).not.toBeInTheDocument()
   expect(planRegion.queryByText(/Giá mỗi tháng/i)).not.toBeInTheDocument()
   expect(planRegion.queryByText(/Credit mỗi tháng/i)).not.toBeInTheDocument()
   expect(planRegion.queryByRole('button', { name: 'Nâng cấp tài khoản chính thức' })).not.toBeInTheDocument()
@@ -414,4 +417,14 @@ test('a trial company on Pro plan can see and choose all plans including Basic t
     url: 'http://be.test/api/subscription/subscribe',
     body: { planId: 1, gateway: 'VNPAY' },
   })
+})
+
+test('giá một lần chạy và chạy lại trên ô số dư là số của bảng giá máy chủ', async () => {
+  serve(ACTIVE, 1200)
+  backend.routes['GET /api/credits/pricing'] = envelope({
+    tier: 'PRO', pricePerCreditVnd: 326, optimizationCost: 3, rerunOptimizationCost: 2, minTopUpCredits: 1, maxTopUpCredits: null, unlimited: false,
+    topUpAllowed: true, lowBalanceThreshold: 10,
+  })
+  renderBilling()
+  expect(await screen.findByText('Mỗi lần chạy tối ưu dùng 3 credit, chạy lại dùng 2 credit.', {}, SLOW)).toBeInTheDocument()
 })

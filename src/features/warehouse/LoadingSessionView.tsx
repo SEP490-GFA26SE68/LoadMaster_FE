@@ -9,11 +9,11 @@ import type { ScenePlacement } from '@/features/viewer3d/scene-input'
 import { useVehicleBodyStyle } from '@/features/vehicle-types/useVehicleTypesQuery'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { pendingManualConfirms, type Revision, type Trip } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
 import { ConfirmedOverlay } from './ConfirmedOverlay'
 import { ConfirmNotices } from './ConfirmNotices'
 import { DamagedPackageDialog } from './DamagedPackageDialog'
 import { PackageInstructionCard } from './PackageInstructionCard'
-import { PlanNotices } from './PlanNotices'
 import { StepHeader } from './StepHeader'
 import { useLoadingScan } from './useLoadingScan'
 import { useLoadingSession } from './useLoadingSession'
@@ -35,9 +35,13 @@ const PositionViewer = lazy(() =>
  * thiếu đã xử lý ở bước soạn. Nút phụ "Kiện hỏng" bỏ kiện của bước lại kho (`DamagedPackageDialog`). Còn xác nhận tay chờ duyệt thì
  * chưa hoàn tất xếp được (FE-6-04) — màn nói lý do tại chỗ; xác nhận tay bị từ chối đưa bước hiện tại về đúng kiện đó.
  */
-export function LoadingSessionView({ trip, plan }: { trip: Trip; plan: Revision }) {
+export function LoadingSessionView({ trip, plan, packaging }: {
+  trip: Trip
+  plan: Revision
+  packaging: Readonly<Record<string, PackagingKind>>
+}) {
   const t = useT()
-  const model = useSessionModel(trip, plan)
+  const model = useSessionModel(trip, plan, packaging)
   const body = useVehicleBodyStyle(model.vehicle.id)
   const session = useLoadingSession(trip.id, model.placements, trip.loading)
   const scan = useLoadingScan({ tripId: trip.id, pending: session.pending, onConfirmed: session.celebrate })
@@ -56,14 +60,13 @@ export function LoadingSessionView({ trip, plan }: { trip: Trip; plan: Revision 
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-app text-body-lg">
-      <StepHeader step={current?.step ?? session.total} totalSteps={session.total} recorded={session.recorded} tripId={trip.id} />
-      <PlanNotices model={model} />
+      <StepHeader step={current?.step ?? session.total} totalSteps={session.total} recorded={session.recorded} tripId={trip.id} mock={model.isMockResult} />
       <ConfirmNotices trip={trip} />
 
       <div className="relative grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
         {current ? (
           <>
-            <PackageInstructionCard placement={current} placements={model.placements} vehicle={model.vehicle} stops={model.stops} zones={model.zones} />
+            <PackageInstructionCard placement={current} placements={model.placements} vehicle={model.vehicle} stops={model.stops} />
             {/* Khung giữ chỗ nằm đúng ô của khung 3D để lúc tải xong bố cục không nhảy */}
             <div className="order-first min-h-96 lg:order-last lg:min-h-0">
               {/* Kiểu thân xe đọc xong mới dựng khung 3D: xe không đổi dáng ngay sau khi hiện */}

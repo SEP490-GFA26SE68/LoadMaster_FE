@@ -28,7 +28,7 @@ test('a wrong password and an unknown email give the same error; a locked accoun
 test('an account created by the company admin joins that company and signs in with its temporary password; the email must be free', async () => {
   const db = newDb()
   await db.authenticate('qtcongty@loadmaster.vn', 'loadmaster')
-  const input = { fullName: 'Phan Thị Yến', email: 'yen.phan@loadmaster.vn', phone: '0915 678 903', role: 'driver' as const, depot: 'Kho Long Bình' }
+  const input = { fullName: 'Phan Thị Yến', email: 'yen.phan@loadmaster.vn', phone: '0915 678 903', role: 'driver' as const, region: 'II' as const, depot: 'Kho Long Bình' }
   const { user, temporaryPassword } = await db.createUser(input)
   expect(user).toStrictEqual({ ...input, companyId: 'LOG-001', id: 'US-0016', status: 'active', lastActiveAt: null })
   expect(temporaryPassword).toMatch(/^[A-Za-z2-9]{10}$/)
@@ -167,7 +167,14 @@ test('a company admin manages the company roles of the own company only (FE-0-08
   // Năm vai trò công ty, kể cả một quản trị công ty nữa: tạo, sửa, khoá, đặt lại mật khẩu, xoá
   const created = await db.createUser({ ...COMPANY_USER, role: 'companyAdmin' })
   expect([created.user.id, created.user.role, created.user.companyId]).toStrictEqual(['US-0016', 'companyAdmin', 'LOG-001'])
+  for (const role of ['driver', 'dispatcher', 'warehouse'] as const) {
+    await expect(db.createUser({ ...COMPANY_USER, email: 'staff@example.com', role })).rejects.toMatchObject({ code: 'WORK_REGION_REQUIRED' })
+    await expect(db.updateUser('US-0002', { role })).rejects.toMatchObject({ code: 'WORK_REGION_REQUIRED' })
+  }
+  await db.updateUser('US-0009', { region: 'III' })
+  expect((await db.getUser('US-0009')).region).toBe('III')
   expect((await db.updateUser('US-0009', { role: 'companyManager', depot: 'Trụ sở TP. Hồ Chí Minh' })).role).toBe('companyManager')
+  expect((await db.getUser('US-0009')).region).toBeUndefined()
   expect((await db.setUserStatus('US-0009', 'suspended')).status).toBe('suspended')
   expect((await db.resetPassword('US-0009')).user.id).toBe('US-0009')
   await db.deleteUser('US-0009')

@@ -10,7 +10,6 @@ export const CONSTRAINT_CODES = [
   'DOOR_EXCEEDS_INNER',
   'NO_ALLOWED_ORIENTATION',
   'PAYLOAD_EXCEEDED',
-  'MUST_LOAD_PAYLOAD_EXCEEDED',
   'DOOR_TOO_SMALL',
   'EXCEEDS_BOUNDARY',
   'OVERLAP',
@@ -26,7 +25,6 @@ export const CONSTRAINT_CODES = [
   'COG_LONGITUDINAL',
   'COG_HIGH',
   'AXLE_OVERLOAD',
-  'MUST_LOAD_UNPLACED',
   'LOADING_ORDER_INFEASIBLE',
   'DUPLICATE_INSTANCE_ID',
   'ORIENTATION_MISMATCH',
@@ -39,9 +37,8 @@ export type ConstraintCode = (typeof CONSTRAINT_CODES)[number]
 /**
  * - `error`: chặn (nút Tối ưu, commit trong editor).
  * - `warning`: vẫn cho làm, hiện cảnh báo.
- * - `blockApproval`: kết quả vẫn xem được nhưng không được Duyệt (D-24).
  */
-export type ConstraintSeverity = 'error' | 'warning' | 'blockApproval'
+export type ConstraintSeverity = 'error' | 'warning'
 
 type NoParams = Readonly<Record<string, never>>
 
@@ -55,8 +52,6 @@ export type ConstraintParams = {
   NO_ALLOWED_ORIENTATION: { packageId: string }
   /** Spec 7.3, D-23: tổng mọi kiện vượt tải — cảnh báo. */
   PAYLOAD_EXCEEDED: { totalKg: number; maxPayloadKg: number; overKg: number }
-  /** D-23: riêng tổng kiện `mustLoad` đã vượt tải — lỗi, chặn tối ưu. */
-  MUST_LOAD_PAYLOAD_EXCEEDED: { totalKg: number; maxPayloadKg: number; overKg: number }
   DOOR_TOO_SMALL: { packageId: string; doorWidthCm: number; doorHeightCm: number }
   EXCEEDS_BOUNDARY: { axis: 'x' | 'y' | 'z'; side: 'beforeOrigin' | 'beyondInterior'; overCm: number }
   /** `relatedIds`: kiện bị chồng lấn. */
@@ -80,10 +75,8 @@ export type ConstraintParams = {
   COG_LONGITUDINAL: { offsetCm: number; limitCm: number; toward: 'front' | 'rear' }
   /** Trọng tâm hàng cao quá nửa chiều cao thùng — giữ từ D-36, loại xe không khai ngưỡng này. */
   COG_HIGH: { heightCm: number; limitCm: number }
-  /** D-78: tải của nhóm trục trước / sau (mô hình đòn bẩy) vượt giới hạn — lỗi, chặn Duyệt. */
+  /** D-78: tải của nhóm trục trước / sau (mô hình đòn bẩy) vượt giới hạn — cảnh báo, số chỉ để tham khảo. */
   AXLE_OVERLOAD: { group: 'front' | 'rear'; loadKg: number; limitKg: number; overKg: number }
-  /** D-24: kiện `mustLoad` nằm trong `unplacedPackages` — chặn Duyệt. */
-  MUST_LOAD_UNPLACED: { packageId: string }
   /** D-32: kiện được xếp trước kiện đỡ nó; `relatedIds`: các kiện đỡ bị xếp sau. */
   LOADING_ORDER_INFEASIBLE: NoParams
   /** LM-013: nhiều dòng kiện dùng cùng một ID; `relatedIds`: mã kiện gốc dùng ID đó. */

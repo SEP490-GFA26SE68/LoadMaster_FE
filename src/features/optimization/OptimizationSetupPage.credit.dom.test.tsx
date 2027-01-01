@@ -42,7 +42,7 @@ test('a company with credits sees what one run costs and the algorithm tier of i
   const panel = within(await screen.findByRole('region', { name: 'Credit' }))
   expect(await panel.findByText('Lần chạy này dùng 2 credit · còn 9.972')).toBeInTheDocument()
   expect(panel.getByText('Hạng thuật toán của gói Pro')).toBeInTheDocument()
-  expect(panel.getByText('EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ')).toBeInTheDocument()
+  expect(panel.getByText('EP-DBLF + Heuristic-4 + SA')).toBeInTheDocument()
   expect(panel.queryByRole('alert')).toBeNull()
   expect(runButton()).toBeEnabled()
 })

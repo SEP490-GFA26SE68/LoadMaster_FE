@@ -13,6 +13,7 @@
 import {
   getMockDb,
   loadingRemaining,
+  packagingByInstance,
   pendingManualConfirms,
   stagingRemaining,
   type LabelVerifyMethod,
@@ -24,6 +25,7 @@ import {
   type Trip,
   type TripLabel,
 } from '@/lib/mock-db'
+import type { PackagingKind } from '@/types/packaging-kind'
 import { warehouseTripRows, type WarehouseTripRow } from './warehouse-trips'
 
 /**
@@ -42,14 +44,19 @@ export async function fetchWarehouseTrips(): Promise<WarehouseTripRow[]> {
   return warehouseTripRows(entries, new Map(vehicles.map((vehicle) => [vehicle.id, vehicle.name])))
 }
 
-export type WarehouseTrip = { readonly trip: Trip; readonly revisions: readonly Revision[] }
+export type WarehouseTrip = {
+  readonly trip: Trip
+  readonly revisions: readonly Revision[]
+  /** Bao bì đã khai của từng kiện (mã instance) — chỉ đổi hình kiện ở khung 3D. */
+  readonly packaging: Readonly<Record<string, PackagingKind>>
+}
 
 /** Chuyến `/kho?chuyen=` và các revision của nó; chuyến không có thì lỗi `NOT_FOUND` của kho. */
 // chưa có ở BE
 export async function fetchWarehouseTrip(tripId: string): Promise<WarehouseTrip> {
   const db = getMockDb()
-  const [trip, revisions] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId)])
-  return { trip, revisions }
+  const [trip, revisions, labels] = await Promise.all([db.getTrip(tripId), db.listRevisions(tripId), db.listTripLabels(tripId)])
+  return { trip, revisions, packaging: packagingByInstance(labels) }
 }
 
 /** Bắt đầu theo bản duyệt mới nhất: `planning` → `loading`, bước Soạn hàng (D-45, D-82). */

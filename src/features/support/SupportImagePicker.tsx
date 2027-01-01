@@ -68,7 +68,6 @@ export function SupportImagePicker({ images, onChange, disabled = false }: {
         </label>
         <span className="text-caption text-ink-3">{t('support.attachments.count', { count: images.length, max: MAX_SUPPORT_IMAGES })}</span>
       </div>
-      <p className="m-0 text-caption text-ink-3">{t('support.attachments.hint', { max: MAX_SUPPORT_IMAGES })}</p>
       {error ? <p role="alert" className="m-0 text-caption text-badge-danger-fg">{error}</p> : null}
       {images.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">

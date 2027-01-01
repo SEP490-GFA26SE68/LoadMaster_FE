@@ -10,8 +10,8 @@ export const warehouse = {
     backToTrips: 'Về chuyến cần xếp',
     title: 'Xác nhận xe có mặt tại kho',
     description: 'Chọn kho được phân công để xem xe của công ty. Xe sẵn sàng khai thác chưa chắc đang ở kho: chỉ xác nhận sau khi nhìn thấy xe thực tế tại kho đã chọn.',
-    backendOnlyTitle: 'Cần kết nối máy chủ',
-    backendOnly: 'Màn xe trong kho cần kết nối máy chủ.',
+    sampleTitle: 'Chưa dùng được xe trong kho',
+    sampleHint: 'Bản dùng thử không có xác nhận xe có mặt tại kho. Việc soạn và xếp hàng nằm ở danh sách chuyến cần xếp.',
     warehouse: 'Kho được phân công',
     choose: 'Chọn kho',
     search: 'Biển số hoặc tên xe',
@@ -35,7 +35,7 @@ export const warehouse = {
     confirm: 'Tôi xác nhận xe đang tại kho',
     confirmLoading: 'Tôi thấy xe tại kho — xác nhận cho chuyến {trip}',
     loadingVerificationHint: 'Chuyến đang xếp nhưng chưa xác minh xe. Chỉ xác nhận khi bạn trực tiếp nhìn thấy xe tại đúng kho xuất phát.',
-    saved: 'Máy chủ đã ghi nhận xác nhận.',
+    saved: 'Đã xác nhận xe có mặt tại kho.',
     changed: 'Trạng thái xe đã thay đổi sau lần xác nhận cũ. Vui lòng kiểm tra trạng thái mới nhất; không coi xe đang có mặt tại kho.',
     uncertain: 'Kiểm tra trạng thái và thử lại cùng lần xác nhận; không tạo lần mới.',
     retry: 'Thử lại lần xác nhận',
@@ -72,7 +72,6 @@ export const warehouse = {
     DAMAGED: 'Kiện hỏng có kiện khác tựa lên trong phương án nên chuyến {tripId} phải xếp lại theo phương án mới. Chờ điều phối viên tối ưu lại và duyệt.',
     unload: 'Dỡ các kiện đã xếp ra khu chờ.',
   },
-  ordersRecomputed: 'Thứ tự xếp tính lại khi duyệt',
   /** Danh sách chuyến `/kho` (D-46). */
   list: {
     title: 'Chuyến cần xếp',
@@ -82,7 +81,6 @@ export const warehouse = {
     date: 'Ngày chạy',
     vehicle: 'Xe',
     packages: 'Số kiện',
-    progress: 'Tiến độ',
     damaged: { one: 'bỏ lại {count} kiện hỏng', other: 'bỏ lại {count} kiện hỏng' },
     progressLabel: 'Tiến độ xếp chuyến {tripId}',
     /** Nhóm theo trạng thái và dòng phụ của chuyến (FE-6-01). */
@@ -93,7 +91,9 @@ export const warehouse = {
       stale: 'Chờ điều phối tối ưu lại',
     },
     start: 'Bắt đầu soạn hàng',
-    resume: { staging: 'Tiếp tục soạn ({done}/{total})', loading: 'Tiếp tục xếp ({done}/{total})' },
+    resume: { staging: 'Tiếp tục soạn', loading: 'Tiếp tục xếp' },
+    /** Cạnh thanh tiến độ, chỗ duy nhất trên thẻ nói số đã làm. */
+    done: { staging: 'Đã soạn {done} / {total}', loading: 'Đã xong {done} / {total}' },
     openLoaded: 'Xem chuyến đã xếp',
     recheck: {
       one: 'Điều phối viên từ chối {count} xác nhận tay: mở chuyến để kiểm lại kiện.',
@@ -112,9 +112,6 @@ export const warehouse = {
   card: {
     title: 'Kiện cần xếp',
     stop: 'Điểm {number} · {name}',
-    /** Vùng theo điểm giao của kiện trong thùng (FE-6-05): tên điểm giao của vùng và chỗ của vùng. */
-    zone: 'Vùng {name} — {place}',
-    zonePlace: { door: 'sát cửa', middle: 'giữa thùng', front: 'sát vách trước', whole: 'cả thùng' },
   },
   viewerLoading: 'Đang dựng sơ đồ thùng xe',
   confirmed: 'Đã xếp {id}',
@@ -134,7 +131,9 @@ export const warehouse = {
     title: 'Kiện chưa soạn ({count})',
     hint: 'Đưa từng kiện vào khu chờ và đối chiếu nhãn của nó, không cần theo thứ tự. Không tìm thấy kiện nào thì báo thiếu kiện đó.',
     listLabel: 'Kiện chưa soạn',
-    reportShortage: 'Báo thiếu',
+    reportShortageOf: 'Báo thiếu {id}',
+    stopLeft: { one: 'còn {count} kiện', other: 'còn {count} kiện' },
+    noStop: 'Chưa có điểm giao',
     reported: 'Đã báo thiếu — chờ điều phối',
     shortages: {
       one: 'Thiếu {count} kiện — chờ điều phối viên quyết. Soạn tiếp các kiện còn lại.',
@@ -144,8 +143,15 @@ export const warehouse = {
     shortageRecordedDescription: 'Điều phối viên được báo. Soạn tiếp các kiện khác.',
     scanTitle: 'Đối chiếu kiện vào khu chờ',
     scanDescription: 'Quét nhãn QR của kiện vừa đưa vào khu chờ, hoặc gõ mã in trên nhãn. Đã soạn {done} / {total} kiện.',
-    lastStaged: 'Đã soạn {id} · {name}.',
-    alreadyStaged: 'Kiện {id} · {name} đã soạn rồi, không ghi lại.',
+    lastStaged: 'Đã soạn {package}.',
+    alreadyStaged: 'Kiện {package} đã soạn rồi, không ghi lại.',
+    scanStop: 'Soạn cả điểm',
+    scanStopTitle: 'Soạn hết kiện của một điểm',
+    scanStopDescription: 'Quét hoặc gõ mã một nhãn của điểm giao để soạn hết kiện còn lại của điểm đó. Đã soạn {done} / {total} kiện.',
+    stopStaged: 'Đã soạn {count} kiện của điểm {stop}. Còn {leftover} kiện chưa soạn ở điểm khác.',
+    stopStagedDone: 'Đã soạn hết {count} kiện của điểm {stop} — hết hàng chưa soạn.',
+    stopAlreadyDone: 'Điểm {stop} đã soạn đủ. Còn {leftover} kiện chưa soạn ở điểm khác.',
+    missingLabel: 'Kiện {id} chưa có mã hệ thống hoặc QR để đối chiếu hộ. Chưa ghi hết điểm.',
     manualRecorded: 'Đã ghi xác nhận tay {id}',
   },
   /** Kiện hỏng ở bước xếp (FE-6-05, D-92). */
@@ -202,21 +208,19 @@ export const warehouse = {
     rejectReason: 'Lý do: {reason}',
   },
   tiles: {
-    position: 'Vị trí',
-    orientation: 'Hướng đặt',
     weight: 'Khối lượng',
+    layer: 'Lớp',
   },
-  layer: 'Lớp {layer} · Cách cửa {rear}',
   distances: {
     front: 'Cách vách trước',
     left: 'Cách vách trái',
     right: 'Cách vách phải',
     rear: 'Cách cửa sau',
-    floor: 'Cách sàn',
+    floor: 'Cao so với sàn',
     below: 'Phía dưới gần nhất',
     noneBelow: 'Không có kiện',
     obstacle: 'Vật cản gần nhất',
-    obstacleValue: '{type} {id} · khe {gap}',
+    obstacleValue: '{type} · khe {gap}',
   },
   /** Mã hướng đặt Spec đọc theo trục X, Y, Z của thùng; "mặt trên gốc" là mặt trên khi kiện đứng thẳng. */
   orientations: {
@@ -235,7 +239,7 @@ export const warehouse = {
     default: 'Mặt trên gốc hướng lên, đặt khít kiện bên cạnh',
   },
   figure: {
-    label: 'Minh hoạ hướng đặt {code}: mũi tên đen chỉ ra cửa sau, mũi tên xanh chỉ mặt trên gốc của kiện',
+    label: 'Minh hoạ hướng đặt ({orientation}): mũi tên đen chỉ ra cửa sau, mũi tên xanh chỉ mặt trên gốc của kiện',
     front: 'Vách trước',
     door: 'Cửa sau',
     doorArrow: 'Mũi tên đen: hướng ra cửa sau',

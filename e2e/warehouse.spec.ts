@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { attachScreenshot, expect, PLANNER_ROUTE, test } from './fixtures'
-import { loadingOrderOf, stageInStore, typeVerifyCode } from './operations-helpers'
+import { loadingOrderOf, reopenSession, stageInStore, typeVerifyCode } from './operations-helpers'
 import { heightOf, MOCK_DB, navigateInApp, overflowingText, SEED_TRIP, switchUser } from './spec-flow-helpers'
 
 /**
@@ -18,11 +18,7 @@ async function smallestText(regions: readonly ReturnType<Page['locator']>[]) {
   return Math.min(...sizes.flat())
 }
 
-/** Rời phiên rồi mở lại: màn đọc lại tiến độ vừa ghi thẳng vào kho của trang. */
-async function reopen(page: Page, tripId: string) {
-  await navigateInApp(page, '/kho')
-  await navigateInApp(page, `/kho?chuyen=${tripId}`)
-}
+const reopen = (page: Page, tripId: string) => reopenSession(page, `/kho?chuyen=${tripId}`)
 
 for (const device of ['desktop', 'tablet'] as const) {
   const details = device === 'tablet' ? { tag: '@tablet' } : {}
@@ -55,7 +51,7 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(exit).toBeVisible()
     if (device === 'tablet') {
       expect(await heightOf(verify)).toBeGreaterThanOrEqual(56)
-      expect(await heightOf(page.getByRole('button', { name: 'Báo thiếu', exact: true }).first())).toBeGreaterThanOrEqual(56)
+      expect(await heightOf(page.getByRole('button', { name: /^Báo thiếu / }).first())).toBeGreaterThanOrEqual(56)
       expect(await heightOf(exit)).toBeGreaterThanOrEqual(56)
       expect(await smallestText([exit.locator('xpath=ancestor::header[1]'), page.getByRole('main'), verify.locator('..')]), 'staging text is at least 16 px on tablet').toBeGreaterThanOrEqual(16)
       expect(await overflowingText(page)).toStrictEqual([])
@@ -68,11 +64,8 @@ for (const device of ['desktop', 'tablet'] as const) {
     await expect(heading).toBeVisible()
     await expect(page.getByText(`Bước 1 / ${approved.total}`)).toBeVisible()
     await expect(page.getByText('MOCK RESULT', { exact: true })).toBeVisible()
-    await expect(page.getByText('Thứ tự xếp tính lại khi duyệt', { exact: true })).toBeVisible()
     await expect(page.getByText(/^Cách cửa sau$/)).toBeVisible()
-    await expect(page.getByRole('img', { name: /^Minh hoạ hướng đặt (LWH|WLH|LHW|WHL|HLW|HWL)/ })).toBeVisible()
-    // Thẻ hướng dẫn nói vùng của kiện trong thùng (FE-6-05)
-    await expect(page.locator('[data-part="zone"]')).toHaveText(/^Vùng .+ — (sát cửa|giữa thùng|sát vách trước|cả thùng)$/)
+    await expect(page.getByRole('img', { name: /^Minh hoạ hướng đặt \(/ })).toBeVisible()
     // Mỗi kiện phải đối chiếu: không có nút xác nhận không đối chiếu
     await expect(page.getByRole('button', { name: 'Xác nhận đã xếp', exact: true })).toHaveCount(0)
 
@@ -119,7 +112,7 @@ test('one tab: the warehouse reports a package missing, the dispatcher drops it,
     await expect(staging.getByText(new RegExp(`^Đã soạn ${id} · `))).toBeVisible()
   }
   await staging.getByRole('button', { name: 'Đóng', exact: true }).click()
-  await page.locator(`li[data-package-id="${missing}"]`).getByRole('button', { name: 'Báo thiếu', exact: true }).click()
+  await page.locator(`li[data-package-id="${missing}"]`).getByRole('button', { name: `Báo thiếu ${missing}`, exact: true }).click()
   await page.getByRole('dialog', { name: `Báo thiếu ${missing}?` }).getByRole('button', { name: 'Báo thiếu', exact: true }).click()
   await expect(page.locator(`li[data-package-id="${missing}"]`)).toContainText('Đã báo thiếu — chờ điều phối')
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 })
@@ -223,7 +216,7 @@ test('tablet: the warehouse runs in English and switching language mid-session k
   // Bước Soạn hàng bằng tiếng Anh: chữ không tràn ở tablet dọc
   await expect(page.getByRole('heading', { level: 1, name: `Packages not staged (${plan.total})`, exact: true })).toBeVisible()
   await expect(page.getByText(`Staged 0 / ${plan.total}`)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Report missing', exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Report missing / }).first()).toBeVisible()
   expect(await overflowingText(page)).toStrictEqual([])
   await attachScreenshot(page, testInfo, 'warehouse-staging-en-tablet-portrait')
   await stageInStore(page, SEED_TRIP)

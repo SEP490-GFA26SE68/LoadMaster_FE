@@ -8,13 +8,12 @@ import { initialsOf, type Role, type UserStatus } from '@/types/user'
 const THUMB: Record<UserStatus, string> = {
   active: 'bg-tint-blue text-tint-blue-fg',
   suspended: 'bg-tint-amber text-tint-amber-fg',
-  flagged: 'bg-tint-rose text-tint-rose-fg',
+  flagged: 'bg-red-50 text-red-700',
 }
 
-/** Chip trạng thái theo ngữ pháp chấm V2.3 (Main.jpg): đang hoạt động chấm xanh lá; đã khoá chip xám chấm xám — khoá là một trạng
- * thái của tài khoản, không phải cảnh báo. */
-const STATUS_BADGE: Record<UserStatus, { tone: 'success' | 'neutral' | 'danger'; dot: true }> = {
-  active: { tone: 'success', dot: true },
+/** Chip của trạng thái khác thường: đã khoá xám — khoá là một trạng thái của tài khoản, không phải cảnh báo —, bị gắn cờ đỏ. Đang hoạt
+ * động là bình thường nên chỉ có chữ: cả cột chip xanh thì dòng bị khoá không nổi lên. */
+const STATUS_BADGE: Record<Exclude<UserStatus, 'active'>, { tone: 'neutral' | 'danger'; dot: true }> = {
   suspended: { tone: 'neutral', dot: true },
   flagged: { tone: 'danger', dot: true },
 }
@@ -38,7 +37,7 @@ export function UserAvatar({ fullName, status, size = 'md' }: { fullName: string
   )
 }
 
-/** Vai trò là nhãn ngữ cảnh, không phải trạng thái: dùng chung `RoleBadge` (icon + tên vai trò). */
+/** Vai trò ở panel chi tiết: nhãn nền `RoleBadge`; trong bảng là chữ thường `RoleText`. */
 export function RoleLabel({ role }: { role: Role }) {
   return <RoleBadge role={role} />
 }
@@ -79,6 +78,7 @@ export function UserCompany({ companyId, companyName, className }: { companyId: 
 
 export function UserStatusBadge({ status }: { status: UserStatus }) {
   const t = useT()
+  if (status === 'active') return <span className="text-text-2">{t('admin.users.status.active')}</span>
   const badge = STATUS_BADGE[status]
   return <Badge tone={badge.tone} dot={badge.dot}>{t(`admin.users.status.${status}`)}</Badge>
 }

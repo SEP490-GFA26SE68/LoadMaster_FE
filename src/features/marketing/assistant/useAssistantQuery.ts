@@ -1,12 +1,13 @@
 import { useMutation } from '@tanstack/react-query'
 import { LUMO_NAME } from '@/components/brand/Lumo'
 import { useT, type TFunction } from '@/lib/i18n'
-import { askAssistant, type AssistantAskContext, type AssistantLink, type AssistantQuestion, type AssistantReply } from './assistant-api'
+import { askAssistant, type AssistantAskContext, type AssistantLink, type AssistantQuestion, type AssistantReply, type AssistantSurface } from './assistant-api'
 import { NO_RATING } from './assistant-feedback'
 import type { AssistantContext } from './assistant-kb'
 import { thinkingPace } from './assistant-pace'
 import { NEW_RUN } from './assistant-proposal'
 import { assistantSession } from './assistant-session'
+import { unavailableKey } from './assistant-unavailable'
 import { dispatchUiActions } from './viewer-bridge'
 
 /** `askedAt`: đường dẫn của màn lúc gửi câu hỏi — `onNavigate` cần để biết người dùng có còn ở đó khi câu trả lời về không. */
@@ -20,7 +21,7 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
  * Chữ chính của câu sẽ hiện, theo ngôn ngữ đang chọn — đúng câu khung chat vẽ (`AssistantLog`, `TopicAnswer`). Câu chủ đề chỉ tính câu
  * trả lời chính, không tính phần dựng từ dữ liệu (danh sách gói, các bước): đủ để nhịp tỉ lệ với độ dài thật.
  */
-function replyText(reply: AssistantReply, t: TFunction, context: AssistantContext): string {
+function replyText(reply: AssistantReply, t: TFunction, context: AssistantContext, surface: AssistantSurface): string {
   switch (reply.kind) {
     case 'text':
       return reply.text
@@ -28,6 +29,8 @@ function replyText(reply: AssistantReply, t: TFunction, context: AssistantContex
       return t(`assistant.smallTalk.${reply.smallTalk}`, { name: LUMO_NAME })
     case 'fallback':
       return t('assistant.fallback')
+    case 'unavailable':
+      return t(unavailableKey(reply.reason, surface))
     case 'topic':
       return reply.topicId === 'start' && context.selfSignUp ? t('assistant.topics.start.answerSelf') : t(`assistant.topics.${reply.topicId}.answer`)
   }
@@ -48,10 +51,10 @@ function replyText(reply: AssistantReply, t: TFunction, context: AssistantContex
 export function useAskAssistantMutation(answerContext: AssistantContext, onNavigate?: (navigate: AssistantLink, askedAt: string) => void) {
   const t = useT()
   return useMutation({
-    mutationFn: async ({ question, topicId, escalate, context }: Ask) => {
+    mutationFn: async ({ question, topicId, escalate, retry, context }: Ask) => {
       const sentAt = Date.now()
-      const reply = await askAssistant({ question, topicId, ...(escalate ? { escalate } : {}) }, context)
-      const remaining = sentAt + thinkingPace(question.length, replyText(reply, t, answerContext).length) - Date.now()
+      const reply = await askAssistant({ question, topicId, ...(escalate ? { escalate } : {}), ...(retry ? { retry } : {}) }, context)
+      const remaining = sentAt + thinkingPace(question.length, replyText(reply, t, answerContext, context.surface).length) - Date.now()
       if (remaining > 0) await wait(remaining)
       return reply
     },
@@ -74,6 +77,10 @@ export function useAskAssistantMutation(answerContext: AssistantContext, onNavig
       }
       if (reply.kind === 'fallback') {
         assistantSession.append({ kind: 'fallback' })
+        return
+      }
+      if (reply.kind === 'unavailable') {
+        assistantSession.append({ kind: 'unavailable', reason: reply.reason, question: ask.question })
         return
       }
       const question = reply.escalatable ? { question: ask.question } : {}

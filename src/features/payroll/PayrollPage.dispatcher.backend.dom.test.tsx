@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { I18nProvider } from '@/lib/i18n'
+import { openRateDialog } from '@/test/open-rate-dialog'
 import { envelope, stubBackend } from '@/test/fake-backend'
 
 import { PayrollPage } from './PayrollPage'
@@ -118,7 +119,10 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
 
   renderPayroll()
   await user.click(await screen.findByRole('tab', { name: 'Điều phối' }))
-  expect(await screen.findByText('Mức lương điều phối')).toBeInTheDocument()
+  expect(await screen.findByRole('group', { name: 'Mức lương điều phối' })).toBeInTheDocument()
+  expect(screen.queryByLabelText(/Lương cứng mỗi/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Tự động lấy lương theo vùng làm việc/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Tiền tăng ca mô phỏng/)).not.toBeInTheDocument()
   expect(await screen.findByText('Tháng này chưa chốt lương')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Tính bảng lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain(
@@ -130,7 +134,7 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
 
   await user.click(screen.getByRole('button', { name: 'Nguyễn Thanh Tùng' }))
   const draftDetails = await screen.findByRole('dialog', { name: /Chi tiết lương/ })
-  expect(within(draftDetails).getByRole('heading', { name: 'Điều chỉnh lương cứng' })).toBeInTheDocument()
+  expect(within(draftDetails).getByRole('heading', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   await user.click(within(draftDetails).getByRole('button', { name: 'Đóng' }))
 
   await user.click(screen.getByRole('button', { name: 'Chốt bảng lương' }))
@@ -149,9 +153,10 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   await user.click(screen.getByRole('button', { name: 'Nguyễn Thanh Tùng' }))
   const details = await screen.findByRole('dialog', { name: /Chi tiết lương/ })
   expect(details).toHaveTextContent(/Tăng ca =/)
-  expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương cứng' })).toBeInTheDocument()
+  expect(within(details).getByRole('heading', { name: 'Điều chỉnh lương riêng' })).toBeInTheDocument()
   await user.click(within(details).getByRole('button', { name: 'Đóng' }))
 
+  await openRateDialog(user)
   await user.click(screen.getByRole('button', { name: 'Xem phiên bản đã lưu' }))
   const versions = await screen.findByRole('dialog', { name: 'Các phiên bản đã lưu' })
   expect(versions).toHaveTextContent('2026-11')
@@ -168,12 +173,14 @@ test('manager calculates dispatcher payroll and sees the draft table before lock
   const kpiBonus = screen.getByRole('spinbutton', { name: /Số tiền KPI khi đạt/ })
   await user.clear(kpiBonus)
   await user.type(kpiBonus, '2000000')
-  await user.click(screen.getByRole('button', { name: 'Lưu phiên bản mức lương' }))
+  await user.click(screen.getByRole('button', { name: 'Lưu mức lương' }))
   await waitFor(() => expect(calls.map(({ method, path }) => `${method} ${path}`)).toContain(
     'PUT /api/company/dispatcher-payroll/settings',
   ))
   const saved = calls.find((call) => call.method === 'PUT' && call.path === '/api/company/dispatcher-payroll/settings')
   expect(saved?.body).toMatchObject({ effectiveFrom: '2026-11-01', kpiAmountVnd: 2_000_000 })
+  expect(saved?.body).not.toHaveProperty('overtimeVndPerHour')
+  expect(screen.queryByLabelText(/Tiền mỗi giờ tăng ca/)).not.toBeInTheDocument()
 })
 
 function dispatcherPenaltyRoutes(status: 'DRAFT' | 'LOCKED', penaltyVnd: number, penaltyNote: string | null) {

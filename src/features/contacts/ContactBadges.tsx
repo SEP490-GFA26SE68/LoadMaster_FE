@@ -4,7 +4,7 @@ import type { ContactRequestType, ContactStatus } from '@/lib/mock-db'
 
 /**
  * Chip của yêu cầu liên hệ, theo ngữ pháp chấm của AGENTS mục 5: Mới là chờ người xử lý (hổ phách, vòng rỗng), Đang xử lý là đang chạy
- * (xanh lam, quầng), Đã giải quyết là xong (xanh lá đặc), Đã đóng là xám đặc. Loại chỉ là nhãn xám: không mượn màu của trạng thái.
+ * (xanh lam, quầng), Đã giải quyết là xong (xanh lá đặc), Đã đóng là xám đặc. Loại chỉ là chữ: mỗi dòng một chip là trạng thái.
  */
 const STATUS_LOOK: Record<ContactStatus, { tone: BadgeTone; dot: BadgeDot }> = {
   NEW: { tone: 'warning', dot: 'ring' },
@@ -21,5 +21,5 @@ export function ContactStatusBadge({ status }: { status: ContactStatus }) {
 
 export function ContactTypeBadge({ type }: { type: ContactRequestType }) {
   const t = useT()
-  return <Badge shape="tag">{t(`contacts.types.${type}`)}</Badge>
+  return <span className="text-text-2">{t(`contacts.types.${type}`)}</span>
 }

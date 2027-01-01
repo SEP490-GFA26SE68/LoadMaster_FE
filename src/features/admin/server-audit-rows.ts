@@ -12,7 +12,7 @@ import { TRIP_STATUSES } from '@/types/trip'
 import type { Role } from '@/types/user'
 import type { ServerAuditEntry } from './audit-backend-api'
 import type { AuditChange } from './audit-change'
-import { actorInitials } from './audit-look'
+import { actorInitials, isRemovalAction } from './audit-look'
 import { notificationParts, positive, reasonPart } from './server-audit-parts'
 
 /** Mã hành động máy chủ đang ghi (`actionType`), theo thứ tự của ô lọc "Hành động". */
@@ -22,7 +22,7 @@ export const SERVER_AUDIT_ACTIONS = [
   'TRIP_COMPLETED', 'PACKAGE_IMPORT_CONFIRMED', 'DELIVERY_DEADLINE_EXTENDED', 'STOP_ARRIVED', 'USER_CREATED', 'USER_UPDATED', 'USER_LOCKED',
   'USER_UNLOCKED', 'USER_STATUS_CHANGED', 'USER_PASSWORD_RESET', 'USER_DELETED', 'DELIVERY_ISSUE_REPORTED', 'MANUAL_CONFIRM_REQUESTED',
   'MANUAL_CONFIRM_APPROVED', 'MANUAL_CONFIRM_REJECTED', 'TRIP_EXCEPTION_REPORTED', 'TRIP_EXCEPTION_ESCALATED', 'DEADLINE_RENEGOTIATED',
-  'DELIVERY_ETA_RISK', 'CREDIT_LOW_BALANCE', 'SUPPORT_TICKET_UPDATED', 'TRIP_STOPS_REORDERED',
+  'DELIVERY_ETA_RISK', 'CREDIT_LOW_BALANCE', 'SUPPORT_TICKET_UPDATED', 'TRIP_STOPS_REORDERED', 'TRIP_STOP_ORDER_CONFIRMED',
   'STAGING_SHORTAGE_REPORTED', 'STAGING_SHORTAGE_RESOLVED', 'LOADING_DAMAGE_REPORTED', 'PACKAGE_FOUND', 'DELIVERY_PROOF_ADDED',
 ] as const
 export type ServerAuditAction = (typeof SERVER_AUDIT_ACTIONS)[number]
@@ -37,13 +37,13 @@ type ServerAuditEntity = (typeof ENTITIES)[number]
 const TRIP_FIELDS = ['tripName', 'departureTime', 'originWarehouseId', 'vehicleId', 'driverId'] as const
 type TripField = (typeof TRIP_FIELDS)[number]
 /** Trường của bản ghi tài khoản (`entityName` `User`); máy chủ không bao giờ ghi mật khẩu. */
-const USER_FIELDS = ['email', 'fullName', 'phoneNumber', 'role', 'status', 'companyId'] as const
+const USER_FIELDS = ['email', 'fullName', 'phoneNumber', 'role', 'region', 'status', 'companyId'] as const
 type UserField = (typeof USER_FIELDS)[number]
 const USER_STATUSES = ['ACTIVE', 'INACTIVE', 'LOCKED'] as const
 
 const isOneOf = <T extends string>(list: readonly T[], value: string): value is T => (list as readonly string[]).includes(value)
 
-/** Icon theo việc, tint theo nghĩa cố định (AGENTS mục 4): xanh dương vận hành, xanh lá xong, hổ phách cần xem lại, xanh lam phân tích. */
+/** Icon theo việc; tint (chỉ chuông thông báo dùng) theo nghĩa cố định (AGENTS mục 4): xanh dương vận hành, xanh lá xong, hổ phách cần xem lại, xanh lam phân tích. */
 const LOOK: Readonly<Record<ServerAuditAction, { icon: LucideIcon; tone: KpiTone }>> = {
   TRIP_UPDATED: { icon: Route, tone: 'blue' },
   TRIP_STATUS_TRANSITION: { icon: Route, tone: 'blue' },
@@ -81,6 +81,7 @@ const LOOK: Readonly<Record<ServerAuditAction, { icon: LucideIcon; tone: KpiTone
   CREDIT_LOW_BALANCE: { icon: Coins, tone: 'amber' },
   SUPPORT_TICKET_UPDATED: { icon: LifeBuoy, tone: 'blue' },
   TRIP_STOPS_REORDERED: { icon: Route, tone: 'blue' },
+  TRIP_STOP_ORDER_CONFIRMED: { icon: Route, tone: 'blue' },
   STAGING_SHORTAGE_REPORTED: { icon: PackageX, tone: 'amber' },
   STAGING_SHORTAGE_RESOLVED: { icon: PackageX, tone: 'blue' },
   LOADING_DAMAGE_REPORTED: { icon: PackageX, tone: 'amber' },
@@ -99,6 +100,8 @@ export type ServerAuditRow = {
   readonly action: string
   readonly icon: LucideIcon
   readonly tone: KpiTone
+  /** Xoá, khoá, huỷ: icon đỏ ở bảng nhật ký. */
+  readonly removal: boolean
   readonly target: string
   /** Mã chuyến (`TRIP-…`) khi máy chủ trả; không thì `#42` theo mã số; vắng với mã không đọc được (`batch`). */
   readonly targetRef: string | null
@@ -216,6 +219,7 @@ export function serverAuditRow(entry: ServerAuditEntry, t: TFunction, format: Fo
     action: serverActionLabel(entry.actionType, t),
     icon: look.icon,
     tone: look.tone,
+    removal: isRemovalAction(entry.actionType),
     target: isOneOf<ServerAuditEntity>(ENTITIES, entity) ? t(`serverAudit.entities.${entity}`) : entity,
     targetRef: entry.entityCode ?? (entry.entityId !== null && /^\d+$/.test(entry.entityId) ? `#${entry.entityId}` : null),
     company: entry.companyName ?? t('audit.log.platform'),

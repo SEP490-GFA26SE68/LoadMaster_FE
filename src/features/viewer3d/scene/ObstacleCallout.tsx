@@ -5,9 +5,9 @@ import { SceneTag } from './SceneTag'
 import { obstacleCenter, obstacleSize } from './units'
 
 /** Thông tin vật cản vừa bấm, neo trên đỉnh vật cản (LM-033): loại, mã, góc, kích thước cm, chịu tải. */
-export function ObstacleCallout({ obstacle }: { obstacle: VehicleObstacle }) {
+export function ObstacleCallout({ obstacle, innerWidthCm }: { obstacle: VehicleObstacle; innerWidthCm: number }) {
   const text = useObstacleText()
-  const [cx, cy, cz] = obstacleCenter(obstacle)
+  const [cx, cy, cz] = obstacleCenter(obstacle, innerWidthCm)
   const [, height] = obstacleSize(obstacle)
   return <SceneCallout position={[cx, cy + height / 2, cz]} offset={[0, -110]} width={240} anchor>
     <span data-obstacle-callout={obstacle.id} className="inline-block">

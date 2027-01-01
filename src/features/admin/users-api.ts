@@ -18,8 +18,9 @@ import { api, ApiError, isApiError } from '@/lib/api-client'
 import { fetchAllPages } from '@/lib/api-page'
 import { usesBackend } from '@/lib/backend-config'
 import { getMockDb, rolesInScope, type NewUser, type TemporaryPassword, type UserChanges, type UserScope } from '@/lib/mock-db'
+import { isRegion } from '@/lib/mock-db/region-model'
 import { formatPhone, PHONE_PATTERN, phoneDigits } from '@/lib/phone'
-import { BACKEND_ROLE_CODES, type Role, type User, type UserStatus } from '@/types/user'
+import { BACKEND_ROLE_CODES, requiresWorkRegion, type Role, type User, type UserStatus } from '@/types/user'
 
 /**
  * Lớp gọi API của màn Người dùng (LM-092, D-42). Kho mẫu kiểm luật (email trùng, tự khoá/xoá mình, người quản trị cuối cùng, tài xế còn
@@ -33,6 +34,7 @@ type BackendUser = {
   readonly fullName: string
   readonly phoneNumber: string | null
   readonly userRoleType: string
+  readonly region?: string | null
   readonly status: string
   readonly companyId: number | null
   readonly companyName?: string | null
@@ -90,6 +92,7 @@ function userOf(dto: BackendUser): User | null {
     email: dto.email,
     phone: phoneOf(dto.phoneNumber),
     role,
+    ...(requiresWorkRegion(role) && isRegion(dto.region) ? { region: dto.region } : {}),
     // Backend có ACTIVE, INACTIVE, LOCKED; FE chỉ phân biệt dùng được hay không
     status: dto.status === 'ACTIVE' ? 'active' : 'suspended',
     lastActiveAt: null,
@@ -159,6 +162,7 @@ export async function createServerUser(input: NewUser): Promise<TemporaryPasswor
         fullName: input.fullName,
         phoneNumber: phoneDigits(input.phone),
         role: backendRole(input.role),
+        ...(requiresWorkRegion(input.role) && input.region ? { region: input.region } : {}),
         ...(input.companyId === undefined ? {} : { companyId: Number(input.companyId) }),
       },
     })
@@ -174,13 +178,17 @@ export async function createServerUser(input: NewUser): Promise<TemporaryPasswor
 export async function updateUser(id: string, changes: UserChanges, current?: User): Promise<User> {
   if (!ON_BACKEND) return getMockDb().updateUser(id, changes)
   if (current === undefined) throw new Error('updateUser cần tài khoản trước khi sửa khi nối backend')
+  const role = changes.role ?? current.role
+  const previousRegion = requiresWorkRegion(current.role) ? current.region : undefined
+  const regionChanged = requiresWorkRegion(role) && changes.region && changes.region !== previousRegion
   try {
     const result = await api().put<BackendUser>(`/api/users/${id}`, {
       body: {
         fullName: changes.fullName ?? current.fullName,
         phoneNumber: phoneDigits(changes.phone ?? current.phone),
-        role: backendRole(changes.role ?? current.role),
+        role: backendRole(role),
         email: changes.email ?? current.email,
+        ...(regionChanged ? { region: changes.region } : {}),
       },
     })
     return requiredUserOf(result)

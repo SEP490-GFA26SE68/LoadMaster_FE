@@ -36,7 +36,7 @@ export function CardMeta({ className, ...props }: ComponentProps<'span'>) {
 
 /** Hành động ở cuối đầu card. */
 export function CardActions({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('ml-auto flex items-center gap-2', className)} {...props} />
+  return <div className={cn('ml-auto flex items-center gap-2 max-sm:flex-wrap max-sm:justify-end', className)} {...props} />
 }
 
 export function CardBody({ className, ...props }: ComponentProps<'div'>) {

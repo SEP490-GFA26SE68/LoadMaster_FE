@@ -1,5 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router'
 import { Spinner } from '@/components/ui/Spinner'
+import { useDoneMoment } from '@/hooks/useDoneMoment'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { BackendDriverStop } from './BackendDriverStop'
 import { DeliveryStopView } from './DeliveryStopView'
@@ -29,6 +30,7 @@ export function DriverStopPage() {
 function DriverTripScreen({ tripId }: { tripId: string }) {
   const t = useT()
   const query = useDriverTripQuery(tripId)
+  const moment = useDoneMoment(query.data && query.data.trip.phase === 'completed')
 
   if (query.isPending) {
     return (
@@ -38,7 +40,7 @@ function DriverTripScreen({ tripId }: { tripId: string }) {
     )
   }
   if (query.isError) return <DriverNotice mascot="error" title={t('driver.loadErrorTitle')} description={dataErrorMessage(query.error, t)} />
-  const { trip, plan } = query.data
+  const { trip, plan, packaging } = query.data
   if (trip.phase === 'cancelled') {
     return <DriverNotice mascot="error" title={t('driver.cancelledTitle')} description={t('driver.cancelledDescription', { tripId, reason: trip.cancellation?.reason ?? '' })} />
   }
@@ -48,6 +50,6 @@ function DriverTripScreen({ tripId }: { tripId: string }) {
       ? <DriverNotice title={t('driver.planningTitle')} description={t('driver.planningDescription', { tripId })} />
       : <DriverNotice title={t('driver.replan.title')} description={t(`driver.replan.${trip.replan.reason}`, { tripId })} />
   }
-  if (trip.phase === 'completed') return <TripSummary trip={trip} plan={plan} />
-  return <DeliveryStopView trip={trip} plan={plan} />
+  if (trip.phase === 'completed') return <TripSummary trip={trip} plan={plan} moment={moment} />
+  return <DeliveryStopView trip={trip} plan={plan} packaging={packaging} />
 }

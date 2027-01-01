@@ -52,14 +52,14 @@ test('nav rail đánh dấu mục đang mở và hiện nhãn chữ cho từng m
  * Nhận hàng (FE-0-06).
  */
 test.each<[Role, string[]]>([
-  // "Phiếu xin chuyến" chỉ hiện khi web nối backend (nhóm `trips`); test chạy dữ liệu mẫu nên không có. "Phiếu lương" là lương của chính họ.
-  ['dispatcher', ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển', 'Phiếu lương']],
-  ['companyManager', ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe', 'Kho bãi', 'Bảng lương']],
-  ['warehouse', ['Tra cứu kiện', 'Kho', 'Xe trong kho', 'Kho kiện', 'Khách hàng', 'Phiếu lương']],
+  // Test chạy dữ liệu mẫu: không có màn chỉ có khi nối máy chủ (Phiếu xin chuyến, Phiếu lương, Bảng lương, Quản lý kho, Xe trong kho, Khách hàng, Yêu cầu dùng thử).
+  ['dispatcher', ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển']],
+  ['companyManager', ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe']],
+  ['warehouse', ['Kho', 'Tra cứu kiện', 'Kho kiện']],
   ['driver', ['Tài xế']],
-  ['systemManager', ['Gói cước', 'Lịch sử gói cước', 'Công ty', 'Đơn dùng thử']],
+  ['systemManager', ['Gói cước', 'Lịch sử gói cước', 'Công ty']],
   ['systemSupporter', ['Hỗ trợ', 'Liên hệ của khách']],
-  ['systemAdmin', ['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách', 'Đơn dùng thử']],
+  ['systemAdmin', ['Công ty', 'Người dùng', 'Nhật ký', 'Liên hệ của khách']],
   ['companyAdmin', ['Nhân viên', 'Nhật ký', 'Gói và credit', 'Thông tin công ty']],
 ])('nav rail của %s chỉ có mục được phép, theo thứ tự của vai trò', (role, items) => {
   renderRail(role)
@@ -148,11 +148,4 @@ test('menu tài khoản của quản trị hệ thống không có kho', async (
   await user.click(screen.getByRole('button', { name: 'Tài khoản Võ Minh Khoa' }))
   await screen.findAllByRole('menuitem')
   expect(screen.getByRole('menu')).toHaveTextContent(/Võ Minh Khoaquantri@loadmaster\.vnQuản trị hệ thốngHồ sơ cá nhânĐăng xuất$/)
-})
-
-test('warehouse vehicles navigation selects the vehicle screen independently of loading tasks', () => {
-  renderRail('warehouse', '/kho/xe')
-  expect(screen.getByRole('link', { name: 'Xe trong kho' })).toHaveAttribute('href', '/kho/xe')
-  expect(screen.getByRole('link', { name: 'Xe trong kho' })).toHaveAttribute('aria-current', 'page')
-  expect(screen.getByRole('link', { name: /^Kho$/ })).not.toHaveAttribute('aria-current')
 })

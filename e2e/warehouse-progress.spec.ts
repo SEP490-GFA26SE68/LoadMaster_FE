@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { loadInStore, loadingOrderOf, stageInStore, typeVerifyCode } from './operations-helpers'
-import { heightOf, MOCK_DB, navigateInApp, SEED_TRIP } from './spec-flow-helpers'
+import { loadInStore, loadingOrderOf, reopenSession, stageInStore, typeVerifyCode } from './operations-helpers'
+import { heightOf, MOCK_DB, SEED_TRIP } from './spec-flow-helpers'
 
 /**
  * LM-086, FE-6-02, FE-6-05: nhân viên kho chọn chuyến ở `/kho`, soạn hàng (không cần thứ tự, báo thiếu một kiện rồi tìm thấy lại), xếp
@@ -11,11 +11,7 @@ import { heightOf, MOCK_DB, navigateInApp, SEED_TRIP } from './spec-flow-helpers
  */
 test.use({ collectConsoleErrors: true })
 
-/** Rời phiên rồi mở lại: màn đọc lại tiến độ kho vừa ghi thẳng vào kho của trang. */
-async function reopen(page: Page) {
-  await navigateInApp(page, '/kho')
-  await navigateInApp(page, `/kho?chuyen=${SEED_TRIP}`)
-}
+const reopen = (page: Page) => reopenSession(page, `/kho?chuyen=${SEED_TRIP}`)
 
 test('tablet: stage in any order with a shortage found again, load in order by verification, leave a damaged package, resume and finish', { tag: '@tablet' }, async ({ page, login, browserErrors }) => {
   test.slow()
@@ -52,7 +48,7 @@ test('tablet: stage in any order with a shortage found again, load in order by v
   await expect(page.getByText('Đã soạn 2 / 132', { exact: true })).toBeVisible()
 
   // Báo thiếu kiện xếp đầu tiên: hỏi lại trước, rồi chờ điều phối viên quyết — kho soạn tiếp
-  const report = row(at(1)).getByRole('button', { name: 'Báo thiếu', exact: true })
+  const report = row(at(1)).getByRole('button', { name: `Báo thiếu ${at(1)}`, exact: true })
   expect(await heightOf(report)).toBeGreaterThanOrEqual(56)
   await report.tap()
   const confirmShortage = page.getByRole('dialog', { name: `Báo thiếu ${at(1)}?` }).getByRole('button', { name: 'Báo thiếu', exact: true })
@@ -66,7 +62,7 @@ test('tablet: stage in any order with a shortage found again, load in order by v
   await page.waitForURL((url) => url.pathname === '/kho' && url.search === '')
   await expect(page.getByRole('list', { name: 'Đang xếp hàng', exact: true }).getByRole('heading', { name: SEED_TRIP, exact: true })).toBeVisible()
   await expect(card.getByText('Thiếu kiện — chờ điều phối', { exact: true })).toBeVisible()
-  await card.getByRole('link', { name: 'Tiếp tục soạn (2/132)', exact: true }).tap()
+  await card.getByRole('link', { name: 'Tiếp tục soạn', exact: true }).tap()
   await expect(page.getByRole('heading', { level: 1, name: 'Kiện chưa soạn (130)', exact: true })).toBeVisible()
 
   // Tìm thấy lại kiện đang báo thiếu: quét là soạn, báo thiếu tự đóng
@@ -102,8 +98,8 @@ test('tablet: stage in any order with a shortage found again, load in order by v
   // Rời phiên rồi vào lại: tiếp tục đúng bước xếp
   await page.getByRole('link', { name: 'Thoát phiên xếp hàng', exact: true }).tap()
   await page.waitForURL((url) => url.pathname === '/kho' && url.search === '')
-  await expect(card.getByText('Đang xếp 2 / 132', { exact: true })).toBeVisible()
-  await card.getByRole('link', { name: 'Tiếp tục xếp (2/132)', exact: true }).tap()
+  await expect(card.getByText('Đã xong 2 / 132', { exact: true })).toBeVisible()
+  await card.getByRole('link', { name: 'Tiếp tục xếp', exact: true }).tap()
   await expect(heading(at(3))).toBeVisible()
 
   // Kiện hỏng: bước 9 là kiện đầu tiên của phương án seed không có kiện nào tựa lên — kho bỏ kiện lại và xếp tiếp

@@ -1,4 +1,4 @@
-import { isApiError } from '@/lib/api-client'
+import { isApiError, isUnansweredApiError } from '@/lib/api-client'
 import { isoFromBackend } from '@/lib/backend-time'
 import type { ActionProposalDto, CardOutcomeDto } from './assistant-dto'
 import {
@@ -42,7 +42,7 @@ export type AssistantProposal = {
   readonly tripCode: string
   /** Tên chuyến; `''` khi máy chủ không gửi (máy chủ cũ), gửi sai kiểu hay toàn khoảng trắng — khi đó thẻ không nói tên. */
   readonly tripName: string
-  /** Chuyến đang Đã lập kế hoạch: thêm yêu cầu sẽ bỏ tuyến đã tối ưu và đưa chuyến về Nháp. */
+  /** Chuyến đang Đã lập kế hoạch: thêm yêu cầu sẽ bỏ thứ tự điểm giao đã chốt, bỏ tuyến và đưa chuyến về Nháp. */
   readonly backToDraft: boolean
   readonly items: readonly ProposalItem[]
   /** Các bước máy chủ định dẫn tiếp sau thẻ này (chỉ loại thẻ app biết, tối đa `NEXT_STEPS_MAX`); máy chủ cũ không gửi thì rỗng. */
@@ -152,7 +152,6 @@ const DETAIL_FORMS: Readonly<Record<DetailCode, (value: string) => boolean>> = {
   VOLUME_PERCENT: isDecimal,
   PLACED: isWhole,
   UNPLACED: isWhole,
-  REHANDLING: isWhole,
   DRIVER: isText,
   DEPARTURE: (value) => deadlineIso(value) !== null,
 }
@@ -255,7 +254,7 @@ export function stopsRun(error: unknown): boolean {
  * chết giữa chừng; `ApiError` mang mã `SERVER_ERROR` theo HTTP). Mã nghiệp vụ thì máy chủ đã trả lời — một lời từ chối rõ ràng; 500 không kèm mã là máy chủ nói nó lỗi.
  */
 export function resultUnknown(error: unknown): boolean {
-  return stopsRun(error) || (isApiError(error) && error.code === 'SERVER_ERROR' && (error.status === 502 || error.status === 503 || error.status === 504))
+  return isUnansweredApiError(error)
 }
 
 /**

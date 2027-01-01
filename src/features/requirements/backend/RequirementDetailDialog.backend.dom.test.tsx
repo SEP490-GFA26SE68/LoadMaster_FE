@@ -74,8 +74,7 @@ test('30 packages: StrictMode opens with exactly two parallel GETs, 10 rows, tot
   await act(async()=>api.release.get('detail:6')!())
   expect(await screen.findByText('Trang 1 / 3')).toBeInTheDocument()
   expect(codes()).toHaveLength(10)
-  expect(screen.getByText(/30 kiện/)).toHaveTextContent('30 kiện')
-  expect(screen.getByText(/30 kiện/)).toHaveTextContent('123,45 kg')
+  expect(screen.getByText(/30 kiện ·/)).toHaveTextContent('123,45 kg')
   expect(api.calls).toHaveLength(2)
 })
 
@@ -84,7 +83,7 @@ test('next/back only load the requested package page; detail and total status st
   await userEvent.click(screen.getByRole('button',{name:'Trang sau'}))
   await screen.findByText('Trang 2 / 3');expect(codes()[0]).toContain('PK-6-11')
   expect(api.calls).toHaveLength(3)
-  expect(screen.getByText(/30 kiện/)).toHaveTextContent('123,45 kg')
+  expect(screen.getByText(/30 kiện ·/)).toHaveTextContent('123,45 kg')
   expect(api.calls.at(-1)?.query.page).toBe('1')
   await userEvent.click(screen.getByRole('button',{name:'Trang trước'}))
   await screen.findByText('Trang 1 / 3');expect(codes()[0]).toContain('PK-6-1')
@@ -96,7 +95,7 @@ test('locale change does not fetch and query invalidation does refresh both reso
   fireEvent.click(screen.getByText('EN'))
   await screen.findByText('Page 1 / 3')
   expect(api.calls).toHaveLength(2)
-  expect(screen.getByText(/30 packages/)).toHaveTextContent('123.45 kg')
+  expect(screen.getByText(/30 packages ·/)).toHaveTextContent('123.45 kg')
   await act(async()=>{await view.client.invalidateQueries({queryKey:['requirements']})})
   expect(api.calls).toHaveLength(4)
 })
@@ -129,6 +128,22 @@ test.each([10,20,50])('page-size option %s is available and starts at page zero'
   expect(screen.getAllByRole('option').map(x=>x.textContent)).toEqual(['10','20','50'])
   await userEvent.click(screen.getByRole('option',{name:String(size)}))
   if(size!==10){await waitFor(()=>expect(codes()).toHaveLength(Math.min(size,30)));expect(api.calls.at(-1)?.query).toMatchObject({page:'0',size:String(size)})}
+})
+
+test('shows creator full name from server, not numeric id', async () => {
+  const fetch = vi.fn((input: string) => {
+    const url = new URL(input)
+  const id = url.pathname.split('/').at(-1)!
+  const packages = url.pathname === '/api/packages'
+  const body = packages
+    ? page(id, 0, 10, 5)
+    : { success: true, data: { ...requirement(id, 5), createdBy: 38, createdByName: 'Nguyễn Văn Điều Phối' } }
+  return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
+  })
+  vi.stubGlobal('fetch', fetch)
+  mount('9')
+  expect(await screen.findByText('Nguyễn Văn Điều Phối')).toBeInTheDocument()
+  expect(screen.queryByText(/^38$/)).not.toBeInTheDocument()
 })
 
 test('empty page shows empty state and zero total without per-package requests',async()=>{

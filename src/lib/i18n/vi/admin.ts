@@ -6,7 +6,6 @@
 export const admin = {
   employees: {
     title: 'Nhân viên',
-    count: { one: '{count} nhân viên', other: '{count} nhân viên' },
     tabs: { accounts: 'Nhân viên', permissions: 'Ma trận quyền' },
     summary: {
       total: 'Tổng nhân viên',
@@ -40,14 +39,7 @@ export const admin = {
   users: {
     agreementPendingNotice: 'Doanh nghiệp chưa hoàn tất ký thỏa thuận dịch vụ thử nghiệm. Vui lòng ký thỏa thuận để có thể thêm nhân viên mới.',
     title: 'Người dùng',
-    count: { one: '{count} tài khoản', other: '{count} tài khoản' },
-    /** Dòng số đếm dưới tiêu đề màn: đếm trên danh sách kho trả cho người xem, ghép các phần bằng dấu chấm giữa. */
-    heroCount: {
-      roles: { one: '{count} vai trò', other: '{count} vai trò' },
-      depots: { one: '{count} kho / chi nhánh', other: '{count} kho / chi nhánh' },
-      companies: { one: '{count} công ty', other: '{count} công ty' },
-    },
-    ownerBadge: 'Chủ công ty (Bạn)',
+    ownerBadge: 'Bạn',
     neverSignedIn: 'Chưa đăng nhập',
     /** Người dùng nền tảng không thuộc kho nào (FE-0-03): chữ thay cho ô kho ở bảng và panel chi tiết. */
     noDepot: 'Không thuộc kho nào',
@@ -142,9 +134,9 @@ export const admin = {
       createDescription: 'Hệ thống cấp mật khẩu tạm và chỉ hiện một lần sau khi tạo.',
       /** Quản trị hệ thống tạo tài khoản nền tảng; quản trị công ty tạo người cho công ty mình (FE-0-08). */
       createDescriptionPlatform: 'Tài khoản nền tảng, không thuộc công ty nào. Hệ thống cấp mật khẩu tạm và chỉ hiện một lần sau khi tạo.',
-      editDescription: 'Sửa thông tin liên hệ, kho và vai trò của tài khoản.',
+      editDescription: 'Sửa thông tin liên hệ, kho, vai trò và vùng làm việc của tài khoản.',
       // Nối backend: máy chủ chưa lưu kho / chi nhánh của tài khoản nên form không có ô kho
-      editDescriptionNoDepot: 'Sửa thông tin liên hệ và vai trò của tài khoản.',
+      editDescriptionNoDepot: 'Sửa thông tin liên hệ, vai trò và vùng làm việc của tài khoản.',
       editDescriptionPlatform: 'Sửa thông tin liên hệ và vai trò của tài khoản nền tảng.',
       fullName: 'Họ và tên',
       fullNamePlaceholder: 'Nguyễn Thanh Tùng',
@@ -153,6 +145,11 @@ export const admin = {
       emailPlaceholder: 'ten@loadmaster.vn',
       depot: 'Kho / chi nhánh',
       depotPlaceholder: 'Kho Long Bình',
+      workRegion: 'Vùng làm việc',
+      regionPlaceholder: 'Chọn vùng làm việc',
+      regionOption: 'Vùng {region}',
+      companyWide: 'Toàn công ty',
+      managerDescription: 'Quản lý phụ trách tất cả các chi nhánh trong công ty.',
       role: 'Vai trò',
       company: 'Công ty',
       device: 'Thiết bị chính: {device}',
@@ -169,6 +166,7 @@ export const admin = {
       phoneInvalid: 'Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0',
       roleRequired: 'Chọn vai trò',
       depotRequired: 'Nhập kho hoặc chi nhánh',
+      regionRequired: 'Vui lòng chọn vùng làm việc',
       companyRequired: 'Vui lòng chọn công ty'
     },
     /** Hộp thoại hiện mật khẩu tạm một lần (tạo tài khoản, đặt lại mật khẩu — D-42). */
@@ -206,7 +204,7 @@ export const admin = {
    * cùng 19 quyền mới (FE-0-01): phần lớn thuộc màn các sprint sau mới làm, nên câu mô tả nói rõ điều đó.
    */
   permissions: {
-    description: 'Chỉ đọc, dựng từ cấu hình quyền của hệ thống. Màn và nút của quyền không có sẽ bị ẩn. Một số quyền thuộc những màn bản này chưa có.',
+    description: 'Màn và nút của quyền không có sẽ được ẩn khỏi vai trò đó.',
     permission: 'Quyền',
     granted: 'Có',
     denied: 'Không',
@@ -222,7 +220,8 @@ export const admin = {
     groups: {
       administration: 'Công ty, người dùng và nhật ký',
       billing: 'Gói cước và credit',
-      support: 'Hỗ trợ khách hàng và liên hệ của khách',
+      payroll: 'Bảng lương',
+      support: 'Hỗ trợ và liên hệ',
       assistant: 'Trợ lý Lumo',
       dashboard: 'Bảng điều khiển và báo cáo',
       requirements: 'Yêu cầu giao',
@@ -238,8 +237,7 @@ export const admin = {
     labels: {
       companies: { manage: 'Tạo và quản lý công ty khách hàng' },
       companyProfile: { manage: 'Xem và sửa thông tin công ty của mình' },
-      users: {
-    agreementPendingNotice: 'Doanh nghiệp chưa hoàn tất ký thỏa thuận dịch vụ thử nghiệm. Vui lòng ký thỏa thuận để có thể thêm nhân viên mới.', manage: 'Quản lý người dùng' },
+      users: { manage: 'Quản lý người dùng' },
       audit: { view: 'Xem nhật ký hệ thống' },
       subscriptionPlans: { manage: 'Tạo, sửa gói cước và chính sách credit' },
       billing: { manage: 'Mua gói cước, nạp credit, xem giao dịch' },
@@ -251,6 +249,7 @@ export const admin = {
       assistantLearning: { manage: 'Xem câu trả lời yếu của Lumo, soạn và duyệt kiến thức cho Lumo' },
       dashboard: { view: 'Xem bảng điều khiển' },
       reports: { export: 'Xuất báo cáo .xlsx' },
+      customers: { manage: 'Xem, thêm và sửa khách hàng' },
       requirements: { view: 'Xem yêu cầu giao', edit: 'Tạo, sửa yêu cầu giao' },
       packages: {
         view: 'Xem kho kiện',

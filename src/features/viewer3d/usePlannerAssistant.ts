@@ -21,17 +21,19 @@ export function placementIdOfCode(placements: readonly { readonly id: string; re
  * còn bản chỉnh chưa Duyệt (`editApproval.hasEdits`) kể cả ở chế độ Xem — Lumo không tự rời Planner khi còn bản chỉnh. Rời Planner là gỡ.
  * Mã phương án không phải số thì không đăng ký.
  */
-export function usePlannerAssistant({ tripCode, planId, state, operations, editing, hasEdits, onOpenPackages }: {
+export function usePlannerAssistant({ tripCode, planId, state, operations, editing, driving = false, hasEdits, onOpenPackages }: {
   tripCode: string
   planId: string
   state: LoadPlanViewerState
   operations: OperationsState
   editing: boolean
+  /** Đang chạy giả định: camera và kiện theo kịch bản của chuyến, lệnh giao diện của Lumo bị bỏ */
+  driving?: boolean
   hasEdits: boolean
   onOpenPackages: () => void
 }) {
-  const latest = useRef({ state, operations, editing, hasEdits, onOpenPackages })
-  useLayoutEffect(() => { latest.current = { state, operations, editing, hasEdits, onOpenPackages } })
+  const latest = useRef({ state, operations, editing, driving, hasEdits, onOpenPackages })
+  useLayoutEffect(() => { latest.current = { state, operations, editing, driving, hasEdits, onOpenPackages } })
   useEffect(() => {
     const loadPlanId = Number(planId)
     if (!ASSISTANT_ON || planId.trim() === '' || !Number.isSafeInteger(loadPlanId)) return
@@ -41,6 +43,7 @@ export function usePlannerAssistant({ tripCode, planId, state, operations, editi
       loadPlanId,
       get selectedPackageCode() { return now().state.selected?.name ?? null },
       get mode() { return now().editing ? 'edit' : 'view' },
+      get driving() { return now().driving },
       get hasEdits() { return now().hasEdits },
       get totalSteps() { return now().state.totalSteps },
       placementIdOf: (code) => placementIdOfCode(now().state.sceneModel.placements, code),

@@ -58,8 +58,7 @@ export function loadingPass(
  * **Kiện phải dời** ở điểm s: kiện giao **sau** s nằm trên hành lang thẳng từ mặt sau một kiện của s ra cửa — `relatedIds`
  * của `lifoIssues` (che kín lẫn che một phần: bê thẳng ra phải dọn cả hai). Mỗi kiện chắn tính **một lần cho mỗi điểm**
  * (dời ra, xếp lại chỗ cũ = hai lượt bê của chính nó), gán vào bước dỡ đầu tiên nó chắn, nên tổng các bước bằng T_s. Kiện đã dỡ
- * gỡ khỏi lưới; kiện đã dời thì xếp lại nên vẫn chắn ở điểm sau. Đây là đo khả năng lấy hàng theo hình học — khác "dỡ-xếp lại"
- * theo vùng điểm giao (`rehandlingCount`).
+ * gỡ khỏi lưới; kiện đã dời thì xếp lại nên vẫn chắn ở điểm sau.
  */
 export function unloadingPass(
   items: readonly HandledPackage[], bodyLengthCm: number, assumptions: HandlingAssumptions = MANUAL_HANDLING,

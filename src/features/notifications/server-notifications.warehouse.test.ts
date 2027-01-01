@@ -57,3 +57,8 @@ test('English labels exist for the four warehouse events', () => {
   ])
   expect(english[1]?.details).toBe('Trip went back to planning')
 })
+
+test('dispatcher sees who decided another driver claim', () => {
+  const decision = { ...item('5', 'TRIP_CLAIM_REJECTED', 'Trip', { reason: 'Thiếu giấy tờ' }), actorName: 'Minh' }
+  expect(rows('dispatcher', [decision])[0]?.action).toBe('Minh đã từ chối phiếu xin chuyến.')
+})

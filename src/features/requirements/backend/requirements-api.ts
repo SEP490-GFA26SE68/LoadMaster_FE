@@ -6,6 +6,7 @@ import { assignBackendRequirementToTrip, type TripStopApiResponse } from '@/feat
 import { tripRowOf, type TripDto } from '@/features/trips/trips-dto'
 import { fetchPackages, type CargoPackage } from '@/features/package-pool/backend/packages-api'
 import { decimalOrNull } from '@/features/package-pool/backend/package-types-api'
+import { isRegion, type Region } from '@/lib/mock-db/region-model'
 import { requirementFromApi, type DeliveryRequirementApi } from './requirement-dto'
 
 /**
@@ -20,6 +21,7 @@ import { requirementFromApi, type DeliveryRequirementApi } from './requirement-d
  */
 export {
   createDeliveryRequirement,
+  createDeliveryRequirementFromExcel,
   deleteDeliveryRequirement,
   extendRequirementDeadline,
   unassignRequirementFromTrip,
@@ -58,8 +60,16 @@ function requirementRowFromApi(api: DeliveryRequirementApi): RequirementRow {
     totalKg: 0,
     trip: undefined,
     stopNumber: undefined,
-    createdByName: null,
+    createdByName: api.createdByName?.trim() || null,
+    region: isRegion(api.region) ? api.region : null,
+    weightKg: positiveKg(api.totalWeightKg),
   }
+}
+
+/** Tổng khối lượng máy chủ trả ở danh sách; danh sách hiện không đọc khối lượng từng kiện nên thường vắng — không bao giờ coi vắng là 0. */
+function positiveKg(value: DeliveryRequirementApi['totalWeightKg']): number | null {
+  const kg = decimalOrNull(value)
+  return kg !== null && kg > 0 ? kg : null
 }
 
 function packageViewFromApi(pkg: CargoPackage): RequirementPackageView {
@@ -107,6 +117,10 @@ export type RequirementRow = {
   readonly stopNumber: number | undefined
   /** `null`: kho không ghi người lập, hoặc tài khoản đã xoá. */
   readonly createdByName: string | null
+  /** Vùng làm việc của yêu cầu; vắng / `null` khi máy chủ không trả. */
+  readonly region?: Region | null
+  /** Tổng khối lượng máy chủ trả (kg); vắng / `null` khi danh sách không có số. */
+  readonly weightKg?: number | null
 }
 
 // GET /api/delivery-requirements

@@ -9,7 +9,6 @@ export const common = {
   loadingScreen: 'Đang tải màn hình',
   processing: 'Đang xử lý',
   noData: 'Chưa có dữ liệu',
-  serverOrderOnly: 'Hiển thị theo thứ tự máy chủ. Bảng này chưa hỗ trợ đổi sắp xếp.',
   selectPlaceholder: 'Chọn…',
   backToTrips: 'Về danh sách chuyến',
   on: 'Bật',
@@ -17,6 +16,9 @@ export const common = {
   yes: 'Có',
   no: 'Không',
   clearFilters: 'Xóa bộ lọc',
+  /** Thẻ lịch sử thu gọn (`HistoryToggle`): lần chạy xếp hàng, lần tối ưu tuyến. */
+  showMoreRuns: { one: 'Xem thêm {count} lần', other: 'Xem thêm {count} lần' },
+  showLess: 'Thu gọn',
   /** Gói cước (FE-8-02, FE-8-03): hạng là tên gói, giống ở mọi ngôn ngữ; nhãn tạm và "không giới hạn" dùng ở màn nền tảng lẫn màn công ty. */
   planTiers: { BASIC: 'Basic', PRO: 'Pro', ULTIMATE: 'Ultimate' },
   provisionalPlan: 'Giá trị tạm — chờ chốt',
@@ -62,6 +64,7 @@ export const common = {
   pager: {
     label: 'Chuyển trang danh sách kiện',
     status: 'Trang {page} / {pages} · kiện {from}–{to} / {total}',
+    rowStatus: 'Trang {page} / {pages} · dòng {from}–{to} / {total}',
     previous: 'Trang trước',
     next: 'Trang sau',
   },
@@ -81,7 +84,7 @@ export const common = {
     to: 'Đến ngày',
     clear: 'Xoá lọc',
   },
-  /** Nút "Tính thế nào?" (`components/HowComputed`): số của trang công khai, điểm J của màn So sánh theo lần chạy. */
+  /** Nút "Tính thế nào?" (`components/HowComputed`): số của trang công khai. */
   howComputed: {
     toggle: 'Tính thế nào?',
     toggleFor: 'Tính thế nào? — {subject}',

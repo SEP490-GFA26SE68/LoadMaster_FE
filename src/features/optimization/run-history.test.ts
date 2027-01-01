@@ -12,16 +12,16 @@ async function historyOf(db: MockDb, tripId: string) {
   return buildRunHistory({ trip, runs, revisions, userNames: new Map(users.map((user) => [user.id, user.fullName])) })
 }
 
-test('the main trip lists its runs newest first: plan C (REV-001) approved, the failed run without settings from a revision', async () => {
+test('the main trip lists its runs newest first: plan B (REV-001) approved, the failed run without settings from a revision', async () => {
   const rows = await historyOf(createMockDb(), 'TRIP-2026-0914')
   expect(rows.map(({ id, status, approval, timeLimitSeconds, runnerName }) => ({ id, status, approval, timeLimitSeconds, runnerName }))).toStrictEqual([
     { id: 'RUN-002', status: 'COMPLETED', approval: 'approved', timeLimitSeconds: 30, runnerName: 'Nguyễn Thanh Tùng' },
     { id: 'RUN-001', status: 'FAILED', approval: null, timeLimitSeconds: null, runnerName: 'Nguyễn Thanh Tùng' },
   ])
   expect(rows[0]?.plans.map(({ label, objective, revisionId, approved }) => [label, objective, revisionId, approved])).toStrictEqual([
-    ['A', 'MAX_VOLUME', 'REV-001-A', false],
-    ['B', 'AXLE_BALANCE', 'REV-001-B', false],
-    ['C', 'MIN_REHANDLING', 'REV-001', true],
+    ['A', 'GON_NHAT', 'REV-001-A', false],
+    ['B', 'GOM_DIEM_GIAO', 'REV-001', true],
+    ['C', 'VUNG_NHAT', 'REV-001-C', false],
   ])
   expect(rows[1]).toMatchObject({ randomSeed: null, plans: [], failureCode: 'SERVICE_UNAVAILABLE' })
 })
@@ -48,9 +48,16 @@ test('only the newest run of a planning trip awaits approval; approving one of i
   expect(approved[0]?.plans.map((plan) => plan.approved)).toStrictEqual([false, true, false])
 })
 
-test('a plan made stale by a trip edit no longer awaits approval', async () => {
+test('a run made stale by a trip edit says so and no longer awaits approval; a run after the edit is current', async () => {
   const db = createMockDb()
   const trip = await db.getTrip('TRIP-012')
   await db.updateTrip('TRIP-012', { packages: trip.packages.map((pkg, index) => (index === 0 ? { ...pkg, quantity: pkg.quantity + 1 } : pkg)) })
-  expect((await historyOf(db, 'TRIP-012')).map((row) => row.approval)).toStrictEqual([null])
+  expect((await historyOf(db, 'TRIP-012')).map(({ approval, stale }) => ({ approval, stale }))).toStrictEqual([{ approval: null, stale: true }])
+
+  await db.authenticate('dieuphoi@loadmaster.vn', 'loadmaster')
+  const edited = await db.getTrip('TRIP-012')
+  const request = { ...(await db.getRevision((await historyOf(db, 'TRIP-012'))[0]?.plans[0]?.revisionId ?? '')).request, packages: edited.packages }
+  const job = runMockCandidates(request, { clock: () => 0 })
+  await db.saveOptimizationRun({ tripId: 'TRIP-012', request, jobId: job.jobId, plans: job.plans })
+  expect((await historyOf(db, 'TRIP-012')).map((row) => row.stale)).toStrictEqual([false, true])
 })

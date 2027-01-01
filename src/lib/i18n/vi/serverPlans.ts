@@ -3,6 +3,20 @@
  * ưu, thẻ "Phương án xếp hàng", màn So sánh theo lần chạy và nút Duyệt của Planner. Kết quả của máy chủ không mang MOCK RESULT.
  */
 export const serverPlans = {
+  /** Đầu màn Chi tiết chuyến: giờ và nơi xuất phát, nút việc kế tiếp. */
+  headline: {
+    departs: 'Xuất phát {time} từ {depot}',
+    review: 'Xem và duyệt',
+    reoptimize: 'Tối ưu lại',
+  },
+  /** Thẻ hình phương án đứng đầu Chi tiết chuyến. */
+  featured: {
+    choose: 'Chọn phương án',
+    open3d: 'Mở 3D',
+    open3dLabel: 'Mở 3D phương án {label}',
+    placed: 'Xếp được',
+    placedOf: '{placed} / {total} kiện',
+  },
   edit: {
     open: 'Sửa chuyến',
     description: 'Đổi giờ xuất phát hoặc kho xuất phát thì tuyến bị bỏ và chuyến về Nháp. Đổi xe thì phương án đã duyệt thôi hiệu lực.',
@@ -14,7 +28,7 @@ export const serverPlans = {
   cancel: {
     open: 'Huỷ chuyến',
     title: 'Huỷ chuyến {code}?',
-    description: 'Chuyến chuyển sang Đã huỷ và không mở lại được. Yêu cầu giao và kiện của chuyến về Chờ xử lý.',
+    description: 'Chuyến chuyển sang Đã huỷ và không mở lại được. Yêu cầu giao của chuyến về Chờ xếp chuyến, kiện về Đã nhập.',
     reason: 'Lý do huỷ',
     reasonPlaceholder: 'Ví dụ: khách hoãn nhận hàng',
     reasonRequired: 'Nhập lý do huỷ chuyến',
@@ -36,36 +50,54 @@ export const serverPlans = {
     keep: 'Giữ lại',
     confirm: 'Gỡ khỏi chuyến',
     done: 'Đã gỡ yêu cầu giao #{id}',
+    allOpen: 'Bỏ gán tất cả',
+    allTitle: 'Bỏ gán mọi yêu cầu giao khỏi chuyến?',
+    allDescription: 'Mọi điểm giao từ yêu cầu rời chuyến, tuyến bị bỏ và chuyến về Nháp. Các yêu cầu về Chờ xếp chuyến và gán được chuyến khác.',
+    allConfirm: 'Bỏ gán tất cả',
+    allDone: 'Đã bỏ gán mọi yêu cầu khỏi chuyến',
   },
   plans: {
     title: 'Phương án xếp hàng',
+    /** Tên thẻ ở cột phụ của Chi tiết chuyến: phương án đang dùng đã đứng đầu màn. */
+    history: 'Các lần tối ưu',
     empty: 'Chuyến chưa có phương án xếp nào.',
-    run: 'Lần chạy {id}',
+    /** `at` là thời điểm chạy, không đọc được giờ thì là số thứ tự của lần chạy. */
+    run: 'Lần chạy {at}',
     candidate: 'Phương án {label}',
-    unlabeled: 'Phương án #{id}',
+    manual: 'Bản đã chỉnh tay',
+    unlabeled: 'Phương án {number}',
     approved: 'Đã duyệt',
-    fewer: { one: 'Ít hơn phương án {label} {count} kiện', other: 'Ít hơn phương án {label} {count} kiện' },
+    stale: 'Lỗi thời',
+    alternative: 'Cách xếp kế tiếp',
+    alternativeHint: 'Cách tốt nhất theo tiêu chí này trùng với một phương án khác, nên đây là cách tốt kế tiếp.',
     approvedBy: 'Duyệt bởi {name}',
     volume: 'Thể tích',
     payload: 'Tải trọng',
     unplaced: { one: '{count} kiện chưa xếp', other: '{count} kiện chưa xếp' },
     openPlanner: 'Mở trong Planner',
     compare: 'So sánh',
-    toSetup: 'Tối ưu xếp hàng',
     runAlgorithm: 'Thuật toán của gói: {name}',
-    planAlgorithm: 'Thuật toán tạo phương án: {name}',
   },
   setup: {
     title: 'Tối ưu xếp hàng',
-    description: 'Một lần chạy ra ba phương án A · B · C theo ba mục tiêu và trừ credit một lần, theo giá của máy chủ. Máy chủ chọn thuật toán theo gói cước của công ty.',
-    run: 'Chạy tối ưu',
+    description: 'Kiểm lại hàng và xe, rồi chạy. Mỗi lần chạy trừ credit một lần.',
+    cargo: { title: 'Hàng và xe', packages: 'Số kiện', vehicle: 'Xe', stops: 'Điểm giao theo thứ tự đi' },
+    /** Các lần chạy đã có của chuyến; `algorithms` là phần gập cuối thẻ. */
+    history: {
+      title: 'Các lần chạy trước',
+      open: 'Mở phương án {label} trong Planner',
+      openEdited: 'Mở bản đã chỉnh tay trong Planner',
+      edited: 'Đã chỉnh tay',
+      algorithms: 'Thuật toán đã chạy',
+      algorithm: 'Phương án {plans}: {name}',
+    },
     locked: 'Chuyến đã sang pha vận hành: không chạy tối ưu xếp hàng được nữa.',
     noStops: 'Chuyến chưa có điểm giao: đưa yêu cầu giao vào chuyến trước.',
     backToTrip: 'Về Chi tiết chuyến',
     pins: {
       title: 'Giữ kiện đã ghim',
       switch: { one: 'Giữ nguyên chỗ {count} kiện đã ghim', other: 'Giữ nguyên chỗ {count} kiện đã ghim' },
-      on: 'Phương án mở từ Planner có {count} kiện đã ghim. Máy chủ giữ đúng vị trí và hướng của chúng trong cả ba phương án A · B · C, chỉ xếp các kiện còn lại quanh chúng. Vẫn tính là một lần chạy; bộ ghim không đứng vững thì máy chủ từ chối trước khi chạy, không trừ credit.',
+      on: 'Phương án mở từ Planner có {count} kiện đã ghim. Các kiện đó giữ đúng vị trí và hướng trong mọi phương án, chỉ các kiện còn lại được xếp quanh chúng. Vẫn tính là một lần chạy; kiện ghim không đứng vững thì lần chạy không bắt đầu và không trừ credit.',
       off: 'Chạy bình thường: mọi kiện được xếp lại từ đầu.',
       none: 'Phương án mở từ Planner không còn kiện nào đã ghim: lần chạy là bình thường.',
     },
@@ -80,7 +112,7 @@ export const serverPlans = {
     pinned: { one: 'Giữ {count} kiện đã ghim', other: 'Giữ {count} kiện đã ghim' },
     status: {
       PENDING: 'Đang chờ dịch vụ tối ưu nhận việc',
-      RUNNING: 'Dịch vụ tối ưu đang xếp ba phương án',
+      RUNNING: 'Dịch vụ tối ưu đang xếp hàng',
       COMPLETED: 'Đã có phương án',
       PARTIAL: 'Đã có phương án — còn kiện chưa xếp được',
       NO_SOLUTION: 'Không tìm được phương án nào cho hàng của chuyến.',
@@ -140,58 +172,14 @@ export const serverPlans = {
   },
   compare: {
     title: 'So sánh phương án',
-    description: 'Ba phương án của cùng một lần chạy, mỗi phương án theo một mục tiêu. Duyệt trong Planner.',
+    description: 'Các phương án của cùng một lần chạy, đặt cạnh nhau theo từng chỉ số. Duyệt trong Planner.',
     empty: 'Lần chạy này chưa có phương án nào.',
-    best: 'Tốt nhất',
-    metrics: {
-      volume: 'Thể tích',
-      payload: 'Tải trọng',
-      frontAxle: 'Tải trục trước',
-      rearAxle: 'Tải trục sau',
-      cog: 'Trọng tâm hàng',
-      rehandling: 'Kiện dỡ-xếp lại',
-      unplaced: 'Kiện chưa xếp',
-      computation: 'Thời gian tính',
-      planAlgorithm: 'Thuật toán tạo phương án',
-    },
-  },
-  /**
-   * Điểm J của từng phương án ở So sánh theo lần chạy (từ vựng thuật toán được phép) và phần "Tính thế nào?" của nó. Tên hồ sơ, tên khoản
-   * dịch theo mã, không theo chữ máy chủ gửi; khoản lạ bị bỏ, hồ sơ lạ hiện nguyên mã.
-   */
-  score: {
-    label: 'Điểm phương án',
-    profile: 'theo hồ sơ {name}',
-    subject: 'Điểm phương án {label}',
-    noBest: 'Mỗi phương án được chấm theo hồ sơ ưu tiên của chính nó (A theo hồ sơ A…), nên điểm của các phương án không so trực tiếp được và không có "Tốt nhất".',
-    assumedWeights: 'Trọng số là số tạm, chưa chốt.',
-    alternative: {
-      tag: 'Cách xếp kế tiếp',
-      text: 'Theo hồ sơ {name}, cách xếp của phương án {label} đạt {best} điểm, cao hơn thẻ này. Thẻ này là cách xếp khác tốt nhất kế tiếp.',
-    },
-    formula: {
-      label: 'Công thức',
-      text: 'J = 100 × (w_vol × U_vol + w_n × U_n − Σ wₖ × Sₖ), mỗi Sₖ chặn trong khoảng 0–1.',
-    },
-    volume: { label: 'Thể tích (U_vol)', text: 'Lấp đầy {ratio} × trọng số {weight} → cộng {points} điểm.' },
-    count: { label: 'Số kiện (U_n)', text: 'Kiện xếp được {ratio} × trọng số {weight} → cộng {points} điểm.' },
-    component: '{code} · {name}',
-    penalty: 'Giá trị {value} × trọng số {weight} → trừ {points} điểm.',
-    notComputed: {
-      axle: 'Không tính: xe chưa khai đủ dữ liệu trục.',
-      pending: 'Không tính: dịch vụ tối ưu chưa tính khoản này.',
-      other: 'Không tính: máy chủ không tính khoản này cho phương án này.',
-    },
-    profiles: { default: 'Mặc định', A: 'Chở nhiều', B: 'An toàn tải', C: 'Dỡ nhanh' },
-    components: {
-      S1: 'Dỡ-xếp lại',
-      S2: 'Lệch trọng tâm ngang',
-      S3: 'Mất cân bằng hai trục',
-      S4: 'Trọng tâm cao',
-      S5: 'Kiện cùng nhóm bị tách',
-      S6: 'Ưu tiên vị trí',
-      S7: 'Nguy cơ lật khi phanh / cua',
-      S8: 'Khe hở dọc thùng',
+    unplacedReasons: {
+      heading: 'Vì sao chưa xếp hết',
+      leftover: 'Thùng còn chỗ (đã dùng {volume} thể tích, {payload} tải trọng) nhưng {count} kiện không vào được:',
+      blocked: '{count} kiện không xếp được vì:',
+      row: '{count} kiện — {reason}',
+      unknown: 'Chưa ghi rõ ràng buộc chặn kiện này.',
     },
   },
   /** "Vì sao đặt ở đây" của thẻ kiện đang chọn trong Planner (phương án máy chủ): lý do đặt theo mã và số đo của chỗ xếp. */
@@ -199,15 +187,9 @@ export const serverPlans = {
     title: 'Vì sao đặt ở đây',
     reasons: {
       PINNED: 'Kiện đã ghim nên giữ nguyên chỗ',
-      MUST_LOAD: 'Kiện bắt buộc xếp nên được xếp trước',
-      ZONE_STOP: 'Trong vùng của điểm {stop}',
-      OUT_OF_ZONE_NO_SPACE: 'Ngoài vùng của điểm mình — vùng đã hết chỗ',
       BOTTOM_HIGH_CAPACITY: 'Kiện chịu tải tốt nên đặt dưới cùng',
       HEAVY_LOW: 'Kiện nặng nên đặt thấp',
     },
-    pressure: 'Áp lực đè {pressure} kg/m²',
-    capacity: 'sức chịu {capacity} kg/m²',
-    noTopLoad: 'không nhận tải trên mặt',
     support: 'Được đỡ {value}',
     door: 'Cách cửa {distance}',
   },
@@ -220,18 +202,20 @@ export const serverPlans = {
     plan: {
       EP_DBLF: 'EP + DBLF',
       GA: 'GA — giải thuật di truyền (giải mã bằng EP + DBLF)',
-      SA: 'SA — mô phỏng luyện kim (giải mã bằng EP + DBLF)',
+      SA: 'SA — mô phỏng luyện kim',
       EP_LUMO_R1_1: 'EP + DBLF, Lumo-R1.1 chấm điểm chỗ đặt',
       LUMO_R1: 'AI · Lumo-R1',
       LUMO_R1_1: 'AI · Lumo-R1.1',
       LUMO_R2: 'AI · Lumo-R2 (bản thử nghiệm)',
-      LUMO_ULTIMATE: 'AI · Lumo Ultimate — tìm kiếm từ kho lời giải học từ dữ liệu',
+      // Máy chủ cũ ghi mã này cho cả lõi mới lẫn lõi cũ: tên theo gói, không khẳng định điều màn không biết
+      LUMO_ULTIMATE: 'Tìm kiếm nâng cao của gói Ultimate',
+      SA_V2: 'SA — mô phỏng luyện kim, lõi xếp mới',
+      LUMO_ULTIMATE_V2: 'Lumo Ultimate, lõi xếp mới',
     },
     run: {
       EP_DBLF: 'EP-DBLF + Heuristic-4',
-      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA theo 3 hồ sơ',
-      // Lumo Ultimate chạy thì SA và Lumo-R1 / R1.1 không chạy; chúng chỉ chạy khi Lumo Ultimate không chạy được
-      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + AI Lumo Ultimate (dự phòng: SA, Lumo-R1, R1.1)',
+      EP_DBLF_GA: 'EP-DBLF + Heuristic-4 + SA',
+      EP_DBLF_GA_AI: 'EP-DBLF + Heuristic-4 + tìm kiếm nâng cao',
     },
   },
   planner: {
@@ -242,15 +226,16 @@ export const serverPlans = {
     approved: 'Đã duyệt phương án',
     approvedChip: 'Đã duyệt',
     approvedBy: 'Duyệt bởi {name}',
-    draftReason: 'Chuyến còn Nháp: tối ưu tuyến ở Chi tiết chuyến rồi mới duyệt được.',
+    draftReason: 'Chuyến còn Nháp: chốt thứ tự điểm giao ở Chi tiết chuyến rồi mới duyệt được.',
     pinDraftReason: 'Chuyến còn Nháp: chỉ ghim và chạy lại được khi chuyến Đã lập kế hoạch.',
     emptyTitle: 'Chuyến chưa có phương án xếp',
     emptyDescription: 'Chạy tối ưu xếp hàng ở Thiết lập tối ưu để có phương án.',
     approveEdits: 'Duyệt bản chỉnh',
     approveEditsTitle: 'Duyệt bản chỉnh này?',
-    approveEditsDescription: 'Máy chủ kiểm lại chỗ các kiện đã dời rồi lưu thành một bản duyệt mới. Phương án đã duyệt trước đó của chuyến thôi hiệu lực.',
+    approveEditsDescription: 'Chỗ của các kiện đã dời được kiểm lại rồi lưu thành một bản duyệt mới. Phương án đã duyệt trước đó của chuyến thôi hiệu lực.',
     approvedEdits: 'Đã duyệt bản chỉnh',
     editsBlocked: { one: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.', other: 'Chưa duyệt được: bản chỉnh gây {count} lỗi ràng buộc.' },
     staleReason: 'Phương án đã lỗi thời: tối ưu lại rồi mới duyệt được.',
+    incompleteReason: { one: 'Phương án còn {count} kiện chưa xếp nên chưa duyệt được.', other: 'Phương án còn {count} kiện chưa xếp nên chưa duyệt được.' },
   },
 } as const

@@ -36,6 +36,8 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 820, height: 118
       if (key === 'GET /api/warehouse/tasks/7/plan') return stale
         ? route.fulfill({ status: 409, json: { success: false, code: 'PLAN_STALE' } }) : ok(current)
       if (key === 'GET /api/warehouse/tasks/7') { reads++; return ok(current) }
+      // Màn phiên đọc danh sách trước để biết chuyến đang có phiên xếp hay không
+      if (key === 'GET /api/warehouse/tasks') return ok([{ tripId: 7, tripCode: 'TRIP-7', vehicleInfo: 'Isuzu NQR', totalPackages: 2, loadPlanId: 50, departureTime: '2026-11-06 14:30:00', status: 'LOADING', executionId: 1, executionStatus: current.status }])
       const stage = path.match(/^\/api\/warehouse\/tasks\/7\/staging\/packages\/(1|2)\/confirm$/)
       if (request.method() === 'POST' && stage) {
         const id = Number(stage[1])
@@ -66,16 +68,17 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 820, height: 118
     await login('/kho?chuyen=7&xem=3d', 'warehouse')
     await expect(page.locator('canvas')).toBeVisible()
     await page.getByRole('button', { name: '#2 · PK-2 Chưa xếp', exact: true }).click()
+    await page.getByText('Chi tiết kỹ thuật', { exact: true }).click()
     await expect(page.getByText('320 cm', { exact: true })).toBeVisible()
     await page.getByRole('combobox', { name: 'Góc nhìn thùng xe', exact: true }).selectOption('tren')
     await page.locator('canvas').click({ position: { x: 200, y: 200 } })
     expect(posts).toBe(0)
-    await expect(page.getByRole('button', { name: /Nhập Package Code/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Nhập mã kiện/ })).toHaveCount(0)
     // Execution was started by the existing workflow/another device; preview itself never POSTs start.
     current = { ...PREVIEW, executionId: 60, status: 'IN_PROGRESS', stagingRequired: true, stagingComplete: false }
     await page.getByRole('button', { name: 'Làm mới phương án', exact: true }).click()
     await page.getByRole('button', { name: 'Đã xem lại phiên hiện hành', exact: true }).click()
-    await expect(page.getByRole('button', { name: /Nhập Package Code/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Nhập mã kiện/ })).toHaveCount(0)
     await page.getByRole('link', { name: 'Về phiên soạn / xếp', exact: true }).click()
     await page.getByRole('button', { name: 'Đối chiếu kiện', exact: true }).click()
     let dialog = page.getByRole('dialog')
@@ -89,7 +92,7 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 820, height: 118
     await expect(page.getByText('Đã xếp 0 / 2 kiện', { exact: true })).toBeVisible()
     await page.goto('/kho?chuyen=7&xem=3d')
     await page.getByRole('button', { name: '#2 · PK-2 Chưa xếp', exact: true }).click()
-    await page.getByRole('button', { name: 'Nhập Package Code — bước 1', exact: true }).click()
+    await page.getByRole('button', { name: 'Nhập mã kiện — bước 1', exact: true }).click()
     dialog = page.getByRole('dialog')
     await dialog.getByLabel('Mã kiện', { exact: true }).fill('PK-2')
     await dialog.getByRole('button', { name: 'Xác nhận đã đặt kiện', exact: true }).click()
@@ -102,14 +105,14 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 820, height: 118
     expect(posts).toBe(1)
     await dialog.getByRole('button', { name: 'Đóng', exact: true }).click()
     reject = false
-    await page.getByRole('button', { name: 'Nhập Package Code — bước 1', exact: true }).click()
+    await page.getByRole('button', { name: 'Nhập mã kiện — bước 1', exact: true }).click()
     await dialog.getByLabel('Mã kiện', { exact: true }).fill('PK-1')
     await dialog.getByRole('button', { name: 'Xác nhận đã đặt kiện', exact: true }).click()
     await expect(page.getByText('Phiên xếp đã ghi kết quả 1 / 2 kiện.', { exact: true })).toBeVisible()
     expect(posts).toBe(2)
     await page.screenshot({ path: testInfo.outputPath('execution-' + viewport.width + '.png') })
     await page.reload()
-    await page.getByRole('button', { name: 'Nhập Package Code — bước 2', exact: true }).click()
+    await page.getByRole('button', { name: 'Nhập mã kiện — bước 2', exact: true }).click()
     await dialog.getByLabel('Mã kiện', { exact: true }).fill('PK-2')
     await dialog.getByRole('button', { name: 'Xác nhận đã đặt kiện', exact: true }).click()
     await expect(page.getByText('Phiên xếp đã ghi kết quả 2 / 2 kiện.', { exact: true })).toBeVisible()
@@ -120,7 +123,7 @@ for (const viewport of [{ width: 1600, height: 1000 }, { width: 820, height: 118
     await page.goto('/kho?chuyen=7&xem=3d')
     await expect(page.getByText('Đã hoàn tất xếp hàng — chờ tài xế xuất phát.', { exact: true })).toBeVisible()
     await expect(page.locator('canvas')).toBeVisible()
-    await expect(page.getByRole('button', { name: /Nhập Package Code|Hoàn tất xếp hàng/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Nhập mã kiện|Hoàn tất xếp hàng/ })).toHaveCount(0)
     stale = true
     await page.getByRole('button', { name: 'Làm mới phương án', exact: true }).click()
     await expect(page.getByRole('alert')).toContainText('lỗi thời')

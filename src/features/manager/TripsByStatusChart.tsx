@@ -1,8 +1,11 @@
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useMemo } from 'react'
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useFormat, useT } from '@/lib/i18n'
+import { ChartBar } from './ChartBar'
 import { ChartCard, ChartTable } from './ChartCard'
-import { BAR_FILL, ChartTooltip, HOVER_CURSOR, INITIAL_SIZE, rowsHeight, TICK, VALUE_LABEL } from './chart-style'
+import { BAR_FILL, ChartTooltip, HOVER_CURSOR, INITIAL_SIZE, rowsHeight, TICK } from './chart-style'
 import type { DashboardSummary } from './dashboard-summary'
+import { useChartMotion } from './useChartMotion'
 
 /**
  * Chuyến theo sáu trạng thái của backend, cột ngang theo thứ tự vòng đời (nháp → đã giao → huỷ). Nhãn trạng thái nằm trên trục, số
@@ -18,11 +21,16 @@ export function TripsByStatusChart({ entries, total, className }: {
   const t = useT()
   const format = useFormat()
   const title = t('manager.charts.status.title')
-  const data = entries.map((entry) => ({
-    label: t(`status.${entry.status}`),
-    count: entry.count,
-    share: format.percent(total === 0 ? 0 : (entry.count / total) * 100),
-  }))
+  const data = useMemo(
+    () =>
+      entries.map((entry) => ({
+        label: t(`status.${entry.status}`),
+        count: entry.count,
+        share: format.percent(total === 0 ? 0 : (entry.count / total) * 100),
+      })),
+    [entries, total, t, format],
+  )
+  const motion = useChartMotion(data, 'label')
   const shareByLabel = new Map(data.map((entry) => [entry.label, entry.share]))
 
   return (
@@ -54,14 +62,14 @@ export function TripsByStatusChart({ entries, total, className }: {
               />
             }
           />
-          <Bar dataKey="count" fill={BAR_FILL} maxBarSize={24} radius={[0, 4, 4, 0]} isAnimationActive={false}>
-            <LabelList
-              dataKey="count"
-              position="right"
-              formatter={(value) => (typeof value === 'number' ? format.integer(value) : value)}
-              {...VALUE_LABEL}
-            />
-          </Bar>
+          <Bar
+            dataKey="count"
+            fill={BAR_FILL}
+            maxBarSize={24}
+            radius={[0, 4, 4, 0]}
+            {...motion}
+            shape={(bar) => <ChartBar bar={bar} nameKey="label" valueKey="count" label={format.integer} />}
+          />
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>

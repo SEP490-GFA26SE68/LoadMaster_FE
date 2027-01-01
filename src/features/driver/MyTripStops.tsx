@@ -1,4 +1,5 @@
 import { CircleCheck } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { StopDot } from '@/components/StopChip'
 import { useT } from '@/lib/i18n'
 import type { MyTripRow, MyTripStop } from './my-trips'
@@ -14,7 +15,7 @@ import { useDriverStopTimesQuery, useDriverTripMonitoringQuery } from './useDriv
  *
  * Điểm chưa hoàn tất có thêm dòng giờ dưới tên (`stopListTimings`, cùng luật với thẻ liên hệ của màn điểm giao): "Dự kiến HH:mm" — chuyến Đang
  * vận chuyển tính từ vị trí xe, đọc lại theo nhịp kho trả; chuyến xếp xong theo tuyến đã tối ưu — hoặc "Đã đến HH:mm", kèm mức hạn bằng chữ khi
- * điểm có hạn. Dưới danh sách một dòng nguồn kèm MOCK RESULT. Chuyến chưa tối ưu tuyến thì không có giờ nào.
+ * điểm có hạn. Dưới danh sách một dòng nguồn kèm MOCK RESULT. Chuyến không có tuyến thì chỉ còn giờ đã đến thật.
  */
 export function MyTripStops({ row }: { row: Pick<MyTripRow, 'id' | 'status' | 'stops' | 'schedule'> }) {
   const delivering = row.status === 'IN_TRANSIT'
@@ -24,11 +25,11 @@ export function MyTripStops({ row }: { row: Pick<MyTripRow, 'id' | 'status' | 's
 
 /**
  * Cùng danh sách theo máy chủ (`GET /api/driver/trips/{id}/stops`): tên, số kiện của điểm, đã hoàn tất, giờ đến kế hoạch / thật / dự kiến từ
- * GPS và hạn giao — giờ máy chủ tính nên không kèm MOCK RESULT. Máy chủ chưa trả gì (đang đọc, lỗi) thì không có danh sách.
+ * GPS và hạn giao — giờ máy chủ tính nên không kèm MOCK RESULT. Máy chủ chưa trả gì (đang đọc, lỗi) thì hiện `fallback`.
  */
-export function ServerMyTripStops({ tripId, tripCode }: { tripId: string; tripCode: string }) {
+export function ServerMyTripStops({ tripId, tripCode, fallback = null }: { tripId: string; tripCode: string; fallback?: ReactNode }) {
   const query = useDriverStopTimesQuery(tripId)
-  if (!query.data || query.data.stops.length === 0) return null
+  if (!query.data || query.data.stops.length === 0) return fallback
   const stops = query.data.stops.map((stop): MyTripStop => ({ number: stop.number, name: stop.name, packageCount: stop.packageCount, done: stop.done }))
   return <MyTripStopList tripId={tripCode} stops={stops} timings={serverStopListTimings(query.data)} mock={false} />
 }

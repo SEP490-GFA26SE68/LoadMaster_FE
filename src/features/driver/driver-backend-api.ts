@@ -18,6 +18,7 @@ import {
   myTripsOf,
   isUnloaded,
   packageOfCode,
+  remainingAtStop,
   stopScreenOf,
   withUnloaded,
   type ArriveStopDto,
@@ -181,6 +182,30 @@ export function createDriverBackend(client: () => ApiClient = api) {
     return { packageInstanceId }
   }
 
+  async function unloadStop(tripId: string, { stopNumber, code, method = 'QR' }: BackendUnloadInput): Promise<{ readonly ids: readonly string[] }> {
+    const { id, memory: store } = await mine()
+    const dto = await stopOf(tripId, stopNumber)
+    const pkg = packageOfCode(dto, code)
+    if (pkg.kind === 'unknown') throw new ApiError('UNLOAD_CODE_UNMATCHED', { params: { code: code.trim() } })
+    if (pkg.kind === 'ambiguous') throw new ApiError('UNLOAD_CODE_AMBIGUOUS', { params: { code: code.trim(), count: pkg.count } })
+    if (isUnloaded(dto, pkg.packageId)) throw new ApiError('DUPLICATE_UNLOAD', { params: { code: pkg.label } })
+    const ids: string[] = []
+    let current = dto
+    for (const item of remainingAtStop(current)) {
+      try {
+        await client().post<ConfirmUnloadDto>(`/api/driver/packages/${item.packageId}/unload`, { query: { driverId: id }, body: { method } })
+      } catch (error) {
+        if (failedWith(error, 409)) throw new ApiError('DUPLICATE_UNLOAD', { status: 409, params: { code: pkg.label } })
+        if (failedWith(error, 400)) throw new ApiError('WRONG_DELIVERY_STOP', { status: 400, params: { code: pkg.label } })
+        throw error
+      }
+      current = withUnloaded(current, item.packageId)
+      store.stops.set(tripId, current)
+      ids.push(String(item.packageId))
+    }
+    return { ids }
+  }
+
   // POST /api/driver/stops/{id}/complete?driverId=
   async function completeStop(tripId: string, stopNumber: number): Promise<void> {
     const { id, memory: store } = await mine()
@@ -221,7 +246,7 @@ export function createDriverBackend(client: () => ApiClient = api) {
 
   const delivery = createDeliveryBackend({ client, ready: async () => { await mine() }, stopOf, forget: (tripId) => memory.stops.delete(tripId) })
 
-  return { fetchMyTrips: listTrips, fetchStopScreen, arrive, unload, completeStop, postLocation, startTrip, ...delivery }
+  return { fetchMyTrips: listTrips, fetchStopScreen, arrive, unload, unloadStop, completeStop, postLocation, startTrip, ...delivery }
 }
 
 export type DriverBackend = ReturnType<typeof createDriverBackend>

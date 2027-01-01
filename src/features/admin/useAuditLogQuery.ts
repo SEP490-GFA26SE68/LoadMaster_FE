@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { AUDIT_LOG_AVAILABLE, fetchAuditDirectory, fetchAuditEvents, type AuditLogFilter } from './audit-api'
-import { summarizeAuditLog } from './audit-summary'
+import { latestAuditDay } from './audit-summary'
 
 /** Nhật ký của kho mẫu có dùng không (`false` khi `users` nối backend: màn đọc nhật ký máy chủ) — chọn một lần lúc tải app. */
 export const auditLogAvailable = AUDIT_LOG_AVAILABLE
@@ -21,14 +21,14 @@ export function useAuditEventsQuery(filter: AuditLogFilter) {
 const WHOLE_LOG: AuditLogFilter = {}
 
 /**
- * Ba ô số liệu đếm trên cả nhật ký: cùng khoá với bảng khi chưa lọc gì, nên màn mở không lọc chỉ đọc kho một lần.
- * Backend thật nên có điểm tóm tắt riêng thay vì trả cả nhật ký — lúc đó chỉ thay `queryFn`.
+ * Nút "ngày gần nhất" đếm trên cả nhật ký: cùng khoá với bảng khi chưa lọc gì, nên màn mở không lọc chỉ đọc kho một lần.
+ * Backend thật nên có điểm đếm riêng thay vì trả cả nhật ký — lúc đó chỉ thay `queryFn`.
  */
-export function useAuditSummaryQuery() {
+export function useLatestAuditDayQuery() {
   return useQuery({
     queryKey: ['audit', 'events', WHOLE_LOG],
     queryFn: () => fetchAuditEvents(WHOLE_LOG),
-    select: summarizeAuditLog,
+    select: latestAuditDay,
     staleTime: 0,
   })
 }

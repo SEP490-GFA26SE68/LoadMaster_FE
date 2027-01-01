@@ -11,11 +11,12 @@ test('each of the five handling classes shows its Vietnamese label on a fixed-me
       {HANDLING_CLASSES.map((handlingClass) => <HandlingClassChip key={handlingClass} handlingClass={handlingClass} />)}
     </I18nProvider>,
   )
-  const tintOf = (label: string) => [...screen.getByText(label).classList].filter((name) => name.startsWith('bg-') || name.startsWith('text-tint'))
-  // Hàng thường là ngữ cảnh (slate); bốn loại cần chú ý khi xếp là hổ phách
-  expect(tintOf('Thường')).toStrictEqual(['bg-tint-slate', 'text-tint-slate-fg'])
-  for (const label of ['Dễ vỡ', 'Hàng lạnh', 'Nguy hiểm', 'Giá trị cao']) {
-    expect(tintOf(label)).toStrictEqual(['bg-tint-amber', 'text-tint-amber-fg'])
+  const tintOf = (label: string) => [...screen.getByText(label).classList].filter((name) => name.startsWith('bg-') || /^text-(tint|badge)/.test(name))
+  // Chỉ hai loại đổi cách xếp cả chuyến có màu riêng: nguy hiểm đỏ, hàng lạnh xanh lam; ba loại còn lại xám
+  for (const label of ['Thường', 'Dễ vỡ', 'Giá trị cao']) {
+    expect(tintOf(label)).toStrictEqual(['bg-tint-slate', 'text-tint-slate-fg'])
   }
+  expect(tintOf('Hàng lạnh')).toStrictEqual(['bg-tint-azure', 'text-tint-azure-fg'])
+  expect(tintOf('Nguy hiểm')).toStrictEqual(['bg-badge-danger-bg', 'text-badge-danger-fg'])
   expect(document.body.innerHTML).not.toMatch(/stop-\d|violet|purple/)
 })

@@ -1,4 +1,4 @@
-import { api, createApiClient, isApiError, isTransientApiError, type ApiClient } from '@/lib/api-client'
+import { api, createApiClient, isApiError, type ApiClient } from '@/lib/api-client'
 import { backendConfig, usesBackend } from '@/lib/backend-config'
 import type { Locale } from '@/lib/i18n'
 import {
@@ -17,6 +17,7 @@ import type { TopicId } from './assistant-kb'
 import { matchTopic } from './assistant-match'
 import { actionCardOf, proposalOf } from './assistant-proposal'
 import { routeQuestion, type SmallTalkKind } from './assistant-route'
+import { askOrSaySo, type UnavailableReason } from './assistant-unavailable'
 import { hasCard } from './cards/card-executors'
 import type { AssistantCard } from './cards/card-types'
 import type { ViewerContext } from './viewer-bridge'
@@ -36,13 +37,12 @@ import type { ViewerContext } from './viewer-bridge'
  * cả khi đang nói tiếp với mô hình. Nhóm `assistant` chưa nối máy chủ (kho mẫu): câu còn lại khớp với bộ câu trả lời soạn sẵn ở trình
  * duyệt (`assistant-match.ts`). Lớp này trả câu ngay; nhịp "đang trả lời" (2–6 giây từ lúc gửi) nằm ở `useAskAssistantMutation`. Nối máy chủ, trang
  * công khai: câu gợi ý (kèm `topicId`) và câu gõ mà bộ định tuyến chọn mức soạn sẵn trả câu soạn sẵn (khách bấm "Hỏi Lumo chi tiết" thì
- * cùng câu đó đi tới mô hình, `escalate`), câu còn lại đi tới mô hình; trong ứng dụng câu gõ luôn đi tới mô hình. Máy chủ bận, hết ngân
- * sách (`ASSISTANT_*`) hay không tới được thì trả câu soạn sẵn của chủ đề như một câu trả lời thường, không kèm dòng nào nói về lỗi của
- * máy chủ (chủ dự án chốt 28/11: không nói với khách là trợ lý không gọi được mô hình); lỗi khác ném ra như mọi lượt gọi.
+ * cùng câu đó đi tới mô hình, `escalate`), câu còn lại đi tới mô hình; trong ứng dụng câu gõ luôn đi tới mô hình. Mô hình không trả lời
+ * được thì `assistant-unavailable.ts` chọn câu soạn sẵn đúng chủ đề hay nói thật; lỗi khác ném ra như mọi lượt gọi.
  */
 /**
  * Một lượt trả lời có thể gọi công cụ vài vòng và suy nghĩ trước câu khó. Máy chủ không mở vòng mới sau 60 giây và một lần gọi mô hình tối đa
- * 30 giây, nên chờ lâu hơn tổng hai số đó: bỏ cuộc trước máy chủ thì khách thấy câu soạn sẵn trong khi câu trả lời thật vẫn đang tới.
+ * 30 giây, nên chờ lâu hơn tổng hai số đó: bỏ cuộc trước máy chủ thì khách thấy "chưa trả lời được" trong khi câu trả lời thật vẫn đang tới.
  */
 export const ASSISTANT_TIMEOUT_MS = 95_000
 
@@ -54,8 +54,8 @@ export const ASSISTANT_USES_AI = ON_BACKEND
 /** Trang công khai (khách, mã khách) hay trong ứng dụng (người đã đăng nhập). */
 export type AssistantSurface = 'public' | 'app'
 
-/** `escalate`: "Hỏi Lumo chi tiết" dưới một câu soạn sẵn — gửi thẳng câu đó cho mô hình, bỏ qua bộ định tuyến. */
-export type AssistantQuestion = { readonly question: string; readonly topicId?: TopicId; readonly escalate?: true }
+/** Hai lối gửi thẳng câu cho mô hình, bỏ qua bộ định tuyến — `escalate`: "Hỏi Lumo chi tiết" dưới một câu soạn sẵn; `retry`: "Thử lại", không thêm lượt đếm nào. */
+export type AssistantQuestion = { readonly question: string; readonly topicId?: TopicId; readonly escalate?: true; readonly retry?: true }
 
 export type AssistantAskContext = {
   readonly surface: AssistantSurface
@@ -88,6 +88,8 @@ export type AssistantReply =
   | { readonly kind: 'topic'; readonly topicId: TopicId; readonly escalatable: boolean }
   | { readonly kind: 'smallTalk'; readonly smallTalk: SmallTalkKind }
   | { readonly kind: 'fallback' }
+  /** Nối máy chủ: mô hình chưa trả lời được và không câu soạn sẵn nào đúng chủ đề. */
+  | { readonly kind: 'unavailable'; readonly reason: UnavailableReason }
   | {
       readonly kind: 'text'
       readonly conversationId: string
@@ -284,17 +286,12 @@ export async function sendFeedback({ surface, conversationId, replyId, guestKey 
 /** Máy chủ chưa có bảng học (503 `ASSISTANT_LEARNING_UNAVAILABLE`): không đánh giá được ở phiên này — màn ẩn nút, không báo lỗi. Mọi lỗi khác là lỗi thường. */
 export const isLearningUnavailable = (error: unknown): boolean => isApiError(error) && error.status === 503 && error.code === 'ASSISTANT_LEARNING_UNAVAILABLE'
 
-async function askModel(input: AssistantQuestion, context: AssistantAskContext): Promise<AssistantReply> {
-  try {
-    return await askServer(input.question, context)
-  } catch (error) {
-    if (isApiError(error) && (error.code.startsWith('ASSISTANT_') || isTransientApiError(error))) return prepared(input)
-    throw error
-  }
-}
+const askModel = (input: AssistantQuestion, context: AssistantAskContext): Promise<AssistantReply> =>
+  askOrSaySo(() => askServer(input.question, context), input, context.locale)
 
 // POST /api/assistant/public/messages (trang công khai) · POST /api/assistant/messages (trong ứng dụng)
 export async function askAssistant(input: AssistantQuestion, context: AssistantAskContext): Promise<AssistantReply> {
+  if (input.retry) return askModel(input, context)
   const guest = ON_BACKEND && context.surface === 'public'
   if (input.escalate) {
     if (guest) recordRoute('ESCALATED', input.topicId ?? null, context.locale)

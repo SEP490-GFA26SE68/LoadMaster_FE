@@ -11,7 +11,8 @@ import { Spinner } from '@/components/ui/Spinner'
 import { dataErrorMessage, useFormat, useT } from '@/lib/i18n'
 
 import { WAREHOUSE_PAYROLL_CAPABILITIES } from './warehouse-payroll-api'
-import { Metric, WarehousePayrollStatementDetails } from './WarehousePayrollStatementDetails'
+import { Metric } from './payroll-cells'
+import { WarehousePayrollStatementDetails } from './WarehousePayrollStatementDetails'
 import { useOwnWarehousePayrollQuery } from './useWarehousePayrollQueries'
 
 /** Chữ 16 px cho nhãn, gợi ý và lỗi của ô nhập ở màn cảm ứng (mặc định 13 / 12,5 px). */
@@ -67,7 +68,7 @@ export function WarehousePayslipPage() {
             <Card>
               <CardHeader className="justify-between">
                 <CardTitle as="h2">{t('payroll.statement.title', { name: data.workerName })}</CardTitle>
-                <span className="rounded-full bg-cyan-50 px-3 py-1 text-body-lg font-semibold text-cyan-800">{t('payroll.statusLocked')}</span>
+                <span className="text-body-lg text-text-2">{t('payroll.statusLocked')}</span>
               </CardHeader>
               <CardBody>
                 <WarehousePayrollStatementDetails statement={data} touch />
@@ -79,7 +80,7 @@ export function WarehousePayslipPage() {
                 <CardTitle as="h2">{t('payroll.statement.title', { name: data.workerName })}</CardTitle>
               </CardHeader>
               <CardBody className="flex flex-col gap-4">
-                <p className="text-body-lg text-amber-800">{t('payroll.warehouse.unlockedNotice')}</p>
+                <p className="text-body-lg text-amber-700">{t('payroll.warehouse.unlockedNotice')}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Metric touch label={t('payroll.statement.baseSalary')} value={format.currency(data.baseSalaryVnd)} />
                 </div>

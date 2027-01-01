@@ -32,7 +32,7 @@ test('Tổng quan có kỳ, giờ xuất và đúng số KPI của màn, kèm gh
   const metric = (label: string) => rows.find((row) => row[0] === label)?.slice(1, 3)
   expect(metric('Chuyến trong kỳ')).toStrictEqual([7, 'chuyến'])
   expect(metric('Chuyến hoàn thành')).toStrictEqual([2, 'chuyến'])
-  expect(metric('Lấp đầy thể tích trung bình')).toStrictEqual([45, '%'])
+  expect(metric('Lấp đầy trung bình')).toStrictEqual([45, '%'])
   expect(metric('Khối lượng đã giao')).toStrictEqual([96, 'kg'])
   expect(metric('Kiện giao không sự cố')).toStrictEqual([70, '%'])
   expect(metric('Xe đang phục vụ chuyến')).toStrictEqual([1, 'xe'])

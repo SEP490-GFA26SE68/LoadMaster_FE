@@ -1,16 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { useSearchParams } from 'react-router'
-import { Banner } from '@/components/Banner'
+import { Link, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHero } from '@/components/PageHero'
-import { Spinner } from '@/components/ui/Spinner'
+import { Button } from '@/components/ui/Button'
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useCan } from '@/features/auth/useCan'
 import { dataErrorMessage, useT } from '@/lib/i18n'
 import { EscalationTab } from './EscalationTab'
 import { EtaRiskToasts } from './EtaRiskWatcher'
 import { MonitoringBoard } from './MonitoringBoard'
+import { MonitoringSkeleton } from './MonitoringSkeleton'
 import { ESCALATION_TAB, INCIDENT_PARAM, LATE_PARAM, TAB_PARAM, TRIP_PARAM, type MonitoringFilter } from './monitoring-view'
 import { useMonitoringBoardQuery, useMonitoringCapabilities } from './useMonitoringQuery'
 import { useFleetMonitoringQuery } from './useTrackingQuery'
@@ -58,10 +58,10 @@ export function MonitoringPage() {
         meta={board.isSuccess ? t('monitoring.count', { count: trips.length }) : undefined}
         description={t('pageHero.monitoring')}
       >
-        {canRenegotiate && hasTrips ? (
+        {canRenegotiate && (hasTrips || board.isPending) ? (
           <TabsList tone="sky" aria-label={t('monitoring.tabs.label')}>
-            <TabsTrigger value="trips">{t('monitoring.tabs.trips')}<TabCount>{trips.length}</TabCount></TabsTrigger>
-            <TabsTrigger value="escalations">{t('monitoring.tabs.escalations')}<EscalationCount /></TabsTrigger>
+            <TabsTrigger value="trips">{t('monitoring.tabs.trips')}{board.isPending ? null : <TabCount>{trips.length}</TabCount>}</TabsTrigger>
+            <TabsTrigger value="escalations">{t('monitoring.tabs.escalations')}{board.isPending ? null : <EscalationCount />}</TabsTrigger>
           </TabsList>
         ) : null}
       </PageHero>
@@ -70,11 +70,21 @@ export function MonitoringPage() {
       {caps.backend ? <EtaRiskToasts /> : null}
       <div className="min-h-0 flex-1 overflow-auto px-shell py-6">
         {board.isPending ? (
-          <div role="status" aria-label={t('monitoring.loading')} className="flex justify-center py-16"><Spinner /></div>
+          <MonitoringSkeleton />
         ) : board.isError ? (
-          <Banner tone="danger">{dataErrorMessage(board.error, t)}</Banner>
+          <EmptyState
+            mascot="error"
+            title={t('monitoring.errorTitle')}
+            description={dataErrorMessage(board.error, t)}
+            action={<Button variant="secondary" loading={board.isFetching} onClick={() => void board.refetch()}>{t('monitoring.retry')}</Button>}
+          />
         ) : !hasTrips ? (
-          <EmptyState mascot="empty" title={t('monitoring.empty.title')} description={t('monitoring.empty.description')} />
+          <EmptyState
+            mascot="empty"
+            title={t('monitoring.empty.title')}
+            description={t('monitoring.empty.description')}
+            action={can('trips.view') ? <Button asChild><Link to="/chuyen">{t('monitoring.empty.openTrips')}</Link></Button> : undefined}
+          />
         ) : (
           <TabsContent value={tab} className="outline-none">
             {tab === 'escalations' ? (

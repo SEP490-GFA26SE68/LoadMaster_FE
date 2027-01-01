@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
 import { tripLinkable } from '@/features/trips/trips-capabilities'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
+import { DeadlineCell } from './DeadlineCell'
 import type { RequirementRow } from './requirements-api'
 import { REQUIREMENT_PRIORITY_ORDER, REQUIREMENT_STATUS_ORDER } from './requirement-list'
 import { RequirementPriorityTag, RequirementStatusBadge } from './requirement-look'
@@ -19,25 +20,20 @@ const FOCUS = 'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2
  * (AGENTS mục 5). Phần thay đổi (quyền, thao tác) đọc qua `RequirementsTableContext`.
  */
 
-/** Mã yêu cầu là nút mở chi tiết; dưới là ngày lập. */
+/** Mã yêu cầu là nút mở chi tiết. */
 function RequirementCell({ row }: { row: RequirementRow }) {
   const t = useT()
-  const format = useFormat()
   const { onAction } = useRequirementsTable()
   const { id } = row.requirement
   return (
-    <span className="flex min-w-0 flex-col items-start">
-      <button
-        type="button"
-        aria-label={t('requirements.open', { id })}
-        onClick={() => onAction('view', row)}
-        className={`cursor-pointer font-mono text-caption font-medium text-primary hover:text-primary-hover ${FOCUS}`}
-      >
-        {id}
-      </button>
-      {' '}
-      <span className="text-note text-ink-3">{t('requirements.createdAt', { date: format.date(row.requirement.createdAt) })}</span>
-    </span>
+    <button
+      type="button"
+      aria-label={t('requirements.open', { id })}
+      onClick={() => onAction('view', row)}
+      className={`cursor-pointer font-mono text-caption font-medium text-primary hover:text-primary-hover ${FOCUS}`}
+    >
+      {id}
+    </button>
   )
 }
 
@@ -51,15 +47,9 @@ function DestinationCell({ row }: { row: RequirementRow }) {
   )
 }
 
-function DeadlineCell({ value }: { value: string }) {
-  const format = useFormat()
-  return (
-    <span className="flex flex-col font-mono text-caption tabular-nums">
-      <span className="text-ink-1">{format.date(value)}</span>
-      {' '}
-      <span className="text-ink-3">{format.time(value)}</span>
-    </span>
-  )
+function RowDeadline({ row }: { row: RequirementRow }) {
+  const { nowMs } = useRequirementsTable()
+  return <DeadlineCell deadline={row.requirement.deadline} delivered={row.closed || row.status === 'DELIVERED'} nowMs={nowMs} />
 }
 
 function PackagesCell({ row }: { row: RequirementRow }) {
@@ -74,21 +64,18 @@ function PackagesCell({ row }: { row: RequirementRow }) {
   )
 }
 
-function TripCell({ row }: { row: RequirementRow }) {
+/** Chip trạng thái; yêu cầu đã vào chuyến thì dòng dưới là mã chuyến kèm điểm giao. */
+function StatusCell({ row }: { row: RequirementRow }) {
   const t = useT()
-  if (!row.trip) return <span className="text-ink-3">{t('requirements.notAssigned')}</span>
+  const { trip, stopNumber } = row
+  const place = !trip ? null : stopNumber === undefined ? trip.id : `${trip.id} · ${t('requirements.stop', { number: stopNumber })}`
   return (
-    <span className="flex min-w-0 flex-col whitespace-normal">
+    <span className="flex min-w-0 flex-col items-start gap-0.5">
+      <RequirementStatusBadge status={row.status} />
       {/* Yêu cầu giao đọc kho mẫu: chuyến đọc backend thì mã chuyến của kho mẫu không mở được chuyến nào (`tripLinkable`) */}
-      {tripLinkable(false) ? (
-        <Link to={`/chuyen/${row.trip.id}`} className={`line-clamp-1 font-medium text-ink-strong hover:text-primary ${FOCUS}`}>
-          {row.trip.name}
-        </Link>
-      ) : <span className="line-clamp-1 font-medium text-ink-strong">{row.trip.name}</span>}
-      {' '}
-      <span className="font-mono text-caption text-ink-3">
-        {row.stopNumber === undefined ? row.trip.id : `${row.trip.id} · ${t('requirements.stop', { number: row.stopNumber })}`}
-      </span>
+      {!trip ? null : tripLinkable(false) ? (
+        <Link to={`/chuyen/${trip.id}`} title={trip.name} className={`font-mono text-caption font-medium text-primary hover:text-primary-hover ${FOCUS}`}>{place}</Link>
+      ) : <span title={trip.name} className="font-mono text-caption text-ink-2">{place}</span>}
     </span>
   )
 }
@@ -100,27 +87,25 @@ function ActionsHeader() {
 
 const requirementCell = (info: Cell<string>) => <RequirementCell row={info.row.original} />
 const destinationCell = (info: Cell<string>) => <DestinationCell row={info.row.original} />
-const deadlineCell = (info: Cell<string>) => <DeadlineCell value={info.getValue()} />
+const deadlineCell = (info: Cell<string>) => <RowDeadline row={info.row.original} />
 const priorityCell = (info: Cell<number>) => <RequirementPriorityTag priority={info.row.original.requirement.priority} />
 const packagesCell = (info: Cell<number>) => <PackagesCell row={info.row.original} />
-const statusCell = (info: Cell<number>) => <RequirementStatusBadge status={info.row.original.status} />
-const tripCell = (info: Cell<string>) => <TripCell row={info.row.original} />
+const statusCell = (info: Cell<number>) => <StatusCell row={info.row.original} />
 const actionsCell = (info: Cell<unknown>) => <RequirementRowMenu row={info.row.original} />
 
 /**
- * Cột bảng yêu cầu giao (FE-4b-02): Yêu cầu (mã, ngày lập) · Điểm đến (tên, địa chỉ) · Hạn giao · Ưu tiên · Kiện (số kiện, khối lượng)
- * · Trạng thái · Chuyến / điểm giao · menu. Mọi cột sắp xếp được; hạn so theo thời điểm, ưu tiên từ thấp tới khẩn, trạng thái theo
+ * Cột bảng yêu cầu giao (FE-4b-02): Yêu cầu (mã) · Điểm đến (tên, địa chỉ) · Hạn giao · Ưu tiên · Kiện (số kiện, khối lượng)
+ * · Trạng thái (kèm chuyến, điểm giao) · menu. Mọi cột sắp xếp được; hạn so theo thời điểm, ưu tiên từ thấp tới khẩn, trạng thái theo
  * vòng đời. Dựng lại khi đổi ngôn ngữ; hàm ô giữ nguyên.
  */
 export function requirementColumns(t: TFunction) {
   return helper.columns([
     helper.accessor((row) => row.requirement.id, { id: 'id', header: t('requirements.columns.requirement'), enableSorting: true, meta: { width: '132px' } satisfies ColumnMeta, cell: requirementCell }),
-    helper.accessor((row) => row.requirement.destinationName, { id: 'destination', header: t('requirements.columns.destination'), enableSorting: true, meta: { width: '28%' } satisfies ColumnMeta, cell: destinationCell }),
-    helper.accessor((row) => row.requirement.deadline, { id: 'deadline', header: t('requirements.columns.deadline'), enableSorting: true, sortDescFirst: false, meta: { width: '124px' } satisfies ColumnMeta, cell: deadlineCell }),
+    helper.accessor((row) => row.requirement.destinationName, { id: 'destination', header: t('requirements.columns.destination'), enableSorting: true, meta: { width: '34%' } satisfies ColumnMeta, cell: destinationCell }),
+    helper.accessor((row) => row.requirement.deadline, { id: 'deadline', header: t('requirements.columns.deadline'), enableSorting: true, sortDescFirst: false, meta: { width: '152px' } satisfies ColumnMeta, cell: deadlineCell }),
     helper.accessor((row) => REQUIREMENT_PRIORITY_ORDER.indexOf(row.requirement.priority), { id: 'priority', header: t('requirements.columns.priority'), enableSorting: true, meta: { width: '120px' } satisfies ColumnMeta, cell: priorityCell }),
     helper.accessor((row) => row.packages.length, { id: 'packages', header: t('requirements.columns.packages'), enableSorting: true, meta: { width: '110px' } satisfies ColumnMeta, cell: packagesCell }),
-    helper.accessor((row) => REQUIREMENT_STATUS_ORDER.indexOf(row.status), { id: 'status', header: t('requirements.columns.status'), enableSorting: true, sortDescFirst: false, meta: { width: '168px' } satisfies ColumnMeta, cell: statusCell }),
-    helper.accessor((row) => row.trip?.name ?? '', { id: 'trip', header: t('requirements.columns.trip'), enableSorting: true, meta: { width: '22%' } satisfies ColumnMeta, cell: tripCell }),
+    helper.accessor((row) => REQUIREMENT_STATUS_ORDER.indexOf(row.status), { id: 'status', header: t('requirements.columns.status'), enableSorting: true, sortDescFirst: false, meta: { width: '184px' } satisfies ColumnMeta, cell: statusCell }),
     helper.display({ id: 'actions', header: ActionsHeader, meta: { width: '56px', align: 'right' } satisfies ColumnMeta, cell: actionsCell }),
   ])
 }

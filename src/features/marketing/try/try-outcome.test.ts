@@ -48,66 +48,55 @@ test('the trial truck is the visitor\'s body with a full-size rear door, no obst
   expect(tryRequestIssues(request)).toEqual([])
 })
 
-test('the default run loads all 100 cartons of two stops in three plans; B balances best and C rehandles least', () => {
+const figures = (outcome: ReturnType<typeof run>) => outcome.plans.map(({ id, objective, metrics }) =>
+  [id, objective, metrics?.usedLengthCm, metrics?.stopOverlapCm, metrics?.weightHeightKgCm])
+
+test('the default run loads all 104 cartons of two stops in three plans, each the best at its own goal', () => {
   const outcome = run(DEFAULTS)
-  expect(outcome.totalCount).toBe(100)
+  expect(outcome.totalCount).toBe(104)
   expect(outcome.multiStop).toBe(true)
-  expect(outcome.plans.map((plan) => [plan.id, plan.objective])).toEqual([['A', 'MAX_VOLUME'], ['B', 'AXLE_BALANCE'], ['C', 'MIN_REHANDLING']])
+  expect(figures(outcome)).toEqual([
+    ['A', 'GON_NHAT', 400, 80, 118_800],
+    ['B', 'GOM_DIEM_GIAO', 460, 0, 112_500],
+    ['C', 'VUNG_NHAT', 480, 80, 100_200],
+  ])
   for (const plan of outcome.plans) {
-    expect(plan.placedCount).toBe(100)
+    expect(plan.placedCount).toBe(104)
     expect(plan.unplaced).toEqual([])
-    expect(plan.rehandlingCount).toEqual(expect.any(Number))
     expect(plan.result.isMockResult).toBe(true)
+    // (84 × 96.000 + 20 × 240.000) cm³ = 12,864 m³ trên 520 × 200 × 200 cm = 20,8 m³
+    expect(plan.metrics?.volumeFill).toBeCloseTo(0.6185, 4)
   }
-  // (80 × 96.000 + 20 × 240.000) cm³ = 12,48 m³ trên 520 × 200 × 200 cm = 20,8 m³
-  expect(outcome.plans[0]?.volumePercent).toBeCloseTo(60, 2)
-  // Phương án C không kiện nào nằm ngoài vùng điểm giao của mình
-  expect(outcome.plans[2]?.rehandlingCount).toBe(0)
-  expect(outcome.best.placed).toBeUndefined()
-  expect(outcome.best.volume).toBeUndefined()
-  expect([...(outcome.best.balance ?? [])]).toEqual(['B'])
-  expect([...(outcome.best.rehandling ?? [])]).toEqual(['C'])
+  expect(outcome.best.packed).toBeUndefined()
+  expect([...(outcome.best.usedLength ?? [])]).toEqual(['A'])
+  expect([...(outcome.best.stopOverlap ?? [])]).toEqual(['B'])
+  expect([...(outcome.best.weightHeight ?? [])]).toEqual(['C'])
 })
 
-test('with one stop all 120 cartons are loaded and there is no rehandling figure; B balances best', () => {
+test('with one stop there is no overlap to compare, and a goal that repeats a layout gives no plan of its own', () => {
   const outcome = run(ONE_STOP)
   expect(outcome.totalCount).toBe(120)
   expect(outcome.multiStop).toBe(false)
-  expect(outcome.plans.map((plan) => [plan.id, plan.objective])).toEqual([['A', 'MAX_VOLUME'], ['B', 'AXLE_BALANCE'], ['C', 'MIN_REHANDLING']])
-  for (const plan of outcome.plans) {
-    expect(plan.placedCount).toBe(120)
-    expect(plan.unplaced).toEqual([])
-    expect(plan.rehandlingCount).toBeNull()
-    expect(plan.result.isMockResult).toBe(true)
-  }
-  // 120 × 60 × 40 × 40 cm trên 520 × 200 × 200 cm
-  expect(outcome.plans[0]?.volumePercent).toBeCloseTo(55.38, 2)
-  // Mọi phương án xếp hết và cùng thể tích: không ai "tốt nhất" ở hai số đó
-  expect(outcome.best.placed).toBeUndefined()
-  expect(outcome.best.volume).toBeUndefined()
-  expect(outcome.best.rehandling).toBeUndefined()
-  expect([...(outcome.best.balance ?? [])]).toEqual(['B'])
+  expect(figures(outcome)).toEqual([
+    ['A', 'GON_NHAT', 360, 0, 108_000],
+    ['B', 'VUNG_NHAT', 480, 0, 72_000],
+  ])
+  for (const plan of outcome.plans) expect(plan.placedCount).toBe(120)
+  // Mọi phương án xếp hết: không ai "tốt nhất" ở số kiện xếp được
+  expect(outcome.best.packed).toBeUndefined()
+  expect(outcome.best.stopOverlap).toBeUndefined()
+  expect([...(outcome.best.usedLength ?? [])]).toEqual(['A'])
+  expect([...(outcome.best.weightHeight ?? [])]).toEqual(['B'])
 })
 
-test('when two objectives pick the same layout the later plan says which plan it repeats', () => {
-  const outcome = run(ONE_STOP)
-  const byId = new Map(outcome.plans.map((plan) => [plan.id, plan]))
-  expect(byId.get('A')?.sameAs).toBeNull()
-  for (const plan of outcome.plans) {
-    if (plan.sameAs === null) continue
-    const twin = byId.get(plan.sameAs)
-    expect(twin?.result.placements).toEqual(plan.result.placements)
-  }
-})
-
-test('with two stops every plan has a rehandling figure', () => {
+test('a run where every goal picks the same layout gives one plan and marks nothing as best', () => {
   const outcome = run({
     ...ONE_STOP,
     cartons: [...ONE_STOP.cartons, { lengthCm: 40, widthCm: 30, heightCm: 30, weightKg: 8, quantity: 60, stop: 2 }],
   })
   expect(outcome.multiStop).toBe(true)
-  expect(outcome.totalCount).toBe(180)
-  for (const plan of outcome.plans) expect(plan.rehandlingCount).toEqual(expect.any(Number))
+  expect(figures(outcome)).toEqual([['A', 'GON_NHAT', 480, 0, 128_160]])
+  expect(outcome.best).toEqual({})
 })
 
 test('cartons over the payload are left out with their reason, grouped by carton type', () => {

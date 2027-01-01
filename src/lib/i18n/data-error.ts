@@ -11,6 +11,12 @@ import { apiErrors } from './vi/apiErrors'
  */
 export function dataErrorMessage(error: unknown, t: TFunction): string {
   if (isApiError(error)) {
+    if (error.code === 'PAYROLL_BELOW_REGIONAL_MINIMUM') {
+      const { region, month, minimum } = error.params
+      if (typeof region === 'string' && typeof month === 'string' && typeof minimum === 'number') {
+        return t('payroll.regional.belowMinimum', { region, month, minimum: minimum.toLocaleString('vi-VN') })
+      }
+    }
     if (error.code === 'REQUIREMENT_PACKAGES_INCOMPLETE') {
       const { expectedCount, receivedCount, missingCount } = error.params
       if (typeof expectedCount === 'number' && Number.isSafeInteger(expectedCount) && expectedCount > 0

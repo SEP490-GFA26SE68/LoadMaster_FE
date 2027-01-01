@@ -1,6 +1,7 @@
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { usesBackend } from '@/lib/backend-config'
-export type WarehouseStaff = { userId: number; fullName: string; status: string }
+import type { Region } from '@/lib/mock-db/region-model'
+export type WarehouseStaff = { userId: number; fullName: string; status: string; region?: Region | null }
 export type StaffAssignment = WarehouseStaff & { active: boolean }
 export type AssignmentChange = {
   id: number; actorId: number; actorName: string | null; userId: number

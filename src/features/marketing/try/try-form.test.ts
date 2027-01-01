@@ -30,7 +30,7 @@ test('the defaults are a 3.5-tonne box truck with two carton types for two stops
   expect(toTryInput(TRY_DEFAULTS)).toEqual({
     truck: { lengthCm: 520, widthCm: 200, heightCm: 200, payloadKg: 3500 },
     cartons: [
-      { lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 15, quantity: 80, stop: 1 },
+      { lengthCm: 60, widthCm: 40, heightCm: 40, weightKg: 15, quantity: 84, stop: 1 },
       { lengthCm: 80, widthCm: 60, heightCm: 50, weightKg: 30, quantity: 20, stop: 2 },
     ],
   })

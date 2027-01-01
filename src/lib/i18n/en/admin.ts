@@ -4,7 +4,6 @@ import type { admin as source } from '../vi/admin'
 export const admin = {
   employees: {
     title: 'Employees',
-    count: { one: '{count} employee', other: '{count} employees' },
     tabs: { accounts: 'Employees', permissions: 'Permission matrix' },
     summary: {
       total: 'Total employees',
@@ -38,13 +37,7 @@ export const admin = {
   users: {
     agreementPendingNotice: 'The company has not completed signing the trial service agreement. Please sign the agreement to create new employees.',
     title: 'Users',
-    count: { one: '{count} account', other: '{count} accounts' },
-    heroCount: {
-      roles: { one: '{count} role', other: '{count} roles' },
-      depots: { one: '{count} depot / branch', other: '{count} depots / branches' },
-      companies: { one: '{count} company', other: '{count} companies' },
-    },
-    ownerBadge: 'Company Owner (You)',
+    ownerBadge: 'You',
     neverSignedIn: 'Never signed in',
     noDepot: 'No warehouse or branch',
     platformAccount: 'Platform',
@@ -127,8 +120,8 @@ export const admin = {
       editTitle: 'Edit user',
       createDescription: 'The system issues a temporary password and shows it only once after the account is created.',
       createDescriptionPlatform: 'A platform account, not part of any company. The system issues a temporary password and shows it only once after the account is created.',
-      editDescription: 'Edit the contact details, warehouse and role of the account.',
-      editDescriptionNoDepot: 'Edit the contact details and role of the account.',
+      editDescription: 'Edit the contact details, warehouse, role and work region of the account.',
+      editDescriptionNoDepot: 'Edit the contact details, role and work region of the account.',
       editDescriptionPlatform: 'Edit the contact details and role of the platform account.',
       fullName: 'Full name',
       fullNamePlaceholder: 'Alex Smith',
@@ -137,6 +130,11 @@ export const admin = {
       emailPlaceholder: 'name@loadmaster.vn',
       depot: 'Warehouse / branch',
       depotPlaceholder: 'Central Warehouse',
+      workRegion: 'Work region',
+      regionPlaceholder: 'Select a work region',
+      regionOption: 'Region {region}',
+      companyWide: 'Company-wide',
+      managerDescription: 'Managers oversee all branches of the company.',
       role: 'Role',
       company: 'Company',
       device: 'Main device: {device}',
@@ -153,6 +151,7 @@ export const admin = {
       phoneInvalid: 'Phone number must be 10 digits starting with 0',
       roleRequired: 'Choose a role',
       depotRequired: 'Enter a warehouse or branch',
+      regionRequired: 'Please select a work region',
       companyRequired: 'Please select a company'
     },
     password: {
@@ -185,7 +184,7 @@ export const admin = {
     },
   },
   permissions: {
-    description: 'Read-only, built from the permission settings of the system. Screens and buttons of missing permissions are hidden. Some permissions belong to screens this version does not have yet.',
+    description: 'Screens and buttons of a missing permission are hidden from that role.',
     permission: 'Permission',
     granted: 'Yes',
     denied: 'No',
@@ -197,7 +196,8 @@ export const admin = {
     groups: {
       administration: 'Companies, users and log',
       billing: 'Plans and credits',
-      support: 'Customer support and guest contacts',
+      payroll: 'Payroll',
+      support: 'Support and contacts',
       assistant: 'Lumo assistant',
       dashboard: 'Dashboard and reports',
       requirements: 'Delivery requirements',
@@ -213,8 +213,7 @@ export const admin = {
     labels: {
       companies: { manage: 'Create and manage customer companies' },
       companyProfile: { manage: 'View and edit your own company details' },
-      users: {
-    agreementPendingNotice: 'The company has not completed signing the trial service agreement. Please sign the agreement to create new employees.', manage: 'Manage users' },
+      users: { manage: 'Manage users' },
       audit: { view: 'View the system log' },
       subscriptionPlans: { manage: 'Create and edit subscription plans and the credit policy' },
       billing: { manage: 'Buy plans, top up credits, view transactions' },
@@ -226,6 +225,7 @@ export const admin = {
       assistantLearning: { manage: 'Review weak Lumo answers, draft and approve knowledge for Lumo' },
       dashboard: { view: 'View the dashboard' },
       reports: { export: 'Export .xlsx reports' },
+      customers: { manage: 'View, create and edit customers' },
       requirements: { view: 'View delivery requirements', edit: 'Create and edit delivery requirements' },
       packages: {
         view: 'View the package pool',

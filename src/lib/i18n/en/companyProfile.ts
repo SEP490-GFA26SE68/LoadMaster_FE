@@ -16,8 +16,6 @@ export const companyProfile = {
   },
   form: {
     title: 'General details',
-    serverDescription: 'The company name, tax code and billing email. The server does not store the company address or phone number yet.',
-    description: 'The company name, address and phone number.',
     name: 'Company name',
     taxCode: 'Tax code',
     billingEmail: 'Billing email',

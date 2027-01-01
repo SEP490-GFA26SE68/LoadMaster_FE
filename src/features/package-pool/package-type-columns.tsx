@@ -5,8 +5,10 @@ import type { BaseTableFeatures, ColumnMeta } from '@/components/DataTable'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip'
+import { isFragile, topLoadOf } from '@/domain/cargo'
 import { useFormat, useT, type TFunction } from '@/lib/i18n'
 import type { PackageType } from '@/lib/mock-db'
+import { topLoadText } from '@/lib/top-load-text'
 
 /** Một dòng danh mục: loại kiện kèm số kiện của công ty đang dùng nó. */
 export type PackageTypeRow = PackageType & { readonly usage: number }
@@ -26,7 +28,10 @@ function NameCell({ row }: { row: PackageTypeRow }) {
     <span className="flex min-w-0 flex-col whitespace-normal">
       <span className="line-clamp-2 font-medium text-ink-strong">{row.name}</span>
       {' '}
-      <span className="font-mono text-caption text-ink-3">{row.id}</span>
+      <span className="flex items-center gap-2">
+        <span className="font-mono text-caption text-ink-3">{row.id}</span>
+        {isFragile(row) ? <FragileTag /> : null}
+      </span>
     </span>
   )
 }
@@ -41,11 +46,10 @@ function WeightCell({ value }: { value: number }) {
   return <span className={mono}>{format.weight(value)}</span>
 }
 
-function FragilityCell({ row }: { row: PackageTypeRow }) {
+/** Chỉ loại kiện dễ vỡ mới có nhãn; loại thường không cần nói "không dễ vỡ". */
+export function FragileTag() {
   const t = useT()
-  const level = row.fragilityLevel
-  const tone = level === 'HIGH' ? 'danger' : level === 'MEDIUM' ? 'warning' : 'neutral'
-  return <Badge shape="tag" tone={tone}>{t(`trips.form.fragilityLevels.${level}`)}</Badge>
+  return <Badge shape="tag" tone="warning">{t('sourcing.packageTypes.fragile')}</Badge>
 }
 
 function HandlingCell({ row }: { row: PackageTypeRow }) {
@@ -61,13 +65,7 @@ function HandlingCell({ row }: { row: PackageTypeRow }) {
 function StackCell({ row }: { row: PackageTypeRow }) {
   const t = useT()
   const format = useFormat()
-  if (!row.stackable) return <span className="text-ink-3">{t('sourcing.packageTypes.stackNone')}</span>
-  return (
-    <span className="flex min-w-0 flex-col whitespace-normal text-ink-1">
-      <span>{row.maxStackCount === undefined ? t('sourcing.packageTypes.stackUnlimited') : t('sourcing.packageTypes.stackMax', { count: row.maxStackCount })}</span>
-      <span className="text-caption text-ink-3">{t('sourcing.packageTypes.topLoad', { weight: format.weight(row.maxTopLoadKg) })}</span>
-    </span>
-  )
+  return <span className="whitespace-normal text-ink-1">{topLoadText(topLoadOf(row), t, format)}</span>
 }
 
 function UsageCell({ value }: { value: number }) {
@@ -114,7 +112,7 @@ function ActionsHeader() {
 const nameCell = (info: Cell<string>) => <NameCell row={info.row.original} />
 const measureCell = (info: Cell<number>) => <MeasureCell row={info.row.original} />
 const weightCell = (info: Cell<number>) => <WeightCell value={info.getValue()} />
-const fragilityCell = (info: Cell<unknown>) => <FragilityCell row={info.row.original} />
+
 const handlingCell = (info: Cell<unknown>) => <HandlingCell row={info.row.original} />
 const stackCell = (info: Cell<unknown>) => <StackCell row={info.row.original} />
 const usageCell = (info: Cell<number>) => <UsageCell value={info.getValue()} />
@@ -127,7 +125,7 @@ export function packageTypeColumns(t: TFunction, canEdit: boolean) {
     helper.accessor('name', { header: t('sourcing.packageTypes.columns.name'), enableSorting: true, cell: nameCell }),
     helper.accessor('lengthCm', {
       header: t('sourcing.packageTypes.columns.dimensions'),
-      meta: { align: 'right', width: '190px' } satisfies ColumnMeta,
+      meta: { align: 'right', width: '162px' } satisfies ColumnMeta,
       cell: measureCell,
     }),
     helper.accessor('weightKg', {
@@ -136,7 +134,7 @@ export function packageTypeColumns(t: TFunction, canEdit: boolean) {
       meta: { align: 'right', width: '130px' } satisfies ColumnMeta,
       cell: weightCell,
     }),
-    helper.display({ id: 'fragility', header: t('sourcing.packageTypes.columns.fragility'), meta: { width: '110px' } satisfies ColumnMeta, cell: fragilityCell }),
+
     helper.display({ id: 'handling', header: t('sourcing.packageTypes.columns.handling'), meta: { width: '150px' } satisfies ColumnMeta, cell: handlingCell }),
     helper.display({ id: 'stack', header: t('sourcing.packageTypes.columns.stack'), meta: { width: '180px' } satisfies ColumnMeta, cell: stackCell }),
     helper.accessor('usage', {

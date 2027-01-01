@@ -58,7 +58,8 @@ export function PageHero({
         children ? 'pb-0' : 'pb-6',
       )}
     >
-      <div className="flex min-w-0 items-end gap-4">
+      {/* Hẹp hơn 1.024 px hành động xuống hàng riêng; thiếu chỗ thì nhãn rồi tiêu đề xuống dòng — không bao giờ chui dưới nút */}
+      <div className="flex min-w-0 items-end gap-4 max-lg:flex-col max-lg:items-stretch max-lg:gap-3">
         <div className={cn('grid min-w-0 flex-1 gap-y-2', target ? 'grid-cols-[auto_minmax(0,1fr)] gap-x-4' : 'grid-cols-[minmax(0,1fr)]')}>
           {target ? (
             <Button
@@ -91,8 +92,8 @@ export function PageHero({
               ))}
             </nav>
           ) : null}
-          <div className={cn('flex min-w-0 items-baseline gap-3', place('title'))}>
-            <h1 className="font-display text-display leading-[1.1] font-bold tracking-[-0.5px] whitespace-nowrap text-sky-text font-stretch-112%">
+          <div className={cn('flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5', place('title'))}>
+            <h1 className="font-display text-display leading-[1.1] font-bold tracking-[-0.5px] min-w-0 text-sky-text max-xl:leading-[1.2] font-stretch-112%">
               {title}
             </h1>
             {badge ? <span className="flex-none self-center">{badge}</span> : null}
@@ -101,7 +102,7 @@ export function PageHero({
           {description ? <p className={cn('hidden truncate text-body text-sky-text-3 md:block', place('description'))}>{description}</p> : null}
         </div>
 
-        {actions ? <div className="flex flex-none items-center gap-2.5">{actions}</div> : null}
+        {actions ? <div className="flex flex-none items-center gap-2.5 max-lg:flex-wrap">{actions}</div> : null}
       </div>
 
       {children ? <div className="-mx-5 mt-3 pb-4">{children}</div> : null}

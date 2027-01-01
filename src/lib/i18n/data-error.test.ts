@@ -3,6 +3,12 @@ import { MockDbError, type MockDbErrorCode, type MockDbErrorParams } from '@/lib
 import { ApiError } from '@/lib/api-client'
 import { createTranslator, dataErrorMessage } from '@/lib/i18n'
 
+test('warehouse saves explain a failed region lookup in each language', () => {
+  const error = new ApiError('APIBOX_LOOKUP_FAILED', { status: 502 })
+  expect(dataErrorMessage(error, createTranslator('vi'))).toMatch(/^Chưa xác định được vùng lương.*vị trí/)
+  expect(dataErrorMessage(error, createTranslator('en'))).toMatch(/^The wage region.*location/)
+})
+
 /** Một bộ tham số mẫu cho mỗi mã lỗi của kho — thiếu mã là lỗi kiểu. */
 const SAMPLES: { [Code in MockDbErrorCode]: MockDbErrorParams[Code] } = {
   NOT_FOUND: { collection: 'trips', id: 'TRIP-404' },
@@ -41,6 +47,7 @@ const SAMPLES: { [Code in MockDbErrorCode]: MockDbErrorParams[Code] } = {
   PACKAGE_TYPE_IN_USE: { packageTypeId: 'PT-001', count: 12 },
   QUANTITY_INVALID: { min: 1, max: 500 },
   COMPANY_REQUIRED: {},
+  WORK_REGION_REQUIRED: {},
   FORBIDDEN_COMPANY: { collection: 'trips', id: 'TRIP-PN-001' },
   PACKAGE_UNAVAILABLE: { packageId: 'PK-0035', status: 'ASSIGNED' },
   PACKAGES_REQUIRED: {},
@@ -64,7 +71,8 @@ const SAMPLES: { [Code in MockDbErrorCode]: MockDbErrorParams[Code] } = {
   OVERRIDE_REASON_TOO_LONG: { max: 500 },
   ROUTE_STOPS_REQUIRED: { tripId: 'TRIP-015' },
   MISSING_STOP_COORDINATES: { tripId: 'TRIP-014', stopIds: ['STOP-01'], stopNumbers: [1] },
-  APPROVAL_BLOCKED: { revisionId: 'REV-025', count: 2, codes: ['AXLE_OVERLOAD', 'MUST_LOAD_UNPLACED'] },
+  APPROVAL_BLOCKED: { revisionId: 'REV-025', count: 2, codes: ['OVERLAP', 'TOP_LOAD_EXCEEDED'] },
+  PLAN_INCOMPLETE: { revisionId: 'REV-025', count: 3 },
   PINNED_SET_INVALID: { tripId: 'TRIP-012', count: 2, codes: ['OVERLAP', 'SUPPORT_BELOW_MIN'] },
   LATE_STOPS_UNCONFIRMED: { tripId: 'TRIP-012', stopIds: ['STOP-02', 'STOP-03'], stopNumbers: [2, 3] },
   TRIP_NOT_PLANNED: { tripId: 'TRIP-014' },

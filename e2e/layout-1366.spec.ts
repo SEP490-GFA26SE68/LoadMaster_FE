@@ -52,7 +52,7 @@ const SCREENS: readonly Screen[] = [
     route: '/doi-xe/VEHICLE-002',
     ready: async (page) => {
       await expect(page.getByRole('heading', { name: 'Vật cản trong thùng', exact: true })).toBeVisible()
-      await expect(page.getByLabel('Loại OBS-002', { exact: true })).toBeVisible()
+      await expect(page.getByLabel('Loại vật cản 2', { exact: true })).toBeVisible()
       await expect(page.locator('canvas:not(.maplibregl-canvas)')).toBeVisible()
     },
   },
@@ -66,12 +66,12 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
-    // FE-5b-05: danh sách ba phương án, nhóm kiểm tra Tuyến và bảng lần chạy có ba dòng phương án mỗi lần chạy
+    // FE-5b-05: danh sách các loại phương án, nhóm kiểm tra Tuyến và bảng lần chạy có một dòng cho mỗi phương án
     name: 'optimization-setup',
     route: '/chuyen/TRIP-2026-0914/toi-uu',
     ready: async (page) => {
-      await expect(page.getByRole('list', { name: 'Ba phương án mỗi lần chạy', exact: true })).toBeVisible()
-      await expect(page.locator('[data-run-history]').getByRole('row')).toHaveCount(3)
+      await expect(page.getByRole('list', { name: 'Tối đa ba phương án mỗi lần chạy', exact: true })).toBeVisible()
+      await expect(page.locator('[data-run-history]').getByRole('listitem')).toHaveCount(2)
     },
   },
   {
@@ -81,7 +81,7 @@ const SCREENS: readonly Screen[] = [
     ready: async (page) => {
       await expect(page.locator('[data-candidate]')).toHaveCount(3)
       await expect(page.locator('[data-stop-deadline]')).toHaveCount(4)
-      await expect(page.locator('header:has(h1)')).toContainText('Lần chạy RUN-002 · 3 phương án ứng viên')
+      await expect(page.locator('header:has(h1)')).toContainText('3 phương án của một lần chạy')
     },
   },
   {
@@ -150,7 +150,7 @@ const WHEEL_SCREENS: readonly (Screen & { role: Role })[] = [
     name: 'plan-candidates', role: 'dispatcher', route: '/chuyen/TRIP-2026-0914/so-sanh?lan-chay=RUN-002',
     ready: async (page) => {
       await expect(page.locator('[data-candidate]')).toHaveCount(3)
-      await expect(page.locator('header:has(h1)')).toContainText('Lần chạy RUN-002 · 3 phương án ứng viên')
+      await expect(page.locator('header:has(h1)')).toContainText('3 phương án của một lần chạy')
     },
   },
   { name: 'fleet', role: 'dispatcher', route: '/doi-xe', ready: async (page) => { await expect(page.getByRole('row', { name: /VEHICLE-008/ })).toBeVisible() } },
@@ -211,16 +211,16 @@ test('app-shell screens scroll with the mouse wheel at 1366 × 768 and the page 
 const NAV_ROLES: readonly { role: Role; labels: Readonly<Record<'vi' | 'en', readonly string[]>> }[] = [
   {
     role: 'dispatcher',
-    labels: { vi: ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển', 'Phiếu lương'], en: ['Trips', 'Monitoring', 'Package pool', 'Requirements', 'Fleet', 'Dashboard', 'Payslip'] },
+    labels: { vi: ['Chuyến hàng', 'Giám sát', 'Kho kiện', 'Yêu cầu giao', 'Đội xe', 'Bảng điều khiển'], en: ['Trips', 'Monitoring', 'Package pool', 'Requirements', 'Fleet', 'Dashboard'] },
   },
   {
     role: 'companyManager',
-    labels: { vi: ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe', 'Kho bãi', 'Bảng lương'], en: ['Dashboard', 'Requirements', 'Package pool', 'Trips', 'Monitoring', 'Fleet', 'Warehouses', 'Payroll'] },
+    labels: { vi: ['Bảng điều khiển', 'Yêu cầu giao', 'Kho kiện', 'Chuyến hàng', 'Giám sát', 'Đội xe'], en: ['Dashboard', 'Requirements', 'Package pool', 'Trips', 'Monitoring', 'Fleet'] },
   },
 ]
 const NAV_WIDTHS = [1340, 1366, 1600, 1920] as const
 /** Khay chật nhất có chữ: thanh của khách ở 1.340 px chỉ còn đúng chỗ cho phần lớn các mục. Dùng để buộc có nút "Thêm". */
-const NARROW_SLOT = 640
+const NARROW_SLOT = 520
 
 function measureNav(page: Page) {
   return page.evaluate(() => {
@@ -324,6 +324,40 @@ test('the nav bar of the roles with the most items never scrolls: items that do 
 })
 
 /**
+ * Điện thoại 390 px: khay `overflow-hidden` nên mục hay nút "Thêm" nào thò ra ngoài khay là phần không bấm được. Mục trên khay cộng mục
+ * trong "Thêm" phải đủ danh sách của vai trò.
+ */
+for (const { role, route, labels } of [
+  { role: 'warehouse', route: '/kien-hang', labels: ['Kho', 'Tra cứu kiện', 'Kho kiện'] },
+  { role: 'dispatcher', route: '/chuyen', labels: NAV_ROLES[0]!.labels.vi },
+] as const) {
+  test(`every control of the nav tray can be reached on a 390 px phone: ${role}`, async ({ page, login, browserErrors }, testInfo) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await login(route, role)
+    const nav = page.locator('header nav')
+    await expect(nav.locator('a').first()).toBeVisible()
+    await attachScreenshot(page, testInfo, `nav-390-${role}`, { clip: { x: 0, y: 0, width: 390, height: 300 } })
+    const tray = (await nav.boundingBox())!
+    expect(tray.x + tray.width).toBeLessThanOrEqual(390)
+    for (const control of await nav.locator('a, button').all()) {
+      const box = (await control.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(tray.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(tray.x + tray.width + 0.5)
+    }
+    const items = await nav.locator('a').evaluateAll((links) => links.map((link) => link.getAttribute('aria-label') ?? link.textContent?.trim()))
+    const more = nav.getByRole('button', { name: /^Thêm \d+ mục/ })
+    if (await more.count()) {
+      await more.click()
+      const hidden = page.getByRole('menuitem')
+      await expect(hidden.first()).toBeVisible()
+      items.push(...(await hidden.allInnerTexts()).map((label) => label.trim()))
+    }
+    expect(items).toStrictEqual([...labels])
+    expect(browserErrors).toStrictEqual([])
+  })
+}
+
+/**
  * Khay chật (giả bằng cách thu khung của khay, như khi máy chủ thêm mục hay nút trợ lý): có nút "Thêm", bàn phím mở được menu, chọn một
  * mục trong menu điều hướng tới đúng màn; mục đang mở nằm trong "Thêm" thì nút mang tên mục đó và chỉ báo kính nghỉ ở nút.
  */
@@ -351,7 +385,7 @@ test('a tight nav tray keeps every item reachable through the More menu (FE-0-04
   // Chọn mục cuối của menu: tới đúng màn, nút mang tên mục đó, chỉ báo kính nghỉ ở nút
   const last = hidden.at(-1)!
   await menu.getByRole('menuitem', { name: last, exact: true }).click()
-  await expect(page).toHaveURL(/\/phieu-luong$/)
+  await expect(page).toHaveURL(/\/tong-quan$/)
   await expect(more).toHaveText(last)
   await expect(more).toHaveAccessibleName(new RegExp(`đang mở: ${last}$`))
   await page.mouse.move(683, 500)

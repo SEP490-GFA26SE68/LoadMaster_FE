@@ -223,7 +223,7 @@ export function creditBalanceOf(dto: CreditBalanceDto): CreditBalance {
 
 /**
  * Trạng thái gói của app từ `/current`; `null` khi công ty chưa từng có gói (hoặc ở trạng thái app không có, như `TRIAL`). `ACTIVE` là
- * đang hoạt động kể cả khi đã tắt tự gia hạn (web không còn nút Huỷ gói; backend vẫn cho gia hạn và nâng hạng gói đó tới hết kỳ); gói quá
+ * đang hoạt động kể cả khi đã tắt tự gia hạn (nút Huỷ gói chỉ tắt cờ đó; backend vẫn cho gia hạn và nâng hạng gói đó tới hết kỳ); gói quá
  * hạn mà lịch hằng ngày của backend chưa chạy tới là "Đã hết hạn" (`effectiveSubscriptionStatus`, như kho mẫu).
  */
 export function subscriptionStatusOf(dto: CurrentSubscriptionDto, nowIso: string): SubscriptionStatus | null {

@@ -9,12 +9,13 @@
  * Nhóm `trips` nối backend còn có phần của nhóm ở `trips-backend-api.ts` (tái xuất ở đây): fetchTripsPage → GET /api/trips (phân trang),
  * createBackendTrip → POST /api/trips, fetchTripById → GET /api/trips/{id}, fetchBackendTripDetail → GET /api/trips/{id}/detail,
  * fetchBackendActiveRoutePlan → GET /api/trips/{id}/route-plans/active, fetchBackendRoutePlans → GET /api/trips/{id}/route-plans,
+ * getRoutePlanLegs → GET /api/route-plans/{id}/legs (route-plan-api.ts),
  * optimizeBackendTrip → POST /api/trips/{id}/optimize-route, approveBackendRoutePlan → POST /api/route-plans/{id}/approve,
  * fetchTripVehicleConfig → GET /api/trips/{id}/vehicle-config, assignBackendRequirementToTrip → POST /api/trips/{id}/delivery-requirements/{rid},
  * fetchTripFormOptions (BE) → GET /api/vehicles · GET /api/vehicle-types · GET /api/trips/driver-options.
  * Dòng kiện gõ / nhập trong chuyến (savePackage, importPackages, deletePackage…): `trip-package-lines-api.ts`.
  * Kiện kho kiện đưa thẳng vào chuyến (addTripPackages, removeTripPackage): `trip-pool-api.ts`.
- * Điểm giao của chuyến (đổi thứ tự, thêm điểm tay, xoá): `trip-stops-api.ts`.
+ * Điểm giao của chuyến (thêm điểm tay, xoá): `trip-stops-api.ts`; chốt thứ tự điểm giao: `stop-order-api.ts`.
  * Đổi xe của chuyến Đã lập kế hoạch (changeTripVehicle → PATCH /api/trips/{id}): `trip-vehicle-api.ts`.
  */
 
@@ -24,6 +25,7 @@ import { usesBackend } from '@/lib/backend-config'
 import {
   getMockDb,
   isMockDbError,
+  isStale,
   latestApproved,
   tripManualSubStatus,
   tripRouteSubStatus,
@@ -168,7 +170,7 @@ export type VehicleOption = {
  * Xe và tài xế chọn được ở form chuyến (D-46, D-53): xe kèm trạng thái để khoá xe bảo dưỡng, xe Ngừng sử dụng không có; mọi người dùng vai trò tài xế. `depot`:
  * kho của công ty của người đang đăng nhập — kho xuất phát mặc định của chuyến mới (D-76).
  */
-export type TripFormOptions = { readonly vehicles: readonly VehicleOption[]; readonly drivers: readonly User[]; readonly depot: CompanyDepot | null }
+export type TripFormOptions = { readonly vehicles: readonly VehicleOption[]; readonly drivers: readonly (User & { readonly busy?: boolean })[]; readonly depot: CompanyDepot | null }
 
 // GET /api/vehicles · GET /api/vehicle-types · GET /api/trips/driver-options (BE)
 export async function fetchTripFormOptions(): Promise<TripFormOptions> {
@@ -196,10 +198,12 @@ export type TripDetail = {
   readonly status: TripStatus
   /** Dòng phụ dưới chip: tiến độ kho hoặc phương án lỗi thời (LM-104). */
   readonly sub: TripSubStatus | null
-  /** Dòng phụ thứ hai: tuyến đã tối ưu có điểm trễ hạn dự kiến (FE-4b-09), hoặc còn xác nhận tay chờ duyệt (FE-6-04). */
+  /** Dòng phụ thứ hai: tuyến của chuyến có điểm trễ hạn dự kiến (FE-4b-09), hoặc còn xác nhận tay chờ duyệt (FE-6-04). */
   readonly extraSub: TripSubStatus | null
   /** Revision Planner mở mặc định (bản đã duyệt mới nhất, không có thì bản mới nhất); `null` khi chưa tối ưu. */
   readonly plan: { readonly jobId: string; readonly revisionId: string } | null
+  /** Còn phương án xếp hàng chưa lỗi thời: đổi thứ tự điểm giao sẽ làm nó lỗi thời nên phải hỏi trước. */
+  readonly hasLivePlan: boolean
 }
 
 /** Chuyến kèm xe, tài xế và trạng thái hiển thị — màn chi tiết, form sửa và màn thiết lập tối ưu của kho mẫu cùng cần. */
@@ -219,6 +223,7 @@ export async function fetchTripDetail(tripId: string): Promise<TripDetail> {
     sub: tripSubStatus(trip, revisions),
     extraSub: tripRouteSubStatus(trip) ?? tripManualSubStatus(trip),
     plan: shown ? { jobId: shown.jobId, revisionId: shown.id } : null,
+    hasLivePlan: revisions.some((revision) => !isStale(revision, trip)),
   }
 }
 

@@ -64,7 +64,7 @@ export function stopDemandsOf(ctx: DbContext, trip: Pick<Trip, 'id' | 'packages'
 
 /**
  * Ghi lại hạn và ưu tiên của các điểm giao của `trip` theo yêu cầu đang ở từng điểm; không đổi gì thì không ghi. Hạn đổi thì mức hạn
- * của tuyến đã tối ưu tính lại (FE-4b-09).
+ * của tuyến tính lại (FE-4b-09).
  */
 export function syncStopDemands(ctx: DbContext, trip: Trip): Trip {
   const stops = withStopDemands(trip.stops, stopDemandsOf(ctx, trip))

@@ -60,12 +60,12 @@ test('the dispatcher sees the requirements by nearest deadline, with filters on 
   expect(await screen.findByText('6 yêu cầu chờ xếp chuyến', {}, SLOW)).toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1, name: 'Yêu cầu giao' })).toBeInTheDocument()
   expect(within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent)).toStrictEqual([
-    'Yêu cầu', 'Điểm đến', 'Hạn giao', 'Ưu tiên', 'Kiện', 'Trạng thái', 'Chuyến', 'Thao tác',
+    'Yêu cầu', 'Điểm đến', 'Hạn giao', 'Ưu tiên', 'Kiện', 'Trạng thái', 'Thao tác',
   ])
   // Hạn gần nhất trước: 11:00 và 16:00 ngày 16/09, 10:00 và 17:00 ngày 17/09, 18/09, 19/09
   expect(rowIds()).toStrictEqual(['REQ-006', 'REQ-005', 'REQ-004', 'REQ-002', 'REQ-001', 'REQ-003'])
   const first = within(rowOf('REQ-006'))
-  for (const text of ['Kho Bách Hoá Xanh Dĩ An', '215 Quốc lộ 1K, P. Đông Hoà, Dĩ An', '16/09/2026', '11:00', 'Cao', '10 kiện', '35 kg', 'Chờ xếp chuyến', 'Chưa vào chuyến']) {
+  for (const text of ['Kho Bách Hoá Xanh Dĩ An', '215 Quốc lộ 1K, P. Đông Hoà, Dĩ An', '16/09/2026', '11:00', 'Cao', '10 kiện', '35 kg', 'Chờ xếp chuyến']) {
     expect(first.getByText(text)).toBeInTheDocument()
   }
   expect(screen.getByRole('button', { name: 'Tạo yêu cầu giao' })).toBeInTheDocument()
@@ -218,8 +218,7 @@ test('the dispatcher puts a requirement on a planning trip; the dialog says whic
   expect(await screen.findByText('5 yêu cầu chờ xếp chuyến', {}, SLOW)).toBeInTheDocument()
   const row = within(rowOf('REQ-006'))
   expect(row.getByText('Đã vào chuyến')).toBeInTheDocument()
-  expect(row.getByText('TRIP-014 · Điểm 2')).toBeInTheDocument()
-  expect(row.getByRole('link', { name: 'Tuyến Tân An – Dĩ An' })).toHaveAttribute('href', '/chuyen/TRIP-014')
+  expect(row.getByRole('link', { name: 'TRIP-014 · Điểm 2' })).toHaveAttribute('href', '/chuyen/TRIP-014')
   // Đã vào chuyến: menu đổi sang "Gỡ khỏi chuyến"
   expect((await openMenu(user, 'REQ-006')).getAllByRole('menuitem').map((item) => item.textContent)).toStrictEqual(['Xem chi tiết', 'Gỡ khỏi chuyến', 'Sửa yêu cầu', 'Xoá yêu cầuChỉ làm được khi yêu cầu còn chờ xếp chuyến'])
 })

@@ -1,28 +1,23 @@
 import { CheckCircle2, PackageX, ScanLine, TriangleAlert } from 'lucide-react'
 import { lazy, Suspense, useId, useMemo, useState } from 'react'
-import { toast } from 'sonner'
-import { PackageVerify, type VerifyCode, type VerifyOutcome } from '@/components/PackageVerify'
+import { PackageVerify } from '@/components/PackageVerify'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { isApiError } from '@/lib/api-client'
+import { useDoneMoment } from '@/hooks/useDoneMoment'
 import { dataErrorMessage, useT } from '@/lib/i18n'
-import type { ManualConfirmInput } from '@/lib/mock-db'
 import { DamagedPackageDialog } from './DamagedPackageDialog'
 import { placementLabel, restingCount, serverLoadingView } from './server-loading'
 import { serverSessionScene } from './server-session-scene'
 import { ServerDeviationDialog } from './ServerDeviationDialog'
 import { ServerLoadingFinished } from './ServerLoadingFinished'
 import { ServerPlacementCard, ServerPlacementList } from './ServerPlacementCard'
+import { ServerSessionNotOpen } from './ServerSessionNotOpen'
 import { ServerStagingStep } from './ServerStagingStep'
 import { StepHeader } from './StepHeader'
-import {
-  useCompleteServerLoadingMutation,
-  useConfirmServerPlacementManuallyMutation,
-  useConfirmServerPlacementMutation,
-  useReportServerDamagedMutation,
-  useServerLoadingSessionQuery,
-} from './useServerWarehouseQuery'
-import { codeMatches, type ServerLoadingSession as Session } from './warehouse-server-api'
+import { useServerSessionActions } from './useServerSessionActions'
+import { useServerLoadingSessionQuery, useServerWarehouseTripsQuery } from './useServerWarehouseQuery'
+import type { ServerLoadingSession as Session } from './warehouse-server-api'
 import { WarehouseEmpty } from './WarehouseEmpty'
 
 /** Phiên không còn để mở: chuyến không ở Đang xếp hàng, hoặc máy chủ không thấy phiên xếp của chuyến. */
@@ -40,12 +35,16 @@ const PositionViewer = lazy(() =>
  */
 export function ServerLoadingSession({ tripId }: { tripId: string }) {
   const t = useT()
-  const query = useServerLoadingSessionQuery(tripId)
+  const trips = useServerWarehouseTripsQuery()
+  const row = trips.data?.find((entry) => entry.id === tripId)
+  // Danh sách việc của kho có đủ mọi chuyến còn phiên; không đọc được danh sách thì cứ hỏi thẳng phiên
+  const open = row?.stage === 'loading' || row?.stage === 'loaded'
+  const query = useServerLoadingSessionQuery(tripId, open || trips.isError)
+  const moment = useDoneMoment(query.data?.completed)
+  if (trips.isSuccess && !open) return <ServerSessionNotOpen tripId={tripId} row={row} />
   if (query.isPending) {
     return (
-      <div role="status" className="grid min-h-0 min-w-0 flex-1 place-items-center bg-bg text-body-lg text-text-2">
-        <span className="inline-flex items-center gap-2"><Spinner />{t('warehouse.loading')}</span>
-      </div>
+      <div role="status" className="flex min-h-0 min-w-0 flex-1 items-center justify-center gap-2 bg-bg text-body-lg text-text-2"><Spinner />{t('warehouse.loading')}</div>
     )
   }
   if (query.isError) {
@@ -53,6 +52,7 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
     return (
       <WarehouseEmpty
         tripId={tripId}
+        label={row?.code ?? ''}
         mascot={unavailable ? 'warehouseWaiting' : 'error'}
         title={t(unavailable ? 'serverWarehouse.session.unavailableTitle' : 'warehouse.loadErrorTitle')}
         description={dataErrorMessage(query.error, t)}
@@ -60,7 +60,7 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
     )
   }
   const session = query.data
-  if (session.completed) return <ServerLoadingFinished tripId={tripId} session={session} />
+  if (session.completed) return <ServerLoadingFinished tripId={tripId} session={session} moment={moment} />
   if (!session.stagingComplete) return <ServerStagingStep tripId={tripId} session={session} />
   return <SessionView tripId={tripId} session={session} />
 }
@@ -68,69 +68,16 @@ export function ServerLoadingSession({ tripId }: { tripId: string }) {
 function SessionView({ tripId, session }: { tripId: string; session: Session }) {
   const t = useT()
   const view = serverLoadingView(session)
-  const confirm = useConfirmServerPlacementMutation(tripId)
-  const complete = useCompleteServerLoadingMutation(tripId)
-  const manual = useConfirmServerPlacementManuallyMutation(tripId)
-  const damaged = useReportServerDamagedMutation(tripId)
   const blockedId = useId()
-  const [verifying, setVerifying] = useState(false)
   const [deviating, setDeviating] = useState(false)
-  const [reportingDamage, setReportingDamage] = useState(false)
-  const [result, setResult] = useState<VerifyOutcome | null>(null)
   const current = view.current
+  const {
+    verifying, handleVerifyOpen, handleVerify, handleManual, result, verifyPending,
+    reportingDamage, setReportingDamage, handleDamaged, damagePending, handleComplete, completing,
+  } = useServerSessionActions(tripId, current)
   const scene = useMemo(() => serverSessionScene(session), [session])
   const sceneId = current === undefined ? undefined : scene?.sceneIdOf.get(current.id)
 
-  function handleVerifyOpen(next: boolean) {
-    setResult(null)
-    setVerifying(next)
-  }
-
-  function handleVerify({ method, code }: VerifyCode) {
-    if (current === undefined) return
-    if (!codeMatches(current, code, method)) {
-      setResult({ tone: 'error', message: t('serverWarehouse.session.codeUnmatched', { code: code.trim(), name: current.name }) })
-      return
-    }
-    confirm.mutate({ placementId: current.id, method, code }, {
-      // Màn sang kiện kế tiếp ngay (thẻ, thanh tiến độ): không toast thành công; dòng kết quả trong hộp cho trình đọc màn hình
-      onSuccess: () => setResult({ tone: 'success', message: t('serverWarehouse.session.confirmed', { name: current.name }) }),
-      onError: (error) => setResult({ tone: 'error', message: dataErrorMessage(error, t) }),
-    })
-  }
-
-  function handleManual({ reason, note }: ManualConfirmInput) {
-    if (current === undefined) return
-    const label = placementLabel(current)
-    manual.mutate({ placementId: current.id, input: { reason, note } }, {
-      onSuccess: () => {
-        setVerifying(false)
-        toast.warning(t('warehouse.scan.manualRecorded', { id: label }), { description: t('warehouse.scan.manualRecordedDescription') })
-      },
-      onError: (error) => setResult({ tone: 'error', message: dataErrorMessage(error, t) }),
-    })
-  }
-
-  function handleDamaged() {
-    if (current === undefined) return
-    const label = placementLabel(current)
-    damaged.mutate(current.id, {
-      onSuccess: (outcome) => {
-        setReportingDamage(false)
-        if (outcome.outcome === 'replanned') toast.warning(t('warehouse.damaged.replan', { id: label }), { description: t('warehouse.damaged.replanDescription') })
-        else toast.warning(t('warehouse.damaged.recorded', { id: label }), { description: t('warehouse.damaged.recordedDescription') })
-      },
-      onError: (error) => toast.error(dataErrorMessage(error, t)),
-    })
-  }
-
-  function handleComplete() {
-    complete.mutate(undefined, { onError: (error) => toast.error(dataErrorMessage(error, t)) })
-  }
-
-  // Kiện cuối đã có kết quả: không còn gì để đối chiếu
-  if (verifying && current === undefined) setVerifying(false)
-  if (reportingDamage && current === undefined) setReportingDamage(false)
   const blocked = session.pendingManual > 0
 
   return (
@@ -162,7 +109,7 @@ function SessionView({ tripId, session }: { tripId: string; session: Session }) 
                 variant="primary"
                 size="touch"
                 className="h-16 w-full"
-                loading={complete.isPending}
+                loading={completing}
                 disabled={blocked}
                 aria-describedby={blocked ? blockedId : undefined}
                 onClick={handleComplete}
@@ -187,7 +134,7 @@ function SessionView({ tripId, session }: { tripId: string; session: Session }) 
               <Button variant="secondary" size="touch" className="w-full" onClick={() => setDeviating(true)}>
                 {t('serverWarehouse.session.deviate')}
               </Button>
-              <Button variant="secondary" size="touch" className="w-full" disabled={damaged.isPending} onClick={() => setReportingDamage(true)}>
+              <Button variant="secondary" size="touch" className="w-full" disabled={damagePending} onClick={() => setReportingDamage(true)}>
                 <PackageX strokeWidth={2} />
                 {t('warehouse.damaged.open')}
               </Button>
@@ -195,13 +142,7 @@ function SessionView({ tripId, session }: { tripId: string; session: Session }) 
           )}
           {scene !== null && current !== undefined && sceneId !== undefined ? (
             <section aria-label={t('serverWarehouse.session.viewerLabel')} className="h-96 sm:h-120">
-              <Suspense
-                fallback={
-                  <div role="status" aria-label={t('warehouse.viewerLoading')} className="grid h-full place-items-center rounded-lg bg-canvas-1">
-                    <Spinner tone="light" />
-                  </div>
-                }
-              >
+              <Suspense fallback={<div role="status" aria-label={t('warehouse.viewerLoading')} className="grid h-full place-items-center rounded-lg bg-canvas-1"><Spinner tone="light" /></div>}>
                 <PositionViewer model={scene.model} current={{ id: sceneId, step: current.sequence, stop: current.stopSequence ?? 0 }}
                   vehicleBodyStyle={scene.vehicleBodyStyle} />
               </Suspense>
@@ -229,14 +170,14 @@ function SessionView({ tripId, session }: { tripId: string; session: Session }) 
             }]}
             onManual={handleManual}
             result={result}
-            pending={confirm.isPending || manual.isPending}
+            pending={verifyPending}
           />
           <DamagedPackageDialog
             placement={reportingDamage ? { id: placementLabel(current), name: current.name, stop: current.stopSequence } : null}
             resting={restingCount(session, current)}
             onOpenChange={setReportingDamage}
             onConfirm={handleDamaged}
-            pending={damaged.isPending}
+            pending={damagePending}
           />
           <ServerDeviationDialog key={current.id} tripId={tripId} placement={current} step={view.step} open={deviating} onOpenChange={setDeviating} />
         </>

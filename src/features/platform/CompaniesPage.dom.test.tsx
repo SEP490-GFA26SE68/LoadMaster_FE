@@ -14,10 +14,12 @@ import { CompaniesPage } from './CompaniesPage'
  * dùng chung kho nên chạy theo thứ tự: xem, tạo bị từ chối, tạo được, sửa.
  */
 const SLOW = { timeout: 5000 }
+/** Trạng thái gói là chip, ngày hết hạn là dòng phụ dưới nó. */
+const PLAN_WITH_EXPIRY: unknown = expect.stringMatching(/^Đang hiệu lựcHết hạn \d{2}\/\d{2}\/\d{4}$/)
 
-function renderCompanies() {
+function renderCompanies(role: 'systemAdmin' | 'systemManager' = 'systemAdmin') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  signedInAs('systemAdmin')
+  signedInAs(role)
   render(
     <QueryClientProvider client={client}>
       <I18nProvider>
@@ -57,8 +59,8 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, dialog: HTMLEl
 test('lists the companies with plan, plan status and the number of users', async () => {
   renderCompanies()
   expect(await screen.findByText('2 công ty', {}, SLOW)).toBeInTheDocument()
-  expect(cellsOf(await rowOf('Vận tải Long Bình'))).toStrictEqual(['Công ty TNHH Vận tải Long BìnhLOG-001', 'Pro', 'Đang hoạt động', '12', ''])
-  expect(cellsOf(await rowOf('Giao nhận Phương Nam'))).toStrictEqual(['Công ty CP Giao nhận Phương NamLOG-002', 'Basic', 'Đang hoạt động', '5', ''])
+  expect(cellsOf(await rowOf('Vận tải Long Bình'))).toStrictEqual(['Công ty TNHH Vận tải Long BìnhLOG-001', 'Pro', PLAN_WITH_EXPIRY, '12', ''])
+  expect(cellsOf(await rowOf('Giao nhận Phương Nam'))).toStrictEqual(['Công ty CP Giao nhận Phương NamLOG-002', 'Basic', PLAN_WITH_EXPIRY, '5', ''])
 })
 
 test('a first admin whose email is already taken is refused with the store message; the dialog stays open with what was typed', async () => {
@@ -111,4 +113,22 @@ test('editing a company changes its name and depot', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'Lưu công ty' }))
   expect(await screen.findByText('Đã lưu công ty Công ty CP Vận tải Biển Hồ', {}, SLOW)).toBeInTheDocument()
   expect(cellsOf(await rowOf('Biển Hồ'))[0]).toBe('Công ty CP Vận tải Biển HồLOG-003')
+})
+
+test('quản lý nền tảng chỉ xem danh sách, không có nút tạo hay sửa', async () => {
+  renderCompanies('systemManager')
+  await rowOf('Vận tải Long Bình')
+  expect(screen.queryByRole('button', { name: 'Tạo công ty' })).toBeNull()
+  expect(screen.queryAllByRole('button', { name: /Vận tải Long Bình/ })).toHaveLength(0)
+})
+
+test('tên công ty mở form sửa; ô tìm bỏ dấu, lọc theo trạng thái gói', async () => {
+  const user = userEvent.setup()
+  renderCompanies()
+  await rowOf('Vận tải Long Bình')
+  await user.type(screen.getByRole('searchbox'), 'phuong nam')
+  await waitFor(() => expect(screen.queryByText('Công ty TNHH Vận tải Long Bình')).toBeNull(), SLOW)
+  await user.click(screen.getByRole('button', { name: 'Công ty CP Giao nhận Phương Nam' }))
+  const dialog = await screen.findByRole('dialog', {}, SLOW)
+  expect(within(dialog).getByRole('textbox', { name: 'Tên công ty' })).toHaveValue('Công ty CP Giao nhận Phương Nam')
 })

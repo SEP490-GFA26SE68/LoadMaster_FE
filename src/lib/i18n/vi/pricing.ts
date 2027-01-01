@@ -29,14 +29,11 @@ export const pricing = {
     overlay: 'Không giới hạn',
   },
   creditNote: {
-    one: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
-    other: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
+    one: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra tối đa ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
+    other: 'Một lần chạy tối ưu xếp hàng 3D dùng {count} credit và cho ra tối đa ba phương án để so sánh. Tối ưu tuyến không tốn credit.',
   },
   /** Nguồn của các số trên thẻ gói. */
-  figuresNote: {
-    one: 'Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói, {count} credit một lần chạy.',
-    other: 'Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói, {count} credit một lần chạy.',
-  },
+  figuresNote: 'Số lần tối ưu và giá mỗi lần tính từ giá và credit tháng của gói.',
   /** Tên gói theo hạng, theo ngôn ngữ đang chọn. */
   planNames: { BASIC: 'Gói Cơ bản', PRO: 'Gói Chuyên nghiệp', ULTIMATE: 'Gói Toàn diện AI' },
   /** Sau giá của gói: "490.000 ₫ / tháng". */
@@ -67,7 +64,7 @@ export const pricing = {
   essentials: {
     title: 'Gói nào cũng có',
     items: {
-      candidates: 'Ba phương án A · B · C mỗi lần chạy tối ưu 3D, so sánh cạnh nhau',
+      candidates: 'Tối đa ba phương án mỗi lần chạy tối ưu 3D, kèm bảng chỉ số để so sánh',
       route: 'Tối ưu tuyến giao hàng, không tốn credit',
       planner: 'Planner 3D: xem từng bước xếp, chỉnh tay và duyệt phương án',
       pins: 'Ghim kiện ở Planner 3D, chạy lại vẫn giữ nguyên chỗ các kiện đã ghim',

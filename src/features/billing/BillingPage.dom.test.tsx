@@ -60,10 +60,14 @@ test('shows the plan, the balance and both histories of the company', async () =
   const plan = regionOf('Gói hiện tại')
   // Tên gói "Pro" đã nói hạng: không kèm nhãn hạng "Pro" lần nữa
   expect(plan.getAllByText('Pro')).toHaveLength(1)
-  for (const text of ['Giá trị tạm — chờ chốt', 'Đang hoạt động', '3.500.000 ₫', '10.000']) expect(plan.getByText(text)).toBeInTheDocument()
+  // Công ty đang trả tiền cho gói này: không nói với khách rằng giá là tạm
+  expect(plan.queryByText('Giá trị tạm — chờ chốt')).toBeNull()
+  for (const text of ['Đang hiệu lực', '3.500.000 ₫']) expect(plan.getByText(text)).toBeInTheDocument()
   // Kho mẫu có gia hạn thật nên vẫn ghi dòng "Tự gia hạn" (backend không có)
   expect(plan.getByText('Tự gia hạn')).toBeInTheDocument()
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('9.972')).toBeInTheDocument()
+  // Kho mẫu: chạy lại giữ kiện ghim cũng là một lần chạy, không có giá riêng
+  expect(await within(screen.getByRole('group', { name: 'Số dư' })).findByText('Mỗi lần chạy tối ưu dùng 2 credit.')).toBeInTheDocument()
   // Đang có gói còn hiệu lực: không có danh sách chọn gói
   expect(screen.queryByRole('region', { name: 'Chọn gói' })).toBeNull()
 
@@ -102,10 +106,12 @@ test('an unlimited plan shows "Không giới hạn" instead of a balance', async
   renderBilling(PHUONG_NAM_ADMIN)
   await screen.findByRole('region', { name: 'Gói hiện tại' }, SLOW)
   expect(within(screen.getByRole('group', { name: 'Số dư' })).getByText('Không giới hạn')).toBeInTheDocument()
-  expect(regionOf('Gói hiện tại').getByText('Không giới hạn')).toBeInTheDocument()
+  // Credit mỗi tháng chỉ nói ở thẻ Số dư cạnh đó
+  expect(regionOf('Gói hiện tại').queryByText('Không giới hạn')).toBeNull()
 })
 
-test('a renewal payment waiting to be paid has a banner with Pay; the current plan has no Cancel button', async () => {
+test('a renewal payment waiting to be paid has a banner with Pay; cancelling keeps the plan until the end of the period', async () => {
+  const user = userEvent.setup()
   const db = getMockDb()
   db.restoreSession(LONG_BINH_ADMIN)
   const expiresAt = (await db.getCurrentSubscription())?.subscription.expiresAt ?? ''
@@ -122,8 +128,16 @@ test('a renewal payment waiting to be paid has a banner with Pay; the current pl
   expect(banner).toHaveTextContent('Thanh toán gia hạn gói Pro (3.500.000 ₫) đang chờ')
   expect(within(banner).getByRole('link', { name: 'Trả' })).toHaveAttribute('href', expect.stringMatching(/^\/thanh-toan\/gia-lap\?giao-dich=PAY-\d+$/))
 
-  expect(regionOf('Gói hiện tại').getByText('Đang hoạt động')).toBeInTheDocument()
+  expect(regionOf('Gói hiện tại').getByText('Đang hiệu lực')).toBeInTheDocument()
+  await user.click(regionOf('Gói hiện tại').getByRole('button', { name: 'Huỷ gói' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Huỷ gói Pro?' })
+  expect(dialog).toHaveTextContent('Gói và credit vẫn dùng được tới hết')
+  await user.click(within(dialog).getByRole('button', { name: 'Huỷ gói' }))
+  await waitFor(() => expect(regionOf('Gói hiện tại').getByText(/^Đã huỷ gia hạn, dùng được tới \d{2}\/\d{2}\/\d{4}$/)).toBeInTheDocument(), SLOW)
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(regionOf('Gói hiện tại').queryByRole('button', { name: 'Huỷ gói' })).toBeNull()
+  // Huỷ gói thì thanh toán gia hạn đang chờ không còn
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Trả' })).toBeNull(), SLOW)
 })
 
 test('an expired plan offers the plans on sale; subscribing creates a pending payment and opens the payment page', async () => {

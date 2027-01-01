@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { expect, test } from 'vitest'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { I18nProvider } from '@/lib/i18n'
+import { getMockDb } from '@/lib/mock-db'
 import { signedInAs } from '@/test/signed-in'
 import type { Role } from '@/types/user'
 import { FleetPage } from './FleetPage'
@@ -63,13 +64,13 @@ test('a door wider than the cargo space fails on the door field with the Spec se
 test('an obstacle sticking out of the cargo space fails on its own row', async () => {
   const user = renderAt('/doi-xe/VEHICLE-001')
 
-  // Hốc bánh xe OBS-001 dài 120 cm đặt ở x = 0; thùng dài 600 cm
-  const length = await screen.findByLabelText('Dài OBS-001', {}, SLOW)
+  // Hốc bánh xe thứ nhất dài 120 cm đặt ở x = 0; thùng dài 600 cm
+  const length = await screen.findByLabelText('Dài vật cản 1', {}, SLOW)
   await retype(user, length, '700')
   await user.click(screen.getByRole('button', { name: 'Lưu' }))
 
   const rowErrors = await screen.findByRole('list', { name: 'Lỗi theo dòng vật cản' }, SLOW)
-  expect(within(rowErrors).getByText('Vật cản OBS-001 vượt chiều dài thùng 100 cm.')).toBeInTheDocument()
+  expect(within(rowErrors).getByText('Vật cản 1 vượt chiều dài thùng 100 cm.')).toBeInTheDocument()
   // Lỗi thuộc cả dòng, không thuộc riêng ô chiều dài
   expect(length).not.toHaveAttribute('aria-invalid')
 })
@@ -78,7 +79,7 @@ test('a saved new vehicle shows up in the fleet list without reloading the page'
   const user = renderAt('/doi-xe/moi')
   const name = 'Hino FC9J đông lạnh · 51C-190.08'
 
-  await user.type(screen.getByLabelText(/^Tên xe/), name)
+  await user.type(await screen.findByLabelText(/^Tên xe/, {}, SLOW), name)
   await user.click(screen.getByRole('button', { name: 'Lưu' }))
 
   expect(await screen.findByRole('heading', { name: 'Đội xe' }, SLOW)).toBeInTheDocument()
@@ -119,7 +120,7 @@ test('a vehicle running a trip opens read-only and says which trip locks it', as
   expect(within(banner).getByRole('link', { name: 'Xem chuyến TRIP-011' })).toHaveAttribute('href', '/chuyen/TRIP-011')
   expect(screen.getByText('Đang phục vụ chuyến')).toBeInTheDocument()
   expect(screen.getByLabelText(/^Chiều rộng cửa/)).toBeDisabled()
-  for (const name of ['Lưu', 'Xoá xe', 'Đưa vào bảo dưỡng', 'Kết thúc bảo dưỡng']) {
+  for (const name of ['Lưu', 'Thao tác', 'Đưa vào bảo dưỡng', 'Kết thúc bảo dưỡng']) {
     expect(screen.queryByRole('button', { name })).toBeNull()
   }
 })
@@ -131,4 +132,61 @@ test('the manager reads the maintenance note but has no maintenance action', asy
   expect(screen.getByText('Bảo dưỡng')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Kết thúc bảo dưỡng' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
+})
+
+test('a van whose wheel arches are not declared is told so next to the obstacles table', async () => {
+  const db = getMockDb()
+  db.restoreSession('US-0001')
+  const vehicle = (await db.listVehicles()).find((item) => !item.obstacles.some(({ type }) => type === 'WHEEL_ARCH'))
+  const typeId = (await db.listVehicleTypeAssignments()).find((item) => item.vehicleId === vehicle?.id)?.vehicleTypeId
+  if (!vehicle || !typeId) throw new Error('Seed không còn xe đã gắn loại mà chưa khai hốc bánh')
+  await db.updateVehicleType(typeId, { ...(await db.getVehicleType(typeId)), bodyStyle: 'VAN_MID' })
+
+  renderAt(`/doi-xe/${vehicle.id}`)
+  expect(await screen.findByText(/Xe van thật có hốc bánh lấn vào khoang/, {}, SLOW)).toBeInTheDocument()
+})
+
+test('nút Lưu mờ kèm lý do tới khi có thay đổi; Xoá xe nằm trong menu Thao tác, cấu hình không nhắc lại dưới tiêu đề', async () => {
+  const user = renderAt('/doi-xe/VEHICLE-004')
+  const name = await screen.findByLabelText(/^Tên xe/, {}, SLOW)
+  const save = screen.getByRole('button', { name: 'Lưu' })
+  expect(save).toBeDisabled()
+  expect(save).toHaveAccessibleDescription('Chưa có thay đổi để lưu')
+  expect(screen.queryByText(/tải tối đa/)).toBeNull()
+
+  await user.type(name, ' (mới)')
+  expect(save).toBeEnabled()
+  expect(screen.queryByText('Chưa có thay đổi để lưu')).toBeNull()
+
+  expect(screen.queryByRole('button', { name: 'Xoá xe' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Thao tác' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Xoá xe' }))
+  expect(await screen.findByRole('dialog', { name: /^Xoá xe/ })).toBeInTheDocument()
+})
+
+test('ô Loại xe mở ở loại đang gắn; đổi loại rồi Lưu thì kho gắn xe với loại mới', async () => {
+  const user = renderAt('/doi-xe/VEHICLE-004')
+  const field = await screen.findByRole('combobox', { name: 'Loại xe' }, SLOW)
+  const db = getMockDb()
+  const assigned = async () => (await db.listVehicleTypeAssignments()).find((item) => item.vehicleId === 'VEHICLE-004')?.vehicleTypeId
+  const types = await db.listVehicleTypes()
+  const before = await assigned()
+  expect(field).toHaveTextContent(types.find(({ id }) => id === before)!.name)
+
+  const next = types.find(({ id }) => id !== before)!
+  await user.click(field)
+  await user.click(await screen.findByRole('option', { name: next.name }))
+  await user.click(screen.getByRole('button', { name: 'Lưu' }))
+  expect(await screen.findByRole('heading', { name: 'Đội xe' }, SLOW)).toBeInTheDocument()
+  expect(await assigned()).toBe(next.id)
+})
+
+test('xe chưa gắn loại nào ghi rõ điều đó; tải trọng có nhóm nghìn và gõ lại được', async () => {
+  const user = renderAt('/doi-xe/VEHICLE-008')
+  expect(await screen.findByRole('combobox', { name: 'Loại xe' }, SLOW)).toHaveTextContent('Chưa gắn loại')
+
+  const payload = screen.getByLabelText(/^Tải trọng tối đa/)
+  await retype(user, payload, '12500')
+  await user.tab()
+  expect(payload).toHaveValue('12.500')
 })

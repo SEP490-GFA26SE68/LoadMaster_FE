@@ -90,9 +90,9 @@ test.each(ROLES)('%s: every nav item points to an existing route the role may op
   expect(items.filter((item) => !canOpen(role, item.to)).map((item) => item.to)).toStrictEqual([])
   // Danh sách của vai trò không liệt kê màn vai trò không có quyền: thứ khai là thứ hiện
   expect(items.map((item) => item.to)).toStrictEqual(NAV_ITEMS[role].map((id) => NAV_SCREENS[id].to))
-  // Màn chính đứng đầu thanh của vai trò có mục
-  // The first navigation item is the role landing.
-  if (items.length > 0) expect(items[0]?.to).toBe(ROLE_HOME[role])
+  // Màn chính đứng đầu thanh của vai trò có mục. Nhân viên kho là ngoại lệ: Kho (việc của ca) đứng đầu, màn chính ngay sau
+  if (items.length > 0) expect(items[role === 'warehouse' ? 1 : 0]?.to).toBe(ROLE_HOME[role])
+  if (role === 'warehouse') expect(items[0]?.to).toBe('/kho')
 })
 
 test('tab phiếu xin chuyến chỉ được khai cho điều phối viên và quản lý công ty', () => {
@@ -206,6 +206,16 @@ test('warehouse vehicles uses the shared warehouse navigation rather than a seco
   openAt('/kho/xe', 'warehouse')
   await screen.findByRole('heading', { name: 'Xe trong kho', level: 1 }, SLOW)
   expect(screen.getByRole('link', { name: /^Kho$/ })).toHaveAttribute('href', '/kho')
-  expect(screen.queryByRole('link', { name: 'Về chuyến cần xếp' })).not.toBeInTheDocument()
+  // Nút của trạng thái rỗng nằm trong nội dung; dải tiêu đề không có lối về hay nút đăng xuất thứ hai.
+  const header = screen.getByRole('heading', { name: 'Xe trong kho', level: 1 }).closest('header') as HTMLElement
+  expect(within(header).queryByRole('link', { name: 'Về chuyến cần xếp' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Đăng xuất' })).not.toBeInTheDocument()
+})
+
+
+test('Manager customer management has its own route and leaves Dispatcher inline flow unchanged', () => {
+  expect(routeAccess('/khach-hang').permissions).toStrictEqual(['customers.manage'])
+  expect(navItemsFor('companyManager').some(item => item.to === '/khach-hang')).toBe(true)
+  for (const role of ROLES) expect(canOpen(role, '/khach-hang')).toBe(role === 'companyManager')
+  expect(canOpen('dispatcher', '/yeu-cau-giao')).toBe(true)
 })

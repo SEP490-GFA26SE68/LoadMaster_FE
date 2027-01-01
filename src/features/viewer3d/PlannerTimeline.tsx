@@ -3,6 +3,7 @@ import { useT } from '@/lib/i18n'
 import type { OperationsState } from './operations/useOperations'
 import { PlaybackEstimate } from './operations/PlaybackEstimate'
 import { Timeline } from './Timeline'
+import { stopsLoadedAt } from './operations/stop-complete'
 import type { LoadPlanViewerState } from './useLoadPlanViewer'
 import { TIME_SCALES, type TimeScale } from './viewer-types'
 
@@ -18,7 +19,15 @@ export function PlannerTimeline({ state, operations }: { state: LoadPlanViewerSt
   const { kind } = operations
   const { timing, timeScale } = state
   const extra = useMemo(() => <PlaybackEstimate kind={kind} timing={timing} timeScale={timeScale} />, [kind, timing, timeScale])
-  return <Timeline<TimeScale>
+  // Dấu tích ở nhãn điểm giao: mảng giữ nguyên giữa các bước không đổi số điểm đã xong, để nhãn không vẽ lại
+  const { completions, cue } = state
+  const loadedStops = unloading ? 0 : stopsLoadedAt(completions, state.step).length
+  const doneStops = useMemo(() => completions.slice(0, loadedStops).map(({ stopNumber }) => stopNumber), [completions, loadedStops])
+  const news = cue?.kind === 'stop-loaded' ? t('viewer.hud.stopLoaded', { number: cue.stopNumber })
+    : cue?.kind === 'truck-loaded' ? t('viewer.hud.truckLoaded') : null
+  return <>
+  <p aria-live="polite" className="sr-only">{news}</p>
+  <Timeline<TimeScale>
     placements={state.placements}
     kind={operations.kind}
     orderedOverride={unloading ? operations.unload.ordered : undefined}
@@ -37,5 +46,7 @@ export function PlannerTimeline({ state, operations }: { state: LoadPlanViewerSt
     onGoToStart={operations.goToStart}
     onTogglePlaying={operations.togglePlaying}
     extra={extra}
+    doneStops={doneStops}
   />
+  </>
 }

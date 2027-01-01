@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { ListQuery, CargoListQuery } from './package-list-query'
 import { downloadBlob } from '@/features/trips/download-file'
 import {
@@ -7,6 +7,7 @@ import {
   createPackage as createCargoPackage,
   createPackages as createCargoPackages,
   updatePackage as updateCargoPackage,
+  updatePackagesBySourceCode,
   deletePackage as deleteCargoPackage,
   clearPackageFlag,
   fetchLabelsPdf,
@@ -57,6 +58,7 @@ export function usePackageTypesQuery(
       query,
     ],
     queryFn: ({ signal }) => fetchPackageTypes(page, size, query, signal),
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -191,6 +193,8 @@ export function useCargoPackagesQuery(
       query,
     ],
     queryFn: ({ signal }) => fetchCargoPackages(page, size, query, signal),
+    // Đổi trang, lọc, sắp xếp: giữ dòng cũ (mờ, không bấm được) tới khi trang mới về
+    placeholderData: keepPreviousData,
     staleTime: 0,
   })
 }
@@ -275,6 +279,32 @@ export function useUpdateCargoPackageMutation() {
       await client.invalidateQueries({
         queryKey: CARGO_PACKAGES_KEY,
       })
+    },
+  })
+}
+
+/**
+ * Sửa thông số mọi kiện cùng mã kiện gốc lúc tạo; không đổi mã từng kiện.
+ */
+export function useUpdateCargoPackagesBySourceMutation() {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      sourcePackageCode,
+      input,
+    }: {
+      sourcePackageCode: string
+      input: CargoPackageInput
+    }) => updatePackagesBySourceCode(sourcePackageCode, input),
+
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({
+          queryKey: CARGO_PACKAGES_KEY,
+        }),
+        refreshPool(client),
+      ])
     },
   })
 }

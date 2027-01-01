@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Move3d } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
@@ -42,8 +42,13 @@ export function ServerDeviationDialog({ tripId, placement, step, open, onOpenCha
   const defaults = { x: String(Math.round(placement.x)), y: String(Math.round(placement.y)), z: String(Math.round(placement.z)), reason: '' }
   const form = useForm<DeviationValues>({ resolver: zodResolver(schema), defaultValues: defaults })
 
+  // Khoá đồng bộ: `isPending` chỉ có ở lần vẽ sau, hai cú bấm cùng một nhịp đều lọt qua nó
+  const sent = useRef(false)
+
   function handleOpenChange(next: boolean) {
     if (!next) {
+      // `reset` tách khỏi lượt ghi đang chạy nên `onSettled` không gọi nữa: nhả khoá ở đây
+      sent.current = false
       form.reset(defaults)
       record.reset()
     }
@@ -51,15 +56,20 @@ export function ServerDeviationDialog({ tripId, placement, step, open, onOpenCha
   }
 
   function handleSubmit(values: DeviationValues) {
+    if (sent.current) return
+    sent.current = true
     const input = { x: Number(values.x), y: Number(values.y), z: Number(values.z), reason: values.reason }
-    record.mutate({ placementId: placement.id, input }, { onSuccess: () => handleOpenChange(false) })
+    record.mutate({ placementId: placement.id, input }, {
+      onSuccess: () => handleOpenChange(false),
+      onSettled: () => { sent.current = false },
+    })
   }
 
   const errors = form.formState.errors
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent sheet className="w-140">
-        <form noValidate onSubmit={form.handleSubmit(handleSubmit)}>
+        <form noValidate onSubmit={(event) => void form.handleSubmit(handleSubmit)(event)}>
           <DialogHeader
             icon={Move3d}
             tone="warning"

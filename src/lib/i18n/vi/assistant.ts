@@ -1,7 +1,7 @@
 /**
  * Trợ lý "Hỏi Lumo" của hai trang công khai `/gioi-thieu`, `/bang-gia` (`features/marketing/assistant`). Lumo trả lời từ bộ câu trả lời
  * soạn sẵn (`assistant-kb.ts`), không phải AI và không phải nhân viên — dòng nhỏ dưới ô gõ (`disclaimer`) nói rõ điều đó. Khi nhóm
- * `assistant` nối máy chủ, câu gõ do mô hình trả lời: dòng đó thành `disclaimerAi` / `disclaimerAiApp` (Lumo là trợ lý AI, có thể nhầm). Tên Lumo là tên riêng, không vào từ
+ * `assistant` nối máy chủ, câu gõ do mô hình trả lời: dòng đó thành `disclaimerAi` / `disclaimerAiApp` (Lumo là trợ lý AI, tư vấn cả chuyện vận chuyển, có thể nhầm). Tên Lumo là tên riêng, không vào từ
  * điển: câu nói về Lumo nhận tham số `{name}`. Mỗi câu trả lời tối đa ba câu ngắn; số (credit, số luật, số mục tiêu) đi qua tham số từ
  * hằng của code, giá gói đọc từ danh mục gói.
  */
@@ -13,6 +13,8 @@ export const assistant = {
   },
   panel: {
     subtitle: 'Hỏi đáp về LoadMaster',
+    /** Trang công khai khi nối máy chủ. */
+    subtitleAi: 'Vận chuyển và LoadMaster',
     close: 'Đóng trợ lý',
     restart: 'Bắt đầu lại',
     expand: 'Phóng to khung chat',
@@ -29,7 +31,7 @@ export const assistant = {
     /** Dòng nhỏ dưới ô gõ, cũng là mô tả của khung chat cho trình đọc màn hình. */
     disclaimer: '{name} trả lời từ tài liệu của LoadMaster — không phải nhân viên tư vấn.',
     /** Hai câu thay `disclaimer` khi nhóm `assistant` nối máy chủ: Lumo là trợ lý AI và có thể nhầm. */
-    disclaimerAi: '{name} là trợ lý AI, trả lời từ tài liệu của LoadMaster và có thể nhầm — việc quan trọng hãy hỏi đội LoadMaster.',
+    disclaimerAi: '{name} là trợ lý AI, tư vấn vận chuyển và LoadMaster. {name} có thể nhầm; giá cước chỉ để tham khảo.',
     disclaimerAiApp: '{name} là trợ lý AI, trả lời từ tài liệu và dữ liệu bạn được xem, và có thể nhầm — kiểm lại trước khi làm việc quan trọng.',
     introHintApp: 'Hỏi mình về màn đang mở hay dữ liệu bạn được xem trong LoadMaster.',
     /** Câu hỏi gợi ý của màn chào trong ứng dụng (`app-starters.ts`): mỗi vai trò chỉ thấy câu máy chủ trả lời được cho họ. */
@@ -47,6 +49,8 @@ export const assistant = {
     /** Màn chào khi chưa hỏi gì. */
     greeting: 'Chào bạn, mình là {name}.',
     introHint: 'Hỏi mình về gói cước, credit, cách LoadMaster xếp hàng hay cách dùng thử.',
+    /** Trang công khai khi nối máy chủ: Lumo tư vấn cả chuyện vận chuyển, không riêng sản phẩm. */
+    introHintAi: 'Hỏi mình về vận chuyển hàng hoá, chọn xe, đóng gói, hay về gói cước và cách dùng LoadMaster.',
     starters: 'Câu hỏi gợi ý',
     followUps: 'Hỏi tiếp',
     typing: '{name} đang trả lời…',
@@ -114,7 +118,7 @@ export const assistant = {
     routes: {
       chip: 'Có tối ưu tuyến đường không?',
       answer:
-        'Có. Điều phối viên sắp thứ tự điểm giao bằng nút tối ưu tuyến và thấy giờ đến dự kiến của từng điểm so với hạn giao. Khi xe chạy, màn giám sát hiện vị trí xe trên bản đồ, tính lại giờ đến và cảnh báo điểm có nguy cơ trễ hạn.',
+        'Có, và đây là việc tuỳ chọn: điều phối viên giữ thứ tự đã nhập, tự sắp lại các điểm giao, hoặc nhờ tối ưu tuyến đề xuất. Khi tính được giờ đến dự kiến, mỗi điểm được so với hạn giao. Khi xe chạy, màn giám sát hiện vị trí xe trên bản đồ, tính lại giờ đến và cảnh báo điểm có nguy cơ trễ hạn.',
     },
     tenancy: {
       chip: 'Dữ liệu công ty tôi có tách riêng không?',
@@ -133,6 +137,9 @@ export const assistant = {
       chip: 'Bạn là ai?',
       answer:
         'Mình là linh vật của LoadMaster, trả lời từ tài liệu của sản phẩm — không phải nhân viên tư vấn. Mình không ghi nhớ gì sau khi bạn tải lại trang. Câu nào chưa rõ, bạn gửi cho đội LoadMaster.',
+      /** Nối máy chủ: khớp với dòng dưới ô gõ (`panel.disclaimerAi`). */
+      answerAi:
+        'Mình là trợ lý AI của LoadMaster, tư vấn vận chuyển hàng hoá và cách dùng LoadMaster — không phải nhân viên tư vấn. Mình có thể nhầm và giá cước mình nói chỉ để tham khảo. Việc quan trọng, bạn gửi câu hỏi cho đội LoadMaster.',
     },
   },
   /** Phần trả lời dựng từ dữ liệu: danh mục gói, hằng của code. */
@@ -141,8 +148,8 @@ export const assistant = {
     planLine: '{name}: {price} mỗi tháng, {credits}',
     unlimited: 'không giới hạn credit',
     objectives: {
-      one: 'Mỗi lần chạy tối ưu cho ra {count} phương án để so sánh:',
-      other: 'Mỗi lần chạy tối ưu cho ra {count} phương án để so sánh:',
+      one: 'Mỗi lần chạy tối ưu cho ra tối đa {count} phương án để so sánh:',
+      other: 'Mỗi lần chạy tối ưu cho ra tối đa {count} phương án để so sánh:',
     },
     restRule: 'Giờ đến dự kiến đã gồm nghỉ bắt buộc {rest} phút sau mỗi {drive} giờ lái liên tục.',
     roleLine: '{role}: {device}',
@@ -214,8 +221,8 @@ export const assistant = {
    */
   proposal: {
     title: { one: 'Đưa {count} yêu cầu giao vào chuyến {trip}', other: 'Đưa {count} yêu cầu giao vào chuyến {trip}' },
-    backToDraft: 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ tuyến đã tối ưu, làm phương án xếp hàng thành lỗi thời (phải tối ưu và duyệt lại) và đưa chuyến về Nháp.',
-    mayBackToDraft: 'Nếu chuyến đã có tuyến tối ưu hay phương án xếp hàng, thêm yêu cầu sẽ bỏ tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.',
+    backToDraft: 'Chuyến đang ở Đã lập kế hoạch. Thêm yêu cầu sẽ bỏ thứ tự điểm giao đã chốt và tuyến đang có, làm phương án xếp hàng thành lỗi thời (phải chốt lại thứ tự, tối ưu và duyệt lại) và đưa chuyến về Nháp.',
+    mayBackToDraft: 'Nếu chuyến đã chốt thứ tự điểm giao hay có phương án xếp hàng, thêm yêu cầu sẽ bỏ thứ tự đã chốt và tuyến, làm phương án lỗi thời và đưa chuyến về Nháp.',
     preparedAt: 'Soạn lúc {time}',
     editsPending: 'Khung 3D đang ở chế độ Chỉnh sửa hoặc có bản chỉnh chưa duyệt. Duyệt hoặc hoàn tác bản chỉnh, bấm Xem, rồi bấm lại.',
     lineName: '{customer} ({destination})',
@@ -288,6 +295,11 @@ export const assistant = {
     /** Thẻ chạy tối ưu 3D: nút kèm số credit của lần chạy (máy chủ không nói số credit thì nút chỉ có `confirm.RUN_OPTIMIZATION`), dòng số dư, và nút mở màn Thiết lập tối ưu. */
     runCredit: { one: 'Chạy tối ưu · {count} credit', other: 'Chạy tối ưu · {count} credit' },
     balance: { one: 'Số dư: {count} credit', other: 'Số dư: {count} credit' },
+    /** Thẻ duyệt tuyến: chưa biết tuyến có đổi thứ tự điểm giao không. Đọc được rồi thì dùng câu của `stopOrder.dialog`. */
+    order: {
+      reading: 'Đang đọc thứ tự điểm giao của chuyến…',
+      unread: 'Chưa đọc được thứ tự điểm giao của tuyến này. Tuyến có thể đổi thứ tự giao: xem ở Chi tiết chuyến trước khi xác nhận.',
+    },
     viewProgress: 'Xem tiến độ',
     /**
      * Thẻ chạy tối ưu 3D: việc chạy đang ở đâu hay vì sao nó kết thúc mà chưa biết kết quả (`RunProgress`). `attached`: thẻ theo một lần chạy đã có, không tạo lần mới nên không tính thêm credit;
@@ -314,7 +326,6 @@ export const assistant = {
       VOLUME_PERCENT: 'Thể tích dùng',
       PLACED: 'Kiện đã xếp',
       UNPLACED: 'Kiện chưa xếp',
-      REHANDLING: 'Kiện dỡ-xếp lại',
       DRIVER: 'Tài xế',
       DEPARTURE: 'Xuất phát',
     },
@@ -338,6 +349,21 @@ export const assistant = {
     generatedAt: 'Số liệu lúc {time}.',
   },
   fallback: 'Mình chưa có câu trả lời cho câu này trong tài liệu của LoadMaster. Bạn chọn một câu hỏi bên dưới, hoặc gửi câu hỏi cho đội LoadMaster.',
+  /**
+   * Nối máy chủ, mô hình chưa trả lời được và không câu soạn sẵn nào đúng chủ đề: nói thật, không hứa thời gian, không mã lỗi. `LIMIT` là khách
+   * đã hỏi quá trần lượt trong một giờ. `app` không nhắc đội LoadMaster vì khung chat trong ứng dụng không có lối sang form liên hệ.
+   */
+  unavailable: {
+    public: {
+      DOWN: 'Mình chưa trả lời được câu này lúc này. Bạn thử lại giúp mình, hoặc để lại câu hỏi cho đội LoadMaster.',
+      LIMIT: 'Bạn đã hỏi mình nhiều câu trong giờ qua nên mình tạm chưa trả lời được. Bạn thử lại sau, hoặc để lại câu hỏi cho đội LoadMaster.',
+    },
+    app: {
+      DOWN: 'Mình chưa trả lời được câu này lúc này. Bạn thử lại giúp mình nhé.',
+      LIMIT: 'Bạn đã hỏi mình nhiều câu trong giờ qua nên mình tạm chưa trả lời được. Bạn thử lại sau nhé.',
+    },
+    retry: 'Thử lại',
+  },
   /** Câu xã giao (bộ định tuyến `assistant-route.ts`): chào, cảm ơn, tạm biệt, "ok" — trả ngay, không gọi mô hình. */
   smallTalk: {
     GREETING: 'Chào bạn! Mình là {name}. Bạn cần hỏi gì về LoadMaster cứ nhắn nhé.',

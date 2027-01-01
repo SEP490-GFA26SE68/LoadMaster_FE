@@ -85,9 +85,9 @@ export function nextGuidance(steps: readonly GuidanceStep[], here: GeoPoint | un
   }
 }
 
-/** Không có bước Goong: khoảng còn lại tới điểm giao, đi thẳng. */
-export function remainingTo(destination: GeoPoint, here: GeoPoint | undefined): number {
-  if (here === undefined) return 0
+/** Khoảng chim bay (m) còn lại tới điểm giao; `undefined` khi chưa biết xe ở đâu — không phải 0 m. */
+export function remainingTo(destination: GeoPoint, here: GeoPoint | undefined): number | undefined {
+  if (here === undefined) return undefined
   return Math.round(haversineKm(here, destination) * 1000)
 }
 
@@ -123,8 +123,9 @@ export function remainingTrip(
     }
     return { meters: Math.round(meters), seconds }
   }
-  if (destination === undefined || here === undefined) return undefined
+  if (destination === undefined) return undefined
   const meters = remainingTo(destination, here)
+  if (meters === undefined) return undefined
   return { meters, seconds: Math.round(meters / FALLBACK_MPS) }
 }
 

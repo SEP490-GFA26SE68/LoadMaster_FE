@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Banner } from '@/components/Banner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EmptyState } from '@/components/EmptyState'
@@ -16,9 +16,11 @@ import { PermissionMatrix } from './PermissionMatrix'
 import { TemporaryPasswordDialog } from './TemporaryPasswordDialog'
 import { UserFormDialog } from './UserFormDialog'
 import { UsersTable } from './UsersTable'
-import { userDistinct } from './user-summary'
 import { useUserActions } from './useUserActions'
-import { userDepotAvailable, useUserCompanyNamesQuery, useUsersQuery } from './useUsersQuery'
+import { useUserCompanyNamesQuery, useUsersQuery } from './useUsersQuery'
+
+/** `?tab=` của Ma trận quyền; vắng là tab Tài khoản. */
+const PERMISSIONS_TAB = 'ma-tran-quyen'
 
 /**
  * Quản trị người dùng (LM-092, D-41, D-42): danh sách đọc từ kho qua `useUsersQuery` (tìm, lọc, sắp xếp, phân trang trên URL), menu
@@ -32,6 +34,7 @@ import { userDepotAvailable, useUserCompanyNamesQuery, useUsersQuery } from './u
 export function UsersPage() {
   const t = useT()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const { user: currentUser } = useAuth()
   const query = useUsersQuery()
   const actions = useUserActions()
@@ -43,25 +46,21 @@ export function UsersPage() {
   const companies = useUserCompanyNamesQuery(scope === 'platform')
   const { dialog } = actions
   const editing = dialog?.kind === 'edit' ? dialog.user : undefined
-  // Dòng số đếm dưới tiêu đề: đếm trên danh sách kho trả cho người xem (quản trị hệ thống thấy công ty, quản trị công ty thấy kho)
-  const distinct = userDistinct(users)
-  const countText = isCompany
-    ? t('admin.employees.count', { count: users.length })
-    : t('admin.users.count', { count: users.length })
-  // Nối backend thì máy chủ chưa có kho của tài khoản: không đếm kho
-  const heroCounts = [
-    countText,
-    t('admin.users.heroCount.roles', { count: distinct.roles }),
-    ...(scope === 'platform'
-      ? [t('admin.users.heroCount.companies', { count: distinct.companies })]
-      : userDepotAvailable ? [t('admin.users.heroCount.depots', { count: distinct.depots })] : []),
-  ].join(' · ')
+
+  function handleTab(next: string) {
+    setParams((current) => {
+      const nextParams = new URLSearchParams(current)
+      if (next === 'permissions') nextParams.set('tab', PERMISSIONS_TAB)
+      else nextParams.delete('tab')
+      return nextParams
+    }, { replace: true })
+  }
 
   return (
-    <Tabs defaultValue="accounts" className="flex min-w-0 flex-1 flex-col">
+    <Tabs value={params.get('tab') === PERMISSIONS_TAB ? 'permissions' : 'accounts'} onValueChange={handleTab} className="flex min-w-0 flex-1 flex-col">
       <PageHero
         title={isCompany ? t('admin.employees.title') : t('admin.users.title')}
-        description={query.data ? heroCounts : t('pageHero.users')}
+        description={t('pageHero.users')}
         actions={
           <Button variant="primary" onClick={actions.openCreate}>
             <Plus strokeWidth={1.5} aria-hidden />

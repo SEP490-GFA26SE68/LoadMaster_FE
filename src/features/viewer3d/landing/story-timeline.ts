@@ -6,7 +6,7 @@ import { fillStep, LANDING_FILL_MS } from '../landing-fill'
  * và lời Lumo.
  *
  *   0–2 s    nhập kiện: bốn làn chờ đầy dần, mỗi tầng hộp rơi nhẹ xuống chỗ của nó
- *   2–4 s    tối ưu: một mặt sáng quét dọc thùng; dải vùng điểm giao hiện ra từ 3,4 s
+ *   2–4 s    tối ưu: một mặt sáng quét dọc thùng, tới cửa sau ở 3,4 s
  *   4–9 s    xếp: kiện rời làn đúng lúc hiện trong thùng, theo `loadingOrder` (`fillStep`)
  *   9–11 s   xếp xong, chờ xuất phát
  *   11–15 s  xuất phát: cửa thùng đóng, nổ máy (khói ở ống xả), xe lăn bánh 1,3 m về phía đầu xe, nhún một nhịp rồi đứng yên
@@ -21,8 +21,8 @@ export type StoryPhase = 'intake' | 'optimize' | 'loading' | 'ready' | 'depart' 
 
 export const OPTIMIZE_AT = 2000
 export const LOADING_AT = 4000
-/** Dải vùng điểm giao bật từ mốc này (cũng là lúc mặt quét tới cửa sau). */
-export const ZONES_AT = 3400
+/** Lúc mặt quét tới cửa sau và tắt. */
+export const SWEEP_END_MS = 3400
 /** Xếp xong: pha xếp kết thúc đúng lúc `fillStep` xếp xong. Giảm chuyển động dừng chuyện ở đây. */
 export const READY_AT = LOADING_AT + LANDING_FILL_MS
 /** Xuất phát: hai cánh cửa thùng quay về (lò xo 500 ms của `ContainerDoor`). */
@@ -121,15 +121,15 @@ export function laneDrop(lane: number, layer: number, timeMs: number): number {
 
 /** Hoành độ (m, tính từ vách trước) của mặt quét; `null` ngoài 2,2–3,4 s. Đi chậm ở hai đầu. */
 export function sweepX(timeMs: number, lengthM = SWEEP_LENGTH_M): number | null {
-  if (!(timeMs >= SWEEP_FROM_MS && timeMs <= ZONES_AT)) return null
-  const progress = (timeMs - SWEEP_FROM_MS) / (ZONES_AT - SWEEP_FROM_MS)
+  if (!(timeMs >= SWEEP_FROM_MS && timeMs <= SWEEP_END_MS)) return null
+  const progress = (timeMs - SWEEP_FROM_MS) / (SWEEP_END_MS - SWEEP_FROM_MS)
   return lengthM * (1 - Math.cos(Math.PI * progress)) / 2
 }
 
 /** Độ đậm (0–1) của mặt quét: hiện dần 150 ms đầu, tắt dần 150 ms cuối, 0 ngoài lúc quét. */
 export function sweepFade(timeMs: number): number {
   if (sweepX(timeMs) === null) return 0
-  return Math.min(1, (timeMs - SWEEP_FROM_MS) / SWEEP_FADE_MS, (ZONES_AT - timeMs) / SWEEP_FADE_MS)
+  return Math.min(1, (timeMs - SWEEP_FROM_MS) / SWEEP_FADE_MS, (SWEEP_END_MS - timeMs) / SWEEP_FADE_MS)
 }
 
 /** Cửa thùng đóng từ `DEPART_AT` tới `DOORS_OPEN_AT` (cánh cửa tự quay trong 500 ms); ngoài khoảng đó cửa mở. */

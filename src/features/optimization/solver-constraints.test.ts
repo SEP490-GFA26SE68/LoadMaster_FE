@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { createTranslator, loadLocale } from '@/lib/i18n'
-import { SOLVER_CONSTRAINT_CODES, solverConstraintMessage, uniqueSolverConstraints } from './solver-constraints'
+import { SOLVER_CONSTRAINT_CODES, solverConstraintMessage, uniqueSolverConstraints, unplacedConstraintCounts } from './solver-constraints'
 
 test('gộp mã ràng buộc, bỏ trùng và chuỗi trống', () => {
   expect(uniqueSolverConstraints([
@@ -10,6 +10,21 @@ test('gộp mã ràng buộc, bỏ trùng và chuỗi trống', () => {
     ] },
     { unplaced: [{ violatedConstraints: ['  NO_FEASIBLE_SPACE  '] }] },
   ])).toEqual(['AXLE_CONFIG_MISSING', 'PACKAGE_CANNOT_PASS_DOOR', 'NO_FEASIBLE_SPACE'])
+})
+
+test('đếm kiện chưa xếp theo mã ràng buộc, nhiều trước; không mã thì gom theo reason', () => {
+  expect(unplacedConstraintCounts([
+    { violatedConstraints: ['WEIGHT_LIMIT_EXCEEDED', 'WEIGHT_LIMIT_EXCEEDED'] },
+    { violatedConstraints: ['PACKAGE_CANNOT_PASS_DOOR', 'WEIGHT_LIMIT_EXCEEDED'] },
+    { reason: 'OVER_WEIGHT', violatedConstraints: [] },
+    { reason: 'CONSTRAINT_VIOLATED' },
+    { reason: null },
+  ])).toEqual([
+    { code: 'WEIGHT_LIMIT_EXCEEDED', count: 3 },
+    { code: 'NO_FEASIBLE_SPACE', count: 1 },
+    { code: 'PACKAGE_CANNOT_PASS_DOOR', count: 1 },
+    { code: 'UNKNOWN', count: 1 },
+  ])
 })
 
 test('câu tiếng Việt nói thiếu thông số trục, không nói chung CONSTRAINT_VIOLATED', () => {

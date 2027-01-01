@@ -38,7 +38,7 @@ export const titles = {
   tripReport: 'Trip report {id}',
   subscriptionPlans: 'Subscription plans',
   subscriptionHistory: 'Subscription History',
-  trialRequests: 'Trial account requests',
+  trialRequests: 'Trial requests',
   billing: 'Plan and credits',
   payroll: 'Payroll',
   dispatcherPayroll: 'Payslip',

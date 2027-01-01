@@ -11,6 +11,7 @@ import {
   statusRank,
   type VehicleRow,
 } from './vehicle-status'
+import { CargoSpaceCell } from './CargoSpaceCell'
 import { VehicleStatusCell } from './VehicleStatusBadge'
 
 const helper =
@@ -21,13 +22,8 @@ const NoHeader = () => null
 /**
  * Bảng danh sách xe lấy từ BE thật.
  *
- * Vehicle chỉ chứa:
- * - Tên xe
- * - Biển số
- * - Loại xe
- * - Công ty
- *
- * Các thông số kỹ thuật nằm trong VehicleType.
+ * Vehicle chỉ chứa tên xe, biển số, loại xe và công ty; lòng thùng và tải trọng lấy từ loại xe đang gắn (`FleetTypesContext`). Người xem Đội xe luôn thuộc một công ty nên không có cột Công ty;
+ * mã số của máy chủ không hiện ra — liên kết ở tên xe đã trỏ tới nó.
  */
 export function createFleetColumns(t: TFunction) {
   return helper.columns([
@@ -39,19 +35,13 @@ export function createFleetColumns(t: TFunction) {
         const vehicle = info.row.original
 
         return (
-          <span className="flex min-w-0 flex-col gap-1">
-            <Link
-              to={`/doi-xe/${vehicle.id}`}
-              onClick={(event) => event.stopPropagation()}
-              className="line-clamp-2 rounded-sm font-semibold text-ink-strong hover:text-primary"
-            >
-              {vehicle.name}
-            </Link>
-
-            <span className="font-mono text-caption text-ink-3">
-              {vehicle.id}
-            </span>
-          </span>
+          <Link
+            to={`/doi-xe/${vehicle.id}`}
+            onClick={(event) => event.stopPropagation()}
+            className="line-clamp-2 rounded-sm font-semibold text-ink-strong hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {vehicle.name}
+          </Link>
         )
       },
     }),
@@ -74,7 +64,7 @@ export function createFleetColumns(t: TFunction) {
       header: t('fleet.columns.vehicleType'),
       enableSorting: true,
       meta: {
-        width: '260px',
+        width: '200px',
       } satisfies ColumnMeta,
 
       cell: (info) => (
@@ -87,21 +77,13 @@ export function createFleetColumns(t: TFunction) {
       ),
     }),
 
-    helper.accessor('companyName', {
-      header: t('fleet.columns.company'),
-      enableSorting: true,
+    helper.display({
+      id: 'cargoSpace',
+      header: t('fleet.columns.cargoSpace'),
       meta: {
-        width: '220px',
+        width: '330px',
       } satisfies ColumnMeta,
-
-      cell: (info) => (
-        <div
-          className="min-w-0 max-w-full break-words text-body leading-relaxed text-ink-1"
-          title={info.getValue()}
-        >
-          {info.getValue()}
-        </div>
-      ),
+      cell: (info) => <CargoSpaceCell typeId={info.row.original.vehicleTypeId} />,
     }),
 
     helper.accessor(
@@ -112,7 +94,7 @@ export function createFleetColumns(t: TFunction) {
         enableSorting: true,
         sortDescFirst: false,
         meta: {
-          width: '220px',
+          width: '200px',
         } satisfies ColumnMeta,
         cell: (info) => (
           <VehicleStatusCell vehicle={info.row.original} />

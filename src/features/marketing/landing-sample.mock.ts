@@ -1,6 +1,8 @@
+import { expandPackages } from '@/domain/cargo'
 import { SPEC_TRUCK_6M } from '@/domain/fixtures/spec-samples'
 import type { CargoPackage, OptimizationRequest, VehicleConfig } from '@/domain/models'
 import { twoAxles } from '@/lib/mock-db/seed-vehicles'
+import type { PackagingKind } from '@/types/packaging-kind'
 
 /**
  * Chuyến mẫu của khung 3D trên trang giới thiệu: thùng 6 m của Spec mục 12 (600 × 240 × 250 cm, 5.000 kg, hốc bánh xe không chịu tải)
@@ -27,6 +29,17 @@ const LINES: readonly SampleLine[] = [
   { id: 'SKU-D', lengthCm: 40, widthCm: 30, heightCm: 30, weightKg: 6, maxTopLoadKg: 50, maxStackCount: 8, quantity: 144, deliveryStop: 4 },
 ]
 
+/**
+ * Bao bì đã khai của từng dòng hàng mẫu, khai tay như bảng `SEED_LINE_PACKAGING` của kho mẫu. Đứng ngoài request vì cùng lý do: bao bì chỉ
+ * đổi mặt kiện ở khung 3D, không được đổi mã job hay kết quả của lần chạy mẫu.
+ */
+const LINE_PACKAGING: Readonly<Record<string, PackagingKind>> = {
+  'SKU-A': 'CARTON_5PLY',
+  'SKU-B': 'CARTON_3PLY',
+  'SKU-C': 'WOOD_CRATE',
+  'SKU-D': 'FOAM_BOX',
+}
+
 /** Số điểm giao của chuyến mẫu; tên từng điểm ở `landing.sample.stop1` … `stop4`. */
 export const LANDING_STOP_COUNT = 4
 
@@ -42,3 +55,11 @@ export const LANDING_REQUEST: OptimizationRequest = {
   packages: LINES.map((line) => ({ ...LINE_DEFAULTS, allowedOrientations: [...LINE_DEFAULTS.allowedOrientations], name: line.id, ...line })),
   settings: { method: 'MOCK', timeLimitSeconds: 30, randomSeed: 1, enforceLifo: true, prioritizeLowCenterOfGravity: false },
 }
+
+/** Bao bì theo mã từng kiện, dạng `adaptResult` đọc: hai khung 3D công khai vẽ mặt kiện theo bảng này. */
+export const LANDING_PACKAGING: Readonly<Record<string, PackagingKind>> = Object.fromEntries(
+  [...expandPackages(LANDING_REQUEST.packages).packageIdByInstanceId].flatMap(([id, line]) => {
+    const kind = LINE_PACKAGING[line]
+    return kind === undefined ? [] : [[id, kind] as const]
+  }),
+)

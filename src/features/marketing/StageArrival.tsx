@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { StopDot } from '@/components/StopChip'
-import type { StorySource } from '@/features/viewer3d/landing/story-clock'
+import type { StorySource } from '@/features/viewer3d/story/story-clock'
 import { arriveDim, UNLOAD_STOP } from '@/features/viewer3d/landing/story-timeline'
 import { useFormat, useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'

@@ -6,9 +6,8 @@ import { Banner } from '@/components/Banner'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Dialog, DialogContent, DialogFooter, DialogHeader } from '@/components/ui/Dialog'
-import { fieldLabelClass, FieldMessage } from '@/components/ui/field-styles'
+import { FieldMessage } from '@/components/ui/field-styles'
 import { Input } from '@/components/ui/Input'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Switch } from '@/components/ui/Switch'
 import { isUpright, ORIENTATION_CODES } from '@/domain/geometry'
 import { dataErrorMessage, useT } from '@/lib/i18n'
@@ -24,14 +23,13 @@ import {
   type PackageTypeFormValues,
 } from './package-type-form'
 
-const FRAGILITY = ['NONE', 'LOW', 'MEDIUM', 'HIGH'] as const
-type NumberField = 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg' | 'maxTopLoadKg' | 'maxStackCount'
+type NumberField = 'lengthCm' | 'widthCm' | 'heightCm' | 'weightKg' | 'maxTopLoadKg'
 
 /**
- * Thêm / sửa loại kiện (LM-104): tên; D × R × C; khối lượng; hướng đặt; giữ thẳng đứng; mức dễ vỡ; xếp chồng và hai giới hạn. Cùng
- * trường và cùng quy tắc D-25 với form kiện của chuyến (bật giữ thẳng đứng bỏ hướng nằm nghiêng; tắt xếp chồng khoá tải phía trên).
+ * Thêm / sửa loại kiện (LM-104): tên; D × R × C; khối lượng; hướng đặt; giữ thẳng đứng; hàng dễ vỡ; tải trên tối đa. Cùng trường và
+ * cùng quy tắc với form kiện của chuyến (bật giữ thẳng đứng bỏ hướng nằm nghiêng; hàng dễ vỡ thì không đặt gì lên trên).
  * Ba trường của backend (FE-5b-01) là hình chiếu của các ô này: "Cho phép xoay kiện" (`rotationAllowed`) bật khi còn hơn một hướng đặt
- * và tắt nó đưa hướng đặt về riêng `LWH`; `fragile` là mức dễ vỡ Cao; `maxStackWeightKg` là ô tải phía trên — kho ghi cả ba khi lưu.
+ * và tắt nó đưa hướng đặt về riêng `LWH`; `fragile` là công tắc hàng dễ vỡ; `maxStackWeightKg` là ô tải trên — kho ghi cả ba khi lưu.
  * Nơi gọi chỉ gắn hộp thoại khi mở (kèm `key`), nên mỗi lần mở là form mới; kho từ chối thì câu lỗi hiện trong hộp thoại.
  */
 export function PackageTypeFormDialog({ type, onClose, onSubmit }: {
@@ -49,13 +47,12 @@ export function PackageTypeFormDialog({ type, onClose, onSubmit }: {
   const { control, register, setValue, formState: { errors, isSubmitting } } = form
   const allowed = useWatch({ control, name: 'allowedOrientations' })
   const keepUpright = useWatch({ control, name: 'keepUpright' })
-  const fragility = useWatch({ control, name: 'fragilityLevel' })
-  const stackable = useWatch({ control, name: 'stackable' })
+  const fragile = useWatch({ control, name: 'fragile' })
 
   async function handleValid(values: PackageTypeFormValues) {
     setServerError(null)
     try {
-      await onSubmit(toPackageTypeInput(values))
+      await onSubmit(toPackageTypeInput(values, type))
     } catch (error) {
       setServerError(error)
     }
@@ -145,30 +142,19 @@ export function PackageTypeFormDialog({ type, onClose, onSubmit }: {
               }}
             />
 
-            <div className="flex flex-col gap-1.5">
-              <span aria-hidden className={fieldLabelClass}>{t('trips.form.fragility')}</span>
-              <SegmentedControl
-                ariaLabel={t('trips.form.fragility')}
-                floating={false}
-                className="w-full [&>button]:flex-1"
-                value={fragility}
-                onChange={(level) => setValue('fragilityLevel', level, { shouldDirty: true })}
-                options={FRAGILITY.map((level) => ({ value: level, label: t(`trips.form.fragilityLevels.${level}`) }))}
+            <div className="flex flex-col gap-1">
+              <Switch
+                label={t('sourcing.form.fragile')}
+                checked={fragile}
+                aria-describedby={`${baseId}-fragile`}
+                onCheckedChange={(checked) => {
+                  setValue('fragile', checked, { shouldDirty: true })
+                  setValue('maxTopLoadKg', checked ? 0 : Number.NaN, { shouldValidate: true, shouldDirty: true })
+                }}
               />
+              <p id={`${baseId}-fragile`} className="m-0 text-fine text-ink-3">{t('sourcing.form.fragileHint')}</p>
             </div>
-
-            <Switch
-              label={t('trips.form.stackable')}
-              checked={stackable}
-              onCheckedChange={(checked) => {
-                setValue('stackable', checked, { shouldDirty: true })
-                if (!checked) setValue('maxTopLoadKg', 0, { shouldValidate: true, shouldDirty: true })
-              }}
-            />
-            <div className="grid grid-cols-2 items-start gap-3">
-              {numeric('maxTopLoadKg', t('trips.form.maxTopLoad'), 'kg', '0.01', { disabled: !stackable })}
-              {numeric('maxStackCount', t('trips.form.maxStackCount'), undefined, '1', { disabled: !stackable, hint: t('sourcing.packageTypes.form.stackHint') })}
-            </div>
+            {numeric('maxTopLoadKg', t('sourcing.form.maxTopLoad'), 'kg', '0.01', { disabled: fragile, hint: t('sourcing.form.maxTopLoadHint') })}
 
             {serverError ? <Banner tone="danger">{dataErrorMessage(serverError, t)}</Banner> : null}
           </div>

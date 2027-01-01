@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ChevronLeft, ChevronRight, RefreshCw, Search, Truck, Warehouse } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RefreshCw, Search, Truck, Warehouse } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -7,13 +7,14 @@ import { EmptyState } from '@/components/EmptyState'
 import { NativeSelectField } from '@/components/NativeSelectField'
 import { TOUCH_CONTROL } from '@/components/touch-control'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
+import { Card, CardTitle } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Spinner } from '@/components/ui/Spinner'
 import { Switch } from '@/components/ui/Switch'
 import { useAuthSafe } from '@/features/auth/AuthProvider'
 import { TransferList } from '@/features/vehicle-transfers/TransferList'
 import { dataErrorMessage, useT } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { PresenceHistoryDialog } from './PresenceHistoryDialog'
 import { PresenceTable } from './presence-table'
 import { loadingTripOf } from './presence-view'
@@ -35,9 +36,9 @@ function CheckIn({ scope, actionsHost }: { scope: readonly string[]; actionsHost
   const t = useT()
   const cache = useQueryClient()
   const titleId = useId()
-  const transferTitleId = useId()
   const switchId = useId()
   const [warehouse, setWarehouse] = useState('')
+  const [preselected, setPreselected] = useState(false)
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -48,6 +49,12 @@ function CheckIn({ scope, actionsHost }: { scope: readonly string[]; actionsHost
   const [confirmed, setConfirmed] = useState(false)
   const [changed, setChanged] = useState(false)
   const warehouses = useQuery({ queryKey: ['vehicle-presence', ...scope, 'warehouses'], queryFn: presenceWarehouses })
+  // Chỉ được phân công một kho thì chọn sẵn, một lần: kho đó rời danh sách sau này vẫn báo "không còn được phân công"
+  const [only] = warehouses.data?.length === 1 ? warehouses.data : []
+  if (only && !preselected) {
+    setPreselected(true)
+    if (warehouse === '') setWarehouse(String(only.id))
+  }
   const assigned = warehouses.data?.some(w => String(w.id) === warehouse) ?? false
   const vehicles = useQuery({ queryKey: ['vehicle-presence', ...scope, warehouse, 'vehicles', search, page, atWarehouse], queryFn: () => listPresenceVehicles(warehouse, search, page, atWarehouse), enabled: Boolean(warehouse && assigned) })
   const events = useQuery({ queryKey: ['vehicle-presence', ...scope, warehouse, 'events', history], queryFn: () => presenceEvents(warehouse, history!), enabled: Boolean(warehouse && assigned && history !== null) })
@@ -80,7 +87,7 @@ function CheckIn({ scope, actionsHost }: { scope: readonly string[]; actionsHost
 
   return <>
     {actionsHost && assigned ? createPortal(refresh, actionsHost) : null}
-    <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className={cn('grid items-start gap-6', assigned && '2xl:grid-cols-[minmax(0,1fr)_24rem]')}>
       <Card role="region" aria-labelledby={titleId} className="min-w-0">
         <div className="flex flex-col gap-1 border-b border-line-soft px-4.5 py-3.5">
           <CardTitle as="h2" id={titleId}>{t('warehouse.presence.title')}</CardTitle>
@@ -123,6 +130,8 @@ function CheckIn({ scope, actionsHost }: { scope: readonly string[]; actionsHost
         {!assigned ? (
           warehouses.isSuccess && warehouses.data.length === 0 ? (
             <div role="status"><EmptyState compact icon={Warehouse} tone="warning" title={t('warehouse.presence.noScopeTitle')} description={t('warehouse.presence.noScope')} /></div>
+          ) : warehouses.isPending ? (
+            <div className="flex justify-center py-16"><Spinner label={t('warehouse.presence.loading')} /></div>
           ) : !warehouse ? (
             <EmptyState compact icon={Warehouse} title={t('warehouse.presence.selectTitle')} description={t('warehouse.presence.selectHint')} />
           ) : null
@@ -161,12 +170,7 @@ function CheckIn({ scope, actionsHost }: { scope: readonly string[]; actionsHost
         ) : null}
       </Card>
 
-      {assigned ? <TransferList warehouse={warehouse} /> : (
-        <Card role="region" aria-labelledby={transferTitleId} className="min-w-0">
-          <CardHeader><CardTitle as="h2" id={transferTitleId}>{t('transfers.title')}</CardTitle></CardHeader>
-          <EmptyState compact icon={ArrowLeftRight} title={t('transfers.selectWarehouseTitle')} description={t('transfers.selectWarehouse')} />
-        </Card>
-      )}
+      {assigned ? <TransferList warehouse={warehouse} /> : null}
     </div>
 
     <PresenceHistoryDialog

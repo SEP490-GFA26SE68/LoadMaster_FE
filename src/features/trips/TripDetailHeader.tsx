@@ -11,22 +11,24 @@ import { plannerPath } from '@/lib/planner-path'
 import { dateOnly } from './trip-dates'
 import { TripActionsMenu } from './TripActionsMenu'
 import { TripDetailBanner } from './TripDetailBanner'
-import {
-  BackendTripDetailStepper,
-  TripDetailStepper,
-} from './TripDetailStepper'
+import { TripMetaSkeleton, TripStepsSkeleton } from './TripDetailSkeleton'
+import { TripDetailStepper } from './TripDetailStepper'
 import type { TripDetail } from './trips-api'
-import { backendDateTimeText } from './backend-date-text'
-import { useBackendTripHeaderQuery } from './useBackendTripQuery'
 
 /**
  * Dải trời của Chi tiết chuyến (V2.3 `ChiTietChuyen*.jpg`, LM-088, LM-103): đường dẫn "Chuyến hàng / mã", tên chuyến và chip trạng
  * thái, dòng ngày chạy · xe · tài xế; phải là menu thao tác, "Chạy tối ưu", "Xem phương án 3D". Quyết định 1: chuyến đã có phương án
  * có cả hai nút — chính "Xem phương án 3D", phụ (kính) "Chạy tối ưu"; chuyến nháp chỉ "Chạy tối ưu" là nút chính (một nút chính mỗi
- * màn). Hành động bị chặn hoặc pha chỉ xem nói lý do ngay dưới nút. Trong dải: tiến trình rồi banner theo pha; card sơ đồ tuyến nằm
+ * màn). Chuyến đã có điểm giao mà chưa chốt thứ tự thì nút chính là "Chốt thứ tự" ở card sơ đồ tuyến, cả hai nút ở đây lùi thành nút
+ * kính. Hành động bị chặn hoặc pha chỉ xem nói lý do ngay dưới nút. Trong dải: tiến trình rồi banner theo pha; card sơ đồ tuyến nằm
  * dưới dải.
  */
-export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: TripDetail | undefined }) {
+export function TripDetailHeader({ tripId, detail, loading = false }: {
+  tripId: string
+  detail: TripDetail | undefined
+  /** Đang đọc chuyến lần đầu: dải trời giữ chỗ dòng mô tả và tiến trình để không cao thêm khi dữ liệu về. */
+  loading?: boolean
+}) {
   const t = useT()
   const can = useCan()
   const [searchParams] = useSearchParams()
@@ -36,6 +38,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
   const plan = can('plans.view') ? detail?.plan : null
   const optimizePath = `/chuyen/${tripId}/toi-uu${searchParams.get('mo-phong') === 'loi' ? '?mo-phong=loi' : ''}`
   const blocked = runnable && !plan && trip.packages.length === 0
+  const orderFirst = trip?.phase === 'planning' && trip.stopOrder === undefined && trip.stops.length > 0 && can('trips.edit') && can('routes.optimize')
   const hint = blocked
     ? { icon: Info, text: t('trips.detail.runBlocked.noPackages') }
     : trip?.phase === 'delivering' || trip?.phase === 'completed'
@@ -44,9 +47,9 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
 
   const run = runnable ? (
     blocked ? (
-      <Button variant="primary" disabled aria-describedby={hintId}><Play strokeWidth={1.5} />{t('trips.detail.runOptimization')}</Button>
+      <Button variant={orderFirst ? 'glass' : 'primary'} disabled aria-describedby={hintId}><Play strokeWidth={1.5} />{t('trips.detail.runOptimization')}</Button>
     ) : (
-      <Button variant={plan ? 'glass' : 'primary'} asChild>
+      <Button variant={plan || orderFirst ? 'glass' : 'primary'} asChild>
         <Link to={optimizePath}><Play strokeWidth={1.5} />{t('trips.detail.runOptimization')}</Link>
       </Button>
     )
@@ -63,14 +66,14 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
           <TripSubStatusTag sub={detail.extraSub} />
         </span>
       ) : undefined}
-      description={detail ? <TripMeta detail={detail} /> : undefined}
+      description={detail ? <TripMeta detail={detail} /> : loading ? <TripMetaSkeleton /> : undefined}
       actions={
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col items-end gap-2 max-lg:items-start">
+          <div className="flex items-center gap-2.5 max-lg:flex-wrap">
             {trip ? <TripActionsMenu trip={trip} canEdit={can('trips.edit')} /> : null}
             {run}
             {plan ? (
-              <Button variant="primary" asChild>
+              <Button variant={orderFirst ? 'glass' : 'primary'} asChild>
                 <Link to={plannerPath({ tripId, jobId: plan.jobId, revisionId: plan.revisionId })}>
                   <Box strokeWidth={1.5} />
                   {t('trips.detail.openPlan')}
@@ -79,7 +82,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
             ) : null}
           </div>
           {hint ? (
-            <p id={hintId} className="m-0 flex items-center gap-1.5 text-fine whitespace-nowrap text-sky-text-3">
+            <p id={hintId} className="m-0 flex items-center gap-1.5 text-fine whitespace-nowrap text-sky-text-3 max-lg:whitespace-normal">
               <hint.icon aria-hidden className="size-3.5 flex-none" strokeWidth={1.75} />
               {hint.text}
             </p>
@@ -92,7 +95,7 @@ export function TripDetailHeader({ tripId, detail }: { tripId: string; detail: T
           <TripDetailStepper trip={trip} />
           <TripDetailBanner trip={trip} />
         </div>
-      ) : null}
+      ) : loading ? <div className="px-5 pt-2 pb-5"><TripStepsSkeleton /></div> : null}
     </PageHero>
   )
 }
@@ -117,42 +120,5 @@ function TripMeta({ detail }: { detail: TripDetail }) {
       <span aria-hidden>·</span>
       <span>{trip.driverId === null ? t('trips.detail.noDriver') : <>{t('trips.detail.driver')} {value(driver?.fullName ?? trip.driverId)}</>}</span>
     </span>
-  )
-}
-
-export function RealTripDetailHeader({ tripId }: { tripId: string }) {
-  const t = useT()
-  const format = useFormat()
-
-  const query = useBackendTripHeaderQuery(tripId)
-
-  const trip = query.data
-
-  return (
-    <PageHero
-      crumbs={[
-        { label: t('trips.list.title'), to: '/chuyen' },
-        { label: trip?.tripCode ?? tripId, mono: true },
-      ]}
-      title={trip?.tripName ?? tripId}
-      description={
-        trip ? (
-          <span className="flex flex-wrap gap-x-3 gap-y-1">
-            <span>
-              {backendDateTimeText(trip.departureTime, format)}
-            </span>
-            <span>· {trip.vehicleName} — {trip.licensePlate}</span>
-            <span>· {trip.driverName ?? t('trips.detail.noDriver')}</span>
-            <span>· {trip.originName}</span>
-          </span>
-        ) : undefined
-      }
-     >
-    {trip ? (
-      <div className="px-5 pt-3 pb-5">
-        <BackendTripDetailStepper status={trip.status} />
-      </div>
-    ) : null}
-  </PageHero>
   )
 }

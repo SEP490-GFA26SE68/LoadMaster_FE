@@ -29,7 +29,7 @@ export const billing = {
   },
   plan: {
     title: 'Gói hiện tại',
-    status: { ACTIVE: 'Đang hoạt động', CANCELLED: 'Đã huỷ — còn hiệu lực', EXPIRED: 'Đã hết hạn', TRIAL: 'Dùng thử' },
+    status: { ACTIVE: 'Đang hiệu lực', CANCELLED: 'Đã huỷ — còn hiệu lực', EXPIRED: 'Đã hết hạn', TRIAL: 'Dùng thử' },
     started: 'Bắt đầu',
     expires: 'Hết hạn',
     autoRenew: 'Tự gia hạn',
@@ -44,7 +44,16 @@ export const billing = {
     renewYear: 'Gia hạn theo năm',
     expiredNote: 'Gói đã hết hạn nên chưa chạy tối ưu được. Số dư credit được giữ lại, chọn gói mới để dùng tiếp.',
     trialNote: 'Gói dùng thử có hiệu lực đến hết ngày {date}.',
-    cancelledNote: 'Gói đã huỷ, dùng được tới hết {date} rồi hết hạn, không tự gia hạn.',
+    cancel: 'Huỷ gói',
+    cancelledNote: 'Đã huỷ gia hạn, dùng được tới {date}',
+  },
+  /** Câu về phí khớp Điều khoản sử dụng (`terms`). */
+  cancelDialog: {
+    title: 'Huỷ gói {plan}?',
+    description:
+      'Gói và credit vẫn dùng được tới hết {date}. Sau đó gói hết hạn, không tự gia hạn. Phí đã thanh toán không được hoàn lại, trừ trường hợp lỗi kỹ thuật từ phía LoadMaster.',
+    cancel: 'Giữ gói',
+    confirm: 'Huỷ gói',
   },
   noPlan: {
     title: 'Công ty chưa có gói cước',
@@ -89,7 +98,17 @@ export const billing = {
   },
   credit: {
     balance: 'Số dư',
-    note: 'Chạy tối ưu lần đầu dùng {cost} credit, mỗi lần chạy lại giữ kiện đã ghim dùng {rerunCost} credit.',
+    /** Đứng ngay sau số dư: "3.200 / 10.000 credit của kỳ". */
+    ofPeriod: '/ {credits} credit của kỳ',
+    /** Đứng ngay sau số dư khi không có kỳ nào đang chạy: "9.972 credit". */
+    unit: 'credit',
+    /** Số lần chạy đủ credit, làm tròn xuống. */
+    runsLeft: { one: '≈ còn {count} lần chạy tối ưu', other: '≈ còn {count} lần chạy tối ưu' },
+    runsNone: 'Không đủ credit cho một lần chạy tối ưu',
+    aboveQuota: 'Nhiều hơn mức của kỳ {credits} credit',
+    low: 'Sắp hết credit',
+    note: 'Mỗi lần chạy tối ưu dùng {cost} credit.',
+    noteWithRerun: 'Mỗi lần chạy tối ưu dùng {cost} credit, chạy lại dùng {rerunCost} credit.',
     unlimitedNote: 'Gói không giới hạn nên số dư không bị trừ khi chạy tối ưu.',
   },
   /** Gói miễn phí: máy chủ kích hoạt ngay, không qua thanh toán. */
@@ -117,7 +136,9 @@ export const billing = {
     tabs: { credit: 'Credit', payments: 'Thanh toán', invoices: 'Hoá đơn', usage: 'Trừ / Hoàn credit' },
   },
   ledger: {
-    columns: { time: 'Thời gian', type: 'Loại', amount: 'Số credit', reference: 'Tham chiếu', note: 'Ghi chú' },
+    columns: { time: 'Thời gian', type: 'Loại', amount: 'Số credit', note: 'Ghi chú' },
+    /** Hiện khi rê chuột lên dòng: mã lần chạy hoặc mã giao dịch. */
+    reference: 'Tham chiếu: {reference}',
     types: { MONTHLY_GRANT: 'Cấp theo tháng', PURCHASE: 'Mua', USAGE: 'Dùng', REFUND: 'Hoàn' },
     usage: { RESERVED: 'Đang giữ', DEDUCTED: 'Đã trừ', REFUNDED: 'Đã hoàn' },
     empty: 'Chưa có giao dịch credit nào.',
