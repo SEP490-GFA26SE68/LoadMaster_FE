@@ -43,7 +43,8 @@ chủ nằm trong `node_modules/@tanstack/react-table/skills/`.
 ## Mục 5 · Nút
 
 - Màn **điều phối** (danh sách/chi tiết/form chuyến, kiện, thiết lập tối ưu, so sánh, đội xe, dashboard) tạm thời
-  **chỉ hỗ trợ desktop**: nút giữ 40px, không bắt buộc 56px. Luật 56px áp cho màn cảm ứng: kho, tài xế, Planner 3D.
+  **chỉ hỗ trợ desktop**: nút giữ 40px, không bắt buộc 56px. Luật 56px áp cho màn cảm ứng: kho, tài xế, Planner 3D. Ngoại lệ: danh sách chuyến
+  dưới 768 px là thẻ cho điện thoại, điều khiển 56 px và chữ từ 16 px trên máy cảm ứng.
 - Focus: vòng 2px `--primary` cách 2px. Tailwind v4: `outline-none` tắt biến `--tw-outline-style`,
   nên `index.css` đặt lại `solid` cho `:focus-visible` ngoài `@layer` để `focus-visible:outline-2` vẽ được vòng — không bỏ rule đó.
 - Loading: giữ nguyên chiều rộng, thêm spinner 16px bên trái chữ.
@@ -118,7 +119,7 @@ Mẫu: `design/v2.3/screens/web/ThanhPhan.jpg`, `TrangThaiChung.jpg`, `MenuToanC
 Mẫu: `design/v2.3/screens/web/DoiXe.jpg`, `ChiTietXe.jpg`, `NguoiDung.jpg`, `MaTranQuyen.jpg`, `NhatKy.jpg`, `DangNhap.jpg`, `HoSo.jpg`.
 
 - **Vai trò** đứng một mình hiện bằng `components/RoleBadge` (nhãn slate, icon theo vai trò, tên từ từ điển; `size` `sm` | `md`): panel người
-  dùng, hộp tài khoản dùng thử, thẻ nhận diện của Hồ sơ. **Trong bảng** (cột Vai trò của Người dùng, dưới tên người làm ở Nhật ký) là
+  dùng, hộp tài khoản dùng thử. Thẻ nhận diện của Hồ sơ dùng dải vai trò riêng, cùng icon `ROLE_ICON`. **Trong bảng** (cột Vai trò của Người dùng, dưới tên người làm ở Nhật ký) là
   `components/RoleText`: cùng icon, chữ thường, không nền.
 - **Ô mật khẩu** dùng `components/ui/PasswordInput`: nút mắt `type="button"` có `aria-pressed`, tên "Hiện mật khẩu" / "Ẩn mật khẩu"
   (`auth.passwordToggle`); khi đang hiện thì tắt soát chính tả / tự sửa chữ, và tự ẩn lại lúc form gửi đi. Tên truy cập của ô vẫn là chữ nhãn.
@@ -176,7 +177,9 @@ bóng; đang lọc: viền `--primary` đậm gấp đôi. Số của ô đếm 
 
 ### Bố cục: màn có dữ liệu và màn không có dữ liệu
 
-- **Màn vận hành** (có dữ liệu): nội dung căn trái, bám mép trên, không tiêu đề khổng lồ căn giữa, không hình minh hoạ lớn. Đây là mặc định.
+- **Màn vận hành** (có dữ liệu): nội dung căn trái, bám mép trên, không tiêu đề khổng lồ căn giữa, không hình minh hoạ lớn. Đây là mặc định. Ngoại lệ:
+  **Sân kho** `/san-kho`, nơi hình là lối vào của dữ liệu — mỗi cửa là một chuyến thật và hình chỉ vẽ trạng thái thật, bản chữ ngay dưới nói đủ cùng
+  nội dung —, và ảnh sân kho mang tên công ty cạnh form `/cong-ty` (`CompanySign`).
   Khung chờ của màn có cùng bố cục với màn thật (dải trời, thẻ, bảng), không dùng spinner giữa trang.
 - **Màn không có dữ liệu** (đăng nhập, các trang công khai, 404, trạng thái rỗng): được phép bố cục hai cột, căn giữa theo chiều dọc, và có hình
   minh hoạ. Hình minh hoạ phải dựng từ chính sản phẩm (phép chiếu đẳng cự ở `lib/isometric.ts`, bảng màu điểm giao — `components/CargoArtwork`,
@@ -219,7 +222,7 @@ icon/badge (tên + mã có icon xe; trạng thái + mã chuyến / ghi chú tố
 
 Danh sách có tìm/lọc/sắp xếp/phân trang (LM-085, D-52) ghép `FilterBar` + `@/lib/list-filter` (tìm bỏ dấu: "bien hoa" khớp "Biên Hoà") + `DataTable` +
 `useListUrlState`. Cột chỉ sắp xếp được khi khai `enableSorting: true`; tiêu đề là nút có `aria-sort`, mũi tên mờ tới khi rê / focus / đang sắp. Phân trang 25/50/100 qua prop `pagination`; tổng số dòng không vượt cỡ trang nhỏ nhất thì không có chân phân trang (trừ khi đang lọc).
-Với `serverPagination=true`, DataTable luôn dùng manualSorting và giữ thứ tự server; mặc định không có nút sort. Chỉ bật `serverSorting=true` cùng controlled `sorting`/`onSortingChange` khi API/caller thực sự hỗ trợ sort toàn tập. Bảng client vẫn sort trước pagination. Bảng đọc theo trang của máy chủ giữ dòng cũ khi đổi trang / lọc: `placeholderData: keepPreviousData` trên truy vấn, `isRefreshing={query.isPlaceholderData}` cho `DataTable` (không phải `isFetching`: đọc ngầm không làm mờ bảng); vòng quay chỉ ở lần đọc đầu. TripListTable có manualSorting riêng, không đổi.
+Với `serverPagination=true`, DataTable luôn dùng manualSorting và giữ thứ tự server; mặc định không có nút sort. Chỉ bật `serverSorting=true` cùng controlled `sorting`/`onSortingChange` khi API/caller thực sự hỗ trợ sort toàn tập. Bảng client vẫn sort trước pagination. Bảng đọc theo trang của máy chủ giữ dòng cũ khi đổi trang / lọc: `placeholderData: keepPreviousData` trên truy vấn, `isRefreshing={query.isPlaceholderData}` cho `DataTable` (không phải `isFetching`: đọc ngầm không làm mờ bảng); vòng quay chỉ ở lần đọc đầu. TripListTable có manualSorting riêng, không đổi; dưới 768 px nó dựng `TripListCards` thay bảng (`usePhoneLayout`, chỉ một bố cục có trong DOM), cùng dữ liệu, bộ lọc, thứ tự và phân trang; sắp xếp ở `TripListSort`. Thẻ bỏ hẳn số điểm giao, số kiện, xe khi không có giá trị, không "—" hay số 0; chưa gán tài xế, chưa tối ưu thì nói bằng chữ.
 Kho kiện và Loại kiện bản backend gửi search/filter/sortBy/sortDir trước pagination; query key chứa đủ params, dùng serverSorting. Không lọc hoặc sort current page; exact packageCode lookup và Warehouse CODE/QR confirmation là contract riêng. Search danh sách không fuzzy QR token mã hóa.
 Đội xe bản backend lọc effective status bằng CASE/EXISTS trước paging (RETIRED/MAINTENANCE ưu tiên, còn lại theo Trip LOADING/IN_TRANSIT), sort theo whitelist và ID tie. Query key chứa status/type/sort; DataTable dùng serverSorting, không filter/sort current page. Không suy diễn BUSY/IN_USE thành mã API mới và không dùng list AVAILABLE thay cho guard assignment.
 Requirements bản backend gửi search/status/priority/deadline/sort trước pagination; PARTIAL là trip còn gắn và có dropped/RETURNED package, không phải enum persisted. Search dùng requirement.tripCode/customer thật, không dựa row.trip. Ngày hạn cuối dùng < midnight ngày kế tiếp, không đổi deadline sang UTC. Query key đủ params và giữ toolbar/CREATE khi empty/error; caller cần all rows dùng fetchAllPages có completeness/error rõ. Trip filter options lấy GET vehicles (complete hoặc lỗi) và driver-options (Dispatcher, company + DRIVER + ACTIVE), không lấy từ current Trip page; không nới quyền Manager. Assignment giữ DRAFT lookup có giới hạn/completeness và POST/locks/eligibility/error mapping hiện hành.
@@ -233,6 +236,7 @@ trang mặc định khác 25 thì truyền `defaultPageSize`, màn không tự g
 Ô chữ dài (tên kiện, điểm giao, xe) xuống tối đa hai dòng (`line-clamp-2`) trong hàng 48 px thay vì cắt bằng dấu ba chấm (LM-095); cột chữ quan trọng
 nhận bề rộng theo tỷ lệ (%) thay vì px cố định; bảng có thể hẹp hơn tổng cột cố định thì đặt `min-w` cho bảng trong khung cuộn. Khung
 `overflow-x-auto` chứa Select/Switch/Checkbox Radix phải `relative` — ô ẩn định vị tuyệt đối của Radix thoát khung cuộn và làm cả trang cuộn ngang.
+Bảng nhiều cột ở màn hẹp bọc `components/TableScroll` (bảng giữ bề rộng tối thiểu và cuộn ngang, phân trang đứng yên).
 
 ## Mục 6 · Không bịa số (LM-052, D-20)
 

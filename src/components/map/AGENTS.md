@@ -7,7 +7,9 @@
 Bản đồ địa lý (FE-4b-07): `components/map/RouteMap` vẽ kho, điểm giao (màu điểm giao kèm
 số), đường tuyến và vị trí xe bằng MapLibre GL. Cùng lối với khung 3D: không có WebGL (jsdom) thì chính `RouteMap` vẽ sơ đồ SVG từ cùng
 dữ liệu và không tải chunk bản đồ; hình luôn `aria-hidden`, nội dung tương đương là danh sách điểm `sr-only`. Mốc là phần tử DOM của React,
-không dùng sprite hay font của style nền. Chi tiết chuyến (FE-4b-09) đặt `RouteMap`
+không dùng sprite hay font của style nền. Khung bản đồ hẹp hơn 512 px thì mốc điểm giao 32 px, số trên mốc 16 px; nhãn xe sát mép khung thì tự
+dời vào trong, sát mép dưới thì lật lên trên mốc (`tagPlacement`, `placeVehicleTag` ở `vehicle-tag.ts`); sơ đồ SVG vẽ theo đúng số px của khung
+và không đặt mốc nào dưới nút "Phóng lớn bản đồ". Chi tiết chuyến (FE-4b-09) đặt `RouteMap`
 cạnh danh sách điểm giao (`trips/RouteDiagram.tsx`: kéo đổi thứ tự, lọc bảng kiện) từ 1.024 px, cao theo danh sách, hẹp hơn thì ngay dưới, trong cùng card: kho rồi các điểm
 **có toạ độ** theo thứ tự đi; điểm chưa có toạ độ không có trên bản đồ. Đường của tuyến: chuyến của máy chủ vẽ theo
 polyline của tuyến đã lưu (`GET /api/trips/{id}/route-plans/active`, `route-plan-api.ts`), chưa có tuyến (`ROUTE_PLAN_NOT_FOUND`) hay chuyến

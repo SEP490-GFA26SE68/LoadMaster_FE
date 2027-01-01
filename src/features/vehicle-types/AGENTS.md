@@ -11,7 +11,7 @@ gắn lúc đọc** (`listVehicles`, `getVehicle` → `withTypeLimits`, `vehicle
 chạy; xe chưa gắn loại không có trường nào — tải trục so với `axles[].maxLoadKg`, trọng tâm dùng `DEFAULT_MAX_COG_OFFSET_RATIO`. Sửa giới hạn
 của loại, hoặc gắn / gỡ loại làm **giới hạn hiệu lực** của xe đổi (`sameLimits`), làm phương án của chuyến đang lập kế hoạch với xe đó lỗi thời,
 như khi sửa xe. **Kiểu thân xe** `VehicleType.bodyStyle?` (`VEHICLE_BODY_STYLES` ở `types/vehicle-body-style.ts`: bốn kiểu van và bốn kiểu xe tải — form chỉ liệt kê
-kiểu khung 3D đang vẽ được; nhãn `common.vehicleBodyStyles`) **chỉ đổi hình xe ở khung 3D**: kho kiểm giá trị (`VEHICLE_TYPE_INVALID`
+kiểu khung 3D đang vẽ được; nhãn `common.vehicleBodyStyles`) **chỉ đổi hình xe** (khung 3D và hình nhìn ngang ở danh sách): kho kiểm giá trị (`VEHICLE_TYPE_INVALID`
 `{ field: 'bodyStyle' }`), vắng là xoá; không ghép vào xe, không vào request tối ưu hay revision, `sameLimits` không xét nên đổi kiểu không
 làm phương án nào lỗi thời. Form loại xe kho mẫu có ô chọn "Kiểu thân xe" mở ở "Tự chọn theo kích thước" (giá trị canh `AUTO` của
 `vehicle-type-form.ts`, không gửi kiểu nào); form máy chủ có cùng ô (mục 9 "Đội xe, loại xe"). Khung 3D đọc kiểu **lúc vẽ**, theo loại đang

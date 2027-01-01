@@ -190,3 +190,10 @@ trong `src/`; muốn dùng class từ nơi khác thì thêm `@source` tường m
 | Tờ trượt từ đáy mở / đóng | 320 / 200ms | decelerate / accelerate |
 | Biểu đồ bảng điều khiển | 500ms, một lần | ease-out |
 | Dấu xong việc (duyệt phương án, xếp xong, giao xong; `DoneMark`) | 500ms, một lần: đĩa rồi nét tích | decelerate |
+| Biển tên `/cong-ty`, thẻ nhân viên `/ho-so` đung đưa (`lm-sway`; thẻ nhân viên từ 1.024 px) | 1,3 s, một lần | standard |
+| Hàng chờ `/ho-tro`: mỗi tin bật tới, so le 130 ms | 460ms, một lần | decelerate |
+| Sân kho: bật đèn lúc vào trang | 620 ms mỗi cửa, so le 105 ms, cả lượt < 2 s, một lần | tốc độ đều |
+| Sân kho: máy quay tới cửa / về sân | 950 ms | tăng rồi giảm tốc |
+| Sân kho: khép cửa thùng khi kho xếp xong | 950 ms | tăng rồi giảm tốc |
+| Sân kho: xe rời cửa khi tài xế xuất phát | 3,9 s, một lần | tăng tốc |
+| Sân kho: vạch quét ba phương án | 2,4 s, một lần | tăng rồi giảm tốc |

@@ -39,7 +39,7 @@
   (FE-8-06). `companyProfile.manage`: `/cong-ty` (quản trị công ty).
   `support.create`: mục "Yêu cầu hỗ trợ" của menu tài khoản (năm vai trò công ty); `support.handle`: `/ho-tro` (FE-8-07). `contacts.handle`:
   `/lien-he-khach` (quản trị hệ thống, hỗ trợ khách hàng; gửi yêu cầu liên hệ không cần quyền). Giám sát (FE-6-10 → FE-6-12):
-  `monitoring.view` mở `/giam-sat` và vị trí xe ở Chi tiết chuyến (điều phối viên, quản lý công ty), `exceptions.report` ("Báo sự cố" ở `/giam-sat`
+  `trips.view` còn mở `/san-kho` (Sân kho), `monitoring.view` mở `/giam-sat` và vị trí xe ở Chi tiết chuyến (điều phối viên, quản lý công ty), `exceptions.report` ("Báo sự cố" ở `/giam-sat`
   của điều phối viên, "Sự cố trên đường" ở màn điểm giao của tài xế), `exceptions.resolve` (tìm tuyến khác, chuyển quản lý, đã xử lý — điều phối
   viên), `deadlines.renegotiate` (tab "Sự cố cần xử lý" — quản lý công ty).
 - **Điều phối viên duyệt phương án** (FE-0-07, D-80): `plans.approve` (chỉnh tay và Duyệt trong Planner) là của điều phối — lập chuyến, chạy tối ưu,
@@ -55,7 +55,8 @@
   gửi qua email → mật khẩu mới; mở từ "Quên mật khẩu?" của màn đăng nhập, từ lỗi mật khẩu tạm và từ thẻ Đổi mật khẩu của Hồ sơ (`?email=` điền
   sẵn). Kho mẫu không gửi được mã nên chế độ kho mẫu không có liên kết đó, và mở `/quen-mat-khau` là về `/dang-nhap`.
 - **Cảnh kho của màn đăng nhập và quên mật khẩu** (`auth/yard/YardScene`, `useYardVideo`): video 8 giây lặp dựng sẵn từ mô hình 3D
-  (`src/assets/auth/kho.webm`, `kho.mp4`, ảnh tĩnh `kho.webp`), không tải Three.js, `aria-hidden`, không chữ. Cảnh lặp quá 5 giây nên **luôn có nút
+  (`src/assets/auth/kho.webm`, `kho.mp4`, ảnh tĩnh `kho.webp`), không tải Three.js, `aria-hidden`, không chữ. `kho.webp` còn dùng ở màn lỗi, Tra cứu
+  kiện, `/cong-ty` và thẻ Hồ sơ; video chỉ ở đăng nhập và quên mật khẩu. Cảnh lặp quá 5 giây nên **luôn có nút
   Tạm dừng / Tiếp tục** ở góc (WCAG 2.2.2). `preload="none"`: video chỉ tải khi cảnh lộ ra; dừng khi cảnh ra khỏi khung nhìn hoặc tab ẩn; người
   xem đã bấm dừng thì không tự chạy lại. Giảm chuyển động, tiết kiệm dữ liệu, không có `IntersectionObserver` (jsdom), hoặc video tải lỗi: chỉ ảnh tĩnh,
   không có thẻ video và không có nút. Hết tệp để thử thì trình duyệt chỉ báo `error` ở `<source>` cuối, `play()` treo — nghe ở đó.

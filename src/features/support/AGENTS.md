@@ -18,5 +18,8 @@
   `SupportTicketDialog` mở từ mục "Yêu cầu hỗ trợ" của menu tài khoản (`NavRail`, và `AccountMenu` 56 px của kho, tài xế — cỡ cảm ứng ở nút, ô nhập,
   chữ) — danh sách yêu cầu của mình, gửi yêu cầu mới, đọc và trả lời. **`/ho-tro`** (`support.handle`, màn chính của hỗ trợ khách hàng): bảng mọi
   yêu cầu (hoạt động gần nhất trước; lọc `cong-ty`, `loai`, `trang-thai`, tìm theo tiêu đề / mã / người gửi — trên URL), `?ticket=<mã>` mở cuộc trao
-  đổi ở cột phải (trả lời, ô "Trạng thái yêu cầu") — không có khung thông tin công ty, gói hay giao dịch credit của khách; màn không có nút chính
+  đổi ở cột phải (bong bóng `ChatBubble`, trả lời, ô "Trạng thái yêu cầu"); chưa chọn thì cột phải là hàng khách đang chờ (`SupportIdlePanel`: đếm
+  cả danh sách, không theo bộ lọc; ba yêu cầu chờ lâu nhất, `longestWaiting`). Ô đầu dòng `TicketTurnMark` nói lượt của ai (`ticketTurn`,
+  `ticket-view.ts`, thuần); danh sách của máy chủ không kèm trao đổi nên yêu cầu đang giữ đọc là "Đang xử lý", không đoán ai nhắn cuối. Màn
+  không có khung thông tin công ty, gói hay giao dịch credit của khách; màn không có nút chính
   ngoài "Gửi trả lời". Khoá Query `['support', 'tickets']`, `['support', 'thread', mã yêu cầu]`, `staleTime: 0`; mọi lần ghi làm mới `['support']`, `['audit']`, `['notifications']`.

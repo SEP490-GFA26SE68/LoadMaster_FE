@@ -53,3 +53,4 @@
   không cuộn ngang ở 1.366 px. **Thông tin công ty `/cong-ty`** (`companyProfile.manage`): kho mẫu `getCompanyProfile` (công ty của
   phiên) / `updateCompanyProfile` (chỉ quản trị công ty; tên, địa chỉ, số điện thoại; ghi `company.updated { fields }`, không đổi thì không
   ghi); backend `GET` / `PATCH /api/company/profile` chỉ sửa tên và email nhận hoá đơn, mã, mã số thuế, trạng thái chỉ đọc.
+  Từ 1.024 px form ở trái, `CompanySign` ở phải (hẹp hơn thì trên form): ảnh `kho.webp` với tấm biển mang tên công ty **đã lưu**.

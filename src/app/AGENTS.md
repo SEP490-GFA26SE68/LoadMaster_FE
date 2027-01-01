@@ -9,8 +9,8 @@
 - Mục điều hướng khai **theo vai trò** ở `app/nav-items.ts` (FE-0-04): `NAV_SCREENS` là các màn có mục — chỉ màn đang có route (D-20) — và
   `NAV_ITEMS` là danh sách của từng vai trò theo thứ tự của vai trò đó, màn chính đứng đầu (riêng nhân viên kho: Kho đứng đầu, màn chính Tra cứu kiện ngay sau); quyền vẫn là cổng (`navItemsFor` bỏ mục thiếu quyền).
   Quản trị hệ thống: Công ty · Người dùng · Nhật ký · Liên hệ của khách · Yêu cầu dùng thử · Trợ lý Lumo. Quản trị công ty: Người dùng · Nhật ký · Gói và credit ·
-  Thông tin công ty. Quản lý công ty: Bảng điều khiển · Yêu cầu giao · Kho kiện (chỉ đọc) · Chuyến hàng · Giám sát · Đội xe · Quản lý kho (`/quan-ly-kho`) · Bảng lương (`/bang-luong`). Mục không vừa thanh dồn vào nút "Thêm" (mục "Thanh ngang 60 px" dưới). Điều phối
-  viên: Chuyến hàng · Giám sát · Kho kiện (chỉ đọc) · Yêu cầu giao · Đội xe · Bảng điều khiển · Phiếu lương (`/phieu-luong`). Nhân viên kho: Kho · Tra cứu kiện (màn mở sau đăng nhập) · Xe trong kho · Kho kiện · Khách hàng · Phiếu lương (`/phieu-luong`). Tài xế: một
+  Thông tin công ty. Quản lý công ty: Bảng điều khiển · Yêu cầu giao · Kho kiện (chỉ đọc) · Chuyến hàng · Sân kho (`/san-kho`) · Giám sát · Đội xe · Quản lý kho (`/quan-ly-kho`) · Bảng lương (`/bang-luong`). Mục không vừa thanh dồn vào nút "Thêm" (mục "Thanh ngang 60 px" dưới). Điều phối
+  viên: Chuyến hàng · Sân kho · Giám sát · Kho kiện (chỉ đọc) · Yêu cầu giao · Đội xe · Bảng điều khiển · Phiếu lương (`/phieu-luong`). Nhân viên kho: Kho · Tra cứu kiện (màn mở sau đăng nhập) · Xe trong kho · Kho kiện · Khách hàng · Phiếu lương (`/phieu-luong`). Tài xế: một
   mục về màn của mình (thanh chỉ hiện ở màn hồ sơ). Quản lý nền tảng: Gói cước · Lịch sử gói cước · Công ty (chỉ xem danh sách; tạo, sửa công ty là của quản trị hệ thống) · Yêu cầu dùng thử · Trợ lý Lumo. Hỗ trợ khách hàng: Hỗ trợ ·
   Liên hệ của khách (không có nút đổi gói của khách trên thanh). Màn chính của ba vai trò nền tảng vẫn là màn riêng của từng vai trò. Màn mới
   thêm một dòng vào `NAV_SCREENS` và mã của nó vào `NAV_ITEMS`, trong issue của màn đó. Màn chỉ có khi một nhóm nối máy chủ khai `backend`
@@ -68,8 +68,10 @@
 ## Mục 5 · V2.3 đợt 7 — đội xe, quản trị, đăng nhập, hồ sơ, màn lỗi
 
 - **Màn lỗi** 404 / 403 / lỗi tải dùng
-  `ErrorScreen`: card trắng bo 18 giữa trang, Lumo, chip mã, "Về màn chính" là nút chính, "Tải lại trang" chỉ khi là lỗi (404 không có), 403 nói ai
-  giúp được theo vai trò (quản trị công ty · đội LoadMaster · quản trị hệ thống); ngoài khung ứng dụng có dải trời mang logo.
+  `ErrorScreen`: chia đôi từ 1.024 px — trái là Lumo, chip mã, tiêu đề, câu mô tả, nút; phải là ảnh sân kho `kho.webp` (`aria-hidden`); hẹp hơn thì
+  ảnh là dải ngang trên nội dung. "Về màn chính" là nút chính, "Tải lại trang" chỉ khi là lỗi (404 không có), 403 nói ai
+  giúp được theo vai trò (quản trị công ty · đội LoadMaster · quản trị hệ thống). Không có dải trời: ngoài khung ứng dụng logo nằm đầu cột chữ, trong
+  khung ứng dụng không có logo.
 
 ## Mục 5 · Bố cục: màn có dữ liệu và màn không có dữ liệu
 

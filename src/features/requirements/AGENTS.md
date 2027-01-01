@@ -8,7 +8,9 @@ Xem thêm — mô hình yêu cầu giao: `src/lib/mock-db/`.
 **Màn Yêu cầu giao** (`features/requirements`, FE-4b-02): `requirements-api.ts` → `useRequirementsQuery.ts`; ghi yêu cầu làm mới `['requirements']`, `['package-pool']`, và — khi sửa, đưa vào hay gỡ khỏi chuyến — `['trips']`, `['dashboard']`, `['warehouse']`. Bảng
 (`RequirementsPage`, hàm thuần `requirement-list.ts`): mặc định sắp theo hạn gần nhất trước; lọc `trang-thai`, `uu-tien`, khoảng hạn
 `han-tu` / `han-den` (ngày theo giờ Việt Nam) là slug trên URL; bấm mã yêu cầu mở `RequirementDetailDialog`. Mã chuyến là dòng thứ hai của cột
-Trạng thái, không có cột riêng; dưới hạn có "Còn …" (hổ phách) hay "Quá hạn …" (đỏ) chỉ khi yêu cầu chưa giao và còn dưới 24 giờ hoặc đã quá
+Trạng thái, không có cột riêng; dưới hạn của yêu cầu chưa giao có bảy vạch (`DEADLINE_TICKS`, `deadlineCloseness`, `aria-hidden`) kèm chữ nói cùng
+điều: "Còn n ngày" xám từ 24 giờ trở lên; dưới 24 giờ hổ phách, nói bằng giờ (dưới một giờ bằng phút); quá hạn đỏ, từ hai ngày nói bằng ngày. Số
+ngày đếm theo ngày trên lịch Việt Nam; từ 7 ngày lịch trở lên không có dòng này
 (`deadline-note.ts`, thuần; bản máy chủ chỉ nói tới lúc xe xuất phát vì yêu cầu giao xong vẫn ở `IN_TRIP`). Form (`RequirementFormDialog`,
 luật thuần ở `requirement-form.ts`, schema zod chỉ gắn câu lỗi vào ô): hạn nhập bằng ô ngày + ô giờ theo giờ của máy; ô chọn kiện có ô lọc
 theo điểm đến ghi trong file; hai **cảnh báo không chặn lưu** (`packageWarnings`) — kiện khác loại hàng, điểm đến trong file khác điểm đến của

@@ -39,6 +39,7 @@ vitest 5                 — unit (node) và dom (jsdom), cấu hình ở vitest
 src/
   features/
     trips/              danh sách, chi tiết, form chuyến, so sánh phương án
+    dock-yard/          Sân kho `/san-kho` (cây chi tiết ở `features/dock-yard/AGENTS.md`)
     optimization/       chạy job, theo dõi tiến trình
     warehouse/          luồng xếp hàng ở kho
     driver/             luồng giao hàng
@@ -93,7 +94,7 @@ thêm mock riêng lên `lib/`.
 Số KPI `26px` dùng **Be Vietnam Pro** `tabular-nums`, không mono: mono dành cho mã và số
 đo đọc trong bảng, số tổng hợp là nội dung thông thường. Không phát sinh thêm cỡ ngoài danh sách này. Ngoại lệ: các trang công khai có thêm
 bốn cỡ, chỉ dùng trong `features/marketing` — `hero` 34–68 px, `section` 28–44 px, `figure` 36–52 px (`clamp`), `intro` 18/28; đã khai trong
-`THEME_FONT_SIZES`.
+`THEME_FONT_SIZES`. Riêng số đang chờ của `SupportIdlePanel` (`/ho-tro`) dùng `figure`.
 
 **Token cỡ chữ và `cn()`** (LM-055): `cn()` trong `lib/utils.ts` dùng
 tailwind-merge đã khai báo các cỡ chữ của `@theme` (`display`, `h1`, `h2`, `h3`, `body-lg`, `body`,

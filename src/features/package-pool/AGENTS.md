@@ -13,7 +13,8 @@ giao ghi (`REQUIREMENT_CARGO_PRIORITY`), bộ xếp mẫu dùng để chọn ki�
 **Màn Kho kiện** (`features/package-pool`, FE-3b-03, FE-3b-02): tạo kiện, nhập file, gỡ cờ làm mới `['package-pool']`, `['package-types']`, `['requirements']`.
 Bảng (`PackagesPage` + `PackagesTable`, hàm thuần `packages-list.ts`): mới nhất trước; tab trạng thái `trang-thai` và ba bộ lọc `loai-hang`,
 `co`, `gan` (đã / chưa vào yêu cầu giao hay chuyến) là slug trên URL; bấm dòng mở `PackageDetailPanel` (mã QR, cờ, lịch sử), panel mở thì bảng bỏ
-bốn cột đã có trong panel. **Lịch sử kiện** là `Package.history` do kho ghi ở đúng chỗ đổi kiện (tạo, `movePackage`, gắn / gỡ cờ) — màn không
+bốn cột đã có trong panel. Cột kiện của Kho kiện và Loại kiện có hình thùng theo tỉ lệ dài, rộng, cao thật (`PackageGlyph`, SVG đẳng cự,
+`aria-hidden`; màu theo loại hàng như chip: hàng lạnh xanh lam, hàng nguy hiểm đỏ, còn lại cyan); thiếu kích thước thì chừa chỗ trống. **Lịch sử kiện** là `Package.history` do kho ghi ở đúng chỗ đổi kiện (tạo, `movePackage`, gắn / gỡ cờ) — màn không
 suy từ nhật ký; `fetchPackageDetail` ghép tên người làm. "Thêm kiện" là form một kiện (`package-form.ts`, lỗi là mã), có ô "Bao bì"
 tuỳ chọn. **Bao bì ghép lúc đọc phương án** (`packagingByInstance` từ nhãn của chuyến, ở `fetchPlanSource`, `fetchWarehouseTrip`,
 `fetchDriverTrip`): không nằm trong dòng kiện, request tối ưu hay revision, nên khai bao bì không đổi mã job và không làm phương án lỗi thời.
@@ -42,5 +43,5 @@ khác: "Không tìm thấy" (`QR_UNKNOWN`), không lộ dữ liệu. Hành độ
 viên gỡ cờ, mở kiện ở Kho kiện và mở chuyến; nhân viên kho **quét** thấy kiện mang cờ "Không tìm thấy" thì cờ được gỡ ngay, **gõ mã** thì thẻ
 có nút "Đã tìm thấy kiện này" — cả hai gọi `reportPackageFound` (chỉ vai trò kho, chỉ cờ `NOT_FOUND`; máy chủ `POST /api/packages/{id}/found`), kho
 ghi sự kiện `package.found` và điều phối viên thấy ở chuông. Nút gỡ cờ của thẻ và của chi tiết kiện theo `trips.edit`: kho mẫu và máy
-chủ chỉ cho điều phối viên gỡ cờ. "Quét mã QR" là nút chính của màn. Màn nằm trong khung ứng dụng; nhân viên kho (`warehouse.operate`) được nút, ô nhập
+chủ chỉ cho điều phối viên gỡ cờ. "Quét mã QR" là nút chính của màn. Chưa tra gì thì có ảnh góc kho (`PackageLookupIdle`; từ 1.280 px ảnh ở cột phải). Màn nằm trong khung ứng dụng; nhân viên kho (`warehouse.operate`) được nút, ô nhập
 56 px, chữ từ 16 px và nút "Về màn kho" trên dải trời.

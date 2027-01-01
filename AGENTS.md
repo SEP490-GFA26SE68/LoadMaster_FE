@@ -24,7 +24,7 @@ con ghi lại số mục. Tên thư mục viết trần (`driver/`) là thư m�
 | Vai trò, quyền, đăng nhập; tài khoản, nhật ký; hồ sơ | `auth/`; `admin/`; `profile/` |
 | Khung 3D, Planner | `viewer3d/` và `scene/`, `operations/`, `editor/`, `drive/`, `approval/`, `vehicle/` trong nó |
 | Chuyến, Planner bản máy chủ; chạy tối ưu, So sánh | `trips/`; `optimization/`, `optimization/run-stage/` |
-| Màn kho; màn tài xế; Giám sát; bảng điều khiển | `warehouse/`; `driver/`; `monitoring/`; `manager/` |
+| Màn kho; màn tài xế; Giám sát; Sân kho; bảng điều khiển | `warehouse/`; `driver/`; `monitoring/`; `dock-yard/`; `manager/` |
 | Kho kiện, loại kiện, nhãn QR; yêu cầu giao; khách hàng | `package-pool/`, `package-pool/backend/`; `requirements/`, `requirements/backend/`; `customers/` |
 | Đội xe; loại xe | `fleet/`, `fleet/backend/`; `vehicle-types/` |
 | Gói cước, credit; màn nền tảng; hỗ trợ; liên hệ | `billing/`; `platform/`, `platform/assistant-stats/`, `platform/assistant-learning/`; `support/`; `contacts/` |
@@ -125,7 +125,7 @@ Spacing bội số 4px.
 
 - Không dùng chữ gạch chân làm nút hành động. Gạch chân chỉ cho link trong đoạn văn.
 - Không gradient trên nút, card hay thanh tiêu đề. Ngoại lệ, đều khai trong token: nền **nút chính** (`--primary-fill-*`), **dải trời** `--sky`
-  đầu màn (thanh điều hướng + tiêu đề + tab) và thanh tiến độ/thước đo. Card, bảng, form, hộp thoại vẫn nền đặc; nền trang là `--app` phẳng.
+  đầu màn (thanh điều hướng + tiêu đề + tab) và thanh tiến độ/thước đo. Card, bảng, form, hộp thoại vẫn nền đặc; nền trang là `--app` phẳng (riêng Planner và Sân kho nền tối).
   Trang giới thiệu thêm nền `--landing-cinema`, `--landing-closing` và khung 3D `--landing-stage` (quầng `--landing-stage-glow`, bóng
   `--landing-stage-shadow`): token ở `index.css`, chỉ cyan và xám ánh cyan, không dùng ở màn khác. Thẻ "Đăng ký dùng ngay" của màn đăng nhập có
   nền tối `--signup-now`, chỉ thẻ đó.

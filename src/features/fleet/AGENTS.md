@@ -4,7 +4,10 @@
 
 ## Mục 5 · V2.3 đợt 7 — đội xe, quản trị, đăng nhập, hồ sơ, màn lỗi
 
-- **Đội xe**: dòng dưới tiêu đề là số đếm từ danh sách xe (`FleetHeroSummary`). Cột lòng thùng vẽ hình nhìn từ trên bằng SVG, cùng tỉ lệ cho
+- **Đội xe**: dòng dưới tiêu đề là số đếm từ danh sách xe (`FleetHeroSummary`). Cột tên của Đội xe và Loại xe (cả hai nguồn) có hình
+  xe nhìn ngang (`fleet/side-view`: `side-view.ts` thuần, dùng `truckLayout` của khung 3D nên bánh, cabin, chiều cao sàn theo đúng hạng xe và kiểu
+  thân; `VehicleSideView`, `aria-hidden`); loại xe qua `type-side-view.ts`, chưa có số của loại xe thì chừa chỗ trống (`VehicleSideViewSlot`). Cột
+  lòng thùng vẽ hình nhìn từ trên bằng SVG, cùng tỉ lệ cho
   mọi dòng (`vehicle-top-view.ts`; vật cản xám, cạnh cửa sau cyan) kèm thể tích m³. Cột trạng thái ghi mã chuyến kèm pha của chuyến
   (`fetchVehicleStates` đọc thêm `listTrips` khi có xe đang chạy) hoặc "Từ ngày · ghi chú bảo dưỡng". Bảng máy chủ có cùng cột lòng thùng, số
   lấy từ loại xe (`FleetTypesContext`); trang một xe của máy chủ là `PageHero` + khung 3D và `VehiclePreviewReadout` cạnh nhau (`VehicleModelCard`). Bốn `KpiTile` vẫn là công tắc lọc.

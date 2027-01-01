@@ -89,7 +89,7 @@
   thùng xe `PlanTruck` chứa phần credit còn lại của kỳ — cùng hình với Bảng giá, không thanh tiến độ —; từ ngưỡng `TopUpTerms.lowThreshold` trở
   xuống có chip "Sắp hết credit"; nạp quá mức của kỳ thì thùng đầy có kiện tràn kèm một dòng nói dư bao nhiêu; gói không giới hạn ghi "Không giới
   hạn" với thùng đầy, gói đã hết hạn chỉ có số). Đầu thẻ Gói hiện tại mang màu theo hạng của gói, gói đã hết hạn thì xám. Rồi "Chọn gói" **chỉ khi chưa có gói hoặc gói đã hết hạn**, Lịch sử hai tab (`?lich-su=thanh-toan`, vắng là
-  credit: `CreditLedgerTable`, `PaymentsTable`; sổ credit không có cột tham chiếu — mã giao dịch / lần chạy ở `title` của dòng —, mã chuyến là chữ, cột
+  credit: `CreditLedgerTable`, `PaymentsTable`; sổ credit không có cột tham chiếu — mã giao dịch / lần chạy ở `title` của dòng —, mỗi loại giao dịch một icon, số cộng xanh lá đậm kèm dấu cộng, mã chuyến là chữ, cột
   Ghi chú chỉ có khi có dòng mang ghi chú; thanh toán còn chờ có nút Trả; phân trang bằng `useListUrlState`). **Một nút chính của màn: "Nạp
   credit"** → `TopUpDialog` (gói 50 hoặc 500, 1.000 đ mỗi credit, `format.currency`). Đăng ký và nạp chỉ tạo thanh toán `PENDING` rồi mở
   `paymentPath(mã thanh toán)`; thanh toán gia hạn (hoặc đăng ký dở) đang chờ có banner kèm nút Trả. Khoá Query `['billing', …]`, `staleTime: 0`; mọi

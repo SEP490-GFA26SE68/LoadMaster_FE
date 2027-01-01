@@ -85,7 +85,7 @@
   vận chuyển, xe, tài xế, điểm giao, tên người dùng; vị trí, ETA và sự cố đi theo nhịp của `useFleetMonitoringQuery`. **Chỉ thành phần con đọc
   theo nhịp** (`MonitoringBoard`, `EscalationTab`, số trên tab, `BoardSync`): dải tiêu đề không vẽ lại theo từng điểm vị trí; dòng danh sách là
   `memo`, và `RouteMap` giữ mốc theo khoá — xe chạy chỉ dời mốc của nó (`setLngLat`), không dựng lại mốc kho và điểm giao. Bản đồ chỉ vẽ
-  **chuyến đang chọn**: tuyến, kho, điểm giao và xe GPS của chuyến đó (`followVehicle` canh cả tuyến lẫn xe, nhãn "mã chuyến · nguồn vị trí"); chọn dòng khác thì
+  **chuyến đang chọn**: tuyến, kho, điểm giao và xe GPS của chuyến đó (`followVehicle` canh cả tuyến lẫn xe, nhãn xe chỉ ghi nguồn vị trí "Mô phỏng" / "GPS" — mã chuyến đã có ở dòng đang chọn); chọn dòng khác thì
   xe kia biến;
   danh sách cạnh nó là bản thay thế bản đồ cho trình đọc màn hình; mỗi chuyến tối đa một chip (sự cố, rồi trễ hạn, rồi sát hạn), kịp hạn là chữ thường. Tab, chuyến đang chọn và hai công tắc lọc nằm trên URL
   (`tab=su-co-can-xu-ly`, `chuyen`, `nguy-co-tre`, `co-su-co`). `subscribeTrip` (`monitoring-api.ts` → `monitoring-events.ts`) là kênh sự kiện
